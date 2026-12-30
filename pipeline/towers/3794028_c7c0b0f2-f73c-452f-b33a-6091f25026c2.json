@@ -609,6 +609,91 @@
       {"name":"gate court parapet","levels":[{"z":21.5,"outline":[[-103.958,45.745],[-117.058,43.545],[-117,43.2],[-103.9,45.4]]},{"z":22.95}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The ballpark's seating decks, canopy, light banks, corner towers, scoreboard, arcade and club building stand where the photo and the points have them. The patches are small things: a play structure by the street (1), low roofs at the garden's edge (2, 3), a stand's roof on the terrace (4) and a kiosk by the outer wall (5); today's shape is a crude block ring.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.88,
+        "bounds": [
+          120.91,
+          4.73,
+          123.66,
+          9.73
+        ],
+        "named": {
+          "share": 0.58,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          90.16,
+          -78.77,
+          93.66,
+          -74.77
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.69,
+        "bounds": [
+          77.66,
+          -93.52,
+          81.16,
+          -89.52
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          45.66,
+          -110.79,
+          48.66,
+          -107.77
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.69,
+        "bounds": [
+          -65.84,
+          74.98,
+          -61.59,
+          77.23
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c299bf91556af28d161432e6c589c60fa6a2fe49dafb281cc2d5de6f9b684267",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "25e8b70303d2e69e3c3394b016fee0da22197d5abb3a420a74aeb1f2aafbbc34"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c299bf91556af28d161432e6c589c60fa6a2fe49dafb281cc2d5de6f9b684267",

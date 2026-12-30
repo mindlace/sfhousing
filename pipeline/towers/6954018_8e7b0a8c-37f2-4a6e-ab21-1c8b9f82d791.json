@@ -45,6 +45,35 @@
       {"name":"bay 6","box":[13.3,-14.65,5.9,14.3,-11.75,17.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The mapped footprint is off, and the model follows the real walls, light courts, street bays and solar arrays that the points and the photo show. Patch 1 is the next building's roof to the south; the wing further west is outside the mapped footprint and is missing from today's shape too.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 54.31,
+        "bounds": [
+          -10.57,
+          -17.65,
+          12.93,
+          -15.65
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "50a5edbc5a69110d4c045550ae74a9fd34dfedea7dedd0ae497fae19d821d703",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c5daaff02009411981cd521103ab52a149d829c3f6f290c7de7be627813db8e6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "50a5edbc5a69110d4c045550ae74a9fd34dfedea7dedd0ae497fae19d821d703",

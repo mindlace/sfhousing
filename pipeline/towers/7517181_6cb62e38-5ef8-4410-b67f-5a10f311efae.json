@@ -25,23 +25,69 @@
       {"name":"roof house","levels":[{"z":10.3,"outline":[[-5.47,-0.62],[-1.33,0.07],[-1.93,3.62],[-6.07,2.93]]},{"z":12.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped outline, the sloped roof of the north-east tower, the roof plant box and the lower west bay all match the points and photos, and today's shape lacks the raised parts. Patches 1 and 2 are tree crowns hanging over the north edge, with the flat roof seen running on beneath; one short south wall is 0.5 m off, which nobody would notice.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 36.75,
+        "bounds": [
+          -21.58,
+          5.74,
+          -12.33,
+          10.24
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 33.19,
+        "bounds": [
+          -9.08,
+          8.49,
+          -1.33,
+          12.74
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5fe5985bbf08e0dcb8077e5c0009a90d0f2b9093a15e78a576737aee5e6d2eef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a049467460e2aa36d026f24a7446bd63dab7901bf82ddf0d2f91f8cc1a2a359f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5fe5985bbf08e0dcb8077e5c0009a90d0f2b9093a15e78a576737aee5e6d2eef",
       "today": "bf9688a435a0d30e9a6b7b144b6bccb06b4d63499ad8a15826261be6d95fcad1",
       "points": "a049467460e2aa36d026f24a7446bd63dab7901bf82ddf0d2f91f8cc1a2a359f",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "8e133ce7ea26122e5e037c9ad1057cbf8f4609f5fe3833bc751b4e53e9be2518"
     },
-    "points": 116339,
-    "trees": null,
+    "points": 102137,
+    "trees": {
+      "places": 2,
+      "points": 14281
+    },
     "today": {
-      "wallM": 1.294,
-      "roofM": 0.648,
+      "wallM": 0.211,
+      "roofM": 0.225,
       "triangles": 236
     },
     "model": {
-      "wallM": 1.292,
-      "roofM": 0.561,
+      "wallM": 0.19,
+      "roofM": 0.13,
       "triangles": 240
     }
   }

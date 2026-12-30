@@ -37,6 +37,20 @@
       {"name":"east parapet","box":[29.2,-8.7,0,29.75,11.1,8.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its slanted street end, end parapets and roof falling to the north gutter is right, and better than today's plain box. The red band on the north side, under 1 m wide, is the top of the party wall by the taller white-roofed neighbour, and the strip on the south neighbour's ground is the shared wall; neither shows from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d2173e81d251265955e2e4aaf38fa8ad15a7fa24eb411bbac3d59f3396fac08b",
+      "outside": "48cc1d8e7691ac5fcc68e8fa614a3fb2932fc68c64cb98469759e6223529f4bc",
+      "points": "7f60c42f6cee3412155e86d09d6db892b1a0b8bd016c350d06208797a6c1e53c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d2173e81d251265955e2e4aaf38fa8ad15a7fa24eb411bbac3d59f3396fac08b",

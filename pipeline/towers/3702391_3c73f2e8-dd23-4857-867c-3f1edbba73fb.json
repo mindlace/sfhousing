@@ -190,6 +190,20 @@
       {"name":"canopy court","box":[12.1,12.3,6.45,16.75,14.65,6.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab, its window grid, the recessed bands in the middle of both long sides, the oval roof screen and the raised open crown at one end match the points and photos. The walls stand about 0.3 m in from the points, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f0ee92a4c07c5ee1173b980ca679127160ceadf0e8b039cbc9994a67f3bddbfa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ea30a0269e15af3311be688e00910c79b35b142a302450c2b9504afbdfb67d81"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f0ee92a4c07c5ee1173b980ca679127160ceadf0e8b039cbc9994a67f3bddbfa",

@@ -32,6 +32,20 @@
       {"name":"front roof","levels":[{"z":10.2,"rect":[13,-8.1,17,7]},{"z":10.5},{"z":11.8,"rect":[13,-8.1,16.05,7]},{"z":13.8,"rect":[14.5,-8.1,14.6,7]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Flat roof with parapets, the steep ridge with its eave along the street and the low rear annex match the points and photos. What stands above is a flagpole, vents and skylights, and the red band by the annex is plants.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "aea77e8c58f0026f528360f419d08af612cd7eb202a5bc43b47433332692a31e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "30b19dc8817ec5dc97359f49276b680033c0b6ea6a5e25a493e7fded01cdd664"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "aea77e8c58f0026f528360f419d08af612cd7eb202a5bc43b47433332692a31e",

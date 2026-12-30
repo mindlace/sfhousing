@@ -53,6 +53,35 @@
       {"name":"entrance canopy","box":[10.2,-37.9,3,17.3,-35.8,3.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both blocks, the vaulted hall between them, the bridge and the roof houses match the photo and the points. Patch 1 is a roof duct beside an air unit; it and the other ducts left out are small and stand behind the parapet.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.44,
+        "bounds": [
+          30.03,
+          39.27,
+          33.28,
+          42.52
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "87d7d15b61e61a7e80d8cc0085dfb4fb6fc8aaa494a003682090b0f9cbbd14d8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ac300d499738b3d9bcaa3e810a064b319960eb2b72af53d78f0b869cd4d9a96e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "87d7d15b61e61a7e80d8cc0085dfb4fb6fc8aaa494a003682090b0f9cbbd14d8",

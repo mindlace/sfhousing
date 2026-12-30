@@ -38,6 +38,20 @@
       {"name":"northwest corner, back east","box":[-10.4,12.8,4,-6.6,14.1,8.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled roof, the stepped front parapet, the four roof units and the duct strip on the north side are as in the photo and the points; only three small ridge vents are left out. The photo shows the roof running about 2 m further east than the mapped footprint where the model stops, but that is at the back between neighbours and today's shape stops there too.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "864d2c87706cd0c9d7737380b3ce0b364a362ae79d68e60d9084f4330683c217",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5d012fad0ee3acbc4155363762f9b132c7e0ba7a136d797c2143ad0835035e60"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "864d2c87706cd0c9d7737380b3ce0b364a362ae79d68e60d9084f4330683c217",

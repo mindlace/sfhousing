@@ -57,6 +57,35 @@
       {"name":"footbridge side","box":[10,-12.9,13.7,14.5,-12.6,15.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, parapet, raised roof box, west bays, east balconies and south balcony stack match the points and the photos, and patch 1 is roof plant. The points hint at three more footbridge decks under the one drawn (x 11 to 14, y about -13, z 5, 8 and 11), a small lack inside the 4 m gap to the neighbour.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.56,
+        "bounds": [
+          4.49,
+          -15.41,
+          8.49,
+          -11.91
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "7e20485b9aa2cbe4b4af1a77dfe74b7650f64e72dc7d2687223ddb336dcc56a7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c5eb7f9c140e2e3813ec57eba0540a574b9943ffc05221dc406c72adf338a8d3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7e20485b9aa2cbe4b4af1a77dfe74b7650f64e72dc7d2687223ddb336dcc56a7",

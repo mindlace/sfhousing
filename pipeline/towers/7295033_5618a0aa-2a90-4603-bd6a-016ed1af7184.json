@@ -67,23 +67,98 @@
       {"name":"east stair","levels":[{"z":0,"rect":[154.4,-19.1,159.9,-9.8]},{"z":10.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All wings, the court and the tall stage tower that today's shape lacks are in place at the right heights. Patches 1, 3 and 4 are trees, and patch 2 is the raised ground and shrubs of a small open yard between two wings.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 34.69,
+        "bounds": [
+          15.29,
+          29.82,
+          26.04,
+          33.82
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 32.44,
+        "bounds": [
+          -18.46,
+          -13.93,
+          -10.96,
+          -9.43
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.44,
+        "bounds": [
+          -40.21,
+          -29.18,
+          -36.96,
+          -24.93
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 29.75,
+        "bounds": [
+          125.54,
+          -32.05,
+          129.79,
+          -25.55
+        ],
+        "named": {
+          "share": 0.48,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8f8ee387e48a48bbe1aa3d4630b59d1a6360362fa0f2dfd4002cb4f3271bd71b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6619745f8ac39e5971b1624a21f1dbb8f545143e417b25a77311e3860ad6df00"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8f8ee387e48a48bbe1aa3d4630b59d1a6360362fa0f2dfd4002cb4f3271bd71b",
       "today": "4e55f87759993a3d2ceeb2f0b7bea634a4bc8cb30c8457ae002db376afae11d7",
       "points": "6619745f8ac39e5971b1624a21f1dbb8f545143e417b25a77311e3860ad6df00",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "5aa1fc1d96963785d103e2bc974b8805f219c9813505bd9223d2bf7e3c8eaffb"
     },
-    "points": 1522937,
-    "trees": null,
+    "points": 1502465,
+    "trees": {
+      "places": 3,
+      "points": 20405
+    },
     "today": {
-      "wallM": 1.525,
-      "roofM": 0.751,
+      "wallM": 1.417,
+      "roofM": 0.706,
       "triangles": 1218
     },
     "model": {
-      "wallM": 0.538,
-      "roofM": 0.175,
+      "wallM": 0.332,
+      "roofM": 0.131,
       "triangles": 564
     }
   }

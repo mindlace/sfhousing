@@ -20,6 +20,31 @@
       {"name":"vault","levels":[{"z":5.6,"rect":[-14.8,-22.1,14.8,22.1]},{"z":5.8,"rect":[-14.8,-22.1,14.8,22.1]},{"z":6.87,"rect":[-12.4,-20.7,12.4,20.7]},{"z":7.82,"rect":[-9.8,-19.46,9.8,19.46]},{"z":8.59,"rect":[-7,-18.46,7,18.46]},{"z":9.14,"rect":[-4,-17.74,4,17.74]},{"z":9.4,"rect":[-0.05,-17.4,0.05,17.4]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "One wide vault with sloped ends behind a parapet, as the points and photo show, and far nearer than today's ragged block. Patch 1 is the dark sloped south end of the roof, which the photo shows whole and the beams did not return from; only the six small ridge vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 78.56,
+        "bounds": [
+          -9.16,
+          -22.05,
+          11.84,
+          -18.3
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "edf0ff79a532f4c8bfe30c52247df177dd871be92021f2a85e0740c2ad8da11a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f606855f3b2fc3853c9961a6e3faec770b7694afa24eda40782f87168ae732fe"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "edf0ff79a532f4c8bfe30c52247df177dd871be92021f2a85e0740c2ad8da11a",

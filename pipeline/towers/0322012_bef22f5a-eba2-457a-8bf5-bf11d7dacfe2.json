@@ -239,23 +239,55 @@
       {"name":"yard passage","box":[-7.1,-17.6,0,-6.09,-15.6,1.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The T-shaped tower with its shoulders, notched parapets, top floor roofs, fire stair, south wing and low yard block all match the points and photos. Patch 1 is a tree in the west yard, which the model rightly leaves open where today's shape fills it.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 41.75,
+        "bounds": [
+          -16.71,
+          -11.11,
+          -11.71,
+          -2.36
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5447b9c36baac430534a81010e8cc334844e66fa152f1589b2c1b2b6ba70dc28",
+      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
+      "points": "40ee39e8c11bf8fbfd9791a3f92b13f7fe5eeb8c217c968f829979074431dbfd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5447b9c36baac430534a81010e8cc334844e66fa152f1589b2c1b2b6ba70dc28",
       "today": "d7eb3ae3ddd92a4a0743dfe676396e71560f82ed3ce8f379619c854675deac72",
       "points": "40ee39e8c11bf8fbfd9791a3f92b13f7fe5eeb8c217c968f829979074431dbfd",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "eb870d02e50be1a54b60ad1acee007afe2d2cc1cde35f10d56aa9a2231ecbb30"
     },
-    "points": 185588,
-    "trees": null,
+    "points": 182995,
+    "trees": {
+      "places": 1,
+      "points": 2549
+    },
     "today": {
-      "wallM": 0.865,
-      "roofM": 2.428,
+      "wallM": 0.815,
+      "roofM": 2.341,
       "triangles": 134
     },
     "model": {
-      "wallM": 0.176,
-      "roofM": 0.475,
+      "wallM": 0.097,
+      "roofM": 0.277,
       "triangles": 19134
     }
   }

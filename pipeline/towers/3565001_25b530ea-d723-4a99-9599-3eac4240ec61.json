@@ -69,23 +69,69 @@
       {"name":"stage turret south","levels":[{"z":14,"outline":[[-5.9,-11.5],[-6.6,-10.8],[-7.6,-10.8],[-8.3,-11.5],[-8.3,-12.5],[-7.6,-13.2],[-6.6,-13.2],[-5.9,-12.5]]},{"z":23.6}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long classroom bar, taller central hall, tiled hip-roofed end wings with bays, low corridors and the two courts all match the points and photos. Patches 1 and 2 are trees; the front loggia's arches are drawn with flat heads, a small fault.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 52.5,
+        "bounds": [
+          10.25,
+          20.54,
+          16.3,
+          29.04
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.31,
+        "bounds": [
+          24.5,
+          24.29,
+          27.25,
+          29.54
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "89915dcd655a6d479f87b8952276ab88e24fa54667ecc4cb7aa0b9d238be8fb5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4cd958f690abc20b7a6300f99bff36570afa2e8c400ec44dafe9427680c557d0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "89915dcd655a6d479f87b8952276ab88e24fa54667ecc4cb7aa0b9d238be8fb5",
       "today": "e1b526b1581ccd33ed0425927c2097243cf2e054ffca3e08f4b5233b7238c2cd",
       "points": "4cd958f690abc20b7a6300f99bff36570afa2e8c400ec44dafe9427680c557d0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "c6c6cf5ea95b093b3942a02a80a99342b890245c5bb8172423d357edf410317f"
     },
-    "points": 628487,
-    "trees": null,
+    "points": 619057,
+    "trees": {
+      "places": 2,
+      "points": 9395
+    },
     "today": {
-      "wallM": 0.898,
-      "roofM": 1.054,
+      "wallM": 0.818,
+      "roofM": 1.07,
       "triangles": 674
     },
     "model": {
-      "wallM": 0.388,
-      "roofM": 0.172,
+      "wallM": 0.218,
+      "roofM": 0.151,
       "triangles": 1016
     }
   }

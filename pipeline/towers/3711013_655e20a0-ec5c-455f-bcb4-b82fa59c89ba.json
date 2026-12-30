@@ -28,6 +28,49 @@
       {"name":"street parapet, north","box":[13.7,2.3,18,14.3,15.9,19.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low ring round an open courtyard and the higher east wing match the photo and the points. Both patches are the face of the 147 m tower next door; the east wall about 0.7 m inside the points and a tiny filled south-west corner are minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 19.56,
+        "bounds": [
+          -8.36,
+          -15.54,
+          2.39,
+          -13.79
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 15.13,
+        "bounds": [
+          5.14,
+          -15.54,
+          13.64,
+          -13.79
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c2cd812aba3d8fee4a54fdb2576c67c6d05f7edac7414041468c1bc2da11829b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ee76cd47f493860cb693cb18dae3da7ec45d901a24e14d5f2a24235d10b1f070"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c2cd812aba3d8fee4a54fdb2576c67c6d05f7edac7414041468c1bc2da11829b",

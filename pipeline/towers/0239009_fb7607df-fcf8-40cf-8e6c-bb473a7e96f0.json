@@ -82,6 +82,59 @@
       {"name":"its parapet","levels":[{"z":51,"rect":[0.6,-6.8,5.8,-0.35],"holes":[[[0.8999999999999999,-6.5],[0.8999999999999999,-0.6499999999999999],[5.5,-0.6499999999999999],[5.5,-6.5]]]},{"z":52.3}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Patches 1 and 2 are the taller east neighbour's party wall and patch 3 is the dark light well, open in the photo as in the model. Cornice, both courts, the penthouses and the low north part follow the points and are far nearer than today's plain block.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 24,
+        "bounds": [
+          12.19,
+          -2.23,
+          13.19,
+          17.02
+        ],
+        "named": {
+          "share": 0.47,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 14.31,
+        "bounds": [
+          12.19,
+          -17.48,
+          13.19,
+          -5.98
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 9.88,
+        "bounds": [
+          6.94,
+          -4.98,
+          10.19,
+          -1.98
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "d53b6b8f5d1b766b6245d185ce148b30806247bda95ab98081dbf8913014100c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "11ab08d7f1c4c59464511fb46534acea210252dcf358b2b347d6fdf1e7fa2bf9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d53b6b8f5d1b766b6245d185ce148b30806247bda95ab98081dbf8913014100c",

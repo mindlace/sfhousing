@@ -49,6 +49,49 @@
       {"name":"vent pipe","levels":[{"z":5,"outline":[[-3.62,-11.14],[-4.14,-10.62],[-4.86,-10.62],[-5.38,-11.14],[-5.38,-11.86],[-4.86,-12.38],[-4.14,-12.38],[-3.62,-11.86]]},{"z":14.35}],"curved":true}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "It is the building of the 2023 survey and photo: the tall block with its stair head, the deck with rounded corners, round tank covers and vent pipes. Patches 1 and 2 are loose pieces of the big white ducts in the yard, not the building. Note: the 2025 photo shows most of it being demolished, so whether it should be on the map at all is a separate question. By the photos of 2023 and 2025 (part removed): Mostly demolished. Left in 2025: the north-west tanks (y 12 to 30), the stair tower (x -1 to 5, y 3 to 11) and the ducts on the east (x over 11).",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 27.69,
+        "bounds": [
+          18.2,
+          -9.67,
+          20.95,
+          -0.67
+        ],
+        "named": {
+          "share": 0.57,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.44,
+        "bounds": [
+          11.95,
+          0.58,
+          15.45,
+          9.58
+        ],
+        "named": {
+          "share": 0.4,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5dce21b4678fa21778de4e0be757331428d60aaafc462a7842df5114f8e7208c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "925e7edbf5598bf50a35aa14cb55c4f863cbece186e7947f2d0af2cd706a7859"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5dce21b4678fa21778de4e0be757331428d60aaafc462a7842df5114f8e7208c",

@@ -56,6 +56,20 @@
       {"name":"cross roof south rim","levels":[{"z":15.1,"rect":[20,10.9,33,12.4]},{"z":16.2},{"z":16.6,"rect":[20,12.3,33,12.4]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long hipped wing, the gabled east wing, the cross roof with its slots, the flat-roofed hall with parapet, the chimney and the link all agree with the photos and the points. The red bands outside the walls are trees, the sloping ground and narrow eaves or bays.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ddadef591dec77cb2e482dc1ae120bab90405662228c43878ce0564d10617c1b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "46a74c385fd9afd9832a47daff88027d7a3d5a18197c9c72e82e1dae0a174bb3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ddadef591dec77cb2e482dc1ae120bab90405662228c43878ce0564d10617c1b",

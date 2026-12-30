@@ -49,6 +49,20 @@
       {"name":"plant","box":[-8.5,-17,33.6,-1.9,-13,36.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block with its six projecting side bays rising over the roof, the sloped cornice, the lift tower bay, the penthouse and the two braced roof wells all match the points and the photo. The red band along the -y wall is planting at its foot.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cce747222b5812576051e7ea249f2f112cdb3db25a7b7bd036d2e16f7ce630d9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a67aef20258e7fbf630122b6c6d04a835a55a203d85629b0deb55907044e93c9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cce747222b5812576051e7ea249f2f112cdb3db25a7b7bd036d2e16f7ce630d9",

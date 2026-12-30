@@ -528,6 +528,20 @@
       {"name":"E awning","levels":[{"z":15.4,"outline":[[20.46,5.6],[20.6,5.78],[20.46,5.78]]},{"z":16.42,"outline":[[17.7,5.6],[20.6,9.25],[17.7,9.25]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two eight-sided tower tops, the shaft, the podium and the glass corner roof match the points and the photo. The red along the podium is street trees, the cornice and the roof sculpture; the wall offsets at the top are under 0.4 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "285a93952de9ec78fd30048999bfebe057d655e4507b6dbd0ddd40ab04384124",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "96152992f29937de6fd44a916974b55b9b223e235fa1f6014de8beefbce95e6a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "285a93952de9ec78fd30048999bfebe057d655e4507b6dbd0ddd40ab04384124",

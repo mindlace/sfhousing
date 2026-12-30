@@ -50,6 +50,49 @@
       {"name":"south sloped screen","levels":[{"z":19,"rect":[-3.7,-39.8,13.2,-34.4]},{"z":20.4,"rect":[-3.7,-39.8,13.2,-34.4]},{"z":23.6,"rect":[-3.7,-39.8,13.2,-39.7]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two blocks, the link, the curved bay, the low round-ended wing (which today's shape draws at full height) and the roof drums all match. Patch 1 is a thin parapet screen at the inner corner and patch 2 a small roof unit beside the drum; the thin roof frames and a low canopy on the west are also left out, all minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 13.81,
+        "bounds": [
+          -9.75,
+          7.98,
+          -7,
+          13.88
+        ],
+        "named": {
+          "share": 0.76,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.75,
+        "bounds": [
+          9,
+          -34.52,
+          13,
+          -32.02
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a7bd484a263035bf989ef37d30743ba9889311f0f0801de21a40fcd48c626f50",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0249d9948ae14d994416d0780e6072ae2d84cec79557f695a775cc68edad4acc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a7bd484a263035bf989ef37d30743ba9889311f0f0801de21a40fcd48c626f50",

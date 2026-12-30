@@ -251,23 +251,153 @@
       {"name":"garden step east","levels":[{"z":6.5,"outline":[[41.1,0.4],[45.4,0.4],[45.4,4.8],[41.1,4.8]]},{"z":7.55}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long ward block with its window grid and stepped roof, the garden podium, the canopies and both lower wings match the points and the photo. All eight patches are trees and shrubs, most of them in the podium garden; only a low loading platform is left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 34.25,
+        "bounds": [
+          -26.88,
+          -6.12,
+          -19.88,
+          0.88
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.94,
+        "bounds": [
+          -62.38,
+          27.63,
+          -58.63,
+          30.63
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.13,
+        "bounds": [
+          -7.13,
+          -5.87,
+          -3.13,
+          0.13
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.81,
+        "bounds": [
+          -60.63,
+          -15.87,
+          -56.13,
+          -12.62
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.69,
+        "bounds": [
+          32.37,
+          -3.87,
+          36.37,
+          -0.37
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          11.12,
+          -6.12,
+          14.62,
+          -3.35
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.38,
+        "bounds": [
+          31.62,
+          -7.37,
+          34.46,
+          -4.37
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          -10.38,
+          -3.12,
+          -7.88,
+          0.63
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "07519ab2244813787bbe919147d391a6ff117a99632de28ae82fc7f6743b633b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ecd50b5a80eda33bc3326447e3db11ae040d1f3066b80797fc940631db1f163a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "07519ab2244813787bbe919147d391a6ff117a99632de28ae82fc7f6743b633b",
       "today": "eec111b22319c64914cc291c187a5da6cb50dfd2b0546a48988ad58649de8ccb",
       "points": "ecd50b5a80eda33bc3326447e3db11ae040d1f3066b80797fc940631db1f163a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "36b8eb07734dab47bf38a5bc943d00a29387b27149cd1e61c99aac087625454f"
     },
-    "points": 633663,
-    "trees": null,
+    "points": 618283,
+    "trees": {
+      "places": 8,
+      "points": 15239
+    },
     "today": {
-      "wallM": 0.622,
-      "roofM": 0.924,
+      "wallM": 0.579,
+      "roofM": 0.848,
       "triangles": 6158
     },
     "model": {
-      "wallM": 0.251,
-      "roofM": 0.315,
+      "wallM": 0.2,
+      "roofM": 0.235,
       "triangles": 6972
     }
   }

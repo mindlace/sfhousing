@@ -59,6 +59,49 @@
       {"name":"west canopy","levels":[{"z":4.6,"outline":[[-62.1,-20.8],[-51,-20.8],[-51,-18],[-59,-18],[-59,18],[-47,18],[-47,21.2],[-62.1,21.2]]},{"z":5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Two blocks with parapets, the stepped north side and the low link between them stand as in the photo; today's shape breaks the upper floors into ragged pieces. Both patches are ducts and plant behind the parapet.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.38,
+        "bounds": [
+          -20.68,
+          -7.35,
+          -15.18,
+          -4.1
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          -18.18,
+          0.9,
+          -14.43,
+          3.15
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "2649f897d35d3ff516df659da00e1ee41a9a23c42fa8483692a2e4f67a1aaa94",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3f573760185b23927696b703f702893af526fb51e500d523cb40965134ed9b72"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2649f897d35d3ff516df659da00e1ee41a9a23c42fa8483692a2e4f67a1aaa94",

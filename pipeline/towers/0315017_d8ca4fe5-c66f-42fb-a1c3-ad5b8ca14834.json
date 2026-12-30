@@ -50,6 +50,31 @@
       {"name":"front bay 4","levels":[{"z":5,"outline":[[9.8,19.3],[20.3,19.3],[19.3,20.2],[10.8,20.2]]},{"z":23}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Courts, light wells, raised west roof, penthouse, street cornice and shallow front bays all stand where the points and both photos show them. Patch 1 is the dark floor of a light well the beams missed; only flagpoles and thin roof equipment are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 8.5,
+        "bounds": [
+          -9.23,
+          6.04,
+          -6.98,
+          9.54
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "f8a487dff05e1e910fdbbc56ab5e5599a204e391adc2b9e0373e66c4f0dbcf26",
+      "outside": "d07d188df87afd8ebe073c84507c9a5e7cb6dbf6fb58ab51ee7d942682512d63",
+      "points": "4aed7fb8888c23b92abd4b00fd921aa446710aaa02960206860b6d40b1c590bf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f8a487dff05e1e910fdbbc56ab5e5599a204e391adc2b9e0373e66c4f0dbcf26",

@@ -96,23 +96,112 @@
       {"name":"west wing plant","box":[-79.5,-20.4,26.5,-64,-17,28.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Parking decks, spiral ramp, stepped middle block and tall west wing stand where the points and the photo show them. Patches 1, 2 and 4 are trees; 3 and 5 are a narrow ledge along the neighbouring tower that stands in the notch, not a part of this building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 60.38,
+        "bounds": [
+          -55.85,
+          -39.36,
+          -42.6,
+          -34.86
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 56.25,
+        "bounds": [
+          39.15,
+          -33.61,
+          43.4,
+          -18.61
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.56,
+        "bounds": [
+          -37.85,
+          -39.36,
+          -31.6,
+          -35.86
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 94.56,
+        "bounds": [
+          -7.6,
+          -33.86,
+          24.15,
+          3.39
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 13.75,
+        "bounds": [
+          -23.35,
+          2.64,
+          -11.1,
+          3.64
+        ],
+        "named": {
+          "share": 0.33,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "768eece93ea7735bd5a7c85ff738cec5094b691670cff10ddccf0d91ca15a324",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a875003f0f0c2bac49db3f564953ccf404868de1dd544f74a5ebdeeb7acf1505"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "768eece93ea7735bd5a7c85ff738cec5094b691670cff10ddccf0d91ca15a324",
       "today": "ef00e52ad11a6225825983ec7dbcdcd85ef273da5ad168e73d36560b0e6355cc",
       "points": "a875003f0f0c2bac49db3f564953ccf404868de1dd544f74a5ebdeeb7acf1505",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "eb6fd0aead0d557d85130e7f97c9ea752c7eb19662905e00066407892c7c45e8"
     },
-    "points": 489582,
-    "trees": null,
+    "points": 462016,
+    "trees": {
+      "places": 3,
+      "points": 27700
+    },
     "today": {
-      "wallM": 1.452,
-      "roofM": 1.665,
+      "wallM": 0.702,
+      "roofM": 1.591,
       "triangles": 2100
     },
     "model": {
-      "wallM": 1.045,
-      "roofM": 0.477,
+      "wallM": 0.309,
+      "roofM": 0.39,
       "triangles": 1390
     }
   }

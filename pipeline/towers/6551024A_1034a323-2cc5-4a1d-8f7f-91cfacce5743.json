@@ -37,6 +37,20 @@
       {"name":"north-west ground floor","levels":[{"z":0,"outline":[[-18.3,5.6],[-9.5,5.6],[-9.5,13.3],[-14.8,13.3],[-14.8,15.3],[-16.4,15.3],[-18.3,13.8]]},{"z":4.15}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block with its slightly raised roof, the north-west wing with its lower step and the notched terrace at the south-west corner fit the points. Only a small canopy on the west wall near y 0 and roof pipes are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "35234f2332cb4807d7cbd28d23dc0a32e4d6c924a4c91786d5280ad1f2a05ff0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4ed34b7ffd19b192e60242f121e6ab65d8d400d2d1c2d1138d349c43a37a98b6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "35234f2332cb4807d7cbd28d23dc0a32e4d6c924a4c91786d5280ad1f2a05ff0",

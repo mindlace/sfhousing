@@ -42,23 +42,55 @@
       {"name":"link east","levels":[{"z":0,"rect":[-9.5,11.7,-5.7,17.9]},{"z":14.75}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block with its overhanging roof band, penthouse, low pavilion and narrow link to the north all stand where the points and photo have them; patch 1 is a tree over the pavilion's roof. The link is also in the neighbour's shape, but the points bear it out here.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 32.13,
+        "bounds": [
+          18,
+          6.23,
+          25.43,
+          10.73
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0c1a4cca783cd606e3ade76bfbee58942fe7ed7b572ede2ceaacf5255d4979bb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c17e22b5c4c7b14434589f63f0c83c8c57bed7fe97bfaf059ef32a1397ac99f7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0c1a4cca783cd606e3ade76bfbee58942fe7ed7b572ede2ceaacf5255d4979bb",
       "today": "03c9a2265b886376cc84c53d3e2e99ebacf1ec13883b26c3baf14100a47df915",
       "points": "c17e22b5c4c7b14434589f63f0c83c8c57bed7fe97bfaf059ef32a1397ac99f7",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cf82ea12b036a83fe2dda13c0cc7798f92c59994e940b53d1a40e25022d21ea2"
     },
-    "points": 99219,
-    "trees": null,
+    "points": 96944,
+    "trees": {
+      "places": 1,
+      "points": 2249
+    },
     "today": {
-      "wallM": 0.691,
-      "roofM": 0.25,
+      "wallM": 0.709,
+      "roofM": 0.247,
       "triangles": 270
     },
     "model": {
-      "wallM": 0.399,
-      "roofM": 0.248,
+      "wallM": 0.171,
+      "roofM": 0.117,
       "triangles": 232
     }
   }

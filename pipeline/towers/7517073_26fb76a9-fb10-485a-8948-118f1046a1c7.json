@@ -29,23 +29,55 @@
       {"name":"roof plant","box":[-3.9,-5,0,-0.2,-1,12.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped outline, both sloped stair heads, the roof box, the bridge landing and the south porch stand where the points and the photo have them. Patch 1 is the tree over the south porch, and the one wall 0.45 m off is short and would not be seen.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 10.81,
+        "bounds": [
+          -0.83,
+          -26.3,
+          4.17,
+          -23.16
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0a88ab2c357f0a76aa822ec83f224c8adefb425f9769c78e5b844cf3ca5210ee",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1f7b898d7861571ff12191c4f677196e4f4c5ba679cf7ef621ac08832babc7f1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0a88ab2c357f0a76aa822ec83f224c8adefb425f9769c78e5b844cf3ca5210ee",
       "today": "8c55bfda2574659ef7888cf76079a3604113134276e9ffb5221ba18b04ab64ea",
       "points": "1f7b898d7861571ff12191c4f677196e4f4c5ba679cf7ef621ac08832babc7f1",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "bf0bbb8cd3f9c4b32c4a52e930f5946b6343f9684fa3edc65e15829924560bbf"
     },
-    "points": 84666,
-    "trees": null,
+    "points": 83274,
+    "trees": {
+      "places": 1,
+      "points": 1406
+    },
     "today": {
-      "wallM": 0.256,
-      "roofM": 0.176,
+      "wallM": 0.162,
+      "roofM": 0.138,
       "triangles": 638
     },
     "model": {
-      "wallM": 0.252,
-      "roofM": 0.173,
+      "wallM": 0.159,
+      "roofM": 0.134,
       "triangles": 246
     }
   }

@@ -47,6 +47,20 @@
       {"name":"roof plant","levels":[{"z":0,"outline":[[-94.7,17.8],[-92.9,14],[-88.5,16.1],[-90.3,19.9]]},{"z":9.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two bent sheds, their raised middle roofs, the joined east end and the end parapets agree with the points and the photo nearly everywhere. Only small roof vents and a light rooftop frame are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a6c5a8fe5b5b345fdb4ba6d27dcd5b663010a1fe22ecc857546e54293969afc8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "62b850d1d8e2864d87850e6fdb804fbf412a85d20c7e4f7b7e74e8240abfe3e1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a6c5a8fe5b5b345fdb4ba6d27dcd5b663010a1fe22ecc857546e54293969afc8",

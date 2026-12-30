@@ -35,6 +35,20 @@
       {"name":"plant","box":[-18.4,-6.7,4.6,-15.5,-4.8,6.55]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The pyramid roof with its skylight, the chamfered pavilion, the low link and the small raised roofs match the photo and points; the red bands along the walls are narrow eaves, shrubs and the fenced equipment yard.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c867432a416095a13b5c53d8cbc00cc6e766a9eb96c2da846b8fdbf5dcf81399",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "807a89b1ad85088534bb60fed1c0ca36606d1b57a4d13cbfddd231e4d963f21f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c867432a416095a13b5c53d8cbc00cc6e766a9eb96c2da846b8fdbf5dcf81399",

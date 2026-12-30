@@ -24,6 +24,20 @@
       {"name":"rooflight 4","box":[8.9,-4.55,5.5,14.600000000000001,-2.4499999999999997,6.35]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hall, parapet, four skylights and front canopy are right, but the large white canopy on the rear wall is missing: about 11 by 7 m, x -3.5 to 8, y -15 to -22, top at about 5.2 m. Both photos show it attached over the building's own car park, and the points show its edge as the red band on -y; the rest of that band, x over 8, is the neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "eb705c9b2ede4958a17193736c0edeaef5c272e6543b598a1b3f3843c8cbc2e7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7155220c34b169b44f99f99f57671893abc36de02c477ce65890125f2cb59ca4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "eb705c9b2ede4958a17193736c0edeaef5c272e6543b598a1b3f3843c8cbc2e7",

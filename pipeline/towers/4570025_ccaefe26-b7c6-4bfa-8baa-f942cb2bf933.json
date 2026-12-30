@@ -72,23 +72,98 @@
       {"name":"roof monitor 5 east","levels":[{"z":7.8,"rect":[98.4,-14.6,106.45,1.2]},{"z":11.75},{"z":13.9,"rect":[106.35000000000001,-14.6,106.45,1.2]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The large shed, its sloping edge roofs, five roof monitors, west office strips, triangular corner block and pergola match the points and photo. Patches 1 and 2 are trees, patch 3 is a duct unit on the roof and patch 4 a small light cover beside the pergola, none seen from the street.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 43.5,
+        "bounds": [
+          -131.89,
+          34.05,
+          -126.64,
+          43.1
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.94,
+        "bounds": [
+          -131.89,
+          61.58,
+          -129.39,
+          66.08
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 18.5,
+        "bounds": [
+          -78.14,
+          26.83,
+          -75.64,
+          33.58
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.06,
+        "bounds": [
+          -113.39,
+          30.58,
+          -111.14,
+          35.83
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "7e988da5e54d7ceea41035c629194e36fc926b9353b5bd51369bb9f9450c6843",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7e988da5e54d7ceea41035c629194e36fc926b9353b5bd51369bb9f9450c6843",
       "today": "9f9b583b6f0407bb6e025c845f60f34fb3579e08256a185e4078728ac679e975",
       "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ef10f8d7634dcec0f9c1676a69b95c363b80ebfae47f2e8ad8dd5af72c658720"
     },
-    "points": 3582440,
-    "trees": null,
+    "points": 3573460,
+    "trees": {
+      "places": 2,
+      "points": 8916
+    },
     "today": {
-      "wallM": 0.661,
-      "roofM": 0.55,
+      "wallM": 0.564,
+      "roofM": 0.54,
       "triangles": 6312
     },
     "model": {
-      "wallM": 0.351,
-      "roofM": 0.142,
+      "wallM": 0.26,
+      "roofM": 0.135,
       "triangles": 694
     }
   }

@@ -41,11 +41,183 @@
     ]
   },
   "review": {
-    "verdict": "unsure",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-25",
-    "why": "its form is not certain: a zoo building with open yards",
+    "date": "2026-12-29",
+    "why": "It is a row of open zoo yards with a rock range behind, dividing walls and a low front wall, which the model shows and today's solid slab does not. The unexplained patches 1, 3, 5, 8 and 12 are tree crowns over the back strip and the west end, and shrubs on the front planting.",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 110,
+        "bounds": [
+          -36.24,
+          8.4,
+          -22.49,
+          17.65
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 64.88,
+        "bounds": [
+          12.76,
+          11.4,
+          25.26,
+          16.9
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 43.25,
+        "bounds": [
+          43.51,
+          6.15,
+          57.51,
+          11.15
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 57.88,
+        "bounds": [
+          43.01,
+          -9.97,
+          50.76,
+          1.03
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 26.81,
+        "bounds": [
+          29.76,
+          -7.6,
+          35.51,
+          -2.85
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 31.31,
+        "bounds": [
+          29.51,
+          -1.6,
+          35.26,
+          4.9
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.13,
+        "bounds": [
+          52.51,
+          -2.1,
+          56.26,
+          2.4
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 310.19,
+        "bounds": [
+          -14.74,
+          -0.1,
+          10.26,
+          18.4
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 79.19,
+        "bounds": [
+          -57.99,
+          -5.35,
+          -50.74,
+          7.9
+        ],
+        "named": {
+          "share": 0.49,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 48.56,
+        "bounds": [
+          -52.24,
+          9.78,
+          -42.74,
+          14.9
+        ],
+        "named": {
+          "share": 0.67,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.81,
+        "bounds": [
+          39.01,
+          9.9,
+          42.26,
+          12.65
+        ],
+        "named": {
+          "share": 0.59,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.69,
+        "bounds": [
+          -40.99,
+          -12.6,
+          -36.24,
+          -8.85
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
       "shape": "cca27f3cc7e9892b0a9f157f280ce34f59be781b09594530a76395a4b36628c8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -57,18 +229,21 @@
       "shape": "cca27f3cc7e9892b0a9f157f280ce34f59be781b09594530a76395a4b36628c8",
       "today": "18b453b078adba87fd224ddb3f87049eddbf880821018407d420537787c129a4",
       "points": "8a988b38b6e9f4d31005510758560cee5d5c8dec44e11bbdf039aff478d84e94",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ef92478b1845c85f4a7c68b19bedd6d9aa3a9bd5bafb151bb2811cd4807f1448"
     },
-    "points": 381394,
-    "trees": null,
+    "points": 337204,
+    "trees": {
+      "places": 6,
+      "points": 44046
+    },
     "today": {
-      "wallM": 4.014,
-      "roofM": 2.733,
+      "wallM": 4.009,
+      "roofM": 2.762,
       "triangles": 56
     },
     "model": {
-      "wallM": 4.346,
-      "roofM": 3.139,
+      "wallM": 4.253,
+      "roofM": 2.845,
       "triangles": 300
     }
   }

@@ -60,6 +60,63 @@
       {"name":"skylight","levels":[{"z":12.1,"rect":[8.7,2.25,10.7,4.25]},{"z":12.4},{"z":13.8,"rect":[9.65,3.2,9.75,3.3]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The higher west part, lower roof with parapet, sixteen pyramid skylights, bowed front and curved crown are all there and in place. Patches 1 to 3 are rooftop air-conditioning units about 1.6 m tall, not seen from the street; the open lattice of the crown is drawn solid, a small matter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.06,
+        "bounds": [
+          -1.88,
+          1.32,
+          0.62,
+          5.07
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          -2.13,
+          -16.18,
+          0.62,
+          -12.68
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.75,
+        "bounds": [
+          10.87,
+          -16.24,
+          13.37,
+          -12.88
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "300d443dbf1a59ff824ed63b9fbc6d8e3a14ca10519b4177c9832beb298345e0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "664856286526e13b29ae31d74604e5a2b1b317a9edc01a622a92e73efaf78343"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "300d443dbf1a59ff824ed63b9fbc6d8e3a14ca10519b4177c9832beb298345e0",

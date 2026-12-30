@@ -61,6 +61,20 @@
       {"name":"solar array 14","levels":[{"z":19.8,"outline":[[29,-4.8],[59.4,-4.8],[59.4,-0.3],[29,-0.3]]},{"z":22},{"z":22.8,"outline":[[29,-0.4],[59.4,-0.4],[59.4,-0.3],[29,-0.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All wings, the higher north-west block, the plant level with its cut corner and the low part at the north-east stand where the points and the photo have them. The solar arrays are drawn as low solid wedges, and those on the west wing are gone by 2025, but that is small and on the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "51732a353586c43a18a5be5f87716f2a33d5acc685093314a94e153c1f23ff17",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b17c2b3995202fec5f67439a231c385b0cea030d08845f3c170ac8a8f943efc9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "51732a353586c43a18a5be5f87716f2a33d5acc685093314a94e153c1f23ff17",

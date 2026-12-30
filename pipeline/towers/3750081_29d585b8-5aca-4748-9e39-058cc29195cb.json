@@ -52,6 +52,20 @@
       {"name":"parapet","levels":[{"z":21,"outline":[[19.81,-0.64],[20.16,-0.7],[21.35,6.5],[21,6.56]]},{"z":25.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped sides, the row of chimneys, the sloped roof pieces between them, the lower east end and the central penthouse all stand where the points and photos show them. Only small roof units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5e8a25d5c35088def58726b9b2215e5c63ac29cdf09d5f3e538690a564ba8afb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3e12106a6b160f3a905202a7d453f1d480471ea13c803df564be7e680fdffa1d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5e8a25d5c35088def58726b9b2215e5c63ac29cdf09d5f3e538690a564ba8afb",

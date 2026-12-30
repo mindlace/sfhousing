@@ -50,23 +50,55 @@
       {"name":"north porch","levels":[{"z":0,"outline":[[-15.1,9],[-10.5,9],[-10.5,10.2],[-15.1,10.2]]},{"z":4.8},{"z":6.4,"outline":[[-12.85,9],[-12.75,9],[-12.75,10.2],[-12.85,10.2]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The church's high nave, lower aisles, gabled end walls with pinnacles, buttresses and north porch match the points, while today's shape has full-width slabs at both ends. Patch 1 is the courtyard tree; the shallow buttresses on the west end are left out, which is small.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 11.5,
+        "bounds": [
+          4.34,
+          -10.06,
+          9.09,
+          -7.56
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4515b906e26af7992e9cbaf887f78259fddee62af9645c76cad3048ed83287a1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e4e1c97bc48ccf0417dfc9329afe32fa9908ecc150113864bff686e161c1a11e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4515b906e26af7992e9cbaf887f78259fddee62af9645c76cad3048ed83287a1",
       "today": "c43bc15534ce66f19fe59971ec6f1521304b0b88bf831c2d7807429bc00e32b7",
       "points": "e4e1c97bc48ccf0417dfc9329afe32fa9908ecc150113864bff686e161c1a11e",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "2c767c046d8bac8fee1631a9d9c8dce2782dab7d21683befc2734599ae0c8b7b"
     },
-    "points": 63905,
-    "trees": null,
+    "points": 62166,
+    "trees": {
+      "places": 1,
+      "points": 1744
+    },
     "today": {
-      "wallM": 0.998,
-      "roofM": 0.303,
+      "wallM": 0.722,
+      "roofM": 0.247,
       "triangles": 158
     },
     "model": {
-      "wallM": 0.583,
-      "roofM": 0.278,
+      "wallM": 0.247,
+      "roofM": 0.222,
       "triangles": 402
     }
   }

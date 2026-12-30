@@ -49,6 +49,35 @@
       {"name":"stair wall","levels":[{"z":0,"outline":[[-16.2,-9.4],[-7.6,-8.6],[-7.6,-8.3],[-16.2,-9.1]]},{"z":5.6},{"z":8.3,"outline":[[-11.6,-8.972],[-7.6,-8.6],[-7.6,-8.3],[-11.6,-8.672]]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outside stair on the east end is missing (patch 1, x 18.6 to 20.8, y -7.9 to -2.4): the points show a flight that climbs from the ground at the south-east corner to the balcony about 3.5 m up, and both photos show its white side wall. The rest, the two pyramid roofs, the gable, the dormers and the south-west stair, is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.63,
+        "bounds": [
+          18.56,
+          -7.92,
+          20.81,
+          -2.42
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "19f804aa44e4dc59740c9d55be7a832e7c81f7a346e3212ab0277264029860ba",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "89c7e51eb36a7f029de8033699174a60d7dcf400c55d3dc8545687a382604e7f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "19f804aa44e4dc59740c9d55be7a832e7c81f7a346e3212ab0277264029860ba",

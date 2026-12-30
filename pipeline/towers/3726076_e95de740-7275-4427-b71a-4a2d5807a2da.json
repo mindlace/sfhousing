@@ -50,6 +50,31 @@
       {"name":"south bay","box":[18.5,-25.2,3.7,21.8,-24,11.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courts, light wells, pool deck, entrance court, low east wing and roof rooms are all there and in place; today's shape is a plain block. Patch 1 is the water of the pool on the deck, which gives no points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 40.5,
+        "bounds": [
+          -27.7,
+          16.24,
+          -18.45,
+          20.49
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "c20926b2869696ff4f06840bf3f3c99dec8527f702f55e9eb5567166cb99a3e6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e75b966de240c1f22861e90cd43ec4ff636fdd49b385390fdd3144d3e850b176"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c20926b2869696ff4f06840bf3f3c99dec8527f702f55e9eb5567166cb99a3e6",

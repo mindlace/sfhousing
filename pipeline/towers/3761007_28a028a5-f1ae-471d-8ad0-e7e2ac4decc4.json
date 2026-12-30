@@ -20,6 +20,20 @@
       {"name":"bow roof with sloped ends","levels":[{"z":5.5,"outline":[[-17.5,-15.9],[18.3,-15.9],[18.3,12.77],[-17.5,15.86]]},{"z":6.3,"outline":[[-17.5,-15.9],[18.3,-15.9],[18.3,12.77],[-17.5,15.86]]},{"z":7.21,"outline":[[-16.21,-14],[17.04,-14.17],[17.04,11.15],[-16.21,13.85]]},{"z":8.25,"outline":[[-14.75,-11.49],[15.6,-11.85],[15.6,8.95],[-14.75,11.22]]},{"z":9.25,"outline":[[-13.34,-8.36],[14.21,-8.94],[14.21,6.16],[-13.34,7.96]]},{"z":9.99,"outline":[[-12.31,-4.94],[13.2,-5.71],[13.2,3.02],[-12.31,4.46]]},{"z":10.35,"outline":[[-11.8,-0.33],[12.7,-1.38],[12.7,-1.27],[-11.8,-0.2]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The vaulted roof with sloped ends, the parapet and the slanted back wall along the freeway follow the points and photo, and the street wall past the mapped footprint is borne out by both. The vault's ends are up to about a metre high near the corners, behind the parapet and not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5543f08a2a19987e7e5c4a1e13ddeaadc0a41ab803972d674f9c293cb72b702b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "833d2454fd81679e5ff5bce8986075048fbdf5b6836ec6e4ec4448241d28d291"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5543f08a2a19987e7e5c4a1e13ddeaadc0a41ab803972d674f9c293cb72b702b",

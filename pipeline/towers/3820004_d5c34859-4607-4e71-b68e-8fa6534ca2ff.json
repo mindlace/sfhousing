@@ -46,6 +46,20 @@
       {"name":"plant south","box":[25.2,-17,8,29.4,-12.3,10.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low gabled hall with its flat front part, the three long sawtooth roof lights, the row of small ones and the open court agree with the points and the photos. What is left out is low roof equipment and flat panels; no wall is off by anything visible.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9d7e22225584a86f75812df768f0df30d8c9503824393f04a9b9d0dfb20d921d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8589083d61407c1ac9648524fa6db8fce63dc9181b01a9306eca64c15f48ea4c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9d7e22225584a86f75812df768f0df30d8c9503824393f04a9b9d0dfb20d921d",

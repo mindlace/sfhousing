@@ -77,6 +77,35 @@
       {"name":"bridge to the Hall of Justice","box":[42.9,-8.9,4.8,46.3,-6.1,7.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three-lobed front, the tall straight slab behind with its rounded end and round stair top, and the roof trellises match the points and photos. Patch 1 is a roof duct crossing under 2 m above the slab's roof, too small to matter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.63,
+        "bounds": [
+          17.71,
+          -18.57,
+          20.46,
+          -14.83
+        ],
+        "named": {
+          "share": 0.38,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "763a1d6543e3ee039f24b3053f0557368ac2f4ea8e6e92c0ff858354d4d9b18b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a4e02b5e272c31e70e8ed977932de21291dd3b9378ccb774759065416744260e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "763a1d6543e3ee039f24b3053f0557368ac2f4ea8e6e92c0ff858354d4d9b18b",

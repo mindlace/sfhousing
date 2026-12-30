@@ -96,6 +96,35 @@
       {"name":"screen over the plant, -y","box":[-29.5,-16,72.7,-16.7,-13.3,73.02]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All the stepped terraces, the tower, the roof plant well and the window bands match the points and photo. Patch 1 is a satellite dish; the green-roofed low block at +x, -y is cut off at the footprint's edge, a limit the maker states, and today's shape lacks it too.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.25,
+        "bounds": [
+          -24.8,
+          13.94,
+          -21.8,
+          17.04
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a09d9a9fd9e3517580a878397e5f0c959fdefc4c48c80cd4d5348244d7281e48",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cb10f5e2cc7437490b66a19f54349bc9298c952727199707cbfd1f59d79ea3cc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a09d9a9fd9e3517580a878397e5f0c959fdefc4c48c80cd4d5348244d7281e48",

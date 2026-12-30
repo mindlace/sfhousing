@@ -72,23 +72,126 @@
       {"name":"entrance canopy","levels":[{"z":8,"outline":[[21.9,-24.3],[27.1,-42.6],[40.6,-37.4],[35.2,-27.9],[31,-21]]},{"z":8.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two round wings with their sunshades, the slanted middle slab, the podium, the four light wells and the open entrance canopies all match points and photo. Patches 1 to 4 are trees in the wells, 6 is planting, and 5 is a ragged cloud over a bare roof in the photo, most likely steam from the vents.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 47.69,
+        "bounds": [
+          -16.53,
+          -8.39,
+          -9.78,
+          -1.64
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 45.31,
+        "bounds": [
+          14.72,
+          3.11,
+          20.97,
+          11.36
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 37.69,
+        "bounds": [
+          15.97,
+          -9.14,
+          20.97,
+          -1.64
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.25,
+        "bounds": [
+          -16.78,
+          4.11,
+          -11.53,
+          10.86
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          -41.53,
+          21.75,
+          -39.03,
+          24.86
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 33.63,
+        "bounds": [
+          -1.53,
+          -20.39,
+          4.97,
+          -13.64
+        ],
+        "named": {
+          "share": 0.46,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8b9dbfedf8b46b6021a007e58e4b58c4830f6aa2a6fd973476acb5886af603ac",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "571e0e645ff7c8f4806e8e67edb5350427d13abf9fa2db5b771e6c74129f9d69"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8b9dbfedf8b46b6021a007e58e4b58c4830f6aa2a6fd973476acb5886af603ac",
       "today": "eb6c3f304b05ab79ed8f726dd69218043ce311c2a59a01fa0a72cb1f1a5ecdbd",
       "points": "571e0e645ff7c8f4806e8e67edb5350427d13abf9fa2db5b771e6c74129f9d69",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cc498c3f9328ef9c557ec4f0e6ed50b9acd39fce74fdb3b6c40ef7c6ae186376"
     },
-    "points": 599598,
-    "trees": null,
+    "points": 586891,
+    "trees": {
+      "places": 5,
+      "points": 12486
+    },
     "today": {
-      "wallM": 1.302,
-      "roofM": 1.427,
+      "wallM": 1.275,
+      "roofM": 1.411,
       "triangles": 3086
     },
     "model": {
-      "wallM": 0.403,
-      "roofM": 0.395,
+      "wallM": 0.35,
+      "roofM": 0.364,
       "triangles": 2526
     }
   }

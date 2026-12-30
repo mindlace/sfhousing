@@ -64,6 +64,20 @@
       {"name":"west shaft","box":[-41.6,-15.8,0,-38.3,-13,9.25]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Shed with its low ridge and eaves, the west shaft and the east and south canopies match the points and photo. Left out are a low dipping dock (about 1 m) and a small outside stair at the north wall, and the top of the tank on the shaft, all minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8f4d1b00dce6628177768f1a264742deee7ca3203b79f5f26a6858bdf725c289",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4a69aa057fc106298286774524a4f30a50d599de650f531dd50508ca772dd004"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8f4d1b00dce6628177768f1a264742deee7ca3203b79f5f26a6858bdf725c289",

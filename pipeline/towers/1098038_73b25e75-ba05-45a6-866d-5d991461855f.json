@@ -73,6 +73,20 @@
       {"name":"annexe wall n2","box":[20,1.2,5,28.4,1.5,9.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parking garage's sloped top decks, stepped parapets, stair tower and low east annex match the points and photo, and today's shape has the annex far too high. Only lamp posts, a fence on the west side and small machines on the annex are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0159d2623441757d76fe0bef05ebc6f1ee1017c984111cbff2338926dec20638",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0aab110ab776766ed14f0150f971a34b0d03cd44b8af95a879e49e222af31055"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0159d2623441757d76fe0bef05ebc6f1ee1017c984111cbff2338926dec20638",

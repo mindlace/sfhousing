@@ -31,6 +31,20 @@
       {"name":"skylight","box":[-3.2,-34.5,8,-0.3,-25,9.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long block, the north-east wing, the low annexes and the roof box stand where the points and photos show them, and the low parts have their real low heights, which today's shape lacks. Walls are at most 0.5 m off, and only strips about 1 m wide on the east side are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2a737283821804bd6a32754881308799c72d2dad1ce46ee87e7a96da6bf829c7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fb9a355ba09a51556cca12ee38c7bdc811d6a0586cf3d36be8a38a1a1819a080"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2a737283821804bd6a32754881308799c72d2dad1ce46ee87e7a96da6bf829c7",

@@ -28,6 +28,20 @@
       {"name":"plant","box":[83,11,6.1,87.2,15.5,11.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its sloped roof edges, the low strip on the south side and the lower annex with its cut corner match the photo and the points. Only an open equipment frame on the annex roof is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "44a38f2065c1579ceeca06531bb9c28c65bd19a26a00a825e63ab8243277829a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2cea1a9b4ff434f63460aa689a2b7e51831771ab995c58a6591297d312f47a7f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "44a38f2065c1579ceeca06531bb9c28c65bd19a26a00a825e63ab8243277829a",

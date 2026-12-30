@@ -47,6 +47,107 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 52.56,
+        "bounds": [
+          -20.13,
+          -24.78,
+          -3.13,
+          -21.53
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.63,
+        "bounds": [
+          32.12,
+          25.72,
+          38.87,
+          29.22
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 28.81,
+        "bounds": [
+          -34.13,
+          -25.53,
+          -24.13,
+          -22.53
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 39.75,
+        "bounds": [
+          11.04,
+          -37.78,
+          22.12,
+          -34.03
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 31.19,
+        "bounds": [
+          -1.63,
+          -18.28,
+          6.87,
+          -13.53
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.19,
+        "bounds": [
+          34.12,
+          3.47,
+          40.12,
+          5.72
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.06,
+        "bounds": [
+          -39.38,
+          -16.53,
+          -36.88,
+          -13.03
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
       "shape": "ba64b9f94276434d00f3be3b842546648698630608b19fc85e0ccb19e02e1bb6",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -58,18 +159,21 @@
       "shape": "ba64b9f94276434d00f3be3b842546648698630608b19fc85e0ccb19e02e1bb6",
       "today": "b5a102741cf684184aec3f3721ad0ed32f80690da9131403b01e0a3b8922b182",
       "points": "f6b22ba3fcebddda01b46c556c8c9566d2f60d8f4e6393b50c03d9ec1658bc5a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "54c97741337225481a4a019ec135ccfd27c9320dc6b77d7cfceb8181c9a1981b"
     },
-    "points": 401441,
-    "trees": null,
+    "points": 366981,
+    "trees": {
+      "places": 7,
+      "points": 34404
+    },
     "today": {
-      "wallM": 1.825,
-      "roofM": 1.035,
+      "wallM": 0.751,
+      "roofM": 0.819,
       "triangles": 76
     },
     "model": {
-      "wallM": 1.94,
-      "roofM": 0.516,
+      "wallM": 0.338,
+      "roofM": 0.2,
       "triangles": 286
     }
   }

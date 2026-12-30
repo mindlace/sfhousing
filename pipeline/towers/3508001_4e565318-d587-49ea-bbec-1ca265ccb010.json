@@ -58,23 +58,84 @@
       {"name":"north stair","box":[-34.8,15.1,30,-31.9,20.3,40]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped block, the step down to the roof garden, the set-back top floors on the north-west front, the hipped tower and the roof boxes agree with the points and the photo. Patch 1 is roof ducts, patches 2 and 3 are trees in the roof garden; the small roof box about 1 m too wide and the undrawn footbridge on the south-east side would not be missed from the street.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 10.38,
+        "bounds": [
+          -40.47,
+          19.24,
+          -37.22,
+          22.49
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          -40.47,
+          13.24,
+          -37.22,
+          16.24
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.94,
+        "bounds": [
+          -7.72,
+          17.99,
+          -3.72,
+          21.99
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e4c85f84865b6ea4b733e85484033207a66c0c6fe2c25977d49a9217219eee1e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2637b5b814ea278d379669636abee07a2e2b8d1da50eacb8814b094bd99c365f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e4c85f84865b6ea4b733e85484033207a66c0c6fe2c25977d49a9217219eee1e",
       "today": "91604d9ef59f61dc690d632258a82eb068818ae4ff670012965c9d754d9e2809",
       "points": "2637b5b814ea278d379669636abee07a2e2b8d1da50eacb8814b094bd99c365f",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "9c113ce30904bd87baf0f6e509d11d08191f44469a930a3e278f6eeb038a78c0"
     },
-    "points": 625054,
-    "trees": null,
+    "points": 622796,
+    "trees": {
+      "places": 2,
+      "points": 2216
+    },
     "today": {
-      "wallM": 0.453,
-      "roofM": 0.733,
+      "wallM": 0.442,
+      "roofM": 0.729,
       "triangles": 6766
     },
     "model": {
-      "wallM": 0.223,
-      "roofM": 0.225,
+      "wallM": 0.21,
+      "roofM": 0.219,
       "triangles": 496
     }
   }

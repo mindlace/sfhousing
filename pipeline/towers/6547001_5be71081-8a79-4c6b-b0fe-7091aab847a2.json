@@ -67,6 +67,20 @@
       {"name":"yard terrace, west","box":[-54,-9,0,-48.5,-5,3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two tall blocks with raised parapet corners, the lower middle with its stepped roofs and chimney, and the small yard stair house all match the points and the photo. What is left out is only low steps and ramps in the yard.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "915a4b2d769d8148d37c219235974b4fb807e53a0753c48f9176e87fcae46f97",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c56506c43c27546f601c6237a4c38dd5b00969790d3f382d858cb3e7439545c0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "915a4b2d769d8148d37c219235974b4fb807e53a0753c48f9176e87fcae46f97",

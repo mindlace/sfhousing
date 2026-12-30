@@ -28,6 +28,35 @@
       {"name":"glasshouse C","levels":[{"z":0,"outline":[[-15.4,-31.7],[15.7,-30.41],[18.4,-29.96],[18.4,-20.25],[15.7,-20.11],[-15.4,-21.4]]},{"z":1.15,"outline":[[-15.4,-31.7],[-15.3,-31.68],[18.4,-26.01],[18.4,-23.07],[-15.3,-21.4],[-15.4,-21.4]]},{"z":1.65,"outline":[[-15.4,-29.99],[-15.3,-29.97],[18.4,-24.36],[18.4,-24.26],[-15.3,-22.63],[-15.4,-22.63]]},{"z":2.9,"outline":[[-15.4,-25.76],[-15.3,-25.76],[-15.2,-25.75],[-15.2,-25.65],[-15.3,-25.65],[-15.4,-25.66]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The four standing greenhouse frames are drawn as gables at the right places and heights, where today's shape is one slab over the whole lot. Patch 1 is rising ground with brush and a fence, and the bays between and south of the frames have collapsed in the photo; solid roofs for bare rafters are a fair simplification.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 104.06,
+        "bounds": [
+          -18.83,
+          15.64,
+          -8.08,
+          30.57
+        ],
+        "named": {
+          "share": 0.59,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c028361a02a776301effba353ae39b8c892c94b673f9e7023c72d5e5bd4fa01d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a68cc9b2868a51b550a75f1a48ab6d69d1fdad6b272a1eb4fe522f89c025317d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c028361a02a776301effba353ae39b8c892c94b673f9e7023c72d5e5bd4fa01d",

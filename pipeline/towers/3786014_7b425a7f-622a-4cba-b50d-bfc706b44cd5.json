@@ -35,6 +35,20 @@
       {"name":"stair hood","levels":[{"z":5,"rect":[6.1,27.9,7.9,33]},{"z":7.9},{"z":10.08,"rect":[6.1,30.9,7.9,33]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low flat building has its sloped tiled front strip, light court, stair head, raised roof part and south parapet as in the photos. The high points along the west edge are the taller neighbour's wall, rightly left out; only skylights and ducts are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "26dc9370305cff3546d184471ee5e65013f8c669bf8c09457538ef3a25f51ec2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0169c91460d56ecb7675b6ffb3e76b7050cc9b8514574dbd26763e6b1ad5d69f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "26dc9370305cff3546d184471ee5e65013f8c669bf8c09457538ef3a25f51ec2",

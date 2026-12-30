@@ -59,6 +59,35 @@
       {"name":"north porch","levels":[{"z":0,"outline":[[0.27,66.35],[8.14,65.63],[8.46,69.12],[0.59,69.84]]},{"z":4.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long classroom block, court links, cross-shaped hall with hipped crossing and tower, and the south block all match the points and photo, with the tiled eaves that today's shape lacks. Patch 1 is a low entrance landing with steps (about 5 by 4 m, 3 m high) at the south-west corner of the long block; it is left out, but it is small beside the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 20.5,
+        "bounds": [
+          -16.56,
+          2.39,
+          -11.06,
+          6.14
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "caf70f7b538b134158db31430727f6ebc8c2c4acda20b5bc77c0a34a3f38172f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "56474cf839b75ca2354144ab119f0fb7c648d5ac93bb5e6fb1b595ff3e1e261f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "caf70f7b538b134158db31430727f6ebc8c2c4acda20b5bc77c0a34a3f38172f",

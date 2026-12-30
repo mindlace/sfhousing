@@ -22,6 +22,20 @@
       {"name":"canopy","box":[11.8,-27.6,4.9,92.6,-23,5.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Long shed with raised middle roof, cut corners and the open canopy on the south side, all where the points and photo have them. The canopy is right and today's shape lacks it; the bands along the walls are parked trailers and stored goods.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "94a4a8227d2f9520233307aeb1ffef386f1e1f67a0ac10146d68c071808e845a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "96ab977ce423634f5417c4a8f11649e54412445ceb25478708ba9ba6d1ecdcc1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "94a4a8227d2f9520233307aeb1ffef386f1e1f67a0ac10146d68c071808e845a",

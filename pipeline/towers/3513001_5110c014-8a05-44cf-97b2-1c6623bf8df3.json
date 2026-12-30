@@ -92,6 +92,49 @@
       {"name":"brace cross beam","box":[-18.7,-11.9,21.900000000000002,-18.099999999999998,-0.9,22.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the lift tower, the roof plant and the open steel brace frame at the back are right, where today's shape fills the frame solid. Patch 1 is small open landings between the frame and the back wall (x -14 to -9, y -6 to -3) and patch 2 is low equipment on the ground; these and some thin ducts on the back wall are left out, which is minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.81,
+        "bounds": [
+          -14.51,
+          -6.01,
+          -9.26,
+          -2.76
+        ],
+        "named": {
+          "share": 0.51,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.25,
+        "bounds": [
+          -16.76,
+          -11.51,
+          -12.51,
+          -8.01
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9ee92b887d87f86d10e5e9b228c7474eeff7e4c45f1e48120e80d2f695edb78f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5291919b50670c45902bc72eddc2c553b883b7397bf286ce8a99b4dbe0e0df1a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9ee92b887d87f86d10e5e9b228c7474eeff7e4c45f1e48120e80d2f695edb78f",

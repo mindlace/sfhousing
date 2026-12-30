@@ -47,6 +47,20 @@
       {"name":"beam 6","box":[12.7,-8.7,9.4,13.5,-4.8,9.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the gabled roof house, the stair box, the free-standing gabled front wall, the terrace and its beams all match the points and the photo, far better than today's shape. The points outside the front wall are street trees; the terrace's ramp drawn as steps is a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "82026438b06f68be8c28fc499ca0d96dd568649dec8a7a3a1760ef0ddd96627b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c6f6e69304a588721824fe5a46fd3a9159ced6cc3b13546fe39f6e8c0901b661"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "82026438b06f68be8c28fc499ca0d96dd568649dec8a7a3a1760ef0ddd96627b",

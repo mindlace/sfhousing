@@ -95,6 +95,122 @@
       {"name":"pergola post 6","box":[-8.95,-4.1,18.05,-8.6,-3.75,21.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The survey caught the tower half built; the finished tower in the 2025 photo has the model's notched outline, roof house, stair houses, pergola and courtyard. Patch 1 is the floors built since, patches 2 and 5 are the crane and site gear, 3, 4 and 6 are temporary works gone by 2025, and 7 and 8 are stair houses seen in 2025.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 14.75,
+        "bounds": [
+          -7.77,
+          -11.88,
+          -4.02,
+          -7.63
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 1016.88,
+        "bounds": [
+          -20.02,
+          -39.13,
+          19.98,
+          -7.63
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.88,
+        "bounds": [
+          1.25,
+          0.88,
+          6.72,
+          5.1
+        ],
+        "named": {
+          "share": 0.47,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.88,
+        "bounds": [
+          15.48,
+          -31.13,
+          19.73,
+          -28.63
+        ],
+        "named": {
+          "share": 0.49,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.5,
+        "bounds": [
+          10.48,
+          -32.88,
+          14.48,
+          -30.38
+        ],
+        "named": {
+          "share": 0.44,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.25,
+        "bounds": [
+          -2.02,
+          17.62,
+          0.98,
+          21.37
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 27.63,
+        "bounds": [
+          -9.77,
+          27.62,
+          -6.02,
+          34.87
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 8.13,
+        "bounds": [
+          -8.02,
+          -6.38,
+          -6.02,
+          -2.63
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "dded616c941a5975f989f55895ffe2c7fe5e342db30011fbd580ea0c3fc17247",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a85d9cd58b92408078bbcb4ef3df76b5225fbe04a2fe9fa67507dfc87f0ba0c4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dded616c941a5975f989f55895ffe2c7fe5e342db30011fbd580ea0c3fc17247",

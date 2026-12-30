@@ -72,23 +72,112 @@
       {"name":"pool screen","box":[-27.5,23.3,15,-12.5,25.4,16.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped roof with its lantern, the tall corner tower, the deep entrance, the ring and the pool terrace match the points and the photo. Patches 1 and 2 are shades by the neighbour's wall, 3 and 4 plants and a small awning, and 5 a loose cloud over a roof vent where the photo shows no structure, most likely steam.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 25.13,
+        "bounds": [
+          -32.47,
+          1.74,
+          -28.72,
+          8.99
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.31,
+        "bounds": [
+          26.03,
+          19.24,
+          30.03,
+          21.99
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 12.13,
+        "bounds": [
+          -34.22,
+          32.99,
+          -31.72,
+          37.49
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 11.06,
+        "bounds": [
+          -34.22,
+          26.99,
+          -31.72,
+          31.24
+        ],
+        "named": {
+          "share": 0.59,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.44,
+        "bounds": [
+          -18.72,
+          -39.01,
+          -14.97,
+          -35.76
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "60f16f364dfb980fc1446da47b2d7c7a2a66475b94370e3bb49b58d02da595bf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "dede481106386936f1952dac490e665cd61a31734aa7eddd7895b1909dddd2f2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "60f16f364dfb980fc1446da47b2d7c7a2a66475b94370e3bb49b58d02da595bf",
       "today": "feeefc3e530871a27bd189e0267f72f136190257084fa9aecfcb72708819ec05",
       "points": "dede481106386936f1952dac490e665cd61a31734aa7eddd7895b1909dddd2f2",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "a2ff38250d89f0a1980b51a70a840e6282079e611e278a81aa987c7262744fba"
     },
-    "points": 487211,
-    "trees": null,
+    "points": 484011,
+    "trees": {
+      "places": 2,
+      "points": 3123
+    },
     "today": {
-      "wallM": 0.48,
-      "roofM": 0.975,
+      "wallM": 0.47,
+      "roofM": 0.954,
       "triangles": 1504
     },
     "model": {
-      "wallM": 0.194,
-      "roofM": 0.325,
+      "wallM": 0.181,
+      "roofM": 0.305,
       "triangles": 1002
     }
   }

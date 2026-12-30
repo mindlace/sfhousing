@@ -95,6 +95,20 @@
       {"name":"fire escape 10","box":[2.8,-9.95,45.6,4.25,-6.05,45.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped tile roof, cornices, rounded bays, chimney, stair tower, lift house and fire escape landings all stand where the points and photos show them, and the low wings on the east and north are there. Only the thin braces on the roof and the planting on the neighbour's side are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "817e1d369e4aedb1c8daf5aae8b33eacbdc6f531a0e988e61a5c2d4334de66d7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ec19a6f69fc1cba52657fa1a341a2fdba793f958e456b0e158c218682b1c6375"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "817e1d369e4aedb1c8daf5aae8b33eacbdc6f531a0e988e61a5c2d4334de66d7",

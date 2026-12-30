@@ -25,6 +25,63 @@
       {"name":"entrance parapet south","box":[-16.1,-16.1,7,-10.2,-15.7,9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Outline, the raised square roof with its skylight, the corner screen and the east parapet are as in the photo. Patches 1 to 3 are rooftop air handling units with ducts, about 1.8 m high and set back from the edges, hardly seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.88,
+        "bounds": [
+          0.09,
+          12.99,
+          3.34,
+          16.24
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.25,
+        "bounds": [
+          -16.16,
+          -8.51,
+          -13.57,
+          -5.51
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          -5.66,
+          11.99,
+          -2.91,
+          15.24
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5edd72c1fadaa991f9dc09e3f65540921fa1988e8d6ce1801c9cbc92eed707a5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8f4dfc549aeaf3c21e14b9211db93e5669564964045e01bb5587978d27006b60"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5edd72c1fadaa991f9dc09e3f65540921fa1988e8d6ce1801c9cbc92eed707a5",

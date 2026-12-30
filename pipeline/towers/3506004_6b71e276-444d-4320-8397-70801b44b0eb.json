@@ -20,6 +20,49 @@
       {"name":"plant","box":[-19,-6.3,9,-13.5,-4.7,12.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The wedge-shaped block, its lower south part, the stepped terrace and the hipped roof box stand where the points and photo show them. Patch 1 is a small shed or container on the lower roof and patch 2 an air-conditioning unit with ducts; both are small roof equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.19,
+        "bounds": [
+          6.53,
+          -29.01,
+          10.03,
+          -24.26
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.25,
+        "bounds": [
+          3.78,
+          -9.76,
+          7.03,
+          -7.26
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8fa8caf41f7fe30aa31dbe3646e5ba8b27da2e87097f9834166a183729c939d6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f16e7744ff98c58fed7945275776d1af97e454b84dd6834d0774b56bb6e19608"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8fa8caf41f7fe30aa31dbe3646e5ba8b27da2e87097f9834166a183729c939d6",

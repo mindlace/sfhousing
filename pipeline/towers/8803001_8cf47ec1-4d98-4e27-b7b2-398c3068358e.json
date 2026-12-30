@@ -50,6 +50,49 @@
       {"name":"east eave","box":[32.5,14.8,17.3,34.2,24.8,18.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The U-shaped block, its street bays, the stepped end by the lane and the low wing in the court match the points and photos. Patches 1 and 2 are the raised court's paving and planting beside the walls, at about 5.5 m, not missing parts of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          -41.23,
+          -6.63,
+          -33.29,
+          -4.63
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          12.24,
+          8.62,
+          15.49,
+          11.63
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cf4f3093d13ece19f1034122858a79b7fda774cd1f38b58860442fa44c01fd67",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "30aa8a56d2d012b73fddf85870c0bca1c4dec64811a88410ac486e6dd7099159"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cf4f3093d13ece19f1034122858a79b7fda774cd1f38b58860442fa44c01fd67",

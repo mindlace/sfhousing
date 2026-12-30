@@ -36,6 +36,31 @@
       {"name":"stair south","box":[-12.8,-18,19.5,-9.7,-14.1,24.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L of two wings with cornices, the corner pavilion with its round skylight and the low court block all match the points and the photos. Patch 1 is the glass pyramid over the court, which the beams went through; the small red spots on the roof are garden furniture and planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 27.13,
+        "bounds": [
+          1.06,
+          -1.98,
+          8.06,
+          2.27
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "dd4f33be5af1b06e4619de3ca23f2819bee63da00825f33b3421fbbdb1161aba",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d135e785c9e932ae739b804018983ceaf881c1eec1a1e9f3f82c397cc318fbc4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dd4f33be5af1b06e4619de3ca23f2819bee63da00825f33b3421fbbdb1161aba",

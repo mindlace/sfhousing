@@ -34,6 +34,20 @@
       {"name":"terrace wall north","box":[-11.7,8.9,5.2,-9,9.5,7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The high front part, the lower rear roof with its notch, the walled roof terrace and the parapets match the points and photo, and are cleaner than today's shape. Only small roof units and skylights are left out; the wall offsets of about 0.3 m would not be seen.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3c91fa0c7c72433c52c845a2a8adcd7422847fb930591bbb20c9a107c1c2aaa5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1f9cea72a1362e124efaf07c48ab79dcda72f0398574d28be642719bbb972c73"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3c91fa0c7c72433c52c845a2a8adcd7422847fb930591bbb20c9a107c1c2aaa5",

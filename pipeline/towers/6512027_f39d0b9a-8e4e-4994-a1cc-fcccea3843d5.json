@@ -27,6 +27,20 @@
       {"name":"north corner tower","levels":[{"z":0,"rect":[40.5,8.6,46,13.3]},{"z":11.65},{"z":13.05,"rect":[43.2,10.9,43.3,11]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The west block with sloped roof ends, the tiled roof round the flat middle and the gabled east hall with its two small towers match the points and photos. The red bands at the west and north are street trees and eaves, and the 0.8 m overlap with the south neighbour is too small to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "361c9a0e41621ac93ca985af460ba6266d1a6e226336c09c476c659eeaa60dca",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "63d1aa958f91ce8a5950530d7202d505177313ed8f5cb6bef5d1fe610b0fa49f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "361c9a0e41621ac93ca985af460ba6266d1a6e226336c09c476c659eeaa60dca",

@@ -40,6 +40,35 @@
       {"name":"north strip","box":[-49.5,8.1,0,-38.2,9.6,11.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two rows of round silos with the open gap and the roof gallery across it, the taller head house and the low annex match the points; today's shape is a solid block with the annex far too high. Patch 1 is a low slab or shed 2.6 m high at the foot of the silos, and the red by the head house is conveyor and pipework.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10,
+        "bounds": [
+          -36.63,
+          -10.75,
+          -31.88,
+          -8.75
+        ],
+        "named": {
+          "share": 0.39,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "26d80ed38e549938e8dbfd038d3c2972e3d9a36877828b9c0ef5b3830fc3aac1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7d90ed2cb988dc1149ba1594290910d970994d84d8cf86302fa5dfc68a188ae6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "26d80ed38e549938e8dbfd038d3c2972e3d9a36877828b9c0ef5b3830fc3aac1",

@@ -38,6 +38,20 @@
       {"name":"south plant","box":[0.3,-42.4,9,3.5,-39.2,11.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Long block with overhanging roof, narrow curved link and end block with round corners fit the points and photos, and the overhang is better than today's plain box. The red band on the +x side at y -35 to -21 has the rounded, irregular outline of trees by the wall, though the photo is in shadow there; the small roof units left out are minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e1c7ab2e5dd5f68bf786bf8430e88a97826c23d1564cc117a53f59920952a11d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4853c03f43422e1e92eb51a80647c13e8c164e732e68c8a18aa747bcd5b3902a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e1c7ab2e5dd5f68bf786bf8430e88a97826c23d1564cc117a53f59920952a11d",

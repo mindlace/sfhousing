@@ -40,6 +40,37 @@
     "date": "2026-12-26",
     "why": "the raised edge at the north end is missing; the owner finds the roof otherwise right",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 39,
+        "bounds": [
+          -13.06,
+          -31.55,
+          -7.31,
+          -25.05
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 29.81,
+        "bounds": [
+          -12.31,
+          -7.3,
+          -8.06,
+          0.2
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
       "shape": "ea5f2f90c17d9668c8bbb5e30f7e39627cb83058451aa602679284548d5e8e7e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -51,18 +82,21 @@
       "shape": "ea5f2f90c17d9668c8bbb5e30f7e39627cb83058451aa602679284548d5e8e7e",
       "today": "c4aab4fe017b7a3b5a7a053e48669e26fc90016188a451ad64eabb03d9ec7169",
       "points": "9b0f846c17c3a9640b2d5446cb77a729980ddc736a637ff8b3a55c29e7d84a62",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "f2605953d9b3e70192d0a990d8789cc5b7c7060a76787fe3082431b3235f5f22"
     },
-    "points": 143444,
-    "trees": null,
+    "points": 134787,
+    "trees": {
+      "places": 2,
+      "points": 8650
+    },
     "today": {
-      "wallM": 2.063,
-      "roofM": 0.871,
+      "wallM": 0.477,
+      "roofM": 0.651,
       "triangles": 44
     },
     "model": {
-      "wallM": 2.092,
-      "roofM": 0.491,
+      "wallM": 0.471,
+      "roofM": 0.254,
       "triangles": 198
     }
   }

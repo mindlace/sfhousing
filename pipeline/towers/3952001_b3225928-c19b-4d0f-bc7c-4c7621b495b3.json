@@ -43,6 +43,20 @@
       {"name":"skylight","levels":[{"z":5,"rect":[8.7,18.7,11,22.3]},{"z":6.15},{"z":7.3,"rect":[8.7,18.7,11,18.8]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three roof levels, the two sloped roof lights, the rows of skylights and the step in the plan all match the points and the photo. Only roof ducts, a small screened yard's equipment and a narrow awning on the west side are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f1b7570c04f97aaa4605fd07ed5710b99d0122d855755908d52ce8719a64e38e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fe1c6670f7f3aae509e739585b461ac4723c35fdfa83bdfc18f72e24d23d8415"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f1b7570c04f97aaa4605fd07ed5710b99d0122d855755908d52ce8719a64e38e",

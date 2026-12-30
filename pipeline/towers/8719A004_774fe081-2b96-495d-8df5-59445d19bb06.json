@@ -181,6 +181,20 @@
       {"name":"north-east penthouse head","box":[15.4,12.8,23,19.25,20.5,25.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its leaning stepped side, the canyon, the three terraced blocks and the pergolas match the points and the photo, where today's shape has a plain slab over the canyon. The remaining red is between pergola slats and small roof plant.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "defcd62dee87f4b2d3886da28924a169086a0b85f3663a3a5cbb7a4d669fcd36",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9cf4b7b5ab4d2649e037538e4ff93316854439773e0307530e677ddea72cc104"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "defcd62dee87f4b2d3886da28924a169086a0b85f3663a3a5cbb7a4d669fcd36",

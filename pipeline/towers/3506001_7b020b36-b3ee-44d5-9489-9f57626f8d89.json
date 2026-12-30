@@ -57,6 +57,35 @@
       {"name":"tank","levels":[{"z":37.9,"outline":[[25.7,21],[25.1,22.4],[23.7,23],[22.3,22.4],[21.7,21],[22.3,19.6],[23.7,19],[25.1,19.6]]},{"z":40.6},{"z":41.4,"outline":[[23.8,21],[23.77,21.07],[23.7,21.1],[23.63,21.07],[23.6,21],[23.63,20.93],[23.7,20.9],[23.77,20.93]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline, cut corner, parapet, penthouses, cooling tower and skylights match the points and the photo. Patch 1 is a low roof unit or duct about 2 m high beside the penthouse, too small to be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.5,
+        "bounds": [
+          16.06,
+          -34.56,
+          18.31,
+          -28.06
+        ],
+        "named": {
+          "share": 0.5,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "40564112febc4f4f3c86f13be38b91ff3ca699efb82f6873674483638a1d53f3",
+      "outside": "d00e0005871df2367ff754c97c734f02dab8e279eb262a8fa2fd554a5ae796bb",
+      "points": "15f0a8dd584c993f33954d3f8f44aa8d69ef01687f97d42715b3f2b9eb1f761d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "40564112febc4f4f3c86f13be38b91ff3ca699efb82f6873674483638a1d53f3",

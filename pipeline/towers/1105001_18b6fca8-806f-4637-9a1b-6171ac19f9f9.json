@@ -40,23 +40,69 @@
       {"name":"north stair","box":[-1.1,56.9,0,1.7,60.5,8.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long two-storey block, its three low wings, stair towers, eaves and recessed entrance match the points and photos. Both patches are trees over the roof edge; only thin roof pipes and a small unit are left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 25,
+        "bounds": [
+          33.07,
+          57.41,
+          38.58,
+          62.41
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.13,
+        "bounds": [
+          27.33,
+          -45.84,
+          33.08,
+          -43.84
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ce10cf037ab63b3f61f14373dcf62b11bb848f8df39f87d871227c00fefcd8cf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bc5fb73144f227578d8a5b4b0c956cdc2c904521c88adbcf79dac03c791ab862"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ce10cf037ab63b3f61f14373dcf62b11bb848f8df39f87d871227c00fefcd8cf",
       "today": "af3294e690539fb4192b79aac1f9cc0d8ebd7a163966782108b80f7f28853b37",
       "points": "bc5fb73144f227578d8a5b4b0c956cdc2c904521c88adbcf79dac03c791ab862",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "df8038bba52cbd077650fbb4e28c9a44f0be3c33c7cc2b8fbf014c5a467b7861"
     },
-    "points": 372207,
-    "trees": null,
+    "points": 367740,
+    "trees": {
+      "places": 2,
+      "points": 4439
+    },
     "today": {
-      "wallM": 0.886,
-      "roofM": 0.389,
+      "wallM": 0.665,
+      "roofM": 0.342,
       "triangles": 2790
     },
     "model": {
-      "wallM": 0.552,
-      "roofM": 0.218,
+      "wallM": 0.106,
+      "roofM": 0.158,
       "triangles": 324
     }
   }

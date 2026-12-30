@@ -44,23 +44,69 @@
       {"name":"link parapet","box":[6,-3.4,0,7.3,3.6,19.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long narrow block with round ends and turrets, the four hipped towers on the east and the pair of hipped roofs in the middle match the points and the photo. Patches 1 and 2 are trees by the west wall, and the overlap with the east neighbour is only about 0.6 m wide at the joint.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 14.13,
+        "bounds": [
+          -7.82,
+          -30.86,
+          -4.07,
+          -25.61
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          -7.82,
+          -21.61,
+          -5.57,
+          -16.11
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dbee5d35d9a538897e93cdca7dd81001aedc21cf44a9ded09090a7a005af631c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ae2f3c00216a753bb4b7ccebbe84478903fa14ec17081b71f10aadfd820ed0be"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dbee5d35d9a538897e93cdca7dd81001aedc21cf44a9ded09090a7a005af631c",
       "today": "00695525834f26a5b96ed98ce098b86eb5b5ee103e40d3691083edd695d20f6f",
       "points": "ae2f3c00216a753bb4b7ccebbe84478903fa14ec17081b71f10aadfd820ed0be",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "57e6b418ecb812391567a0af8a2c5dfefe7ba73d66bb3e70128a49acedf8593f"
     },
-    "points": 300645,
-    "trees": null,
+    "points": 298171,
+    "trees": {
+      "places": 2,
+      "points": 2416
+    },
     "today": {
-      "wallM": 1.196,
-      "roofM": 0.726,
+      "wallM": 1.207,
+      "roofM": 0.729,
       "triangles": 390
     },
     "model": {
-      "wallM": 0.2,
-      "roofM": 0.145,
+      "wallM": 0.193,
+      "roofM": 0.125,
       "triangles": 946
     }
   }

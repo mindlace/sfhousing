@@ -77,6 +77,77 @@
       {"name":"low roof between the neighbours","levels":[{"z":0,"outline":[[-16.2,-20.1],[11.4,-20.1],[11.4,-16.3],[14.6,-16.3],[14.6,-12.75],[19.1,-12.75],[19.1,-7.4],[21.2,-7.4],[21.2,17.9],[15,17.9],[15,-8],[8,-15],[-16.2,-15]]},{"z":5.83}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped, curved tower fits the points on every side, with its terraces, notches and roof plant. Patches 1 to 3 are the neighbours' lower roofs on ground the map gives to this building, and patch 4 is scattered returns over two roof fans, probably their vapour.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 16.5,
+        "bounds": [
+          -9.58,
+          -21.6,
+          -1.58,
+          -19.85
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 13.75,
+        "bounds": [
+          -19.33,
+          -21.6,
+          -12.08,
+          -19.85
+        ],
+        "named": {
+          "share": 0.75,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 9.81,
+        "bounds": [
+          14.42,
+          -14.1,
+          17.92,
+          -11.1
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.38,
+        "bounds": [
+          1.17,
+          -7.68,
+          4.92,
+          -5.35
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8d7f13ab1b9e765170bf9d9003ca3d32b1b32619a444bced6dc38a6191186a38",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "329862546162f64b047b4cd0fc7b490af03d6b023b476ca1c45581e3dab3b4c9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8d7f13ab1b9e765170bf9d9003ca3d32b1b32619a444bced6dc38a6191186a38",

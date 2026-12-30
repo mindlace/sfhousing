@@ -21,6 +21,20 @@
       {"name":"yard unit","box":[-10.8,-16.4,0,-8.9,-15,3.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low flat-roofed shed, right in outline and height, with the small open service yard on the -y side drawn as walls as the photo shows. It rightly leaves out the box today's shape adds at the +y corner, where the photo shows only stored goods; the yard wall is at most about 0.9 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "22e21a14c2e38acb21746fcfbd38c05f85a4404ad285e7acc2174fc70456ac38",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "003eed645867ae1600fdb8fc1beb061981927e7022babb084271f7d6ef63400a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "22e21a14c2e38acb21746fcfbd38c05f85a4404ad285e7acc2174fc70456ac38",

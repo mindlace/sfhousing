@@ -32,6 +32,20 @@
       {"name":"court south parapet","box":[-15.1,-1.9,5,-13.1,-1.4,5.82]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low flat building with parapets on the street sides, the west court with its low part and the roof opening agree with the points and photos. The high points along the streets are trees; the east wall is at most 0.5 m out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4938f625d417d678dcc80dd64e17bc720971a3548dd8b1c25b5a19d82459a3ab",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c3fd7fb797f379b473e2b9480e1bb3a7487ff70d2cd75d30923be0314e826a33"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4938f625d417d678dcc80dd64e17bc720971a3548dd8b1c25b5a19d82459a3ab",

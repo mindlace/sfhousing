@@ -69,6 +69,20 @@
       {"name":"entrance canopy","levels":[{"z":3.8,"outline":[[18.8,-42],[20,-44.2],[23.5,-44.4],[26.3,-43],[27.6,-41],[27.6,-37.6],[19.5,-41.7]]},{"z":4.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three-sided block with its cut corners, wall recesses, roof screen and plant, projecting glass corner and west canopy matches the photos and the points. The blue on the west canopy is the gaps between its slats, drawn as a whole slab; today's shape is a plain prism out to the footprint.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a31a02f10fcdffbee44c4d3dce4f029802307bdc1b303ee9ef0058c983e537a7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fa6772dad88cf8ef22f647768fa4a24efa0bd3cd6d9dce1d6aebffc4d73f40cb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a31a02f10fcdffbee44c4d3dce4f029802307bdc1b303ee9ef0058c983e537a7",

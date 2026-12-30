@@ -93,6 +93,45 @@
       {"name":"south link entrance","levels":[{"z":0,"outline":[[-19.6,-26.4],[-15.9,-26.4],[-15.9,-21.9],[-19.6,-21.9]]},{"z":6.63},{"z":7.36,"outline":[[-19.6,-21.94],[-15.9,-21.94],[-15.9,-21.9],[-19.6,-21.9]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The wings, low links, courts, tilted bay roofs and the plant screen all stand as in the photo and the points; today's shape fills the low links to full height. Patch 1 is a gap in the points on the roof inside the plant screen, patch 2 is planting on the low roof terrace under a street tree.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 8,
+        "bounds": [
+          62.37,
+          11.53,
+          64.62,
+          15.53
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.25,
+        "bounds": [
+          6.87,
+          25.28,
+          12.37,
+          28.78
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a170b1a3b7e192c925ac40a6b27d484c11b7ff78e161a0a4589b4372a5db1840",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1780c0b0c34a340838c15ffe2d695e81219d50b1ff44a2feae7a04eb9fea2ebf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a170b1a3b7e192c925ac40a6b27d484c11b7ff78e161a0a4589b4372a5db1840",

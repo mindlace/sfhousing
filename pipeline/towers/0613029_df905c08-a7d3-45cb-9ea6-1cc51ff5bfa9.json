@@ -137,6 +137,35 @@
       {"name":"air handler, duct","box":[17,-8.55,40,19,-6.9,42.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower with its bays, end shafts, roof plant, west wings and the overhang over the street all follow the points and the photo, far better than today's shape. Patch 1 is the crown of the street tree at the north-east corner, seen in the photo beside the wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.38,
+        "bounds": [
+          17.54,
+          50.39,
+          22.54,
+          53.14
+        ],
+        "named": {
+          "share": 0.72,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "4fd34752c2fde9b235945fd5b290b4a664b9c13c632cf3d9d2c63ae6312ed88c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d632b526318bb3b53df4cc08a9969165192ad7282edfe40ea8311baeea02fd2c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4fd34752c2fde9b235945fd5b290b4a664b9c13c632cf3d9d2c63ae6312ed88c",

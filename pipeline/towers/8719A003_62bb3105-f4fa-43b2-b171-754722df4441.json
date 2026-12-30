@@ -31,6 +31,20 @@
       {"name":"plant east","box":[-75.7,-4.3,9.5,-71.2,0.5,12.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Long pier shed with raised monitor, curved north-west corner, two low west parts and two roof units, all as in the points and both photos. What is left over is thin poles, small units and wall-edge scatter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f71791bcb4e3febca3fa647d9d576e8f91005fb06ff567b1bcedf9dff02046fd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c086bcaec041da4317d91d6e7bcb7d29cd465cd524404eb6175b492920e770bc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f71791bcb4e3febca3fa647d9d576e8f91005fb06ff567b1bcedf9dff02046fd",

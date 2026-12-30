@@ -23,6 +23,20 @@
       {"name":"east penthouse","box":[3.5,-3.4,7.5,6.4,1,12]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low flat block, parapets on three sides, the hipped roof house and the stepped stair house match the photo and the points. The east wall stands about 1 m short of the roof's edge in the photo, but it is against the neighbour and hidden from the street; the ducts and small units left out are low.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "989592fa9767c39f783f6637070c88a0f69a7025a6781c4b5657a87bfc5fba7e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f01b4b68b587a9d3eed61697e2f07ce7039871d9f596bb47655884c0288e1440"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "989592fa9767c39f783f6637070c88a0f69a7025a6781c4b5657a87bfc5fba7e",

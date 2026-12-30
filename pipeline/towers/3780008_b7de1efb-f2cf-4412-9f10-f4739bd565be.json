@@ -45,6 +45,35 @@
       {"name":"billboard post 3","levels":[{"z":4,"outline":[[-6.83,-10.34],[-6.38,-10.56],[-6.17,-10.1],[-6.62,-9.89]]},{"z":17.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two roof levels, the slanted street wall, the skylights and the roof billboard stand where the photo and the points have them. Patch 1 is the billboard's open steel lattice, which the photo shows and the model stands in for with three posts; the tall points along -y are the neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 37,
+        "bounds": [
+          -16.47,
+          -13.32,
+          -7.22,
+          -7.82
+        ],
+        "named": {
+          "share": 0.58,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b64e234a1c77ac5d54f2363ec88619715c8a9cc9ee47e64551ece5a91d4d7804",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7c34a8eeab1156da683de94736b5edc259a0cd0b823b11c4ba112804f5b6ccdb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b64e234a1c77ac5d54f2363ec88619715c8a9cc9ee47e64551ece5a91d4d7804",

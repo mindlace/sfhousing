@@ -22,6 +22,20 @@
       {"name":"rear wing parapet","levels":[{"z":0,"outline":[[26.3,46.6],[31,48.7],[30,52.2],[25.7,53.6],[-15.1,40.25],[-13.3,34.8],[-12.7,34.8],[-14.45,39.9],[25.7,53],[29.5,51.8],[30.35,49],[26.3,47.2]]},{"z":8.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The big shed's raised roof with sloped edges, the flat front strip and the low slanted rear wing with its parapet match the points and the photo closely. The rear wing's wall is 0.4 m off over 6 m, and only small roof equipment is missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9f22490557d7fe039069e1a527e1a8fba476b42995b4a73a64c8171c717cf00f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "71769ef1b3a299e9005dc96ac22851e82021ef8f3b838332e48050807a705c8c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9f22490557d7fe039069e1a527e1a8fba476b42995b4a73a64c8171c717cf00f",

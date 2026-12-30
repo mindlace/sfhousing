@@ -37,6 +37,35 @@
       {"name":"east annex","levels":[{"z":0,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-14.9],[18,-14.9]]},{"z":2.15},{"z":2.5,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-19.099999999999998],[18,-19.099999999999998]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both gabled halls, the sloping roofs to the south, the canopy, the yard roof between the halls and the low east annex match the points and photo. Patch 1 is a red container or stored goods in the yard, not part of the building, and today's shape wrongly draws that clutter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13,
+        "bounds": [
+          9.45,
+          -26.43,
+          11.66,
+          -20.68
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "af099c5aa2689fb8ee6910c03494a119129c3749dbdd077726c8e626570679d4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0e98d61743d778992643ffa7ed2d24690e0988df2d3027a2569c479967b364a3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "af099c5aa2689fb8ee6910c03494a119129c3749dbdd077726c8e626570679d4",

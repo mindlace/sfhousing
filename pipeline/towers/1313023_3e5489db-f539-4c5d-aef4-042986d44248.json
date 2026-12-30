@@ -35,6 +35,20 @@
       {"name":"north terrace","box":[-20.8,23.3,0,13.2,26.5,3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two-storey L, the low roof, the curved roof enclosure and the north terrace stand where the points and photos show them. Only roof parapets, small vents and a slim projection on the west side are left out, and the walls are off by under half a metre.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "27d0b4eb392baeb58721e82336ec7f549bd970d3090cf2da3340d9446c97a44c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9dbb6983779aa3bc279f47f90b66a272cd8b72a31dfca9f97603f36ebf62904f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "27d0b4eb392baeb58721e82336ec7f549bd970d3090cf2da3340d9446c97a44c",

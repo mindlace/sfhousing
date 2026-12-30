@@ -51,23 +51,84 @@
       {"name":"outside stair lower flight","levels":[{"z":0,"rect":[14.2,23.5,17.2,25.8]},{"z":2},{"z":4.1,"rect":[17.1,23.5,17.2,25.8]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Terrace, stepped-out upper block, corner tower with its four corner blocks, rooftop boxes, east skylight steps and the outside stair all match the points and photos. Patches 1, 2 and 3 are tree crowns hanging over the terrace, and the red band on the west is the raised plaza, which is ground.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 43.69,
+        "bounds": [
+          14.43,
+          -22.29,
+          23.18,
+          -17.29
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 28,
+        "bounds": [
+          -6.82,
+          -28.29,
+          2.43,
+          -25.29
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 23.38,
+        "bounds": [
+          10.18,
+          -28.54,
+          14.18,
+          -22.04
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "be7b74af5affba8c675ae5f723f54b438e9036232f0eea5d3217d40d4f43134d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "55fc72031913925532b97ca29dcaf899ca909d478a4898f6e413c72698c9ab7a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "be7b74af5affba8c675ae5f723f54b438e9036232f0eea5d3217d40d4f43134d",
       "today": "fd8a61d69af86088048791eec91d50b2d4ca660b502e5d3b35fa4bee0a8cdc80",
       "points": "55fc72031913925532b97ca29dcaf899ca909d478a4898f6e413c72698c9ab7a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "764d03cb5e7de148b7451785646e7f2bc7a87f0f0684ed993f4f8538e3e26658"
     },
-    "points": 306885,
-    "trees": null,
+    "points": 290506,
+    "trees": {
+      "places": 2,
+      "points": 16319
+    },
     "today": {
-      "wallM": 1.454,
-      "roofM": 0.642,
+      "wallM": 1.039,
+      "roofM": 0.547,
       "triangles": 704
     },
     "model": {
-      "wallM": 1.095,
-      "roofM": 0.291,
+      "wallM": 0.597,
+      "roofM": 0.187,
       "triangles": 708
     }
   }

@@ -473,6 +473,145 @@
       {"name":"entrance floor edge","box":[-21.8,-9.35,8.7,-20.5,10.35,9.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab on its flared base, the end shafts above the roof and the floor bands match the points, where today's shape is a plain box; patches 2 to 12 are the sloped glass between the base's ribs, seen in the photos. Patch 1 is the entrance deck and bridge landing, still in both aerials; it is left out because the maker's note cites an August 2026 photo showing it taken down, which these pictures cannot confirm.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 414.69,
+        "bounds": [
+          -41.72,
+          -11.41,
+          -22.72,
+          11.84
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.88,
+        "bounds": [
+          7.28,
+          12.34,
+          12.78,
+          16.09
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.63,
+        "bounds": [
+          22.53,
+          12.34,
+          28.28,
+          16.09
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.63,
+        "bounds": [
+          15.03,
+          12.34,
+          20.53,
+          16.09
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.56,
+        "bounds": [
+          -7.75,
+          12.34,
+          -2.44,
+          16.09
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.5,
+        "bounds": [
+          -0.22,
+          12.34,
+          5.28,
+          16.09
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.31,
+        "bounds": [
+          -15.47,
+          12.34,
+          -9.97,
+          16.09
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 20.75,
+        "bounds": [
+          7.28,
+          -15.16,
+          12.87,
+          -11.66
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 20.56,
+        "bounds": [
+          -7.72,
+          -15.16,
+          -2.47,
+          -11.66
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 19.94,
+        "bounds": [
+          15.12,
+          -15.16,
+          20.53,
+          -11.66
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 19.69,
+        "bounds": [
+          -0.15,
+          -15.16,
+          5.28,
+          -11.66
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 12.38,
+        "bounds": [
+          -14.22,
+          -15.16,
+          -10.22,
+          -11.9
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "cf515852ed634d2143dbe4bf0b04040268628c26feac67aa7e2619423c0c57ac",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1732bc8ff00a84daf98498c319ed648a049e8eeb2ebcaaf050dc62f831501753"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cf515852ed634d2143dbe4bf0b04040268628c26feac67aa7e2619423c0c57ac",

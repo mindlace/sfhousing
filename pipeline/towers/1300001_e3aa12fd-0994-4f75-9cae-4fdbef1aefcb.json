@@ -52,6 +52,20 @@
       {"name":"south middle chimney","box":[-0.9,-14.9,9.5,0.9,-13.8,14.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled wings, the main roof, chimneys and the two-storey open porch with its posts match the points and photo. The band in the court is the separate flat-roofed pavilion with a glass edge; only the small round roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d5e455864d66b2fb0aa0acc08292ce9980153ab087144e24306ebde5e21a7250",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f14ba388ead7bc4df63857839502ed385138e0d17d111dc0a9955e1367bb5f80"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d5e455864d66b2fb0aa0acc08292ce9980153ab087144e24306ebde5e21a7250",

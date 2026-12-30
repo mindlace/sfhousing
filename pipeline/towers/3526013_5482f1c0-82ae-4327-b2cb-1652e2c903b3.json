@@ -65,6 +65,35 @@
       {"name":"great billboard post 6","box":[25.6,-15.6,19.5,26,-15.2,24.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the great angled billboard, the small billboard, the water tank on its legs and the dock canopy are all in place, and today's shape lacks the great billboard. Patch 1 is the billboard's lamp arms and narrow catwalk; the open frame drawn solid and the missing fire escapes on the west wall are small faults.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.06,
+        "bounds": [
+          23.28,
+          -10.16,
+          26.03,
+          -4.66
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cdd14eecb5f7f4940c6dcb579d80564dbd0cbb804ab559de3816d953e13850f4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b85b91d798f2c747894bbdd316ecd3dc941da7b6003b6f6952cf0ab41f4c3c28"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cdd14eecb5f7f4940c6dcb579d80564dbd0cbb804ab559de3816d953e13850f4",

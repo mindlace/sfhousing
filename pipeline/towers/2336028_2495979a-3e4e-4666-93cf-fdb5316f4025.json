@@ -33,6 +33,20 @@
       {"name":"terrace stair","levels":[{"z":0,"outline":[[-13,-15.7],[-6.6,-15.7],[-6.6,-14.4],[-13,-14.4]]},{"z":1.4},{"z":1.4,"outline":[[-13,-15.7],[-9,-15.7],[-9,-14.4],[-13,-14.4]]},{"z":4.1,"outline":[[-13,-15.7],[-12.9,-15.7],[-12.9,-14.4],[-13,-14.4]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main hall, the lower north and east roofs, the west terrace with its stair, the chimney block and the skylights stand where the points and the photo have them, much nearer than today's skewed shape. The outer wall of the south stair is left out or about 0.5 m in, and the red on the east is trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3efd3fa1911357a0e5e117f8d28969ba537ab467807ccfd8a48b1680727b611a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6f1ae0f2f3472d6a9b092523cfcf3ecd803e967dadef8b95850b0967defcb363"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3efd3fa1911357a0e5e117f8d28969ba537ab467807ccfd8a48b1680727b611a",

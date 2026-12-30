@@ -55,6 +55,20 @@
       {"name":"roof screen north-east","levels":[{"z":8,"outline":[[22.87,3.22],[5.78,4.87],[5.73,4.38],[22.82,2.73]]},{"z":10.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Overhanging roof with its screens, the round entrance tower, the lower east end and both south canopies stand where the photo and points have them. Only small rooftop units and the awning's scalloped edge are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "13325181fd027f9f96cd48cb563f3336f4df91444bd5012a14e70adbe38fadcb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ea29e4760ada247913696e8abe6e0d1fb232c406a43972bfcb50481156321e6d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "13325181fd027f9f96cd48cb563f3336f4df91444bd5012a14e70adbe38fadcb",

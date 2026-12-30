@@ -332,6 +332,35 @@
       {"name":"domed awning, Geary Street","levels":[{"z":3.5,"outline":[[38.55,-42.15],[38.55,-42.55],[38.92,-43.54],[39.8,-43.95],[40.68,-43.54],[41.05,-42.55],[41.05,-42.15]]},{"z":4.9,"outline":[[39.15,-42.15],[39.15,-42.55],[39.34,-43.04],[39.8,-43.25],[40.26,-43.04],[40.45,-42.55],[40.45,-42.15]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The old E-shaped hotel with its courts and cornice, the low link and the thin tower with its bays and crown match the points and photos. Patch 1 is pipes and frames behind the tower's parapet, and the points high over the roof are steam.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.38,
+        "bounds": [
+          -30.52,
+          -34.81,
+          -23.88,
+          -32.31
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "fed5d808d5a2f1a7add19655b62045640ed1fc422f491fd28572cbb1e640a413",
+      "outside": "49aff5ffc1810609ca3ff8e3f779cc603139f79dbf92ee35854cb88b6b20dd4b",
+      "points": "9e1ade334fb742d102800503604b867913682f18245b546e36e25e71892a8b0b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fed5d808d5a2f1a7add19655b62045640ed1fc422f491fd28572cbb1e640a413",

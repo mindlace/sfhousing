@@ -456,23 +456,154 @@
       {"name":"northwest top","levels":[{"z":9.8,"outline":[[-13.1,42.3],[-9.45,42.3],[-6.95,44.8],[-6.95,45.05],[-13.1,45.05]]},{"z":17.72}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall tower with its stepped crown, the lower wing with the octagonal roof screen and the garden podium all match the points and the photo; today's shape draws the lower wing at the tower's height. Patches 1 to 4, 6 and 7 are trees and planting, 5 and 8 are roof plant and its housing behind parapets.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 32.31,
+        "bounds": [
+          -15.88,
+          23.64,
+          -11.88,
+          33.14
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.56,
+        "bounds": [
+          4.12,
+          -41.61,
+          8.12,
+          -36.11
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14,
+        "bounds": [
+          0.62,
+          -46.75,
+          4.12,
+          -42.36
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          -0.63,
+          -27.86,
+          1.62,
+          -23.86
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.81,
+        "bounds": [
+          -11.88,
+          -18.11,
+          -9.38,
+          -13.11
+        ],
+        "named": {
+          "share": 0.46,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13,
+        "bounds": [
+          -1.88,
+          26.89,
+          0.62,
+          31.89
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.69,
+        "bounds": [
+          -4.13,
+          -42.36,
+          0.87,
+          -38.36
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          1.12,
+          -6.61,
+          3.37,
+          -2.61
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "90d02acc48fec7e0ab478d0976e0a590558a6681af141014fa806d751dea0f28",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4146bfebcda0eedbeb36c13dcd69df9ae69066408960e597dd625f6b0744c2ff"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "90d02acc48fec7e0ab478d0976e0a590558a6681af141014fa806d751dea0f28",
       "today": "5c745e04f062e777a9237fc03994eaeed7a7d01adfe13c6034f41600cadc039b",
       "points": "4146bfebcda0eedbeb36c13dcd69df9ae69066408960e597dd625f6b0744c2ff",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "00e895e0e64e2e418c5e31008c46b3ccb734841581f98f811121325dc796b681"
     },
-    "points": 576913,
-    "trees": null,
+    "points": 563959,
+    "trees": {
+      "places": 4,
+      "points": 12924
+    },
     "today": {
-      "wallM": 1.348,
-      "roofM": 2.7,
+      "wallM": 1.324,
+      "roofM": 2.705,
       "triangles": 246
     },
     "model": {
-      "wallM": 0.143,
-      "roofM": 0.51,
+      "wallM": 0.129,
+      "roofM": 0.444,
       "triangles": 20742
     }
   }

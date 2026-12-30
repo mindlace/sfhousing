@@ -26,6 +26,20 @@
       {"name":"hipped roof","levels":[{"z":5.5,"outline":[[-14.8,-14.6],[15.1,-14.6],[15.1,14.6],[-14.8,14.6]]},{"z":5.85},{"z":7.8,"outline":[[-9.4,-10],[9.9,-10],[9.9,10],[-9.4,10]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parapet and the roof sloping up from four sides to a flat middle match the points and the photo's hip lines, where today's shape is a flat box. Left out are only two thin ducts, low skylights and vents; the high frames on the north edge and the tree at the south-east are not its mass.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d4533b1cec0578784745e8c5598590e339bf3f5742f2c00acf8a0f385e078e07",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "68d9151ff266de2df01f4fba1bcc1e888cc90f78366c27752340e15e3279ab03"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d4533b1cec0578784745e8c5598590e339bf3f5742f2c00acf8a0f385e078e07",

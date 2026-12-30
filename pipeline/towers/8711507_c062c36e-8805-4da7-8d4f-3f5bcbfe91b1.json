@@ -43,6 +43,87 @@
       {"name":"east skylight","levels":[{"z":24,"outline":[[8.8,-0.9],[34.3,-0.6],[36.8,2],[36.8,5.3],[6.6,5.3],[6.6,2.2]]},{"z":25.9,"outline":[[8.8,-0.9],[34.3,-0.6],[36.8,2],[36.8,5.3],[6.6,5.3],[6.6,2.2]]},{"z":28.4,"outline":[[8.8,5],[34.3,5],[36.8,5.1],[36.8,5.3],[6.6,5.3],[6.6,5.1]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two sloped plant screens, the vents, the curved garden front, skylights and notches match the points and photos, where today's roof is ragged. Patches 1 to 5 are ducts, machines, sheet-metal decks and a deeper pit inside the plant wells, hidden from the street behind the screens.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 60.81,
+        "bounds": [
+          -19.02,
+          -4.61,
+          -11.52,
+          3.78
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 44.56,
+        "bounds": [
+          11.23,
+          21.53,
+          23.98,
+          25.28
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.25,
+        "bounds": [
+          -19.52,
+          -16.46,
+          -12.52,
+          -10.97
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.94,
+        "bounds": [
+          -19.28,
+          -22.98,
+          -12.27,
+          -17.97
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.13,
+        "bounds": [
+          -16.02,
+          20.53,
+          -11.77,
+          23.78
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d104205f779eab08822ab993da6a2eeb360b917d2ad3067ff4d3c11e547f8076",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a870a3085bfaf5fb3d1fe92389b72b05add1fee003404ff3102dbf200b4e0a97"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d104205f779eab08822ab993da6a2eeb360b917d2ad3067ff4d3c11e547f8076",

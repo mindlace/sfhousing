@@ -49,6 +49,115 @@
       {"name":"west ribbon 164","levels":[{"z":0,"outline":[[-69.29,18.29],[-77.56,20.67],[-80.31,12.1],[-71.04,10.55]]},{"z":26.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The round arena with its domed roof, the lower ring, the two stepped ends of the east wing and the box on the north roof are right. Patches 1 to 5 are the thin bands and rim that stand a metre or two off the curved wall, 6 and 7 the sunken fan yard on the roof; at this size none changes the building from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.25,
+        "bounds": [
+          46.56,
+          65.87,
+          54.31,
+          70.62
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 36.63,
+        "bounds": [
+          -81.32,
+          -5.75,
+          -77.82,
+          9.25
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.5,
+        "bounds": [
+          -59.32,
+          47.25,
+          -50.07,
+          56.25
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.75,
+        "bounds": [
+          37.93,
+          71.5,
+          42.68,
+          74.25
+        ],
+        "named": {
+          "share": 0.57,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          -76.82,
+          -35.75,
+          -74.32,
+          -31.5
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 19.69,
+        "bounds": [
+          15.93,
+          69.5,
+          23.36,
+          72.5
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.38,
+        "bounds": [
+          14.93,
+          64.61,
+          22.93,
+          69
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a019b268ceb13ed4745bc7bc281618b83483954b77a9544615c9fff30e4b0034",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "65d09b933eadef70261b4f4405625664e4dd3436f20b050c24dbe02198ea2cc3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a019b268ceb13ed4745bc7bc281618b83483954b77a9544615c9fff30e4b0034",

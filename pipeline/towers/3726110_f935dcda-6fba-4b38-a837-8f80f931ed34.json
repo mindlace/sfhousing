@@ -30,6 +30,23 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.31,
+        "bounds": [
+          3.43,
+          -9.86,
+          5.43,
+          -2.86
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
       "shape": "b77a3a2c5522e4186401352d92853e63d674d8c69a4ec1e81ccf02e822fd72e0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

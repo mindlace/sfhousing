@@ -134,6 +134,101 @@
       {"name":"lane canopy","box":[88,15.4,3.2,108.3,17.6,3.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long block, its roof plant and the five steel frames on the lane side match the points and photos. The patches are pipes and ducts between roof units (1, 3 to 6) and a sunken plant well drawn filled (2), all small and set back on the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 26.31,
+        "bounds": [
+          -5.91,
+          1.16,
+          -2.91,
+          10.66
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 17.31,
+        "bounds": [
+          -94.91,
+          -7.84,
+          -90.54,
+          -3.34
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.5,
+        "bounds": [
+          85.09,
+          -7.59,
+          88.09,
+          -0.34
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.44,
+        "bounds": [
+          -108.41,
+          2.16,
+          -101.91,
+          4.91
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          -115.66,
+          2.91,
+          -111.91,
+          4.91
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          -119.91,
+          2.91,
+          -116.91,
+          5.66
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "7c227c4beb926fc0cd0ca7167ba3cc948991a645880988f6008c8824ed3a5f75",
+      "outside": "c4a31e0a677d5969e36a2d6e84989769dd337aa3e2e1aa547957d7bed3d1087d",
+      "points": "1e245f8e1e2e573dd0b059da0d0abe3a48a987a7247071acfb6efea5741d52c4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7c227c4beb926fc0cd0ca7167ba3cc948991a645880988f6008c8824ed3a5f75",

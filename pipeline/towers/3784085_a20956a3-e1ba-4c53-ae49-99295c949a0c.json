@@ -20,6 +20,31 @@
       {"name":"east roof slope and north wing","levels":[{"z":0,"rect":[-2,-15.4,14.1,19.6]},{"z":8},{"z":9.42,"rect":[-2,-15.4,-1.9,19.6]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped shed with one low ridge matches the points, and the 2023 photo shows the same roof to the edges the model draws. Patch 1 is this building's own roof: photo and survey both show its edge and the gap to the neighbour at x 14, so the mapped footprint is shifted, not the model.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 17.69,
+        "bounds": [
+          11.79,
+          -8.76,
+          13.79,
+          -1.08
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "26370df373aa2c0cf7c5029896402b01b2fc5208e7a87e42738b615005f8f867",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a31dc4dd66d2eaa92bfd931c46d0ed0866320c9676b4bb1a1662ff41eb341131"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "26370df373aa2c0cf7c5029896402b01b2fc5208e7a87e42738b615005f8f867",

@@ -20,6 +20,35 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-24.3,-18],[24.8,-18],[24.8,4.9],[-24.3,4.9]]},{"z":7.75},{"z":12.3,"outline":[[-24.3,-6.6],[24.8,-6.6],[24.8,-6.5],[-24.3,-6.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled shed under the bridge matches the points on both slopes, both ends and the walls. Patch 1 is the bridge deck and its cables above; the shift from the mapped footprint is right, as the roof seen between the decks in the 2025 photo bears out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 1317.44,
+        "bounds": [
+          -24.65,
+          -18.34,
+          24.85,
+          11.77
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0bf9d1fc4400cec5cdb34070f2297da293788bee75bc4eb53d8180c6f92dbbf6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1da592718ad3ab346bba0283448aa922aef95033fceb6f06f4252aae703def24"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0bf9d1fc4400cec5cdb34070f2297da293788bee75bc4eb53d8180c6f92dbbf6",

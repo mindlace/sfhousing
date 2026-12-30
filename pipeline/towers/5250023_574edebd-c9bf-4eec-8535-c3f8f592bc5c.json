@@ -23,6 +23,20 @@
       {"name":"plant","box":[28.4,2.5,9,30.7,7,13.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Flat warehouse with the right slanted west wall, cut corners, notch and parapet; the photos show the same outline. Only small roof units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2fffe838bde34bfd1a86891674088aa639ed94ba856948d8a158e2e5857e6280",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8ddf0f355afb6cffa511b2efd31e4282016eaefbd811082449f6dde4bfbb5fd0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2fffe838bde34bfd1a86891674088aa639ed94ba856948d8a158e2e5857e6280",

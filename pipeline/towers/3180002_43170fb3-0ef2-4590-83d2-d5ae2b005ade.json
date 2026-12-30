@@ -65,23 +65,167 @@
       {"name":"south bar east end","box":[44.5,-62.2,0,56.4,-59,6.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The school's wings, courts, gym, curved rooms and stepped roofs all stand where the photo and the points have them; today's shape fills the courts. The nine patches are trees, and the walls are off only by the depth of the eaves.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 40.94,
+        "bounds": [
+          62.34,
+          37.26,
+          65.34,
+          52.26
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 38.31,
+        "bounds": [
+          3.34,
+          -20.43,
+          9.59,
+          -14.49
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.69,
+        "bounds": [
+          32.34,
+          -19.74,
+          38.32,
+          -13.49
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 29.38,
+        "bounds": [
+          4.59,
+          -3.14,
+          9.59,
+          3.01
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.13,
+        "bounds": [
+          62.84,
+          26.51,
+          65.34,
+          33.26
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.5,
+        "bounds": [
+          35.84,
+          -44.49,
+          39.84,
+          -39.74
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.81,
+        "bounds": [
+          13.1,
+          -43.23,
+          18.09,
+          -39.74
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.13,
+        "bounds": [
+          20.34,
+          -49.74,
+          24.34,
+          -46.99
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          17.59,
+          51.76,
+          20.68,
+          54.6
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b71d7f67ee244d702a655d34efd1d8d3ef6d4dc2563a6f211467b17e1ae3060e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6f3cba2076bd0589d379acff0e1ba6b07de7c30b3504cc855eb758c36e1532d0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b71d7f67ee244d702a655d34efd1d8d3ef6d4dc2563a6f211467b17e1ae3060e",
       "today": "9e0a208a74adae5ab21cace5214298bf4f52ac9cc747c97d83373e6ea8ed43e1",
       "points": "6f3cba2076bd0589d379acff0e1ba6b07de7c30b3504cc855eb758c36e1532d0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "9e967ab18ff3074198f69f03acffdbdbb59467b84a5816994b42f5155b7731d9"
     },
-    "points": 1277956,
-    "trees": null,
+    "points": 1239350,
+    "trees": {
+      "places": 9,
+      "points": 38372
+    },
     "today": {
-      "wallM": 1.252,
-      "roofM": 0.623,
+      "wallM": 1.194,
+      "roofM": 0.589,
       "triangles": 520
     },
     "model": {
-      "wallM": 0.856,
-      "roofM": 0.242,
+      "wallM": 0.62,
+      "roofM": 0.16,
       "triangles": 928
     }
   }

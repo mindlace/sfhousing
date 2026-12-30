@@ -131,23 +131,70 @@
       {"name":"strip behind the wing","box":[12.55,-30.25,0,21.7,-28.8,20.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped crown, the notched corners, the low wing and the portico follow the points and the photo closely. Patch 1 is the roof of the neighbour to the south, and patch 2 is excused as a tree beside the wing.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "whose",
+        "areaM2": 16.56,
+        "bounds": [
+          21.68,
+          -29.79,
+          26.93,
+          -26.79
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 9.94,
+        "bounds": [
+          8.97,
+          -30.29,
+          12.43,
+          -27.29
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f3800b9a9e05066b419b0d41d4831426e71c0875c4e0fbcc5ee4f00fccbef795",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b0661ee022259685745f2ed5fb69d279c47e4e3f6189ba261f94081b7290c27c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f3800b9a9e05066b419b0d41d4831426e71c0875c4e0fbcc5ee4f00fccbef795",
       "today": "172ed08da1f3e9cb6d970a82119a77748a4ba6e222f0349f8ed8f7e727dbe78f",
       "points": "b0661ee022259685745f2ed5fb69d279c47e4e3f6189ba261f94081b7290c27c",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "393f246fd9fa6d9b1935b5bce97e9ebbf830c529ba2f3086115f9d4fc4ad3011"
     },
-    "points": 504620,
-    "trees": null,
+    "points": 503013,
+    "trees": {
+      "places": 1,
+      "points": 1588
+    },
     "today": {
-      "wallM": 0.461,
-      "roofM": 1.79,
+      "wallM": 0.438,
+      "roofM": 1.782,
       "triangles": 2522
     },
     "model": {
-      "wallM": 0.116,
-      "roofM": 0.236,
+      "wallM": 0.112,
+      "roofM": 0.218,
       "triangles": 2022
     }
   }

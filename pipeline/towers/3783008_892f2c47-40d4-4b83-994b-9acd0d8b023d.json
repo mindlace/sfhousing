@@ -68,6 +68,20 @@
       {"name":"unit 2","box":[-10.3,12.2,20,-7.1,13.9,23.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The garage link with its round ramps at both ends, roof plant and ducts is recognisably the building, and today's shape has no ramps at all. The ramps are about 1 to 1.6 m short, faceted and solid below, and the thin curved screen over the south ramp is left out: small beside the whole.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2f7fbfb587b9521cda4924a617ccf3e23462d34bd0eca89f91aa38dea1e4b961",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1d56067e39b6f43cbd53301f523bf47ccc2657a128c2e47de9046f4fc532aaac"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2f7fbfb587b9521cda4924a617ccf3e23462d34bd0eca89f91aa38dea1e4b961",

@@ -38,6 +38,51 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 11.31,
+        "bounds": [
+          9.21,
+          4.52,
+          13.21,
+          7.27
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.06,
+        "bounds": [
+          -9.54,
+          -1.23,
+          -5.79,
+          2.52
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 9.81,
+        "bounds": [
+          9.21,
+          0.02,
+          12.96,
+          2.52
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
       "shape": "add57408b0e77274594c00651066fbbec5946361db01b9e370019eb207bfd36b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

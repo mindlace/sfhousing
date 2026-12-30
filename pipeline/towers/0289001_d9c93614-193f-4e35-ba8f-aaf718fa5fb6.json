@@ -316,6 +316,20 @@
       {"name":"alley roof north","box":[-42.1,11.5,0,-40.5,20.65,4.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The U-shaped tower with its tiled hip roofs, arcade, cornice, half-octagon bay in the court and the low court roofs match the points and the photo closely; no place is numbered. The west wall without windows faces a narrow alley, and only a flagpole and small roof machines are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fb9ed012397297adc3303d2576d5c65373c154ac09cddca53fd6bbc54673292b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cbe7445418c600b4d1290a5e63612fa91bff67b3cbfee01687efb052af29efa6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fb9ed012397297adc3303d2576d5c65373c154ac09cddca53fd6bbc54673292b",

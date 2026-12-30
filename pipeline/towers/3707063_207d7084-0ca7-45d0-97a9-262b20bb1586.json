@@ -299,23 +299,80 @@
       {"name":"its roof house","box":[44.3,18.3,18.5,46.5,21.3,22.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved tower, stepped wings, penthouse and podium match. Patch 1 is the rooftop pool, whose water gives no returns, and patches 2 and 3 are trees; the strip past the footprint is the low podium up to the neighbour.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 11.69,
+        "bounds": [
+          -26.68,
+          -21.97,
+          -24.18,
+          -17.47
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          0.07,
+          -11.72,
+          3.07,
+          -8.72
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 51.31,
+        "bounds": [
+          -9.93,
+          -20.22,
+          4.57,
+          -16.97
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "763bb60f732ddd0a8e6acdb1d54ae828df657197b32f43d89282e7338dbb2ac5",
+      "outside": "0b2acf877848cfbd2be64cc400bd75c6dc6f3e63c333a65962cbbcf0a0593255",
+      "points": "7d9d42216d1570d6c9c9d19fef8f639ff51c265350c38cd764e8eef3ae9148f0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "763bb60f732ddd0a8e6acdb1d54ae828df657197b32f43d89282e7338dbb2ac5",
       "today": "4fa6f9b81d841c82b72b68a096e859f6ac9eb1b810b6c9a2b679c33cc932c73e",
       "points": "7d9d42216d1570d6c9c9d19fef8f639ff51c265350c38cd764e8eef3ae9148f0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "8663f02dff5f7602482a3c4aab5cb060e231d3016b8fee3ca786914fbc2bd167"
     },
-    "points": 670062,
-    "trees": null,
+    "points": 665911,
+    "trees": {
+      "places": 2,
+      "points": 4141
+    },
     "today": {
-      "wallM": 2.272,
-      "roofM": 2.435,
+      "wallM": 2.267,
+      "roofM": 2.442,
       "triangles": 542
     },
     "model": {
-      "wallM": 0.122,
-      "roofM": 0.269,
+      "wallM": 0.115,
+      "roofM": 0.24,
       "triangles": 22208
     }
   }

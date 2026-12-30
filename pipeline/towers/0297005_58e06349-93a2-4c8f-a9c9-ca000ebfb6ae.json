@@ -51,6 +51,35 @@
       {"name":"skylight 2","levels":[{"z":8.5,"outline":[[14.3,2.8],[23.8,2.8],[23.8,14.9],[14.3,14.9]]},{"z":10.4},{"z":12.5,"outline":[[17.6,7.949999999999999],[19.6,7.949999999999999],[19.6,9.75],[17.6,9.75]]},{"z":13.5}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved front roof, cornice, gabled hall roof, light courts and the low east wing with its two pyramid skylights are all in the photo and the points; today's shape is a plain box. The one patch is a duct among roof plant beside the inner court. By the photos of 2023 and 2025 (part removed): Small: glass vaults x 5 to 13, y -17 to -10 and the glass strip along y -19 to -17 are a paved terrace in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          -13.33,
+          -0.05,
+          -7.58,
+          2.2
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "fb10606777e5921ae782a6a6c1e96d75570a736f51f0509bccb861efdbb145d1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1fea31212339cbd1dcec637ea44380bef5683bc0a30a0b1b77ce55a512e508b9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fb10606777e5921ae782a6a6c1e96d75570a736f51f0509bccb861efdbb145d1",

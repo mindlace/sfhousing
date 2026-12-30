@@ -48,6 +48,20 @@
       {"name":"hood on the south end of the east wing","levels":[{"z":4.55,"outline":[[20.1,-31.4],[23.1,-31.2],[23,-29.7],[20,-29.9]]},{"z":5.6}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All the wings, their low gables and slopes, eaves, the slot between the middle roofs and the small side blocks match the points and photo within a few decimetres; today's shape has flat roofs. The only strong red spots are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "150c1c3980b4c56501dd17f22add9e65a932016e1bdd6e9b64f7138ef832d540",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2277429012bb9958b9233b6884dad2357eafb6fd94d0487a3781f35850ef5e43"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "150c1c3980b4c56501dd17f22add9e65a932016e1bdd6e9b64f7138ef832d540",

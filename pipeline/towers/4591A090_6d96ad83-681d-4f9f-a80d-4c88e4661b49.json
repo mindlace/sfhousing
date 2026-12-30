@@ -40,6 +40,20 @@
       {"name":"court shed south","levels":[{"z":0,"outline":[[-5.1,5.4],[4.9,5.4],[4.9,11.8],[-5.1,11.8]]},{"z":2.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low U-shaped building with its two raised, slightly pitched halls, the step at the end of the higher one and the court sheds follows the points everywhere. Only holes in the decayed roof and small vents are not drawn.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "201a6a518e04e130ea6c580b95c672aeac9c631cb599aecbe382e08d28db19ee",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "db0cdc1eefda50071424ce1104e6a6d07679549c0e2b1ea0ee5ad848451d689f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "201a6a518e04e130ea6c580b95c672aeac9c631cb599aecbe382e08d28db19ee",

@@ -30,6 +30,20 @@
       {"name":"roof plant","box":[-14.1,-1.9,17,-10.6,5.2,20.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain block between neighbours with the right roof height, parapets, two penthouses and roof plant. The points outside the west wall are thin ledges at each floor and lower things beside it, not a missing volume; the street wall is under half a metre out, below its cornice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "974dcd067ec92b0dcb376643265425c505c8e4599a3cea749cefe4dac2882d23",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5795b635e5ea4bd62e7a0a2eb0629642cd1dfb62c4a19111e162c4a6259416f7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "974dcd067ec92b0dcb376643265425c505c8e4599a3cea749cefe4dac2882d23",

@@ -123,23 +123,112 @@
       {"name":"north canopy","box":[-13,54.8,0,3.6,60,4.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long slabs, lower street wing, stair shafts, roof screens and walled yard are right where today's shape is one box over the whole lot. Patches 1 to 3 are trees; 4 is a rooftop unit or duct and 5 is pipework, both down behind the roof screen.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 133.94,
+        "bounds": [
+          -18.05,
+          -56.22,
+          -6.8,
+          -39.97
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.13,
+        "bounds": [
+          -18.55,
+          40.78,
+          -16.55,
+          48.03
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.94,
+        "bounds": [
+          -18.55,
+          51.53,
+          -16.3,
+          57.78
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.63,
+        "bounds": [
+          10.7,
+          45.78,
+          14.2,
+          48.03
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          6.95,
+          -42.97,
+          10.45,
+          -40.47
+        ],
+        "named": {
+          "share": 0.36,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d5972a9465ae7748b819881f4295086fa8cabf66d9a039408e6696ee336920e3",
+      "outside": "073e45bbfc492de377a18cb0c698d387cab75e8f0bf8ff4f90edb166dfaabe1b",
+      "points": "3ebe12f097d7f6b46253a4b4bde96c8c8f7167f8f4ec3650694c7c32bb53d683"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d5972a9465ae7748b819881f4295086fa8cabf66d9a039408e6696ee336920e3",
       "today": "4d41cf07d3c01e0afaf8781800045161402360db1fe5167ce2ddbdb04502acb8",
       "points": "3ebe12f097d7f6b46253a4b4bde96c8c8f7167f8f4ec3650694c7c32bb53d683",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "bf49990feb48f86bf3a89beffc2f666f9f68d73208a7e19498f84f44b0440e57"
     },
-    "points": 368231,
-    "trees": null,
+    "points": 348706,
+    "trees": {
+      "places": 3,
+      "points": 19364
+    },
     "today": {
-      "wallM": 2.87,
-      "roofM": 2.145,
+      "wallM": 2.899,
+      "roofM": 2.15,
       "triangles": 1500
     },
     "model": {
-      "wallM": 0.317,
-      "roofM": 0.578,
+      "wallM": 0.27,
+      "roofM": 0.373,
       "triangles": 1452
     }
   }

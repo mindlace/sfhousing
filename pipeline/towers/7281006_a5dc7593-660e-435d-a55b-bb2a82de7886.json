@@ -74,23 +74,94 @@
       {"name":"parapet","levels":[{"z":3.5999999999999996,"outline":[[-22.434,2.953],[-22.196,3.136],[-35.315,20.233],[-35.553,20.05]]},{"z":4.7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The terraces, stepped tall block, pavilion with hipped roof, walkway and long stair match the points and photo. Patches 1, 2 and 4 are trees; patch 3 is the walkway span that both photos show in place, so the model is right to draw it. The outer steps by the east terrace are left out, which is minor.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 40.19,
+        "bounds": [
+          15.72,
+          11.08,
+          22.72,
+          18.08
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.56,
+        "bounds": [
+          -39.03,
+          11.83,
+          -34.53,
+          17.58
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.63,
+        "bounds": [
+          -14.12,
+          -11.26,
+          -8.78,
+          -4.92
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 38.63,
+        "bounds": [
+          -30.78,
+          2.08,
+          -23.61,
+          10.08
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "e01cb20f7ee8888645ab81a2f5a3f8acddfb0465e0d0c36afb163aba60226201",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "81ea1fd4585f7ea7013d9ae28dc74315247e7f7b786f9ea6807c46ac0404cfb4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e01cb20f7ee8888645ab81a2f5a3f8acddfb0465e0d0c36afb163aba60226201",
       "today": "8fbcf9c4c5fbfb95a7c923a9606b8843e241b3dd45c445b49f6f679f9b67615d",
       "points": "81ea1fd4585f7ea7013d9ae28dc74315247e7f7b786f9ea6807c46ac0404cfb4",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ba0176c4082cba89fface192b224663897c0aa83ed6f943b0c42619b649068f9"
     },
-    "points": 171425,
-    "trees": null,
+    "points": 160003,
+    "trees": {
+      "places": 3,
+      "points": 11391
+    },
     "today": {
-      "wallM": 1.332,
-      "roofM": 1.728,
+      "wallM": 1.163,
+      "roofM": 1.556,
       "triangles": 424
     },
     "model": {
-      "wallM": 1.279,
-      "roofM": 1.603,
+      "wallM": 0.708,
+      "roofM": 1.123,
       "triangles": 670
     }
   }

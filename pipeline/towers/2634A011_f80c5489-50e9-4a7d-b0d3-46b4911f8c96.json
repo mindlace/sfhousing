@@ -310,6 +310,20 @@
       {"name":"duct on the low block","box":[21.2,-24.3,8.3,27.5,-22.2,10.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab with its shafts and ledges, the stepped south end, both roof boxes, the west block, the curved entrance and the low east buildings match the points and the photo. What stands above the roof in the points is thin equipment and stray points or steam.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "72e0ce232a1675aa60eb9cc3fccceeb1c92ff3c5eafbbfe08e358832d999b3d8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e4c0d3a77cb42897debc59f64ac5c3b17b9e430a74b2d84901c71b61a3f5c677"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "72e0ce232a1675aa60eb9cc3fccceeb1c92ff3c5eafbbfe08e358832d999b3d8",

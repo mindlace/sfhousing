@@ -72,6 +72,77 @@
       {"name":"light plant","levels":[{"z":13,"outline":[[20.65,0.2],[27.1,1.05],[26.17,8.08],[19.72,7.24]]},{"z":16}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The high plant hall with its stair towers, the lower roof with cooling towers and stacks and the east block match the points and the photos, where today's shape is one tall block. Patch 1 is the neighbouring tower in white sheeting, 2 is steam and pipes by the cooling towers, 3 a pipe or parapet along the roof's south edge and 4 a small roof unit.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 32.5,
+        "bounds": [
+          -43.06,
+          -22.65,
+          -39.91,
+          -7.15
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 41.13,
+        "bounds": [
+          16.19,
+          9.85,
+          21.94,
+          17.85
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.13,
+        "bounds": [
+          34.19,
+          -12.61,
+          40.44,
+          -10.15
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          6.69,
+          -7.9,
+          8.73,
+          -3.65
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d03ba2980a89605769527f6743129c6085d0b8c0cbbf2e006aaff4743e561630",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8d9d4fcd17775ccfb6f703f472b6c6495c509ac9e8c15cfd2fec6fd735f614f2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d03ba2980a89605769527f6743129c6085d0b8c0cbbf2e006aaff4743e561630",

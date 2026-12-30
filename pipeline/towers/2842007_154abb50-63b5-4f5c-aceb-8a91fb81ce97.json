@@ -82,6 +82,63 @@
       {"name":"plant 7","box":[20.5,51.3,11,29.3,53,13.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two long wings with round ends and side turrets, the hipped cross roof, the stepped tower, the gabled west hall and the flat-roofed rear match the points and the photo. Patches 2 and 3 are ducts and units on the flat roof, and patch 1 is irregular points over a small low roof where the photo shows no building part, only a duct beside it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.44,
+        "bounds": [
+          -10.4,
+          0.79,
+          -6.65,
+          3.79
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.44,
+        "bounds": [
+          21.35,
+          36.79,
+          26.53,
+          39.29
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          -6.9,
+          14.79,
+          -3.25,
+          17.54
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "0b87ba8ae4b5057c8a3d52df9d427624222c4cd657f4a9733a92d34fc70a3b4d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b0ca5f2c6f3e0aad15b58a8ee108417ca99d3fb012c6de455abcbd603f4484ab"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0b87ba8ae4b5057c8a3d52df9d427624222c4cd657f4a9733a92d34fc70a3b4d",

@@ -102,6 +102,91 @@
       {"name":"roof plant 15","box":[28.2,-0.4,28.5,31.6,4.4,31.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hall with its louvred canopy, the glass front under it, the screens and the roof plant are all there and in place. All five patches are ducts and small machines on the roof, behind the screens.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.5,
+        "bounds": [
+          14.35,
+          4.87,
+          18.46,
+          9.37
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.81,
+        "bounds": [
+          11.35,
+          11.21,
+          14.1,
+          18.53
+        ],
+        "named": {
+          "share": 0.62,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.69,
+        "bounds": [
+          -37.15,
+          14.62,
+          -31.65,
+          16.87
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.44,
+        "bounds": [
+          28.35,
+          -9.38,
+          30.6,
+          -4.63
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -12.15,
+          -19.13,
+          -9.65,
+          -15.38
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "92d22434735b4ab454c342ecfa95bdaa9118448c573a3cecd20efc90e639554b",
+      "outside": "8dcee5cf393d79d16651da9de8bc380c718c771fa73073bf7241c3896464fa78",
+      "points": "cd3c02f99ecdcac4315f12cf792f589b8030ff4843be3eaada62dc4d6e969a78"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "92d22434735b4ab454c342ecfa95bdaa9118448c573a3cecd20efc90e639554b",

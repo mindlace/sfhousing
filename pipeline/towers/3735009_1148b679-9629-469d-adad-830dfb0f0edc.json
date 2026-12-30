@@ -192,6 +192,20 @@
       {"name":"penthouse roof","levels":[{"z":56.45,"outline":[[-8.12,-9.32],[10.68,-9.32],[10.68,9.42],[-8.12,9.42]]},{"z":56.65},{"z":60.15,"outline":[[1.23,0],[1.33,0],[1.33,0.1],[1.23,0.1]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The podium, the shoulders with cut corners, the balconies, cornices and the pyramid roof all stand where the points and photos have them, far nearer than today's stepped shape. The remaining red is trees on the street side and planting on the podium's terrace.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0788708c1c8d605a702a2da4010cc7669edbc2ffd5a3d0558dbc2ac555829c0f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "197ce7062950e6523a4732a6faf6793c14e46d9c43e48fa41a86dab591364853"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0788708c1c8d605a702a2da4010cc7669edbc2ffd5a3d0558dbc2ac555829c0f",

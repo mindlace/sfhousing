@@ -44,6 +44,49 @@
       {"name":"stair and lift head east","levels":[{"z":26,"rect":[4.6,-4.5,7.2,-1.4]},{"z":29.65,"outline":[[4.6,-4.5],[7.2,-4.5],[7.2,-1.4],[4.6,-1.4]]},{"z":30.25,"outline":[[4.6,-1.5],[7.2,-1.5],[7.2,-1.4],[4.6,-1.4]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both patches are the tower crane over the site, and the points outside the walls are scaffolding and the neighbour's roof. The outline, the ledge, the cut corner, the north notch and the stair head agree with the finished building in the 2025 photo.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          -10.18,
+          -9.83,
+          -5.68,
+          -7.08
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.94,
+        "bounds": [
+          -4.18,
+          -9.33,
+          1.57,
+          -6.33
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9aff09afa7549ea47e2d97d181cba38a4c401694c53460a09b10394879113c29",
+      "outside": "31c5cb66a9a08a10bbc0dbfc57142c58cd45efd40d06c22327e738ca2106acf8",
+      "points": "bc0cc69ecea66384ab16abe9524a3a73e410996010d655ba2790f07228b5c224"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9aff09afa7549ea47e2d97d181cba38a4c401694c53460a09b10394879113c29",

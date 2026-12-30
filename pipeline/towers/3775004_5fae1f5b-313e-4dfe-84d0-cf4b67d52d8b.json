@@ -23,6 +23,20 @@
       {"name":"stair head","box":[-1.2,6.6,12.8,2.6,10,16.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, parapet, stair box and the set-back ledge on the west side fit the points and the photo, and the street wall 1 m past the footprint is borne out by both. Only low roof equipment is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6235b07c43f099f163cbefb87122160024aff393c11edf1a85da179e9a44d19e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "76e579c8a741762fd1ca571c3606bf5d86db49c2222656661adce8e94bb6bb8a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6235b07c43f099f163cbefb87122160024aff393c11edf1a85da179e9a44d19e",

@@ -41,6 +41,20 @@
       {"name":"curved terrace","levels":[{"z":0,"outline":[[8,17],[11.4,17.5],[13.1,19.2],[15.1,22.3],[16.8,26.4],[17.2,28.3],[6.9,27.7]]},{"z":1.95}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Main block, stair and plant tower on the -x side, corner fins, link to the north building and the curved terrace all stand where the points and photos show them. Wall offsets are about 0.3 m and only small roof plant is missing. By the photos of 2023 and 2025 (part removed): Yellow steel frame, x -9 to 1, y -28 to -14, gone; works all round in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dfb035ede1d354406df524b995e611813f54ad6a9c282c900bbde8dc20caf2ad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ff4f6b5ec03e253c517a021cb78414cd27ea50d0d6ae98717735962a086ec8c4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dfb035ede1d354406df524b995e611813f54ad6a9c282c900bbde8dc20caf2ad",

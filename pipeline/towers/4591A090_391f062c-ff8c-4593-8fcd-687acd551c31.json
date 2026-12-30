@@ -31,6 +31,31 @@
       {"name":"middle roof","levels":[{"z":0,"outline":[[6.8,4.8],[10,0.3],[13.2,0.5],[14.2,9.5],[10.5,9.2],[10.2,5.2]]},{"z":4.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low ruin with a fallen roof: the outline, the two higher roofs and the main pits match the points and the photo. Patch 1 is one more sag in the roof, about 2 m deep, that the model leaves flat; it is inside the roof and not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 41.69,
+        "bounds": [
+          -2.62,
+          18.39,
+          3.8,
+          25.64
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "d9a5eb201a868cceb0b1f76134ff756ffb8ba6f138bc3a6894d9a8b5acfb683e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "562e90ed8ff76c6637eb33900501ebad2345fe3bc9323f4dff84e3d5bc929cd9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d9a5eb201a868cceb0b1f76134ff756ffb8ba6f138bc3a6894d9a8b5acfb683e",

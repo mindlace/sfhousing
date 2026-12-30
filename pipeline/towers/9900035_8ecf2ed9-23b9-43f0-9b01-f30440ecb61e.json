@@ -46,6 +46,35 @@
       {"name":"north pediment","levels":[{"z":0,"outline":[[-7.4,160.2],[6.8,160.2],[6.8,160.9],[-7.4,160.9]]},{"z":11.1},{"z":13.4,"outline":[[-1.6,160.2],[1,160.2],[1,160.9],[-1.6,160.9]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long pier shed with its three ridges, the roof boxes and the angled front building with its raised entrance match the points and the photo; today's shape has a flat roof. Patch 1 is a small gabled roof box about 2 m high behind the front, left out and hardly visible from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.69,
+        "bounds": [
+          10.37,
+          -153.97,
+          14.37,
+          -149.47
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "30387c8286b2905edc769647152915d42fe72bec0c5ec9f180f16f7a404babed",
+      "outside": "35ddea8ddffa16b1e669d0ee152e5be6c503fad90306d09908d917a33e2e9cbd",
+      "points": "0ef4fcf111717808ab0124288f771d083973d409b617da3595f5844378bc2916"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "30387c8286b2905edc769647152915d42fe72bec0c5ec9f180f16f7a404babed",

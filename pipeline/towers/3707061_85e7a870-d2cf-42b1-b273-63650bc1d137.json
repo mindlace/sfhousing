@@ -99,6 +99,35 @@
       {"name":"fire escape stair","bar":{"from":[-8.6,-6.45,46.08],"to":[-8.6,-7.45,51.07],"width":0.45}}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Cornices, set-back attic, piers and fire escape match the points and the photos. Patch 1 is the taller neighbouring tower, which stands on the last 2 m of the mapped ground; the model rightly ends at its wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 16.94,
+        "bounds": [
+          1.2,
+          -15.66,
+          7.85,
+          -13.16
+        ],
+        "named": {
+          "share": 0.75,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8a4be5fe88ea4f7d62491f64556ff7060439eb14c8b3d7c6c3eb4332029f61b7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "32a032e519c4624d6483493f8c49847e3f568fb147933b90cd5b207cddb92fcc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8a4be5fe88ea4f7d62491f64556ff7060439eb14c8b3d7c6c3eb4332029f61b7",

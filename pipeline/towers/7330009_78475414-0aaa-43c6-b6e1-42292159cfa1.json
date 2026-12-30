@@ -24,6 +24,20 @@
       {"name":"lower deck","levels":[{"z":0,"outline":[[-32,-18.5],[-17.9,-35.3],[-14.1,-39.2],[-10.5,-40.9],[-6.8,-41.4],[-3.4,-41],[0.2,-39.4],[3.4,-37.4],[6.2,-34.9],[29.4,-18.5],[29.4,-6.5],[-32,-6.5]],"holes":[[[-31.6,-18.2],[29,-18.2],[29,-13],[-31.6,-13]],[[-17.6,-34.7],[5.7,-34.7],[11,-30.8],[-21,-30.8]]]},{"z":1.15}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long hipped roof, the raised strip, the flat lower roof and the pointed low deck with its two open wells are all as in the photos and points; today's shape has a flat roof and no wells.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a226f8cdd6af3a8b82b4d5a6b1cd6ffc9b3f495e220483860d9c729b286c9f79",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "905bc4b65c751bc134770e950a6ab3730174b7f710c545ccdd9ff7dc3df9a77a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a226f8cdd6af3a8b82b4d5a6b1cd6ffc9b3f495e220483860d9c729b286c9f79",

@@ -36,6 +36,20 @@
       {"name":"awning","levels":[{"z":2.5,"outline":[[13.3,4.5],[14.4,4.5],[14.4,8.3],[13.3,8.3]]},{"z":2.7},{"z":3.6,"outline":[[13.3,4.5],[13.4,4.5],[13.4,8.3],[13.3,8.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain block with the right roof height, stepped south parapet, four skylights, stair house and awning, as in the photo. Only small roof units are left out, and the overlap with the south neighbour is a 0.3 m shared wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2048c61fb7ddc3927dbd01a49ec5db653cd35ea952bbec57012b529f50d207dd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6c4307e2ba89fa5842a03ebb1bb457e546ccda729f8de351b6f1a718dcbcbe3e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2048c61fb7ddc3927dbd01a49ec5db653cd35ea952bbec57012b529f50d207dd",

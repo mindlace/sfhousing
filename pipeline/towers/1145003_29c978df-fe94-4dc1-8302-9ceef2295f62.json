@@ -56,6 +56,49 @@
       {"name":"lift tower","box":[25.9,17.7,15.2,29.3,20.2,22.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The fan-shaped sloping roof, roof canopies, plant rooms and chimney match the points and the photo, where today's shape has the fan flat and too high. Patch 1 is the tree over the low east deck; patch 2 is a small low landing in the corner behind the east deck, which nobody would notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 22.63,
+        "bounds": [
+          32.5,
+          13.72,
+          35.75,
+          20.67
+        ],
+        "named": {
+          "share": 0.51,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.06,
+        "bounds": [
+          27,
+          -7.08,
+          29.5,
+          -3.83
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e31eaf70ac1ff23851a695305772153a76f36e1313d513f763a47673d960f4da",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "45ac4d063d4eeb252c043d0cc3932f7358f89a31ca0e40e9955e2a54de4dab34"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e31eaf70ac1ff23851a695305772153a76f36e1313d513f763a47673d960f4da",

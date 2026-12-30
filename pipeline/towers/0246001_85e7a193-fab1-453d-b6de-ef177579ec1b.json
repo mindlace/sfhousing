@@ -52,6 +52,35 @@
       {"name":"corner turret","levels":[{"z":0,"outline":[[17.5,5.3],[17.33,5.95],[16.85,6.43],[16.2,6.6],[15.55,6.43],[15.07,5.95],[14.9,5.3],[15.07,4.65],[15.55,4.17],[16.2,4],[16.85,4.17],[17.33,4.65]]},{"z":29.3},{"z":31,"outline":[[16.3,5.3],[16.29,5.35],[16.25,5.39],[16.2,5.4],[16.15,5.39],[16.11,5.35],[16.1,5.3],[16.11,5.25],[16.15,5.21],[16.2,5.2],[16.25,5.21],[16.29,5.25]]}],"curved":true}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped and gabled roofs, chimney, flat roof and small gable by the church all match the photo and the points, far nearer than today's flat blocks and lone slab. Patch 1 is planting and a low garden wall on the slope by the street; the tall wall, buttresses and turret are the cathedral's own, seen in the points, and only double the neighbour's by under a metre.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -13.3,
+          -8.95,
+          -10.3,
+          -4.7
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a483c005a6b9644becb861b67c7316c77cddd87890b15301a6e53411714e9b72",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3d56f42ee30e29879df005dd582969170f3c74d6133f2d2aeb21f1a5e63290af"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a483c005a6b9644becb861b67c7316c77cddd87890b15301a6e53411714e9b72",

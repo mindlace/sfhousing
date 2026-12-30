@@ -36,6 +36,20 @@
       {"name":"east door canopy","box":[22.5,1.8,3.2,25.8,6.2,3.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All the roof levels, the low wings, the notch, the two roof towers and the east door canopy match the points and photos, and no place is numbered. Only small vents and loose equipment in the yard are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "37e4944e71c3cbb9fd892b153f4e9700781dccb01bbd652e82b2d942d8f9f948",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "aa3d4ab608faa99653c7d42c4ec0b36749227638e0ba0f7094ca0d186537b9d7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "37e4944e71c3cbb9fd892b153f4e9700781dccb01bbd652e82b2d942d8f9f948",

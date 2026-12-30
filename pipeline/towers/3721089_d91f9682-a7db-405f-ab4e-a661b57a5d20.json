@@ -148,6 +148,20 @@
       {"name":"screen post 82","box":[-7.49,-24.75,101.35,-6.99,-24.23,111.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slim curved tower, its screened crown, sunken plant wells and window grid match the points and both photos. The overlap with the neighbour is a strip about 0.6 m wide along a wall hidden between the two.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "825b54dba435eeb605375fa7fc7aa2fc239518bed4871e0640e85f99b64fdc1a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "044841fa9cbbde38f4cee096d47dd8e6683dcabd804749d5e1361048ada2b9f6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "825b54dba435eeb605375fa7fc7aa2fc239518bed4871e0640e85f99b64fdc1a",

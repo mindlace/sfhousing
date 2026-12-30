@@ -284,23 +284,94 @@
       {"name":"fan box","box":[-16.4,-41.8,74,-12.4,-35,80]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped terraces, the two wings, the end towers and the drum in its square frame all match the points and the photos, far nearer than today's blocks. Patches 1 and 3 are the low glazed canopy and the footbridge landing on the +y front, patch 2 is a dark glazed canopy that beams go through, and patch 4 is a tree; none changes the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8.5,
+        "bounds": [
+          63.23,
+          21.28,
+          66.23,
+          24.53
+        ],
+        "named": {
+          "share": 0.76,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 77,
+        "bounds": [
+          6.23,
+          31.53,
+          38.98,
+          33.78
+        ],
+        "named": {
+          "share": 0.73,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 18.06,
+        "bounds": [
+          -18.83,
+          31.78,
+          -10.71,
+          34.03
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.69,
+        "bounds": [
+          -6.52,
+          31.28,
+          -0.27,
+          34.03
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "47ab156c06bfcf5ce664f6a0a5c5e41ad227b6e1d8b3a697bc34a65af7c6d2ea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8cc15a70e93068995481e914c3f16d3d16f2452434ccd6259abdedf616834e8a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "47ab156c06bfcf5ce664f6a0a5c5e41ad227b6e1d8b3a697bc34a65af7c6d2ea",
       "today": "d869a396dad198bf706571235302db52795b7338b6cb54cd80c7de8509c7dffe",
       "points": "8cc15a70e93068995481e914c3f16d3d16f2452434ccd6259abdedf616834e8a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "be116e8708dc42d128e56d6de6408d9cb177760253e63f0058deebf71334b483"
     },
-    "points": 1434652,
-    "trees": null,
+    "points": 1433389,
+    "trees": {
+      "places": 1,
+      "points": 1259
+    },
     "today": {
-      "wallM": 0.618,
-      "roofM": 0.899,
+      "wallM": 0.609,
+      "roofM": 0.894,
       "triangles": 8954
     },
     "model": {
-      "wallM": 0.161,
-      "roofM": 0.198,
+      "wallM": 0.159,
+      "roofM": 0.197,
       "triangles": 18522
     }
   }

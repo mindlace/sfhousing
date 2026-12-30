@@ -30,6 +30,51 @@
       {"name":"shed east wall","box":[37.2,-33,0,37.5,-21.3,3.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three long raised roof monitors, the open shed along the south side and its lower corner bay are right, where today's shape is a plain box. Patches 1, 2 and 3 are roof bays that have fallen in, with rubble in the photos of both years; the model draws the roof whole there, which changes nothing of the building's form from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 35,
+        "bounds": [
+          -18.14,
+          -21.27,
+          -10.64,
+          -16.52
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 36.44,
+        "bounds": [
+          8.36,
+          -21.27,
+          17.11,
+          -17.27
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 29.38,
+        "bounds": [
+          -0.64,
+          -21.02,
+          6.36,
+          -17.02
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "f0138710d832933e359ead171416c194fc960ffba0fe5d5720185bc3d3e26f63",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "03496c137301496ff6a1bf1bff22aef83c98fbad853209bbf5b3b3f8df4462d4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f0138710d832933e359ead171416c194fc960ffba0fe5d5720185bc3d3e26f63",

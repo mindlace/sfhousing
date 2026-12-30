@@ -65,6 +65,133 @@
       {"name":"west podium","levels":[{"z":0,"outline":[[-23.6,14.4],[-18,14.4],[-18,27.6],[-23.6,27.6]]},{"z":5.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hospital's wings, heights, court, low terraces and penthouses are all in place, and better than today's shape, which raises the south terraces to full height. Patches 2 to 8 are roof ducts and machines and patch 1 is an open trellis on the terrace; the slanted wall by the south-west court stands about 0.8 m in, too little to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.5,
+        "bounds": [
+          15.4,
+          -27.73,
+          17.4,
+          -20.48
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 22.38,
+        "bounds": [
+          40.65,
+          -17.48,
+          43.4,
+          -9.02
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17,
+        "bounds": [
+          20.51,
+          -15.23,
+          24.8,
+          -10.09
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.88,
+        "bounds": [
+          -61.44,
+          5.77,
+          -54.6,
+          11.77
+        ],
+        "named": {
+          "share": 0.48,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.31,
+        "bounds": [
+          -14.64,
+          17.27,
+          -8.06,
+          19.77
+        ],
+        "named": {
+          "share": 0.73,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.94,
+        "bounds": [
+          -8.1,
+          10.52,
+          -1.6,
+          14.27
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          8.65,
+          18.52,
+          11.15,
+          22.77
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          10.15,
+          14.02,
+          12.4,
+          17.27
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "4b3825e493871a115eb89dd2cf9b5bc0005df0d3def3f235752e2a8cdf290070",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b0517729688882db030ece533d9b37c38b9972f2f03508b3fcef216764a60790"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4b3825e493871a115eb89dd2cf9b5bc0005df0d3def3f235752e2a8cdf290070",

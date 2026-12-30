@@ -190,6 +190,63 @@
       {"name":"its north wall","box":[14.5,-8.3,0,22.4,-7.8,5.65]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its lower north front, slanted glass end, balconies, court recess and roof parts match the points and the photos. Patches 1 and 3 are the neighbours' roofs on ground the map gives wrongly; patch 2 is the raised edge, probably planting and a boundary wall, of the low rear terrace in deep shade.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 39.69,
+        "bounds": [
+          6.98,
+          -4.65,
+          8.98,
+          12.01
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 42.31,
+        "bounds": [
+          18.73,
+          -22.82,
+          23.23,
+          -8.95
+        ],
+        "named": {
+          "share": 0.53,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 13.13,
+        "bounds": [
+          12.98,
+          -24.07,
+          18.73,
+          -21.82
+        ],
+        "named": {
+          "share": 0.72,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "4a9d6d64a5a40fbe9e5b3e4f5ce7dbfe35aad6e59c9bc940a513832bc3a9a8c0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3a910df9b8d2001fafbd1bdf70e7fade3ceb76653783cd86db06e44fa87c0ae5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4a9d6d64a5a40fbe9e5b3e4f5ce7dbfe35aad6e59c9bc940a513832bc3a9a8c0",

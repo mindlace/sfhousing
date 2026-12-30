@@ -100,6 +100,31 @@
       {"name":"cooling unit","box":[18,22.4,20.15,21,23.95,23.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab tower with its balcony grid, the roof house, the parking podium and the pool deck match the photo and the points in height and place. Patch 1 is the water of the pool, which gives no points; the other differences are parked cars and pool furniture.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 8,
+        "bounds": [
+          16.07,
+          -19.33,
+          18.82,
+          -16.46
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "5bb7d300c052d8e71f1c24123213e20db18f2ea74cf5248d230f2db2accf5ee9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6c605018f9529d4a0172b3cb3cca04a24fb25856e03cc8f8d14380aeb3c2f1b5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5bb7d300c052d8e71f1c24123213e20db18f2ea74cf5248d230f2db2accf5ee9",

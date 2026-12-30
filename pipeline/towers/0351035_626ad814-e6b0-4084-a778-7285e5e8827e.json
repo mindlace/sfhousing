@@ -59,6 +59,35 @@
       {"name":"dormer 14","box":[28.5,-20.2,29.2,30.5,-17.8,31.97]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The court, the sloped roof on three sides, the lower flat north side, the notched south corners, cornice, dormers and roof boxes match the points and the photo. Patch 1 is the raised ground or steps at the north entrance, about 3 m over the model's lowest ground and in the shade on the photo, not a missing part of the building's mass.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 31.25,
+        "bounds": [
+          -3.94,
+          30.64,
+          6.81,
+          33.39
+        ],
+        "named": {
+          "share": 0.36,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e4d17bbc3d9dd4901192bf7c03c98e4fea2d4341ac8d0ddbd79d12027a3185ee",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "51595715298a59dbc229ef0e000a697c11844467d7f2a8a3440ec927ee9b1568"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e4d17bbc3d9dd4901192bf7c03c98e4fea2d4341ac8d0ddbd79d12027a3185ee",

@@ -22,6 +22,20 @@
       {"name":"south cross wall","levels":[{"z":0,"outline":[[-15.7,-20.6],[13,-17.4],[13,-17],[-15.7,-20.2]]},{"z":7.6}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low warehouse with its curved east side, bent south-west end, parapets and two walls across the roof matches the points and the photo. The bands at its ends and on the west are the adjoining neighbours' roofs.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "637065f96a67af664892f93f3efecfbb562aeff224db68ef37f45098bf0c7c74",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b5de1459d02a7a76e2f0ee52904392d94b1dfb90e0390665f03b425227e24beb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "637065f96a67af664892f93f3efecfbb562aeff224db68ef37f45098bf0c7c74",

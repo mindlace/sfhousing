@@ -36,6 +36,20 @@
       {"name":"south-east duct","box":[1.2,-9,19,7.6,-7.1,22.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain block with the right walls and roof height, and the crowded roof plant and its tall screen stand as boxes in the right places and heights. What is left out is thin: pipes, open frames and small fittings on the west wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "29ccab6e3e8d3a287f1c352d750ba2ed78046d42f1f7b954aa1547956d433b61",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a45833705ae4e3eaddd8bf95ad1b472e0b178f01ab8ceb6412c601a64d43ff4d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "29ccab6e3e8d3a287f1c352d750ba2ed78046d42f1f7b954aa1547956d433b61",

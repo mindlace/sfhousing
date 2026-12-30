@@ -529,6 +529,69 @@
       {"name":"sign, San Francisco post 7","box":[1.35,47.3,15.2,1.65,47.6,19]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long hall with its roof ridges, arcades, front pavilion, roof sign and clock tower is plainly the building. Patches 1 and 4 are the scaffolding and work decks round the tower in 2023, gone in the 2025 photo; patches 2 and 3 are small sunken equipment wells in the roof that the model fills.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 206.25,
+        "bounds": [
+          -27.78,
+          -9.41,
+          -11.53,
+          7.09
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 13.56,
+        "bounds": [
+          5.72,
+          -39.16,
+          8.47,
+          -34.41
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 12,
+        "bounds": [
+          5.72,
+          33.79,
+          8.47,
+          37.88
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.25,
+        "bounds": [
+          -28.28,
+          1.49,
+          -25.28,
+          4.09
+        ],
+        "named": {
+          "share": 0.76,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "04fba4006c8134adf5fd66bbf2d879be72b25f60c247be0f04cb943a9a7c8a9a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c3b890f7d3709aa6614f2195a8dade66f0bb83154f42f5b8f5d864c884993841"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "04fba4006c8134adf5fd66bbf2d879be72b25f60c247be0f04cb943a9a7c8a9a",

@@ -38,6 +38,20 @@
       {"name":"north vent 2","levels":[{"z":11,"outline":[[16,11.4],[21.7,11.4],[21.7,14.1],[16,14.1]]},{"z":11.6},{"z":12.45,"outline":[[16,12.7],[21.7,12.7],[21.7,12.8],[16,12.8]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three sheds with their sloping roofs, the higher north hall, the ridge vents and the raised strip by the east neighbour match the points and the photo, far better than today's broken blocks. Only two narrow openings in the north-west roof are closed, which nobody sees from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5385bcda831ea1a288870937bfa32a22870b6b5822172c0259b521818b921984",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "027fcbf7db1feb44701c045acae24741e71eaa6d1d1839e3bdfcf1a012e94bb9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5385bcda831ea1a288870937bfa32a22870b6b5822172c0259b521818b921984",

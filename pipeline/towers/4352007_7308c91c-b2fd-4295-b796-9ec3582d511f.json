@@ -49,6 +49,35 @@
       {"name":"entrance block south","levels":[{"z":0,"outline":[[23.7,-51.7],[32,-51.7],[32,-47.4],[23.7,-47.4]]},{"z":10.95},{"z":10.95,"rect":[23.7,-51.7,32,-47.4],"holes":[[[24.2,-51.2],[31.5,-51.2],[31.5,-47.9],[24.2,-47.9]]]},{"z":12.05}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The saw-tooth roof of the long hall with its angled end, the ridged front block and the south wing match the photo and the points, where today's shape is nearly flat. Patch 1 is a bent air duct in the roof's plant well; the low south-west roof may be an open canopy but its place and height are right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.25,
+        "bounds": [
+          -14.74,
+          -11.01,
+          -8.24,
+          -6.76
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "4124bd7e7fe00f64956b306f0bbaec95bde12202dcff0fa971e832980bed9930",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "21330c5515aa1682d80f29360dae548c38ae95400c55efe7d901ae1b5df5bb8b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4124bd7e7fe00f64956b306f0bbaec95bde12202dcff0fa971e832980bed9930",

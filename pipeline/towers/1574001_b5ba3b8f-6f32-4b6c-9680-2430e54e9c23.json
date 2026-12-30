@@ -79,6 +79,20 @@
       {"name":"terrace at the west wing","levels":[{"z":0,"outline":[[-52.3,-63.5],[-36.8,-63.5],[-36.8,-61],[-49,-61],[-49,-22.3],[-52.3,-22.3]]},{"z":0.9}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The school's long wing, link and north block, the cross wing, the auditorium with columns at both ends, the curved low front and the gym with its skylights all match the points and the photo. The walls that are off are so by under 1 m on short runs, and the round step on the east side is only about 1 m high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1c7bc83502b65b1697cf72bf8c686793788ede2f0cd65a48df4076fe0fd8ac9e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9d4258b114f1cbcb7e10dff8a92e11c3ba843c0b2decd5d194014ce89609af5b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1c7bc83502b65b1697cf72bf8c686793788ede2f0cd65a48df4076fe0fd8ac9e",

@@ -139,6 +139,35 @@
       {"name":"-x canopy","box":[-22.4,-15.2,4.1,-20.2,-6.7,4.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The barrel roof, the domed tower with its spire, the stepped terraces and the low +x base all match the points and the photo. Patch 1 is the edge of the building's own tower and roof, which the photo shows past the mapped footprint, so the map is off there, not the model.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 22.81,
+        "bounds": [
+          -14.96,
+          -2.76,
+          -5.46,
+          -0.51
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d2aaec4bb7e594ee8308bc03757a26277c15a9be4da91d97a7bb8a567730b31d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ba4afb8bd1dea08e36e6c2ba558482b573ed2a0bb7a4dbf8895bf4bc628a5779"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d2aaec4bb7e594ee8308bc03757a26277c15a9be4da91d97a7bb8a567730b31d",

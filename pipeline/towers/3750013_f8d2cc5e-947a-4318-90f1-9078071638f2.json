@@ -30,23 +30,55 @@
       {"name":"east parapet, raised","box":[14.55,-7,6,14.95,6,7.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its bowed roof, hipped at both ends, behind a parapet is right and cleaner than today's broken roof. The patch is a tree, and the tall points on the +y side are the neighbour's wall; only a small roof box is left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 17,
+        "bounds": [
+          -16.5,
+          -12.64,
+          -13,
+          -7.64
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "82e59ff465593d5794cf49b694f372bf6dd5f85fddee122c4f4804e2dc763af2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d78d4bd072a5a23c6ceaf6ca5f893451b874114f6647f4f9588add5284245741"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "82e59ff465593d5794cf49b694f372bf6dd5f85fddee122c4f4804e2dc763af2",
       "today": "1e460fe2d62842fee2f43e499ab145db24162f99e59b1af077c44b934cca8d16",
       "points": "d78d4bd072a5a23c6ceaf6ca5f893451b874114f6647f4f9588add5284245741",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "55d2d7118c1c64f49449355df6ca4bdfcbefdcb1bace2214aabb59c06ebf447e"
     },
-    "points": 69231,
-    "trees": null,
+    "points": 66425,
+    "trees": {
+      "places": 1,
+      "points": 2806
+    },
     "today": {
-      "wallM": 1.858,
-      "roofM": 0.467,
+      "wallM": 0.214,
+      "roofM": 0.321,
       "triangles": 372
     },
     "model": {
-      "wallM": 1.749,
-      "roofM": 0.384,
+      "wallM": 0.161,
+      "roofM": 0.235,
       "triangles": 168
     }
   }

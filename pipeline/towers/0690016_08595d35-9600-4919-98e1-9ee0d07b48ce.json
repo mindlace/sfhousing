@@ -63,6 +63,35 @@
       {"name":"chiller","box":[6.6,-13.5,19.5,10.6,-10.9,21.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block with its court, shallow bays from the second floor up, sloped roof screen and main plant matches the points and the photo, also where the south side has no bay. Patch 1 is a low fan unit on the roof and the other red strips are ducts.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          23.59,
+          -10.4,
+          25.84,
+          -5.4
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "09df8d8f41b6367f6bb246cd8f58859a10685a1733b08f35d9eca4f8b640c954",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2008f094d6c0b03396321fc7a1a2f26e8749ae2e6cc869d99231f5be11398b15"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "09df8d8f41b6367f6bb246cd8f58859a10685a1733b08f35d9eca4f8b640c954",

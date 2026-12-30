@@ -345,6 +345,20 @@
       {"name":"stair flight, upper gallery","levels":[{"z":50.28,"rect":[-7.85,-5.1,-6.5,-4.6]},{"z":51.5,"rect":[-7.85,-6.9,-6.5,-6.4]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Cornice, belt courses, window grid, west court with its open stair and the roof plant all match the points and photos. Only thin antennas or masts on the roof are left out, and the low strips by the west neighbours are hidden from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "31100d3a1a36686298f0852191f98caf1d65e1a4a50a8f3cc45c99c64f12266b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "89f6966a14513f4364e5098bca05b6302046df0c4e7b14d5e94ef778f2f614aa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "31100d3a1a36686298f0852191f98caf1d65e1a4a50a8f3cc45c99c64f12266b",

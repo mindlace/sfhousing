@@ -44,6 +44,49 @@
       {"name":"bridge","levels":[{"z":30.7,"outline":[[4.1,18],[7.6,18],[8.2,27],[3.5,27]]},{"z":37.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The glass block, its recessed bays, roof houses and the high bridge over the court agree with the points and photo. Patches 1 and 2 are the street trees along the south-west end; the bridge stopping about 1 m short of the next building is a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.69,
+        "bounds": [
+          -44.94,
+          -6.57,
+          -42.94,
+          -2.57
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          -44.94,
+          -13.82,
+          -42.94,
+          -10.07
+        ],
+        "named": {
+          "share": 0.38,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3acecbacefafe35b4cd3f13c13224074e446e0890887c0b4c2191d0cea2da286",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "12b0fc1c3151db40c608226ce41182d4d960a0680008b08dbf7f4e0326653a3d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3acecbacefafe35b4cd3f13c13224074e446e0890887c0b4c2191d0cea2da286",

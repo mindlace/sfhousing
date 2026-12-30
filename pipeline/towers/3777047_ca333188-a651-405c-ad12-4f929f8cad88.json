@@ -27,6 +27,20 @@
       {"name":"parapets and fire walls","levels":[{"z":7,"outline":[[-15.5,-24.75],[15.2,-24.75],[15.2,24.5],[-15.5,24.5]],"holes":[[[-15.1,-0.45],[-0.65,-0.45],[-0.65,-24.2],[-15.1,-24.2]],[[-0.2,-0.45],[14.6,-0.45],[14.6,-24.2],[-0.2,-24.2]],[[-15.1,23.7],[-0.65,23.7],[-0.65,0],[-15.1,0]],[[-0.2,23.7],[14.6,23.7],[14.6,0],[-0.2,0]]]},{"z":9.25}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Flat box with the edge parapets and the cross of dividing walls on the roof, as in the photo and points. Only roof units about 1 m tall are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2ec097e6793084cc2cdabfcf6a17ce57123b03a9514f1efb1a80d8877b94d337",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f943b95fd70687a34a2e73e237e876132970b5dc315639570c8959fda28319eb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2ec097e6793084cc2cdabfcf6a17ce57123b03a9514f1efb1a80d8877b94d337",

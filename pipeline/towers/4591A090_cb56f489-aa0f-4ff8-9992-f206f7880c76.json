@@ -32,6 +32,20 @@
       {"name":"roof room low","box":[-15.3,-5.4,3.5,-13.5,-3.4,6.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its gently pitched roof, raised square hall, side wings and rear annex match the points and photos. The -y wall stands about 0.5 m out, at the eave line, and only small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "73ed7cc8741d536f74abb82ecd0a843f3117f4a7adcaefbda47bc7e5eac8a42b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ed4fccef5f5c3df437b3de1808388a4f7227d1d070939db1234f90fade500088"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "73ed7cc8741d536f74abb82ecd0a843f3117f4a7adcaefbda47bc7e5eac8a42b",

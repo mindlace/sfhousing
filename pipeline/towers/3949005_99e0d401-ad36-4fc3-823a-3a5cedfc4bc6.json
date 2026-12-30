@@ -45,6 +45,31 @@
       {"name":"stair house","box":[-36.3,17,6,-32.8,23,10]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parking deck, the ramp round its north-east corner, the parapets and the stair opening match the points and photos, where today's shape is a plain block. Patch 1 is a stair house that was an open frame in 2023 and stands roofed in the 2025 photo; the high points over the ramp's edge and at the south-west are building-site objects.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 19,
+        "bounds": [
+          -36.3,
+          17.16,
+          -33.05,
+          22.41
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "8a43a9a1f60f8c266fccf0b04db93a85a2fbf0a3ea4aca9970dc714d769ed40f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "655b7bb01ac4e6be35015dd6cc9d54e06dd9c3a9aa88fe35a7784b66bb2448a4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8a43a9a1f60f8c266fccf0b04db93a85a2fbf0a3ea4aca9970dc714d769ed40f",

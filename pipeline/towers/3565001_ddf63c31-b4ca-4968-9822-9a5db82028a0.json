@@ -54,6 +54,20 @@
       {"name":"south-east stair","levels":[{"z":0,"rect":[7.4,-62.3,9.1,-53]},{"z":1.7,"rect":[7.4,-62.3,9.1,-53]},{"z":4.9,"rect":[7.4,-62.3,9.1,-59.8]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped long roof, the open belfry, the chimney, the gabled north hall and its flat low parts match the points and photos, where today's shape has flat roofs. The outside stair at the south-east is about 0.7 m too narrow, and the red spot at the north-west is a tree.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "95fc0379c776cffc1ae23ecaae515406cf60cb01fca1b0283a74637c28bf4a09",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1ca1fc902e1964b5d0539fbf78f64dea4917aa3e734251e6c00a9eed28932de6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "95fc0379c776cffc1ae23ecaae515406cf60cb01fca1b0283a74637c28bf4a09",

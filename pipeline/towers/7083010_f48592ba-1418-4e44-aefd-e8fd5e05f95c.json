@@ -29,23 +29,84 @@
       {"name":"east parapet","levels":[{"z":0,"outline":[[4.5,-8.3],[17.6,9],[17.2,9.3],[4.1,-8]]},{"z":5.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low building's bent outline, the higher metal roof at the street corner, the parapets and the small shed at the back match the photo and the points. Patches 1 and 2 are garden trees, patch 3 is a small open stair or porch at the back corner, and the long red band is the neighbour's white roof.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 20.94,
+        "bounds": [
+          7.44,
+          -3.72,
+          12.52,
+          0.78
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.31,
+        "bounds": [
+          12.77,
+          0.78,
+          19.02,
+          8.67
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          16.27,
+          9.78,
+          19.1,
+          13.03
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d7d23e4c240be5dd36d54fb6a1ed6a203816a3adfda9a4cd25ab703d0c9bb091",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0853539bd79666607bf49de426a8e0ba1f6c102d65483cf879abfa1d9e94d6fb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d7d23e4c240be5dd36d54fb6a1ed6a203816a3adfda9a4cd25ab703d0c9bb091",
       "today": "9b84cb9d6960fdaee3e993058095414a5a2c5cbc28f0109fa71f99c1829351bb",
       "points": "0853539bd79666607bf49de426a8e0ba1f6c102d65483cf879abfa1d9e94d6fb",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "38fa58b4d121de40843eda16126d8a48d1b49c8c569ee168ba479e9204d58afc"
     },
-    "points": 145886,
-    "trees": null,
+    "points": 138199,
+    "trees": {
+      "places": 2,
+      "points": 7712
+    },
     "today": {
-      "wallM": 1.103,
-      "roofM": 0.809,
+      "wallM": 0.659,
+      "roofM": 0.631,
       "triangles": 244
     },
     "model": {
-      "wallM": 0.699,
-      "roofM": 0.8,
+      "wallM": 0.329,
+      "roofM": 0.68,
       "triangles": 124
     }
   }

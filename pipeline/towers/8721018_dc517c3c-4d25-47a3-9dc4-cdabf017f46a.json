@@ -57,6 +57,63 @@
       {"name":"roof frame, cross beam 2","box":[17.5,4.8,53.3,18.4,14,53.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab, the low east podium, the open roof grid and the sunk plant wells with the cooling towers are right. The three patches are pipes, their racks and steel beams around the cooling towers inside the well, which nobody sees from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 23.81,
+        "bounds": [
+          -23.87,
+          -4.6,
+          -18.02,
+          3.15
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.88,
+        "bounds": [
+          -20.62,
+          -9.35,
+          -10.87,
+          -7.35
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.25,
+        "bounds": [
+          -16.12,
+          0.9,
+          -8.17,
+          3.15
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c9ee5e7a8e447616619cc0e8cc776ee85e3f36c265169dcb04f27b3e728150c2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2817a5941d362a507de446604d746c48e4b01c4927aeffff71eaf35d7f0a6c24"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c9ee5e7a8e447616619cc0e8cc776ee85e3f36c265169dcb04f27b3e728150c2",

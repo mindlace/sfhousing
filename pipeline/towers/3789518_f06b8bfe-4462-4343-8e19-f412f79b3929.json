@@ -53,6 +53,20 @@
       {"name":"canopy over the door","levels":[{"z":7.65,"outline":[[-36.1,-1.75],[-31.7,-1.1],[-31.7,3.95],[-36.1,4.65]]},{"z":7.95}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its two stepped terraces with angled and rounded balconies, the podium and the roof screens match the points on every side. The glass canopy round the west corner, past the mapped ground, is in both photos and in the points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8359336667733f42490ddc299857b5b78b3341874c629b019cde7bc490ec542f",
+      "outside": "f62376642143c153570214d725a4acf76f8bbf658eeeef9d9cb1bacefadf3536",
+      "points": "fa4d1843270f8dfaea2ba16704b45459410fdc4f2eedaffcf1dc2681eb2b828b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8359336667733f42490ddc299857b5b78b3341874c629b019cde7bc490ec542f",

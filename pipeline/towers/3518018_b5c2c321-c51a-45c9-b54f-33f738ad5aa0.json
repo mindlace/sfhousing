@@ -23,6 +23,20 @@
       {"name":"rear fire wall north","box":[14.5,8.3,0,15.2,15.1,10.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two hipped ridges with the valley between, the street parapet and the higher stepped wall on +x match the points and the photo. The high points on -y are the neighbour's wall, and the 0.3 m shared with the neighbour on +x is a party wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dcaf493043168929319cf8d19401c954d018a887d759e76e8c037d321ef7ad4c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "45def55ff46be4df50615cf834c0c915ee4596d813c043313cc21642c9a41cdb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dcaf493043168929319cf8d19401c954d018a887d759e76e8c037d321ef7ad4c",

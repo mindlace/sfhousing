@@ -90,6 +90,20 @@
       {"name":"lift and stair","box":[6,-10,12,9.3,-4.1,14.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped block with three hipped corner roofs, bays, top balconies and slanted court walls matches the points and both photos; only small roof boxes and chimneys are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "30aab8ba4a447ace1ef729b5ab00bb549c5d92e5fffab93fd600339c27d45370",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "37d9903e995299eee10827d26c8e311707968844734bfd434f19e3cb42586525"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "30aab8ba4a447ace1ef729b5ab00bb549c5d92e5fffab93fd600339c27d45370",

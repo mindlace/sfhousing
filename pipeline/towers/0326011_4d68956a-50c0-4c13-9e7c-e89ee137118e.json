@@ -141,6 +141,20 @@
       {"name":"passage to the pool","box":[-7.35,-13,19,-3.25,-3,23.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its stepped shoulders and split pitched top, and the low wing with its twin glass roof and terrace, match the points and both photos; the strip over the lane on the south side is the planted terrace seen in the photo. Today's shape is two plain blocks with the wing far too high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2ea8a35e9982239e24eb40274f6709a56c1ae4b5fd2726604b93b628cd58f426",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1be9f238ffe24dbb8f1f812baf6c6a48132e25ec651480775a3a540deae5f54e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2ea8a35e9982239e24eb40274f6709a56c1ae4b5fd2726604b93b628cd58f426",

@@ -19,6 +19,35 @@
       {"name":"bay","levels":[{"z":0,"outline":[[-31.19,-7.98],[29.98,-11.99],[31.29,7.97],[-29.88,11.98]]},{"z":5.85,"outline":[[-31.19,-7.98],[29.98,-11.99],[31.29,7.97],[-29.88,11.98]]},{"z":6.05,"outline":[[-28.86,-7.63],[26.62,-11.27],[27.88,7.89],[-27.6,11.53]]},{"z":6.4,"outline":[[-26.05,-3],[23.44,-6.25],[24.06,3.13],[-25.44,6.38]]},{"z":6.72,"outline":[[-11.98,0.73],[13.97,-0.97],[13.97,-0.87],[-11.97,0.83]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low hall with a slightly crowned roof between party walls, as in the points and the photo. Patch 1 is a slanting plume over the roof, most likely steam or smoke from the vent beside it: both photos show bare roof there.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 22.56,
+        "bounds": [
+          4.48,
+          3.74,
+          11.18,
+          7.99
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "2f47ad5de58b2c395b4d65522334efbd3c6173ed99bb57587962b620c881e1be",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bb1907d7aa79b13d29295eec64f468213ac9ec9637cdab8fbbbb17ba463628a5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2f47ad5de58b2c395b4d65522334efbd3c6173ed99bb57587962b620c881e1be",

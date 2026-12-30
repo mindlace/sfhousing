@@ -58,6 +58,105 @@
       {"name":"duct 8","box":[-19.5,3,25.5,-14.5,9,28]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The leaning north wall, the higher north roof, the roof screens and the stepped east end with its low terrace match the points and photos, where today's shape is one block. All six patches are ducts, fans and machines 2 to 3 m high, hidden behind the taller roof screens.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.69,
+        "bounds": [
+          27.62,
+          -7.25,
+          32.62,
+          -3.5
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.44,
+        "bounds": [
+          22.87,
+          -12.5,
+          27.12,
+          -10.25
+        ],
+        "named": {
+          "share": 0.62,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.13,
+        "bounds": [
+          22.62,
+          -6.5,
+          25.62,
+          -3.5
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.13,
+        "bounds": [
+          -16.88,
+          -6.25,
+          -13.13,
+          -3.5
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          29.82,
+          -1.25,
+          32.12,
+          3.75
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          -2.63,
+          -12,
+          0.87,
+          -9.5
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "868877e65dd29e820180679a3ad5e0ca4a634100d387680d66435209895b36fb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0e9557120357a9b66d0c0f935355b4afc3b815456ff1affd06e6dce35a1cf8b0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "868877e65dd29e820180679a3ad5e0ca4a634100d387680d66435209895b36fb",

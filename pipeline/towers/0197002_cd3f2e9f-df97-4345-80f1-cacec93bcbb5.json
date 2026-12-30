@@ -391,6 +391,49 @@
       {"name":"flue house, low","box":[-6.4,12.95,65,-5.4,15.1,70.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long slab with its stepped ends, penthouse, east podium and window bays matches the points and photo on every side. Patches 1 and 2 are ducts and low plant about 2 m high on the end roofs behind the parapets, and the thin masts left out are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 21.94,
+        "bounds": [
+          -0.29,
+          -37.52,
+          7.96,
+          -34.77
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.44,
+        "bounds": [
+          -3.79,
+          34.23,
+          0.71,
+          36.48
+        ],
+        "named": {
+          "share": 0.57,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "815f23674a93481ec9c1a7b0406480d1743648c9792f2953fa67fb8dbab22f98",
+      "outside": "5c92a8581f325f179a0d5442559862ceb592a022684f97297e902b9b40088fdb",
+      "points": "4087095bb70cbcd257989867fdb03523fc763256135ad6b03a228cdbe48959ac"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "815f23674a93481ec9c1a7b0406480d1743648c9792f2953fa67fb8dbab22f98",

@@ -19,6 +19,20 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-30.4,-10.4],[30.6,-10.4],[30.6,10.35],[-30.4,10.35]]},{"z":4.09,"outline":[[-30.4,-10.4],[30.6,-10.4],[30.6,10.35],[-30.4,10.35]]},{"z":4.31,"outline":[[-30.4,-10.4],[30.6,-10.4],[30.6,8],[-30.4,8]]},{"z":5.23,"outline":[[-30.4,-1.25],[30.6,-1.25],[30.6,-1.15],[-30.4,-1.15]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low-gabled shed with the ridge off centre, as in the points, with the right heights and ends. The thin bands along the edges are under 0.4 m, and only small roof vents and a skylight are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "54d180b927e9a66b380965dff156aedad793c4ba4b6b383d8659deb4c145301c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9743f2cfa06be920f5566c1fb5a740ff0a7327ccba01293260fb3a56f4a0fe9a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "54d180b927e9a66b380965dff156aedad793c4ba4b6b383d8659deb4c145301c",

@@ -45,6 +45,20 @@
       {"name":"rear canopy","box":[13.7,-14.2,6,19.9,-12.7,6.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Main hall with parapet, lower east wing, rear annex, roof box, porch front and the three curved garden walls all match. Only small roof ducts and the arched form of the porch opening (drawn flat at 4.8 m) are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6946cbb22025f41fbe1b4fb443093e2e46c5ea319f2fca65ce73a4c88975a64c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7389917ecb5894fd149597aa2ebb07b86e5897cd447daee6eafbb55080ac8f38"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6946cbb22025f41fbe1b4fb443093e2e46c5ea319f2fca65ce73a4c88975a64c",

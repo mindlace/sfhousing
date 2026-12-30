@@ -38,6 +38,20 @@
       {"name":"stair house","box":[-6.9,-4,11.75,-3.1,3,12.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped outline, light well, raised stair block and the west side's set-back decks, trellises and balconies agree with the photo and points. The shared outside stairs and balconies to the east are left out, as they are in today's shape, and are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f3ca265839a2beb7c07c7e81a5147c5bdb6ce2cbea585d20a2599d75846a83d9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "58531858910afc250a668649ae69d2086a264b5d282cc9533c1686397fe1f43b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f3ca265839a2beb7c07c7e81a5147c5bdb6ce2cbea585d20a2599d75846a83d9",

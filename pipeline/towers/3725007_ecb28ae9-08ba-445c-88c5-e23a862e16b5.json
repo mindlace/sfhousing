@@ -139,6 +139,35 @@
       {"name":"plant corner","box":[-26.4,13,110.5,-20.5,19.7,114.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both offset towers with their leaning walls, the open braced crown and the podium with its recesses match the points and the photo. Patch 1 is the leaning +x wall of the lower tower: on so steep a face a few tenths of a metre sideways read as 9 m of height, and the wall itself measures 0.09 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 51.19,
+        "bounds": [
+          31.21,
+          -15.53,
+          34.71,
+          3.47
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "992ca3694ea13a9163defb7b02bd253533b47a6f23eb59926e837cb11799f775",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "120dd7a059fe043a41cbf6ceb78e00fdece1aa94c65569d1dcad82cae57e02c0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "992ca3694ea13a9163defb7b02bd253533b47a6f23eb59926e837cb11799f775",

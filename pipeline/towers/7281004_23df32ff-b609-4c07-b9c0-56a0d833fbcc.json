@@ -32,11 +32,43 @@
     ]
   },
   "review": {
-    "verdict": "unsure",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-25",
-    "why": "its form is not certain: a zoo building with an earth roof under trees",
+    "date": "2026-12-29",
+    "why": "A long, low, earth-covered building with a south parapet, two tall vent walls, skylights and a plant unit, all where the photos and points show them. Patch 1 is trees and patch 2 is brush on the earth roof; today's shape draws a tree as a tower.",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 215.25,
+        "bounds": [
+          40.68,
+          -8.65,
+          52.43,
+          11.6
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 57.56,
+        "bounds": [
+          27.68,
+          3.35,
+          35.68,
+          11.85
+        ],
+        "named": {
+          "share": 0.5,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
       "shape": "b024105f3dfd4805802a976db37a00dcf3be3a6e5d7e45cd16792c06a8fce541",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -48,18 +80,21 @@
       "shape": "b024105f3dfd4805802a976db37a00dcf3be3a6e5d7e45cd16792c06a8fce541",
       "today": "c08991b896db509820b805609913242a35a7fb45f4422abd067bf6a51271dd5e",
       "points": "8990dbe70f049b2d63e9b0a7c1869736e98f61b10eb1d397f485f39257fbcd67",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "f068738f22b7493748c23ba6f59ab45262af9d823223b2520b5180755610b96f"
     },
-    "points": 237095,
-    "trees": null,
+    "points": 205529,
+    "trees": {
+      "places": 1,
+      "points": 31518
+    },
     "today": {
-      "wallM": 2.587,
-      "roofM": 2.375,
+      "wallM": 1.874,
+      "roofM": 2.19,
       "triangles": 94
     },
     "model": {
-      "wallM": 3.595,
-      "roofM": 2.712,
+      "wallM": 1.347,
+      "roofM": 1.357,
       "triangles": 194
     }
   }

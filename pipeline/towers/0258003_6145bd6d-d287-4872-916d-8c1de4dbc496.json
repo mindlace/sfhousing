@@ -189,23 +189,84 @@
       {"name":"yard wall on Kearny","box":[23.75,-28.45,0,25.7,-12.2,5.25]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The banded tower with notched corners, recessed storey, crown and podium all match. Patch 1 is a small awning (about 20 m2) on the podium terrace, patches 2 and 3 are planter trees, and the red strips to the west and south are the raised garden next door.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 14.25,
+        "bounds": [
+          -29.17,
+          -12.01,
+          -25.06,
+          -7.26
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.94,
+        "bounds": [
+          -28.81,
+          17.74,
+          -25.06,
+          20.24
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 19.75,
+        "bounds": [
+          -22.31,
+          1.49,
+          -19.81,
+          8.49
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e07cf2b2516079ca8d783bbe5d87ef35d65dc381b3815b46feb982a39b0d63ef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6acd3bf7961817b84b6e68ba856261fc9aedaff2ae1970232c621fbfa899c874"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e07cf2b2516079ca8d783bbe5d87ef35d65dc381b3815b46feb982a39b0d63ef",
       "today": "cc59b3507a380e178d592f5cd77c69d0470cefa12c2b5dcc41019d3767fca3c2",
       "points": "6acd3bf7961817b84b6e68ba856261fc9aedaff2ae1970232c621fbfa899c874",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "2cd18b4903b24b9832371c0ca37b3d004bdfac20320f947c173d469a4f268e7d"
     },
-    "points": 448264,
-    "trees": null,
+    "points": 444082,
+    "trees": {
+      "places": 2,
+      "points": 4134
+    },
     "today": {
-      "wallM": 1.064,
-      "roofM": 2.025,
+      "wallM": 1.055,
+      "roofM": 2.017,
       "triangles": 816
     },
     "model": {
-      "wallM": 0.146,
-      "roofM": 0.328,
+      "wallM": 0.143,
+      "roofM": 0.304,
       "triangles": 6514
     }
   }

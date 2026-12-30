@@ -24,6 +24,35 @@
       {"name":"front, gable","levels":[{"z":10,"outline":[[84.25,-3.12],[84.74,-3.76],[92.63,2.38],[92.14,3.01]]},{"z":10.4},{"z":11.3,"outline":[[88.15,-0.09],[88.65,-0.72],[88.72,-0.66],[88.23,-0.02]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long pier shed with its raised middle roof, slanted end and the front standing above the roof match points and photo; today's shape has only a flat slab. Patch 1 is a rooftop cooling unit with fans, 1.6 m high, a small omission that cannot be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.63,
+        "bounds": [
+          47.12,
+          6.86,
+          49.87,
+          9.99
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f5da1f58820f0f1de9d2326d60d9fba1557530c3c153918eebea3cf6c55ca936",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9d2e92ce94364e9b514647a342755fd139f057a79b1e031346fd5689a812861c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f5da1f58820f0f1de9d2326d60d9fba1557530c3c153918eebea3cf6c55ca936",

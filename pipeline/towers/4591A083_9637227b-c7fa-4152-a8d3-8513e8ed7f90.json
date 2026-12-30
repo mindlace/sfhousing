@@ -20,6 +20,20 @@
       {"name":"south dock","levels":[{"z":0,"outline":[[-30.7,-26.2],[30.7,-26.2],[30.7,-22],[-30.7,-22]]},{"z":2.95}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain warehouse with a very low gable and a 3 m dock along the south, as the points and photos show. Today's shape wrongly fills the dock to full height; only small roof hatches and the dock's stair are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "59a1ba588e00c017c3efc03923883d4ce92bc301cb83e2881ca269c4d5911073",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "77cb933580d461f1beb630d10c7dc3eda88eb96a7abd5ad46cdcf990fa330129"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "59a1ba588e00c017c3efc03923883d4ce92bc301cb83e2881ca269c4d5911073",

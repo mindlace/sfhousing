@@ -61,23 +61,70 @@
       {"name":"penthouse","box":[31.9,-21.8,13,36.6,-14,16.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its rows of sawtooth skylights, the higher south range and the gabled south-east head house match the points and photos. Patch 1 is street trees, and patch 2 is one 2 m rooftop air unit that cannot be seen from the street.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 9.19,
+        "bounds": [
+          -43.65,
+          32.9,
+          -41.4,
+          37.4
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.31,
+        "bounds": [
+          -0.65,
+          -23.35,
+          1.85,
+          -19.35
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "33ea3bb3e71ffd3e8699b06f7dcabb825d1d5932544228baa38b8b15b2b80bd6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d49a3010902a28db56e85975be41c4df1ee7479aa2e75364140b72f3ff0fa05e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "33ea3bb3e71ffd3e8699b06f7dcabb825d1d5932544228baa38b8b15b2b80bd6",
       "today": "507f3f2297a1338369056ab4b35140cfa3aaa53e146df5f7a491e7dab31b4d64",
       "points": "d49a3010902a28db56e85975be41c4df1ee7479aa2e75364140b72f3ff0fa05e",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "b0074a98836b2cbb44313eba067489fddb470a034152a7c3dbc5dfe2de456f97"
     },
-    "points": 844020,
-    "trees": null,
+    "points": 842662,
+    "trees": {
+      "places": 1,
+      "points": 1358
+    },
     "today": {
-      "wallM": 0.553,
-      "roofM": 0.411,
+      "wallM": 0.51,
+      "roofM": 0.405,
       "triangles": 650
     },
     "model": {
-      "wallM": 0.289,
-      "roofM": 0.109,
+      "wallM": 0.276,
+      "roofM": 0.106,
       "triangles": 640
     }
   }

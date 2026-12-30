@@ -22,6 +22,20 @@
       {"name":"roof unit","box":[-21.1,-18.3,8,-18.9,-14,12.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its very low ridge, the sloped +y end and the dock canopy match the points, and the ramp that today's shape raises as a block is rightly left out. The roof unit near x -20, y -16 is drawn a little too bulky, which is minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "eea9c1fb63a7f0b7e29f3267f125ce83caa39564d222a961bc254269bc9b0665",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "12c0743bae7b38e8ea66e4778fbe49b8b798cd182c82647696e46e80c94be12a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "eea9c1fb63a7f0b7e29f3267f125ce83caa39564d222a961bc254269bc9b0665",

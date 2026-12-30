@@ -21,6 +21,20 @@
       {"name":"annex","levels":[{"z":0,"outline":[[17.5,-0.8],[23.6,-0.8],[23.6,6],[21.4,6],[21.4,18.5],[17.5,18.5]]},{"z":4.38}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The large flat hall with its slightly falling roof edges, parapets, north projection and low east annex match the points and both photos, and the annex has its true low height, unlike in today's shape. No band or patch of any size remains; only a small roof unit and skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "69ee93a765c958bba462df52c5ea85493304ac1802549452f796413cf229eaa3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "945a69211e6e0df4b227e2095d3a1ac325819acb4f0e2e85e479d161c7446bf0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "69ee93a765c958bba462df52c5ea85493304ac1802549452f796413cf229eaa3",

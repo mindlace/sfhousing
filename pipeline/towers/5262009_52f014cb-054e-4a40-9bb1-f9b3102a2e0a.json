@@ -35,6 +35,213 @@
       {"name":"east stair","box":[53,-5,0,56.7,-1,21]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The survey caught it under construction: patches 1, 4 and 5 are mainly crane jibs, 2, 3 and 6 are pavilions that were still open frames and are roofed in the 2025 photo, and 7 to 18 are roof openings since closed. The model shows the finished massing; only a small low piece behind the east tower is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 70.56,
+        "bounds": [
+          -33.84,
+          -12.27,
+          -3.84,
+          4.23
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 211.56,
+        "bounds": [
+          32.66,
+          -16.77,
+          55.41,
+          -6.27
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 209.88,
+        "bounds": [
+          -32.84,
+          -3.02,
+          -19.09,
+          10.98
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.94,
+        "bounds": [
+          47.59,
+          -5.84,
+          53.16,
+          -0.7
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.19,
+        "bounds": [
+          36.16,
+          -9.27,
+          43.66,
+          -6.32
+        ],
+        "named": {
+          "share": 0.58,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 19.25,
+        "bounds": [
+          31.94,
+          -8.99,
+          38.16,
+          -5.52
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 16.69,
+        "bounds": [
+          18.66,
+          -7.69,
+          22.91,
+          -3.6
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 17.56,
+        "bounds": [
+          -3.34,
+          -7.77,
+          0.91,
+          -3.77
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 17,
+        "bounds": [
+          24.16,
+          -7.77,
+          28.3,
+          -3.77
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 17.19,
+        "bounds": [
+          7.78,
+          -7.77,
+          11.91,
+          -3.77
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 17.06,
+        "bounds": [
+          13.27,
+          -7.77,
+          17.41,
+          -3.63
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 16.69,
+        "bounds": [
+          18.66,
+          8.23,
+          22.91,
+          12.23
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 16.31,
+        "bounds": [
+          7.91,
+          8.23,
+          11.91,
+          12.23
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 16.56,
+        "bounds": [
+          13.23,
+          8.23,
+          17.34,
+          12.23
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 16.56,
+        "bounds": [
+          -3.34,
+          8.23,
+          0.91,
+          12.16
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 17.38,
+        "bounds": [
+          2.16,
+          -7.77,
+          6.41,
+          -3.77
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 15.88,
+        "bounds": [
+          24.17,
+          8.23,
+          28.16,
+          12.23
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 12.13,
+        "bounds": [
+          2.16,
+          9.23,
+          6.19,
+          12.23
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "3312cb8992c68b99f70499099dd43a6517b5305e3b7275d256fbaca268e7cc75",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c17e373827861b6d43a1767187173460e21d1ba4bd2b7354ee3640e778fa4a00"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3312cb8992c68b99f70499099dd43a6517b5305e3b7275d256fbaca268e7cc75",

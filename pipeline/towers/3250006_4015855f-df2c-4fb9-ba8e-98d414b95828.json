@@ -36,6 +36,20 @@
       {"name":"chimney","box":[-6.6,12.8,8,-4.8,14.2,11.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The crossing gabled roofs, the raised gable of the east wing, the low tiled wings, link and court match the points and photo, where today's shape has flat boxes. Two small low tiled corner roofs by the north end of the hall and a small east gable are left out, and the east wall is about 0.6 m out: minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c3f7835771850ce66bf9d0cdd10555da2b46815544e4b9824b61a53abcd0e9df",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2552e94da6311ceb5ed853ff3875d79168dc657e8c6491fe5f8315283c58fa76"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c3f7835771850ce66bf9d0cdd10555da2b46815544e4b9824b61a53abcd0e9df",

@@ -278,6 +278,20 @@
       {"name":"stair wall","box":[-8.6,-7.4,8,-8.2,-4.55,9.22]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab with balconies on both long sides, blank end walls, penthouse, solar arrays, garden podium with its sunken court and the terrace over the street match the points and photos. The remaining red spots are planting and umbrellas on the podium and small roof equipment; the west podium wall is told 0.4 m off over 5 m only, beside planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b586c09a7d1e0c7b1461bc8eecc2d5c24977c41eab6d587742b281bf43eec26b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "50b71f8e5a2bb483f3f4bdf13c583da1376dcd2f938883775fb9611f9b681102"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b586c09a7d1e0c7b1461bc8eecc2d5c24977c41eab6d587742b281bf43eec26b",

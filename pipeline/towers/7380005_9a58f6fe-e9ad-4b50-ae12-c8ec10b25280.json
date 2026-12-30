@@ -55,23 +55,55 @@
       {"name":"chimney 4","box":[-9.1,-20,5,-7.9,-18.5,10.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The crossing gabled wings, the dormers, the flat kitchen roof with its sloped edges and the south bay match the photos and the points, far better than today's stepped boxes. Patch 1 is the big tree over the north-east corner; only skylights, one small chimney and the entrance canopy are left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 69.81,
+        "bounds": [
+          10.7,
+          18.57,
+          17.87,
+          29.57
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "eca84931bd4b95efba55f6630514fd619fb6f287b9ca0c137bd70d1b1823827b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d01f1417a67db7f9e205656e9d91884db08e1de5224fb46afa2263f27adac7e2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "eca84931bd4b95efba55f6630514fd619fb6f287b9ca0c137bd70d1b1823827b",
       "today": "467dfdad123643de6eed4cd1897f7208b539e1a4955c9a0920ccc0e776cf37b7",
       "points": "d01f1417a67db7f9e205656e9d91884db08e1de5224fb46afa2263f27adac7e2",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "e8c634e52f13089b3f37463be7564d8df85e17147a2d8df9ce05c975886526a5"
     },
-    "points": 167274,
-    "trees": null,
+    "points": 157650,
+    "trees": {
+      "places": 1,
+      "points": 9598
+    },
     "today": {
-      "wallM": 1.311,
-      "roofM": 0.659,
+      "wallM": 0.301,
+      "roofM": 0.506,
       "triangles": 880
     },
     "model": {
-      "wallM": 1.179,
-      "roofM": 0.329,
+      "wallM": 0.137,
+      "roofM": 0.163,
       "triangles": 686
     }
   }

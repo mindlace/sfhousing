@@ -126,6 +126,20 @@
       {"name":"rear wing, parapet","box":[0.3,-28.55,27.1,8.8,-27.9,27.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slim curved tower, its 47 m and 20 m steps, the lower Minna Street front and the ledges match the points and the photo, much better than today's ribbed walls. The overlap with the purple neighbour is about 0.6 m along a shared wall, and the high points at +x are that neighbour's crown.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5056723ec642d3faa2fece49b9813880c2ef174e434e23955bb9a881e89ca840",
+      "outside": "bd056d1e28a082b3c81635d2bbbf8fdbd7b95fdc4e732e35ba56ddc742731e2d",
+      "points": "eadc92aafa4ca00ea275eb9610e0dcbe22254ccb3ed5315e69bbe9a4d317cbe8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5056723ec642d3faa2fece49b9813880c2ef174e434e23955bb9a881e89ca840",

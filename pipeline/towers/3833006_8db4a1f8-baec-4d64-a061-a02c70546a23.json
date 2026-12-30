@@ -43,23 +43,111 @@
       {"name":"penthouse east top","box":[10.1,-34.4,20,13.5,-27,26]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline, the three courts with their raised decks, the notches in the long sides and the roof houses match the photo and the points. All five patches are trees in the west court; the red bits along the walls are balconies and shallow bays.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 300.19,
+        "bounds": [
+          -34.96,
+          -11.21,
+          -8.22,
+          2.79
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.5,
+        "bounds": [
+          -49.96,
+          7.04,
+          -45.67,
+          12.54
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.38,
+        "bounds": [
+          -41.46,
+          -1.46,
+          -36.92,
+          3.29
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.81,
+        "bounds": [
+          -47.46,
+          1.79,
+          -42.71,
+          6.29
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          -8.46,
+          -13.73,
+          -5.46,
+          -10.71
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6d844ee3a528e64de2a4272f282996199f7c6bdff59065629eecdd7b6017e489",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3a30f345d983a437d43596e628443e5e16cd6e499ee17e8a78f36cf75daa8e5e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6d844ee3a528e64de2a4272f282996199f7c6bdff59065629eecdd7b6017e489",
       "today": "2928ae6985dd091bd4e966f3dc5e94de7203a8f2debfae0f31de4b0ffbc6227a",
       "points": "3a30f345d983a437d43596e628443e5e16cd6e499ee17e8a78f36cf75daa8e5e",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "6a63c727f5681dabf373e7d193d0769a307470e713665749a9d9829fe1173dc5"
     },
-    "points": 977050,
-    "trees": null,
+    "points": 918350,
+    "trees": {
+      "places": 5,
+      "points": 58400
+    },
     "today": {
-      "wallM": 1.174,
-      "roofM": 0.945,
+      "wallM": 0.939,
+      "roofM": 0.77,
       "triangles": 1408
     },
     "model": {
-      "wallM": 0.502,
-      "roofM": 0.621,
+      "wallM": 0.293,
+      "roofM": 0.398,
       "triangles": 406
     }
   }

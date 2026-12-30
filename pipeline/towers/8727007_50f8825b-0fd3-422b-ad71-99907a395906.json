@@ -121,6 +121,63 @@
       {"name":"entrance canopy north face","levels":[{"z":11.3,"outline":[[-0.48,-15.3],[9.18,-17.89],[9.93,-15.09],[0.27,-12.5]]},{"z":11.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both towers, the lower middle wings with their terraces, the 40 m west part and the south block stand where points and photos have them, with the roof plant. Patches 1 to 3 are low roof plant behind the parapet; a small low roof in the west notch by x -8, y -62 is left out, which is minor on a building this size.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.06,
+        "bounds": [
+          -8.98,
+          -45.22,
+          -5.98,
+          -38.33
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.19,
+        "bounds": [
+          -26.94,
+          61.28,
+          -20.02,
+          64.53
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          30.27,
+          62.78,
+          32.52,
+          66.53
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "78bd83151a4d5dd587a489b589f9f103a83d1d7115600854cf3ab94a2b0d709e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c2d775683367fca37d918449f23b0fa9d17b80dd3b0969dc311ee452b0d1e11f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "78bd83151a4d5dd587a489b589f9f103a83d1d7115600854cf3ab94a2b0d709e",

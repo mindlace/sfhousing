@@ -37,6 +37,20 @@
       {"name":"chimney","box":[-20,-9.95,0,-17.8,-8.1,14.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The high gabled hall, the lower lean-to aisles, chimney, west annex with its sunken flat roof and the small porch all match the points and photo within centimetres. The red spots at the east end are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1b83f40c45867a56c5dfba57b186eb51e0a9810ced29dacd0c29dd9b63a1ff7b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8c001a579a6c6562d600ab0bf19302862ea340eec0b2f071ba028eb85dd27993"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1b83f40c45867a56c5dfba57b186eb51e0a9810ced29dacd0c29dd9b63a1ff7b",

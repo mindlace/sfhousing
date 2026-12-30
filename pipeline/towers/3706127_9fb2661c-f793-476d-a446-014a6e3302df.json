@@ -160,6 +160,31 @@
       {"name":"corner canopy","levels":[{"z":8.7,"outline":[[-33,27],[-30.5,26.8],[-28.7,26.8],[-28.7,32.5],[-16.6,35.2],[-16.6,38.9],[-17.8,38.8],[-32.5,35.6]]},{"z":9.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its slanted crown, the wing, the curved podium roof, the terraces and the Market Street block agree with the points and photos. Patch 1 is the building's own: both photos show the crown and the Market Street block running past the mapped line at the +x corner, and the points filed under the neighbour lie on the model's wall there at 59 and 104 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 67.38,
+        "bounds": [
+          27.28,
+          23.56,
+          30.78,
+          43.81
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "2c57d8323f4a5ef23962c9144b8871978b58f725687e70be73b6e03441209f1c",
+      "outside": "64a89d96ae8a44da2793db3622ce114078bad9d3151797568f981e0d4ca146eb",
+      "points": "2490c107af8c919a222284ea927244e89d0503feda2693811271f7e9a0a3705e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2c57d8323f4a5ef23962c9144b8871978b58f725687e70be73b6e03441209f1c",

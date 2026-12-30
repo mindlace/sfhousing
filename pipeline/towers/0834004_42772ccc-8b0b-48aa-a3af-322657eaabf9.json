@@ -56,6 +56,35 @@
       {"name":"entrance hood","levels":[{"z":8,"outline":[[24.8,-3.9],[25.9,-3.9],[25.9,3.5],[24.8,3.5]]},{"z":9.6,"outline":[[24.8,-3.5],[25.9,-3.5],[25.9,3.1],[24.8,3.1]]},{"z":10.8,"outline":[[24.8,-2.6],[25.9,-2.6],[25.9,2.2],[24.8,2.2]]},{"z":11.4,"outline":[[24.8,-1.6],[25.9,-1.6],[25.9,1.2],[24.8,1.2]]},{"z":11.75,"outline":[[24.8,-0.5],[25.9,-0.5],[25.9,0.1],[24.8,0.1]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block with its cornice, the sloped upper storey, the glass dome and the stepped back corner match the points and the photo. Patch 1 is low roof plant beside the modelled box, and the points past the west corner are the next building's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          -10.44,
+          13.15,
+          -7.69,
+          16.65
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f2beef192bf906a39eaa7159ac95223f625b3a01a3cc5b442e2f9d1aa04cbee4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e2e921fe097f4a2d34046e552ee9a084b4821871ccfa8028f63c3ca4bc5c8e81"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f2beef192bf906a39eaa7159ac95223f625b3a01a3cc5b442e2f9d1aa04cbee4",

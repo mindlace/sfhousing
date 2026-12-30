@@ -84,6 +84,31 @@
       {"name":"plant box","box":[-3.3,-2.4,95.9,1.35,0.4,98.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The old building with its cornice, windows and oriel, and the stepped tower above it with its bays, fit the points and the photo. Patch 1 is the tower's own north-west bay, which the points and the photo both show over the neighbour's lower roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 13.69,
+        "bounds": [
+          -15.71,
+          16.79,
+          -9.71,
+          18.79
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "8fdf96996051597716713379e6017f71af97faeb4bad020e800d59a320c70ecc",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "009d650004ffd7f6ddbe438d362b34f6134a6fe8a06d1de30115644dce43ad68"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8fdf96996051597716713379e6017f71af97faeb4bad020e800d59a320c70ecc",

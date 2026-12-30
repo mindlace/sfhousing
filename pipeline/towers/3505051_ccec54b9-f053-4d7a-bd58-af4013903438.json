@@ -38,6 +38,20 @@
       {"name":"south solar panels","levels":[{"z":26,"rect":[-1.3,-11.6,7.1,-6.5]},{"z":26.7},{"z":27.6,"rect":[-1.3,-6.6,7.1,-6.5]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its rounded corner, bowed -x wall and notches follows the points at every slice, better than the mapped footprint, and the parapet and main roof boxes are there. Only small roof equipment is left out; the red band on -y is the low neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "54c5658f6d4a8387a65d8a117265a1e2d600dc6283a6547a2250acfae59b3b3d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1e7648f476b97db92ba2c30aeac091b07069efce5821ce1711cfcb4858f54afb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "54c5658f6d4a8387a65d8a117265a1e2d600dc6283a6547a2250acfae59b3b3d",

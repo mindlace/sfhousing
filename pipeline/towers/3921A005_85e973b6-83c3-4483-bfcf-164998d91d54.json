@@ -78,6 +78,35 @@
       {"name":"dock canopy south","box":[24.3,-9,4.6,36.1,-3.2,5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped tower, tiled street roofs, monitors, sunken north roof, thin dock canopy and east sheds are all there and in place, where today's shape has flat blocks and false fingers at the dock. Patch 1 is a low roof box under 2 m high; the black band along the south is the taller neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.75,
+        "bounds": [
+          5.05,
+          18.99,
+          7.61,
+          22.24
+        ],
+        "named": {
+          "share": 0.73,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "6f96279675bc96c2458331bd1bece407637832d8284d363414318998cba5be19",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6b90336291a96223bea7072b0ba67ff588533a71523e0c13f80df0368835d31a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6f96279675bc96c2458331bd1bece407637832d8284d363414318998cba5be19",

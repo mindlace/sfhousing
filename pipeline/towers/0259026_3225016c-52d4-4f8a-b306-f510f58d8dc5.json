@@ -47,6 +47,63 @@
       {"name":"street canopy, corner","box":[29.3,18,2.65,32.9,19.8,2.87]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The zigzag bays, the stepped tops of the bays, the four corner lobes and the crown match the points and photo closely. Patches 1 to 3 are about 5 m high, rough-topped plants in the strip east of the tower, trees by the photo's greenery at its edge, not a part of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 55.31,
+        "bounds": [
+          31.99,
+          -5.6,
+          38.24,
+          5.65
+        ],
+        "named": {
+          "share": 0.59,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 66.88,
+        "bounds": [
+          32.08,
+          -18.35,
+          38.99,
+          -6.85
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 63.75,
+        "bounds": [
+          32.74,
+          7.65,
+          38.74,
+          18.55
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "09fbc1d37446e7f6dc99f66c0b27b2bf9d3a78eb2316824855ba98907ae15223",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "aa0b461150f08ef2883a92f913775b4b5e86b9430d856b6ed35273d9519d8d8a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "09fbc1d37446e7f6dc99f66c0b27b2bf9d3a78eb2316824855ba98907ae15223",

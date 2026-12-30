@@ -23,6 +23,20 @@
       {"name":"north greenhouse","levels":[{"z":0,"outline":[[-5.1,-3.6],[10.3,-3.6],[10.3,2.7],[-5.1,2.7]]},{"z":2.95},{"z":4.4,"outline":[[-5.1,-0.5],[10.3,-0.5],[10.3,-0.4],[-5.1,-0.4]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three-ridged greenhouse, the flat-roofed building against it and the separate gabled shed stand where the photo and the points have them. The north half is an open frame of thin posts over planting tables, rightly not drawn as a solid, while today's shape is one box over the whole yard.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2c0b7cbda837ce3fb3904e645f4ac157022623de686467eeb71b992cad2354fa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4884b119affb1cdea0dde0a501e865f14716ebdc184884282e907d8c91b211ac"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2c0b7cbda837ce3fb3904e645f4ac157022623de686467eeb71b992cad2354fa",

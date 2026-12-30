@@ -45,6 +45,66 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 54.5,
+        "bounds": [
+          -11.04,
+          -19.59,
+          -5.54,
+          -7.34
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.25,
+        "bounds": [
+          -11.04,
+          7.91,
+          -8.79,
+          11.91
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.5,
+        "bounds": [
+          -11.04,
+          -3.59,
+          -8.12,
+          0.16
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9,
+        "bounds": [
+          9.68,
+          16.91,
+          12.21,
+          20.19
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
       "shape": "bb4e11f1dc43a870756af694f7c83144f9532d9332b43ce01dd9b1cc03659b06",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -56,18 +116,21 @@
       "shape": "bb4e11f1dc43a870756af694f7c83144f9532d9332b43ce01dd9b1cc03659b06",
       "today": "20414dcb2c10be2b09cab56e2fdceed9ccc408d504724fa73aae74a9b1bfdb79",
       "points": "a5bb428672230df6479b305e139e34e3d58ac5cd54f97d95a06382a5ca41484a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "11ff760094c9fbdc8d0b576422aecb95f1ab7cf3bc40a6324d7c69475ef27bdf"
     },
-    "points": 78270,
-    "trees": null,
+    "points": 70771,
+    "trees": {
+      "places": 3,
+      "points": 7388
+    },
     "today": {
-      "wallM": 0.523,
-      "roofM": 0.275,
+      "wallM": 0.504,
+      "roofM": 0.236,
       "triangles": 374
     },
     "model": {
-      "wallM": 0.719,
-      "roofM": 0.435,
+      "wallM": 0.235,
+      "roofM": 0.224,
       "triangles": 728
     }
   }

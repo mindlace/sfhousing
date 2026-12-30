@@ -71,6 +71,143 @@
       {"name":"spire","levels":[{"z":229.5,"rect":[-16.1,11.8,-14.4,13.5]},{"z":250.2,"rect":[-16.1,13,-15.6,13.5]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tapering tower with its leaning side wing, open floor at about 148 m, braces, sloped crown and spire is the building; today's shape is stepped boxes. Patches 2 to 8 lie on the sloping faces, where a small offset gives a large height difference, patch 1 is beams through the wing's glass, and patch 9 is low roof machinery.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 35.75,
+        "bounds": [
+          14.63,
+          0.62,
+          18.38,
+          11.12
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 63.13,
+        "bounds": [
+          3.63,
+          -23.38,
+          14.88,
+          -7.38
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 83.13,
+        "bounds": [
+          17.63,
+          -5.63,
+          22.88,
+          12.47
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.75,
+        "bounds": [
+          -1.12,
+          12.12,
+          7.13,
+          16.12
+        ],
+        "named": {
+          "share": 0.43,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.13,
+        "bounds": [
+          -19.37,
+          -14.88,
+          -16.12,
+          -7.13
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.44,
+        "bounds": [
+          -19.87,
+          3.12,
+          -17.62,
+          7.12
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          -19.12,
+          10.12,
+          -16.37,
+          14.12
+        ],
+        "named": {
+          "share": 0.45,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.19,
+        "bounds": [
+          -6.62,
+          -23.63,
+          -0.87,
+          -21.13
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.5,
+        "bounds": [
+          0.94,
+          -8.07,
+          6.63,
+          -4.63
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3ccd5c593c77fc4543ceccabf719c10291d3f15880374edc1fcdcfbf43f12935",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fd5cf7ff1028d6e6d0f3531084dc6c8b2f1149bd6f08b9fbc1ad1cc2306da46b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3ccd5c593c77fc4543ceccabf719c10291d3f15880374edc1fcdcfbf43f12935",

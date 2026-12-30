@@ -208,23 +208,83 @@
       {"name":"entrance canopy rail","box":[-7.6,23.85,5.6,14.2,24.2,7.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Three ribbed slabs with the higher middle one, stepped ends, fins and podium agree with the points and the photo; today's shape lacks the podium and the ribs. The three patches are trees on the plaza, and the podium's cut south edge is only where the plaza runs on.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 38.38,
+        "bounds": [
+          -37,
+          -23.46,
+          -29.88,
+          -16.71
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.88,
+        "bounds": [
+          -14.32,
+          -25.21,
+          -10.32,
+          -19.46
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 16.25,
+        "bounds": [
+          11.93,
+          -24.16,
+          15.93,
+          -19.96
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4ec1c4f564696daeef794b456a98c06205b6334f657d2c4e392f6b676ad73043",
+      "outside": "fdde23b9b7530f05acc5bbe9c8f051c4c78f2c238c7c90ec61a0ffa283ab018a",
+      "points": "4101b293243120fd927171793757f51c1cdeafc08e12f0e27c0803e725a353ec"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4ec1c4f564696daeef794b456a98c06205b6334f657d2c4e392f6b676ad73043",
       "today": "4a9393be3a1bad3eebd2115ec0196fcf6fcf79c7b873b2cae9dee07a88b7dfdf",
       "points": "4101b293243120fd927171793757f51c1cdeafc08e12f0e27c0803e725a353ec",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "1e5d2594bbf1d4439123321d632f5eaee30d487dbf4a3ac8cc59d7201cd40fe1"
     },
-    "points": 697492,
-    "trees": null,
+    "points": 688576,
+    "trees": {
+      "places": 3,
+      "points": 8852
+    },
     "today": {
-      "wallM": 1.232,
-      "roofM": 1.738,
+      "wallM": 1.204,
+      "roofM": 1.707,
       "triangles": 182
     },
     "model": {
-      "wallM": 0.112,
-      "roofM": 0.299,
+      "wallM": 0.103,
+      "roofM": 0.239,
       "triangles": 9676
     }
   }

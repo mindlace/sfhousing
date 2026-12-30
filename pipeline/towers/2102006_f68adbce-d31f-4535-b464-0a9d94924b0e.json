@@ -38,6 +38,20 @@
       {"name":"rear court","box":[-13.6,-4.2,0,-10.5,0.8,2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped middle block, flat west part with its steps down, walled front terrace roof and the three lower north wings stand where the points and the photo have them. Left out are only an open pergola at the front, small roof ducts and a low fence on the west.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "068d1773bba86759eaab7434b28e6478f5a7275e00de0df1763b7f8dc3f3e79a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bd04835765820992c7e91be389c7e84627925cb122bf67e4ce0047e5566849a5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "068d1773bba86759eaab7434b28e6478f5a7275e00de0df1763b7f8dc3f3e79a",

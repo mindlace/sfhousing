@@ -51,6 +51,35 @@
       {"name":"duct frame, east brace","bar":{"from":[3.65,2.83,4.4],"to":[4.44,5.25,6.6],"width":0.35}}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tapering chimney with its ring platform and the forked duct at its foot fits the points, where today's shape is a thin pipe on a drum. The patch is only the steep slope of the shaft, where a few centimetres sideways give metres of height.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -5.27,
+          -2,
+          -2.77,
+          2.5
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "1f4a7cb21163bd334d6eb700aa707f341340d854bba04a7fb809f34cd545f496",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4958ffad78c3212a2aea504cef3ba2c1182cc25cd21cff5ddca290836cd1a10d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1f4a7cb21163bd334d6eb700aa707f341340d854bba04a7fb809f34cd545f496",

@@ -28,6 +28,35 @@
       {"name":"plant","box":[-10.3,-9.5,54,-5.8,-7,57.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower's stepped corners, curved balcony bays, lower north slab and roof plant match the points and the photos. Patch 1 is the podium deck at about 9 m beside the tower's foot, not a part of the tower that is missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.63,
+        "bounds": [
+          -16.93,
+          4.78,
+          -13.93,
+          8.53
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e33863730cdbe265baa00ddc8102b20ce01f2c60f79b73bc38f5f346b75ed527",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "82dde640287a6d47de6af94a7abc7f925a4a0de492f49158b13d395d38415d40"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e33863730cdbe265baa00ddc8102b20ce01f2c60f79b73bc38f5f346b75ed527",

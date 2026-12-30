@@ -1032,6 +1032,41 @@
       {"name":"south strip 1","box":[-13.7,-38.1,0,21.9,-36,5.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower and its lower wing have the right heights, setbacks and window grid; today's shape is far too tall. Patches 1 and 2 are the stepped, glazed bays on the shaded +x side, which the photo shows and the beams missed; the thin red bands on the roofs are window-washing cranes and the one at -y is the neighbour's edge.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 31,
+        "bounds": [
+          14.75,
+          -8.81,
+          20.53,
+          1.44
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 10.94,
+        "bounds": [
+          13.03,
+          -2.56,
+          17.66,
+          0.69
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "0a417cbc0a3f01c073ae4bdb96bb458d7d40ec653a5b1444d2976f63171a8edb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "59ac2c15a3c9f3f4c7c68df8e3c37ab744f172aaf452914bd71769dea76ad608"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0a417cbc0a3f01c073ae4bdb96bb458d7d40ec653a5b1444d2976f63171a8edb",

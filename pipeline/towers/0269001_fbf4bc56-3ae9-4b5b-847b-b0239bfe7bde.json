@@ -591,6 +591,93 @@
       {"name":"garage roof house","box":[-24.75,6.5,9,-19,12,15.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower, three rear wings, light courts, piers and pinnacles follow the points and photos closely. Patches 1, 2 and 4 are shaded court roof; patch 3 is the building's own wing ends and court edge, past a footprint mapped too short; patches 5 and 6 are a low box in the court and a rooftop unit.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 99.94,
+        "bounds": [
+          -15.26,
+          5.94,
+          0.49,
+          14.7
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 26.44,
+        "bounds": [
+          -1.51,
+          -29.31,
+          4.24,
+          -24.81
+        ]
+      },
+      {
+        "kind": "whose",
+        "areaM2": 103.06,
+        "bounds": [
+          -19.77,
+          -42.31,
+          -17.51,
+          -3.56
+        ],
+        "named": {
+          "share": 0.62,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 23.19,
+        "bounds": [
+          -11.26,
+          -14.56,
+          -6.11,
+          -9.81
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.44,
+        "bounds": [
+          -2.27,
+          18.69,
+          0.74,
+          22.44
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.56,
+        "bounds": [
+          12.49,
+          32.94,
+          15.74,
+          35.44
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "02a8b25eb5c9c77f37dcdde4a1d424486ac42dac864f1fb151577ae2c39adef7",
+      "outside": "7795a76bd7763a0637b2a2f4a932568bcc3a4afddd5ca21069914baf1ae57a94",
+      "points": "e6d86b871e9a2d64d7749e22b0cd07a382b109a7d6d7ce46dd3012cd68eb805c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "02a8b25eb5c9c77f37dcdde4a1d424486ac42dac864f1fb151577ae2c39adef7",

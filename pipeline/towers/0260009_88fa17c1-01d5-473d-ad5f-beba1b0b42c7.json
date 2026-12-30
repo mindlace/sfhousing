@@ -125,6 +125,20 @@
       {"name":"fire escape N, walk","box":[-2.5,27.1,54.25,-0.6,33.9,54.55]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped block, its courts, lift tower, roof storeys, cornices and colonnade all match the points and the photo. The black points in the court are the neighbour's wall; the walls that are off are small roof parts.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "30f2398e32949d7a7f91264784a82a1bc4a32eced5144c687194b93f1ec19190",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8be2ce2da1e09f2bd72735b34c8449e3deebcc487305533dfe421acef4810aa3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "30f2398e32949d7a7f91264784a82a1bc4a32eced5144c687194b93f1ec19190",

@@ -33,6 +33,20 @@
       {"name":"front parapet, third step","box":[-24.4,13.6,0,-23.9,17.4,6.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three ridges, the raised flat strip at the street with its hipped ends and the stepped parapet follow the points and photo; today's is a flat box. The roof join near x -18, y 7 is slightly simplified and seen only from above.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c087e7f8e7516c3339bccc0578c3328e82d5af01e274db5e7b6776762ef3e8ea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "546571ef8aa1c15b24aa4cdb8e4bc761f2c624e86e8ccbcb51eed58ef05759da"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c087e7f8e7516c3339bccc0578c3328e82d5af01e274db5e7b6776762ef3e8ea",

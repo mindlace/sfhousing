@@ -207,6 +207,31 @@
       {"name":"fire escape, top landing","box":[4.6,-19.25,53.5,13,-17.7,53.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its light court, cornices, colonnade, stepped pavilion and lantern, chimney and low rear annex matches the points and the photo. Patch 1 is the dark floor of the light court, which the beams did not reach; the tall points at the rear edge are a neighbour's wall, and only the thin mast on the lantern is cut short.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 109.94,
+        "bounds": [
+          -9.41,
+          -2.71,
+          1.84,
+          6.79
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "555c085f813c0a228fbd00201917bc49fd68db7433c1923e674b29af058f8435",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ca3f959b465163bf4712850dfeb87f7128d17d568c46b6503ec6f2353d4ed504"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "555c085f813c0a228fbd00201917bc49fd68db7433c1923e674b29af058f8435",

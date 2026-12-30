@@ -35,6 +35,31 @@
       {"name":"north parapet","box":[-39.9,15.1,0,-31.8,15.5,6.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The double-gabled shed, its raised end walls, the roof box and the low two-level rear part all agree with the points and both photos. Patch 1 is this building's own roof: the photo shows it running on to the seam at y -18, so the mapped line is off there, not the model.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 70,
+        "bounds": [
+          -38.94,
+          -18.33,
+          -13.19,
+          -15.83
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "01084e5c61d0d310ed61266222e1a05f063b31dc08613d007fce7c5593e33b3a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "730ad521eda68ef87211d8f2512799cbc452e6fb7c51bb62f1e71369a86177f8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "01084e5c61d0d310ed61266222e1a05f063b31dc08613d007fce7c5593e33b3a",

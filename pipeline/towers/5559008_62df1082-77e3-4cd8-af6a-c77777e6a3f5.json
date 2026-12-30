@@ -30,6 +30,20 @@
       {"name":"south-east annex","levels":[{"z":0,"rect":[10.4,-20.4,14.95,-13.85]},{"z":3.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hall with the raised ridge, the gable and single-slope roofs beside it, the flat north block and the two low south annexes match the points and the photo, and the yard clutter that today's shape draws as a building is rightly left out. The missing strip on the west is a covered gap about 1.2 m wide against the neighbour, and the red band round the north block is the neighbour's roof going on.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0d9c0a2ec6f3b22853174ae92165611952867f555c882efefcaaa043c44064fa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1f9abe6530f38e50ba884ff44000101be70724e9ddf661bc23a699a158e72d11"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0d9c0a2ec6f3b22853174ae92165611952867f555c882efefcaaa043c44064fa",

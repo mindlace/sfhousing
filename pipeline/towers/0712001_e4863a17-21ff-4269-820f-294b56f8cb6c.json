@@ -396,23 +396,98 @@
       {"name":"patio wall","box":[53.82,-12,0,54.12,-7.5,4.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab with its bays, end balconies, roof houses, podium and canopies matches the points and the photo. Patches 1 to 3 are trees; patch 4 is rough, uneven growth about 7 m high beside the podium, in the building's shadow on the photo, and no part of the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.31,
+        "bounds": [
+          -43.09,
+          12.3,
+          -37.93,
+          18.3
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.38,
+        "bounds": [
+          -39.09,
+          -2.2,
+          -35.09,
+          4.05
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          -38.84,
+          -20.45,
+          -34.09,
+          -16.95
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          12.66,
+          10.29,
+          17.16,
+          12.3
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "97821c2960d9ee1120098a471c9c804358e042386ed8def13a8a90a04eeb62fd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9535a75e24511838ea2c74f93dae385211a9786dd0202a6fb98a78466dabc436"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "97821c2960d9ee1120098a471c9c804358e042386ed8def13a8a90a04eeb62fd",
       "today": "2767ee78de5e954d4392faace9916247669a19cc1ff46ac7ca21921cd2814445",
       "points": "9535a75e24511838ea2c74f93dae385211a9786dd0202a6fb98a78466dabc436",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "25f4eb80eaf790d9fcb86708cf6d52bb20a97eb339418ebae07112618099f56c"
     },
-    "points": 296567,
-    "trees": null,
+    "points": 287647,
+    "trees": {
+      "places": 3,
+      "points": 8875
+    },
     "today": {
-      "wallM": 0.571,
-      "roofM": 1.024,
+      "wallM": 0.433,
+      "roofM": 0.871,
       "triangles": 1140
     },
     "model": {
-      "wallM": 0.304,
-      "roofM": 0.459,
+      "wallM": 0.134,
+      "roofM": 0.275,
       "triangles": 15188
     }
   }

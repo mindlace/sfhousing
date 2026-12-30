@@ -31,6 +31,35 @@
       {"name":"south buttress","box":[6.45,-7.2,0,7.3500000000000005,-6.1,11.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped chapel roof with its faceted west end, the buttresses, the corner pier and the low links to the church are right, far nearer than today's flat block. Patch 1 is the wall of the big church next door; the small north cross roof is a gable where the points look rounded, which is minor and hidden.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 12.38,
+        "bounds": [
+          12.82,
+          -3.5,
+          14.32,
+          5.28
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3637213929d14fea2c735c8e0fb2eddaf3f63558b69b58863ad158922b6e8200",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4b165b82a3b7cad4ff347a56a1d3e51b15c8400920ef18b9d3c1577b9e009d4f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3637213929d14fea2c735c8e0fb2eddaf3f63558b69b58863ad158922b6e8200",

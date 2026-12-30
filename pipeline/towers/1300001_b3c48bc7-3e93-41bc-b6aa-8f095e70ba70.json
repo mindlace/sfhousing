@@ -54,6 +54,20 @@
       {"name":"cross gable","levels":[{"z":0,"outline":[[-16.4,-67.7],[-8.6,-67.7],[-8.6,-41.9],[-16.4,-41.9]]},{"z":8.4},{"z":9.9,"outline":[[-12.55,-67.7],[-12.45,-67.7],[-12.45,-41.9],[-12.55,-41.9]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two long gabled wings, the flat middle with its roof plant, the link with its skylight and the gabled pavilion are right in form, height and place, where today's shape has flat stepped roofs. The walls that are off are by about half a metre, on the pavilion's end and the cooling units.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a863d3867ab63a30adf1384cad09f773b7a02594d88e05f63fca2409c980522c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "333e86d63b4dcb168c91d734e2e5015c00ecc502dc6f0fb29c307e0a36f20833"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a863d3867ab63a30adf1384cad09f773b7a02594d88e05f63fca2409c980522c",

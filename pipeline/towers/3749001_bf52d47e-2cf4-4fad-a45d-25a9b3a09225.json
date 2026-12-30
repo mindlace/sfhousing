@@ -35,6 +35,20 @@
       {"name":"roof box","box":[-15,7,16.5,-12.3,10,17.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The walls, parapet with its raised west part, stair head and its sloped run match the points; the mapped footprint is short on the street side and the points bear the model out. Only four roof units about 1.5 m high are missing, which the parapet hides from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",
+      "outside": "3c194e12650cad6dd758ce5ea9b792b071923c8000b78f64f4a0e5526adae75f",
+      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",

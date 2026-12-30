@@ -51,23 +51,55 @@
       {"name":"far east greenhouse roof end","levels":[{"z":2.5,"outline":[[29,6.4],[35.1,6.4],[35.1,9.9],[29,9.9]]},{"z":3.05,"outline":[[29,6.4],[35.1,6.4],[35.1,9.9],[29,9.9]]},{"z":4.15,"outline":[[29,8.7],[35.1,8.7],[35.1,8.8],[29,8.8]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The glass dome with its spire, the ring roof, the curved wings with their small pyramids, the porch and the rear greenhouses are plainly the building, where today's shape is flat blocks. The patch is a tree; under it a porch of about 2 m at the north-west corner, seen in the 2025 photo, is left out, too small to matter.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 16.25,
+        "bounds": [
+          -37.9,
+          -1.87,
+          -34.94,
+          4.04
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "37b0410a87a99871e49725540c03f1a8dcab7f0c3fb9b04128ccff7b91b828d9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a0f9905ffa66b0e146b7da57b80798bc9ce1d66d2877b2e8d76a655ce294ee0b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "37b0410a87a99871e49725540c03f1a8dcab7f0c3fb9b04128ccff7b91b828d9",
       "today": "6d235533ace6259f239f982275b00efd68258eb700eb58d717c2859a953b1cf9",
       "points": "a0f9905ffa66b0e146b7da57b80798bc9ce1d66d2877b2e8d76a655ce294ee0b",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "bb3c033c23c930d06ccb17ba3d713c0172ea4a34b746c11084e144b668b14b36"
     },
-    "points": 220025,
-    "trees": null,
+    "points": 217766,
+    "trees": {
+      "places": 1,
+      "points": 2251
+    },
     "today": {
-      "wallM": 0.666,
-      "roofM": 1.031,
+      "wallM": 0.645,
+      "roofM": 0.972,
       "triangles": 570
     },
     "model": {
-      "wallM": 0.192,
-      "roofM": 0.214,
+      "wallM": 0.148,
+      "roofM": 0.119,
       "triangles": 976
     }
   }

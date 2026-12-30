@@ -522,6 +522,77 @@
       {"name":"plant, east roof","box":[34.5,11,51.4,40.5,13.75,54.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, the long wing with its passage, the notch at the corner and the terraces agree with the points and the photo. The four patches are roof-garden trees and the small curved stair on the west roof, which nobody would miss from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14,
+        "bounds": [
+          -46.11,
+          12.27,
+          -40.11,
+          15.77
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          -46.36,
+          -9.73,
+          -43.35,
+          -6.73
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          -38.87,
+          15.77,
+          -35.61,
+          18.77
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.13,
+        "bounds": [
+          -45.38,
+          -1.73,
+          -42.36,
+          1.27
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "1d0663387d1ebbc4958a22aee7e9ec23885589d60c7886a5272be13d399395ad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6526aa6f2cdb54f36ce5a2c52796f89730e98d87e037b90c0bb9d3d1e4cd5c42"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1d0663387d1ebbc4958a22aee7e9ec23885589d60c7886a5272be13d399395ad",

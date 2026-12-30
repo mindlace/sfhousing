@@ -33,6 +33,35 @@
       {"name":"roof plant","box":[0.6,9.2,18.6,3.6,15.8,20.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the lower terrace along the south, the two stair and lift houses and the parapets match the photo and the points. Patch 1 is a rooftop air unit about 1.6 m high that is left out, too small and too far in to be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.94,
+        "bounds": [
+          -16.72,
+          5.7,
+          -12.97,
+          8.45
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "00f1c5040691d5cd258b002ead48f928d1754902cf459b81e363ceccb3a48fec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "aa5cef0e562fb6cc593069a8612a1b0aba10ebccdef2c3a6de52deb282dfc56f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "00f1c5040691d5cd258b002ead48f928d1754902cf459b81e363ceccb3a48fec",

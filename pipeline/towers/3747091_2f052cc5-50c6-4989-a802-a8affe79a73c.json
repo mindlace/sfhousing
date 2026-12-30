@@ -639,23 +639,80 @@
       {"name":"roof plant","box":[-9,-2.9,28,-2.9,0.4,31.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The rounded shaft with its balconies, the leaf-shaped sloped crown and the podium with its V roof match the points and photos far better than today's shape. Patch 1 is the pool's water, patch 2 a tree or planting on the shaded terrace, and patch 3 planting.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          4.31,
+          21.37,
+          7.31,
+          24.37
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 77.31,
+        "bounds": [
+          12.31,
+          9.87,
+          15.81,
+          30.37
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          10.56,
+          -33.13,
+          14.06,
+          -29.38
+        ],
+        "named": {
+          "share": 0.41,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "807fb3ffd44487a11049dd19f53141aa5bb87e35a42598657bf1535529f5175e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "81d2737399a0282f055df81aa5278eb030a89353fdf4928040fd78373d94f6f0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "807fb3ffd44487a11049dd19f53141aa5bb87e35a42598657bf1535529f5175e",
       "today": "98cdb7ad7d988b0c9cd96688a5c8ab33348e09d92279bb7f3d123db7fa230a0a",
       "points": "81d2737399a0282f055df81aa5278eb030a89353fdf4928040fd78373d94f6f0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "5e2e0a48eb5406e7cb7d76905457e710204a510eae3c23c58b0b26bc4a1ba74e"
     },
-    "points": 638199,
-    "trees": null,
+    "points": 636697,
+    "trees": {
+      "places": 1,
+      "points": 1496
+    },
     "today": {
-      "wallM": 0.695,
-      "roofM": 1.566,
+      "wallM": 0.694,
+      "roofM": 1.576,
       "triangles": 5854
     },
     "model": {
-      "wallM": 0.206,
-      "roofM": 0.256,
+      "wallM": 0.202,
+      "roofM": 0.248,
       "triangles": 12376
     }
   }

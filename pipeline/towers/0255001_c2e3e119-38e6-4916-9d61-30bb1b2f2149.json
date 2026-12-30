@@ -214,6 +214,49 @@
       {"name":"entrance canopy vault","levels":[{"z":12.7,"outline":[[-21.92,16.122],[-19.94,18.102],[-22.168,20.329],[-24.148,18.349]]},{"z":13.1,"outline":[[-21.673,16.37],[-20.188,17.854],[-22.345,20.011],[-23.829,18.526]]},{"z":13.38,"outline":[[-21.249,16.794],[-20.612,17.43],[-22.698,19.516],[-23.335,18.88]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The angled tower with its hipped roof, two wings, fan-shaped roof, skylights, low south part and vaulted garage are all right and far nearer than today's blocks. Patch 1 is the flag on the pole and patch 2 is roof ducts.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.69,
+        "bounds": [
+          -12.46,
+          9.29,
+          -8.96,
+          12.79
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.06,
+        "bounds": [
+          17.04,
+          -0.71,
+          21.79,
+          1.58
+        ],
+        "named": {
+          "share": 0.44,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "0a5fbcd50c465b6525c5969f4f6d8ab835a08ab8c2f7096223f3ba021e6489f6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2b9093f0167ef82eb3f0fcc0fb751bef89bc82a3d1413137d9afd60e25014b34"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0a5fbcd50c465b6525c5969f4f6d8ab835a08ab8c2f7096223f3ba021e6489f6",

@@ -62,6 +62,35 @@
       {"name":"roof plant","box":[0.4,-61.3,9,3.4,-51.3,12.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long halls at their three heights, the sawtooth west side and the sloped eaves are as in the points and the photo. The patch is a rooftop unit with its duct; the narrow red band on -x south of y -47 is about 1 m wide and would not be noticed.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.5,
+        "bounds": [
+          -12.76,
+          -58.26,
+          -7.51,
+          -55.51
+        ],
+        "named": {
+          "share": 0.66,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "98c7b6a3cf087c11ac4c480145a084e869d67f38d8cef91378584841313c4afa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "045aac5035bb3e022e6d049081b6665e8596af36b4b1043dd3f8ba7687d8402e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "98c7b6a3cf087c11ac4c480145a084e869d67f38d8cef91378584841313c4afa",

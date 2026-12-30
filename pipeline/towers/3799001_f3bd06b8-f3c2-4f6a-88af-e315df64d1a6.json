@@ -82,6 +82,20 @@
       {"name":"street canopy","box":[-42,-47.3,4.1,41,-41.2,4.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square block with its light well, the roof plant, the large slanted roof sign and both street canopies match the photo and the points. The red behind the sign is its open steel bracing, and a thin pole is left out; neither changes the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6e09adedbebc463b34f3285badc3fbe0d296af7882851d2248523ac839718292",
+      "outside": "e657261abeb44252714c39155b6b27b86e95fd3a8b9216c4ca542f7bb1005168",
+      "points": "cc19c2644ae43aadb0f36d291704d640e74c55e05354f43036836376b277d9d6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6e09adedbebc463b34f3285badc3fbe0d296af7882851d2248523ac839718292",

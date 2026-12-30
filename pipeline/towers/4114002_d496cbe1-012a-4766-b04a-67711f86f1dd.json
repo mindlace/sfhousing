@@ -35,6 +35,20 @@
       {"name":"canopy, east","box":[38,-5.5,3.4,39.1,5.7,3.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The alternating high and low roof bands, their slight ridge, the plant in the two low bands and the small east canopy all match the photo and the points. The red line on the south is the separate open steel frame beside the building, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5e415c15d31f0644be7eb786f596531e38678ae2c83fc4d06287fdcbb9b16cf2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b017257ed66de5d07120857822e8e4b6f8c26ed2042eeba93ed27ce8fc8c8cbf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5e415c15d31f0644be7eb786f596531e38678ae2c83fc4d06287fdcbb9b16cf2",

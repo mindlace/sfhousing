@@ -26,6 +26,35 @@
       {"name":"south-east roof house","levels":[{"z":14,"rect":[17.5,-12.3,29.2,-8.2]},{"z":17.8},{"z":20.1,"outline":[[27.5,-12.3],[29.2,-12.3],[29.2,-8.2],[27.5,-8.2]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the corner tower with its open top, the two roof houses, the roof deck and the sloped stair house at the south-east all match the points and the photo. Patch 1 is the sloping pavement, with a small box on the wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 20.25,
+        "bounds": [
+          -30.58,
+          -13.42,
+          -28.58,
+          -4.67
+        ],
+        "named": {
+          "share": 0.49,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "edd9498c26319531dbddf400e01f3a3f067f2d4b72b7dde1c95f073d4d9b92d9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6b6e59b1c2f39a0c6da443600706f3e1ba85b8c93aeb1520324b11bf3b1f49bd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "edd9498c26319531dbddf400e01f3a3f067f2d4b72b7dde1c95f073d4d9b92d9",

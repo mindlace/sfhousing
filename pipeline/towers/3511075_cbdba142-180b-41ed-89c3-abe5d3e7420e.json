@@ -44,6 +44,20 @@
       {"name":"skylight","levels":[{"z":10.5,"rect":[1.7,-3.2,4.3,-0.6]},{"z":11.55},{"z":12.1,"rect":[2.7,-2.2,3.3,-1.6]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slightly skewed outline, the notch in the west side, parapets, skylights and roof plant match the points and the photo. The 0.3 m at the street wall, the 0.4 m shared with the east neighbour and the open frame left out on the roof are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "bcd8dd5efb29f19a60fe4a0ab4974490aea141f2c371567906887faed1ef2b62",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f0e71587642e8dc4007afaf6af754f09f777fb71df06e392aa3648d1e3d56b5a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bcd8dd5efb29f19a60fe4a0ab4974490aea141f2c371567906887faed1ef2b62",

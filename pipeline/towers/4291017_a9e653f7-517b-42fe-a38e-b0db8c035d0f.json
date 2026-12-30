@@ -38,6 +38,37 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 314.81,
+        "bounds": [
+          6.2,
+          -7.83,
+          23.2,
+          9.67
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 349.5,
+        "bounds": [
+          -37.8,
+          -10.83,
+          -18.8,
+          6.67
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
       "shape": "fea135033f5837a11aaa872b0513044039193e90a7e54be1c4b8ceca18f0ae25",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

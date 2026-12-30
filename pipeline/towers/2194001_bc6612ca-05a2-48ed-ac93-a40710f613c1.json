@@ -69,23 +69,97 @@
       {"name":"auditorium aisle roofs","box":[-16.9,-83.1,6,16.9,-40.1,6.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Long block with higher middle, low side wings, link and the low hall with its overhanging roof all fit the points and photos, clearly better than today's shape. All four patches are street trees over the west wing and the entrance steps.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 116,
+        "bounds": [
+          -17.25,
+          -14.62,
+          -13,
+          18.63
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.88,
+        "bounds": [
+          -17.25,
+          79.38,
+          -13.25,
+          86.88
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.06,
+        "bounds": [
+          -17.25,
+          73.38,
+          -15,
+          77.88
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.81,
+        "bounds": [
+          -17.32,
+          38.81,
+          -13.75,
+          42.88
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "329e9e05636ebafda24b8b95379337bfcbcd3540ec6632f60b0348ee5f3384f9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "aea5b3b073ac957596a5cfe400a2b7ac2ed271da627d96475c9778f2992c80b3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "329e9e05636ebafda24b8b95379337bfcbcd3540ec6632f60b0348ee5f3384f9",
       "today": "9fcb006c91aee45c7b153f94bb7efac196df7b8a4705667beabccbaf1f38110b",
       "points": "aea5b3b073ac957596a5cfe400a2b7ac2ed271da627d96475c9778f2992c80b3",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "2d2c22b3eecbd004501c1a68574c06983e73457bfb4d6c2dc327299aea5365c0"
     },
-    "points": 714220,
-    "trees": null,
+    "points": 684693,
+    "trees": {
+      "places": 4,
+      "points": 29326
+    },
     "today": {
-      "wallM": 1.343,
-      "roofM": 0.585,
+      "wallM": 1.28,
+      "roofM": 0.52,
       "triangles": 1344
     },
     "model": {
-      "wallM": 0.565,
-      "roofM": 0.261,
+      "wallM": 0.176,
+      "roofM": 0.143,
       "triangles": 690
     }
   }

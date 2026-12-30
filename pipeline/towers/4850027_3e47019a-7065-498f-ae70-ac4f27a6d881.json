@@ -28,6 +28,20 @@
       {"name":"east party wall","box":[14.4,-17.2,0,15.1,13.5,8.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low roof, its rising rear slope, the two front wings and the taller east party wall match the points and photo. The middle of the front stands about 0.6 m too far in and the party wall shares 0.5 m with the neighbour's shape, neither of which would be noticed from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2887cc49f25fc8c6dfc9bc1af8dec47331a7818d65bd02da4329a564ad876e37",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "dbdc50c7cc4486c0bb3feb80a75f4e2bf7bf896507f8795db914eb7dd177e287"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2887cc49f25fc8c6dfc9bc1af8dec47331a7818d65bd02da4329a564ad876e37",

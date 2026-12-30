@@ -28,6 +28,20 @@
       {"name":"north parapet","box":[-9.8,30,0.5,9.9,30.4,6.95]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low hall with a sloping roof and parapets on all sides, walls within 0.1 m of the points. The 0.4 m shared with the neighbour is the common wall, and the east parapet is under 1 m low, which nobody would notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cacd05075f2d3db4491e6136684777a4d43b34e733791df974bad50bf58a5ece",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3eff1a4837ded381ce83ef5b9494c2eece9d0df262436170611dfc49ac8e740a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cacd05075f2d3db4491e6136684777a4d43b34e733791df974bad50bf58a5ece",

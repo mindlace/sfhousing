@@ -21,6 +21,20 @@
       {"name":"north roof house","box":[-5,12.3,0,-1.1,16.6,13.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long block and its two roof houses lie on the points, and the east wall past the mapped footprint is borne out by the survey and photo. The bands outside the walls are higher ground, a ramp or stair and the neighbour; only small roof equipment is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "334c765455f468d1803d76a25506d59dc900c9f3b3726098d4e2dd3c5dc46d86",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "88a2cbc9b2b412378883d5308fc49fa7a5d65034f65c87ee2704659221036124"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "334c765455f468d1803d76a25506d59dc900c9f3b3726098d4e2dd3c5dc46d86",

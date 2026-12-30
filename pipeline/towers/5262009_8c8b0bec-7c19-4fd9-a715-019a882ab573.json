@@ -25,6 +25,20 @@
       {"name":"low canopy north","levels":[{"z":3.25,"outline":[[-9.828,24.511],[-5.496,25.279],[-5.714,26.51],[-10.046,25.742]]},{"z":3.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low north hall, the higher middle, the raised plant well with its two units and the south block match the points and the photo in outline and height. The rest is ducts under 1.5 m on the roof and trees by the east wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a35cb19175f1ab1cd5d56ae12bb9905dcae58aa655699595f2de567749c58125",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d8c64ff1145c358bed936b3bfc975544010025eb5265542a866b46cfc0f3686b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a35cb19175f1ab1cd5d56ae12bb9905dcae58aa655699595f2de567749c58125",

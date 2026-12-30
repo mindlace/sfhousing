@@ -157,6 +157,20 @@
       {"name":"bank skylight north","levels":[{"z":12.1,"rect":[11,12.8,31.7,22.4]},{"z":12.3},{"z":14.1,"rect":[13,14.9,29.7,20.3]},{"z":14.9,"rect":[16,17.55,26.7,17.65]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The shaft with rounded corners, stepped crown and roof plant, and the low banking hall with arches and three glazed hipped roofs, match the points and photos. The points outside it are the towers next door, stray returns and poles.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9721f05e96790a5809c8fd9773a48c42948439b92c3ea31343a98e5257479c8d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1660e4c753658f7dd8e04e780686978ee3a9174a8ad0ff8df4b22896c637c74f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9721f05e96790a5809c8fd9773a48c42948439b92c3ea31343a98e5257479c8d",

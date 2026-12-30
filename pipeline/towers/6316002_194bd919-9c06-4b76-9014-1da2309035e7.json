@@ -32,6 +32,35 @@
       {"name":"chimney","box":[-20.9,14.1,0,-19.8,15.3,10.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All wings, their heights, the chimney, the court canopy and the stepped south end match the points and photo. Patch 1 is a tree over a curved path that the map wrongly counts as building; the upper flight and landing of the small open stair at the south-west (x 4 to 6, y -64 to -58) are left out, a small fault at the back.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.88,
+        "bounds": [
+          20.2,
+          8.52,
+          24.45,
+          12.27
+        ],
+        "named": {
+          "share": 0.41,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cbb2a6cb90b93bb1d15d1adf29217dee260254657fe88f7176024be1d53884ea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7749ee63754559b75254029e3e4b3490523b06b568ba9d36b9ecf0c9cd5812e5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cbb2a6cb90b93bb1d15d1adf29217dee260254657fe88f7176024be1d53884ea",

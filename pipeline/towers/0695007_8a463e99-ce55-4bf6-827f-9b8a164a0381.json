@@ -253,6 +253,20 @@
       {"name":"screen F walkway","levels":[{"z":52.5,"outline":[[-0.2,-40],[46.8,-40],[46.8,-39.4],[57.5,-39.4],[57.5,-29],[55.1,-29],[55.1,-37],[44.2,-37],[44.2,-37.8],[-0.2,-37.8]]},{"z":52.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two offset slabs, their fins, screens and roof plant and the stepped podium match the points and the photo, far better than today's ragged shape. The red band on the west is the sidewalk, and the walls that are off are under half a metre.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0d2b0960c9866c3d36c4364b404d64d029395a40cd5ac5b4afaffa9eafc984d1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "894b67223a120a8c328c2e0d3ac006e4302a60cc7a4e585f3e087c3529ad99d2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0d2b0960c9866c3d36c4364b404d64d029395a40cd5ac5b4afaffa9eafc984d1",

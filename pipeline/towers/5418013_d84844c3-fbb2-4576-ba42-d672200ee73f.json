@@ -38,6 +38,20 @@
       {"name":"skylight 17","levels":[{"z":4.8,"rect":[-11.9,-13.85,-9.5,-11.95]},{"z":5.4,"rect":[-11.9,-13.85,-9.5,-11.95]},{"z":6,"rect":[-11.5,-13.45,-9.9,-12.35]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low flat building with its slightly waved roof, the lower strip on the east and all 16 roof lights in place as in the photo. The front and back parapets' shallow rise of under 1 m is left out, a small fault; the side walls follow the roof edge and the footprint.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "84176512da0a529f328cb36968d0e6aa5929d881df744c1b833f5b56371baa57",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ba3776bd2cc8b4f73d03c7e341e80a435a0b537a56924db590c2dbd7cefd34a3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "84176512da0a529f328cb36968d0e6aa5929d881df744c1b833f5b56371baa57",

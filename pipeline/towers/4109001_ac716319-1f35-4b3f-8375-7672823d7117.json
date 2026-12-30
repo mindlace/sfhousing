@@ -28,6 +28,49 @@
       {"name":"plant","box":[-3.4,60.6,10.3,4.4,66,14.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All seven raised roof monitors with the sloping roofs and valleys between them are there as in the photo, where today's shape has only four on a flat box. Patches 1 and 2 are the taller neighbour's wall and parapets to the north, just over the mapped line.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 14.5,
+        "bounds": [
+          -6.71,
+          65.61,
+          3.79,
+          66.86
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 16.31,
+        "bounds": [
+          -22.16,
+          65.61,
+          -11.46,
+          66.86
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c6b9c81b99230977efe865e999831827ce128967c4fb2afa674883bcc8c0ab48",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3de15aad98227b3ccca3fef4095958dc402b2ae2cb03565727315b2031df5594"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c6b9c81b99230977efe865e999831827ce128967c4fb2afa674883bcc8c0ab48",

@@ -273,6 +273,20 @@
       {"name":"marquee, north end","levels":[{"z":2.55,"outline":[[-16.56,-8.74],[-14.35,-8.74],[-14.35,-8.44],[-16.56,-8.44]]},{"z":4.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The U-shaped block with its light court, low rear part, cornices, penthouse and window grid follows the points and photo closely. The tall thin mast and ring of points above the east edge are in neither photo, so most likely a crane, and are rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "35d90654f056094669e986dca39abd1af91b82f22df3f2072e3af5f97744e4e5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "07f6519396af5dee0b57c660f27489bb8c78bf700d5f32e9b256618ef0582dbd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "35d90654f056094669e986dca39abd1af91b82f22df3f2072e3af5f97744e4e5",

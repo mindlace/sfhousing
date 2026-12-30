@@ -64,6 +64,31 @@
       {"name":"fill under the court","box":[-5.2,-13.5,0,11.9,-12.5,9.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The U-shaped tower, hipped penthouse, roof blocks, cornice, belt course and arched base are all there. Patch 1 is the floor of the deep court, in shadow in the photo, and the few points at its edge bear out its height; the blue strips are the cornice, which the photos show along the whole west and north sides.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 168.31,
+        "bounds": [
+          -4.44,
+          -11.54,
+          10.31,
+          -0.79
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "d185c5c3ca20c73e4b8066d27572fa1837b276fa2e3e2198f95f4102b437baad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "dca9ccb7a0470a13540de299bd378971383989e75d28c45fddfedd408c599803"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d185c5c3ca20c73e4b8066d27572fa1837b276fa2e3e2198f95f4102b437baad",

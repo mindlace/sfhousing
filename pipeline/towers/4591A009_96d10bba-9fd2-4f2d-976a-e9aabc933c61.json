@@ -46,6 +46,20 @@
       {"name":"entrance canopy","box":[-27.4,-18.8,5.7,-4.1,-16,6.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long block, the stepped upper roofs with their eave, the two roof towers and the entrance canopy all agree with the points and photos. Only four small roof hoods and the light framing by the towers are missing or simplified.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b1fad131c4f7f110a2c3ecf559c641f88e6c6bd92254a75e0bd0b09411ba501d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "72c17a39a2a66d7e6f58071cdd34537fc46920c6ebdf0208a0db1c4b60665acd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b1fad131c4f7f110a2c3ecf559c641f88e6c6bd92254a75e0bd0b09411ba501d",

@@ -116,6 +116,49 @@
       {"name":"low roof south","box":[-19.4,-15.8,0,4,-14,5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square banded tower, its roof house and the low east wing fit the points and photos. Patch 1 is the roof of the lower building to the south, and patch 2 is the window-washing rig hanging over the south edge at the survey, gone in the photo.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 65.13,
+        "bounds": [
+          -19.69,
+          -18.56,
+          2.81,
+          -15.56
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.25,
+        "bounds": [
+          -18.69,
+          -16.52,
+          -6.44,
+          -14.61
+        ],
+        "named": {
+          "share": 0.69,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d4f48a24bb982119ddcf4eb74aa47e28751ba633a00450dbbfaa7e4674a4f0fe",
+      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
+      "points": "ca9f74a99d7e27a80b15d2bb3ce0aa7c6222647be6245f959d8766029ed19099"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d4f48a24bb982119ddcf4eb74aa47e28751ba633a00450dbbfaa7e4674a4f0fe",

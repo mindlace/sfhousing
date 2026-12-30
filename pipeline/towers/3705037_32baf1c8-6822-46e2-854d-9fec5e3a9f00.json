@@ -109,6 +109,199 @@
       {"name":"roof screen, south","box":[-86,-5.7,37,-26,-5.3,46.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Outline, stepped Market Street roofs, both domes, the well round the large dome and the plant blocks all match the points and photos, far nearer than today's shape. The patches are air handlers, ducts, a small box, a corner of the dome's well (4) and a thin 4 m screen round the east plant (9), set well back from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 8.06,
+        "bounds": [
+          68.75,
+          57.24,
+          71.5,
+          60.1
+        ],
+        "named": {
+          "share": 0.73,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.5,
+        "bounds": [
+          78.25,
+          -79.9,
+          81,
+          -70.9
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 28.44,
+        "bounds": [
+          -31.98,
+          -80.9,
+          -22.5,
+          -78.15
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 9.44,
+        "bounds": [
+          17.25,
+          3.1,
+          20.75,
+          5.85
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.31,
+        "bounds": [
+          -91.75,
+          23.6,
+          -88.25,
+          29.35
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.31,
+        "bounds": [
+          66.25,
+          40.6,
+          68.75,
+          45.85
+        ],
+        "named": {
+          "share": 0.36,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.69,
+        "bounds": [
+          63.75,
+          -39.15,
+          67.5,
+          -35.15
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          -85.25,
+          9.6,
+          -81.98,
+          12.35
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.13,
+        "bounds": [
+          57.25,
+          10.4,
+          58.25,
+          20.54
+        ],
+        "named": {
+          "share": 0.4,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.94,
+        "bounds": [
+          50.75,
+          -12.9,
+          54.75,
+          -10.65
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -8.5,
+          -1.15,
+          -6,
+          2.6
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.38,
+        "bounds": [
+          59,
+          36.1,
+          63.75,
+          39.1
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.5,
+        "bounds": [
+          -87.25,
+          13.1,
+          -84.24,
+          17.1
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "46b3132152d2e3d290681a73902b7e2eb7162c4e39d86956290c545ab26ad127",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9fc8053e401d2423c106f315ad5a6cdf158899be633a0d402b241a87fac5a08f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "46b3132152d2e3d290681a73902b7e2eb7162c4e39d86956290c545ab26ad127",

@@ -27,6 +27,20 @@
       {"name":"skylight","levels":[{"z":9.2,"rect":[13.2,6.7,17,9.1]},{"z":9.6},{"z":10.32,"rect":[13.2,7.85,17,7.95]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with sloped edges round a nearly flat roof and its eight ridged skylights stands as in the photos and the points. The side walls lie on the roof's edge against the neighbours; the thin red lines there are the neighbours' walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6479679370fc5a1bbf9ef11c833e02b39ddff3c4ef4cdf080b6d858b784210be",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bdc9370e48016a8755f117857a0ff5a12356fac08619cc75a536ba6c9c8e97de"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6479679370fc5a1bbf9ef11c833e02b39ddff3c4ef4cdf080b6d858b784210be",

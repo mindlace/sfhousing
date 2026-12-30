@@ -180,6 +180,41 @@
       {"name":"penthouse plant 7","box":[12.6,1.6,124.07,14.8,4.4,126.3]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its crown and the open corner are right, but the low annex on the +x side is too wide: from y -8 to 13 the points show its 14 m roof only to about x 22 and the ground at 0.5 m inside the model at x 21.3 to 23.6 (patch 1), with a strip of shade beside it (patch 2) such as a roof edge near x 22 would cast. The model fills this passage solid to x 24; only the north corner, y 13 to 17, reaches that far.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 12.19,
+        "bounds": [
+          21.29,
+          7.92,
+          23.57,
+          12.92
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 11.31,
+        "bounds": [
+          21.32,
+          1.92,
+          23.57,
+          6.92
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "52f18fb0fcb655a45d0bb63ac18d80b224df543527a0a82f6829d141685c5cec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "86cdeeb0a8a2afd308b08ab42fa0c50dad746c54f718faa24e89dcda34aa7aeb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "52f18fb0fcb655a45d0bb63ac18d80b224df543527a0a82f6829d141685c5cec",

@@ -19,6 +19,35 @@
       {"name":"shed","levels":[{"z":0,"rect":[-50.9,-10.4,54.6,11.3]},{"z":10.6},{"z":14.4,"rect":[-50.9,0.35,54.6,0.45]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain gabled shed, with ridge, eaves and end walls on the points, where today's shape has a flat top. Patch 1 is a separate low box, like a 12 m container, set against the south wall in the yard; the other red spots are trucks and stored goods.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 35.13,
+        "bounds": [
+          -48.33,
+          -13.23,
+          -36.38,
+          -10.48
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "bb5a6f87ffa88e7e48026a02e2d4905eadde9db4a7e6568b85d0b7eb908ef025",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b294e91b755d1f07fb96d208f88a12c224a960244d1511b74899d831f0d33d45"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bb5a6f87ffa88e7e48026a02e2d4905eadde9db4a7e6568b85d0b7eb908ef025",

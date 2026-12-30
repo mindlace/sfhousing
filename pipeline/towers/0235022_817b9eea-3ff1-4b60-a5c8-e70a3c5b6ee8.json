@@ -204,6 +204,35 @@
       {"name":"roof unit","box":[-5.3,-8.4,148.5,-1.8,-4.9,150.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its piers, ground-floor columns, sunken plant well, penthouses and low east wing is the building. Patch 1 is a rack of pipes or machinery about 2 m high on the roof between the penthouses, not seen from the street; the points over the east wing's edge are the neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.94,
+        "bounds": [
+          -13.99,
+          6.57,
+          -7.74,
+          9.13
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "424ef1e46a3fa24d0e3e69930b2dbb248737125c8437b5b79d753377ab287f91",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c1e07e3e5bf3ca8df38b336e8f8de6d9c4471a9e2f4319ceac5a40da1fd72fe9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "424ef1e46a3fa24d0e3e69930b2dbb248737125c8437b5b79d753377ab287f91",

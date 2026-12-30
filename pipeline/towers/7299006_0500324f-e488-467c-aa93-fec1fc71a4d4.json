@@ -27,23 +27,98 @@
       {"name":"north hall","levels":[{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.07},{"z":7.32,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its low ridge, the higher cross-gabled north end and the fire wall at y -28 are all there, as in the photo. All four patches, the unexplained 4 too, are the crowns of the trees along the east side hanging over the roof.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 317.69,
+        "bounds": [
+          6.46,
+          -34.19,
+          12.46,
+          28.81
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 37.19,
+        "bounds": [
+          7.21,
+          -56.94,
+          12.46,
+          -49.19
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.31,
+        "bounds": [
+          7.76,
+          -42.44,
+          12.46,
+          -38.49
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.81,
+        "bounds": [
+          10.41,
+          48.56,
+          12.46,
+          52.56
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "81a86e6829fc68d5c890b628d09181be59b639cdab3089839115db003a674f2c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "117bac5c961054ea60fcf80b9f869e502a386e832dbaf6d4c36d8f012dbe589f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "81a86e6829fc68d5c890b628d09181be59b639cdab3089839115db003a674f2c",
       "today": "23dbfcded1d3f61ac10a5c18e6e8abcf35629193096193bd4d7a9ca96602b9d0",
       "points": "117bac5c961054ea60fcf80b9f869e502a386e832dbaf6d4c36d8f012dbe589f",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "0026428b854b036cbe2248172f6d399c936ac7dbe1a4e06fb4e25c8a51ea52d4"
     },
-    "points": 232426,
-    "trees": null,
+    "points": 173394,
+    "trees": {
+      "places": 3,
+      "points": 58653
+    },
     "today": {
-      "wallM": 4.097,
-      "roofM": 1.191,
+      "wallM": 2.875,
+      "roofM": 0.602,
       "triangles": 20
     },
     "model": {
-      "wallM": 4.067,
-      "roofM": 1.006,
+      "wallM": 2.752,
+      "roofM": 0.391,
       "triangles": 118
     }
   }

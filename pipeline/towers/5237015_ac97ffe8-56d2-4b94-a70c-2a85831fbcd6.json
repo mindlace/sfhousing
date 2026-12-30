@@ -20,6 +20,20 @@
       {"name":"gabled shed","levels":[{"z":0,"rect":[-5.15,3.5,10.15,34.6]},{"z":3.95,"rect":[-5.15,3.5,10.15,34.6]},{"z":6.5,"rect":[2.4,3.5,2.5,34.6]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main hall with its nearly flat roof and the lower gabled shed behind match the points and photos in plan, height and form. What differs is skylights, vents and trees by the east wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9caa08e6732492ebbe5078af0312649c6f6f126d5f1168a48c9f3f694c571a20",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6d24498eaa7baf8d41de8ef29c0c785788f8193473ddd74abd983b6fd7fb290b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9caa08e6732492ebbe5078af0312649c6f6f126d5f1168a48c9f3f694c571a20",

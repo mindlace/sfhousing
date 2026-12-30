@@ -64,23 +64,83 @@
       {"name":"court passage","levels":[{"z":0,"outline":[[-16.5,6],[-15.3,6],[-13.2,14.6],[-16.4,15.5]]},{"z":3.6}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved gabled wing, the long gabled hall with its dormers, the low court roofs and the entrance canopies are all there, where today's shape is flat. The three patches are the trees on the east side, and the gable outline over the north end is the taller adjoining building; the curved wall standing about 0.6 m out under the eave is small.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 22.44,
+        "bounds": [
+          21.47,
+          -24.45,
+          27.93,
+          -18.95
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.75,
+        "bounds": [
+          20.72,
+          -19.7,
+          24.22,
+          -11.7
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          21.97,
+          -8.95,
+          25.47,
+          -5.2
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ace952b939928e26fe5795618ee0bb16dfce95ae197523d54f140bf2fcfc76d0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "879d063d600a4883f89f3ee331fac3ccd8fa4befe0a33d4bcf817ce64de0309e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ace952b939928e26fe5795618ee0bb16dfce95ae197523d54f140bf2fcfc76d0",
       "today": "94777d208a3667c9b405e23066446b69d0103f2ed079e4c69b7416634d23a051",
       "points": "879d063d600a4883f89f3ee331fac3ccd8fa4befe0a33d4bcf817ce64de0309e",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "0a62fc0916559049e1574efd15ceb063fc9c4994ca5c0243c8d2a51efa2ef5e7"
     },
-    "points": 195685,
-    "trees": null,
+    "points": 183380,
+    "trees": {
+      "places": 3,
+      "points": 12344
+    },
     "today": {
-      "wallM": 1.792,
-      "roofM": 0.973,
+      "wallM": 1.184,
+      "roofM": 0.823,
       "triangles": 276
     },
     "model": {
-      "wallM": 1.285,
-      "roofM": 0.406,
+      "wallM": 0.498,
+      "roofM": 0.234,
       "triangles": 734
     }
   }

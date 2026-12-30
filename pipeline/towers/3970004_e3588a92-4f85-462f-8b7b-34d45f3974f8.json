@@ -29,6 +29,20 @@
       {"name":"north-east bay","box":[29,17.8,5.7,30.6,20.9,14.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The cut corner, the set-back top floor with its terraces, the two roof levels, sloped skylights and both stair heads match the points and photos. What is left out is roof walkways, railings and small plant.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3878c711a5d36b77050f831c60b8c4d189c94e19bf5a0a777c011fc4857a76f7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3b6f224b0ebc999153cd48cb943008f5c3fb1cea0163256b232818c89bb30b00"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3878c711a5d36b77050f831c60b8c4d189c94e19bf5a0a777c011fc4857a76f7",

@@ -163,23 +163,210 @@
       {"name":"tiled roof","levels":[{"z":62.4,"outline":[[-15.88,20.03],[-15.88,40.13],[-36.08,40.13],[-36.08,20.03]]},{"z":62.85},{"z":67.85,"outline":[[-25.9,30],[-25.9,30.16],[-26.06,30.16],[-26.06,30]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Tower with its pyramid roof, stepped terraces, courtyard and stepped east front all match the points and photo, far better than today's shape. Patch 1 is an open curved garden pergola on the roof terrace; the other patches are roof-garden trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 37,
+        "bounds": [
+          34.96,
+          13.85,
+          41.21,
+          19.85
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.94,
+        "bounds": [
+          -2.79,
+          11.85,
+          4.46,
+          15.35
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.56,
+        "bounds": [
+          13.71,
+          26.6,
+          16.96,
+          32.6
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.88,
+        "bounds": [
+          21.99,
+          11.6,
+          25.21,
+          14.85
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.5,
+        "bounds": [
+          16.96,
+          12.1,
+          20.46,
+          15.1
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          11.96,
+          11.35,
+          15.36,
+          14.5
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.69,
+        "bounds": [
+          26.96,
+          11.6,
+          29.96,
+          14.6
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.56,
+        "bounds": [
+          16.71,
+          34.1,
+          18.71,
+          38.1
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.25,
+        "bounds": [
+          16.71,
+          38.35,
+          20.46,
+          40.6
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.13,
+        "bounds": [
+          7.21,
+          11.35,
+          10.21,
+          14.6
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.06,
+        "bounds": [
+          -6.79,
+          11.82,
+          -4.04,
+          15.1
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 56.94,
+        "bounds": [
+          29.71,
+          19.1,
+          39.71,
+          28.35
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a900cc3a4164312282ebd4400381a0a28f930adb48c42a873b8c423012d18903",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "020440b8ef3423f5cbc6acf9148d65a89efeb6555be778b506d65c650acc9e41"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a900cc3a4164312282ebd4400381a0a28f930adb48c42a873b8c423012d18903",
       "today": "5326a030de69095ad83186bf277f9a1c192b3b268b03d663581c7d2e62fb84d4",
       "points": "020440b8ef3423f5cbc6acf9148d65a89efeb6555be778b506d65c650acc9e41",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "3b1008b30de6e49ec2d7b60d0218e2a886221ea89f92993c0e793914f4851620"
     },
-    "points": 1725331,
-    "trees": null,
+    "points": 1673835,
+    "trees": {
+      "places": 11,
+      "points": 51305
+    },
     "today": {
-      "wallM": 0.525,
-      "roofM": 0.835,
+      "wallM": 0.481,
+      "roofM": 0.74,
       "triangles": 10830
     },
     "model": {
-      "wallM": 0.162,
-      "roofM": 0.367,
+      "wallM": 0.127,
+      "roofM": 0.268,
       "triangles": 18236
     }
   }

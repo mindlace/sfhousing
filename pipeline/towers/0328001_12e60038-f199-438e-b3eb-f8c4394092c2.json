@@ -58,6 +58,35 @@
       {"name":"lift house stair","box":[16.3,10.4,48,17.9,13.8,53.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The triangular block with its rounded corner, cornices, three-sided court with the wavy west wall and roof houses fits the points and the photo. Patch 1 is a low glass or flat roof 2 m higher on the floor of the court, not seen from the street; the open steel frames beside the penthouse are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.13,
+        "bounds": [
+          2.6,
+          0.9,
+          7.1,
+          4.4
+        ],
+        "named": {
+          "share": 0.69,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "81475a1ba8bc51a7f0657959be9dbce70481cd246cfbfa92a7c142c7bd11dc66",
+      "outside": "715c69c0e30b2afaa30bf6e7749521830f10d1aedb99797caa2485655ecab884",
+      "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "81475a1ba8bc51a7f0657959be9dbce70481cd246cfbfa92a7c142c7bd11dc66",

@@ -677,6 +677,51 @@
       {"name":"roof frame post","box":[-12.5,-1.4,28.5,-11.9,-0.8,35.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The octagonal tower with its glass skirts, the podium, the sloped roof block and the open frame are all as in the points and photos. The three patches without points lie on the sloping glass at the tower's side, which the photos show in shadow and the points show in bands at the same slope.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 17.75,
+        "bounds": [
+          25.35,
+          16.47,
+          31.18,
+          19.22
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 15,
+        "bounds": [
+          25.6,
+          58.72,
+          31.1,
+          61.22
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 12.06,
+        "bounds": [
+          25.31,
+          20.22,
+          29.6,
+          22.97
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",
+      "outside": "52eea856ea143878ec304da27e85865feefd87ac3ed8f635aa0f309b71db29a5",
+      "points": "dda06346e5b2847445f02fb2f5cacef38748fae1be29eb269831851c333a1dc2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",

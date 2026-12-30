@@ -109,6 +109,35 @@
       {"name":"trellis post","box":[5.5,-18.1,46.6,5.8,-17.8,49.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its lower roof on -y, the sloped bands near the street, the solar roofs and the yard deck match the points and the photo. Patch 1 is a tank inside the roof screen, and the red band on -x is planting and the neighbour's wall at the lot line.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          -7.09,
+          12.05,
+          -4.84,
+          15.3
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "eeab800424509ad6e712cb362d1d10d31cd3cd0d61e7170bf897c80758cba700",
+      "outside": "4aac9e1a1ec5862071d677d2d8104e696be316eab6521c10d12c682b370a24fa",
+      "points": "20ece677b55f78cd5b41dde5370edbaa746902c57ce0bf559ee63708f0bc8799"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "eeab800424509ad6e712cb362d1d10d31cd3cd0d61e7170bf897c80758cba700",

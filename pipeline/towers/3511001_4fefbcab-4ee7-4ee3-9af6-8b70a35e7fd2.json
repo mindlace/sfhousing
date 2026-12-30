@@ -27,6 +27,20 @@
       {"name":"entry strip","levels":[{"z":0,"outline":[[-0.5,1],[4.4,1],[4.4,17.2],[2.9,18.7],[-0.5,18.5]]},{"z":5.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall L-shaped block, the lower east wing and the low strips with the cut corner match the points and the photo. The overlap with the neighbour is only a 0.4 m party wall; the thin braces on the low roof are left out and are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1e08d076e00cc4c590e13009be237768165b233f236b27b2847269f4bcb997b5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ad975b2ab22d9055d45fe91a0435ab94f0095fd7a533d79db6b47cee04a3b5fc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1e08d076e00cc4c590e13009be237768165b233f236b27b2847269f4bcb997b5",

@@ -65,6 +65,35 @@
       {"name":"dish mast","box":[-22.799999999999997,-28.7,26.6,-22,-27.900000000000002,30]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its step on the east, the recess on the west, the long roof plant and the screened plant yard fit the points and the photos. Patch 1 is one of two smaller satellite dishes that are not drawn beside the five that are, with some ducts and hedges, which nobody would miss from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          -23.93,
+          -17.46,
+          -20.43,
+          -14.95
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a8415c73107aef376c9f46611db90c6134ced4fa7f9eba3c05c596188a5eef2c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f8cd2fb9125ebf562b5cd14e7120836727c54fb523f1310c8b0c3d55f9a1dfe4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a8415c73107aef376c9f46611db90c6134ced4fa7f9eba3c05c596188a5eef2c",

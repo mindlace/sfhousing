@@ -188,6 +188,20 @@
       {"name":"south strip, parapet","box":[4.3,-14.3,25,8.43,-13.7,26.95]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Tower outline, cornices, penthouses, fire escape and windows fit the points and photo; the low strip on the west and south only fills ground where the neighbours' roofs stand. Only the thin roof mast is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "347992b4a1b621faf3641902dafd27297cee2c6aa2db777d2da50db46e6cdeb1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2858d31ec90517d898cb6bd1b663df65fd315cf2c8a9d59ff30b191bf2d431e8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "347992b4a1b621faf3641902dafd27297cee2c6aa2db777d2da50db46e6cdeb1",

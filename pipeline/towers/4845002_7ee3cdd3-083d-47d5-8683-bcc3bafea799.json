@@ -20,6 +20,35 @@
       {"name":"lean-to","levels":[{"z":0,"rect":[-13.4,4,12.3,11.7]},{"z":3.2},{"z":3.68,"rect":[-13.4,4,12.3,4.1]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long gabled shed and its lean-to are right in form and place. Patch 1 is rows of stacked scrapped cars in the yard, seen in both photos, and is rightly left out; today's shape draws such piles as building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 56.13,
+        "bounds": [
+          -30.39,
+          4.44,
+          -20.63,
+          11.44
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b8a19d94c30f9eed825d8f8ca97f61a2eb84cbb3b63b2963403196094644ad39",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7bc4f894e576c35479f050d99c3f6b77ade963e6078fb5dbb2a356f4bd1178e7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b8a19d94c30f9eed825d8f8ca97f61a2eb84cbb3b63b2963403196094644ad39",

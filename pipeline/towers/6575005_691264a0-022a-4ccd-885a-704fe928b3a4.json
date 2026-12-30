@@ -45,6 +45,20 @@
       {"name":"south link","box":[-8.8,-25.6,0,-2.3,-20,11.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The flat main roof, the two hipped wings, the dormers and the north link match the points and the photo. The south link shared with the neighbour is borne out by roof and wall points, and the red bands along the walls are narrow eaves and garden trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "af95a0290147f40f698e746f3d579c6091b85337de9def1ff5c1216b3d78ef8d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4e05e908bdd1ff5ce7773da52978f35caaffab918fb5fd1c8e50138cc8d56b5b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "af95a0290147f40f698e746f3d579c6091b85337de9def1ff5c1216b3d78ef8d",

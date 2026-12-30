@@ -63,6 +63,61 @@
       {"name":"entrance canopy","box":[-32.1,-33.1,4,23.4,-27,4.47]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The mansard roofs, tall stage block with its two skylights, corner pavilions, cornices and side canopy all match the points and photo. The four places without points are steep dark roof slope that the photo shows is there, and the model carries it through correctly.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 31.13,
+        "bounds": [
+          -51.35,
+          -14.18,
+          -48.6,
+          -2.67
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 21.81,
+        "bounds": [
+          -51.35,
+          6.32,
+          -48.6,
+          14.07
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 15.69,
+        "bounds": [
+          -51.35,
+          -0.93,
+          -48.6,
+          4.82
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 9.63,
+        "bounds": [
+          -48.35,
+          -20.68,
+          -44.6,
+          -18.2
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "0b3e75f7ba0dedddbec857ee2beb9c1493d4ebbb398bd030fb6bcca1e2b1efb9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ef47c8422f9828dc1786853170016913b6e2a05d256fe778dccfd306f6f86835"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0b3e75f7ba0dedddbec857ee2beb9c1493d4ebbb398bd030fb6bcca1e2b1efb9",

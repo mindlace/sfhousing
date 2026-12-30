@@ -31,6 +31,20 @@
       {"name":"plant 4","levels":[{"z":5,"outline":[[5.41,21.95],[11.71,19.37],[12.46,21.22],[6.17,23.8]]},{"z":7.7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall block, the low wedge behind it, the terrace notch, the entrance block and the south canopy all stand as in the points and photo. Only a strip about 1 m deep at the entrance block's corner is missing, and the overlap with the neighbour is 0.3 m wide.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "179248bb52634fbefa80dc024751ac037ef614459a829e77ff311e7f23e0c11f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",

@@ -34,6 +34,20 @@
       {"name":"north terrace","levels":[{"z":0,"outline":[[-32.2,36],[4,36],[8.9,40.8],[7.6,44.2],[1.5,42.8],[-5,42.5],[-32.2,43]]},{"z":3}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Two curved gabled wings with eaves, the stepped flat link with its raised middle and skylight, and the low front and rear parts all agree with the points and photos, where today's shape is flat-roofed. Only the garden pergolas and small roof lights are left out, and the walls off by 0.3 to 0.5 m would not be seen.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1c432d4bb493ce4996850ae485203aa5e8d5db3ce19f1e7bf17d47622cf7bffc",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a151a9baa64076af18470b1612989debf4fd0fc836459180fcd0350a68e535b2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1c432d4bb493ce4996850ae485203aa5e8d5db3ce19f1e7bf17d47622cf7bffc",

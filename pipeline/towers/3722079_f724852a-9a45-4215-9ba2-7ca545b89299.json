@@ -191,6 +191,35 @@
       {"name":"court frame, street bar","box":[-9.1,-27.2,2.5,-1.2,-26.2,2.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped tower with its setbacks, the taller shaft in the inner corner, the crown and the open court roof all match the points and both photos, far closer than today's shape. Patch 1 is open cooling plant in the roof well, hidden behind the parapet.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.69,
+        "bounds": [
+          -10.52,
+          11.04,
+          -5.77,
+          13.27
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "269edbf7f6310f84543d23448e16264e52ca6b2d848fe4e830bb050c041c061f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1980c087593de98ab0e9e8e1afa24fa7abf7918050472eb6f6f5a4978338a12c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "269edbf7f6310f84543d23448e16264e52ca6b2d848fe4e830bb050c041c061f",

@@ -853,23 +853,70 @@
       {"name":"porch roof","box":[-26.9,27.65,8.7,-24.2,29,9.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab with its balconies, eave and roof house, and the podium with its arches, stairs and pitched-roof houses match the points and photos. Patch 1 is a tree in a round planter; patch 2 is a small sloping thing on a terrace in shade, about 2 m high, most likely planting or an awning, too small to matter.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          19.07,
+          -19.41,
+          22.04,
+          -15.94
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          -30.43,
+          21.81,
+          -27.21,
+          25.06
+        ],
+        "named": {
+          "share": 0.49,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e937a0eb75f91eaa04266b46ea9483f82e59bafd710d917f3e86c1e4188de905",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "529aff5ff9c93455529349a93e72f6496f4a16717b5e36bb5737d65fb0330a8a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e937a0eb75f91eaa04266b46ea9483f82e59bafd710d917f3e86c1e4188de905",
       "today": "d864064365deed9cda605089e0dc93f8af0e7c60951ad0c4056f022d6ea124ca",
       "points": "529aff5ff9c93455529349a93e72f6496f4a16717b5e36bb5737d65fb0330a8a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "baf276ae5706261577cdcd2772e8587496d92f286a3ffed27277b7d04d6cec8b"
     },
-    "points": 858612,
-    "trees": null,
+    "points": 856998,
+    "trees": {
+      "places": 1,
+      "points": 1603
+    },
     "today": {
       "wallM": 0.361,
-      "roofM": 0.578,
+      "roofM": 0.576,
       "triangles": 3336
     },
     "model": {
-      "wallM": 0.2,
-      "roofM": 0.204,
+      "wallM": 0.195,
+      "roofM": 0.196,
       "triangles": 23328
     }
   }

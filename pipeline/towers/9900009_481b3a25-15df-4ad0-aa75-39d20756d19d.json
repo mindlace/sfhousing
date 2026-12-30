@@ -29,6 +29,50 @@
       {"name":"apron outbuilding","box":[121.8,15.5,0,130.6,21.1,4.15]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The pier shed has its raised middle, wider street end, stepped gable front and small shed at the north-east corner, all of which today's flat box lacks. Patches 1 and 2 are low containers and gear on the apron beside the wall, not the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          70.7,
+          16.31,
+          75.7,
+          18.31
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.38,
+        "bounds": [
+          16.45,
+          16.06,
+          22.7,
+          18.31
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "dcccff7cc876601a149b47b0c28be79060cd66bafa36caab0e05bfa156d97c95",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dcccff7cc876601a149b47b0c28be79060cd66bafa36caab0e05bfa156d97c95",

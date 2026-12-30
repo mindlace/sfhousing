@@ -65,6 +65,20 @@
       {"name":"fifth house, west balcony front wall","box":[-6.2,18.5,0,-5.9,21.2,9.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped roofs, the narrow middle link with its recess and the east balconies match the points and the photo. The blank in the points at the middle, 2 to 7 m up, reads as a glazed lobby, since only strips of floor show behind it; the points off the west side are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "87a517aa5ceb4dacce2efc0d41851a24edb349ad36da5f8e1189bbc32f712fc2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "826fcaa3ccaf24c6642386e7972791de8db3018ff4f3cf6ec58c63400f05e0e7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "87a517aa5ceb4dacce2efc0d41851a24edb349ad36da5f8e1189bbc32f712fc2",

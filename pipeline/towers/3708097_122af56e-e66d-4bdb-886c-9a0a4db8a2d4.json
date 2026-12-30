@@ -102,6 +102,20 @@
       {"name":"plant","box":[-2.4,-3.1,80.2,-0.2,0,82.55]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The shaft with its ledges, the east core with its sloped tops, the sloped plant screens and the base with piers follow the points closely. The differences within the screens are the cooling tower renewed by 2025, and the low podium beside the core is borne out by the points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "01d8ddc6da11061db3901a96d425c9251654f2066a2a3b1509ff1af399bee93e",
+      "outside": "7546b39cc7cf50a644b540e9c0e5c05888575f3330aa5aa1b13a66a75c959b1a",
+      "points": "ce0b12974bb63fc0fb83c9170446ad0ee41688acedb8a6d45f5a9dc569540846"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "01d8ddc6da11061db3901a96d425c9251654f2066a2a3b1509ff1af399bee93e",

@@ -37,6 +37,20 @@
       {"name":"east screen","box":[16.6,-2.5,0,17.1,4.2,11.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The big ten-sided pavilion, the ridged wings with their roof wells, the small cupolas and the low south-west wing are all there and in place; today's shape is a flat slab. What differs is the flag pole, the umbrellas on the open south-east terrace, awnings and roof equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2d379affeec2610e51f5414494c31ee2e9a551c77cfcafb5c5a83e3e2f3a04ef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4b3ac7efbae2ee560eb1382940dde079528b4a11ade04e3a7f27ba3d4954dd59"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2d379affeec2610e51f5414494c31ee2e9a551c77cfcafb5c5a83e3e2f3a04ef",

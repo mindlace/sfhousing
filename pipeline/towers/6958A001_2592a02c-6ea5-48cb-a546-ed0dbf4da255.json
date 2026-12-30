@@ -57,6 +57,20 @@
       {"name":"south gym stair","levels":[{"z":0,"outline":[[41.57,-58.83],[46.27,-58.98],[46.38,-55.38],[41.69,-55.24]]},{"z":16.599999999999998},{"z":16.599999999999998,"outline":[[41.16,-59.22],[46.66,-59.39],[46.8,-54.9],[41.3,-54.72]]},{"z":16.9,"outline":[[41.16,-59.22],[46.66,-59.39],[46.8,-54.9],[41.3,-54.72]]},{"z":18.1,"outline":[[43.93,-57.11],[44.03,-57.11],[44.03,-57.01],[43.93,-57.01]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All wings of the school stand with their right roofs: the high stage house, the gabled corner, the low arcades, the chimneys, the links and the south gym. The height map is white throughout; the walls named off are only 0.3 to 0.4 m out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "79ee2b5af4f15fb7d5e3615675a9471f8cdacc46b6b899e9c765063dcba45192",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3c91c3db39dd91d798690f44208572fd4d418748e0a1705929a7bfc1fd6ed003"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "79ee2b5af4f15fb7d5e3615675a9471f8cdacc46b6b899e9c765063dcba45192",

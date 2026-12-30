@@ -40,6 +40,61 @@
       {"name":"west shed roof","levels":[{"z":0,"rect":[-46,19.9,-38.6,39.4]},{"z":3.5},{"z":5,"outline":[[-38.7,19.9],[-38.6,19.9],[-38.6,39.4],[-38.7,39.4]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The big block with parapet, two stair houses, long canopies on north and south and the low west shed match the photo and the points; today's shape raises the shed to nearly full height. The four patches without points are on the continuous roof slab in the photo, where dark damp stains lie, so the roof there is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 83.31,
+        "bounds": [
+          -6.63,
+          -39.43,
+          19.12,
+          -35.93
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 61.38,
+        "bounds": [
+          -37.88,
+          -39.68,
+          -21.29,
+          -35.59
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 56.88,
+        "bounds": [
+          22.12,
+          -39.68,
+          38.62,
+          -35.43
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 12.94,
+        "bounds": [
+          28.87,
+          -34.18,
+          32.62,
+          -30.18
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",

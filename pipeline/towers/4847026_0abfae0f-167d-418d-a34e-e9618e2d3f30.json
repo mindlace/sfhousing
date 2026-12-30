@@ -20,6 +20,20 @@
       {"name":"high roof, west","levels":[{"z":0,"rect":[-7.4,-30.5,-4.4,30.55]},{"z":9.08},{"z":9.33,"rect":[-7.4,-30.5,-7.3,30.55]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain shed with a gently falling roof and a higher strip along its west side, as the points and photo show; only one small roof hood is left out. Today's shape adds end walls that the points do not show.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "76fd892f64abc2169dd7c11e5c7cc597de825dac0e21951663b6fb92b83c609d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8ab46a9b209a872e0d5d7a3c07cba78fea54d85e557ab761e1e7ab22aa966505"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "76fd892f64abc2169dd7c11e5c7cc597de825dac0e21951663b6fb92b83c609d",

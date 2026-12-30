@@ -38,6 +38,35 @@
       {"name":"tank 2","levels":[{"z":22.2,"outline":[[21.4,17.7],[21.21,18.4],[20.7,18.91],[20,19.1],[19.3,18.91],[18.79,18.4],[18.6,17.7],[18.79,17],[19.3,16.49],[20,16.3],[20.7,16.49],[21.21,17]]},{"z":25.35}],"curved":true}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, cornice, court, set-back roof storeys, tanks and the slot along the neighbour are all as in the photo. Patch 1 is the braces and ledge low in that narrow light well; the tall frame of points on the edge is the neighbour's side, and only flagpoles and small plant are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 20.75,
+        "bounds": [
+          19.7,
+          -9.05,
+          22.7,
+          -1.55
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "0be64234a6417a4c99bc02ac8a6d2eba9947845a5ad6dbcdb379ffd79941b36d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "57ea2e44fa18d165d348fdb467870c1a11e1153853f20f516b87bbcc0578a7ff"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0be64234a6417a4c99bc02ac8a6d2eba9947845a5ad6dbcdb379ffd79941b36d",

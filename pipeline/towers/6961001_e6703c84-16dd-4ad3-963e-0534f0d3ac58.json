@@ -41,6 +41,20 @@
       {"name":"stair head east","box":[21.8,2.5,17,26.2,9.2,20.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long classroom block, the lower hall on the east, the small block on the south with its link, and the low walkway all stand where the points and the photo have them, with the right heights. Only small roof vents and shrubs differ.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9dd0000ecf11f14ed8b89bcddd754920108def192c505544fddef5d0ae559474",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0a3b16bd9d27115834b93287e94de5635d5ddb0d03ace293075ccd5aebfe84f8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9dd0000ecf11f14ed8b89bcddd754920108def192c505544fddef5d0ae559474",

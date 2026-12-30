@@ -510,6 +510,49 @@
       {"name":"roof plant","box":[-7.8,-14.3,101,-6.1,-10.2,104.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The setbacks, the cornice, the curved bay, the bowls and the crown with its parapets match the points and the photo. Patches 1 and 2 are the window-washing crane on its rails and its arm on the roof, seen in the photo, not a part of the building's form.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.81,
+        "bounds": [
+          -4.97,
+          6.36,
+          -1.47,
+          10.86
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.94,
+        "bounds": [
+          -2.47,
+          11.61,
+          0.28,
+          18.86
+        ],
+        "named": {
+          "share": 0.75,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "ff3e8b0fc7b68f881d6e25be497a6b40ecf2542a03421778203e6a3c71354b6d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "20c7c6b80103401265b87901dc85b689835c5024a61b10eeec0ed49137ebb4fc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ff3e8b0fc7b68f881d6e25be497a6b40ecf2542a03421778203e6a3c71354b6d",

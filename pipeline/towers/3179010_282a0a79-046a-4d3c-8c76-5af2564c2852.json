@@ -30,23 +30,55 @@
       {"name":"plant","box":[5.3,-2.2,14,7.9,3.1,17.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The bent main wing, the higher middle block and the two low end wings match the photo and the points, and patch 1 is a tree over the west edge. The west walls of the long wings stand about 0.8 m too far in below the roof edge, too little to see from across the street; today's shape draws the end wings too high.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 26.81,
+        "bounds": [
+          -20.58,
+          -9.74,
+          -16.83,
+          -1.99
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "67ebd0446170de3679f7d4521489937f2d69ceb7c651ae3657c26eb67f47a221",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f4e337fb9cf7d98fb82c25ce846e04889a43e74f189b4febae81ea4653bacfaa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "67ebd0446170de3679f7d4521489937f2d69ceb7c651ae3657c26eb67f47a221",
       "today": "1d9210b1e0e82577c10a9bb2c4da85de8b35a246a3e2b8be8ae3d6035e67652b",
       "points": "f4e337fb9cf7d98fb82c25ce846e04889a43e74f189b4febae81ea4653bacfaa",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "775a941a03c85f5d3e940c28e4d900766c0f23f57a15e43f15eca84f1dc709cc"
     },
-    "points": 494872,
-    "trees": null,
+    "points": 488275,
+    "trees": {
+      "places": 1,
+      "points": 6565
+    },
     "today": {
-      "wallM": 0.746,
-      "roofM": 0.592,
+      "wallM": 0.631,
+      "roofM": 0.573,
       "triangles": 294
     },
     "model": {
-      "wallM": 0.426,
-      "roofM": 0.241,
+      "wallM": 0.336,
+      "roofM": 0.213,
       "triangles": 136
     }
   }

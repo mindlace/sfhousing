@@ -188,6 +188,141 @@
     "date": "2026-12-22",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 709.44,
+        "bounds": [
+          -28.1,
+          -24.59,
+          19.4,
+          24.41
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 37.69,
+        "bounds": [
+          -7.59,
+          10.42,
+          6.65,
+          18.4
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.38,
+        "bounds": [
+          -17.35,
+          4.66,
+          -12.1,
+          8.41
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 87.19,
+        "bounds": [
+          -21.35,
+          -45.34,
+          -8.85,
+          -37.84
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 60.25,
+        "bounds": [
+          21.9,
+          -20.09,
+          30.15,
+          -12.59
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.13,
+        "bounds": [
+          -29.24,
+          -0.84,
+          -23.72,
+          2.3
+        ],
+        "named": {
+          "share": 0.39,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 66.25,
+        "bounds": [
+          53.4,
+          -11.34,
+          59.15,
+          -0.38
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 38.69,
+        "bounds": [
+          36.49,
+          -25.59,
+          40.15,
+          -12.09
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.38,
+        "bounds": [
+          46.65,
+          -13.59,
+          50.15,
+          -10.34
+        ],
+        "named": {
+          "share": 0.76,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.31,
+        "bounds": [
+          2.9,
+          -27.84,
+          6.4,
+          -22.09
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
       "shape": "e486e419fcd8efd0968c43b7003b6d33a3fdf1bf5482eb3fd734432310ddbb9f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

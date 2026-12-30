@@ -59,6 +59,20 @@
       {"name":"small glass roof","levels":[{"z":7,"outline":[[16.5,-7.6],[23.15,-7.6],[23.15,7],[16.5,7]]},{"z":11.6},{"z":12.6,"outline":[[19.4,-5.6],[19.5,-5.6],[19.5,4.4],[19.4,4.4]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall wings around the light court, the low front with its barrel glass roofs, the hipped glass roof in the court, the cornice, the roof houses and both roof signs match the points and photos. The remaining wall offsets are under about half a metre, and the signs are solid where the real ones are open frames.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "12a575a73cb98cb00c4b94f14f88a6a9bca82e0e15b907a461fb85d1e0d9a77a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6f9d024e679243c46e6300c02f9c9f488e03a50e06a6452d786983aada1343bd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "12a575a73cb98cb00c4b94f14f88a6a9bca82e0e15b907a461fb85d1e0d9a77a",

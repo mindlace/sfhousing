@@ -25,6 +25,20 @@
       {"name":"skylight","box":[8,-10.2,5,16.5,-7.6,6.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two tile-capped towers with the gabled parapet between, the higher hall, the curved-roof rear block and the low east wings match the points and photos. Missing are only the narrow tile skirts under the tower caps (well under 1 m wide) and a tiny lean-to at the back near x -2, y -11.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7f31f7570440e2bc68d21f8b56f5cc1b56f49ac6df60bfde37d6e117f7e9dfc9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c2c22e8ce6aa675525e551ad4f9db3c8bf051825833f409374492ea0b2868658"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7f31f7570440e2bc68d21f8b56f5cc1b56f49ac6df60bfde37d6e117f7e9dfc9",

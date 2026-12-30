@@ -38,6 +38,20 @@
       {"name":"west annex","levels":[{"z":0,"outline":[[-56.3,-33.2],[-53.2,-33.5],[-51.9,-25.8],[-55.3,-25.5]]},{"z":5}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low roof at the gym's east end (x 69 to 75, y 5 to 19) has the wrong form: the points show it falling from a middle ridge to both sides, like the gable above it, but the model draws one plane falling east, up to about 2 to 3 m off at the middle and the corners. The small white-roofed room in the corner of the south-west block (x -36 to -29, y -33 to -28), which both photos show and whose walls are in the slice at 6.8 m, is also missing; the rest is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "391b8d39acc4ecb6460bbfde3ea532e909408df7f62f47a94e61fda241f43534",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e64efdce1d7206e85bff436a500bdcb46ee96aff5a9e15e99ce2a143eb08c89c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "391b8d39acc4ecb6460bbfde3ea532e909408df7f62f47a94e61fda241f43534",

@@ -29,6 +29,20 @@
       {"name":"entry canopy","levels":[{"z":2.95,"outline":[[4.3,0.3],[7.7,3.9],[4.7,7.3],[0.9,3.7]]},{"z":4.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped school with its two pyramid roofs, roof boxes and thin covered walkways matches the points and photos; today's shape makes the walkways solid. The red band on the south side at x 18 to 30 is the big tree over the wall; only the walkways' thin posts are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "62f4494478b616b373017f0be206dc0cf62e8e3c12f079be085dec0fc4134d2e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6529ecca151c419f9dda5725f0766f83174643972a62deccdd89c43adda552c2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "62f4494478b616b373017f0be206dc0cf62e8e3c12f079be085dec0fc4134d2e",

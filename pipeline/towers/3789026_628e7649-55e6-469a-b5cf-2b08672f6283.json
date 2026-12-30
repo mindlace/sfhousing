@@ -40,6 +40,20 @@
       {"name":"stair cap b","box":[10.9,-3.9,12.2,13.9,-0.9,13.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both wings, the five pyramid roofs, the corner caps, the balcony notches and the glazed ridge roof over the diagonal entrance agree with the photo and the points. Only the open frame's last bays over the entrance recess are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f7e23358a7d12f20a5395d05bc38bc62a1c241d04a91786d38bee8b46f838d6a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6fc4690e5d012ee32664ab2e59d45facc9647a1983d7d4331da218e37b3bfb7e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f7e23358a7d12f20a5395d05bc38bc62a1c241d04a91786d38bee8b46f838d6a",

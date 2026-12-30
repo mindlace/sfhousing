@@ -46,6 +46,20 @@
       {"name":"ducts","box":[1.3,-8.4,9,4.6,-4.2,10.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square flat-roofed school with its two sloped stair roofs, window bays, recessed south front and roof units matches both photos and the points. No place is large enough to number, and the walls are within about 0.3 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f3921717c827e1535249ecc17b7b78b670246f19bb5df620ed2068d8b73da50a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b7b65e577b5ea25dd7e8b03778a6b005e788b9a1187a911ed4c4707c5af30236"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f3921717c827e1535249ecc17b7b78b670246f19bb5df620ed2068d8b73da50a",

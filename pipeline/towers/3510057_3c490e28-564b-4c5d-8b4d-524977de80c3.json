@@ -41,6 +41,20 @@
       {"name":"southwest stair","levels":[{"z":20.8,"rect":[-16.3,-25.3,-12.4,-20.9]},{"z":25.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the higher front part, the stair and lift heads and the four sawtooth roofs match the photo and the points. The red bands outside the west and south walls are fire escapes and a thin panel on the side wall; small roof plant is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4faeac840f7254d8d81b60ed74e0af8ee2e1bf1ba9d693aa366b075bde079eaf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "70544cb136922b08d17fbb9e8090b64c2be5e8767b30a3f710d70f540b2edd03"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4faeac840f7254d8d81b60ed74e0af8ee2e1bf1ba9d693aa366b075bde079eaf",

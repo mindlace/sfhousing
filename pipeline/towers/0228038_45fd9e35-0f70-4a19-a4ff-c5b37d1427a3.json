@@ -295,6 +295,20 @@
       {"name":"cooling tower","levels":[{"z":77,"rect":[10.1,-12.35,16.1,-7.9]},{"z":81.1},{"z":81.1,"rect":[10.1,-12.35,16.1,-8.6]},{"z":82.35}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its notched north corners, the window grid, base, roof house and cooling wells follow the points and photos closely. The red along the north foot is trees and street objects, and only a roof antenna frame and small units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c341bbe0d17589c96bbcbe853d8e0d833c85e025175d57d5c0844c6452230465",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2ac695d5abce80902f3529ea1cae18d771fbb4bb299118a9f872b2a228d16542"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c341bbe0d17589c96bbcbe853d8e0d833c85e025175d57d5c0844c6452230465",

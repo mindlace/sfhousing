@@ -787,6 +787,31 @@
       {"name":"roof plant E","box":[5.6,14.95,93.5,8.35,17.3,95.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two offset tower halves with balconies, the core and roof rooms, the podium, the pool terrace with its trellis and the entrance canopy match the points and photo. Patch 1 is the terrace's own east walk and parapet, which the photo shows running to the neighbour's roof, so the mapped outline is off; the canopy's outer end is cut at the mapped line, a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15.5,
+        "bounds": [
+          -7.39,
+          -22.7,
+          -5.14,
+          -16.45
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "3bb3c74815c3415ce5ee0be98b5601a905be34421d78428202c5bcad99bda677",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1276a8d3e7cae6eab0069993aca7af2f098a5723548a4f3067927a2b1a7e52a6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3bb3c74815c3415ce5ee0be98b5601a905be34421d78428202c5bcad99bda677",

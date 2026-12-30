@@ -32,6 +32,20 @@
       {"name":"skylight","levels":[{"z":9.5,"rect":[-11.4,-2.1,-5,1.5]},{"z":10.2},{"z":10.95,"rect":[-11.4,-0.35,-5,-0.25]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Walls, stepped parapets, skylight and stair house fit the points and photo. The thin 15.5 m wall at the back south corner is the face of the next building's stair house, a real surface at the party line; the roof equipment left out is small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7d68e3d82eb17c879dfb07d6763d6faefc41de331091f3138326131dda6dd9ef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3a04452b573cdf756b4776ba9821e667c351e200677bc9e074739776245b2c45"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7d68e3d82eb17c879dfb07d6763d6faefc41de331091f3138326131dda6dd9ef",

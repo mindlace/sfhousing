@@ -28,6 +28,23 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 19.31,
+        "bounds": [
+          17.53,
+          6.06,
+          23.53,
+          9.56
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
       "shape": "6d00319cce9a046cf068b719c584f6fe0c9bcdaa2f06fd149cd188be1fd85a96",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

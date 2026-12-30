@@ -30,6 +30,49 @@
       {"name":"east stair tower","levels":[{"z":0,"rect":[47.9,-2.6,58.4,3.2]},{"z":13},{"z":13,"rect":[48.4,-2.6,55.2,3.2]},{"z":15.5,"rect":[48.4,-2.6,51.5,3.2]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped terraces, the sloped stair enclosures, the west link and the east stair tower match the points and photos, where today's shape is one block. Patch 1 is the neighbouring building's roof edge and patch 2 a tree over the corner.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 38.63,
+        "bounds": [
+          -57.08,
+          -9.1,
+          -55.33,
+          9.4
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.75,
+        "bounds": [
+          44.67,
+          22.65,
+          49.42,
+          25.9
+        ],
+        "named": {
+          "share": 0.44,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b739544889cba4ecf587b3d4633857748f960f1c65af13b93f163981ec2144a0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7fd8bcb45c380a635a0a0269eee23c272be1abd896a8d5bd926cea1d8c663f1d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b739544889cba4ecf587b3d4633857748f960f1c65af13b93f163981ec2144a0",

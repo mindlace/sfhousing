@@ -87,6 +87,31 @@
       {"name":"rear link","box":[-5.2,-5,0,-2.5,5.4,2.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The band shell with its half dome, cornices, open colonnades and low annexe are plainly the building, where today's shape is solid blocks. Patch 1 is a small open well in the annexe roof, drawn closed and hidden from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 8.63,
+        "bounds": [
+          -9.48,
+          -1.01,
+          -5.73,
+          0.99
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "7dfe912b3a7dc194ce905b11e93e1d6f4579d7b0f3e4bf0088406a218d8969bb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "40d23819cd65c48c1c8450f1af120d0202731d5f8056624b843624c268175e32"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7dfe912b3a7dc194ce905b11e93e1d6f4579d7b0f3e4bf0088406a218d8969bb",

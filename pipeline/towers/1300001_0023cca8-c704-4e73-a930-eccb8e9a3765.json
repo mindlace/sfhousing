@@ -23,6 +23,20 @@
       {"name":"link roof room","box":[-3.4,-20.3,0,2.3,-16.8,11.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long gable, the lower lean-to slope on the street side, the side annex and the low link with its roof box all match the points and both photos. The gable edge over the link's end that the model lacks is the end of the neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "94eab07957e95d0e3c0b5ab1991517106c4d46b39a1432056636c5f8de739d2e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fdde6a6bc66a0b31d1a0a014fbd5b558274964065de2d5eb8415babf5f1ab71c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "94eab07957e95d0e3c0b5ab1991517106c4d46b39a1432056636c5f8de739d2e",

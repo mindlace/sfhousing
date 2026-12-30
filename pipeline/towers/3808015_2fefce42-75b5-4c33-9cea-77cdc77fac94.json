@@ -50,6 +50,20 @@
       {"name":"plant east","box":[55.5,8.5,17.2,62.8,10.6,20.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long bar has the right length (today's stops short at the north-east end), parapet, stair heads, roof plant and the recesses at the two footbridges. What differs is ducts, planters and solar panels on the roof, and walls only 0.3 to 0.4 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6bac4ab9f5461227be22b13c2dde69fc77669360f6a6e278efaf77e0116ebe1e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "be7b0b5450ac74f26a9e5269b18c65a0c6ef0a9e66f2300b843049a983aad893"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6bac4ab9f5461227be22b13c2dde69fc77669360f6a6e278efaf77e0116ebe1e",

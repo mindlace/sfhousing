@@ -54,6 +54,35 @@
       {"name":"stair house, spine","box":[4,-17.6,30.5,7,-14.6,33.9]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower's wings, courts, cornice and roof parts are right, but the two low rear blocks beside the stem's south end are missing: about 7 m high and 11 m square, at x -17 to -6 and x 8 to 16, y -51 to -40. The photo shows their roofs and patch 1 is the edge of one; today's shape lacks them too.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 23.25,
+        "bounds": [
+          -15.97,
+          -41.79,
+          -6.82,
+          -39.54
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "12840fb758143f419f430d628c6ea976b31fe1c52f73b38f387cfad154389447",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3d91fb956ccda1bb21a5d7d91937d79c5d0b2841cfe966eea600e5ac84529527"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "12840fb758143f419f430d628c6ea976b31fe1c52f73b38f387cfad154389447",

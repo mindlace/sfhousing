@@ -49,6 +49,49 @@
       {"name":"south terrace","box":[-13.9,-74.8,0,-10,-55.3,3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long block with its four wings, lower end pavilions, open portico, raised centre and both domes is right, where today's shape has the ends at full height and a drum for the dome. Patches 1 and 2 are low roof huts no higher than the parapet, by the photo, so unseen from the street; the north wall of the wing south of the centre stands about 0.9 m too far north, and two masts are left out, all small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 18.94,
+        "bounds": [
+          15.74,
+          -18.55,
+          19.49,
+          -13.8
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.06,
+        "bounds": [
+          15.74,
+          13.2,
+          19.49,
+          17.95
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e28f8b71428e911592f2f9e74177cb0ea38bdd7e7655bf3f09901a1e1a61fbeb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cc4aad56283adbbe5a431e7899ff1deece06577c1f58de10ff9ef515b9022b30"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e28f8b71428e911592f2f9e74177cb0ea38bdd7e7655bf3f09901a1e1a61fbeb",

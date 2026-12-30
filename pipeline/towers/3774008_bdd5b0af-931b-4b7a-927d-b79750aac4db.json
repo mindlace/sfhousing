@@ -35,6 +35,20 @@
       {"name":"east plant","box":[14.9,0.6,19,20.4,3.6,22.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the notch in the south wall, the small step on the east side, the parapets, the stair house and the larger roof units stand where the photo and points have them. Only the open steel frame and low plant on the roof are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4c7ddc4bf058e8b9ba6033ac259706ced30bc0b874b29d487704393f66de82e3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "29b8692fa69484574899bc480e2aad3befc31c4dbc3291a72633fb707b657646"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4c7ddc4bf058e8b9ba6033ac259706ced30bc0b874b29d487704393f66de82e3",

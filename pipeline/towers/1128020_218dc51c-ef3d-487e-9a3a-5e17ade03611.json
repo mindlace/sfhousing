@@ -44,23 +44,83 @@
       {"name":"south-west room","box":[-14.2,-17.6,0,-11.9,-12.1,3.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled hall, the sloping side wings, the low north rooms and the bell tower at the south all match the points and the photo, while today's shape lacks the tower and the roof forms. The three patches are tree crowns over the roof edges.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 74.5,
+        "bounds": [
+          -15.82,
+          -13.15,
+          -9.57,
+          2.1
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.56,
+        "bounds": [
+          -10.57,
+          -21.65,
+          -4.32,
+          -17.1
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.63,
+        "bounds": [
+          10.68,
+          -10.9,
+          13.68,
+          -1.9
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "365644b2505d19eb5375ac8d0e4324ac19fb8dad0677f20858ef44249446f8a4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "66a19366e03e99d25a6b6cadff00f041753e75c73b362690bf866a1c8eea05a6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "365644b2505d19eb5375ac8d0e4324ac19fb8dad0677f20858ef44249446f8a4",
       "today": "e538852d7f6ffa01fb7724e083aa9bc23fecce1f3d9f9318960cdb114e1f4fb9",
       "points": "66a19366e03e99d25a6b6cadff00f041753e75c73b362690bf866a1c8eea05a6",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "35e3639d9b1667b9bdc40e7b053328c047baa5e7f5a581d3c493b9b6c0c9a3ae"
     },
-    "points": 124591,
-    "trees": null,
+    "points": 100891,
+    "trees": {
+      "places": 3,
+      "points": 23651
+    },
     "today": {
-      "wallM": 3.732,
-      "roofM": 1.852,
+      "wallM": 2.529,
+      "roofM": 1.17,
       "triangles": 194
     },
     "model": {
-      "wallM": 2.91,
-      "roofM": 1.149,
+      "wallM": 0.275,
+      "roofM": 0.311,
       "triangles": 274
     }
   }

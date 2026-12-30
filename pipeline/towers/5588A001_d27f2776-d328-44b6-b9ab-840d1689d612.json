@@ -36,6 +36,20 @@
       {"name":"yard canopy","box":[-4,-14.2,2.95,0.1,-3.8,3.25]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The double-gabled hall, the low-gabled second hall, the lower link and the thin canopy along the yard match the photo and the points, where today's shape is flat. The marks past the walls are parked cars, and the wall that is 0.4 m out lies under the roof's edge.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "52d054f3df9009f7feb21f4fddee2d5fe4272c5844b91c0fc4e5b40019226ac1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "279781e471de004c3215ba100fac836eabfba4d23c4077872b55afb1015b5670"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "52d054f3df9009f7feb21f4fddee2d5fe4272c5844b91c0fc4e5b40019226ac1",

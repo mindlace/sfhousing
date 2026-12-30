@@ -223,6 +223,49 @@
       {"name":"landing south","box":[-1.5,-20,0,3.4,-11,15.77]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped museum with its slanted striped drum and the rippled, tapering wing behind it are all there and fit the points. Patches 1 and 2 are the window-washing machine and its arm on the wing's roof track, not a part of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 20.63,
+        "bounds": [
+          9.55,
+          -44.08,
+          11.4,
+          -31.08
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.56,
+        "bounds": [
+          8.4,
+          -29.85,
+          12.15,
+          -25.06
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "de09c32b7a5bbfd453ff3950315a5c9f2aa26b15791ccd69611e17ab29c1cf92",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "749f705996782a13da14bffb0930258a8e7a777472296ec794ff2ac92ae2be53"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "de09c32b7a5bbfd453ff3950315a5c9f2aa26b15791ccd69611e17ab29c1cf92",

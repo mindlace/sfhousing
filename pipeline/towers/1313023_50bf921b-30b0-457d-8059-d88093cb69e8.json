@@ -59,6 +59,279 @@
       {"name":"front link","levels":[{"z":0,"outline":[[25,-1.1],[40,-1.1],[40,5.8],[25,5.8]]},{"z":11.2}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The wide link between the south block and the main block (x -26 to -7, y -37 to -12) is drawn solid to the ground, but a road runs under it: both photos show the lanes and the yellow centre line going in on each side, and the points from +x and -x are empty under it up to about 3 m or more. Open the passage under the link; the numbered patches are roof plant, a sunken plant well, a parapet, a small roof step and a loading canopy, and the rest of the massing is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.5,
+        "bounds": [
+          75.15,
+          104.83,
+          80.15,
+          109.58
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.94,
+        "bounds": [
+          68.65,
+          71.58,
+          71.9,
+          74.62
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 26.75,
+        "bounds": [
+          -33.35,
+          27.58,
+          -24.1,
+          30.58
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.44,
+        "bounds": [
+          -37.85,
+          -6.92,
+          -35.35,
+          0.83
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 13.69,
+        "bounds": [
+          -36.85,
+          46.08,
+          -32.6,
+          49.83
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 13.38,
+        "bounds": [
+          -44.35,
+          -63.42,
+          -41.66,
+          -58.67
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.88,
+        "bounds": [
+          27,
+          55.18,
+          31.31,
+          59.83
+        ],
+        "named": {
+          "share": 0.76,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.56,
+        "bounds": [
+          -17.44,
+          -30.17,
+          -15.1,
+          -24.42
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.56,
+        "bounds": [
+          -37.85,
+          54.58,
+          -33.6,
+          59.08
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.75,
+        "bounds": [
+          -27.35,
+          36.58,
+          -23.1,
+          40.08
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.31,
+        "bounds": [
+          4.4,
+          25.8,
+          10.9,
+          28.08
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.81,
+        "bounds": [
+          -61.35,
+          60.08,
+          -57.1,
+          64.08
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.88,
+        "bounds": [
+          63.15,
+          81.83,
+          67.4,
+          86.08
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          17.15,
+          6.08,
+          20.65,
+          8.83
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.69,
+        "bounds": [
+          55.15,
+          85.83,
+          59.65,
+          90.33
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.69,
+        "bounds": [
+          18.9,
+          54.26,
+          22.65,
+          57.58
+        ],
+        "named": {
+          "share": 0.71,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.25,
+        "bounds": [
+          85.9,
+          94.83,
+          89.65,
+          97.83
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.88,
+        "bounds": [
+          -7.35,
+          80.33,
+          -4.35,
+          83.58
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9,
+        "bounds": [
+          10.4,
+          60.33,
+          15.15,
+          62.37
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5cba4d518071fdf66780e883493f5435fbbf828bd6f864b084ff87c8215dbed0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4de250317afe278018fe092d810d0a8e74f60f5b8ff7e237f07a7acc1729dd7b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5cba4d518071fdf66780e883493f5435fbbf828bd6f864b084ff87c8215dbed0",

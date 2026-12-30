@@ -405,23 +405,55 @@
       {"name":"stair cover north","levels":[{"z":0,"outline":[[10.454,17.249],[14.642,16.927],[15.025,21.912],[10.838,22.234]]},{"z":2.65},{"z":4.85,"outline":[[10.454,17.249],[14.642,16.927],[14.688,17.525],[10.5,17.847]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The floor edges, the blank south-east block, the taller south tower and the duct ring with its roof units match the points and photos. Patch 1 is a tree beside the stair cover, and the points above the roof are stray.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 13.81,
+        "bounds": [
+          12.49,
+          17.97,
+          15.74,
+          22.62
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "01a88edba86bb4ef0f079b4e17818ed56ad304bbef53efa4b8bbcb8f6756bd73",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9e13398d1876633fdcfc4ff2d8d8f0d84760b1250a4af11b199c45e07b349225"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "01a88edba86bb4ef0f079b4e17818ed56ad304bbef53efa4b8bbcb8f6756bd73",
       "today": "83a166243f3b89ce8abdc741c430eeb71daa2b65541a131eb6bd8cd09fc4631b",
       "points": "9e13398d1876633fdcfc4ff2d8d8f0d84760b1250a4af11b199c45e07b349225",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "07f434d335b6fd9e88fb8cc39406853ba99bc2e5f3d634447b77a748faaf51a3"
     },
-    "points": 238221,
-    "trees": null,
+    "points": 235598,
+    "trees": {
+      "places": 1,
+      "points": 2615
+    },
     "today": {
-      "wallM": 0.697,
-      "roofM": 0.991,
+      "wallM": 0.695,
+      "roofM": 0.996,
       "triangles": 398
     },
     "model": {
-      "wallM": 0.135,
-      "roofM": 0.239,
+      "wallM": 0.098,
+      "roofM": 0.221,
       "triangles": 8236
     }
   }

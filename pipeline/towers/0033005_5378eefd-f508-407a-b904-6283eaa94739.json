@@ -33,23 +33,98 @@
       {"name":"north-east annex","levels":[{"z":0,"rect":[49.2,27.5,69.1,40.1]},{"z":6.21}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low block with its two long raised roofs, the higher middle part, the two courts, the west notch and the north-east annex agree with the points and photos. Patches 1 to 3 are street trees; patch 4 is something about 2 m high on the roof where the photo shows only solar panels, probably material or panels stacked there during the works, not a part of the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.69,
+        "bounds": [
+          -28.7,
+          -43.42,
+          -20.45,
+          -39.92
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.19,
+        "bounds": [
+          -58.7,
+          -43.42,
+          -54.2,
+          -39.17
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          -58.7,
+          18.75,
+          -55.95,
+          21.83
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.44,
+        "bounds": [
+          -38.95,
+          20.58,
+          -35.95,
+          24.76
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a1c9297a6aa4225e072148528a2178a502fd75b32d52fad4fad2ce1eadd6c303",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ebfcbe9095030b63361910a9b00b7c3b95a256faaac62ea31606b9c97bc85102"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a1c9297a6aa4225e072148528a2178a502fd75b32d52fad4fad2ce1eadd6c303",
       "today": "1a0b9f9b7bbddd8932cf2f9f1b8db8157ca4e55d0a6919b6b083b90512055450",
       "points": "ebfcbe9095030b63361910a9b00b7c3b95a256faaac62ea31606b9c97bc85102",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "e207c5f0c0dfd0954f416e572d93e9b66b226121b1a9f39167180c6c2df9208d"
     },
-    "points": 899206,
-    "trees": null,
+    "points": 885465,
+    "trees": {
+      "places": 3,
+      "points": 13685
+    },
     "today": {
-      "wallM": 0.812,
-      "roofM": 0.369,
+      "wallM": 0.312,
+      "roofM": 0.345,
       "triangles": 1314
     },
     "model": {
-      "wallM": 0.655,
-      "roofM": 0.227,
+      "wallM": 0.202,
+      "roofM": 0.207,
       "triangles": 394
     }
   }

@@ -50,6 +50,20 @@
       {"name":"roof plant north","box":[-4.5,4.2,11.9,-0.1,5.5,15.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parapets, curved northwest corner roof, stair box, roof plant, front bay and canopy, southwest loggia and the rear screen wall are borne out by the points and the photo. The red on the north and northeast is a tree; the notch missing in the rear screen is too small to matter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "46487a28e93e61e0df2f9b0b8314240a9cb2a145f75c96b44ee2ba2024cdde24",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0d3d5094a0606182889e7568a5f424a62943bbf3cea8e4907824b3e9dbd5abd7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "46487a28e93e61e0df2f9b0b8314240a9cb2a145f75c96b44ee2ba2024cdde24",

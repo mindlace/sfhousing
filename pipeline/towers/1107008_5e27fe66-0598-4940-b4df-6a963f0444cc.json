@@ -43,6 +43,20 @@
       {"name":"link deck","box":[14.6,-8.4,5.8,18.7,2.4,6.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped wings with their tiled rims and sunken flat roofs, the small tower, both courts and the open link deck match the points and both photos, with no place large enough to number. The red band along the west side is the higher paving beside the wall, not a missing part.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ae6e6f6f496befd71e302db401c4f0d12068056c43199b7be7d8450c80fc1bfb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "eb09fc7bfb3729e9af4e8cc4a08a25f175445d5861e06fd556298dee7e00bcb3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ae6e6f6f496befd71e302db401c4f0d12068056c43199b7be7d8450c80fc1bfb",

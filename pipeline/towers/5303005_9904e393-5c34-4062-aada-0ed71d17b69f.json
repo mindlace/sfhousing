@@ -39,6 +39,20 @@
       {"name":"east canopy","box":[29.3,-14.6,2.95,30.1,-5.4,3.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low flat-roofed box with its rows of skylights and the corner canopy, right in outline and height. The overlap with the northern neighbour is a 0.3 m strip where the two buildings meet, and only small roof fans and a small awning on the south wall are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4a6126c631c52d9d52c8753f683ac7f23aa9c78f40412c78fd14515a0eb7a308",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1cfd628e9c88a129688ea05e4da0b16bcaa86b338d6b5c0c121294b4da992d5a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4a6126c631c52d9d52c8753f683ac7f23aa9c78f40412c78fd14515a0eb7a308",

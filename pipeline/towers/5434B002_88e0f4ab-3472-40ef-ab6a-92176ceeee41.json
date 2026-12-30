@@ -30,6 +30,20 @@
       {"name":"east lean-to","box":[-3.1,-42.7,0,9.2,-38.8,3.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The higher north part with its raised middle, the lower south part and the two lean-tos with the gap between them agree with the points and photos. No patch is numbered, and the faint band on the west is goods stacked along the wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7c83d3b16912f02e4dfed6745bcc8373a24b48b6e2941eed8f657352f0dd43fe",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f46d9736ea740453d26faabf9a033205935a6e1b9b0358c7b6aaca80b8accf4f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7c83d3b16912f02e4dfed6745bcc8373a24b48b6e2941eed8f657352f0dd43fe",

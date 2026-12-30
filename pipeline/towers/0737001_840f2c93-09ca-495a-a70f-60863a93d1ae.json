@@ -27,6 +27,20 @@
       {"name":"plant east","box":[23.6,-4.8,12,27.3,-2.3,14.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two bowed fronts, the flat roof and the sunken plant court at the +x end are as in the photo and the points, where today's shape is a plain box. The overlap with the neighbour is 0.3 m, and the red band on -x is the building next door and planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "34d2c9b34dbbfd31026a338a8f52aa593d39f30d056097956205bb9d33a59027",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "081a1459056acce4bfc7657a32db46e79f9724439a534eda90b0d03ed489dd31"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "34d2c9b34dbbfd31026a338a8f52aa593d39f30d056097956205bb9d33a59027",

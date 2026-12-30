@@ -28,6 +28,20 @@
       {"name":"chimney","box":[-3.3,7.1,6.8,-2.3,8.1,10.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The T-shaped low building, its raised north part, the chimney and the overhanging flat roofs all match the points and the photo. The red at the edges is the tree at the north-west corner, planting, cars and the rising ground; a small sign or stair at the south end is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "27068d1bc87f7ebbf29afed6792fcc6c75f01113984fb29fe96ff9dbae2abcd9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "743bf46848f7cacceabebda22e2132e6367fda13d15503a9610e02d9e1d11513"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "27068d1bc87f7ebbf29afed6792fcc6c75f01113984fb29fe96ff9dbae2abcd9",

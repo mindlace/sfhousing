@@ -56,6 +56,35 @@
       {"name":"plant","box":[39.7,-6,30.6,41.9,0,33.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Rounded corner, cornices, piers, gable, arched entrance and both penthouses match the points and photos. Patch 1 is a low rooftop air unit on a frame, too small to matter; the red bands outside the street walls are things at the pavement and thin cornice edges.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.88,
+        "bounds": [
+          12.79,
+          1.17,
+          16.79,
+          3.42
+        ],
+        "named": {
+          "share": 0.46,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d4b8d4af7e8184be5c11324e4714c756153331bf4dd69298d25d6e5cc0f03a06",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ffc9334e3bf2f20116334bd9543565e5b5cacc059da9b9d05596c53d56d1dcf1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d4b8d4af7e8184be5c11324e4714c756153331bf4dd69298d25d6e5cc0f03a06",

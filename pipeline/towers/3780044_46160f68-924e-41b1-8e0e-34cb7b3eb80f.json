@@ -35,6 +35,20 @@
       {"name":"terrace canopy","levels":[{"z":18.8,"outline":[[8.8,23.6],[11.7,23.6],[11.7,28],[14.4,30.7],[11.2,34.1],[8.8,31.6]]},{"z":19.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All wings, courts, notches, the saw-tooth street front, the parapets, the three roof houses and the terrace canopy match the points and the photos. What is missing is low solar panels and roof equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3f8a6f32dc343eb8125d1f7cfd257ab38569b54ffd36a481a9441d41d3d4a206",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c45d036e004375668392b5ebeb7939a9ef50a188ffb7f0fa4c1e323db66f2fe2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3f8a6f32dc343eb8125d1f7cfd257ab38569b54ffd36a481a9441d41d3d4a206",

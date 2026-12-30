@@ -43,6 +43,20 @@
       {"name":"south dock canopy","levels":[{"z":0,"outline":[[-28.82,-31.58],[1.03,-40.31],[2.01,-36.95],[-27.84,-28.22]]},{"z":1.4,"outline":[[-28.82,-31.58],[1.03,-40.31],[2.01,-36.95],[-27.84,-28.22]]},{"z":2.35,"outline":[[-27.87,-28.32],[1.98,-37.05],[2.01,-36.95],[-27.84,-28.22]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two roof levels, parapets, cut corner and the four low red sloping roofs stand where the photo and points show them; today's shape draws those low roofs at full height. The red band to the north and west is the rising street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1ca6e02cd87f6d0a051629103206e60d32e0b84e653bee588bac3b06c5a7dac2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "add7cecf313d05f4da0bff4cbb2bf97b1ffadbe8e2c5344421d9ef08241495f5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1ca6e02cd87f6d0a051629103206e60d32e0b84e653bee588bac3b06c5a7dac2",

@@ -49,6 +49,31 @@
       {"name":"pipework","levels":[{"z":38,"outline":[[-0.37,0.62],[9.22,0.1],[9.5,5.29],[-0.09,5.81]]},{"z":40.5}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The setbacks and the notches on the other three sides are right, but the south side is drawn flat where a notch is missing: both photos show the parapet of the 29 m terrace broken with rounded returns at about x -13 to -9, and the points show a gap in the wall there from about z 29 down to 19 or lower. Cut that recess, about 4 m wide, as on the north side; patch 1 is only roof plant.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 9.56,
+        "bounds": [
+          2.91,
+          1.01,
+          6.41,
+          4.01
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "faed5c6709e3441c209bd0dd9a9ff8e279f73fa5fed38ef634fed8f9a261805b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7604910a12733c842e09471877826092e09f024af0d4a588da5b18681f9061b1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "faed5c6709e3441c209bd0dd9a9ff8e279f73fa5fed38ef634fed8f9a261805b",

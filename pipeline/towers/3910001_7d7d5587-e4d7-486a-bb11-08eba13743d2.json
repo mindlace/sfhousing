@@ -48,6 +48,49 @@
       {"name":"plant centre 2","box":[3.1,8.8,17,5.4,13.9,20.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its slanted north side, the parapet and the main roof houses and tank house fit the points and photo. Patches 1 and 2 are single air handling units about 2.5 m high well inside the roof, hardly seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.38,
+        "bounds": [
+          -22.8,
+          -14.53,
+          -20.55,
+          -10.03
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.19,
+        "bounds": [
+          -14.05,
+          24.72,
+          -9.8,
+          26.97
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3538f823136ec053472aca4714466ea33a0f8ee3c181c8fe41cab3b0173574a9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "52e21bfa23fd92394ebbb8fb054e5bdaabf535559cc64ab2967e9598e4e4d88d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3538f823136ec053472aca4714466ea33a0f8ee3c181c8fe41cab3b0173574a9",

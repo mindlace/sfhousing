@@ -50,6 +50,35 @@
       {"name":"turret","levels":[{"z":7,"outline":[[-31.98,-12.43],[-32.93,-11.48],[-34.27,-11.48],[-35.22,-12.43],[-35.22,-13.77],[-34.27,-14.72],[-32.93,-14.72],[-31.98,-13.77]]},{"z":12.6},{"z":12.6,"outline":[[-32.54,-12.66],[-33.16,-12.04],[-34.04,-12.04],[-34.66,-12.66],[-34.66,-13.54],[-34.04,-14.16],[-33.16,-14.16],[-32.54,-13.54]]},{"z":14.2,"outline":[[-32.54,-12.66],[-33.16,-12.04],[-34.04,-12.04],[-34.66,-12.66],[-34.66,-13.54],[-34.04,-14.16],[-33.16,-14.16],[-32.54,-13.54]]},{"z":14.7,"outline":[[-33.42,-13.02],[-33.52,-12.92],[-33.68,-12.92],[-33.78,-13.02],[-33.78,-13.18],[-33.68,-13.28],[-33.52,-13.28],[-33.42,-13.18]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low street wing with its shaped parapets and corner turret, the sunken triangle and the ridged halls match the points and the photo. Patch 1 is the wall of the taller white building next door, rightly left out; the walls marked off are short and under 0.75 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 12.44,
+        "bounds": [
+          -32.38,
+          43.68,
+          -25.87,
+          50.94
+        ],
+        "named": {
+          "share": 0.45,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "7f5e979296bde52236522be7fb55266e0c34aa5a7365cdaa7aced4d60ffa894a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "81d4091bd807745556f6b3353330442329213d21b1a50e82ba2d787e8ea4921e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7f5e979296bde52236522be7fb55266e0c34aa5a7365cdaa7aced4d60ffa894a",

@@ -48,6 +48,35 @@
       {"name":"roof plant","box":[54.3,29.8,0,58.7,36.2,10.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The arched hall roof with its end ribs, four corner towers, low wings, rear annex and curved entrance match the points and photo, where today's shape has a flat top. Patch 1 is a piece of rooftop ducting and plant on the low north wing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.5,
+        "bounds": [
+          15.47,
+          37.85,
+          18.47,
+          40.6
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8a930f9033473e951a46812b4282e95bc817c777580cdf1d97c4c36a6fa48902",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "faaf3ece5607182fe7d269d46518709ea898520b77332d5e489a5b16aa2a5952"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8a930f9033473e951a46812b4282e95bc817c777580cdf1d97c4c36a6fa48902",

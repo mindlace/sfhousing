@@ -37,6 +37,20 @@
       {"name":"street awning","levels":[{"z":2.9,"rect":[11.5,-0.7,13.5,9.4]},{"z":3.3},{"z":4.2,"rect":[11.5,-0.7,11.7,9.4]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Hall with parapet, the two rear parts, stair tower, roof house and street awning all sit on the points and match the photo. The high points along the south side are the neighbour's wall; the lean-to is about 0.5 m short, which is minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "af90c83986f05d6d7c571a43354b44a30b6f6c7c8013e4eaedf5c4bee90b4d3e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d43182ec5a4972c4b21d50d1a8698c015bfca1a0b41d73263811f74f482a3eb7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "af90c83986f05d6d7c571a43354b44a30b6f6c7c8013e4eaedf5c4bee90b4d3e",

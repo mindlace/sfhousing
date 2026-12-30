@@ -24,6 +24,20 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-11,-27.2],[12,-27.2],[12,27.7],[-11,27.7]]},{"z":7.25},{"z":7.25,"outline":[[-11,-27.2],[12,-27.2],[12,27.7],[-11,27.7]],"holes":[[[-10.5,-26.7],[11.5,-26.7],[11.5,27.2],[-10.5,27.2]]]},{"z":8.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain box with a parapet, right in height and outline. The photos show the east wall at about x 12, where the model has it, so the narrow strip shared with the neighbour comes from the mapped line or the neighbour's shape; only small roof units are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "177da636eb11c377a90bbdfe09b9de7b3b7a02bf3c3d4b60a45432ca8dcd8028",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3087d23a810882d125301cfb6e4b1f9333af26faebe378f2e543f97d15b84e9c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "177da636eb11c377a90bbdfe09b9de7b3b7a02bf3c3d4b60a45432ca8dcd8028",

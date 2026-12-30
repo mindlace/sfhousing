@@ -158,6 +158,35 @@
       {"name":"penthouse","levels":[{"z":141.9,"rect":[-12.35,-3.15,12,9.75],"holes":[[[-12,-2.85],[-12,-0.1],[-6.65,-0.1],[-6.65,-2.85]],[[6.2,-2.85],[6.2,-0.1],[11.55,-0.1],[11.55,-2.85]]]},{"z":143.75}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square tower with its window grid, tall top and second floor openings, columned ground floor and roof plant is right. Patch 1 is a plant box on the roof in 2023 that is gone in the photo of 2025; the flat second floor on the north side and the missing mast are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          -16.12,
+          -10.81,
+          -12.9,
+          -7.56
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "feecf034bcc3f0f907ddd61b29893bdc419aab09c9f9d9759f7ef50059e77d43",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "260fd2d8d582e5113ace3b05a34aaba4cc7aab87da421c9a64a167c4ea3a4ba4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "feecf034bcc3f0f907ddd61b29893bdc419aab09c9f9d9759f7ef50059e77d43",

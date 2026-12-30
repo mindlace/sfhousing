@@ -22,6 +22,20 @@
       {"name":"south parapet","box":[-27.8,-10.9,4.1,29.8,-10.25,4.95]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low-gabled shed, its notch at the north-west, the cut south-east corner and the stepped parapet on the east end all match the points and the photo. The corner wall is about half a metre too far in and the east wall about 0.4 m too far out, which nobody would see from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e9177bfea570a4b75691c1f8b9e8134cbea53041e2c7cb3a99aaf4f696c97a7c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "424401322c03e8754a713c51dd802949688a8d984c70ca22ffc741992fb29dae"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e9177bfea570a4b75691c1f8b9e8134cbea53041e2c7cb3a99aaf4f696c97a7c",

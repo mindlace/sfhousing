@@ -42,6 +42,49 @@
       {"name":"chimney east","levels":[{"z":0,"outline":[[0.69,5.6],[1.73,6.2],[1.18,7.15],[0.14,6.55]]},{"z":10.7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled and hipped wings around the court, the round tower with its cone, the chimneys and the low porch match the photo and the points. Patches 1 and 2 are the crown of the large tree east of the house, over 13 m up; only a small dormer and shallow steps in the walls are simplified.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.56,
+        "bounds": [
+          9.16,
+          14.47,
+          11.91,
+          17.97
+        ],
+        "named": {
+          "share": 0.57,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.63,
+        "bounds": [
+          10.91,
+          18.97,
+          13.41,
+          22.72
+        ],
+        "named": {
+          "share": 0.51,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5193bda00c86ec2d609928f30058e8711dea4a021a0b675497091da708fe6d07",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "45514c880e51351b146c58acc84b357952502625a68c437cfc274e37df1c2deb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5193bda00c86ec2d609928f30058e8711dea4a021a0b675497091da708fe6d07",

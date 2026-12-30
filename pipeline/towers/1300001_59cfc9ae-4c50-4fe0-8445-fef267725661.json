@@ -51,6 +51,50 @@
       {"name":"gun mount","levels":[{"z":13,"outline":[[29.8,-9.18],[29.08,-8.18],[27.9,-7.8],[26.72,-8.18],[26,-9.18],[26,-10.42],[26.72,-11.42],[27.9,-11.8],[29.08,-11.42],[29.8,-10.42]]},{"z":14.9}],"curved":true}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The brick fort with its two bastions, court, stair towers, gun mounts and lighthouse is right, and much nearer than today's flat block. Patch 1 is the bridge deck and patch 2 the bridge's steel side truss about 38 m over the roof; the walls are off by 0.7 m at most.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 1134.75,
+        "bounds": [
+          -38.39,
+          -33.08,
+          -9.89,
+          23.67
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.63,
+        "bounds": [
+          -17.89,
+          -15.58,
+          -12.89,
+          -12.08
+        ],
+        "named": {
+          "share": 0.29,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "62e0526ffb0ae49700d79ef8a95b7a323a5b1c08e5ef94a048542702190a8e36",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a3cc04ab11cce0c5bff752277539e72c7e74e1282563c8e48c5d3a4c39934481"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "62e0526ffb0ae49700d79ef8a95b7a323a5b1c08e5ef94a048542702190a8e36",

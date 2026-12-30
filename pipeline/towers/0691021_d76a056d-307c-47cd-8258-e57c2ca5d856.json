@@ -995,6 +995,20 @@
       {"name":"pavilion parapet","levels":[{"z":7,"outline":[[15.4,15.5],[22.1,15.5],[22.1,10.9],[25.4,10.9],[25.4,19],[15.4,19]],"holes":[[[15.950000000000001,18.45],[24.849999999999998,18.45],[24.849999999999998,11.450000000000001],[22.650000000000002,11.450000000000001],[22.650000000000002,16.05],[15.950000000000001,16.05]]]},{"z":8.35}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The four corner blocks about the taller core, the recesses between them, the lower north wing, the podium and the garden terrace match the points and photo. The podium's walls past the mapped footprint are borne out by the points; what is left out is planting and small roof equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a5f16346bb048f5ac4e7a7be41fe0c6ab78971e4374cceae47ba6a7d4dbf42df",
+      "outside": "6e5cf9fe9139dfa3307468f9111129fafc276c9444d9ed01c5e8bb0e9ba659ff",
+      "points": "92898ba7c02071b1311b5020e104df199a2997525a6f441746161e2d0e6da996"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a5f16346bb048f5ac4e7a7be41fe0c6ab78971e4374cceae47ba6a7d4dbf42df",

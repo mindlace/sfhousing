@@ -38,6 +38,20 @@
       {"name":"north-east rooms","levels":[{"z":0,"outline":[[12.3,9],[28.75,9],[28.75,15.1],[12.3,15.1]]},{"z":2.97}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The model has a false open slot down to the ground between the main roof and the raised south-east block, x 9 to 24, y -7.8 to -6.3, about 15 m long and 1.5 m wide. The points show roof there at about 4 m and the photo shows the roof running on to the block; fill it at the main roof's height. The rest matches.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8c7e02642e3e448d30857bbf0b05683a043045f58567500ae96e6c4d6abb0135",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ad68b1e74b36c6a9bdd4a2c1b8301827ffb4080cd632eaf425b82d44d8ece89c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8c7e02642e3e448d30857bbf0b05683a043045f58567500ae96e6c4d6abb0135",

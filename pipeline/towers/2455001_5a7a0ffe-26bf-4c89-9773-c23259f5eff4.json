@@ -38,6 +38,20 @@
       {"name":"west canopy","levels":[{"z":3,"outline":[[-21.16,-14.41],[-11.32,-16.86],[-10.35,-12.98],[-20.2,-10.53]]},{"z":3.3}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low school wing has its three roof levels, the cross plan, the overhanging eaves and the low entrance roof where the points and both photos show them. The red spots along the walls are trees and shrubs, and the one wall that is off is only half a metre in, under an eave.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "27a5339b412ebce61e1a19bd747ec21cc35166116a9fde00af662299b8efa942",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b04f9c8e94b0fc202cf7ca0b79f58ea9083ae999c761bd601f31ec7d01e621b2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "27a5339b412ebce61e1a19bd747ec21cc35166116a9fde00af662299b8efa942",

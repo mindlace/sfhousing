@@ -22,6 +22,20 @@
       {"name":"north tab","box":[-2.6,23.2,0,1,24.2,7.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low-pitched shed has the right ridge, height, north-west notch and wider north-east part, and the roof agrees with the points throughout. The bands beside it are scrap heaps and vehicles, and the lower sheds at both ends are separate buildings.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "44c1f1efeaf33a4bf6ccbfe2be0490164e5f007198ea01cef5ff35738e0f730d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3e26bca2544f305f93e1d795ff735908081023e9a177b2510d28febb95d895e6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "44c1f1efeaf33a4bf6ccbfe2be0490164e5f007198ea01cef5ff35738e0f730d",

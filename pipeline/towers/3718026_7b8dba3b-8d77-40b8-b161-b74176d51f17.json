@@ -231,23 +231,98 @@
       {"name":"cooling tower beam 4","levels":[{"z":133.4,"outline":[[-4.83,27.6],[-0.93,18.9],[-0.47,19.1],[-4.37,27.8]]},{"z":135.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The six-sided tower with its piers, corner steps, penthouse and stepped, planted podium is plainly this building. Patches 1, 2 and 4 are trees and planting on the terraces and patch 3 is the window-cleaning crane at the penthouse's edge, whose west wall is at most about a metre in.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 40.88,
+        "bounds": [
+          3.3,
+          -60.11,
+          9.8,
+          -53.11
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.94,
+        "bounds": [
+          -2.95,
+          -44.86,
+          1.78,
+          -40.36
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9,
+        "bounds": [
+          12.05,
+          25.35,
+          15.84,
+          27.42
+        ],
+        "named": {
+          "share": 0.46,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.31,
+        "bounds": [
+          1.55,
+          -4.61,
+          5.3,
+          -1.86
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "dcbcd049efaf4e98400a4879a4ddb84861307872b3502f6571415f0155ba5b35",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e9fba6389094fc867bde21e63f376ad59e3a534b64017a29a0f512928ce90c84"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dcbcd049efaf4e98400a4879a4ddb84861307872b3502f6571415f0155ba5b35",
       "today": "982ed96956a9a0a12880668f8b5299bb99c1d9120f088c7a02e15d74e2d3c241",
       "points": "e9fba6389094fc867bde21e63f376ad59e3a534b64017a29a0f512928ce90c84",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "05370e635c403fd3f597f6f2e2c60f4a0b893bb68a8d40b62c2bb17465b3422c"
     },
-    "points": 956232,
-    "trees": null,
+    "points": 941100,
+    "trees": {
+      "places": 2,
+      "points": 15139
+    },
     "today": {
-      "wallM": 1.142,
-      "roofM": 2.114,
+      "wallM": 1.132,
+      "roofM": 2.088,
       "triangles": 2250
     },
     "model": {
-      "wallM": 0.093,
-      "roofM": 0.396,
+      "wallM": 0.086,
+      "roofM": 0.336,
       "triangles": 24716
     }
   }

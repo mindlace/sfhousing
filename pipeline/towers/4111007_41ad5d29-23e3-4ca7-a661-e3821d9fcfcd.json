@@ -22,6 +22,20 @@
       {"name":"south penthouse","levels":[{"z":23.5,"outline":[[-0.1,-36.2],[6.3,-36.2],[6.3,-30.3],[-0.1,-30.3]]},{"z":27.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain long block with its parapet, the tall roof house on the south end and the low one that stands slightly out of the west wall, all on the points and in the photos. Only the thin fire escape on the east side and the small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6b8a192e9165753e2acf3980f0942ec9cd9116bee3a3a6076a04348060702f70",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0ca20933f8b94247167a7421fddb7aa827692380b11a2a19c92fb3f24d8ecec3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6b8a192e9165753e2acf3980f0942ec9cd9116bee3a3a6076a04348060702f70",

@@ -26,6 +26,20 @@
       {"name":"east lean-to corner","levels":[{"z":0,"outline":[[76,-17.4],[81.6,-13.3],[81.6,-13.2],[76,-13.2]]},{"z":4.85}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its roof sloping to one side, the lower lean-tos on the north and east, the north wing and the cut corner all match the points and photos. The small tab of the footprint on the south side has no building in either, and the model rightly leaves it out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "93341a30d20caf2e0b845f7403600569cbb5b5a36ef499e3c934dc1ad3f8a39d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8814312c1f3be30ee6b9bd1900925d2e87e5e58e8d88085b174fbe0a9404e505"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "93341a30d20caf2e0b845f7403600569cbb5b5a36ef499e3c934dc1ad3f8a39d",

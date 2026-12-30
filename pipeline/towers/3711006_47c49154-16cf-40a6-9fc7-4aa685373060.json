@@ -172,6 +172,20 @@
       {"name":"dish","levels":[{"z":165.8,"outline":[[0.769,2.733],[0.536,3.136],[0.133,3.369],[-0.333,3.369],[-0.736,3.136],[-0.969,2.733],[-0.969,2.267],[-0.736,1.864],[-0.333,1.631],[0.133,1.631],[0.536,1.864],[0.769,2.267]]},{"z":167.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The notched-corner tower with its piers, window grid, open crown storey, plant screen and dish mast lies on the points on every side that they reach. The overlap with the two low neighbours to the north is a strip about 0.5 m wide, and the photos show this tower's piers standing on that side; only the window-washing rig on the roof is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "250a17b1a31a9800a43a0cc5348e21ea44dc98ef2ecbeace67dc35d95615d829",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cd4dd1b5efe4cefe4315d3bf965887b8f986967b048c735fdf998e8b067b772a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "250a17b1a31a9800a43a0cc5348e21ea44dc98ef2ecbeace67dc35d95615d829",

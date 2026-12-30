@@ -36,6 +36,20 @@
       {"name":"roof room, upper part","levels":[{"z":0,"rect":[20.7,31.1,23.5,33.6]},{"z":8.94}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two classroom wings with their lower corridors, the gap between them and the sloped east wing with its roof box agree with the points and photos almost everywhere. The walls stand only about 0.5 m out, in line with the eaves.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f35ea6c2ae2755e36f6e98c0531622d817bb144d909047eeec5767a8e41851fb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b25a9adb54a95c3fb43f48f334912b398b56e171073c2255e711fe4448ba0f58"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f35ea6c2ae2755e36f6e98c0531622d817bb144d909047eeec5767a8e41851fb",

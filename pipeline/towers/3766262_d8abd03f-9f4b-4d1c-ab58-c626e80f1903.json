@@ -53,6 +53,20 @@
       {"name":"canopy","box":[14.7,29.7,2.5,36,32.5,2.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The bent ring round its court, the saw-tooth bays on both sides, the gateway, the recessed corner terrace and the roof boxes match the points and the photo. Only the small balconies inside the court, the solar racks and a thin roof frame are left out, and the walls that are off are off by 0.3 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "744c6f8c6924f5c845b66a8fcbafe895806c6855cf60bb8df9cdef94994b9731",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "60e142c68daac62041cb025cd6ac3d314376377729fa5db32ca04aec93c81454"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "744c6f8c6924f5c845b66a8fcbafe895806c6855cf60bb8df9cdef94994b9731",

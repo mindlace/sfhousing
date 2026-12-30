@@ -805,6 +805,31 @@
       {"name":"fire escape landing 13","box":[11.2,19.9,55.85,15.8,21.35,56.15]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Tower, low north wing, core and roof plant agree with the points and both photos. Patch 1 is the building's own north strip: the photo shows its roof running unbroken to y 20, so the mapped footprint is short, not the model wrong.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 85.38,
+        "bounds": [
+          -25.07,
+          16.98,
+          0.18,
+          19.98
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "d1f914c552c1a3063a3743a57ced1b39a5cd7c835e958d2eba6bec2dbbb89e10",
+      "outside": "61d05d50d135e1a0bdc304407c9c2baf6630775e5f4876c116593261c7421aa0",
+      "points": "9b962b73118dd53fab661a8157f358639b4a8fae3c03674e397ae77bf4fbaf4e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d1f914c552c1a3063a3743a57ced1b39a5cd7c835e958d2eba6bec2dbbb89e10",

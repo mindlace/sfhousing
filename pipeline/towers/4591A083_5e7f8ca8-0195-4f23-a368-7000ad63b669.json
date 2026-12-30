@@ -48,6 +48,20 @@
       {"name":"annex house north","box":[46.4,42.4,0,53.1,46.2,10.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The sawtooth roofs at two heights, the flat strips, the low east wing with its gap and the small roof houses all match the points and photos, where today's shape is flat. Only the thin open steel frames beyond the south wall are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1dd11c92ce8d6eeb89548f7060eb825af73c1481076227cedffebb612948175d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "103a28b15d0d67dc2ba6e99c3279ebec9e967d9d90ee6a0132cd372c5edaf0d8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1dd11c92ce8d6eeb89548f7060eb825af73c1481076227cedffebb612948175d",

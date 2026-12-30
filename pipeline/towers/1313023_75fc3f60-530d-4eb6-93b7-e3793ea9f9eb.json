@@ -26,6 +26,35 @@
       {"name":"north-east rim","levels":[{"z":10.5,"outline":[[1.1,10.6],[5.76,10.6],[4.45,18.3],[1.1,18.3]],"holes":[[[1.5,11],[5.28,11],[4.11,17.9],[1.5,17.9]]]},{"z":12}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Patch 1 is a rooftop air unit, 1.6 m tall and hardly seen over the parapet. The round corner, the curved screen wall, the two raised north blocks and the slanted east wall all match the points and photo, where today's shape is broken.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 20.56,
+        "bounds": [
+          0.7,
+          1,
+          3.45,
+          8.5
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3e3e57c3287de6d51a671cccb9582eb650933de4c9e3812eb1178cdc5c28c70a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f10ef77b066749682cd4b70687db4974bacd6c4598213cef5beda5f8e760d7a0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3e3e57c3287de6d51a671cccb9582eb650933de4c9e3812eb1178cdc5c28c70a",

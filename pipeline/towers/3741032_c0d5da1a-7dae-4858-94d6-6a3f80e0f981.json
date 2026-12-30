@@ -1488,6 +1488,35 @@
       {"name":"generator","box":[0.6,-7.5,67.2,8.5,-4.6,70.65]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped blocks, recessed terrace floors, notches, roof trellis and low base all match the points and photos. Patch 1 is the window-washing crane on the roof, which stands in another position in each photo.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 61.56,
+        "bounds": [
+          -6.65,
+          -9.97,
+          1.93,
+          -0.47
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cd67a645f928237e226fb37af5cae1633c74d8b2dd484cd5a6277d602914b1b3",
+      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
+      "points": "d0e91fa4884f30eea164e78d9d359179fca2224a1ba5bdf6ef713b2224d74b60"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cd67a645f928237e226fb37af5cae1633c74d8b2dd484cd5a6277d602914b1b3",

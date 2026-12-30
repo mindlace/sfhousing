@@ -36,6 +36,8 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
       "shape": "d89bbda5c7651d0eb12d3651e82e22404561bd06b36bd8473304bb9ab845a09e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

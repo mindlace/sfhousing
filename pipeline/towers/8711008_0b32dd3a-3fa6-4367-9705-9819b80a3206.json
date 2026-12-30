@@ -80,6 +80,89 @@
       {"name":"south canopy","box":[-24.6,-40.7,4.8,-5.9,-35.8,5.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The folded roof with its two raised triangles, the west terrace, the raised wings on columns, the recessed bays and the plant screen are the building's own form and fit the points. All six patches are ducts, pipes and units simplified into boxes behind the roof screen, and the blue edge bands are the open sun screens drawn solid.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 22.75,
+        "bounds": [
+          22.03,
+          -32.49,
+          31.65,
+          -30.24
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.88,
+        "bounds": [
+          14.53,
+          -15.74,
+          19.96,
+          -10.24
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 21.44,
+        "bounds": [
+          17.71,
+          8.26,
+          23.21,
+          12.51
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.56,
+        "bounds": [
+          0.29,
+          -15.99,
+          4.21,
+          -12.49
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 11.13,
+        "bounds": [
+          27.96,
+          0.26,
+          30.71,
+          4.12
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 8.31,
+        "bounds": [
+          16.96,
+          -21.49,
+          19.55,
+          -18.24
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "8626084581c31dd04d181d1ff8209f3fe1bf433e8bb09b967b39def41d334f11",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "db671fa135af790f1536af727b614f20d80410d2c533bf95cbabada76254c44c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8626084581c31dd04d181d1ff8209f3fe1bf433e8bb09b967b39def41d334f11",

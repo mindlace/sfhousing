@@ -46,23 +46,69 @@
       {"name":"wing hip 3","levels":[{"z":7,"rect":[17.8,-34.8,29.2,-23.4]},{"z":8},{"z":10.9,"rect":[21.9,-30.7,25.1,-27.5]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The nine hipped roofs, the light courts, the notched north side and the taller front block with its four hipped roofs match the photo and the points, where today's shape is flat and fills the courts. Patches 1 and 2 are trees; only the low wall round the front terrace is left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 26.69,
+        "bounds": [
+          40.44,
+          17.17,
+          43.94,
+          24.92
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.31,
+        "bounds": [
+          41.07,
+          1.17,
+          43.94,
+          7.17
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "58899106545336cf1abae1cf551157448193d82efd47b982d3ac7087b331a5a0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "78b71eb2f11353032ae8be2dd29bbfb90e3863e81e1346fabfc9cc1d0ee97bc1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "58899106545336cf1abae1cf551157448193d82efd47b982d3ac7087b331a5a0",
       "today": "2ff5a66f258be076edfb5fda3ff492c22eb36b007360f65f4c483f178cd7f085",
       "points": "78b71eb2f11353032ae8be2dd29bbfb90e3863e81e1346fabfc9cc1d0ee97bc1",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "8d39adc1609f21b89a1cc4b6016df7dc3dda8668ba2fad0a7cd180d848eac48f"
     },
-    "points": 724956,
-    "trees": null,
+    "points": 718546,
+    "trees": {
+      "places": 2,
+      "points": 6347
+    },
     "today": {
-      "wallM": 1.116,
-      "roofM": 0.787,
+      "wallM": 0.345,
+      "roofM": 0.726,
       "triangles": 380
     },
     "model": {
-      "wallM": 1.068,
-      "roofM": 0.26,
+      "wallM": 0.284,
+      "roofM": 0.194,
       "triangles": 1124
     }
   }

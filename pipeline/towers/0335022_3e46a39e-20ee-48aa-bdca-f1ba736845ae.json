@@ -29,6 +29,20 @@
       {"name":"trellis over the stair court","levels":[{"z":0,"outline":[[-30.4,-21.4],[-26.3,-21.4],[-26.3,-11.1],[-30.4,-11.1]]},{"z":14.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall and the taller south block with its overhanging roof edge stand where the points and photo have them, with the notch at the east. The open slatted court at the block's south-west corner is drawn solid, which hardly shows from the street, and the red at the north-east is a tree.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cd6bfe8746ed002698c48b80cf860510f63482249dc7eb65efa63e4d71e3b8a6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2bfb895b10db525cd9e4ff80b30a515f7241736d83e8a9039a7af5e99902be9d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cd6bfe8746ed002698c48b80cf860510f63482249dc7eb65efa63e4d71e3b8a6",

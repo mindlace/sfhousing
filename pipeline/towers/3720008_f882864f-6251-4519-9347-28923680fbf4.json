@@ -53,23 +53,84 @@
       {"name":"stair head","box":[-27.7,-1.6,32,-18.7,0.8,34.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The folded, overhanging roof canopy, the set-back top floors, the glass ledges and the notched corner match the points and the photo, where today's shape is a plain box. All three patches, the unexplained patch 2 too, are rows of trees on the roof terrace.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 53.44,
+        "bounds": [
+          -38.43,
+          9.52,
+          -22.43,
+          13.02
+        ],
+        "named": {
+          "share": 0.71,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 39.81,
+        "bounds": [
+          -36.68,
+          5.02,
+          -23.93,
+          8.52
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 43.69,
+        "bounds": [
+          -35.44,
+          14.52,
+          -22.18,
+          18.02
+        ],
+        "named": {
+          "share": 0.69,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "99abde90ddda9d12723cba2c73709f9adc699639bd32539f7c6f2fc165511802",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f6947f6cfcb40616f8fe5a68cbb9d880ef5a47069d80215ab52077dd1a8487b9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "99abde90ddda9d12723cba2c73709f9adc699639bd32539f7c6f2fc165511802",
       "today": "f3d293537ee75111a74f5271a9fadd61b25d2122c59ef89916fb8c0f17c14514",
       "points": "f6947f6cfcb40616f8fe5a68cbb9d880ef5a47069d80215ab52077dd1a8487b9",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "96f0cb5b16c0f0aafb3ff230eb0a28c77c01add632716a71acc55b18468b9dcf"
     },
-    "points": 712316,
-    "trees": null,
+    "points": 693540,
+    "trees": {
+      "places": 2,
+      "points": 18700
+    },
     "today": {
-      "wallM": 0.568,
-      "roofM": 1.265,
+      "wallM": 0.545,
+      "roofM": 1.246,
       "triangles": 548
     },
     "model": {
-      "wallM": 0.347,
-      "roofM": 0.292,
+      "wallM": 0.287,
+      "roofM": 0.187,
       "triangles": 362
     }
   }

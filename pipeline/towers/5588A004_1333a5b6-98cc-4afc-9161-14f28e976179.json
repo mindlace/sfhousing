@@ -35,6 +35,20 @@
       {"name":"west parapet","levels":[{"z":0,"outline":[[-28.5,34.4],[-27.7,13],[-26,2],[-25.6,2],[-27.3,13],[-28.1,34.4]]},{"z":6.25}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Each gabled shed, the flat infill, the large wedge-shaped hall and the bent south range follow the points and the photo closely, where today's shape is one flat block. The walls that are off are only about 0.4 m out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1d21d5b3426abb4551d6614ce6d27b64ba725b1e8928069f01870474c81d8da3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f8fd5f6250e28c6e9b708c8d3b298bc4b16f56fe55860aa2253968f8d3f7a63f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1d21d5b3426abb4551d6614ce6d27b64ba725b1e8928069f01870474c81d8da3",

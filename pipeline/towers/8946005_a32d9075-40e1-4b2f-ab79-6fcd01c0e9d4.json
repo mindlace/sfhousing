@@ -32,6 +32,49 @@
       {"name":"raised roof","levels":[{"z":3.9,"rect":[-17.5,-9.8,7.4,2.2]},{"z":5.1,"rect":[-17.5,-9.8,7.4,2.2]},{"z":5.1,"rect":[-17.9,-10.25,7.85,2.6]},{"z":5.3,"rect":[-17.9,-10.25,7.85,2.6]},{"z":5.7,"rect":[-17.9,-3.85,7.85,-3.75]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two strips along the north street side (x -25 to -7 and -4 to 16, y 17 to 20.5) are drawn as thin open canopies, but at 1.5 m the points show an outer wall along y 20 and end walls at x -25, -7, -4 and 16: they are closed rooms and need walls down to the ground, or the street front stands 3 m too far back. The rest is right; both patches are shipping containers beside the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 39.56,
+        "bounds": [
+          16.68,
+          14.96,
+          24.02,
+          19.96
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.94,
+        "bounds": [
+          25.93,
+          2.96,
+          27.93,
+          7.96
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "57533f458c65d35fbc44e50ff51e1c5298d422cf222d7953db38ec883bb951a9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "455421869ae1e4a85e393a5e977fc583e496f40f30a99e58b6da8c2af42b156e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "57533f458c65d35fbc44e50ff51e1c5298d422cf222d7953db38ec883bb951a9",

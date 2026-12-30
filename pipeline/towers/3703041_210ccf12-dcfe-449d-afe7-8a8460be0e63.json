@@ -49,6 +49,35 @@
       {"name":"plant","box":[8.5,0,21.5,12.8,8,24.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three wings, spine, low terraces, corner towers and stepped east side match the points and photos. Patch 1 is roof ductwork, the high strip along the east edge appears to be the canopy of the neighbour's deck, and the shallow folded bays left flat are a small loss.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9,
+        "bounds": [
+          -6.96,
+          -45.63,
+          -3.46,
+          -42.88
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3bc9f6164b65466d80cd827401c8d630982da9d869fe553cd5904542d727eeee",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a7e3dea8ea53309839e307e4b50be1961ac4d5783e9bc3225e0cca654f016c4d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3bc9f6164b65466d80cd827401c8d630982da9d869fe553cd5904542d727eeee",

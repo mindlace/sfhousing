@@ -38,6 +38,20 @@
       {"name":"north parapet","box":[9.8,10.3,9,13.5,10.8,11.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The double-gabled roof behind stepped parapets on all sides is what the photos show, and the street wall fits the points. The strips shared with the neighbours are under 1 m wide.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7827a2bab8314482ace8b8d0e77eb832b15fdff60e90d99659eda841499f06c2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ae6297c6b59281824e180553aa5242e5b9bee6e65a137abae85fe491dec078ad"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7827a2bab8314482ace8b8d0e77eb832b15fdff60e90d99659eda841499f06c2",

@@ -158,23 +158,234 @@
       {"name":"pavilion vault, west to east","levels":[{"z":14.8,"outline":[[38.5,-38.95],[54.55,-38.95],[54.55,-27.45],[38.5,-27.45]]},{"z":15.1,"outline":[[38.5,-38.95],[54.55,-38.95],[54.55,-27.45],[38.5,-27.45]]},{"z":15.72,"outline":[[38.5,-37.6],[54.55,-37.6],[54.55,-28.8],[38.5,-28.8]]},{"z":16.25,"outline":[[38.5,-36.2],[54.55,-36.2],[54.55,-30.2],[38.5,-30.2]]},{"z":16.56,"outline":[[38.5,-34.7],[54.55,-34.7],[54.55,-31.7],[38.5,-31.7]]},{"z":16.65,"outline":[[38.5,-33.7],[54.55,-33.7],[54.55,-32.7],[38.5,-32.7]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hotel block with its cornice, court with three domes, portico, tower with its pointed turret and the corner pavilion are all right and far nearer than today's. The unexcused patches are small: the forecourt's ground (5), roof sheds about 2 m high (8, 12, 13, 14), a duct (10) and a low corner of the court roof (9).",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 98,
+        "bounds": [
+          37.62,
+          -16.85,
+          50.62,
+          -8.1
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 62.06,
+        "bounds": [
+          -64.13,
+          9.15,
+          -54.63,
+          21.9
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 43.94,
+        "bounds": [
+          38.12,
+          -1.1,
+          44.87,
+          5.65
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 82.25,
+        "bounds": [
+          41.62,
+          9.4,
+          50.87,
+          18.15
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 42.94,
+        "bounds": [
+          32.37,
+          11.33,
+          39.62,
+          17.4
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.69,
+        "bounds": [
+          26.37,
+          13.65,
+          30.37,
+          17.9
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.56,
+        "bounds": [
+          30.62,
+          5.4,
+          33.19,
+          8.9
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 23.88,
+        "bounds": [
+          -56.63,
+          -22.94,
+          -54.63,
+          -12.85
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.13,
+        "bounds": [
+          -2.88,
+          30.65,
+          0.49,
+          33.9
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 9.94,
+        "bounds": [
+          -14.63,
+          -21.1,
+          -11.88,
+          -17.6
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.31,
+        "bounds": [
+          12.87,
+          -3.1,
+          15.12,
+          2.4
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.56,
+        "bounds": [
+          -44.88,
+          30.9,
+          -42.13,
+          34.15
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          -40.97,
+          -22.6,
+          -37.79,
+          -20.1
+        ],
+        "named": {
+          "share": 0.47,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.06,
+        "bounds": [
+          -27.88,
+          22.9,
+          -25.38,
+          26.01
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b5dfa6f4b0a47258dcdc638e46d7094cb60f301a4b854eb29dda832ddd6dc5ac",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5459236dcf7dffd05393a394c76af9501fea0672fe5246dc821ae5de081ef968"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b5dfa6f4b0a47258dcdc638e46d7094cb60f301a4b854eb29dda832ddd6dc5ac",
       "today": "453ba7b747a24fd87088a3ea408c3a72d4268e55aa9c2dcef9f219a02b76fe62",
       "points": "5459236dcf7dffd05393a394c76af9501fea0672fe5246dc821ae5de081ef968",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "eb70d92473ae7b5eb65749736ad34008229f3cda3c007ee7d01ba809ea7cc700"
     },
-    "points": 1372841,
-    "trees": null,
+    "points": 1311733,
+    "trees": {
+      "places": 7,
+      "points": 60866
+    },
     "today": {
-      "wallM": 0.811,
-      "roofM": 1.474,
+      "wallM": 0.694,
+      "roofM": 1.392,
       "triangles": 8652
     },
     "model": {
-      "wallM": 0.39,
-      "roofM": 0.472,
+      "wallM": 0.213,
+      "roofM": 0.294,
       "triangles": 19472
     }
   }

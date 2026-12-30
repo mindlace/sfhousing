@@ -34,6 +34,20 @@
       {"name":"north block","box":[-21.7,9.6,0,-15.4,13.3,3.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The shallow gabled hall with its eaves, the ridge strip, the lean-to roofs on both sides and the gabled south-west wing match the points and photo. The red bands are hedges and planting along the walls and a shade sail and the neighbouring walkway at the east end.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5a68b583fdcea8d57e84c68069b906d48828eedaf5ffebd663008081d5bd5eea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "be19a410f067bd39d747b29eb7810c6d01805b523e5749ea71de07c44082f338"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5a68b583fdcea8d57e84c68069b906d48828eedaf5ffebd663008081d5bd5eea",

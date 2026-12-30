@@ -176,6 +176,35 @@
       {"name":"duct","box":[5.4,-7.4,60.75,12.2,-6,61.25]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped north-east corner, the column grid, the blank south wall and the roof plant match the points and the photo. Patch 1 is a low strip at about 14 m in the gap to the west, by its height the neighbour's roof, and hidden from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15,
+        "bounds": [
+          -20.88,
+          1.78,
+          -18.63,
+          8.78
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "51706f907b2d88c671f456efd18e3dd1a14a0be48a3657503a16940fb8ccb89b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a1c1cc95bfbf2d2f3b2528b92b352700eee34e5f39c206904303dbb110f1f3df"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "51706f907b2d88c671f456efd18e3dd1a14a0be48a3657503a16940fb8ccb89b",

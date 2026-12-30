@@ -20,6 +20,20 @@
       {"name":"high part","box":[-12.8,-5.6,0,-10.8,31.2,8.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The flat low shed matches the points. The higher strip on the west is the edge of the taller white building next door, which stands on this building's mapped ground; today's shape has it too, with a ragged edge.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e676624f173e4c4815eed97e50771ed503353c3af40d60ed1ffbd946bcb4c362",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "941b00074775e6213be6e5e10289afe9a88e5bd4cb06a7500ee6db2f9dad508e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e676624f173e4c4815eed97e50771ed503353c3af40d60ed1ffbd946bcb4c362",

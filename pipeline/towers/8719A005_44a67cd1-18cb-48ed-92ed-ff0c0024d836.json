@@ -1189,6 +1189,49 @@
       {"name":"plant east","box":[6,-8.8,62,10.3,-0.9,63.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Stepped base, tower, terraces, open corner frame and slanted piers match the points and photos. Patches 1 and 2 are machinery in the roof well and a long duct or rail (perhaps the window-washing rig) on the penthouse, hardly visible from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 53.06,
+        "bounds": [
+          -4.71,
+          -18.24,
+          7.79,
+          -10.74
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.13,
+        "bounds": [
+          2.79,
+          -8.24,
+          5.29,
+          1.33
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9fe9e82862ea4fa6d2df9d47d535f8d503db378012b81526c104f3d4ededd914",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "759eaebd2142d4b4adc7b486bbc1edfa80882fa8179eec56a34467f16cfdb830"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9fe9e82862ea4fa6d2df9d47d535f8d503db378012b81526c104f3d4ededd914",

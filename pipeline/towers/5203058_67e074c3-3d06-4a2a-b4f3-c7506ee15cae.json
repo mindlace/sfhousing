@@ -41,6 +41,35 @@
       {"name":"loading shed","box":[-23,29.4,0,-17.3,35,2.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline, wall heights, taller parapets, roof screen and low loading shed match the points, and the shed is better than today's tall block. Patch 1 is a rooftop air unit, one of many left out; the small curved entrance canopy at the south-east is also missing but is minor on a building this size.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          -10.06,
+          -21.78,
+          -7.47,
+          -18.53
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "2a4bb813e01edfcc0e27bdfa92e7c6a5893fa768fb40c32170fd5d6509da7720",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2a4bb813e01edfcc0e27bdfa92e7c6a5893fa768fb40c32170fd5d6509da7720",

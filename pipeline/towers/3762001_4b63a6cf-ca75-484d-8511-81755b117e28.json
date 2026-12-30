@@ -34,6 +34,20 @@
       {"name":"plant 2","box":[-12.1,5.3,5,-9.7,8.2,8.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L plan, the two parallel gables, the raised end walls and the high wall on the neighbour's line all agree with the points and both photos. Only small roof units, skylights and a pipe are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "bb39806b571bf128b5507d86f223b3a24f3dc128e9072fe888899666731ea15b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bd1380c2894ad1e284aa17fd2ed5cb10b9ea7ab39fab8bbf351ea3ef9d139d5d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bb39806b571bf128b5507d86f223b3a24f3dc128e9072fe888899666731ea15b",

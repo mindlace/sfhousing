@@ -65,6 +65,20 @@
       {"name":"north chimney cap","box":[-21.8,3.4,29.9,-17.2,7.8,31.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courtyard, both tall chimneys, the pitched centre roofs, the cornice and the columned portico with its steps all agree with the points and photos. Today's shape has no court and one chimney; the red band on the south side is planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2ba1d43e14bf8428ab0054e88613bd965e13d38f2ac5a332e0b6458ecfd76660",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b226b6d681ca731ea4ff28f639b7234bc6398def49f7c365c2fdbbd62da9520f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2ba1d43e14bf8428ab0054e88613bd965e13d38f2ac5a332e0b6458ecfd76660",

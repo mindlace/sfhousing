@@ -55,6 +55,20 @@
       {"name":"east balcony wall, south","box":[8.7,-16.3,9,10.9,-16,10.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block with its notched balconies, the west stair and lift part, the raised terrace and the small hipped gatehouse match the points and photos. The red band on the south is the low terrace running about 1 m further out, and the spot on the north terrace is a shrub; both are minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f32864d3a15010f7614777c2c83acb3b0fb81b4e864a8b014c0d6b827368d895",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "62e03342a0793f10444e18048f15f82f09c2c220caba85513c8b78fd326fba32"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f32864d3a15010f7614777c2c83acb3b0fb81b4e864a8b014c0d6b827368d895",

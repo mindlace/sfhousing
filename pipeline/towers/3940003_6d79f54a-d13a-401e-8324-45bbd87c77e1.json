@@ -55,6 +55,125 @@
       {"name":"cooling towers","box":[-10.2,-17.6,26.3,-3.8,-8,32.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The leaning south face, the stepped east end with its low terrace, the roof screens and the main machine rooms are right, where today's shape is one full-height block. Patches 1 to 6 are ducts, fans and pipes on the roof behind the screens and patches 7 and 8 are small gaps or low ducts beside the machine boxes; none shows from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 35.5,
+        "bounds": [
+          -10.97,
+          -3,
+          -1.81,
+          3
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.13,
+        "bounds": [
+          -18.38,
+          -17.75,
+          -13.06,
+          -12.75
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.56,
+        "bounds": [
+          4.19,
+          -3,
+          7.69,
+          2.25
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14,
+        "bounds": [
+          -18.81,
+          -3.25,
+          -15.56,
+          1
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18,
+        "bounds": [
+          5.19,
+          12,
+          7.44,
+          19.5
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.44,
+        "bounds": [
+          8.94,
+          6.75,
+          14.19,
+          8.75
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "extra",
+        "areaM2": 11.38,
+        "bounds": [
+          -28.06,
+          -7.75,
+          -26.06,
+          -2.75
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 8.69,
+        "bounds": [
+          -18.06,
+          7.25,
+          -15.81,
+          10.75
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "40c956ace1b51c152e371ea9a20802b3a7081d7af60f884dcae926ec9b5bd188",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "31c606230d6f695778522463de8476f714dcbaa9f0d1e02bace591fb07ea9003"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "40c956ace1b51c152e371ea9a20802b3a7081d7af60f884dcae926ec9b5bd188",

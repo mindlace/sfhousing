@@ -20,6 +20,20 @@
       {"name":"parapet","levels":[{"z":9,"outline":[[-11.65,-11.75],[11.1,-11.75],[11.1,11.75],[-11.65,11.75]],"holes":[[[-11.3,-11],[10.6,-11],[10.6,11],[-11.3,11]]]},{"z":10.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain flat-roofed box with a low parapet, as the photo and points show. The higher points along the south edge are the taller neighbour's wall, and the overlap with the west neighbour is only 0.3 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b00f7da3f170d16602f0abb6b47799519388989bcabf2d216a77f8f0f2ed46b2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "40f4e9da902420dddde4590fc9b16e44aa876d6b2f34168aee76674573181a58"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b00f7da3f170d16602f0abb6b47799519388989bcabf2d216a77f8f0f2ed46b2",

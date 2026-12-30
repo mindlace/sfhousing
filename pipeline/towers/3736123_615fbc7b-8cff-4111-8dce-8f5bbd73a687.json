@@ -55,6 +55,35 @@
       {"name":"link duct","box":[-0.7,-0.3,26.2,6,1.8,28.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, its cut corner with the raised slab, the light well and the roof ducts match the points and the photos. Patch 1 is a small curved duct on the roof, not seen from the street; the walls stand where the points are.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          33.04,
+          4.5,
+          36.79,
+          7.3
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "07c5814b3d44792d9726ad60f3bb01838727623af98e1d48f4338758798f2063"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",

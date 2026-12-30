@@ -169,6 +169,35 @@
       {"name":"roof fan northeast","box":[43.8,3.4,88.5,45.2,8.1,92.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab, its grid of piers and sills, the roof screen with the cooling towers, the entrance canopy and the low north parts all match the points and photos. Patch 1 is a small vent box on the roof, and the tall column of points above the roof is not in either photo and is no part of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.38,
+        "bounds": [
+          -50.15,
+          4.91,
+          -46.9,
+          8.16
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "054c0c09123f0856b3784818577b4b403d513ad49bead293e82d0b7bc2ed4f34",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8e576c216aa33e42bd803d56d8ddc6cedfb42192a30b4613adde47b01030523f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "054c0c09123f0856b3784818577b4b403d513ad49bead293e82d0b7bc2ed4f34",

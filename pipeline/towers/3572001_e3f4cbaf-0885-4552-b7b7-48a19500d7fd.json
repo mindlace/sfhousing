@@ -29,6 +29,35 @@
       {"name":"duct","box":[-8,-6.8,15.6,-0.5,-4.5,18.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its rounded corner, the sloped parapet on all four sides and the main roof plant are right, and the west wall past the footprint is borne out by the photo. Patch 1 is a curved air duct between two roof units; it and the other low ducts are left out, which nobody would see from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.75,
+        "bounds": [
+          -7.54,
+          -2.43,
+          -3.04,
+          2.07
+        ],
+        "named": {
+          "share": 0.44,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d43fed9e6b2f0df36ef7bcf0b7e2b5ec84e9d984b51e60ab9bb589fa2d96ff00",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e86a9bafa92f80eb0e3b8d70722ac6cc68189efde6a92d2b4c39cfa65ab06220"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d43fed9e6b2f0df36ef7bcf0b7e2b5ec84e9d984b51e60ab9bb589fa2d96ff00",

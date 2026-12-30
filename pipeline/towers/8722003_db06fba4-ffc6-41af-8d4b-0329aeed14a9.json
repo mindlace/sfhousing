@@ -72,6 +72,20 @@
       {"name":"plant","box":[-18.2,-24.5,24,-15.6,-18.8,28.9]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A shaft on the west wall is missing: about 3 m deep and 12 m long, x -21.5 to -18, y -28.5 to -16.5, rising to about 32 m, above the main roof. Both photos show its roof and west face, and the slices at 6, 18 and 32 m have its points outside the model; the rest of the model is good.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "00e2cc1b6f83be3429579ac2745dda8c89d685899c000cb85a4fdbd1c7ffcb20",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "183765918d385ac885d82a3b5d94ef9d2a9b6a3f77337f3da0b97b84059fe955"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "00e2cc1b6f83be3429579ac2745dda8c89d685899c000cb85a4fdbd1c7ffcb20",

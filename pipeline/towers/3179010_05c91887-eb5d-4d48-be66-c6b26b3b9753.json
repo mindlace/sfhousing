@@ -23,6 +23,20 @@
       {"name":"roof unit, east","box":[11.4,-23.6,4.2,12.7,-20.7,9.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall, its raised middle roof, the higher plant room with two vents and the thin eaves stand as in the photo and the points; today's misses the step of the raised roof. The red band on the east side is trees, and the -y wall is only 0.36 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b0fb716d79bef60c37733cf52c8ae9734b2311cc732089976628d41acd2ed340",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3faffcd0c44cd621d5a6a836b414c39a61f46114d4133161bfb770d7d286da9f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b0fb716d79bef60c37733cf52c8ae9734b2311cc732089976628d41acd2ed340",

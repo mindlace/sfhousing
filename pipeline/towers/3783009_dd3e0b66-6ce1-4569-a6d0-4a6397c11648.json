@@ -47,6 +47,20 @@
       {"name":"plant 1","box":[-39.8,19.4,19.5,-34.2,24.8,22.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The rounded block with its recessed bays, parapet, fan-ribbed roof pavilion and small penthouses all match the points and photos. What is left out is low plant, pipes and stair rails on the parking roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ac80a80bff6e5e13dad81e486f52d57710b57e039d2a04da48705e76abeba14a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2c9758135d63d9484cb5b710760bd5f78af2630d91e42e74a91bc8300d707674"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ac80a80bff6e5e13dad81e486f52d57710b57e039d2a04da48705e76abeba14a",

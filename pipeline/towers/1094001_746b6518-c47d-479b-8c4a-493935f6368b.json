@@ -62,6 +62,77 @@
       {"name":"west deck south wall","box":[-78.4,-60.4,0,-40.2,-59.8,5.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Store, parking roof, upper hall, sign tower, side decks and the slanting ramp are all in place, and today's shape lacks the tower. Patches 1 to 3 are shade sails over the rooftop playground and 4 is a small shed there; the space under the ramp is filled in both shapes.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.19,
+        "bounds": [
+          -17.65,
+          7.81,
+          -14.15,
+          11.31
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.56,
+        "bounds": [
+          2.85,
+          12.31,
+          6.18,
+          15.56
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.69,
+        "bounds": [
+          -31.9,
+          21.06,
+          -28.65,
+          24.56
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.06,
+        "bounds": [
+          -29.9,
+          3.31,
+          -25.4,
+          5.56
+        ],
+        "named": {
+          "share": 0.7,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "73e82e36378e1e4e683e48418df547c0eec1dff93cc79c024c76c5bb48a3535a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b924c7f51f9ac68c8bcec36b352e9f14915d8f13d1d31883c476850dc25c9481"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "73e82e36378e1e4e683e48418df547c0eec1dff93cc79c024c76c5bb48a3535a",

@@ -34,6 +34,20 @@
       {"name":"south roof vent","box":[2.9,2.3,4.5,4.7,4.1,7.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its narrower end, ten skylights and two roof vents matches the points and photos. The 0.3 m overlap with the neighbour is along the wall they share and cannot be seen; the ridge strip and small vents left out are minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7abfa62ba672452f51d381ddb7cbe1faabd905055252b27abae4c5336b3f27e9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b2e9feb9d14c6fe937e9e8fb3c58dfc1bc2fec24a7a2b63c914e6c3f063533bb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7abfa62ba672452f51d381ddb7cbe1faabd905055252b27abae4c5336b3f27e9",

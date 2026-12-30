@@ -24,6 +24,20 @@
       {"name":"flat end","levels":[{"z":0,"outline":[[-50.7,-6],[-40.9,-6],[-40.9,6.5],[-44.5,6.5]]},{"z":4.1}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long gabled shed with its notch and the low wedge-shaped annex match the points and the photo, where today's shape has a flat roof. The annex's slanted end wall stands up to about 1 m too far in and lacks a small cut corner, too little to see from across the street. By the photos of 2023 and 2025 (part added): Small: two low pieces against the south wall, x -34 to -28, y -12 to -7, and x 26 to 43, y -15 to -8; ramps or canopies.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b2a694d5dc3736f3f3f8732f67e09b318d9ab736a4272dafe6c1f17c8bb53043",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "95de5aadd257bbdce7ac221028b514a3e44cb82ddc9ea403277dfcb4cb576002"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b2a694d5dc3736f3f3f8732f67e09b318d9ab736a4272dafe6c1f17c8bb53043",

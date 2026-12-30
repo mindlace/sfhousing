@@ -52,6 +52,20 @@
       {"name":"east corner","box":[25.5,8.2,0,28.2,11,7.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The large gable with its dormers, the middle gable, the L-shaped gable, the corner spire and both recesses stand where the photo and points show them. The two corner trellises drawn solid and the missing roof units are small, and today's shape is plainly more broken.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ac37c0d14ac78ce1d176e4247d4e633475b6f660149f3eefd9d592ca931a2036",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3d4493cb7af727807ff26f2c75e82a19e232c48905490d4f60f55ef7bdf6892b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ac37c0d14ac78ce1d176e4247d4e633475b6f660149f3eefd9d592ca931a2036",

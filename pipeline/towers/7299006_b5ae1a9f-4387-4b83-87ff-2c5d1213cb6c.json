@@ -65,23 +65,69 @@
       {"name":"east canopy","levels":[{"z":9.1,"outline":[[55.05,-11.13],[58.74,-11.26],[58.93,-5.86],[55.23,-5.73]]},{"z":9.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall block with its roof court and plant, the stair tower, the curved bay, the low wings, the sunken roof between them and the terrace all match the points and the photo. Both patches are tree crowns; the open beams at the north end drawn solid and walls about 0.5 m off are small.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 31.38,
+        "bounds": [
+          -2.95,
+          34.21,
+          5.29,
+          38.96
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          -33.2,
+          33.46,
+          -28.45,
+          36.21
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "65739efe3f3d96aaa98fa104215d4d5aec2deb117c6c6dfb0ea92d6b72187baf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "992dfb9a365b7b46fe9fba12008b1388bc56d5bf995dc6fe6b1d144fd67c8665"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "65739efe3f3d96aaa98fa104215d4d5aec2deb117c6c6dfb0ea92d6b72187baf",
       "today": "4b59ab15edf7095499da9a4892af3befce224e40f5f8344caca6e29cb499dca3",
       "points": "992dfb9a365b7b46fe9fba12008b1388bc56d5bf995dc6fe6b1d144fd67c8665",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "9444e1019e15f4019596c8d27d4d240ea88355889e2efd3622b8caf1ea99e3cf"
     },
-    "points": 481721,
-    "trees": null,
+    "points": 476784,
+    "trees": {
+      "places": 2,
+      "points": 4882
+    },
     "today": {
-      "wallM": 0.797,
-      "roofM": 0.984,
+      "wallM": 0.662,
+      "roofM": 0.953,
       "triangles": 2308
     },
     "model": {
-      "wallM": 0.367,
-      "roofM": 0.34,
+      "wallM": 0.224,
+      "roofM": 0.312,
       "triangles": 700
     }
   }

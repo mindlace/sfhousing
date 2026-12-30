@@ -34,6 +34,20 @@
       {"name":"street canopy","box":[-13.8,20.9,6,20.2,22.2,6.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, sloping roofs, parapets, roof house, hipped corner roof and corner box match the points and photos. The street canopy is drawn about 1 m too shallow, and fire escapes and small roof plant are left out, which are small faults on a building of this size.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "15ab303fa35b4b8c2777a23482948d195098eaee95850ae1bd2fe824b2bb5517",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "50d2101ff2b76e91b789708755ee121e3ea83f707d0b6cf76258cf25d3deedff"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "15ab303fa35b4b8c2777a23482948d195098eaee95850ae1bd2fe824b2bb5517",

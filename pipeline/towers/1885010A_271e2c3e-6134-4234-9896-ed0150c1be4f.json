@@ -47,6 +47,20 @@
       {"name":"east bay north","box":[9.5,-10,0,11.1,-5,5.5]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The north end wall over the flat roof well is missing: at y 43, x -4 to 6, the points show a wall top at about 17 m, level with the ridges, and the photo shows its coping running straight across, but the model leaves a notch about 10 m wide and 3 m deep, open to the north. The rest (tiled roofs, middle well, side aisles, porches) is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "956e651a52892020dfce7c83cc3507ec163c3dd48d09450668eba324329eef5e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d059866aa2e5acf942e29948810ada57e3c47611f8dd84734e9cca0c2ff2be50"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "956e651a52892020dfce7c83cc3507ec163c3dd48d09450668eba324329eef5e",

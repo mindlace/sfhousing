@@ -39,6 +39,20 @@
       {"name":"plant","box":[10.5,3,11.6,14.5,5.4,13.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courtyard, the sloped roof monitor, the link and the gym with its roof beams all stand where the photo and the points show them. Only rooftop equipment and a small roof well near x 9, y 11 are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "07a34eab8d8241c7ffa577e2da0d92f2fb15d9b37b22e8edb2ba436ad0d3f1de",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "857414094d42d5d83d54303e409d6b0fa23bbfd823404da2aad93ad9c2357492"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "07a34eab8d8241c7ffa577e2da0d92f2fb15d9b37b22e8edb2ba436ad0d3f1de",

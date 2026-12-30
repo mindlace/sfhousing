@@ -29,6 +29,20 @@
       {"name":"south roof screen","levels":[{"z":19.5,"outline":[[-23.7,-87.3],[-9.5,-87.3],[-9.5,-86.9],[-23.3,-86.9],[-23.3,-76],[-23.7,-76]]},{"z":22.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long tapering block, its height, the three roof houses and the L-shaped roof screen all agree with the points and the photos. The thin canopy on the south side is drawn about 2.5 m deep where the photo shows about 7 m, which is small on a building 175 m long; the red marks along the long sides are trees and pipes.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a3f233a98760dbad9b2a31aa210041f42039ee4ad0befda11c675ec859ecc093",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d3beac2a1cd764a94050f6f13dce39b0fae59b492221e9a373f3a0705f14cdff"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a3f233a98760dbad9b2a31aa210041f42039ee4ad0befda11c675ec859ecc093",

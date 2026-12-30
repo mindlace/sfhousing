@@ -32,6 +32,35 @@
       {"name":"stair, south","box":[-3.3,-4.8,0,0,-1.4,20.57]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low building with its higher west part and two roof boxes agrees with the points and both photos. Patch 1 is the face of the tower next door, and the 1.2 m past the mapped west edge is borne out by the parapet seen in the points and photo; only roof plant and low parapets are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 33.88,
+        "bounds": [
+          -11.08,
+          -8.64,
+          10.67,
+          -6.89
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9a20abf7ce0a34c15c1b7995ebf3f5a189b2e4e23564b55f85b0197d42f4dc11",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c47db8ccfbacba4b0f2dc359511e042312185c3560fbe0ed9c019781386e61e9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9a20abf7ce0a34c15c1b7995ebf3f5a189b2e4e23564b55f85b0197d42f4dc11",

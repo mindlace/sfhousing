@@ -160,6 +160,20 @@
       {"name":"west screen","levels":[{"z":14.4,"outline":[[-20.9,29],[-15.6,29],[-15.6,34.3],[-20.9,34.3]],"holes":[[[-20.5,29.4],[-16,29.4],[-16,33.9],[-20.5,33.9]]]},{"z":16.95}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Roof, side trusses and frames, stepped front with its bow, open roof braces and the low curved lobby all stand where the points and both photos show them. The walls told as off are short ones around the braced corner and would not be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ca814d1a921746cc7fdb73ca507303cebcc2fe3a6fef92ef9a89284b64d8a514",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "793dfc2244f2ada3c9fdb5c8bea9c18809c3deb8e696af7cd8305e572d8fe1d3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ca814d1a921746cc7fdb73ca507303cebcc2fe3a6fef92ef9a89284b64d8a514",

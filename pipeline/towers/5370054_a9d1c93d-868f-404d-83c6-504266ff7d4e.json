@@ -27,6 +27,20 @@
       {"name":"canopy","box":[-11.9,-19.3,2.45,2.7,-18.5,2.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled hall, the lower strip on its south side and the flat dark-roofed wing around its north and west sides all match the points and both photos in plan and height. The red along the north edge is street trees and that along the south and south-west is things stored against the walls; the one wall said to be 0.57 m off is a short piece at the west corner.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "aca27c2697afd38459c515cc3ee285567a691dd13403387f165088ea5c66dc23",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b9aadda9cf28254e38035488cf4e32efc89934445997d4ffd6b6b7d3531cb7cf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "aca27c2697afd38459c515cc3ee285567a691dd13403387f165088ea5c66dc23",

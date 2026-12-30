@@ -265,23 +265,126 @@
       {"name":"planter tree","levels":[{"z":1,"outline":[[1.9,-18.4],[4.1,-20.6],[6.3,-18.4],[4.1,-16.2]]},{"z":7.9}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The setbacks, corner prisms, stepped crown, spire and raised plaza match the points from all sides. All six patches are trees on the plaza (patch 4 is a tree in the shade in the photo); only the thin open grid on top of the crown is partly left out, which the street does not show.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 401.81,
+        "bounds": [
+          -23.37,
+          -39.31,
+          20.99,
+          -25.81
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 188.44,
+        "bounds": [
+          -22.37,
+          -21.31,
+          -2.62,
+          -11.06
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 65.69,
+        "bounds": [
+          17.63,
+          -17.81,
+          23.88,
+          -5.56
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 35.69,
+        "bounds": [
+          1.38,
+          -21.56,
+          7.38,
+          -15.56
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          19.13,
+          -37.86,
+          22.38,
+          -34.06
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 44.94,
+        "bounds": [
+          -16.62,
+          -31.22,
+          -11.46,
+          -20.56
+        ],
+        "named": {
+          "share": 0.38,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8edc40e6e0fc9f4d5cad32ab29c93b3b48e3e9bd74150e332f2551bf9d7bb660",
+      "outside": "35b9c76194ad6488b8ac2c818e1a7d5d5310ecdda43279d29b5035f987c263af",
+      "points": "497f99220aefcbc1d91898eafd1d17c07246b18c0b66edf0b8807e44a427f789"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8edc40e6e0fc9f4d5cad32ab29c93b3b48e3e9bd74150e332f2551bf9d7bb660",
       "today": "a94b305cbfda3d55218e2480a53b5a3fe07a374d05f22ef870b8bb943ae316a5",
       "points": "497f99220aefcbc1d91898eafd1d17c07246b18c0b66edf0b8807e44a427f789",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "845a663941e05b83824e45eff096ce76d371f81a3037e335cb14a15b60e9958f"
     },
-    "points": 673672,
-    "trees": null,
+    "points": 563910,
+    "trees": {
+      "places": 5,
+      "points": 109232
+    },
     "today": {
-      "wallM": 0.996,
-      "roofM": 1.747,
+      "wallM": 0.796,
+      "roofM": 1.283,
       "triangles": 4260
     },
     "model": {
-      "wallM": 0.48,
-      "roofM": 1.321,
+      "wallM": 0.128,
+      "roofM": 0.308,
       "triangles": 24940
     }
   }

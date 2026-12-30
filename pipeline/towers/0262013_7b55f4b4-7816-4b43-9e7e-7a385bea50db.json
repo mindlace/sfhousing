@@ -109,6 +109,20 @@
       {"name":"cooling tower north","box":[1.1,2.1,61.5,6.4,6.2,62.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square tower on its arcade of flared piers, the stepped crown, the penthouse with its light shaft and the raised garden deck all agree with the points and the photos. The red spots are planters and trees on the deck, and the tall wall of points on the east is the neighbour's.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6e1dea44ac71b321778453a89ce54c3e5b7c6e84ce829f8bcdd5bdf94a9ef147",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "765333e93ce26f18b078e9a8d66c6aad3b9192a9ffe3fbd0afea931f31e075de"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6e1dea44ac71b321778453a89ce54c3e5b7c6e84ce829f8bcdd5bdf94a9ef147",

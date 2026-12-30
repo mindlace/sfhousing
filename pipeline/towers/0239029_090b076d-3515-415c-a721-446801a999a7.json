@@ -266,23 +266,69 @@
       {"name":"beam under the east lobe","box":[18,-11.98,23.78,24.08,12.65,24.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped, banded tower and the columned banking hall with its cornice and roof garden match the points and photos closely. Both patches are trees in planters on the terrace.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 44.44,
+        "bounds": [
+          33.32,
+          7.41,
+          40.07,
+          14.16
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 36.31,
+        "bounds": [
+          33.32,
+          -13.59,
+          40.42,
+          -7.59
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "59e5f7d9b85297bf0845f0297d862bd1a38738ea680ab2c0f84e7b11db54446d",
+      "outside": "ae30bedbeba866a75e50f44f76072bf0101782db4124c2e31a5d2bd7eeab1841",
+      "points": "aadf4c4a6c8409f9f2db2eb97801a6f75b5d3f84774f1635798b864d37128923"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "59e5f7d9b85297bf0845f0297d862bd1a38738ea680ab2c0f84e7b11db54446d",
       "today": "287eb0ae18b565a88059bac364258b4a10aa7f0dd602c9358ce0db1af0156c8b",
       "points": "aadf4c4a6c8409f9f2db2eb97801a6f75b5d3f84774f1635798b864d37128923",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "732f15c7d5a8492f9dae9c32e8003ee48b05eb21a8bdad4a07ed2ee9f217c049"
     },
-    "points": 524678,
-    "trees": null,
+    "points": 505239,
+    "trees": {
+      "places": 2,
+      "points": 19379
+    },
     "today": {
-      "wallM": 0.52,
-      "roofM": 1.083,
+      "wallM": 0.484,
+      "roofM": 0.914,
       "triangles": 1800
     },
     "model": {
-      "wallM": 0.128,
-      "roofM": 0.309,
+      "wallM": 0.092,
+      "roofM": 0.143,
       "triangles": 7944
     }
   }

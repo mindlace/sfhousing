@@ -53,6 +53,35 @@
       {"name":"front bay 4","levels":[{"z":3.2,"rect":[25,-10.7,32.2,-9]},{"z":17.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long slab with its overhanging butterfly roof, the higher rear part with its penthouse and the lower north-east wing at 16 m are right, where today's shape has that wing at full height. Patch 1 is rough growth about 7 m high beside the outside stair, in the shade by the trees, not a part of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.75,
+        "bounds": [
+          -57.34,
+          -1.27,
+          -51.01,
+          1.73
+        ],
+        "named": {
+          "share": 0.41,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "1c024307b1c270a9aec5414ab269dd68b20c928b25955b78915c5558167adad8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1c024307b1c270a9aec5414ab269dd68b20c928b25955b78915c5558167adad8",

@@ -38,6 +38,49 @@
       {"name":"landings","box":[7,-22,0,9.2,-15.9,7.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two sloped roofs with the flat strip between, the bays, the chimneys and the separate stair tower with its slanted roof match the points and the photo. Patches 1 and 2 are tree crowns over the eaves in the survey: ragged points well above a roof that the photo shows plain; only the small middle chimneys and a roof unit are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 21.06,
+        "bounds": [
+          7.16,
+          11.41,
+          10.48,
+          18.16
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          -11.77,
+          -4.09,
+          -8.27,
+          0.66
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "dd22101d8217a4258a4a2b9b4f1997b361788f4eb1b29685f0b949ed5b9e0134",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2d7e5ac60826b796e57ba02a972e7f35480e293a81c2be29437fd8cae600ad0a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dd22101d8217a4258a4a2b9b4f1997b361788f4eb1b29685f0b949ed5b9e0134",

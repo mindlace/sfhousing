@@ -28,6 +28,20 @@
       {"name":"east monitor","levels":[{"z":5,"rect":[2.65,-26.25,5.75,26.7]},{"z":7.72},{"z":8.88,"rect":[2.65,-26.25,2.85,26.7]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two sawtooth roof ridges with their shortened ends match the points and photos, and are cleaner than today's shape with its false end wall. The south wall stands up to 0.6 m too far out on one half and three small roof units are missing, which would not be noticed.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ad96b005668eef5b1ff84f911f31a4bb460e3a5a10bd6741afe4c854698de0e4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "581f138cb02461bb2273f71f80a5e035729f078e0be632d285411ea82b266145"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ad96b005668eef5b1ff84f911f31a4bb460e3a5a10bd6741afe4c854698de0e4",

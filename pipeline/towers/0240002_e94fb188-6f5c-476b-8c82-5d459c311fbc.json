@@ -62,6 +62,63 @@
       {"name":"deck strip","box":[-19.5,17.6,6.5,-13.8,19.4,8.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped tower with its cornice, penthouse, cooling tower pit and low roofed court at the back matches the points and both photos. Patches 1 and 2 are the edges of the two taller neighbours' roofs, which the shifted footprint takes in, and patch 3 is that neighbour's roof edge and the low strip between them; today's shape wrongly draws those edges as this building's walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 43.13,
+        "bounds": [
+          -21.14,
+          -5.31,
+          -19.64,
+          18.19
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 35.63,
+        "bounds": [
+          -13.89,
+          19.44,
+          3.11,
+          21.19
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 18.75,
+        "bounds": [
+          -20.89,
+          19.43,
+          -14.88,
+          22.19
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b4714866abd03dfdcaab4172c3a5890fd12821a27f6c7adcdf707901f129dcaf",
+      "outside": "caf510f579105c263e7ba9bd6018cfa5b35041d66095d451430d8de7a3339bd5",
+      "points": "182b96be7d50f5ca2a6ffe3f72315d78daaae791495813cfb7a9cbc68514fc67"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b4714866abd03dfdcaab4172c3a5890fd12821a27f6c7adcdf707901f129dcaf",

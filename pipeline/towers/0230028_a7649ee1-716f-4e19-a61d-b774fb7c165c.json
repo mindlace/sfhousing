@@ -152,6 +152,35 @@
       {"name":"court wall front","box":[-15.45,-19.75,7.2,15.7,-19.1,10.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The five offset slabs, their three heights, the ribbed walls, the fin walls at the foot and the braced crown match the points and the photo. Patch 1 is plant under the crown's cross bracing, out of sight from the street; the red bands round the foot are the plaza deck and trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.44,
+        "bounds": [
+          5.59,
+          -2.8,
+          8.09,
+          0.95
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "901b78086c43c1d8eb406b3cc88cdd541bd064917bcba54b2bb45d46110344b5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ab36f5b5fbf72d1543b8c59622783934259ec1d0045b43cafb0a78ec6f643b8b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "901b78086c43c1d8eb406b3cc88cdd541bd064917bcba54b2bb45d46110344b5",

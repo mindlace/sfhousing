@@ -41,6 +41,35 @@
       {"name":"stair head","levels":[{"z":21,"rect":[-12.2,-16.9,-9.5,-13]},{"z":22},{"z":23.9,"rect":[-12.2,-16.9,-9.5,-15.1]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L of the school, its cornices, the low north strip, the bay to the yard and the taller south block fit the points and the photo. Patch 1 is an open outside stair on the east end, flights and landings without walls, so leaving it out does not change the building's form.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.81,
+        "bounds": [
+          27.45,
+          0.23,
+          29.95,
+          6.23
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "66795052c7dde167b3ce4d8964d576989e1245f9f1c14a22f358cfc3636f5db7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "59a910a1f3aba6feae765a93a5060c544b79a194dae22ffd0fca688fe3574b1a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "66795052c7dde167b3ce4d8964d576989e1245f9f1c14a22f358cfc3636f5db7",

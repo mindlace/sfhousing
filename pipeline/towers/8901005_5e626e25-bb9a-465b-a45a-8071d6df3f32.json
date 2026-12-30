@@ -49,23 +49,69 @@
       {"name":"entrance canopy","levels":[{"z":4.5,"outline":[[-4.95,-25.86],[-2.38,-23.61],[-0.05,-21.1],[2.01,-18.37],[3.77,-15.43],[5.22,-12.33],[6.34,-9.1],[7.12,-5.77],[7.55,-2.37],[7.63,1.05],[7.35,4.46],[6.72,7.83],[5.74,11.11],[4.43,14.27],[2.8,17.28],[0.87,20.1],[-1.35,22.71],[-3.82,25.07],[-6.49,22.29],[-4.28,20.2],[-2.29,17.89],[-0.55,15.38],[0.91,12.71],[2.09,9.89],[2.96,6.97],[3.53,3.98],[3.78,0.94],[3.71,-2.11],[3.32,-5.13],[2.62,-8.1],[1.61,-10.98],[0.31,-13.74],[-1.27,-16.34],[-3.12,-18.77],[-5.21,-20.99],[-7.52,-22.98]]},{"z":5.45}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved, stepped tiers are right, but at the middle of the roof (x 17 to 26, y -5 to 4) the model has an open eight-sided shaft down to the ground. Both photos show an eight-sided lantern or control cab with a roof there, and the points at its rim reach about 24 m, some 3 m over the roof round it: fill the shaft and add the cab. The numbered patches are trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 76.81,
+        "bounds": [
+          -35.82,
+          43.52,
+          -27.32,
+          54.52
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 29.44,
+        "bounds": [
+          -33.57,
+          -59.98,
+          -26.57,
+          -54.98
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "21a7704cd6fb283602d2c47896408e747f19ba64d06d8f4a79ae1e636346df72",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d2148ef28402626a1840c38d3a0ba177c16c2e28f224df73189694ad5ba0ff29"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "21a7704cd6fb283602d2c47896408e747f19ba64d06d8f4a79ae1e636346df72",
       "today": "7cff54e51071d02cb7f1f7e19eb19c4c92716b34ed5e6d7d7b4df50529dfb703",
       "points": "d2148ef28402626a1840c38d3a0ba177c16c2e28f224df73189694ad5ba0ff29",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cad5f1c88481883a6c94dee43df2234de67608c4e65fd5f9b48bc0d400247643"
     },
-    "points": 358386,
-    "trees": null,
+    "points": 343724,
+    "trees": {
+      "places": 2,
+      "points": 14572
+    },
     "today": {
-      "wallM": 2.331,
-      "roofM": 1.581,
+      "wallM": 2.31,
+      "roofM": 1.507,
       "triangles": 868
     },
     "model": {
-      "wallM": 0.59,
-      "roofM": 0.231,
+      "wallM": 0.196,
+      "roofM": 0.108,
       "triangles": 1508
     }
   }

@@ -64,6 +64,20 @@
       {"name":"solar panels east","box":[-11.8,-3.5,27.4,40.5,21.7,29.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The high roof with solar panels, the sloping louvred canopy and overhanging glass hall on Howard Street, the lower terrace roof and the cut-out southwest corner match the points and the photo. The parts past the footprint are real overhangs seen in both, and the open stair wells left out are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e6bb65c653f1fd694bb156bb3e776ecc3a8dd3b44916ce0327e1e68afe90d3bd",
+      "outside": "e95b16be1f54f4accde3de3c9dec43877676a54cfbfa8dba7d531863140f2264",
+      "points": "1cfe5bc42f24a26cc39f82b605fba8dcdc29bde96f6e9edbab782f7257d69c69"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e6bb65c653f1fd694bb156bb3e776ecc3a8dd3b44916ce0327e1e68afe90d3bd",

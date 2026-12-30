@@ -32,6 +32,20 @@
       {"name":"north party wall","levels":[{"z":0,"outline":[[-31.66,9.08],[11.43,11.3],[11.42,11.6],[-31.69,9.68]]},{"z":5.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled hall, the low north aisle, the notch and the flat-roofed east office match the photo and the points. The south wall lies about 0.5 m over the neighbour's shape along the party line, which cannot be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b33d6db1c356c15da4999b7e71b4a686a58c07f6d9a889d5830a48caa0fa79aa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f05dd6137ce700b3007e46ca8084e3fe4f950be9b6ce8c1be14433372b8ec347"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b33d6db1c356c15da4999b7e71b4a686a58c07f6d9a889d5830a48caa0fa79aa",

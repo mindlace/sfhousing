@@ -40,6 +40,20 @@
       {"name":"yard canopy","levels":[{"z":3.5,"outline":[[2.9,-15.9],[7.6,-15.9],[7.6,-19.2],[9.4,-19.2],[9.4,-11.7],[5.6,-11.7],[5.6,22],[2.9,22]]},{"z":3.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Every wing, stair tower, the low link and the yard canopy stand where the points and the photo show them, with the right heights. The red bands along the street walls are planting and a thin ledge; the wall 0.8 m off is only 3 m long.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "17d247a839eaa1e8e0a44aebd776cedd1d30868e4b382fddd206ce51cf213ccb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1f17c09c70f535961ef42c99fc4ba3e270f4b2d699f5b8510cfc60ff5549acf5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "17d247a839eaa1e8e0a44aebd776cedd1d30868e4b382fddd206ce51cf213ccb",

@@ -40,6 +40,31 @@
       {"name":"north-east stair tower","box":[75.1,17.4,0,83.6,24.7,29.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped roof bays, the three towers, the low side aisles and the narrower east end match the points and the photo. Patch 1 lies on a side roof that the photo shows whole; only two thin stacks at the north-east are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 14.5,
+        "bounds": [
+          -36.85,
+          20.4,
+          -32.6,
+          23.9
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "5a88bf21322cc44804de6e27ca6a775e2c51b92bf7ceae933d0762632630b2e9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "38dd26b74335d9f075564b491d3d6127ffe23d8d898cfb3352b36d5f310f0af6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5a88bf21322cc44804de6e27ca6a775e2c51b92bf7ceae933d0762632630b2e9",

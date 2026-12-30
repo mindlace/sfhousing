@@ -265,23 +265,84 @@
       {"name":"garden shed","levels":[{"z":0,"rect":[-20.1,34.7,-18,37]},{"z":4.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both towers with their stepped corners, balconies, slanted roofs and finials, and the gate house between them, match the points and photos much better than today's shape. Patch 1 is the trees of the court, and patches 2 and 3 are planting beside the gate house.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 259,
+        "bounds": [
+          -11.89,
+          -10.33,
+          9.61,
+          2.92
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          12.36,
+          -13.83,
+          15.61,
+          -10.33
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          13.86,
+          3.67,
+          16.36,
+          7.42
+        ],
+        "named": {
+          "share": 0.62,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f9e3d4ec9b1187618db9e5242b5af7fdbe28d7db7ce97c0d87e654af93bd0f58",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "064b0c76a4f65a2c2cbbbb43acfde123223bf40dffb3cbf7ed6d6d9bf0f0b8e0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f9e3d4ec9b1187618db9e5242b5af7fdbe28d7db7ce97c0d87e654af93bd0f58",
       "today": "2a4821fb5d60c2069a585d50236f88e9c75f1397c1625a04562495015cb647ee",
       "points": "064b0c76a4f65a2c2cbbbb43acfde123223bf40dffb3cbf7ed6d6d9bf0f0b8e0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "5835ebefbb40cd759f5c2a1d5e5ad59eb396eb03895bec02104c8f0b2ccd6040"
     },
-    "points": 554454,
-    "trees": null,
+    "points": 509022,
+    "trees": {
+      "places": 2,
+      "points": 45322
+    },
     "today": {
-      "wallM": 0.64,
-      "roofM": 1.368,
+      "wallM": 0.559,
+      "roofM": 1.139,
       "triangles": 15528
     },
     "model": {
-      "wallM": 0.235,
-      "roofM": 0.593,
+      "wallM": 0.104,
+      "roofM": 0.17,
       "triangles": 11536
     }
   }

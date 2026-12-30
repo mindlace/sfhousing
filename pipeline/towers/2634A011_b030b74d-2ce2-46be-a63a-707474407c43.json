@@ -107,6 +107,20 @@
       {"name":"exhaust stacks","box":[54.2,-7.8,15,55.8,-4.5,19.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved stepped bar with its roof terraces, stair heads, overhanging west end, north walkways, foot bridge and lift tower fits the points and photos. The solid south foundation stands in for the hillside and the steel supports are not drawn, but the raised underside is shown, which today's solid block lacks.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "30854accddbc022c051304d2ce43d3904fa19965f9870790dbfeb5eb21148cef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f99c1078db1c428002d77cfdabd82d3278690b11a56890be84c2f6cd23cd63c6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "30854accddbc022c051304d2ce43d3904fa19965f9870790dbfeb5eb21148cef",

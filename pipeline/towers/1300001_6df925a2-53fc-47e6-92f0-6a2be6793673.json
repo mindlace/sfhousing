@@ -31,6 +31,20 @@
       {"name":"monitor","levels":[{"z":3.3,"rect":[-3.1,-28.2,3.1,28.2]},{"z":7.1},{"z":7.1,"rect":[-3.8,-28.8,3.8,28.8]},{"z":7.28},{"z":8.55,"rect":[-0.05,-28.8,0.05,28.8]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A long gabled shed with a raised ridge monitor and overhanging eaves, on the points all over and as in the photo. The marked end wall is only the solid gable drawn 0.6 m out under the roof's overhang.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b3ec60fe71c763c83c7846e8580de34e37028a60b078c302ed91baaa99e5dbf6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5a00553bc075e0d5f080817f1536ec0abe5f0190bb93b52f1bd9a2a9705c3e88"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b3ec60fe71c763c83c7846e8580de34e37028a60b078c302ed91baaa99e5dbf6",

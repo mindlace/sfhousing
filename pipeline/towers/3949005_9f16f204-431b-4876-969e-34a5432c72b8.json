@@ -37,6 +37,35 @@
       {"name":"plant","box":[-13.2,4.5,9,-9.1,7.2,12.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped hall with its raised ribs, end hoods and the gabled strip on the east street matches the points and both photos. Patch 1 is rooftop machinery with ducts, and the walls said to be off are under 0.5 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.88,
+        "bounds": [
+          30.82,
+          -14.93,
+          35.82,
+          -11.93
+        ],
+        "named": {
+          "share": 0.57,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "293347581eac7af0aa58a7e889ca7415d657ecaf0b66d5dadee01e634c69c99b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "23db68a603074bc387943d2264058a169ea8b599d23ca6ef5dcb6ada7f47bee0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "293347581eac7af0aa58a7e889ca7415d657ecaf0b66d5dadee01e634c69c99b",

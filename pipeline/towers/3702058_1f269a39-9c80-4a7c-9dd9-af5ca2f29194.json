@@ -91,23 +91,112 @@
       {"name":"side canopy","levels":[{"z":6.05,"outline":[[12.9,-47.6],[18.8,-47.6],[18.8,-45.5],[12.9,-45.5]],"holes":[[[15.4,-47.25],[13.3,-47.25],[13.3,-46],[15.4,-46]],[[18.4,-47.25],[15.8,-47.25],[15.8,-46],[18.4,-46]]]},{"z":6.35}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower with its eaves and sloped roof house, the podium and the garden terrace match the points and photos. Patch 1 is the pavement and street behind the podium, 2.5 m over the building's ground, not a missing part; the others are terrace trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 19.06,
+        "bounds": [
+          -11.21,
+          32.57,
+          -4.96,
+          36.57
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.63,
+        "bounds": [
+          -11.71,
+          38.82,
+          -5.71,
+          42.07
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.63,
+        "bounds": [
+          12.29,
+          14.32,
+          16.29,
+          19.82
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.31,
+        "bounds": [
+          -8.21,
+          27.07,
+          -5.21,
+          30.82
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 25.75,
+        "bounds": [
+          -17.96,
+          51.32,
+          -7.71,
+          53.57
+        ],
+        "named": {
+          "share": 0.78,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a03303d61b72d23190d8b1fb7d7ffc38b6d722342fe76c8cfa353a148021f249",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6951cbb18dbec23a3dfb6cb4b8ecee44a45da7e41115702d7f8e10843d8a52b9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a03303d61b72d23190d8b1fb7d7ffc38b6d722342fe76c8cfa353a148021f249",
       "today": "73f6f70ecd9dd63fb3cb88626f46b7ec1e0a9b56306b424d0c5824aae4b13740",
       "points": "6951cbb18dbec23a3dfb6cb4b8ecee44a45da7e41115702d7f8e10843d8a52b9",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ca030f1b967f9ac0ae02c764e98d0b49bffd722e156f6c0af8c686cb48bb4c49"
     },
-    "points": 334303,
-    "trees": null,
+    "points": 326170,
+    "trees": {
+      "places": 4,
+      "points": 8022
+    },
     "today": {
-      "wallM": 0.717,
-      "roofM": 1.083,
+      "wallM": 0.689,
+      "roofM": 1.016,
       "triangles": 5458
     },
     "model": {
-      "wallM": 0.179,
-      "roofM": 0.443,
+      "wallM": 0.13,
+      "roofM": 0.364,
       "triangles": 10368
     }
   }

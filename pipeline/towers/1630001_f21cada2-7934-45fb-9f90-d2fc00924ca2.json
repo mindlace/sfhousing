@@ -28,6 +28,20 @@
       {"name":"low link","box":[2.7,8.8,0,5.4,11,3.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Outline, sloped roof screen, light well and rear walkway all match the points and photos. The only fault is the short screen wall before the east light well, drawn about 0.6 m too far out; roof units and the walkway's ramp are left out, which is minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "277ef2d1df6d68acef45cb0141700dc8b9e9f621e43fc339ddbc508a5da4d8df",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "301aee43cf96c8f7c2e8fe283761ef26b65ae1499ffc86cec11c46f508318aa3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "277ef2d1df6d68acef45cb0141700dc8b9e9f621e43fc339ddbc508a5da4d8df",

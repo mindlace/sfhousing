@@ -70,6 +70,35 @@
       {"name":"flues to the stack","levels":[{"z":9.1,"outline":[[-6.5,-15.2],[-2,-24.2],[2.7,-24.2],[7.6,-15.2],[3.7,-15.2],[0.4,-20],[-2.9,-15.2]]},{"z":11.2}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The open steel boiler frame with its decks, boiler casing, tall corner shaft and forked flue is told well, where today's shape is a low solid block with a shaft. Patch 1 is a small platform or duct between the flue's arms; it, the braces and the ducts and machines near the ground are left out, small beside the whole. By the photos of 2023 and 2025 (rebuilt): Roof and wall covering stripped to the bare steel frame by 2025, and the two sloping ducts on the south (x -10 to 10, y -26 to -15) gone.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.25,
+        "bounds": [
+          -1.81,
+          -19.19,
+          2.19,
+          -15.44
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e83c510df6aa3fd784a19396467ef2a58e5d77c56ae38fa137f4cef496a46a3b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "eea4cfc4676fade834db251547791d75775959c40ab799ec41b55660d7c4edec"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e83c510df6aa3fd784a19396467ef2a58e5d77c56ae38fa137f4cef496a46a3b",

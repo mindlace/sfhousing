@@ -43,23 +43,55 @@
       {"name":"street-side roof box","box":[38.8,5.5,36,41.4,10,39]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab on its podium, the terrace edge, the roof plant and the stair shaft at the west end fit the points and the photo; patch 1 is a tree on the terrace. The podium's 1.1 m overlap with the neighbour is at a party line, where the photo shows the podium's strip running to about y 19.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 20.06,
+        "bounds": [
+          -39.67,
+          -12.75,
+          -34.92,
+          -8.75
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1cc8f2ada0a7d6439b30f6454dbb91823ad8cc3f373d78f88657249ebf1ac107",
+      "outside": "cee4b6124fdbc601b5fb861357e173d9b1e22537ff2c523922c06f21e92fe8b9",
+      "points": "9b120b7d5cb7c34c2792e7b62283aef9d723b6459cc3d6180ab39a8255b9bbe6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1cc8f2ada0a7d6439b30f6454dbb91823ad8cc3f373d78f88657249ebf1ac107",
       "today": "2752b7311b365aeb369df7dbc1399242bed4bcc05e90fbd3dc50200d96fde752",
       "points": "9b120b7d5cb7c34c2792e7b62283aef9d723b6459cc3d6180ab39a8255b9bbe6",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "184c7d0a89a4368ecfd832f5022037c216be865c2d86cfd93919f2aa15100701"
     },
-    "points": 292413,
-    "trees": null,
+    "points": 288587,
+    "trees": {
+      "places": 1,
+      "points": 3816
+    },
     "today": {
-      "wallM": 0.673,
-      "roofM": 0.508,
+      "wallM": 0.633,
+      "roofM": 0.485,
       "triangles": 1280
     },
     "model": {
-      "wallM": 0.325,
-      "roofM": 0.181,
+      "wallM": 0.273,
+      "roofM": 0.155,
       "triangles": 138
     }
   }

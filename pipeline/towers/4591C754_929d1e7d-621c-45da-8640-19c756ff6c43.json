@@ -27,6 +27,35 @@
       {"name":"south lean-to","box":[34.2,-17.5,0,60.5,-12,4.2]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long gabled shed with its one-sided roof monitor and two lean-tos matches the points and the 2023 photo. Patch 1 is a shipping container in the yard, not the building; the low south-east lean-to seems to be gone in the 2025 photo, a small part of the whole. By the photos of 2023 and 2025 (part removed): South-east lean-to, x 33 to 60, y -18 to -13, fallen or burnt, surely from about x 45 on.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 18.31,
+        "bounds": [
+          63.53,
+          5.61,
+          69.32,
+          9.9
+        ],
+        "named": {
+          "share": 0.53,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "20a404b9448e6639ac2a3ce550c9f87f2f31de6e5462847f3f8baba50a9ce3ed",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0ef2fb815aee5212a284d3bfc444e249173ff5152eba0f1978417b6ade7b9498"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "20a404b9448e6639ac2a3ce550c9f87f2f31de6e5462847f3f8baba50a9ce3ed",

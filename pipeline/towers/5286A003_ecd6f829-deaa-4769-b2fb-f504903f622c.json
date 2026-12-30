@@ -30,6 +30,20 @@
       {"name":"west parapet","levels":[{"z":0,"outline":[[-19.2,-11.1],[-18.7,-11.1],[-29.5,10.4],[-30,10.4]]},{"z":8.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline, the roof with its sloped south edge, the end parapets and the three stacks match the points and the photo. The red band on the south line, x -19 to -5, is the top of the taller neighbour's wall, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2decdde54064833d18224f4730369df86dc509a4933b4d6f12321a766c67ecc3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "efb9bec237ff2a7c267455418602433be15ffdcbce5b40d5b6138da560b6c782"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2decdde54064833d18224f4730369df86dc509a4933b4d6f12321a766c67ecc3",

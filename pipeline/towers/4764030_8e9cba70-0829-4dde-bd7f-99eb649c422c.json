@@ -22,6 +22,20 @@
       {"name":"roof plant","box":[-70.5,10.5,7.5,-62.5,15.5,10.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low shed with its slight ridge and the two small end blocks agree with the points and the photo. The west end block's wall stands about 0.6 m too far out and the roof plant is one box, neither of which would be seen from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "46ba380a8a29de6bb561cac23a16d3893a9d9298f28b25a85cb49c59eff7b07d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3a1c39a4e2ace12cbac8e4e3e3f2e5df492a76827be94232966b64e74f657b77"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "46ba380a8a29de6bb561cac23a16d3893a9d9298f28b25a85cb49c59eff7b07d",

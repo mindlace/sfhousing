@@ -19,6 +19,20 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-15.4],[15.22,-15.4],[15.22,15.6],[-15.3,15.6]]},{"z":10.8},{"z":12.05,"outline":[[-0.05,-15.4],[0.05,-15.4],[0.05,15.6],[-0.05,15.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain hall with a low gable: ridge, eaves and the two open walls lie on the points. The red bands to the north and west are the hillside and its plants, and the south wall meets the next hall, as the photo shows.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "807e6ab63980686d4f9f5a30c8bd187150029b938b20c581e628d03af9133811",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "722be72d290baa1abfa3e43fd922ee58ba889211e39262f52ee9b81feb3510c3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "807e6ab63980686d4f9f5a30c8bd187150029b938b20c581e628d03af9133811",

@@ -53,23 +53,69 @@
       {"name":"south hall west bay","levels":[{"z":0,"outline":[[-19.5,-18.9],[-17.9,-20.9],[-15.6,-20.9],[-15.6,-15],[-17.8,-15],[-19.5,-16.4]]},{"z":3.55},{"z":4.85,"outline":[[-16.7,-17.9],[-16.5,-18.3],[-15.6,-18.3],[-15.6,-17.3],[-16.5,-17.3],[-16.7,-17.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Four gabled and hipped wings round the court, the covered ways, cross roofs and the small polygonal bay are all as in the photo, where today's are flat blocks. Both patches are the trees at the north-east; the walls 0.3 to 0.8 m off are set in under the eaves.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          24.54,
+          12.5,
+          27.54,
+          15.25
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          12.54,
+          13,
+          16.29,
+          15.5
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "10d6567724b3eb787b49f93e8ebcfdfda3bbf8426b49103b61d7319e7c304ea0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f578e2a8d157246eebaf6d9f61cddca75c44b858847eae1b0ee3832cf038cebc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "10d6567724b3eb787b49f93e8ebcfdfda3bbf8426b49103b61d7319e7c304ea0",
       "today": "49367b62a96a9a4a4e9a9d88d2d9c825f6efa39444c269bc2dee9f5ce54b561d",
       "points": "f578e2a8d157246eebaf6d9f61cddca75c44b858847eae1b0ee3832cf038cebc",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ea0d09f81577e06781255aafa38607fe0d2b1b86de5021b8e29dafe74ff0b08b"
     },
-    "points": 212447,
-    "trees": null,
+    "points": 209956,
+    "trees": {
+      "places": 2,
+      "points": 2520
+    },
     "today": {
-      "wallM": 0.611,
-      "roofM": 0.741,
+      "wallM": 0.45,
+      "roofM": 0.715,
       "triangles": 938
     },
     "model": {
-      "wallM": 0.535,
-      "roofM": 0.15,
+      "wallM": 0.327,
+      "roofM": 0.118,
       "triangles": 472
     }
   }

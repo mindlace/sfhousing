@@ -20,6 +20,20 @@
       {"name":"side shed","box":[12.3,21.8,0,16.2,32.5,3.88]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain long shed with a low gable and a separate low box in the yard, as in the points and both photos; today's shape has a flat roof and a full-height corner piece that does not exist. The overlap with the neighbour is only 0.3 m wide along the shared wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "abb3992b4357b675111e3e8d795158e58760e96da0c17fcadb63a659a2320962",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "09c92a850b517771cc15ea7caeabc3a74d5d27f2b6fd8103fb5e90631bd37b75"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "abb3992b4357b675111e3e8d795158e58760e96da0c17fcadb63a659a2320962",

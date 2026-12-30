@@ -80,6 +80,63 @@
       {"name":"entrance canopy edge","box":[87,8.2,7.2,87.8,45.3,8.83]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Hall, raised roof strip, notched bays on both long sides, curved glass corner, low rear corner and canopy all match the points and the photo. The three patches are the frame, pipes and a duct round the rooftop cooling units, 2 m high inside a parapet, not visible from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.75,
+        "bounds": [
+          -69.91,
+          -25.31,
+          -64.16,
+          -22.31
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.56,
+        "bounds": [
+          -65.16,
+          -16.56,
+          -61.49,
+          -13.06
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.5,
+        "bounds": [
+          -73.41,
+          -25.56,
+          -70.66,
+          -22.06
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c0323114ab9f09e74e539576b036eabb4d8bb58b90ce72dc98c1413176ca756f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3e9ca640ce4a83cb204caf2d49ae5b3d06fbb7e3f0acce66718b87f467bf2796"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c0323114ab9f09e74e539576b036eabb4d8bb58b90ce72dc98c1413176ca756f",

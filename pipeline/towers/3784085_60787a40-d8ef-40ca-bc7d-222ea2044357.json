@@ -29,6 +29,20 @@
       {"name":"west side bay, raised end","box":[-8.3,-30.5,0,-6.6,-25.1,11.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled roof with its raised long clerestory and the flat street front match the points and the photo. The strip along the west side is the neighbour's roof edge by the photo, but it lies inside the neighbour's shape at the same height and does not change what is seen.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "966134c030cc888e52e94a6370ede6f52f1bf2550279030f7ddd0a4097b8102b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7068557409a41298938498e4cb054529397104d83c56513b0251c56ec3d9d05d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "966134c030cc888e52e94a6370ede6f52f1bf2550279030f7ddd0a4097b8102b",

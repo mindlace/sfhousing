@@ -55,23 +55,112 @@
       {"name":"riser duct, west","box":[-11.2,12,15,-9.5,19.1,19.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Outline, the raised north-west block, the roof screen and the main ducts match the points and photo. Unexplained patches are one bent roof duct (2) and three satellite dishes (3, 4, 5), low plant on a wide roof that hardly shows from the street.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 24.19,
+        "bounds": [
+          14.58,
+          39.89,
+          24.33,
+          42.64
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 28.75,
+        "bounds": [
+          16.33,
+          -12.86,
+          23.58,
+          -5.86
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.69,
+        "bounds": [
+          -18.67,
+          -27.36,
+          -14.42,
+          -23.61
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.94,
+        "bounds": [
+          17.33,
+          -29.61,
+          21.83,
+          -26.11
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          22.58,
+          -22.61,
+          25.83,
+          -19.61
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "76340468e7b35d4a18b8c21a2fe74d4efedd3b1b5734150f4547bc58653d4e10",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "416bf98f8a636362e064077c793a319548a5b67bd15d600d3e48e2457adbac54"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "76340468e7b35d4a18b8c21a2fe74d4efedd3b1b5734150f4547bc58653d4e10",
       "today": "f9c60a1f827c1c9542a9d9991c2e8360f35c81637c6e1203c79e438809ee92e9",
       "points": "416bf98f8a636362e064077c793a319548a5b67bd15d600d3e48e2457adbac54",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "07aaba73d28e0434341902196c2d82fb6e5ca1f7f89b00a3e6e58e9d6a02bcfe"
     },
-    "points": 462241,
-    "trees": null,
+    "points": 458768,
+    "trees": {
+      "places": 1,
+      "points": 3434
+    },
     "today": {
-      "wallM": 0.474,
-      "roofM": 0.642,
+      "wallM": 0.472,
+      "roofM": 0.638,
       "triangles": 2316
     },
     "model": {
-      "wallM": 0.323,
-      "roofM": 0.361,
+      "wallM": 0.272,
+      "roofM": 0.342,
       "triangles": 608
     }
   }

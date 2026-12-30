@@ -122,6 +122,31 @@
       {"name":"south-east screen","levels":[{"z":21,"outline":[[37.9,-30.8],[46.7,-30.8],[46.7,-26],[37.9,-26]],"holes":[[[38.3,-30.4],[46.3,-30.4],[46.3,-26.4],[38.3,-26.4]]]},{"z":25.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The eight-sided hall roof with its cap, the corner pavilions, roof houses, cornice and outside stairs on both ends agree with the points and photos; today's shape has a pit in place of the hall roof. Patch 1 is the building's own north front and parapet above the low entrance canopy, plain in the photo and survey, so the map's outline is off and not the model.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 146.5,
+        "bounds": [
+          -25.69,
+          37.29,
+          25.56,
+          39.79
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "5e101d5b4c93092bcc92224a401629d181abc183a7058c1445af3e471e8b51f5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a0ada07321288ab3e57f3446ea5ec35131c559cc36c863a9a264f219c9e630fe"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5e101d5b4c93092bcc92224a401629d181abc183a7058c1445af3e471e8b51f5",

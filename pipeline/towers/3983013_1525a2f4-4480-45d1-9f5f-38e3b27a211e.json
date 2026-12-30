@@ -20,6 +20,20 @@
       {"name":"parapet","levels":[{"z":6,"outline":[[-13.7,-19],[13.6,-19],[13.6,19],[-13.7,19]],"holes":[[[-13.4,-18.7],[13.3,-18.7],[13.3,18.7],[-13.4,18.7]]]},{"z":7.05}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain box with a low parapet and a shallow vaulted roof, as the points and photo show; only a duct, small roof units and an overhanging tree are left out. The east wall is about 0.3 m out, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6b5090f8e6441026464029d4f6b438a1e7e84cb6dffccbfa2c2df55e6e679cbd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8ae3b2b53b8a07c67a28dc62fefbdb102e353b9d0f32135aba98ec177c8f05cf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6b5090f8e6441026464029d4f6b438a1e7e84cb6dffccbfa2c2df55e6e679cbd",

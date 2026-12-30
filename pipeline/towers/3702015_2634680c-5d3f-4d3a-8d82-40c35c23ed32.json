@@ -615,23 +615,70 @@
       {"name":"plaza strut 5","bar":{"from":[43.8,-25.5,2.25],"to":[46.4,-25.5,7.534],"width":0.3}}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The thin slab with its folded roof sheet, the slanting screen, the open garden, the fins and the folded plaza roof are all there and lie on the points, where today's shape is a plain box. Patch 1 is the building's own screen, which stands just over the lower neighbour's edge in the photo, and patch 2 is a street tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 9.13,
+        "bounds": [
+          46.78,
+          -52.59,
+          49.05,
+          -48.84
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 112.69,
+        "bounds": [
+          -44.47,
+          -17.09,
+          -11.72,
+          -13.84
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "ecd1791cf753dedfa5b3bc00c1a7923094b280c2687e9f58cbb00979805f1954",
+      "outside": "db08c1e0e4e87c87664d3cb2d297a1bbf8599ae28578eb7abee378ab08d1c374",
+      "points": "ba53c3b3fcdb9b6fc16b8edaa5c4862d855e69f9334eb45eb37b1952c04f600b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ecd1791cf753dedfa5b3bc00c1a7923094b280c2687e9f58cbb00979805f1954",
       "today": "2e2cfcce73ba7375ede20e11b5ffdef4ea5d3239942a96a5bdf5e280ffd088b6",
       "points": "ba53c3b3fcdb9b6fc16b8edaa5c4862d855e69f9334eb45eb37b1952c04f600b",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "8d248f5d9983cb2911878676c44c95428863b1fdaa02b9f6f2b86b9ab0d49db8"
     },
-    "points": 657971,
-    "trees": null,
+    "points": 656509,
+    "trees": {
+      "places": 1,
+      "points": 1448
+    },
     "today": {
-      "wallM": 1.307,
-      "roofM": 0.858,
+      "wallM": 1.303,
+      "roofM": 0.851,
       "triangles": 2980
     },
     "model": {
-      "wallM": 0.166,
-      "roofM": 0.129,
+      "wallM": 0.168,
+      "roofM": 0.122,
       "triangles": 21410
     }
   }

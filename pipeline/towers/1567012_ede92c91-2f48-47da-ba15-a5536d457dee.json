@@ -29,6 +29,20 @@
       {"name":"skylight","box":[-0.4,6.65,9.7,1.6,8.35,10.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain block with a parapet, a cornice and three roof boxes, as in the photo and the points. The walls follow the points where the mapped footprint is about 1 m off; only thin masts and pipes are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a1b7d22bd311c0f08f4f34a42758a566476c160fc818834f9c9f94e051471d41",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c2ac88f0b14a1e6bdee9ef091a9728d672e3c1e457c1a28e1b4fcc39dfa4db33"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a1b7d22bd311c0f08f4f34a42758a566476c160fc818834f9c9f94e051471d41",

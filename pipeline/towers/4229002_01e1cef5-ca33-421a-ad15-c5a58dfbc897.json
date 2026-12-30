@@ -24,6 +24,20 @@
       {"name":"north parapet","box":[-30.6,14.7,4.5,30.35,15,5.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two parallel vaults with sloped ends behind a low parapet are what the points and the photo show, where today's shape is a plain box. Only flat skylights and small vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1fc2129ffb07f20e6f96e6c9f27222e4824a5760f870f9d311f0cf23261e575f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3a5410f4a56d13dfc2484d655f88aa37fd06f88685038548d5aadd66c605c477"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1fc2129ffb07f20e6f96e6c9f27222e4824a5760f870f9d311f0cf23261e575f",

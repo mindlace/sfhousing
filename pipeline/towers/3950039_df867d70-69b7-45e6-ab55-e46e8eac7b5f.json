@@ -31,6 +31,20 @@
       {"name":"east parapet, south","box":[7.6,-26.1,5,8.1,5,6.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low long block with its parapets on all sides and the notch at the north-east corner matches the points and the photo; today's shape fills the notch and lacks most parapets. The walls stand at most about 0.4 m out, and only small roof machines are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "29565f7cfea79eb343c9aee1251edc4e3e03e4fa4b2b99c7054bfc1da0860e99",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c6df04962c68075e3c8964e80a6649990aa7b68dbc15d706a997bb709d8654ca"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "29565f7cfea79eb343c9aee1251edc4e3e03e4fa4b2b99c7054bfc1da0860e99",

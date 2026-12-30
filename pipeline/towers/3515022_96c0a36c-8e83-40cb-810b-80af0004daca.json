@@ -34,6 +34,20 @@
       {"name":"entrance canopy","box":[-20.8,-14.4,3,-18.8,-10.2,3.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block with its parapet, the stair tower on the street, the roof huts and the low east annex match the points and the photo; today's shape draws the annex at full height. Only thin cross parapets on the annex, skylights and a tank are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c1bdfe1b09d5cc712f3af09114a7b1343edddc379ae2d16a3399fe8d79738aed"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",

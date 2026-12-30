@@ -49,6 +49,35 @@
       {"name":"ducts","box":[-10.6,8.2,26,-3.9,13.9,28.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both blocks, the link, the court with its lattice canopy, the balcony recesses and the north terrace agree with the points and photos. Patch 1 is a low roof unit with fans, about 2 m high, among other small plant left out; it is not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          -13.16,
+          26.64,
+          -8.91,
+          29.39
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "4d33f8fdd6855398b6db4cbb4f0a0db46ade16609ed389f01ae93954911853f4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6c8c90fb888542c263ef8daabdc1e811e0b71864dd19de39a99d579595368e36"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4d33f8fdd6855398b6db4cbb4f0a0db46ade16609ed389f01ae93954911853f4",

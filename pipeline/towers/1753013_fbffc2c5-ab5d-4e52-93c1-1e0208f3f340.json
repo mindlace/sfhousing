@@ -46,6 +46,20 @@
       {"name":"court porch","box":[-9.2,2.8,0,-7,4.3,2.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both steep gabled halls, the lower east wing, the flat link, the polygonal bay with its hipped roof and the small cross gables agree with the photo and points. The high points along the south and east edges are street trees and the neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a9cb79e00014a375e4ab2221281556d59b5035785ab7660036bb5409d13a9546",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "46dbe5ef27d9ece6454e0d611c06c5902d7f87c2277d2b194a902a19661ad012"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a9cb79e00014a375e4ab2221281556d59b5035785ab7660036bb5409d13a9546",

@@ -219,6 +219,35 @@
       {"name":"pier, glazed storey","box":[-29.9,30.4,11.8,-29,31.4,15.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower with its bays, angled penthouse, podium round the court and arched street storeys follows the points and photos closely. Patch 1 is a low roof unit about 1.7 m high; the square openings on the south wall are a guess behind trees and do not change the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.88,
+        "bounds": [
+          -17.99,
+          -33.17,
+          -15.49,
+          -29.17
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8576bb61f1a17a169352a579a34322f21bfc418e0a7aec6d9d63030648532ab6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f826709f544a3d70f4a172351e5fc640f977f46e401609e512ea022170906104"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8576bb61f1a17a169352a579a34322f21bfc418e0a7aec6d9d63030648532ab6",

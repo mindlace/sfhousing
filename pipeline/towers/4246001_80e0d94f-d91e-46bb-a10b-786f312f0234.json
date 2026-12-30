@@ -27,6 +27,20 @@
       {"name":"yard shed","levels":[{"z":0,"outline":[[-13.1,10.4],[-1.5,10.4],[-1.5,20.1],[-13.1,20.1]]},{"z":4.42},{"z":6.03,"outline":[[-13.1,15.2],[-1.5,15.2],[-1.5,15.3],[-13.1,15.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled hall with its raised monitor, the low two-roof wing, the lean-to and the small gabled shed all stand as in the photos and the points. Only the low strip along the east side ends about 0.6 m short of the wall at the pavement, which nobody would notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "87026409ab927b285c90ea5400990fa2a9b7a22dca57b894b796eeae2789eeb3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "566d6d11f89b4ad74007d29f59910c0aae6f21fa306f7c16cc3247f963d96716"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "87026409ab927b285c90ea5400990fa2a9b7a22dca57b894b796eeae2789eeb3",

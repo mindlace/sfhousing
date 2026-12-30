@@ -247,6 +247,49 @@
       {"name":"fin +x -y corner","levels":[{"z":73.9,"outline":[[13.729,-20.576],[14.269,-20.939],[14.436,-20.69],[13.897,-20.327]]},{"z":180.2,"outline":[[13.387,-20.417],[13.927,-20.78],[14.094,-20.531],[13.555,-20.168]]},{"z":191.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower, its fins and the two sloping louvred triangles of the crown match the points and photo, far nearer than today's ragged top. Patch 1 is the window-washing crane's arm on the roof, which the photos show in different positions, and patch 2 is low roof plant behind the crown.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.06,
+        "bounds": [
+          -2.69,
+          0.89,
+          1.1,
+          4.64
+        ],
+        "named": {
+          "share": 0.48,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.13,
+        "bounds": [
+          -10.94,
+          10.61,
+          -7.94,
+          13.64
+        ],
+        "named": {
+          "share": 0.62,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "0a2d31546d9c0c9e4c1e42d677d2e2780ed3ac8ce9b67e415a89b7d55f191305",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b0cb1b2fe2c8c9000728492b4551b68a415d7c126204d87777359d0a1b10a854"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0a2d31546d9c0c9e4c1e42d677d2e2780ed3ac8ce9b67e415a89b7d55f191305",

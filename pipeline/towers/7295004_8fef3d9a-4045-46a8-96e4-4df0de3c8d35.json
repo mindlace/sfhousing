@@ -76,6 +76,63 @@
       {"name":"plant screen return","box":[21.7,26.7,18,24.7,27.2,22.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The roof levels, the high southeast block, the open canopy side with its deck and the corner stair block all match the points and photos. Patches 1 to 3 are ducts and air handlers about 2 m high on the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.88,
+        "bounds": [
+          -28.4,
+          20.4,
+          -22.16,
+          22.9
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.44,
+        "bounds": [
+          -41.65,
+          -42.35,
+          -38.65,
+          -38.6
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          5.6,
+          -34.6,
+          9.1,
+          -32.27
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9af9e97a3a2530479a19ba5136a78b114f0bf79144bebd7d59b3c66cf6807156",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "484934a5d320df85f40929f3d2f6894d64d977463ba20c3436ac59eddc8779b5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9af9e97a3a2530479a19ba5136a78b114f0bf79144bebd7d59b3c66cf6807156",

@@ -21,6 +21,20 @@
       {"name":"south porch","levels":[{"z":0,"outline":[[16,-7.3],[21.7,-7.3],[21.7,1.5],[16,1.5]]},{"z":3.7,"outline":[[16,-7.3],[21.7,-7.3],[21.7,1.5],[16,1.5]]},{"z":5.05,"outline":[[16,-7.3],[16.1,-7.3],[16.1,1.5],[16,1.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its sloped roof edges and two entrance porches matches the photo and the points, where today's is a flat box. The +x wall stands about 0.6 m too far out and the porch roofs lack a small overhang, which nobody would see from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "86166c3281c73ad38733d89a4e01de0f15d7e9fcdf2b34f2d0ca5179febdc4e5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4051df3a4f7ab38d3e25a9c8a73a1036dcb38dc1a6206ae191b95398ba187388"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "86166c3281c73ad38733d89a4e01de0f15d7e9fcdf2b34f2d0ca5179febdc4e5",

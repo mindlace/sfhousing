@@ -25,6 +25,20 @@
       {"name":"roof unit 10","box":[-19,-6.5,3,-14,-5,4.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low building's outline, its two roof levels, the skylights and the roof screens match the points and both photos. The walls the points put 0.3 to 0.8 m in are under the roof's edges, too little to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "75d5a6a158ba74d9a9856ba5c6f7c61b2426f1b79b03209ca0757396c1d7c95d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "35d15d252eed50b6cc9496844004ed9297752aae003a011c6f4129a1e1752ced"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "75d5a6a158ba74d9a9856ba5c6f7c61b2426f1b79b03209ca0757396c1d7c95d",

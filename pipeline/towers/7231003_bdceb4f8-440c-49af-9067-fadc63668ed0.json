@@ -47,6 +47,20 @@
       {"name":"drum roof 4","levels":[{"z":6.6,"outline":[[-19.81,-4.27],[-18.27,-1.91],[-18.27,0.51],[-19.81,2.87]]},{"z":8.79,"outline":[[-19.81,-4.27],[-18.27,-1.91],[-18.27,0.51],[-19.81,2.87]]},{"z":9.07,"outline":[[-18.29,-1.94],[-18.27,-1.91],[-18.27,0.51],[-18.29,0.54]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved hall roof with its north overhang, the low wings and the round entrance under a tilted oval roof all match the points and both photos; today's shape is flat boxes. The only differences are roof plant and shrubs under 1 m or along the walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "68268481777341fcce7dbbdeede8218867a0e3c7361b58a7b70c1f5b3b26cd0f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c9dc0b686ae35195d72792366df1367379a382c87be37067c3dceccad4e347e3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "68268481777341fcce7dbbdeede8218867a0e3c7361b58a7b70c1f5b3b26cd0f",

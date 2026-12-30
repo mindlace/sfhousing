@@ -42,6 +42,49 @@
       {"name":"west party parapet north","box":[-4.25,2.4,0,-3.75,12.5,13.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The narrow three-storey house with its cornice, street balcony and party-wall strips matches the photo; the tall lattice in the points is the tower behind. Patch 1 is a neighbour's low part at the rear and patch 2 the tree and wall in the west neighbour's front yard; a small landing missing in the rear court is not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 8.94,
+        "bounds": [
+          3.78,
+          -22.28,
+          6.03,
+          -18.74
+        ],
+        "named": {
+          "share": 0.41,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 13.63,
+        "bounds": [
+          -6.22,
+          16.51,
+          -3.97,
+          22.01
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f2f9b4992762d019e4f45ee1ab7e6b35a2edd20bc612db37bfac2a693707026c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2ac208985fa9ada1ebad06436c17c9df701a68c21073d940fdbbf73a2d4da596"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f2f9b4992762d019e4f45ee1ab7e6b35a2edd20bc612db37bfac2a693707026c",

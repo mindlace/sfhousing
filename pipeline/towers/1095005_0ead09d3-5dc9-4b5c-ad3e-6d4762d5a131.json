@@ -82,23 +82,140 @@
       {"name":"small tank","levels":[{"z":0,"outline":[[-86.869,14.389],[-86.783,15.109],[-87.068,15.775],[-87.649,16.209],[-88.368,16.295],[-89.034,16.009],[-89.468,15.429],[-89.554,14.709],[-89.269,14.043],[-88.688,13.609],[-87.969,13.523],[-87.303,13.809]]},{"z":9}],"curved":true}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two tall west wings, the link and its high blocks, the long low east wings with the sunk court and the tank yard match the points and photos, and the east car park is rightly left open where today's shape fills it. Patches 1 to 3 are trees, 4, 5 and 7 are rooftop plant, and 6 is a low planted corner by the curved ramp, which is left out but low.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 60.75,
+        "bounds": [
+          50.98,
+          -30.05,
+          58.48,
+          -17.8
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.94,
+        "bounds": [
+          61.73,
+          -18.3,
+          66.23,
+          -15.55
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.25,
+        "bounds": [
+          94.73,
+          -16.8,
+          97.73,
+          -13.8
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          -64.52,
+          -6.05,
+          -61.52,
+          -3.3
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.75,
+        "bounds": [
+          -53.27,
+          18.45,
+          -46.77,
+          22.7
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          43.23,
+          -13.8,
+          46.23,
+          -10.8
+        ],
+        "named": {
+          "share": 0.48,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.5,
+        "bounds": [
+          45.73,
+          -4.55,
+          52.48,
+          -1.05
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cb6328b5ba9c14d0d35fcfbb8acce7913290366f568d206e8ac91181fbcb8fa5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "63c08ffca0b5daf34cb4d376777b53ff7b847feed08ae5d6281c94381c8e2095"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cb6328b5ba9c14d0d35fcfbb8acce7913290366f568d206e8ac91181fbcb8fa5",
       "today": "3bdb62ee6c5d0c146ff234c4e0a5c7f30ef9a3062c9114917c14f150391eb69c",
       "points": "63c08ffca0b5daf34cb4d376777b53ff7b847feed08ae5d6281c94381c8e2095",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "91bf93e4565e30e2e8da94e03dd1b1364eda8b6a9c4ea49709ee6e5cf8963f3d"
     },
-    "points": 903733,
-    "trees": null,
+    "points": 887381,
+    "trees": {
+      "places": 2,
+      "points": 16382
+    },
     "today": {
-      "wallM": 1.084,
-      "roofM": 1.219,
+      "wallM": 1.091,
+      "roofM": 1.195,
       "triangles": 3134
     },
     "model": {
-      "wallM": 0.491,
-      "roofM": 0.448,
+      "wallM": 0.271,
+      "roofM": 0.409,
       "triangles": 1138
     }
   }

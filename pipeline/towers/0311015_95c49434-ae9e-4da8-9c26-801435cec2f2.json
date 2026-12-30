@@ -97,6 +97,35 @@
       {"name":"east penthouse","box":[0.35,-0.75,161,9.75,5.85,163.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with cut corners, its piers and floor bands, the open ground floor corners, the two roof houses and the sunk cooling well all match the points and the photo. Patch 1 is low pipework and a frame on the roof; only that and a thin mast are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 10.25,
+        "bounds": [
+          -2.27,
+          7.27,
+          0.23,
+          11.02
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "bc7583f53aa555e4845b729b69890b0c4d56580c63274755b6a994fcb08b6cf4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "50168bf7c08d8b7b470ea0114cf5355e3ec6034e6c494f39027dec45107da9ea"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bc7583f53aa555e4845b729b69890b0c4d56580c63274755b6a994fcb08b6cf4",

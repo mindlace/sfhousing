@@ -43,6 +43,20 @@
       {"name":"stair and lift","levels":[{"z":0,"rect":[30.1,13.9,40.2,19.5]},{"z":15.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parking structure's sloping top deck, the step beside the ramp, notched corners, open deck bands and the stair tower are all right. The west ground-floor wall is about 0.8 m too far in, under the deck front, and what else differs is cars and lamp posts.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "77becf0b5fa41a3e9a9d949353ed91f57f70358d8104514b11102fd070373835",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "64ca9e1bf1d9a13ca44d9a379cb6450d44cf5059f9aa6dbddb6ffa36b18212df"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "77becf0b5fa41a3e9a9d949353ed91f57f70358d8104514b11102fd070373835",

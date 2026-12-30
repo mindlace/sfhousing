@@ -37,6 +37,20 @@
       {"name":"shaft parapet","levels":[{"z":28.5,"outline":[[1.6,12.55],[5.5,12.55],[5.5,19.5],[1.6,19.5]],"holes":[[[1.9,12.85],[5.2,12.85],[5.2,19.2],[1.9,19.2]]]},{"z":29.87}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped west side, the cut north-west corner, the higher east wing and the tower with its taller shaft match the points and the photo. The walls past the mapped footprint are borne out by both; only two small roof units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fc206d7367f755758a2dddec665158e45fbaccca1cf53df1472298c2d9e68054",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c4e54a8195216b19922c6609bf635ee6f4c0a8312ae47e0bf12f3c7702ee50cf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fc206d7367f755758a2dddec665158e45fbaccca1cf53df1472298c2d9e68054",

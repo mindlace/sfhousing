@@ -25,6 +25,20 @@
       {"name":"east annex","levels":[{"z":0,"outline":[[36,-4.2],[41.5,-4.2],[41.5,3.5],[36,3.5]]},{"z":3.6}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low shed with a shallow roof, a cross parapet and a lower east annex at its true height, which today's shape draws too high. Only four small rooftop units are left out; the east wall's half metre would not be seen.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ad607331fbe16a4c146e105aeec97d115e77afc3b415a7427ea23fa4c1df21a8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fe79badb4b1402d3e9b71a7207b95d40320efd36edca36dc1665d7f452b62ef0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ad607331fbe16a4c146e105aeec97d115e77afc3b415a7427ea23fa4c1df21a8",

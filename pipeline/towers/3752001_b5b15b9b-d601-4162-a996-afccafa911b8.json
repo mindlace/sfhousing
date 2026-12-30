@@ -22,6 +22,35 @@
       {"name":"parapets","levels":[{"z":6.2,"outline":[[-10.9,-15.1],[-10.55,-15.1],[-10.55,12.4],[11.5,12.4],[11.5,-15.1],[11.9,-15.1],[11.9,12.8],[-10.9,12.8]]},{"z":7.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low building with two hipped roofs behind a parapet, as the points and the photo show. Patch 1 is the wall and roof edge of the taller neighbour to the north, which today's shape wrongly draws as a high slab on this building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 21.63,
+        "bounds": [
+          -10.55,
+          12.66,
+          7.2,
+          13.91
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5b9d831bf78866debb268c8590b863ee71922b25f24e035099dc1b1bb15355a5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8b85dd5d4561fec0c2579c9838e90015a1f0e1bb666b3e233711ae00cc430967"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5b9d831bf78866debb268c8590b863ee71922b25f24e035099dc1b1bb15355a5",

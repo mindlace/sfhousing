@@ -43,23 +43,84 @@
       {"name":"skylight","levels":[{"z":3.5,"rect":[-26.8,17,-24.2,23]},{"z":4.4},{"z":5.2,"rect":[-25.55,17.6,-25.45,22.4]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its shallow gable roof and ten skylights, the raised block at the south-west, the tall screen wall that goes on north of it and the truck canopy all match the photo and the points. Patches 1 and 3 are trees and patch 2 is a thin line of points 60 m up with nothing in the photo under it (a stray, not the roof); the canopy's outer wing at the south-east is left out, a small fault.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 90.75,
+        "bounds": [
+          -31.35,
+          24.63,
+          -19.6,
+          32.63
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 38.38,
+        "bounds": [
+          25.9,
+          25.88,
+          31.9,
+          32.63
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          -30.35,
+          17.14,
+          -24.6,
+          20.62
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "2c1b6343555c0c1fcaeacc7b6f50fb4f9f59ae46b84ce99b92ff5ff2b5d154c2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "962f731985d185c7bd8ec7ae7fbda71b3912001ea281dee8adbf42a0d6010df8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2c1b6343555c0c1fcaeacc7b6f50fb4f9f59ae46b84ce99b92ff5ff2b5d154c2",
       "today": "1bd10e160ed146f39712492264c457a2040ce75f7b11f7686edbe93960237cd3",
       "points": "962f731985d185c7bd8ec7ae7fbda71b3912001ea281dee8adbf42a0d6010df8",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cd68ea51a1b13e22834bdd9c8e68ee4fc7bef1b673500ac3a2667e3eadb4382e"
     },
-    "points": 306189,
-    "trees": null,
+    "points": 290632,
+    "trees": {
+      "places": 2,
+      "points": 15493
+    },
     "today": {
-      "wallM": 2.482,
-      "roofM": 0.537,
+      "wallM": 0.714,
+      "roofM": 0.382,
       "triangles": 180
     },
     "model": {
-      "wallM": 2.295,
-      "roofM": 0.29,
+      "wallM": 0.527,
+      "roofM": 0.138,
       "triangles": 376
     }
   }

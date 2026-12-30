@@ -48,6 +48,85 @@
       {"name":"lift house","box":[-10.9,-3.7,87,-4,-0.95,90.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower with its sloped glass crown, flat top and plant is the building in both photos. Patches 1 to 4 are the glass slopes, which the beams passed through; 5 is the arm of the window-washing rig, which the 2023 photo shows parked elsewhere; 6 is the corner stair block, whose roof the photo shows running past the mapped line.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 114.25,
+        "bounds": [
+          -19.78,
+          -14.82,
+          4.47,
+          -10.07
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 68.56,
+        "bounds": [
+          -23.28,
+          -11.57,
+          -19.03,
+          7.93
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 52.25,
+        "bounds": [
+          8.22,
+          -14.82,
+          21.22,
+          -10.57
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 16.69,
+        "bounds": [
+          -23.53,
+          -5.57,
+          -20.03,
+          0.1
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.69,
+        "bounds": [
+          5.22,
+          -14.07,
+          9.72,
+          -7.82
+        ],
+        "named": {
+          "share": 0.3,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 10.94,
+        "bounds": [
+          -28.03,
+          -21.07,
+          -23.03,
+          -19.07
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "d42e7a4443edc854bad6f034363fed9b3a01e20e28e72dc10991ae6adf2e740d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "707be126f70133b3ce40349603810bb2ccc928b83ffee21925210e2c92038c76"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d42e7a4443edc854bad6f034363fed9b3a01e20e28e72dc10991ae6adf2e740d",

@@ -113,6 +113,49 @@
       {"name":"awning","box":[-18.25,-26.75,4.45,-10.55,-24.05,4.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its set-back top, the lower wing with its slanted end, and the balconies and roof steps match the points and photos. Patches 1 and 2 are the edge and hanging rig of the taller neighbour's roof; only low terrace planters and pavilions are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 14.63,
+        "bounds": [
+          4.72,
+          31.93,
+          11.22,
+          34.68
+        ],
+        "named": {
+          "share": 0.67,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 11.13,
+        "bounds": [
+          -2.4,
+          30.07,
+          4.47,
+          32.8
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "88d4c3a410baae1d7048239163dcbb169a10010fb39a7ce00e1fdf2a03bd9fe5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d63593d336b371397c1f6c529cfa26ad5df9935cb111e81fc8c87ee248551ed1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "88d4c3a410baae1d7048239163dcbb169a10010fb39a7ce00e1fdf2a03bd9fe5",

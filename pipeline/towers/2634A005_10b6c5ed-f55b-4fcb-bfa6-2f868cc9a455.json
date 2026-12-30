@@ -256,6 +256,105 @@
       {"name":"podium plant, east","levels":[{"z":15.75,"outline":[[14.3839,-48.9555],[22.3982,-52.3409],[23.2543,-50.3143],[15.24,-46.9289]]},{"z":18.55}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both hospital towers, the link, the roof houses, the banded floors and the low podiums stand where the points and the photo have them. Patches 1 to 6 are ledges, ducts and small plant on the roofs, under 3 m high; the sheet of points past the east annex is the wall of the building next to it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.63,
+        "bounds": [
+          -15.26,
+          29.36,
+          -8.51,
+          33.36
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.25,
+        "bounds": [
+          9.24,
+          -47.64,
+          14.74,
+          -44.89
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.75,
+        "bounds": [
+          12.74,
+          -6.64,
+          16.49,
+          0.36
+        ],
+        "named": {
+          "share": 0.7,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.63,
+        "bounds": [
+          2.99,
+          -37.64,
+          6.24,
+          -34.89
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.31,
+        "bounds": [
+          7.99,
+          29.11,
+          10.74,
+          33.86
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.94,
+        "bounds": [
+          28.24,
+          -12.89,
+          32.24,
+          -10.14
+        ],
+        "named": {
+          "share": 0.51,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "ed275418d6f0f3620aa5133fb8ec65bc4625729f4be2ca633169af3c3c8ba292",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1d2798f831c1b55a5873493f0083d9c697d928b9651e78c4472c9d7e67e22407"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ed275418d6f0f3620aa5133fb8ec65bc4625729f4be2ca633169af3c3c8ba292",

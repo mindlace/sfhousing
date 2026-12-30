@@ -724,6 +724,20 @@
       {"name":"cooling well ledge","box":[-4,-20.6,78.5,-3.1,-13.3,81]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its lower north wing, the bays, the roof house and the open ground storey at the corner agree with the points and the photo. No patch is numbered, and the red bands by the walls are sloping ground and what stands beside the building; the plain low walls are hidden by neighbours.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5a3e1c5f00cd6f450083c797bb1c163b1509de74c3fa458eb58ecd0ca8bdab9d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "767534f73b6f4e60adbe951ffef77f16c7389daf79ece898b67ec2c365486690"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5a3e1c5f00cd6f450083c797bb1c163b1509de74c3fa458eb58ecd0ca8bdab9d",

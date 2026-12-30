@@ -33,23 +33,55 @@
       {"name":"south wing raised room","box":[6.5,-23.6,0,11.5,-18.9,6.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hall, west wing, roof houses, U-shaped south wing and covered walk match the points and photo, and today's false slanted pieces are gone. Patch 1 is a tree; the open outside stair in the yard between the wings (x -2 to 8, y -7 to -4) is left out, a small fault partly hidden behind trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 13.31,
+        "bounds": [
+          11.16,
+          -11.53,
+          16.16,
+          -8.78
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e25ca7551097d51a9952d2010ae7e154002122bbf437d9c771c42742e2aa1ba4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "927b8cb36eded5f59f1d91c7b94967da39cbdd891c8cdc92e09e81a7bf577eb9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e25ca7551097d51a9952d2010ae7e154002122bbf437d9c771c42742e2aa1ba4",
       "today": "afb31b0b2f2fde4593042dbdade68401619875a076e7cbed51e7a6bc71d70b22",
       "points": "927b8cb36eded5f59f1d91c7b94967da39cbdd891c8cdc92e09e81a7bf577eb9",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "5fd8604af881e1dd0160f38c0f03701d24190933d968c11ebd14971d6043575f"
     },
-    "points": 123925,
-    "trees": null,
+    "points": 122352,
+    "trees": {
+      "places": 1,
+      "points": 1571
+    },
     "today": {
-      "wallM": 0.438,
-      "roofM": 0.264,
+      "wallM": 0.448,
+      "roofM": 0.262,
       "triangles": 394
     },
     "model": {
-      "wallM": 0.399,
-      "roofM": 0.222,
+      "wallM": 0.296,
+      "roofM": 0.165,
       "triangles": 206
     }
   }

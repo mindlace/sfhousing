@@ -36,6 +36,20 @@
       {"name":"roof duct 3","box":[36.1,63.1,11.9,38.4,66,16.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both big gabled sheds, the low funnel-shaped link, the small gabled end building, the side annexes and the three roof ducts stand where the points and photos have them, with almost no difference in height. Today's shape has flat roofs and a front part that is far too high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4eb2be0637f193887acae11ea4cee3c63522ded9458593be57c46abffe2ec35b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "930dfafe876dde54a1f5e6f17a79e4fe5e63644d7e0d27bad2d7606ba51595ca"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4eb2be0637f193887acae11ea4cee3c63522ded9458593be57c46abffe2ec35b",

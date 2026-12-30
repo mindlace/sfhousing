@@ -41,23 +41,70 @@
       {"name":"link to the west","levels":[{"z":0,"rect":[-31,1,-25,5.2]},{"z":11.4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All four wings with their notches, the raised plant floor, the brick stair tops and the bowed bay match the points and photos, where today's shape is shifted and lacks the west notches. Patch 1 is trees and patch 2 a low roof duct; the thin exhaust stacks are missing but small.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 26.81,
+        "bounds": [
+          -30.77,
+          -14.41,
+          -25.77,
+          -7.16
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.31,
+        "bounds": [
+          28.23,
+          7.84,
+          34.23,
+          9.84
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "405008ee6408f6316ac4f95e0889d52163e0e255cc82dff4fba128dc03daa2c3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e3ce3ba66ade8207d41142ddc2ad32627ebd668ec8aa94f16408ed27d1cb273b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "405008ee6408f6316ac4f95e0889d52163e0e255cc82dff4fba128dc03daa2c3",
       "today": "c331f490602b3bc7daaca721270cf81ca124a9479b692d97a866341e126f004b",
       "points": "e3ce3ba66ade8207d41142ddc2ad32627ebd668ec8aa94f16408ed27d1cb273b",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ed6dcb81ff582e61b898934fbf84dd7e9946b961387d9605899efd3bdeee8eb2"
     },
-    "points": 440246,
-    "trees": null,
+    "points": 436560,
+    "trees": {
+      "places": 1,
+      "points": 3647
+    },
     "today": {
-      "wallM": 2.31,
-      "roofM": 1.11,
+      "wallM": 2.321,
+      "roofM": 1.103,
       "triangles": 1182
     },
     "model": {
-      "wallM": 0.144,
-      "roofM": 0.637,
+      "wallM": 0.141,
+      "roofM": 0.622,
       "triangles": 588
     }
   }

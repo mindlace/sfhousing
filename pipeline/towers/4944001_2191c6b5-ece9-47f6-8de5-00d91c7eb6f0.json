@@ -39,6 +39,20 @@
       {"name":"plant","box":[-26.6,-18.3,8.1,-25.1,-15.9,11.6]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The annex at the south-west (x -36 to -31, y -34 to -20) is drawn as a flat block 3.8 m high, but the points show a wall round its edge up to about 7 m, and the photo shows that wall's shadow on the deck inside it. About 3 m of wall over some 14 m of the west side, and on its short ends, is missing; the rest of the building is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "00b8adf3b3c7b554fdd1a23fed8ceb439efa848cf15eea9635c8d186f69fbbbd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f61b8eb00e58e399d3d192f6fba7fc46d7d3552af4a9d76141f0aefc404f3816"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "00b8adf3b3c7b554fdd1a23fed8ceb439efa848cf15eea9635c8d186f69fbbbd",

@@ -78,6 +78,176 @@
       {"name":"corner tower cap","levels":[{"z":13,"outline":[[-40.27,-65.89],[-29.15,-62.61],[-32.31,-51.87],[-43.43,-55.15]]},{"z":13.55},{"z":13.55,"outline":[[-40.27,-65.89],[-29.15,-62.61],[-32.31,-51.87],[-43.43,-55.15]],"holes":[[[-39.46,-64.4],[-30.64,-61.8],[-33.12,-53.36],[-41.94,-55.96]]]},{"z":14.2}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parking deck with its ramp, raised corner walls, lift tower and capped corner tower is right by the points and the photos. Patches 2 to 11 are parked box trucks, and patch 1 is a container and a blue-topped shelter on the deck, gone or moved by 2025.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 28.5,
+        "bounds": [
+          5.89,
+          -31.88,
+          15.11,
+          -28.88
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 98.19,
+        "bounds": [
+          26.39,
+          38.62,
+          35.89,
+          50.87
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 55.88,
+        "bounds": [
+          24.39,
+          20.12,
+          33.64,
+          25.87
+        ],
+        "named": {
+          "share": 0.47,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 35.75,
+        "bounds": [
+          -13.61,
+          16.37,
+          -3.97,
+          21.37
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 36.56,
+        "bounds": [
+          25.64,
+          -30.38,
+          32.39,
+          -25.13
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 28.19,
+        "bounds": [
+          -12.61,
+          23.62,
+          -3.11,
+          26.37
+        ],
+        "named": {
+          "share": 0.71,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 28.69,
+        "bounds": [
+          -13.36,
+          10.87,
+          -3.86,
+          13.87
+        ],
+        "named": {
+          "share": 0.85,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.69,
+        "bounds": [
+          5.89,
+          19.12,
+          14.89,
+          22.12
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 26.19,
+        "bounds": [
+          5.89,
+          -28.38,
+          14.64,
+          -25.38
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.81,
+        "bounds": [
+          6.14,
+          -35.63,
+          13.39,
+          -32.63
+        ],
+        "named": {
+          "share": 0.65,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 21.88,
+        "bounds": [
+          6.89,
+          11.62,
+          14.14,
+          14.37
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "0f16f6f5af824880b820b0e1d72b23f7fe980ad30c2f081445c0bff4654c4ff2",
+      "outside": "646f008511b44878895a14748b212025abce36879f47826cb3e0c2a72c63240e",
+      "points": "7481572f19fd80d0d66e4357cbdaafcfa30f9605be35abe4847be76380296905"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0f16f6f5af824880b820b0e1d72b23f7fe980ad30c2f081445c0bff4654c4ff2",

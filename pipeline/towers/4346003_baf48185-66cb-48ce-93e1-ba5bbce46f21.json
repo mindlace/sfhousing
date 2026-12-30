@@ -49,6 +49,35 @@
       {"name":"roof hut","box":[0,-7.5,7.9,3,-3.3,10.8]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The model is the building of the 2023 survey and photo: the round west end, the vaulted ridge, the curved south canopy and the roof ducts are right, and patch 1 is a roof unit and duct about 2 m high. But the 2025 photo shows this building demolished and new foundations on the site, so whether anything should still be drawn here is a separate question; today's shape shows the same lost building, less well. By the photos of 2023 and 2025 (gone): Demolished; new foundations over the whole site in 2025, no building yet.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.75,
+        "bounds": [
+          -3.32,
+          18.18,
+          -0.52,
+          21.23
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "4ecf0af10c340a16c251833d0f7dd007b8a73076f0a0a8cf4ec3f3d100037f7a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a2b6735a59b5b4613e251805a0addaacf0c31e334860e7869594405a3f443dfc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4ecf0af10c340a16c251833d0f7dd007b8a73076f0a0a8cf4ec3f3d100037f7a",

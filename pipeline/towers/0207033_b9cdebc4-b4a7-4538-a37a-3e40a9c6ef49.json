@@ -48,6 +48,35 @@
       {"name":"cooling tower east","box":[2.75,-14,73,4.8,-10.5,78.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The scalloped walls, window grid, recessed entrance and roof house with its open wells match the points and photo. Patch 1 is pipework and plant inside the south well, hidden behind its walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.5,
+        "bounds": [
+          -0.11,
+          -11.9,
+          3.64,
+          -7.14
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "824fe82d1db90078adb260e629264501a99645c215debe594ab85f1e7b43d6b6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8b629309fca5ee90b39d73ab1029b98b87bf2ac8ef5e320efdb3bcf851a5a8fe"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "824fe82d1db90078adb260e629264501a99645c215debe594ab85f1e7b43d6b6",

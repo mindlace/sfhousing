@@ -34,6 +34,20 @@
       {"name":"west terrace","levels":[{"z":0,"outline":[[-49.9,14.2],[-39.8,13.4],[-37.4,55],[-36.4,61.4],[-42.3,61.7],[-45.2,24.6],[-49,24.8]]},{"z":1.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The four wings round the court, the taller hall with its slight ridge, the low north wing, the stair head and the west terrace all stand as in the photo and the points. The thin red bands are wall edges, uphill ground and trees; today's shape draws the low north wing at the full height.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "39bc6fb99c2c300474b70ad60ed9ca9ca3f97b84bac11505de0d91c887638810",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0842a86de91c8b2ed901c6de58a1b0783e9b256ed84e2c60b7e85118dc68af80"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "39bc6fb99c2c300474b70ad60ed9ca9ca3f97b84bac11505de0d91c887638810",

@@ -56,6 +56,20 @@
       {"name":"awning","box":[25.5,-21.1,2.8,30,9.7,3.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long hipped hall with its sunken roof deck, the roof pavilion, the south wing, the sign with its tall end and the street awning match the photo and the points. The sign is drawn solid where it is partly a frame, and a ledge about 1 m wide on the south wing's west side is left out; both are small, and today's shape has a false slope in place of the sign and wing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "47ab271d3426d85412a9dda171ceb9dc67dc071bda199fef2e975dd7474841d7",
+      "outside": "cb1c99f803b2ee8d037771ae8544fb864be7f5c512da0d2562ef9ea70852641b",
+      "points": "f6963ab5d5b7eed5054bc9915dc9596d5108fa0981c7b0ad85ec2f0eec7447dd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "47ab271d3426d85412a9dda171ceb9dc67dc071bda199fef2e975dd7474841d7",

@@ -116,6 +116,35 @@
       {"name":"entrance terrace","box":[15.8,-15,0,21.9,-1.8,1.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped wings with tiled rims and sunken flat roofs, both courts, the link between them and the two small towers match the points and photo closely. Patch 1 is ragged points like a tree crown over the south court's edge; the photo shows an unbroken tiled roof there, as the model has it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          -0.66,
+          -32.01,
+          2.84,
+          -29.26
+        ],
+        "named": {
+          "share": 0.45,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "29bb5bef29213273b82d61b4caf12de35af2d3b1a0fe4bbe10b9b349aba043ad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "17c78acf8fa95510dfd1507b1282d74288db55d6db614c0629468bd844b9f06e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "29bb5bef29213273b82d61b4caf12de35af2d3b1a0fe4bbe10b9b349aba043ad",

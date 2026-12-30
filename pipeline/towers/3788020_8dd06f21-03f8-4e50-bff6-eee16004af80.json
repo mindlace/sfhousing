@@ -22,6 +22,20 @@
       {"name":"annex upper part","levels":[{"z":0,"outline":[[-26,-18.8],[-23.7,-18.8],[-23.7,-15.4],[-26,-15.4]]},{"z":4.5}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square flat hall with its parapet all round and the small low annex with its raised box at the west corner match the points and both photos. The red band on -x is the row of shrubs by the wall; only small rooftop units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6ca5c987b0344274919b104bb16d589a5b85fdb711df0c6cb7cfa0c6fd4db273",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "92070d1554128f15929e3f438af7dd0a5503a118cd120e24fd5830f433b56b6a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6ca5c987b0344274919b104bb16d589a5b85fdb711df0c6cb7cfa0c6fd4db273",

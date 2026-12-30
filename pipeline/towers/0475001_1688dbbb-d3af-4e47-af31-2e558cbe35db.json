@@ -81,23 +81,55 @@
       {"name":"north corner band","levels":[{"z":8.4,"outline":[[-36.8,29],[-36.8,40.5],[-54.7,40.5],[-54.7,29],[-51.1,29],[-51.1,37],[-40.3,37],[-40.3,29]]},{"z":8.65,"outline":[[-36.8,29],[-36.8,40.5],[-54.7,40.5],[-54.7,29],[-51.1,29],[-51.1,37],[-40.3,37],[-40.3,29]]},{"z":10.1,"outline":[[-39.9,29],[-39.9,37.4],[-51.5,37.4],[-51.5,29],[-51.1,29],[-51.1,37],[-40.3,37],[-40.3,29]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two wings, courtyard, tiled eaves, attics, dome and light wells match the points and photos. Patch 1 is a street tree over the corner; the two links are drawn solid to the ground, which the pictures do not settle but which is small in the whole.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 10.75,
+        "bounds": [
+          -55.6,
+          -40.43,
+          -52.85,
+          -36.43
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8a8c60dbe065074b7e94f0521493f93b5190849a26c76a0f60e509666af411ef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "88057348f6fdd7b883e95fa3883956ba2e18b985621ff490dd283aa8148798df"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8a8c60dbe065074b7e94f0521493f93b5190849a26c76a0f60e509666af411ef",
       "today": "69f75d37b79800049b8e310bd99997c23c9860a8f4336b33d85327cdf49928ab",
       "points": "88057348f6fdd7b883e95fa3883956ba2e18b985621ff490dd283aa8148798df",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "20e1a63555ba0905c86140afebc37e922ebb24e7926456141c7952386ec25fa7"
     },
-    "points": 841615,
-    "trees": null,
+    "points": 840169,
+    "trees": {
+      "places": 1,
+      "points": 1435
+    },
     "today": {
-      "wallM": 1.142,
+      "wallM": 1.138,
       "roofM": 1.01,
       "triangles": 642
     },
     "model": {
-      "wallM": 0.335,
-      "roofM": 0.186,
+      "wallM": 0.321,
+      "roofM": 0.179,
       "triangles": 1594
     }
   }

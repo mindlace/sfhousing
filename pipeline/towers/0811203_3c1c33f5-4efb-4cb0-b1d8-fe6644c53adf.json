@@ -73,6 +73,35 @@
       {"name":"entrance canopy","box":[-17.2,-2.5,3.5,-14.7,6,3.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The sloped north-west roof, the folded corners, the north terrace, the east light well and the plant match the points and photos. Patch 1 is the arm of the window-cleaning crane.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.44,
+        "bounds": [
+          -4.72,
+          -8.47,
+          3.21,
+          -6.63
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f4bfc4526eb30225dff568d59ed21f082e34efe509630ebf254a7f134fdcde4a",
+      "outside": "4d557c4e76a1a7cab66aabd99f75d26eb3e150fb929242e960dfdb354dc473dc",
+      "points": "d7306a6be4f1f8d95e1f3ff05808ed51456760ce854e279a3d3eeb5e43685fec"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f4bfc4526eb30225dff568d59ed21f082e34efe509630ebf254a7f134fdcde4a",

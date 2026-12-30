@@ -39,6 +39,20 @@
       {"name":"roof unit north east","box":[-1.2,-6.7,9.9,0.3,-4.6,11]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low gabled shed, the long narrow rear wing, the low rear part and the roof units match the points and photo, and today's shape lacks the low rear part. The wing's yard wall stands about 0.3 m in under its roof edge, too little to see; the line of points above the wing is on the neighbour's side.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8880032e4d7f5c4a6662dbbf79e7ec1d57a03bb651aae8e8bde7fd0f7e954060",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1e116fb0682edbe10e866927ccd051955be281e4bc50f34a4a9da0ba125b37fb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8880032e4d7f5c4a6662dbbf79e7ec1d57a03bb651aae8e8bde7fd0f7e954060",

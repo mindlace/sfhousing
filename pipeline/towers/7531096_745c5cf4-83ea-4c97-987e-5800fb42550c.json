@@ -51,23 +51,55 @@
       {"name":"chimney","box":[3.75,-18.45,9,6.3,-17.3,12.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long roof with its sunken strip, chimneys, side bays and south stair part agrees with the points and the photo; the patch is a tree. The link to the north building is real in both, and its overlap with the neighbour's shape is that same link drawn twice.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 11.19,
+        "bounds": [
+          8.37,
+          -14.95,
+          10.87,
+          -10.45
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2f56fde289f428e41152e7e9c52a060322390b30bd0ad5f90619ce5fd2fe8db3",
+      "outside": "e02745036e3d28c38024060c2812831c8256f09c037fc96f397b5119e3783565",
+      "points": "47838b4a4bcf23d90607debab4824c327a5ca1e2bb93ba61c9e960baaac5a159"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2f56fde289f428e41152e7e9c52a060322390b30bd0ad5f90619ce5fd2fe8db3",
       "today": "cb2d509038e30db2a88dbb7eaab554e19cd056e416b4359fed7194ca44ef90e7",
       "points": "47838b4a4bcf23d90607debab4824c327a5ca1e2bb93ba61c9e960baaac5a159",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "7c2046512f26c90720539b312f05cec9c4e4ba87ac596db9263d2ff175da86c7"
     },
-    "points": 104991,
-    "trees": null,
+    "points": 102643,
+    "trees": {
+      "places": 1,
+      "points": 2339
+    },
     "today": {
-      "wallM": 1.558,
-      "roofM": 0.598,
+      "wallM": 1.368,
+      "roofM": 0.543,
       "triangles": 548
     },
     "model": {
-      "wallM": 0.456,
-      "roofM": 0.205,
+      "wallM": 0.173,
+      "roofM": 0.148,
       "triangles": 388
     }
   }

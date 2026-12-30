@@ -23,6 +23,20 @@
       {"name":"north west annex","box":[-34,13.8,0,-25.3,16.8,5.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two long roof ridges, the slanted east end and the raised wall along the north side match the points and photos, where today's shape is a flat box. The strip north of y 13.8 (about 2 to 3 m wide, with the north west annex) is by the photo the edge of the neighbour's roof and overlaps its shape, but it lies at the same height, so it would not be noticed.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "12c26e3f3a1959edf0cb20c009c6eaeb68a5fd1992c16cc05ad67c9f1b548689",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c49b4faab3a14c4253b16e4ecda8c7ec9cbf7decc2419751a7e6ae3835b5e579"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "12c26e3f3a1959edf0cb20c009c6eaeb68a5fd1992c16cc05ad67c9f1b548689",

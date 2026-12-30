@@ -47,6 +47,20 @@
       {"name":"east dormer 6","levels":[{"z":0,"outline":[[17.7,29.15],[20,29.15],[20.8,31.05],[20,32.95],[17.7,32.95]]},{"z":1.85},{"z":3.8,"outline":[[17.7,31],[20.7,31],[20.8,31.05],[20.7,31.1],[17.7,31.1]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The steep gabled nave with its six small dormers a side, the entrance prow and the low wings round a court match the photo and the points, where today's shape is a stepped block. The gable wall drawn 0.76 m out, at the roof's edge, is a small fault; the red spots at the walls are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "042bb7ed241a12226e5c11fd399bdedb58291885cdbaae32dc717536c6095b76",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bfc8420ab8f2bb13b15122e621f9dcac9ffce6d7d213e78a7b89830ed8786c5b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "042bb7ed241a12226e5c11fd399bdedb58291885cdbaae32dc717536c6095b76",

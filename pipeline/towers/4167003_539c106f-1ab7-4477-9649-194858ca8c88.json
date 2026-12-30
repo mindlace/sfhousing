@@ -41,6 +41,35 @@
       {"name":"podium pavilion","levels":[{"z":0,"outline":[[24.9,-128.7],[31.2,-133.6],[33.4,-131],[27.4,-126.2]]},{"z":7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long main block with its lower west terrace, the two low east blocks with the court between them, and the garden podium to the south all match the points and both photos. Patch 1 is the top of the retaining wall and slope along the west lot line, not a missing part of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 43.75,
+        "bounds": [
+          -37.89,
+          -35.52,
+          -34.14,
+          -15.52
+        ],
+        "named": {
+          "share": 0.4,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3716f76b52ea379102f9e70487650cd624cda166be879403499201ff80d1d5fa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d1df6eabd1be65e8455aef8b0abce39c3dba68e629de415eec1ff2f0efc4208b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3716f76b52ea379102f9e70487650cd624cda166be879403499201ff80d1d5fa",

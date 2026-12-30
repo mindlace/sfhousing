@@ -37,6 +37,38 @@
     "date": "2026-12-25",
     "why": "accepted before there was a review",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 15.19,
+        "bounds": [
+          3.66,
+          16.89,
+          9.91,
+          19.39
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.13,
+        "bounds": [
+          10.66,
+          -6.11,
+          12.91,
+          -1.36
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
       "shape": "53af97c4315feb38854ae53ef756c1c141987097a3a2547c0a1afa19b2eb41d9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -48,18 +80,21 @@
       "shape": "53af97c4315feb38854ae53ef756c1c141987097a3a2547c0a1afa19b2eb41d9",
       "today": "bbaf9e7f0b36fa0491addcabb63966aa7f7a0a088b672b9c5726ec25a1bb1a0f",
       "points": "d0b92493defdd35b7a4d573a59c21e6abdd417f018b3f9c5e3ec0fa6a7aa24ab",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "194e7386ac6008a6e61900f2cf2d65b7c8f53e02be4a762fa16109280823f805"
     },
-    "points": 76947,
-    "trees": null,
+    "points": 75085,
+    "trees": {
+      "places": 1,
+      "points": 1851
+    },
     "today": {
-      "wallM": 1.288,
-      "roofM": 0.559,
+      "wallM": 1.016,
+      "roofM": 0.479,
       "triangles": 60
     },
     "model": {
-      "wallM": 1.396,
-      "roofM": 0.46,
+      "wallM": 1.048,
+      "roofM": 0.372,
       "triangles": 56
     }
   }

@@ -45,6 +45,20 @@
       {"name":"north balcony at 8.5","box":[-9.5,17.3,8.2,-8.2,20.7,8.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long hipped-in ridge roof, the two gabled end wings with raised gable walls, six dormers, the chimney and the west balconies are all there and in place, much cleaner than today's shape. What is red outside the east wall is bushes.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fd17d1bc7611a015dd6260ba8eea6d3e40c7926481b865849a5fbd3c1888ec0d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8b2a77a1cc04b4f8abde42ac4208fb5e7413dfd5368c719f0a1156f5dedf3c3b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fd17d1bc7611a015dd6260ba8eea6d3e40c7926481b865849a5fbd3c1888ec0d",

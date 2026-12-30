@@ -21,6 +21,20 @@
       {"name":"east stepped parapet","levels":[{"z":0,"rect":[30.3,-10.6,30.9,10]},{"z":4.85},{"z":4.85,"rect":[30.3,-7.4,30.9,7]},{"z":5.35},{"z":5.35,"rect":[30.3,-4.5,30.9,4.2]},{"z":5.95},{"z":5.95,"rect":[30.3,-1.5,30.9,1.2]},{"z":6.45}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low shed with a shallow gable, a parapet along the south side and a stepped front on +x, all as in the points and the photo. The two small blobs on the roof are in neither photo, and the shed joins its neighbour on +y.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "652307a8812cb4974338b312bf91480d738a0a575d36a97729dd838fcf025e1d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e1681c9d16fc0674b6b77d0ae59d7df29d1a50b9ae9a521aef47144df5ad555b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "652307a8812cb4974338b312bf91480d738a0a575d36a97729dd838fcf025e1d",

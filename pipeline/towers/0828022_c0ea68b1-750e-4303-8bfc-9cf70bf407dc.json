@@ -21,6 +21,35 @@
       {"name":"stair head","levels":[{"z":13,"rect":[0.7,-7.2,2.6,-2.3]},{"z":13.7},{"z":16.6,"outline":[[0.7,-2.4],[2.6,-2.4],[2.6,-2.3],[0.7,-2.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain block with a parapet, a street cornice and a sloped stair house, as in the photo. Patch 1 is the brown gabled roof of the neighbour to the west, which overhangs this footprint only because the map is about 1 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15.38,
+        "bounds": [
+          -11.41,
+          -8.7,
+          -10.14,
+          1.3
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "580ec7ad6b12cd3c03b71ea54ed00d8897ac7235e380680f8bd4777ed5b1fd50",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "60b3ec995839bd431aa9c8db5af52a58580eb515d4bfcaa1d66e532e459bb274"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "580ec7ad6b12cd3c03b71ea54ed00d8897ac7235e380680f8bd4777ed5b1fd50",

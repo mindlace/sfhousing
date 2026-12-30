@@ -656,6 +656,63 @@
       {"name":"transom by the bow 17.2","box":[-1.05,-16.02,17.15,1,-15.27,17.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab, the triangular tower with its sharp corner, the stepped rear wing and the low west block all fit the points and the photos. Patches 1 and 2 are the open cone sculpture on the roof terrace and patch 3 is planting there, so no part of the building is missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.13,
+        "bounds": [
+          -15.85,
+          -4.85,
+          -11.6,
+          0.4
+        ],
+        "named": {
+          "share": 0.39,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.81,
+        "bounds": [
+          -14.6,
+          -9.85,
+          -11.85,
+          -4.85
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 8.56,
+        "bounds": [
+          -18.6,
+          8.9,
+          -15.1,
+          11.22
+        ],
+        "named": {
+          "share": 0.64,
+          "what": "tree"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "62e3bd96e6f994ad684e6e522b7bdbf903506fc93e3da6d8cacaf762136fe75a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c2ccaf5146489724b703afd5b42dab69b9dd2164d4330fb8706015886a7476f7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "62e3bd96e6f994ad684e6e522b7bdbf903506fc93e3da6d8cacaf762136fe75a",

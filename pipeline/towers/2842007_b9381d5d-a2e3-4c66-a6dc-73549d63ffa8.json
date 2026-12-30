@@ -52,6 +52,20 @@
       {"name":"terrace","box":[-14.7,-21.9,0,-6.5,-7.3,0.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long bar with round ends, the hipped centre with its raised tower, the east wing and the two hipped side towers agree with the points and the photo. The red spots at the edges are trees; the only faults are the space under the west link and under the east wing's end drawn solid, and a strip 0.8 m wide shared with the west neighbour.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5503687428f6f1d1b3e740d43ba85a18a61fd911b859ac1ae9e1155f203339a1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "29e9418af8d0977f26ad471af1996c44ad088f182cb9f9c88b35f7f1c383bf8f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5503687428f6f1d1b3e740d43ba85a18a61fd911b859ac1ae9e1155f203339a1",

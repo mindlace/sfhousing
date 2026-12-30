@@ -154,6 +154,35 @@
       {"name":"deck plant","box":[4.7,-1.85,61,6.3,0.05,63.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Patch 1 and the band round the south and east edges are temporary white sheeting on scaffolding, plain in the 2023 photo and gone in 2025, so it is right to leave it out. The ledges on every floor, the taller east shaft and the roof plant and ducts agree with the points and the 2025 photo.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 43.56,
+        "bounds": [
+          13.17,
+          -15.77,
+          16.67,
+          -3.27
+        ],
+        "named": {
+          "share": 0.7,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "92bf5dd2923b8ffaa6807c7dac8ce12ae64bd690d6a0736779df65369d5b6728",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8a64ffb12ab3c31633d33935917fdedc6a3f882eb87dfb5605a45c9ecd542837"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "92bf5dd2923b8ffaa6807c7dac8ce12ae64bd690d6a0736779df65369d5b6728",

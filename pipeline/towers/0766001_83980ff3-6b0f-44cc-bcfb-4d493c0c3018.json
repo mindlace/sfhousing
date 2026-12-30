@@ -65,6 +65,41 @@
       {"name":"turbine deck at 50.8 m","box":[10.8,10.8,50.4,17.6,18,50.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved east wall, the leaning folded north front with the turbine screen, the south steps and the roof well are right, where today's shape is a plain box. Patches 1 and 2 are the sloped glass at the top of the north front, which the photo shows and the beams passed through.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 27.56,
+        "bounds": [
+          -2.54,
+          10.61,
+          10.21,
+          12.86
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 19.06,
+        "bounds": [
+          -18.04,
+          13.11,
+          -10.04,
+          15.86
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "9562c93743cfb27a8bb7a9e76b6f45331a72e4ad7211576d3a63ebc689c96f76",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f3daa173dcee6eb39a9eb9c62c1496a2e77d590c7856c461bc490144fbb4d1aa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9562c93743cfb27a8bb7a9e76b6f45331a72e4ad7211576d3a63ebc689c96f76",

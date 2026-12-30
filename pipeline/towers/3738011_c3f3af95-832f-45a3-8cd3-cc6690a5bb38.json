@@ -59,6 +59,49 @@
       {"name":"plant screen","levels":[{"z":33.6,"outline":[[17.8,-17.9],[29,-17.9],[29,-14.4],[25,-11.1],[17.8,-11.1]],"holes":[[[18.2,-17.5],[28.6,-17.5],[28.6,-14.6],[24.85,-11.5],[18.2,-11.5]]]},{"z":36.3}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L plan, the terraces, the five bays on -y, the slanted top floor, the corner canopy and the penthouse all match the points and the photos. Both patches are sunshades on the roof terrace.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 23.38,
+        "bounds": [
+          36.39,
+          -30.91,
+          41.64,
+          -26.78
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.5,
+        "bounds": [
+          43.64,
+          -11.66,
+          48.64,
+          -7.91
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3bafd0c0f2c1c867d65a9c8410a0290a62ee5d5fe89cb44a2483ff5a6d48c56b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "aba2c124008ff7b483481edcbbbc7e6ff1d7c77b54d92e33a8c53c4eb9a04bbd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3bafd0c0f2c1c867d65a9c8410a0290a62ee5d5fe89cb44a2483ff5a6d48c56b",

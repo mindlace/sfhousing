@@ -37,6 +37,20 @@
       {"name":"north canopy","box":[-6.4,21.1,4.8,20,24.2,5.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Low flat-roofed box with its raised centre roof, plant and two side canopies, as points and photos show. The +x wall by the neighbour at x 20.3 agrees with the building's width in both photos, so the overlap is the neighbour's shape or the mapped footprint being off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "baf1a059e7609c91c0136431415e30e0dec5706c22f8243a8a98382a1a5b9c2a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1e5413c2144cd0e10d622c8cf456bb494b392dfb69f7a8cfc4afb5da6ff98850"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "baf1a059e7609c91c0136431415e30e0dec5706c22f8243a8a98382a1a5b9c2a",

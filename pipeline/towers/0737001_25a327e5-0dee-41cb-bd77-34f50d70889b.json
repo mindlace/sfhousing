@@ -25,6 +25,20 @@
       {"name":"south wing plant","box":[-3,-14.4,12,0.4,-12.2,13.95]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled hall with end parapets and the lower flat part at the south match the photos and the points. The thin high wall on the west is the neighbour's parapet, which the points show and which the neighbour's shape covers too, so it adds nothing that is seen.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b204ccdf97c140d11f809b11fa5d563df9d3c5194ef6e3ab6766ff9d77660dec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "28f348ffefbdd557eebe5ce8088768b154bf3956dd41e47da4a0832379dad656"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b204ccdf97c140d11f809b11fa5d563df9d3c5194ef6e3ab6766ff9d77660dec",

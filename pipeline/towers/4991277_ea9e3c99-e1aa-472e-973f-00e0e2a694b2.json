@@ -33,6 +33,49 @@
       {"name":"west bay head","box":[-26.6,1,0,-23.5,3.5,12.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The notched block, stair heads, west entrance part and low terrace match the points and the photo; today's lacks the west part. Patches 1 and 2 are the edge of the next building to the +x side, and the red band at -y is the retaining wall against the hill.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15.5,
+        "bounds": [
+          20.33,
+          -16.32,
+          21.58,
+          -6.32
+        ],
+        "named": {
+          "share": 0.83,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 15.56,
+        "bounds": [
+          20.33,
+          -4.32,
+          21.58,
+          5.93
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "67776de2c61146fb7aa00d8aaa89080f00c77caa7807dc69dd64fba72bd12b79",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f1005e0c3255a0331de674f0d776f3106feee9b01fc628f8ebc0e94393070686"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "67776de2c61146fb7aa00d8aaa89080f00c77caa7807dc69dd64fba72bd12b79",

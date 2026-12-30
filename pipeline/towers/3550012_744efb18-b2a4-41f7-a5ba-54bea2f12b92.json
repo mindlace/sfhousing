@@ -36,23 +36,55 @@
       {"name":"skylight","box":[-0.1,-7.8,9,2.6,-5.4,11.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block with the play roof, its rooflights, the two roof houses at the north edge and the raised east wall match the points and the photo, and cleaner than today's creased roof. Patch 1 is a tree, and the 0.8 m shared with the east neighbour is a hidden party wall.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 12.44,
+        "bounds": [
+          -24.72,
+          -10.18,
+          -20.72,
+          -7.18
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3068ef945573d003fd28f77455d0cfbe996f50851423b90fc17574e5d499aad2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a213f65be77ed819fad3fac03625be497257858e7b51f9f536921291c0d5a900"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3068ef945573d003fd28f77455d0cfbe996f50851423b90fc17574e5d499aad2",
       "today": "be5898b8ec683ad8f3b16f39dbcd1a1508dd656b3fbb2c0ced0dc276f3af614f",
       "points": "a213f65be77ed819fad3fac03625be497257858e7b51f9f536921291c0d5a900",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "52dcdd3de81a9345e6741bd675ebfe16b81a404a5f47dfcc86a1d13aa79d1b1e"
     },
-    "points": 59499,
-    "trees": null,
+    "points": 57893,
+    "trees": {
+      "places": 1,
+      "points": 1589
+    },
     "today": {
-      "wallM": 1.331,
-      "roofM": 0.317,
+      "wallM": 0.197,
+      "roofM": 0.232,
       "triangles": 448
     },
     "model": {
-      "wallM": 1.242,
-      "roofM": 0.275,
+      "wallM": 0.145,
+      "roofM": 0.189,
       "triangles": 260
     }
   }

@@ -25,6 +25,20 @@
       {"name":"west parapet","box":[-11.7,-27,0,-11.2,26.5,8.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain box with a slightly raised roof, as the points and photos show, with walls within about 0.1 m where measured. The west parapet laps the neighbour's shape by only 0.5 m, and the photos show a parapet line there.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6263d840a4102eff01234fcdabb97512af7ef4c9349bf606a3ce828eed13d60a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "336dd527e14304a02eac14685ae424af39b26644b4d0a3ec46d00ee1bb15a992"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6263d840a4102eff01234fcdabb97512af7ef4c9349bf606a3ce828eed13d60a",

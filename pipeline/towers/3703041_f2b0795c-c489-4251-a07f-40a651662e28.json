@@ -79,6 +79,45 @@
       {"name":"court skylight east 9","levels":[{"z":8.5,"outline":[[18,19.14],[22.9,19.14],[22.9,24.07],[18,24.07]]},{"z":8.9},{"z":9.8,"outline":[[20.4,21.56],[20.5,21.56],[20.5,21.66],[20.4,21.66]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The projecting end bays, cornices, set-back top floor, roof blocks and courtyard match the points and photos. Patch 1 is the hipped glass and metal roof over the court, plain in both photos though the survey has no points there; patch 2 is an air handler.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 744.06,
+        "bounds": [
+          -11.86,
+          -12.27,
+          10.64,
+          17.98
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.56,
+        "bounds": [
+          25.64,
+          -31.77,
+          31.64,
+          -29.27
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "fd0721e6ba09b0c7f52ddb64cefe7f12deae6831df238ec6ffafc49eb3c074e7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b03366cd34ce1dc1ddd33c5c11750ddb04df8f0183e86f867833fbf8d81affe3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fd0721e6ba09b0c7f52ddb64cefe7f12deae6831df238ec6ffafc49eb3c074e7",

@@ -41,6 +41,35 @@
       {"name":"wing's street parapet, south end","box":[26.4,-20,0,26.95,-15.3,7.55]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The model is a good likeness of the low flat garage with ten skylights that the survey and the 2023 photo show (patch 1 is the west neighbour's house), but the 2025 photo shows that garage gone. In its place stand two new, taller-looking blocks with solar panels, one along the north street and one along the south side to the east street, with a planted court between them (about y -8 to 1) and terraces in the south-west; the whole shape must be modeled anew, and today's shape is the old garage too. By the photos of 2023 and 2025 (replaced): One large flat roof in 2023; two new blocks with solar panels and a court between them (about y -8 to 1) in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 29.81,
+        "bounds": [
+          -16.7,
+          0.98,
+          -15.2,
+          16.73
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b0e6b94f162f77dd6b27a9498c18823d903720680156756fa3ecf4c69c7b9a5d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5cd76bb504ae1dfcd83830da9636cc2674f030c3c0d213760f2a7ea9210abd8b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b0e6b94f162f77dd6b27a9498c18823d903720680156756fa3ecf4c69c7b9a5d",

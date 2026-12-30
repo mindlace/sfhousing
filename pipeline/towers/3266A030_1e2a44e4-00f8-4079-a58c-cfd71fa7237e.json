@@ -45,6 +45,20 @@
       {"name":"east gallery","box":[-9,-42.1,0,-0.35,-1.5,4.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Hipped wings, flat link, south block, low annexes and the small north tower all stand where the photo and the points have them; the maps agree over nearly every roof. Only two thin chimneys or vents and the roof fins are left out, and the north tower is about half a metre too wide.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a255f35f0a97f5f13ca8a9ffaa77c2f2475fbbb771eddc8adf2595446fee8587",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ba1ed4cf6d08fb8a2b9c77cb257c3b69cb6181339de96509807ba292db80963a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a255f35f0a97f5f13ca8a9ffaa77c2f2475fbbb771eddc8adf2595446fee8587",

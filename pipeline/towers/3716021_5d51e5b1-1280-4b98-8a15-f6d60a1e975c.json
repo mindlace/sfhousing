@@ -902,6 +902,35 @@
       {"name":"rear door hood","levels":[{"z":9.35,"outline":[[-3.7,1.2],[4.1,1.2],[4.1,2.05],[-3.7,2.05]]},{"z":9.7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The twin curved towers with their stepped, vaulted tops and masts, the podium wings and the glazed central vault all agree with the photo and the points. Patch 1 is a large air duct among the roof plant, under 2 m high and not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          30.33,
+          15.27,
+          32.58,
+          20.27
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "20d5e0eca9c84f684adcd91e7b082082ef5e0199553b9bae47d6ce0c9ba528a3",
+      "outside": "600f14d727dae242c84dd388e53273d3ac08917aabde1451bf9be4525df59b31",
+      "points": "3e63e352cbe34bf7a78cf451e17c6560f418bba3bde0ca45ea754d2c008c6736"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "20d5e0eca9c84f684adcd91e7b082082ef5e0199553b9bae47d6ce0c9ba528a3",

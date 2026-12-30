@@ -98,6 +98,55 @@
       {"name":"air unit n","box":[-19.2,8.1,68.2,-16.6,13.9,69.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower, the notch with the skylit low roof, the garden roof and the plaza canopy all match the points and the photo, where today's shape is a plain slab at full height. Patch 1 is the edge of the neighbour's roof, patch 2 is a real canopy seen in both the 2025 photo and the survey, and patch 3 is the tower's own roof past a footprint mapped too small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 53.31,
+        "bounds": [
+          -9.66,
+          15.64,
+          22.34,
+          17.14
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 56.63,
+        "bounds": [
+          -22.89,
+          -19.36,
+          -3.66,
+          -16.61
+        ]
+      },
+      {
+        "kind": "whose",
+        "areaM2": 27.94,
+        "bounds": [
+          -33.16,
+          -15.61,
+          -30.91,
+          -4.36
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "435be58a48f7fc1a71c5af05f91dd59c8debfdd7436c0ba4805af3a93586cd57",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8f9a6225596aa4898c6d9f68a6c21ac310c3afb328413e61bd85002084a6e409"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "435be58a48f7fc1a71c5af05f91dd59c8debfdd7436c0ba4805af3a93586cd57",

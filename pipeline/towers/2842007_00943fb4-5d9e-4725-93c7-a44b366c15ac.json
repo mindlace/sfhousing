@@ -34,6 +34,20 @@
       {"name":"east infill north","levels":[{"z":0,"outline":[[7.7,0],[9,0],[9,5.5],[10.6,5.5],[10.6,10],[7.7,10]]},{"z":10.7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block, the cross wing and the low infills match the points and the photo, and walls agree within 0.05 m. The red band on -x is the neighbour's wall, and the shared strips by the neighbours are under 1 m wide and hidden between the buildings; the roof plant of 2025 is newer than the survey.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "036dfb80c423c0457e077715a21abd144fb8b62704678e7c65d7c363bde0bce1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "134485fe96a79b26db1beb962073d034cb607597236fa7b5915fc95c11d963ab"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "036dfb80c423c0457e077715a21abd144fb8b62704678e7c65d7c363bde0bce1",

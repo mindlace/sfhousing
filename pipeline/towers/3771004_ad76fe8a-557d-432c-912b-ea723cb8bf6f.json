@@ -256,6 +256,31 @@
       {"name":"coolers","box":[-15,4.85,66.5,-12.2,9.65,71.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its balconies, setbacks, corner frames and roof boxes on the podium fits the points on every side. Patch 1 is the swimming pool on the podium's deck, whose water gives no points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 67.63,
+        "bounds": [
+          -7.88,
+          -19.04,
+          14.47,
+          -16.04
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "65da594281c068dd956239cc101aa5c6802e193e5ea91653d044d94e5bd1fc45",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "194eab0b2f6eaa0d97ef56fec6d418b64278c8aa72e37f7ecbde215cd45109d3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "65da594281c068dd956239cc101aa5c6802e193e5ea91653d044d94e5bd1fc45",

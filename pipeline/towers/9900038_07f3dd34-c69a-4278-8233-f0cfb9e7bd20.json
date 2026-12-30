@@ -30,6 +30,35 @@
       {"name":"monitor","levels":[{"z":0,"outline":[[-123.8,-4.2],[146.7,-4.2],[146.7,7.2],[-122.3,7.2]]},{"z":9.98,"outline":[[-123.8,-4.2],[146.7,-4.2],[146.7,7.2],[-122.3,7.2]]},{"z":10.2,"outline":[[-123.1,1.4],[146.7,1.4],[146.7,1.5],[-123.1,1.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long pier shed with its raised middle, wider outer end, angled front building and gabled entrance fit the points and photos closely. Patch 1 is a small 3 m high box or canopy on the pavement against the front, too small to matter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.19,
+        "bounds": [
+          -140.78,
+          -53.2,
+          -138.78,
+          -47.2
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "7724149e597e6cb7200a3a6940033eb3f4622b93634d77166fff09db6021bc63",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b99934a39e2def621e426a10608c3bb373d82929a8377473867f5b8534f659f3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7724149e597e6cb7200a3a6940033eb3f4622b93634d77166fff09db6021bc63",

@@ -48,6 +48,35 @@
       {"name":"south roof house","box":[-3.5,-28,11,4.2,-21.5,14.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three blocks, the link with its terrace, the penthouses and both end stairs stand as in the points and the photos. Patch 1 is a low walled entry about 2.8 m high with a slim shaft about 2 m wide at the north-west corner; leaving them out is a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 20,
+        "bounds": [
+          -19.96,
+          44.47,
+          -16.21,
+          49.72
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cfc1c1963ff3912bdee5e748c309cc8ad7566101c478e7c6156747beb102fcfe",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "eaa91fc6de0a8ae38ea7b7e2bd6d9f41d088c487d44825f54b281286028a3847"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cfc1c1963ff3912bdee5e748c309cc8ad7566101c478e7c6156747beb102fcfe",

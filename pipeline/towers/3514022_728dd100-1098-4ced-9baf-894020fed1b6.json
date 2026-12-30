@@ -39,6 +39,20 @@
       {"name":"billboard post","box":[33.3,-9.5,5,33.7,-9.1,9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The domed main roof behind its parapet, the metal shed, the low flat corner, the west annex and the billboard are all there and in place. The annex walls stand about half a metre too far out and a strip under 2 m wide by the east neighbour is left open, both hard to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "10a98cc587f50ba6edc400d0e22183889be3db40b37fba3256c11a5c76408010",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bd879fa3d73773aa527fb4eaad6ccdaf2a073e7651855ca14ef15498d8f85f7b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "10a98cc587f50ba6edc400d0e22183889be3db40b37fba3256c11a5c76408010",

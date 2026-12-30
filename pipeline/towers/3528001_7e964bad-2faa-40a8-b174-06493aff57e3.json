@@ -43,6 +43,35 @@
       {"name":"plant on low roof","box":[-18.7,-12.9,12,-13.9,-9.7,14.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its curved side, the two roof levels, the penthouse and the twin cooling units all match the points and photos. Patch 1 is a low rooftop air unit with its duct, too small to see from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          1.54,
+          -24.9,
+          3.81,
+          -21.39
+        ],
+        "named": {
+          "share": 0.45,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "1767b6b9772a098058602b60f3a0406b3eef7d6ae8164c69df601e87e88e63d2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3b3a3852853576037846abb89fb8a455af869e1f894b51f775bdbd40e9d5ec5f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1767b6b9772a098058602b60f3a0406b3eef7d6ae8164c69df601e87e88e63d2",

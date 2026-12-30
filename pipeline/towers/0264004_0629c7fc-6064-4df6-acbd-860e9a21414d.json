@@ -102,6 +102,20 @@
       {"name":"roof plant","box":[-3.8,-17.2,132,4.6,-15.6,133.95]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with cut corners, its piers down to the open ground floor, the plain top band, the parapet and the roof plant with the cooling pit all agree with points and photos. What is left red on the roof is the window-cleaning rig and small equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "72a3c56d49d7714673d145b1e3219fbb19282b21940e10b84b0590718f70d8f8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "466ae794a9e7be84a84ca05c5fa957d76c6fa78b7ba65204705002c42a299c04"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "72a3c56d49d7714673d145b1e3219fbb19282b21940e10b84b0590718f70d8f8",

@@ -392,6 +392,20 @@
       {"name":"plant L","box":[-3.7,-17.8,124.4,-2.1,-15.3,126.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The wider base, the two setbacks, the floor belts, the open crown and the roof plant all fit the points, and the street columns are plausible. Only pipes, small plant and the window-cleaning crane are missing from the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ba3bf09eb2bd525088d8257542a50507393d34fddb820edf004a7bb7333e9816",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d803b9cebcaa53c6e243d53c2b1398bb29a200efa53b71998348344999e65d87"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ba3bf09eb2bd525088d8257542a50507393d34fddb820edf004a7bb7333e9816",

@@ -36,6 +36,20 @@
       {"name":"south plant","box":[0.1,-17,20,6.8,-11.2,23.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the higher north-east end and the roof plant match the points and the photo. Left out are a low curved gable (about 1.5 m) on the +y front, the cornice's overhang and a 3 m light shaft closed over in the south plant, all small and also missing today.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b5422c9e4019d7df53f5dc02642fb8d7ccc22f504adc683c97c2cd9127c4c652",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "88f9bd5325162d2ed314a9d67a9aa3cb97860987079ecce5c3c8bcac93bd800e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b5422c9e4019d7df53f5dc02642fb8d7ccc22f504adc683c97c2cd9127c4c652",

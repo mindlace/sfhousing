@@ -58,6 +58,20 @@
       {"name":"pier 19 north parapet","box":[-49.6,-35.2,0,144.5,-34.6,7.65]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two pier sheds with raised central roofs, the connecting building and the gabled, arched street fronts match the points and photos, with no place numbered. The street walls are at most 0.9 m out, too little to see on a building 250 m long.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6e8fce6a6c36486ecd0f87d4adce2a8218fdd2d395ce0153d36e4e849ccaca5e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "adc49193c6e8be3e3ceece306bfbe4ad3593414fd3a4740fad50387f808966f9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6e8fce6a6c36486ecd0f87d4adce2a8218fdd2d395ce0153d36e4e849ccaca5e",

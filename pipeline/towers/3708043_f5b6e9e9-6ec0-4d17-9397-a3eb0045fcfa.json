@@ -76,6 +76,35 @@
       {"name":"east vent, cut top 5","levels":[{"z":5.56,"outline":[[8.65,-20.31],[7.95,-19.9],[7.13,-19.9],[6.43,-20.31]]},{"z":5.97,"outline":[[8.15,-20.02],[7.95,-19.9],[7.13,-19.9],[6.93,-20.02]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The six-sided banded tower, its roof box, the square podium, the columns and the open corners agree with the points and the photos; the walls past the mapped footprint are borne out by the points. Patch 1 is a small plant enclosure behind a hedge on the podium terrace, about 2 m high, a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 15.13,
+        "bounds": [
+          15.77,
+          -17.44,
+          19.52,
+          -13.19
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "open_ground"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b4ad9dfff602ce37e803cbcda0311e27b689d556683c0bdca3b86aa9750b040b",
+      "outside": "91e83775279929c7685273a7f17158b88548ba81adb4b7dd805b6068eba902bc",
+      "points": "3e0cfd879881ff624e1e1f2fe6d7b47354bbadf0d225c5707bccc879460d7bd6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b4ad9dfff602ce37e803cbcda0311e27b689d556683c0bdca3b86aa9750b040b",

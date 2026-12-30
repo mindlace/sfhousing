@@ -31,6 +31,20 @@
       {"name":"east lean-to","levels":[{"z":0,"outline":[[10.1,16.6],[21.6,16.6],[21.6,20.4],[10.1,20.4]]},{"z":3.2},{"z":4.7,"outline":[[10.1,20.3],[21.6,20.3],[21.6,20.4],[10.1,20.4]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long main block, the lower bays at the south corners, the small hipped roof house and the stepped north wing with its lean-to roofs all agree with the points and the photo. Walls are off by 0.4 m at most, and the red rim around the south end is a ledge or band under 1 m wide.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4868a538ca16fdebb9a13dbaa3e64b52630c76f32aba7129a5df49b09a2dd854",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a7bf644c4b7d1b6ff1e7d5d32a6f7008bd41d1698f8d0a03e2f41359e166463a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4868a538ca16fdebb9a13dbaa3e64b52630c76f32aba7129a5df49b09a2dd854",

@@ -59,6 +59,63 @@
       {"name":"yard canopy east","levels":[{"z":2.7,"outline":[[7.6,78.7],[16.8,78.7],[16.8,97.8],[12.4,97.8],[12.4,103.1],[7.6,103.1]]},{"z":3.05}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long terminal's two wavy roofs, the raised spine with its plant wells, the east gallery and the gangway in the open north yard match the points and photos. Patches 1 and 2 are electrical plant and a container in a fenced yard, and patch 3 is a low flat canopy by the gangway: small and low; today's shape wrongly fills the whole yard.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 42.69,
+        "bounds": [
+          -9.1,
+          78.86,
+          -4.6,
+          91.11
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.56,
+        "bounds": [
+          -9.35,
+          72.61,
+          -3.35,
+          75.36
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.25,
+        "bounds": [
+          0.15,
+          93.61,
+          2.4,
+          101.36
+        ],
+        "named": {
+          "share": 0.48,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e12146cb5f98f0eb0971615cbd5350c03700ba9156e478e7f15877ab30d551fc",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4430a03ae516ffe8f5a37adb836c1589a6b0ffc92011695b88ab05241375db91"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e12146cb5f98f0eb0971615cbd5350c03700ba9156e478e7f15877ab30d551fc",
