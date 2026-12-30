@@ -37,7 +37,7 @@ You model one building, whose id you are given. Someone else looks at the result
 **The bar**
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
-- The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m: `try` names a wall that is further off as `WALL OFF`, where the points show one. Never add a corner only to win score.
+- The shape beats today's on its walls and on its roofs (`score`). Aim for walls within 0.3 m: `try` names a wall that is further off as `WALL OFF`, where the points show one.
 - Points stand by its walls past the footprint: the last line of `score` does not name `support`. `try` does not tell this.
 - Every guess is in `guesses`. `name` is given only with an open source.
 - When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
@@ -171,7 +171,7 @@ A shape is a list of solids, each with a `name`. They are joined later, so they 
 
 The map draws nothing under z 0. Where the ground falls away, a wall's foot may be at z 0 or under it, but a slope ends at z 0 or higher: one that goes on below is drawn bent, and a flat roof below is raised to z 0. `try` says so.
 
-**`curved`**, beside `levels`, marks walls that are round in the building, so that their faces can be shaded as one surface. `true` marks every side wall, those of holes too. A list of pairs marks parts of the outline: `[[4, 10]]` is the walls from corner 4 on to corner 10, counted from 0, and a pair may run past the last corner to the first. Pairs count the corners of every outline the solid has, so the file is refused when its outlines differ in how many they have: split such a solid. Where the count stays the same, keep the numbering the same too. A shape may have 253 curved walls at most: a `true` is one, and so is each pair, in every copy. `try` faults more.
+**`curved`**, beside `levels`, marks walls that are round in the building, so that their faces can be shaded as one surface. `true` marks every side wall, those of holes too. A list of pairs marks parts of the outline: `[[4, 10]]` is the walls from corner 4 on to corner 10, counted from 0, and a pair may run past the last corner to the first. Pairs count the corners of every outline the solid has, so the file is refused when its outlines differ in how many they have: split such a solid. Where the count stays the same, keep the numbering the same too. A shape may have 253 curved walls at most: a `true` is one, and so is each pair and each vault, in every copy. `try` faults more.
 
 **`box`** is `[x0, y0, z0, x1, y1, z1]`.
 
@@ -181,7 +181,7 @@ The map draws nothing under z 0. Where the ground falls away, a wall's foot may 
 
 **Match the evidence first.** All of this only makes a file shorter, and plain solids with plain numbers are as good. If two bays differ by 10 cm in the points, write two. Never make two things equal to have one repeat, one label or one floor height.
 
-`solids` is a list of items. Each has a `name` and exactly one kind: `box`, `levels` or `bar` (above), `rim`, `roof` or `group` (below). `try` begins with how many solids they come to: 5,000 at most, those that are cut away among them. Items may be nested 8 deep.
+`solids` is a list of items. Each has a `name` and exactly one kind: `box`, `levels` or `bar` (above), `rim`, `roof` or `group` (below). `try` says how many solids they come to: 5,000 at most, those that are cut away among them. Items may be nested 8 deep.
 
 Any item may also have these. They are done in the order of the table. For another order, put the item in a group.
 
@@ -226,11 +226,11 @@ With a `count` of 6 this house has one more floor, and its parapet and both bays
   "repeat": { "z": [0, 12.9, 16.15, 29.55, 32.7, 54.75, 61.1, 67.65, 74.15, 80.65, 87.15, 100.35, 107.75] } }
 ```
 
-The copies and mirror images are numbered from 1: `balcony 2 / rail` is the rail of the second balcony, and `try` names it so. A count of 0 leaves the item out, but it is still checked.
+The copies and mirror images are numbered from 1: `balcony 2 / rail` is the rail of the second balcony, and `try` names it so. The number counts copies, not floors: by floor from the second, copy 1 is on floor 2. A lone copy has none. A count of 0 leaves the item out, but it is still checked.
 
 ### Floors and sums
 
-`floors` is optional, since the points often do not show them. It is even, as in the example, or a list of heights that ends with the top: `{ "z": [0, 4.2, 7.3, 10.4] }` is three floors. A group may have its own, for a wing whose floors are at other heights.
+`floors` is optional, since the points often do not show them. It is even, as in the example: `from` is the level of the ground floor, `ground` how high that floor is, `height` how high each one over it is, and `count` counts them all. Or it is a list of heights that ends with the top: `{ "z": [0, 4.2, 7.3, 10.4] }` is three floors. A group may have its own, for a wing whose floors are at other heights.
 
 Wherever a number of metres, degrees or copies stands, there may be a sum in quotes, with `+ - * /`, brackets and these names:
 
@@ -289,7 +289,8 @@ A cut is written in the item's own coordinates, and moves, turns and repeats wit
 
 - A cutter runs at least 0.1 m past the face it opens. One that stops flush can leave a film.
 - Another item that stands in the hole fills it again.
-- Many cutters go in one group or one repeat. Each entry of `cut` has to take away 0.01 m³ and leave something. `try` notes a cutter that cuts nothing.
+- A cutter cannot stand on the item it cuts: give its `on` a `line`.
+- Many cutters go in one group or one repeat. Each entry of `cut` has to take away 0.01 m³ and leave something. `try` notes a cutter that is clear of the item, but not one in a court or a notch of it.
 - A corner outside [the space](#the-space) is a fault even where a cut takes it away: shape the solid instead.
 - The wall of a round hole is shaded as round when the cutter is marked `curved`.
 
@@ -297,29 +298,14 @@ A cut is written in the item's own coordinates, and moves, turns and repeats wit
 
 **`rim`** is a wall that follows an outline: a parapet, a cornice, a railing. It has an `outline` or a `rect`, `z` as from and to, and how far it goes `in` and `out` from the outline, one or both. Its corners are mitred. `sides` takes pairs of corners, as `curved` does, for one that does not go all the way round. It is refused where a wall of the outline is too short for how far it goes in or out: write that part as solids. Nothing tells when `out` along some sides runs into a wall across a court.
 
-**`roof`** stands on a `rect` and is solid from `base` up to `eave` and `ridge`, which are heights. Turn it with `move`.
+**`roof`** stands on a `rect` and is solid from `base` up to `eave` and `ridge`, which are heights. Turn it with `move`. One with all its keys: `{ "name": "roof", "roof": { "kind": "gable", "along": "y", "rect": [0, 0, 9, 14], "base": 7, "eave": 8, "ridge": 11, "eaves": { "out": 0.5, "thick": 0.2 } } }`.
 
-| `kind`  | besides `rect`, `base`, `eave` and `ridge`                                                                                                            |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `gable` | `along`, `"x"` or `"y"`: the way the ridge runs                                                                                                       |
-| `hip`   | `along`, and `slope`: how far the ridge ends stand in from the ends of the rect, in metres                                                            |
-| `shed`  | `high`, `"+x"`, `"-x"`, `"+y"` or `"-y"`: the high side. A sawtooth is a shed repeated                                                                |
-| `vault` | `along`, and `steps`, 4 to 12: how many flats make the curve. It is shaded as one surface. With an odd number its top is flat, a little under `ridge` |
-
-```json
-{
-  "name": "roof",
-  "roof": {
-    "kind": "gable",
-    "rect": [0, 0, 9, 14],
-    "along": "y",
-    "base": 7,
-    "eave": 8,
-    "ridge": 11,
-    "eaves": { "out": 0.5, "thick": 0.2 }
-  }
-}
-```
+| `kind`  | besides `rect`, `base`, `eave` and `ridge`                                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gable` | `along`, `"x"` or `"y"`: the way the ridge runs                                                                                                                                        |
+| `hip`   | `along`, and `slope`: how far the ridge ends stand in from the ends of the rect, in metres                                                                                             |
+| `shed`  | `high`, `"+x"`, `"-x"`, `"+y"` or `"-y"`: the high side. A sawtooth is a shed repeated                                                                                                 |
+| `vault` | `along`, and `steps`, 4 to 12: how many flats make the curve. It is shaded as one surface. With an odd number its top is flat, a little under `ridge`. It rises at most half its width |
 
 `eaves` is optional and carries the slopes on past the walls, so they come out lower than `eave`: their underside has to stay over `base`. Make any other roof with `levels`: a slope that ends in a strip about 0.1 m wide.
 
@@ -335,7 +321,7 @@ The names, labels and `basis` of items can change after `score`: the scores stay
 
 ### Older files
 
-A file of `sfh-shape/2` holds only `box`, `levels` and `bar`, with plain numbers. All of it means the same in version 3, so change `format` to use the rest. `scripts/assay fold <id>` does that and writes copies as repeats, with the same solids. Each repeat keeps the name of its first copy: rename it as you like.
+A file of `sfh-shape/2` holds only `box`, `levels` and `bar`, with plain numbers. All of it means the same in version 3, so change `format` to use the rest, then `score` again. `scripts/assay fold <id>` does that and writes copies as repeats, with the same solids, and scores that were in date stay so. Each repeat keeps the name of its first copy: rename it as you like.
 
 ## Style
 
@@ -346,7 +332,6 @@ A file of `sfh-shape/2` holds only `box`, `levels` and `bar`, with plain numbers
 - Leave out what is flat (glazing, window grids, joints, colour) and what is not the building (trees, cranes, window-washing rigs and their rails, thin aerials).
 - Roof plant is plain boxes, where it is over about 3 m tall and clearly visible from the air.
 - Two faces are either flush, on the same numbers, or clearly apart (0.1 m). A gap or an overlap of a few centimetres leaves slivers when the solids are joined, and one of a millimetre can fold a face over: `try` faults that.
-- Sizes come from the LiDAR. Tall roofs lean in the aerial photos: read form from them, not positions.
 
 ## Buildings that are not towers
 
@@ -362,14 +347,6 @@ Museums, schools, halls, piers and warehouses are modelled in the same files wit
 
 Trees beside a low building count as wall points, and under an open canopy or in a court they can make the right shape lose to a solid block. Leave the honest shape and say so: only the owner accepts a file that loses.
 
-One agent can model two or three small buildings side by side, and one reviewer can judge eight from their pictures.
-
 ## The landmarks
 
-Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
-
-- **Sutro Tower** keeps the model's shape, with one change the owner asked for (2026-12-25): the six arms past the top belt that hold the mast cables, where the model had one plain bar. Do not change it without asking the owner.
-- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model keeps `accepted`: it stands up to 2 m off the footprint the points are moved to, so the contest with today's shape is not a fair one. `"join": false` is only for a shape on one lot, so drop it if the new one is cut or should be joined.
-
-- All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `try` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
-- Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
+Sutro Tower, Salesforce Tower and the Transamerica Pyramid have rules of their own: [the landmarks](../../docs/dev/towers.md#the-landmarks).
