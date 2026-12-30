@@ -158,6 +158,9 @@ describe('the other rows', () => {
     expect(takesJob({ ...empty, none: 'no-source' })).toBe(true);
     expect(takesJob({ ...empty, notCounted: 'no-change' })).toBe(true);
     expect(takesJob({ notCounted: 'floor-of-a-building' })).toBe(true);
+    expect(takesJob({ ...empty, flags: ['cost-too-low'] })).toBe(true);
+    // Its floor stands under `moved`, so there is a move.
+    expect(takesJob({ ...empty, flags: ['told-as-moved'] })).toBe(false);
   });
 
   it('refuses an amount that names nothing it is from', () => {

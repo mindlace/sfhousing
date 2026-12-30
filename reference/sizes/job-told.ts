@@ -196,10 +196,11 @@ export function planningOf(
     const [stood, stays] = [parkingOf(planningCase, 'before'), parkingOf(planningCase, 'after')];
     const byColumns = Math.max(0, stood.squareFeet - stays.squareFeet);
     // Of floor that no use lost, and that the words have as changed, nothing is added.
-    const from = (place: Place) => words.moved.filter((m) => m.before === place).map(byAfter);
-    const inWords = [...from('parking'), ...notToldTwice(from('unknown'), moved.map(byAfter))].map(
-      ([, m]) => m
-    );
+    const movedFrom = (place: Place) => words.moved.filter((m) => m.before === place).map(byAfter);
+    const inWords = [
+      ...movedFrom('parking'),
+      ...notToldTwice(movedFrom('unknown'), moved.map(byAfter))
+    ].map(([, m]) => m);
     if ((w.garage && !w.adds) || byColumns > 0) {
       // A garage made into homes adds nothing: with no addition beside it, all that grew was one.
       const taken = w.garage && !w.adds ? grown : Math.min(grown, byColumns);

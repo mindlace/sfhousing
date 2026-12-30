@@ -59,6 +59,10 @@ export const FLAGS = [
   'lot-set-aside',
   'lot-outside-band',
   'cost-apart',
+  /** The declared cost is under what the floor of the only source costs, so it adds none. */
+  'cost-too-low',
+  /** Floor that is said to be added is the floor under `moved`, and stands there alone. */
+  'told-as-moved',
   'use-without-column',
   'code-only-use',
   'energy-far',
@@ -285,8 +289,9 @@ export const jobSizeSchema: z.ZodType<JobSize> = z
   })
   .refine((j) => {
     const sized = Object.keys(j.added).length + Object.keys(j.removed).length + j.moved.length;
-    return sized > 0 || j.none !== undefined || j.notCounted !== undefined;
-  }, 'a job that adds, removes and moves nothing has none or notCounted');
+    const isTold = j.none !== undefined || j.notCounted !== undefined;
+    return sized > 0 || isTold || j.flags.includes('cost-too-low');
+  }, 'a job that adds, removes and moves nothing has none, notCounted or cost-too-low');
 
 export const projectSizeSchema: z.ZodType<ProjectSize> = z.strictObject({
   project: id,

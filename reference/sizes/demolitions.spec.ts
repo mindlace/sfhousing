@@ -192,7 +192,13 @@ describe('a figure in words or on a list', () => {
     });
     // A use that no figure names is not sized.
     const shops = demolition({ uses: 'office,retail', words: [['removed', 'office', 6_000]] });
-    expect(uses(sizesOf([shops], { rolls: [] })[A])).toEqual({ office: 6_000 });
+    const some = sizesOf([shops], { rolls: [] })[A];
+    expect(uses(some)).toEqual({ office: 6_000 });
+    expect(some.flags).toEqual(['use-without-column']);
+    // A figure of no known use may hold it, and the roll does.
+    const all = demolition({ uses: 'office,retail', words: [['removed', 'unknown', 6_000]] });
+    expect(sizesOf([all], { rolls: [] })[A].flags).toEqual([]);
+    expect(sizesOf([shops])[A].flags).not.toContain('use-without-column');
     // Its own figure, whatever else stood on the lot.
     const other = demolition({ id: '201201010002' });
     expect(sizesOf([stated, other])).toMatchObject({

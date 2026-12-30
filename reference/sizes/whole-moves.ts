@@ -1,4 +1,5 @@
 /** The size of a building that a change of use takes whole. */
+import type { WholeJob } from '../history/whole-jobs';
 import type { Use } from '../lib/uses';
 import { totalOf } from './buildings';
 import { filedOn } from './days';
@@ -8,6 +9,7 @@ import type { Amount, RollRun, Spreads } from './form';
 import {
   byUseOf,
   each,
+  keyOf,
   only,
   sum,
   usesCome,
@@ -122,6 +124,29 @@ function stated(
   return columns.length === 0 ? null : amount(sum(columns.map(([, n]) => n)), 'planning', ids);
 }
 
+/** Whether every use of its building leaves; of one that stays, a part alone may change. */
+const changesEvery = (w: Work): boolean =>
+  w.changes &&
+  usesLeft(w).length > 0 &&
+  usesCome(w).length > 0 &&
+  !w.before.some((use) => w.after.includes(use));
+
+/**
+ * The work that may move the building of each history job, by the job's other works that change it
+ * too. The question is asked of the job, by its counted permit, so one answer moves it once: for
+ * the work of that permit, or the first where that one does not change every use.
+ */
+function takersOf(jobs: WholeJob[], works: Work[]): Map<Work, Work> {
+  const workOf = new Map(works.flatMap((w) => w.keys.map((key) => [key, w])));
+  const takers = new Map<Work, Work>();
+  for (const { permits, counted } of jobs) {
+    const own = each([counted, ...permits].flatMap((id) => workOf.get(keyOf(id)) ?? []));
+    const [taker, ...others] = own.filter(changesEvery);
+    for (const w of others) takers.set(w, taker);
+  }
+  return takers;
+}
+
 export interface WholeMoves {
   /** The building of a job that changes every use it is of; null where a part of it changes. */
   sizeOf(w: Work): { total: Amount | null; isShared: boolean };
@@ -138,9 +163,11 @@ export function wholeMoves(
   spreads: Spreads,
   works: Work[],
   {
+    jobs,
     buildingsOn,
     othersOf
   }: {
+    jobs: WholeJob[];
     buildingsOn: (lot: string) => string[];
     /** The other work that a case of the job is of. */
     othersOf: (w: Work) => (planningCase: string) => string[];
@@ -153,17 +180,21 @@ export function wholeMoves(
   for (const w of works.filter((g) => g.changes))
     for (const on of changesOn(w)) changesOf.set(on, (changesOf.get(on) ?? new Set()).add(w));
 
+  const takers = takersOf(jobs, works);
+
   return {
     sizeOf(w) {
       const said = answerOf(w, from);
-      if (said === 'no') return { total: null, isShared: false };
+      if (said === 'no' || !changesEvery(w) || takers.has(w))
+        return { total: null, isShared: false };
       const own = stated(w, from, spreads, othersOf(w));
       const { total, runs, isShared } = own
         ? { total: own, runs: [], isShared: false }
         : standing(w, from, spreads, buildingsOn);
       const rivals = changesOn(w)
         .flatMap((on) => [...(changesOf.get(on) ?? [])])
-        .filter((o) => o !== w && !(said === 'yes' && answerOf(o, from) !== 'yes'));
+        .filter((o) => o !== w && takers.get(o) !== w)
+        .filter((o) => !(said === 'yes' && answerOf(o, from) !== 'yes'));
       const isOfAPart = !own && (holdsOther(runs, w.before) || rivals.length > 0);
       if (!total || isOfAPart) return { total: null, isShared };
       return { total: said === 'yes' ? total : { ...total, low: 0 }, isShared };

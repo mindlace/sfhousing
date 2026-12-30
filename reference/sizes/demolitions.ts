@@ -196,6 +196,11 @@ function plannedBefore(
   return { case: planningCase, byUse: Object.fromEntries(gone) };
 }
 
+/** Whether the words' figures leave out a use of the building, so that their total does too. */
+const leavesUseOut = ({ words, uses }: BuildingInputs): boolean => {
+  const named = words.map((f) => f.use);
+  return !named.includes('unknown') && uses.some((use) => !named.includes(use));
+};
 /** What the words or a list say was taken down; a use that they leave out is not in it. */
 function wordsTotal({ words, class: of }: BuildingInputs, spreads: Spreads): Amount | null {
   if (words.length === 0) return null;
@@ -305,7 +310,9 @@ export function sizesOfDemolitions(from: DemolitionSources, spreads: Spreads): T
       wordsByUse: onceEach(byUse, from.relation),
       office: null
     };
-    const total = roll ?? wordsTotal(b, spreads) ?? part;
+    const inWords = roll ? null : wordsTotal(b, spreads);
+    if (inWords && leavesUseOut(b)) flags.push('use-without-column');
+    const total = roll ?? inWords ?? part;
     if (!total) {
       const none = lots.length === 0 ? 'no-lot' : 'no-source';
       const nothing = { total: null, byUse: {} as ByUse, parking: null, none } as const;

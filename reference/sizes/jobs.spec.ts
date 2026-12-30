@@ -284,8 +284,18 @@ describe('what a job adds', () => {
       housing: { squareFeet: 4_784 }
     });
     expect(jobsOf([stories], { shapes, ...costs(110_000) })[A]).toMatchObject({
-      ...{ added: {}, none: 'no-source', flags: [] }
+      ...{ added: {}, flags: ['cost-too-low'] }
     });
+    expect(jobsOf([stories], { shapes, ...costs(110_000) })[A].none).toBeUndefined();
+    // With no shape there was no floor for the cost to be too low for.
+    expect(jobsOf([stories], costs(110_000))[A]).toMatchObject({ none: 'no-source', flags: [] });
+    // What it takes away has no size for another reason.
+    const both = work({}, { storiesAdded: '2', removesFloorArea: 'yes' });
+    expect(jobsOf([both], { shapes, ...costs(110_000) })[A]).toMatchObject({
+      ...{ none: 'no-source', flags: ['cost-too-low'] }
+    });
+    const worded = work({ words: [added('housing', 900)] }, { storiesAdded: '2' });
+    expect(jobsOf([worded], { shapes, ...costs(110_000) })[A].flags).toEqual([]);
     // Much work may be done beside a little floor: a high cost says nothing.
     expect(jobsOf([stories], { shapes, ...costs(1e9) })[A].added.housing).toBeDefined();
     expect(jobsOf([work()], { rolls, ...costs(20_000) })[A]).toMatchObject({ added: {} });
@@ -493,6 +503,28 @@ describe('what a job moves', () => {
     });
   });
 
+  it('moves the building once for permits of one job that are parted', () => {
+    type Values = Record<string, string>;
+    const of = (first: Values, second: Values, words: Words = []) => {
+      const members = [work({}, first), work({ id: B, words }, second)];
+      const jobs = jobsOf(oneJob(...members), {
+        ...{ rolls: [run(LOT, 12_000, { built: 1910 })], same: { [`${A} ${B}`]: 'no' } },
+        whole: { [A]: 'yes', [B]: 'yes' }
+      });
+      return [A, B].map((id) => moves(jobs[id])[0]?.[2]);
+    };
+    const part = 'part-of-building-not-said';
+    const office = change('office', 'housing');
+    // The answer is of the counted permit's change: the first, or the one that states floor.
+    expect(of(office, change('office', 'hotel'))).toEqual([12_000, part]);
+    expect(of(office, office)).toEqual([12_000, part]);
+    const larger = { ...change('office', 'hotel'), addsFloorArea: 'yes' };
+    expect(of(office, larger, [added('hotel', 900)])).toEqual([part, 12_000]);
+    // The counted permit changes no use, or a part of them.
+    expect(of({}, office)).toEqual([undefined, 12_000]);
+    expect(of(change('office,retail', 'office,hotel'), office)).toEqual([part, 12_000]);
+  });
+
   it('moves no whole building where the question finds that a part of it changes', () => {
     const part = [['office', 'housing', 'part-of-building-not-said']];
     const of = (words: Words, more: Members = [], o: Options = {}) =>
@@ -607,7 +639,10 @@ describe('what a job moves', () => {
     const more = of(2_700, 1_700);
     expect(moves(more)).toEqual([['parking', 'housing', 700]]);
     expect(more.added.housing).toMatchObject({ squareFeet: 300, low: 0, source: 'roll-change' });
-    expect(of(2_700, 510)).toMatchObject({ added: {}, moved: [{ amount: { squareFeet: 700 } }] });
+    const alone = of(2_700, 510);
+    expect(alone).toMatchObject({ added: {}, moved: [{ amount: { squareFeet: 700 } }] });
+    expect(alone).toMatchObject({ flags: ['told-as-moved'] });
+    expect(alone.none).toBeUndefined();
     // A court that the words have as made into rooms, of a job that changes no use.
     const court = work({ words: [['converted', 'housing', 400]] });
     const grown = [run(LOT, 2_000, { last: 2010 }), run(LOT, 3_700, { first: 2013 })];
@@ -642,7 +677,8 @@ describe('what a job moves', () => {
     const two = { office: 600, retail: 400 };
     // A total against two moves.
     const total = of([added('unknown', 1_000)], two, { housing: 1_000 });
-    expect(total.added).toEqual({});
+    expect(total).toMatchObject({ added: {}, flags: ['told-as-moved'] });
+    expect(total.none).toBeUndefined();
     expect(moves(total).map(([, , size]) => size)).toEqual([600, 400]);
     // Two units that are one move, by their sum; near to it, they may still be it.
     const units = (a: number, b: number) =>
@@ -663,6 +699,36 @@ describe('what a job moves', () => {
       expect(job.added.housing!.high).toBeLessThan(1_000);
       expect(job.flags).toEqual([]);
     }
+  });
+
+  it('leaves stories in doubt that take the place of added floor told as moved', () => {
+    const job = jobsOf(
+      [
+        work(
+          { words: [added('housing', 1_000)] },
+          { changesUse: 'yes', usesBefore: 'office', usesAfter: 'housing', storiesAdded: '2' }
+        ),
+        columns({ office: 1_000, housing: 0 }, { office: 0, housing: 1_000 })
+      ],
+      { ...ofCase, shapes: [piece(LOT)] }
+    )[A];
+    expect(moves(job)).toEqual([['office', 'housing', 1_000]]);
+    expect(job.added.housing).toMatchObject({ squareFeet: 4_784, low: 0, source: 'stories' });
+    expect(job.flags).toEqual(['told-as-moved']);
+  });
+
+  it('moves no whole building in place of converted floor that Planning has as added', () => {
+    const uses = { changesUse: 'yes', usesBefore: 'office', usesAfter: 'housing' };
+    for (const said of ['yes', 'no', 'unsure'] as const)
+      expect(
+        jobsOf(
+          [
+            work({ words: [['converted', 'housing', 500]] }, uses),
+            columns({ housing: 2_000 }, { housing: 2_500 })
+          ],
+          { ...ofCase, rolls: [run(LOT, 12_000, { built: 1910 })], whole: { [A]: said } }
+        )[A]
+      ).toMatchObject({ added: { housing: { squareFeet: 500 } }, moved: [] });
   });
 
   it('counts words of converted floor that Planning has as added once', () => {

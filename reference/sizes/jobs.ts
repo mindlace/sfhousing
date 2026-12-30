@@ -220,11 +220,22 @@ function addedBy(
   const plannedMoves = moved.filter((m) => m.source === 'planning').map(byAfter);
   const alsoAdded = sum([...planning.values()].map((p) => p.squareFeet));
   const inWords = new Map(notToldTwice([...words], plannedMoves, alsoAdded));
-  const [first = {}, ...passed] = [
-    amountsOf(w, by, planning),
-    amountsOf(w, by, inWords),
-    ...[byStories(w, by, moved), byRolls(w, by, moved)].filter((of) => !isShort(of))
-  ].filter((of) => !isNone(of));
+  const stated = [amountsOf(w, by, planning), amountsOf(w, by, inWords)];
+  const readings = [byStories, byRolls];
+  const found = readings.map((of) => of(w, by, moved)).filter((of) => !isNone(of));
+  const [first = {}, ...passed] = [...stated, ...found.filter((of) => !isShort(of))].filter(
+    (of) => !isNone(of)
+  );
+  // Whether floor said to be added is what was moved: by the words, or by all that is read.
+  const isWordsTold = planning.size === 0 && inWords.size < words.size;
+  const isReadTold =
+    isNone(first) && found.length === 0 && readings.some((of) => !isNone(of(w, by, [])));
+  const isTold = isWordsTold || isReadTold;
+  if (isNone(first))
+    return {
+      added: {},
+      flags: isTold ? ['told-as-moved'] : found.length > 0 ? ['cost-too-low'] : []
+    };
 
   const uses = Object.entries(first) as [FloorUse, Amount][];
   const byUse = uses.map(([use, a]) =>
@@ -244,7 +255,12 @@ function addedBy(
   }));
   const added: ByUse = Object.fromEntries(uses.map(([use], i) => [use, sizes[i]]));
   const isDisagreed = whole.disagree || byUse.some((r) => r.disagree);
-  const flags: Flag[] = isDisagreed ? ['disagree'] : [];
+  const flags: Flag[] = [
+    ...(isDisagreed ? (['disagree'] as const) : []),
+    ...(isTold ? (['told-as-moved'] as const) : [])
+  ];
+  // The words' own floor is told, so what is read beside them may be the same.
+  if (isTold && inWords.size === 0) return { added: inDoubtByUse(added), flags };
   return isShort(first)
     ? { added: inDoubtByUse(added), flags: [...flags, 'cost-apart'] }
     : { added, flags };
@@ -284,6 +300,7 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
       return other !== w && !(other && ofBuilding.get(other) === 'yes');
     });
   const wholes = wholeMoves(from, spreads, groups, {
+    jobs,
     buildingsOn: (lot) => byLot.get(lot) ?? [],
     othersOf
   });
@@ -326,7 +343,9 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
     }
 
     size.moved = movesOf(w, moved, words.moved, flags);
-    if (w.changes && moved.length === 0) size.moved.push(changeOf(w, flags));
+    // A change that Planning has as added is sized there.
+    const isToldAsAdded = words.moved.length > 0 && said.length === 0;
+    if (w.changes && moved.length === 0 && !isToldAsAdded) size.moved.push(changeOf(w, flags));
     const isGarageSized = moved.some((m) => m.before === 'parking');
     if (w.garage && !isGarageSized) size.moved.push(notSaid('parking', 'housing'));
 
@@ -338,7 +357,9 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
       const isBoth = Object.values(added).some((a) => HOLDS_GARAGE.includes(a.source));
       size.added = w.garage && !isGarageSized && isBoth ? inDoubtByUse(added) : added;
     }
-    if ((w.adds && isNone(size.added)) || (w.removes && isNone(size.removed))) size.none = none;
+    const isSaid = flags.some((flag) => flag === 'cost-too-low' || flag === 'told-as-moved');
+    if ((w.adds && isNone(size.added) && !isSaid) || (w.removes && isNone(size.removed)))
+      size.none = none;
     size.flags = inOrder(flags);
     return size;
   };
@@ -362,9 +383,7 @@ export function sizesOfJobs(from: JobSources, spreads: Spreads): JobSize[] {
   /** A change of use that no figure sizes: the building where every use of it leaves, or no size. */
   function changeOf(w: Work, flags: Flag[]): Move {
     const [left, come] = [usesLeft(w), usesCome(w)];
-    const isEvery =
-      left.length > 0 && come.length > 0 && !w.before.some((use) => w.after.includes(use));
-    const { total, isShared } = isEvery ? wholes.sizeOf(w) : { total: null, isShared: false };
+    const { total, isShared } = wholes.sizeOf(w);
     if (isShared) flags.push('lot-shared');
     const [before, after]: Place[] = [only(left) ?? 'unknown', only(come) ?? 'unknown'];
     return total
