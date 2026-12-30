@@ -301,71 +301,82 @@ What a face shows is read; the depth behind it never is.
 - **Lamps** are real: every 45.6 at u = ±22.8, ±68.5 and so on, |v| 13 with arms in to 10.7, top road + 7.9.
 
 ## 7. The model against the scan
-Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset <dir>` on 32,909,839 points and dataset 2026-12-26-aa5f38e3, in 34 s. All 53 checks pass, and both checks of the decks.
+Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset <dir>` on 32,909,839 points and dataset 2026-12-26-aa5f38e3, in 31 s. All 53 checks pass, no checked part leaves its boxes, and both checks of the decks pass.
 
-**How it is measured.** By cells of 1 m (a cable's: 5 m of it), each the median of its own; a cell of under 3 is left out. A check passes with 95% of its cells within the limit both ways and half of the model's cells seen.
+**How it is measured.** By cells of 1 m (a cable's: 5 m of it), each the median of its own; a cell of under 3 is left out. A check passes with 95% of its cells within the limit both ways and no fewer of the model's cells seen than the table has, less 1 point (`SEEN` in the script): a part built where nothing is lowers that figure.
 
 - **Points to model:** the distance to the nearest face of the whole model that a laser above can see.
 - **Model to points:** places every 0.5 m on the part's faces, less those inside another part and those that look down. What counts is how far the nearest point lies **off the face**, not along it. The scan has 1 to 9 points a square metre, so by plain distance even a perfect model would have only 10% of its cells within 0.3 m at 1 point a square metre, 30 to 41% at 2 and 90% at 6. Off the face it has 97 to 100% at 1.
-- **Not seen:** no point within 2 m, or the nearest is over 1 m along, or lies on (within 0.2 m of) another face. The far side of something thin, whose points lie on its near side, is left out.
+- **A main cable's cell** is also held to the cable's place across: the middle of its points' v against its axis.
+- **Out of its boxes:** a part with faces in none of its checks' boxes and under no mask fails, but where `UNLOOKED` in the script names the place: under the water, in the ground, under the road, or too thin to judge. The run prints them.
+- **Not seen:** no point within 2 m, or the nearest is over 0.7 m along, or lies on (within 0.1 m of) another face. The far side of something thin, whose points lie on its near side, is left out.
 
-**What it can and cannot tell.** Planted faults that it finds: the south legs 0.35 m along or 0.5 m too wide, a cable 0.5 m up or down, the truss 0.8 m down or 0.6 m out, the outer ribs 0.6 m up and the inner ones 0.8, N1 0.4 m aside, struts 0.4 m up, the ropes 0.8 m along, and the fender, the arch truss or a tower's struts left out. It does not find **something built that is not there** beside something that is: one strut, fin, block or chord too many only lowers "seen" by 1 to 5 points. Nor the west cable 0.5 m aside in the main span, as the beam blurs a cable's sides.
+**Checks with a rule of their own.** Six take 0.2 for the 0.1: the truss in the main span, the arch's inner ribs, both south legs and the second and third north bents. Points on open steelwork scatter by 0.1 to 0.2, and on a member under a metre wide it is a point on the outer side that tells that the inner one is hidden: at 0.1 the hidden sides counted as 0.6 to 0.8 off. The truss in the main span also keeps 1 m along for the 0.7, as its chords' inner sides show 9 (top) and 5 (bottom) points a square metre, against 27 to 29 and 7 to 10 in the side spans; at 0.7 it comes to 94.96%, just under the bar. With 0.1 and 0.7 these six had 89.4 to 93.7% from model to points.
+
+**What it finds, of faults planted in the model:**
+
+- By place: the south tower's legs 0.35 m along or 0.5 m too wide, a cable 0.5 m up, down or aside, the truss 0.8 m down or 0.6 m out, the outer ribs 0.6 m up, N1 0.4 m aside, struts 0.4 m up, the ropes 0.8 m along, and the fender, the arch truss or a tower's struts left out.
+- By what is seen: the fender's hut built to 17.1 (92.4, least 96.4), a strut too many (62.3, least 65.9), a fin on the south tower's legs (91.3, least 92.9), a chord too many over the main span (96.9, least 97.4).
+- By its boxes: a block 3 m high on N1.
+- **Only just:** the inner ribs 0.6 m up (53.4, least 54.2), a platform 0.6 m too wide (86.6, least 87.1). A fin on S1 loses 1.0 of "seen", right at its least; the one planted also left the boxes.
+
+**What it does not find:** a tower's struts with their bottoms 1 m too low (faces that look down are left out, and "seen" rises); the middle step of a tower's legs 0.6 m too wide under z 122 (over it, it is found); anything inside the places named in `UNLOOKED`; an invented part so small that it costs its check under 1 point.
 
 | Check | Limit, m | Points to model, % | Model to points, % | Seen, % | Cells, points / model |
 |---|---|---|---|---|---|
-| south tower legs, z 13 to 21 | 0.3 | 99.5 | 99.2 | 77.6 | 416 / 499 |
-| south tower legs, z 21 to 122 | 0.3 | 98.5 | 99.4 | 70.9 | 4,750 / 6,515 |
-| south tower legs, z 122 to 162 | 0.3 | 98.3 | 99.7 | 96.1 | 2,429 / 2,494 |
-| south tower legs, z 162 to 194 | 0.3 | 98.3 | 98.9 | 95.6 | 1,449 / 1,604 |
-| south tower legs, z 194 to 224 | 0.3 | 96.8 | 98.7 | 92.8 | 854 / 1,013 |
-| south tower struts | 0.3 | 96.2 | 96.5 | 74.0 | 1,888 / 2,841 |
-| south tower top | 0.3 | 97.6 | 97.7 | 100.0 | 293 / 213 |
-| south pier | 0.3 | 98.1 | 98.9 | 92.3 | 1,525 / 1,678 |
-| south platform | 0.3 | 96.2 | 97.9 | 90.6 | 183 / 159 |
-| north tower legs, z 13 to 21 | 0.3 | 100.0 | 100.0 | 62.3 | 326 / 499 |
-| north tower legs, z 21 to 122 | 0.3 | 98.4 | 97.7 | 56.4 | 3,414 / 6,504 |
-| north tower legs, z 122 to 162 | 0.3 | 98.6 | 99.5 | 95.9 | 2,349 / 2,490 |
-| north tower legs, z 162 to 194 | 0.3 | 98.0 | 99.0 | 96.8 | 1,671 / 1,668 |
-| north tower legs, z 194 to 224 | 0.3 | 96.1 | 99.6 | 96.4 | 1,027 / 1,013 |
-| north tower struts | 0.3 | 96.1 | 97.0 | 81.4 | 1,912 / 2,842 |
-| north tower top | 0.3 | 95.5 | 98.6 | 99.1 | 311 / 213 |
-| north pier | 0.3 | 97.4 | 98.4 | 88.2 | 1,465 / 1,852 |
-| north platform | 0.3 | 98.6 | 100.0 | 79.2 | 141 / 159 |
-| fender | 0.3 | 95.6 | 97.6 | 99.1 | 3,364 / 1,752 |
+| south tower legs, z 13 to 21 | 0.3 | 99.5 | 99.7 | 73.7 | 416 / 499 |
+| south tower legs, z 21 to 122 | 0.3 | 98.5 | 99.3 | 69.8 | 4,750 / 6,515 |
+| south tower legs, z 122 to 162 | 0.3 | 98.3 | 99.5 | 93.9 | 2,429 / 2,494 |
+| south tower legs, z 162 to 194 | 0.3 | 97.9 | 99.3 | 89.5 | 1,457 / 1,604 |
+| south tower legs, z 194 to 224 | 0.3 | 96.8 | 99.0 | 85.5 | 854 / 1,013 |
+| south tower struts | 0.3 | 96.2 | 96.3 | 66.9 | 1,888 / 2,851 |
+| south tower top | 0.3 | 97.6 | 97.6 | 99.5 | 293 / 213 |
+| south pier | 0.3 | 98.1 | 98.7 | 90.7 | 1,525 / 1,678 |
+| south platform | 0.3 | 96.2 | 97.9 | 88.1 | 183 / 159 |
+| north tower legs, z 13 to 21 | 0.3 | 100.0 | 100.0 | 58.9 | 326 / 499 |
+| north tower legs, z 21 to 122 | 0.3 | 98.4 | 98.4 | 54.2 | 3,414 / 6,504 |
+| north tower legs, z 122 to 162 | 0.3 | 98.6 | 99.4 | 93.2 | 2,349 / 2,490 |
+| north tower legs, z 162 to 194 | 0.3 | 98.0 | 99.1 | 90.8 | 1,671 / 1,668 |
+| north tower legs, z 194 to 224 | 0.3 | 96.1 | 99.6 | 92.3 | 1,027 / 1,013 |
+| north tower struts | 0.3 | 96.1 | 95.4 | 74.0 | 1,912 / 2,850 |
+| north tower top | 0.3 | 95.5 | 98.1 | 99.5 | 311 / 213 |
+| north pier | 0.3 | 97.4 | 98.3 | 83.5 | 1,465 / 1,852 |
+| north platform | 0.3 | 98.6 | 100.0 | 75.5 | 141 / 159 |
+| fender | 0.3 | 95.6 | 97.5 | 97.4 | 3,364 / 1,752 |
 | west cable, south span | 0.3 | 100.0 | 100.0 | 100.0 | 70 / 207 |
 | west cable, main span | 0.3 | 100.0 | 100.0 | 100.0 | 254 / 762 |
-| west cable, north span | 0.3 | 100.0 | 100.0 | 100.0 | 71 / 207 |
-| east cable, south span | 0.3 | 100.0 | 100.0 | 100.0 | 71 / 207 |
+| west cable, north span | 0.3 | 98.6 | 100.0 | 100.0 | 71 / 207 |
+| east cable, south span | 0.3 | 98.6 | 100.0 | 100.0 | 71 / 207 |
 | east cable, main span | 0.3 | 100.0 | 100.0 | 100.0 | 254 / 762 |
-| east cable, north span | 0.3 | 100.0 | 100.0 | 100.0 | 71 / 207 |
-| truss, south span | 0.5 | 97.5 | 98.7 | 98.8 | 5,156 / 5,977 |
-| truss, main span | 0.5 | 99.3 | 96.2 | 98.4 | 19,381 / 22,635 |
-| truss, north span | 0.5 | 96.3 | 99.3 | 93.6 | 4,272 / 5,920 |
-| west ropes | 0.5 | 100.0 | 100.0 | 89.4 | 5,913 / 7,537 |
-| east ropes | 0.5 | 99.9 | 100.0 | 90.8 | 5,086 / 7,537 |
-| arch, outer ribs | 0.5 | 100.0 | 98.5 | 90.2 | 1,697 / 2,843 |
-| arch, inner ribs | 0.5 | 100.0 | 97.2 | 59.0 | 627 / 1,514 |
-| arch truss | 0.5 | 95.8 | 97.8 | 98.9 | 1,251 / 1,393 |
-| pylon S1 | 0.3 | 97.0 | 99.4 | 86.3 | 1,317 / 1,895 |
-| pylon S2 | 0.3 | 97.9 | 99.0 | 69.4 | 2,151 / 4,387 |
-| pylon N1 | 0.3 | 97.0 | 95.0 | 82.5 | 920 / 1,149 |
-| pylon N2 | 0.3 | 96.4 | 96.5 | 60.1 | 1,398 / 2,727 |
-| south housing, walls | 0.3 | 98.3 | 99.7 | 98.0 | 2,340 / 2,139 |
-| south housing, blocks | 0.3 | 100.0 | 100.0 | 92.2 | 107 / 103 |
-| north housing | 0.3 | 97.6 | 99.7 | 96.2 | 2,209 / 2,065 |
-| north walls | 0.3 | 100.0 | 98.2 | 58.7 | 274 / 472 |
-| south viaduct's west truss, bottom chord | 0.5 | 100.0 | 99.2 | 57.8 | 139 / 223 |
-| south legs A | 0.5 | 100.0 | 100.0 | 62.4 | 98 / 186 |
-| south legs B | 0.5 | 100.0 | 98.0 | 80.0 | 112 / 190 |
-| south leg members A | 0.5 | 98.0 | 100.0 | 71.1 | 202 / 166 |
-| south leg members B | 0.5 | 97.0 | 100.0 | 90.0 | 236 / 170 |
-| north viaduct's west truss | 0.5 | 95.2 | 97.9 | 95.1 | 1,046 / 918 |
-| north legs, first bent | 0.5 | 99.7 | 97.7 | 81.3 | 300 / 487 |
-| north legs, second bent | 0.5 | 99.3 | 99.0 | 89.7 | 279 / 426 |
-| north legs, third bent | 0.5 | 99.7 | 98.0 | 90.1 | 305 / 435 |
-| north leg members, first bent | 0.5 | 99.8 | 95.4 | 90.5 | 841 / 476 |
-| north leg members, second bent | 0.5 | 99.9 | 99.1 | 93.8 | 835 / 500 |
-| north leg members, third bent | 0.5 | 97.3 | 99.6 | 91.3 | 1,076 / 528 |
+| east cable, north span | 0.3 | 98.6 | 100.0 | 100.0 | 71 / 207 |
+| truss, south span | 0.5 | 97.3 | 97.2 | 90.4 | 5,161 / 5,993 |
+| truss, main span | 0.5 | 99.2 | 96.2 | 98.4 | 19,397 / 22,636 |
+| truss, north span | 0.5 | 96.1 | 96.3 | 82.1 | 4,282 / 6,003 |
+| west ropes | 0.5 | 100.0 | 100.0 | 88.2 | 5,913 / 7,537 |
+| east ropes | 0.5 | 99.9 | 100.0 | 88.4 | 5,086 / 7,537 |
+| arch, outer ribs | 0.5 | 100.0 | 95.7 | 88.1 | 1,697 / 2,873 |
+| arch, inner ribs | 0.5 | 100.0 | 96.5 | 55.2 | 627 / 1,516 |
+| arch truss | 0.5 | 95.8 | 95.7 | 95.3 | 1,251 / 1,409 |
+| pylon S1 | 0.3 | 97.0 | 99.3 | 82.5 | 1,317 / 1,895 |
+| pylon S2 | 0.3 | 97.9 | 99.0 | 64.1 | 2,151 / 4,387 |
+| pylon N1 | 0.3 | 97.0 | 96.2 | 77.3 | 920 / 1,150 |
+| pylon N2 | 0.3 | 96.4 | 96.7 | 57.1 | 1,398 / 2,727 |
+| south housing, walls | 0.3 | 98.3 | 99.7 | 97.8 | 2,340 / 2,139 |
+| south housing, blocks | 0.3 | 100.0 | 100.0 | 89.3 | 107 / 103 |
+| north housing | 0.3 | 97.6 | 99.7 | 96.0 | 2,209 / 2,065 |
+| north walls | 0.3 | 100.0 | 95.1 | 56.6 | 274 / 472 |
+| south viaduct's west truss, bottom chord | 0.5 | 100.0 | 95.3 | 56.4 | 139 / 227 |
+| south legs A | 0.5 | 100.0 | 100.0 | 59.9 | 98 / 187 |
+| south legs B | 0.5 | 100.0 | 97.3 | 77.4 | 112 / 190 |
+| south leg members A | 0.5 | 98.0 | 99.1 | 69.3 | 202 / 166 |
+| south leg members B | 0.5 | 97.0 | 100.0 | 88.8 | 236 / 170 |
+| north viaduct's west truss | 0.5 | 95.7 | 97.3 | 95.7 | 1,097 / 964 |
+| north legs, first bent | 0.5 | 99.7 | 95.4 | 75.0 | 300 / 521 |
+| north legs, second bent | 0.5 | 99.3 | 99.4 | 83.4 | 279 / 429 |
+| north legs, third bent | 0.5 | 99.7 | 98.1 | 82.5 | 305 / 441 |
+| north leg members, first bent | 0.5 | 99.8 | 97.5 | 84.9 | 841 / 477 |
+| north leg members, second bent | 0.5 | 99.9 | 99.1 | 91.4 | 835 / 501 |
+| north leg members, third bent | 0.5 | 97.3 | 99.4 | 90.3 | 1,076 / 528 |
 
 **The decks.** The road's line is at most 0.09 m from the mean of the two drawn carriageways, at u 900 (limit 0.2). The nearest truss face to a drawn slab's edge that looks the same way is 0.30 m off, at u 1188 (limit 0.29).
 
@@ -385,7 +396,7 @@ Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --datase
 | Fender's hut | du 19.8-23.3 to z 17.1 | du 19.7-23.4 to z 7, and a mast du 21.1-23.3, \|v\| 0.9 to 17.1 |
 | Footbridge | du -22..-8, \|v\| 1.5, z 3.6-4.4 (guess) | du 10..20.7, v -8.8..-7.7, z 3-4.2 |
 | Truss, end panels' diagonals | down to the bottom chord | to the end post part of the way down |
-| Truss, ends at the towers and N1 | 629.2, 651.2, 982.2 (guess) | 628.9, 651.4 (clear of the drawn walk), 982.4 |
+| Truss, ends at the towers and N1 | 629.2, 651.2, 982.2 (guess) | 628.9, 651.4 (clear of the drawn walk), 982.45 |
 | S1 | u -1101.1..-1091.2, outer 18.6 to 17.6 | u -1101.2..-1091.15, outer 18.8 to 17.62 |
 | S2 | u -991.4..-981.3, outer 18.9 to 17.6 | u -991.45..-981.36, outer 18.85 to 17.65 |
 | S1 and S2, middle at v | 0 | -0.13 |
@@ -403,7 +414,7 @@ Measured 2026-12-29 with `npx tsx scripts/bridge-fit/cli.ts golden-gate --datase
 | South housing, west wall | v 16.9, a step at u -1159 to 21.4 (foot 22.5) | six places from 16.86 to 18.1; the step leans on three sides, 21.33 (foot 22.25) |
 | South housing, east wall | v -17 | eight places from -17.02 to -26.5 |
 
-**Moved for the drawn decks, not for the scan.** The north west truss's top chord reaches out to v 15.13 between u 1165.8 and 1188.63, 0.4 past what was read, clear of the drawn west walk. On from the second bent the three top chords stand with their middles 2.1 and 2.2 under the road, where 1.4 was read in the west: the drawn slab is over them and its edge would run in and out of their faces.
+**Moved for the drawn decks, not for the scan.** Where the edge of a drawn slab is nearer than 0.29 to a top chord's outer face, that face alone moves, and the chord stays at the height that was read. West: 0.4 out at u 1165.8 to 1188.63, 0.25 at 1219.19 to 1231.48, 0.3 at 1261.75 to 1268. East: 0.1 in at 1219.12 to 1229.5. From u 1268 the slab lies over the west chord, which stands there with its middle 2.2 under the road, not 1.4.
 
 ### Points left out
 A point counts once, for the first mask over it, and only where a check looks.
@@ -412,14 +423,12 @@ A point counts once, for the first mask over it, and only where a check looks.
 |---|---|
 | the decks | 89,473 |
 | vehicles | 87 |
-| lamps | 683 |
-| hand ropes | 118,437 |
+| hand ropes | 118,572 |
 | rails on the piers | 6,062 |
 | walks round the towers | 19,466 |
 | rails on the towers' tops | 5,266 |
 | nets | 120,004 |
-| work platforms | 2,285 |
-| rails under the truss | 2,923 |
+| rails under the truss | 4,857 |
 | the nets' inner edge | 65,988 |
 | frames beside the posts | 8,529 |
 | floor and nets outside the north tower | 842 |
@@ -429,13 +438,12 @@ A point counts once, for the first mask over it, and only where a check looks.
 | walk under the road at N2 | 693 |
 | rails beside the pylons | 2,943 |
 | sway bracing between the arch's ribs | 249 |
-| the north west top chord, built under the slab | 423 |
+| the end of the north west top chord, built under the slab | 3 |
 | walk at the north pylon | 4,081 |
 | rail on the fender | 2,469 |
-| scaffold on the south tower | 67 |
 
 - **They hide no more than they must.** Taking a mask away changes no check's "model to points" for the better by more than 1. A mask leaves out the model's own places too: 35% of the legs' at z 13 to 21 (the rails on the piers), 26% of the north housing's and 21% of the arch truss's (the east walkway), under 14% elsewhere. The hand ropes' mask is two bands, one to each side: over the whole width it hid a cable built 0.5 m too high.
-- The lamps', the work platforms' and the scaffold's change no check: they are there for what section 6 names. Its scaffolds and floors on the south viaduct lie where no check looks.
+- What section 6 names and no check feels has no mask: lamps, work platforms, scaffolds, and the floors on the south viaduct.
 
 ### Built off the scan on purpose
 The checks stop short of these, or take them in at their limit.
@@ -445,8 +453,8 @@ The checks stop short of these, or take them in at their limit.
 - `northHousingTop`: under the drawn slab, which hides it.
 - `northWallsTop`: as the housing between them; the scan has the west one 1.15 lower.
 - `trussIntoS2`: run on into the block of S2.
-- `northTrussWestOut`: the west top chord 0.4 out, clear of the drawn walk.
-- `northTrussUnderSlab`: the top chords 0.7 lower, under the drawn slab, which hides them.
+- `northTrussClear`: the top chords 0.25 to 0.4 out in the west, 0.1 in in the east, clear of the slabs.
+- `northTrussUnderSlab`: the west top chord 0.8 lower on from u 1268, under the drawn slab.
 - `landFeet`: under the ground.
 - `pierFoot`: under the sea.
 - `fenderFoot`: under the sea.

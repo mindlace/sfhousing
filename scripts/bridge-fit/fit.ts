@@ -1,12 +1,17 @@
 // How close a bridge's model and the laser scan lie, both ways: the scan's points to the nearest
 // surface of the whole model, and the surface of a check's parts to the nearest point. Both are
 // taken by cells, so that a dense place counts no more than a thin one.
-import type { BridgeMesh, Pair } from '../../src/lib/map/bridges/parts';
+import type { BridgeMesh, BridgePart, Pair } from '../../src/lib/map/bridges/parts';
 
 export interface PartCheck {
   name: string;
   parts: readonly string[];
   limitM: number;
+  /** The least share of the part's cells that must be seen: a little under what was measured. */
+  leastSeen: number;
+  /** Its own `ON_FACE_M` and `SPACING_M`, where those are wrong for it. */
+  onFaceM?: number;
+  spacingM?: number;
   /** Fixed boxes, typed from GG and never worked out from the model: u, |v| or v, z. */
   boxes: readonly Box[];
 }
@@ -29,9 +34,15 @@ export interface Mask {
   eachSide?: boolean;
 }
 
+/** Where a part's own faces are not looked for, so that `strays` lets them be. */
+export interface Unlooked extends Mask {
+  parts: readonly string[];
+}
+
 export interface PartResult {
   name: string;
   limitM: number;
+  leastSeen: number;
   /**
    * Shares within the limit, by cells: points to model, model to points (of its cells that are
    * seen); and of the model's cells, those with a point within 2 m.
@@ -47,24 +58,26 @@ export interface PartResult {
 const REACH_M = 1;
 const SEEN_M = 2;
 const SAMPLE_M = 0.5;
-const SPACING_M = 1;
+const SPACING_M = 0.7;
 /** A cell of fewer points, or samples, is left out. */
 const LEAST_IN_CELL = 3;
 const CABLE_CELL_M = 5;
 /** How near a face a point lies that shows it: the scan's scatter on open steelwork. */
-const ON_FACE_M = 0.2;
+const ON_FACE_M = 0.1;
 /** How far off its face a sample is asked whether it is inside something. */
 const OFF_FACE_M = 0.01;
 /** Two faces that look away from each other, or another way, by the cosine between them. */
 const LOOKS_AWAY = -0.9;
 const LOOKS_ASIDE = 0.7;
+/** A face and an edge that look the same way. */
+const SAME_WAY = 0.9;
 /** Faces that look down past this are left out both ways: the laser is above them. */
 const LOOKS_DOWN = -0.5;
 /** A cable is looked for by its upper faces, each in cells of its own: a beam blurs the sides. */
 const LOOKS_UP = 0.2;
 
 export const passes = (r: PartResult): boolean =>
-  r.toModel >= 0.95 && r.toPoints >= 0.95 && r.seen >= 0.5;
+  r.toModel >= 0.95 && r.toPoints >= 0.95 && r.seen >= r.leastSeen;
 
 const within = ([low, high]: Pair, x: number): boolean => x >= low && x <= high;
 
@@ -283,6 +296,34 @@ export class Surface {
     return out > 0;
   }
 
+  /** Whether a place on a face that looks along `normal` is outside every part. */
+  open([u, v, z]: readonly number[], [x, y, h]: readonly number[]): boolean {
+    return !this.inside(u + OFF_FACE_M * x, v + OFF_FACE_M * y, z + OFF_FACE_M * h);
+  }
+
+  /**
+   * Metres from a place to the nearest open face straight on or back along the level way `out`, of
+   * those that look that way and `counts` takes; infinite where there is none within reach.
+   */
+  facing(place: readonly number[], out: Pair, counts: (index: number) => boolean): number {
+    const [u, v, z] = place;
+    const t = this.#corners;
+    let least = Infinity;
+    for (const at of this.#near.get(cellOf(u, v, z)) ?? []) {
+      if (!counts(at / 3)) continue;
+      const normal = this.#normal(at);
+      const square = normal[0] * out[0] + normal[1] * out[1];
+      if (square < SAME_WAY) continue;
+      const [du, dv, dz] = [t[at] - u, t[at + 1] - v, t[at + 2] - z];
+      const far = (du * normal[0] + dv * normal[1] + dz * normal[2]) / square;
+      const hit = [u + far * out[0], v + far * out[1], z];
+      if (Math.abs(far) >= Math.min(least, REACH_M)) continue;
+      if (squareToTriangle(t, at, hit[0], hit[1], z) > 1e-9 || !this.open(hit, normal)) continue;
+      least = Math.abs(far);
+    }
+    return least;
+  }
+
   /**
    * Whether a place lies on an open face, within `limitM`, of those `counts` takes by the first
    * of its indices and the way it looks.
@@ -299,8 +340,8 @@ export class Surface {
       if (!counts(at / 3, normal)) continue;
       const [x, y, h] = normal;
       if (squareToTriangle(t, at, u, v, z) > limitM ** 2) continue;
-      const back = OFF_FACE_M - (u - t[at]) * x - (v - t[at + 1]) * y - (z - t[at + 2]) * h;
-      if (!this.inside(u + back * x, v + back * y, z + back * h)) return true;
+      const back = (t[at] - u) * x + (t[at + 1] - v) * y + (t[at + 2] - z) * h;
+      if (this.open([u + back * x, v + back * y, z + back * h], normal)) return true;
     }
     return false;
   }
@@ -372,14 +413,15 @@ class Near {
    * Metres the nearest point lies off a face, from a place on it. The scan has 1 to 9 points a
    * square metre on most faces, so the nearest one is 0.2 to 0.5 m along even where the face is
    * right: how far along it is does not count. Under 0 behind the face; infinite where the place
-   * is not seen: no point within `SEEN_M`, or the nearest over `SPACING_M` along, at the edge of
+   * is not seen: no point within `SEEN_M`, or the nearest over `spacingM` along, at the edge of
    * what is hidden.
    */
   offFace(
     u: number,
     v: number,
     z: number,
-    normal: readonly number[]
+    normal: readonly number[],
+    spacingM: number
   ): { off: number; point?: readonly number[] } {
     const [i0, j0, k0] = [Math.floor(u), Math.floor(v), Math.floor(z)];
     let least = SEEN_M ** 2;
@@ -404,7 +446,7 @@ class Near {
           }
         }
     const along = point ? Math.sqrt(Math.max(least - off ** 2, 0)) : Infinity;
-    return along <= SPACING_M ? { off, point } : { off: Infinity };
+    return along <= spacingM ? { off, point } : { off: Infinity };
   }
 }
 
@@ -415,23 +457,27 @@ const grown = (box: Box, by: number): Box => ({
   z: [box.z[0] - by, box.z[1] + by]
 });
 
-/** The median distance of each cell of points, and of each of the model's; for a look at one. */
-export function cellsOf(
+const partOf = (mesh: BridgeMesh, name: string): BridgePart => {
+  const part = mesh.parts.find((p) => p.name === name);
+  if (!part) throw new Error(`no bridge part ${name}`);
+  return part;
+};
+
+const median = (values: number[]): number => values.sort((a, b) => a - b)[values.length >> 1];
+
+export function fit(
   mesh: BridgeMesh,
   points: Float32Array,
   checks: readonly PartCheck[],
   masks: readonly Mask[],
   roadZ: (u: number) => number
-): { check: PartCheck; points: Map<number, number>; model: Map<number, number> }[] {
+): PartResult[] {
   const surface = new Surface(mesh);
   const cloud = new Cloud(points);
   const masked = new Masked(masks, roadZ);
   return checks.map((check) => {
-    const parts = check.parts.map((name) => {
-      const part = mesh.parts.find((p) => p.name === name);
-      if (!part) throw new Error(`${check.name}: no bridge part ${name}`);
-      return part;
-    });
+    const { name, limitM, leastSeen, onFaceM = ON_FACE_M, spacingM = SPACING_M } = check;
+    const parts = check.parts.map((part) => partOf(mesh, part));
     const cable = parts.every((part) => part.kind === 'cable');
     const cell = (u: number, v: number, z: number, normal = [0, 0, 1]): number =>
       cable
@@ -439,9 +485,23 @@ export function cellsOf(
         : cellOf(u, v, z);
 
     const ofPoints = new Cells();
+    const across = new Map<number, number[]>();
     cloud.each(check.boxes, (u, v, z) => {
-      if (!masked.over(u, v, z)) ofPoints.add(cell(u, v, z), surface.distance(u, v, z));
+      if (masked.over(u, v, z)) return;
+      const key = cell(u, v, z);
+      ofPoints.add(key, surface.distance(u, v, z));
+      if (!cable) return;
+      const here = across.get(key);
+      if (here) here.push(v);
+      else across.set(key, [v]);
     });
+    const toModel = ofPoints.medians();
+    // both sides of a cable are in one cell, so its place across is held by itself
+    if (cable) {
+      const axis = middleAcross(mesh, parts);
+      for (const [key, distance] of toModel)
+        toModel.set(key, Math.max(distance, Math.abs(median(across.get(key)!) - axis)));
+    }
 
     // the nearest point may lie just outside the boxes
     const near = new Near();
@@ -456,20 +516,19 @@ export function cellsOf(
       surface.samples(part.from, part.count, (u, v, z, normal) => {
         if (normal[2] < (cable ? LOOKS_UP : LOOKS_DOWN)) return;
         if (!check.boxes.some((box) => inBox(box, u, v, z)) || masked.over(u, v, z)) return;
-        const [offU, offV, offZ] = normal.map((n) => n * OFF_FACE_M);
-        if (surface.inside(u + offU, v + offV, z + offZ)) return;
-        const { off, point } = near.offFace(u, v, z, normal);
-        if (point && Math.abs(off) > check.limitM) {
+        if (!surface.open([u, v, z], normal)) return;
+        const { off, point } = near.offFace(u, v, z, normal, spacingM);
+        if (point && Math.abs(off) > limitM) {
           const alike = (way: readonly number[]): number =>
             way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
           // the point shows the other side of what is thin: this side is hidden behind it
-          if (off < 0 && surface.onFace(point, ON_FACE_M, (_, way) => alike(way) < LOOKS_AWAY))
+          if (off < 0 && surface.onFace(point, onFaceM, (_, way) => alike(way) < LOOKS_AWAY))
             return;
           // or it shows another part, or a face that looks another way, and nothing of this one
           const another = (index: number, way: readonly number[]): boolean =>
             alike(way) < LOOKS_ASIDE ||
             !parts.some(({ from, count }) => index >= from && index < from + count);
-          if (surface.onFace(point, ON_FACE_M, another)) {
+          if (surface.onFace(point, onFaceM, another)) {
             ofModel.add(cell(u, v, z, normal), Infinity);
             return;
           }
@@ -477,28 +536,60 @@ export function cellsOf(
         ofModel.add(cell(u, v, z, normal), Math.abs(off));
       });
 
-    return { check, points: ofPoints.medians(), model: ofModel.medians() };
+    const [held, all] = [[...toModel.values()], [...ofModel.medians().values()]];
+    const seen = all.filter((m) => m <= SEEN_M);
+    return {
+      name,
+      limitM,
+      leastSeen,
+      toModel: share(held, limitM),
+      toPoints: share(seen, limitM),
+      seen: all.length ? seen.length / all.length : 0,
+      cells: [held.length, all.length]
+    };
   });
 }
 
-export function fit(
+/** The middle of some parts across the bridge. */
+function middleAcross(mesh: BridgeMesh, parts: readonly BridgePart[]): number {
+  const vs = parts.flatMap(({ from, count }) =>
+    Array.from(mesh.indices.subarray(from, from + count), (i) => mesh.positions[i * 3 + 1])
+  );
+  return (Math.min(...vs) + Math.max(...vs)) / 2;
+}
+
+/**
+ * The checked parts with open faces in no box of their checks, under no mask and not in `unlooked`:
+ * a part built too tall or too long would else be looked at no further than its boxes.
+ */
+export function strays(
   mesh: BridgeMesh,
-  points: Float32Array,
   checks: readonly PartCheck[],
   masks: readonly Mask[],
+  unlooked: readonly Unlooked[],
   roadZ: (u: number) => number
-): PartResult[] {
-  return cellsOf(mesh, points, checks, masks, roadZ).map(({ check, ...cells }) => {
-    const [toModel, toPoints] = [[...cells.points.values()], [...cells.model.values()]];
-    const seen = toPoints.filter((m) => m <= SEEN_M);
-    return {
-      name: check.name,
-      limitM: check.limitM,
-      toModel: share(toModel, check.limitM),
-      toPoints: share(seen, check.limitM),
-      seen: toPoints.length ? seen.length / toPoints.length : 0,
-      cells: [toModel.length, toPoints.length]
-    };
+): { part: string; places: number; at: number[] }[] {
+  const surface = new Surface(mesh);
+  const masked = new Masked(masks, roadZ);
+  return [...new Set(checks.flatMap((check) => check.parts))].flatMap((name) => {
+    const own = checks.filter((check) => check.parts.includes(name));
+    const boxes = own.flatMap((check) => check.boxes);
+    const named = new Masked(
+      unlooked.filter(({ parts }) => parts.includes(name)),
+      roadZ
+    );
+    const part = mesh.parts.find((p) => p.name === name);
+    if (!part) return [];
+    let places = 0;
+    let at: number[] = [];
+    surface.samples(part.from, part.count, (u, v, z, normal) => {
+      if (normal[2] < LOOKS_DOWN || boxes.some((box) => inBox(box, u, v, z))) return;
+      if (masked.over(u, v, z) || named.over(u, v, z)) return;
+      if (!surface.open([u, v, z], normal)) return;
+      places++;
+      at = [u, v, z];
+    });
+    return places ? [{ part: name, places, at }] : [];
   });
 }
 

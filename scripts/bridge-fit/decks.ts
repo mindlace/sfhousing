@@ -12,15 +12,9 @@ export type PlacedDeck = Pick<Deck, 'topM' | 'leftM' | 'rightM'> & {
 
 /** `DECK_THICK_M` of src/lib/map/decks/build.ts, which only the app can import. */
 const SLAB_M = 1.5;
-/** How far from an edge a face is looked for. */
-const LOOK_M = 1;
 const STEP_M = 1;
 /** Heights of a slab's side looked along, as shares of it. */
 const LEVELS = [0.02, 0.25, 0.5, 0.75, 0.98];
-/** How far off its face a place is asked whether it is inside the model, and so not seen. */
-const OFF_FACE_M = 0.01;
-/** A face and an edge that look the same way, by the cosine between them. */
-const SAME_WAY = 0.9;
 
 // GG "Frame"
 const toMetres = proj4('+proj=aeqd +lat_0=37.8197541 +lon_0=-122.4785486 +ellps=WGS84');
@@ -67,13 +61,15 @@ interface EdgeFace {
   at: [u: number, v: number, z: number];
 }
 
-/** The open face nearest to a slab's edge, level and square to it, of those that look its way. */
+/** The open face nearest to a slab's edge and within a metre, of those that look its way. */
 export function nearestFace(
   slabs: readonly PlacedDeck[],
   mesh: BridgeMesh,
   parts: readonly string[]
 ): EdgeFace | null {
-  const triangles = facesByU(mesh, parts);
+  const runs = mesh.parts.filter(({ name }) => parts.includes(name));
+  const ofParts = (index: number): boolean =>
+    runs.some(({ from, count }) => index >= from && index < from + count);
   const surface = new Surface(mesh);
   let nearest: EdgeFace | null = null;
   for (const { places, topM, leftM, rightM } of slabs)
@@ -97,60 +93,11 @@ export function nearestFace(
           const [u, v] = [mix(u0, u1) + out[0] * wide, mix(v0, v1) + out[1] * wide];
           for (const level of LEVELS) {
             const at: [number, number, number] = [u, v, top - SLAB_M * level];
-            for (const face of triangles.get(Math.floor(u)) ?? []) {
-              const far = alongTo(face, at, out);
-              const apartM = Math.abs(far);
-              if (apartM > LOOK_M || apartM >= (nearest?.apartM ?? Infinity)) continue;
-              const off = far + OFF_FACE_M;
-              if (!surface.inside(u + off * out[0], v + off * out[1], at[2]))
-                nearest = { apartM, at };
-            }
+            const apartM = surface.facing(at, out, ofParts);
+            if (apartM < (nearest?.apartM ?? Infinity)) nearest = { apartM, at };
           }
         }
       }
     }
   return nearest;
-}
-
-type Face = readonly (readonly [number, number, number])[];
-
-/** The parts' triangles by the metres of u they are within `LOOK_M` of. */
-function facesByU(mesh: BridgeMesh, parts: readonly string[]): Map<number, Face[]> {
-  const byU = new Map<number, Face[]>();
-  for (const { name, from, count } of mesh.parts) {
-    if (!parts.includes(name)) continue;
-    for (let i = from; i < from + count; i += 3) {
-      const face: Face = [0, 1, 2].map((c) => {
-        const at = mesh.indices[i + c] * 3;
-        return [mesh.positions[at], mesh.positions[at + 1], mesh.positions[at + 2]] as const;
-      });
-      const us = face.map(([u]) => u);
-      const last = Math.floor(Math.max(...us) + LOOK_M);
-      for (let u = Math.floor(Math.min(...us) - LOOK_M); u <= last; u++) {
-        const here = byU.get(u);
-        if (here) here.push(face);
-        else byU.set(u, [face]);
-      }
-    }
-  }
-  return byU;
-}
-
-/** How far along the level way `out` a face is from a place; infinite where it is not on it. */
-function alongTo([a, b, c]: Face, at: readonly number[], out: Pair): number {
-  const [e, f] = [b, c].map((corner) => corner.map((x, axis) => x - a[axis]));
-  const normal = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
-  const facing = normal[0] * out[0] + normal[1] * out[1];
-  if (facing < SAME_WAY * Math.hypot(...normal) || facing === 0) return Infinity;
-  const [pu, pv, pz] = at.map((x, axis) => x - a[axis]);
-  const far = (pu * normal[0] + pv * normal[1] + pz * normal[2]) / -facing;
-  const hit = [pu + far * out[0], pv + far * out[1], pz];
-  // where on the triangle, by the areas of its parts
-  const share = (p: readonly number[], q: readonly number[]): number =>
-    ((p[1] * q[2] - p[2] * q[1]) * normal[0] +
-      (p[2] * q[0] - p[0] * q[2]) * normal[1] +
-      (p[0] * q[1] - p[1] * q[0]) * normal[2]) /
-    (normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2);
-  const [toC, toB] = [share(e, hit), share(hit, f)];
-  return toC >= 0 && toB >= 0 && toC + toB <= 1 ? far : Infinity;
 }

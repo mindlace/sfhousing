@@ -737,11 +737,20 @@ describe('the two ends of the Golden Gate', () => {
     const upper = (from: number, to: number): Point[] =>
       verticesOf(part).filter(([x, , z]) => x > from && x < to && z > roadZ(x) - 5);
     // the west walk ends 14.77 to 14.83 out between u 1168.4 and 1188.5
-    expect(Math.max(...upper(1165, 1189).map(([, y]) => y))).toBeCloseTo(15.13, 2);
+    expect(Math.max(...upper(1165, 1189).map(([, y]) => y))).toBeCloseTo(15.125, 2);
     for (const u of [1168.4, 1188.5])
       expect(isInside(part, [u, 15.1, roadZ(u) - 1.3]), `u ${u}`).toBe(true);
-    // on from the second bent the slab, 1.5 thick, lies over them
-    const under = upper(1226.5, 1300).map(([x, y, z]) => roadZ(besideLine(x, y).along) - z);
+    // GG 5c: the west top chord's middle was read 1.4 under the road past the second bent
+    for (const [u, v] of [
+      [1239.08, 15.93],
+      [1261.75, 18.85]
+    ])
+      expect(isInside(part, [u, v, roadZ(besideLine(u, v).along) - 1.4]), `u ${u}`).toBe(true);
+    // from u 1268 the slab, 1.5 thick, lies over the west one
+    const under = upper(1268.5, 1300)
+      .filter(([x, y]) => besideLine(x, y).across > 10)
+      .map(([x, y, z]) => roadZ(besideLine(x, y).along) - z);
+    expect(under.length).toBeGreaterThan(0);
     expect(Math.min(...under)).toBeGreaterThan(1.7);
   });
 
@@ -821,14 +830,14 @@ describe('the two ends of the Golden Gate', () => {
       check(south, 'F', panel(...seventh(from, to, 1), 1.6, 9.17));
       check(south, 'R', panel(...seventh(from, to, 5), 1.6, 9.17));
     }
-    // the north west truss, by its joints: before, over and past the second bent, from where the
-    // top chord goes under the slab
+    // the north west truss, by its joints: before, over and past the second bent, and where the
+    // top chord is under the slab
     const north = 'north viaduct truss';
     check(north, 'R', panel([1142.93, 14.35], [1150.58, 14.35], 1.3, 8.95));
     check(north, 'F', panel([1165.8, 14.35], [1173.37, 14.35], 1.3, 8.98));
-    check(north, 'R', panel([1211.44, 14.35], [1219.19, 14.35], 1.6, 9.01));
-    check(north, 'F', panel([1231.48, 14.95], [1239.08, 15.93], 2.1, 9.04));
-    check(north, 'R', panel([1254.15, 17.87], [1261.75, 18.85], 2.2, 9.06));
+    check(north, 'R', panel([1211.44, 14.35], [1219.19, 14.35], 1.4, 9.01));
+    check(north, 'F', panel([1231.48, 14.95], [1239.08, 15.93], 1.4, 9.04));
+    check(north, 'R', panel([1254.15, 17.87], [1261.75, 18.85], 1.4, 9.06));
     check(north, 'F', panel([1282.01, 22.2], [1289.6, 23.96], 2.2, 9.1));
     // the middle and the east one, RFFXRRF from N2 to the first bent, and RF over the second
     for (const y of [6.95, -8.3]) {
@@ -839,8 +848,8 @@ describe('the two ends of the Golden Gate', () => {
       check(north, 'R', panel(...seventh(...span, 0), 1.3, 8.93));
       check(north, 'F', panel(...seventh(...span, 1), 1.3, 8.93));
       check(north, 'F', panel(...seventh(...span, 6), 1.3, 8.93));
-      check(north, 'R', panel([1211.44, y], [1219.115, y], 1.6, 9.01));
-      check(north, 'F', panel([1219.115, y], [1226.79, y], 1.9, 9.02));
+      check(north, 'R', panel([1211.44, y], [1219.115, y], 1.4, 9.01));
+      check(north, 'F', panel([1219.115, y], [1226.79, y], 1.4, 9.02));
     }
     // the one over the arch, GG 5
     for (const y of [15.65, -15.65])

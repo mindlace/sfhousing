@@ -112,7 +112,7 @@ describe('the Golden Gate table of sizes', () => {
       'southHousingRoof',
       'northHousingTop',
       'northWallsTop',
-      'northTrussWestOut',
+      'northTrussClear',
       'northTrussUnderSlab'
     ] as const)
       expect(SIZES[name].source, name).toBe('fit');

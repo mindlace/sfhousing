@@ -534,7 +534,7 @@ export const SIZES = {
     main: 628.9,
     sideTower: 651.4,
     southPylon: 981.5,
-    northPylon: 982.4
+    northPylon: 982.45
   },
   trussWeb: {
     source: 'guess',
@@ -929,12 +929,16 @@ export const SIZES = {
     ] as readonly { west: Pair; middle: Pair; east: Pair }[]
   },
   northTrussWest: { source: 'scan', from: 'GG 5c', joints: northWestJoints },
-  northTrussWestOut: {
+  northTrussClear: {
     source: 'fit',
-    from: 'beside the drawn west walk: the top chord 0.3 past its edge between two of its joints',
-    outer: 15.13,
-    fromU: 1165.8,
-    toU: 1188.63
+    from: "clear of the drawn slabs' edges: a top chord's outer face, `by` out past what was read",
+    west: [
+      { fromU: 1165.8, toU: 1188.63, by: 0.4 },
+      { fromU: 1219.19, toU: 1231.48, by: 0.25 },
+      { fromU: 1261.75, toU: 1268, by: 0.3 }
+    ],
+    middle: [],
+    east: [{ fromU: 1219.12, toU: 1229.5, by: -0.1 }]
   },
   northTrussWestBars: {
     source: 'scan',
@@ -950,13 +954,14 @@ export const SIZES = {
   northTrussHeights: {
     source: 'scan',
     from: 'GG 5c, middles under the road at the legs, first to third bent; middle and east as west',
-    top: [1.3, 1.3, 1.4],
+    top: [1.3, 1.3, 1.4, 1.4, 1.4, 1.4],
     bottom: [8.93, 8.96, 9, 9.03, 9.07, 9.1]
   },
   northTrussUnderSlab: {
     source: 'fit',
-    from: 'the top chords on from the second bent, which the deck hides: under the drawn slab',
-    top: [2.1, 2.2, 2.2]
+    from: "the west top chord on from here, where the slab lies over it: under the slab's foot",
+    fromU: 1268,
+    top: 2.2
   },
   northTrussBars: {
     source: 'guess',

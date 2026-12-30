@@ -108,10 +108,12 @@ function viaductWeb(
   b: BridgeBuilder,
   { tops, bottoms }: ViaductTruss,
   spans: readonly { shares: readonly number[]; bars: string }[],
-  { post, diagonal }: ViaductSection
+  { post, diagonal }: ViaductSection,
+  /** The top chord's middle where it leaves the straight line between the span's ends. */
+  topAt = (straight: Point): Point => straight
 ): void {
   spans.forEach(({ shares, bars }, s) => {
-    const upper = shares.map((share) => mix(tops[s], tops[s + 1], share));
+    const upper = shares.map((share) => topAt(mix(tops[s], tops[s + 1], share)));
     const lower = shares.map((share) => mix(bottoms[s], bottoms[s + 1], share));
     const along: Point = [tops[s + 1][0] - tops[s][0], tops[s + 1][1] - tops[s][1], 0];
     // the joint two spans share gets its post from the first of them
@@ -227,8 +229,7 @@ const ROWS = ['west', 'middle', 'east'] as const;
 
 /** The north's three trusses: the west one from the first bent, the others from N2. */
 function northTrusses(): Record<(typeof ROWS)[number], ViaductTruss> {
-  const { bottom } = SIZES.northTrussHeights;
-  const top = [...SIZES.northTrussHeights.top, ...SIZES.northTrussUnderSlab.top];
+  const { top, bottom } = SIZES.northTrussHeights;
   const { joints } = SIZES.northTrussWest;
   const westEnds = [joints[0][0], ...joints.map((span) => span[span.length - 1])];
   const from = (row: 'middle' | 'east'): ViaductTruss =>
@@ -244,22 +245,57 @@ function northTrusses(): Record<(typeof ROWS)[number], ViaductTruss> {
   };
 }
 
-/** The west top chord from the first bent on: three bars, the middle one out past the walk's edge. */
-function northWestTopChord(b: BridgeBuilder, tops: readonly Point[]): void {
+/** The west top chord's middle where the slab lies over it: lower, under the slab. */
+function underSlab([u, v, z]: Point): Point {
+  const { fromU, top } = SIZES.northTrussUnderSlab;
+  const { top: read } = SIZES.northTrussHeights;
+  return u < fromU ? [u, v, z] : [u, v, z + read[read.length - 1] - top];
+}
+
+/** A level path moved `byM` to its left. */
+function aside(path: readonly Point[], byM: number): Point[] {
+  const lefts = path.slice(1).map(([u, v], i): Pair => {
+    const long = distance([path[i][0], path[i][1]], [u, v]);
+    return [(path[i][1] - v) / long, (u - path[i][0]) / long];
+  });
+  return path.map(([u, v, z], i) => {
+    const [a, b] = [lefts[Math.max(i - 1, 0)], lefts[Math.min(i, lefts.length - 1)]];
+    const far = byM / (1 + a[0] * b[0] + a[1] * b[1]);
+    return [u + far * (a[0] + b[0]), v + far * (a[1] + b[1]), z];
+  });
+}
+
+/** A top chord, its outer face moved where a slab's edge is near; the west one ends under the slab. */
+function northTopChord(b: BridgeBuilder, row: (typeof ROWS)[number], tops: readonly Point[]): void {
   const { topAcross, topDeep } = NORTH_SECTION;
-  const { outer, fromU, toU } = SIZES.northTrussWestOut;
-  const [, start, end] = tops;
-  const onChord = (u: number): Point => mix(start, end, (u - start[0]) / (end[0] - start[0]));
-  const [from, to] = [onChord(fromU), onChord(toU)];
-  const inner = start[1] - topAcross / 2;
-  const out = ([u, , z]: Point): Point => [u, (inner + outer) / 2, z];
-  b.bar([...tops.slice(0, 2), from], topAcross, topDeep);
-  b.bar([out(from), out(to)], outer - inner, topDeep);
-  b.bar([to, ...tops.slice(2)], topAcross, topDeep);
+  const stretches: readonly { fromU: number; toU: number; by: number }[] =
+    SIZES.northTrussClear[row];
+  const outward = row === 'east' ? -1 : 1;
+  const onChord = (u: number): Point => {
+    const next = Math.max(
+      tops.findIndex(([at]) => at >= u),
+      1
+    );
+    const [from, to] = [tops[next - 1], tops[next]];
+    return mix(from, to, (u - from[0]) / (to[0] - from[0]));
+  };
+  const bounds = [
+    tops[0][0],
+    ...stretches.flatMap(({ fromU, toU }) => [fromU, toU]),
+    tops[tops.length - 1][0]
+  ];
+  bounds.slice(1).forEach((to, i) => {
+    const from = bounds[i];
+    const wider = stretches.find(({ fromU }) => fromU === from)?.by ?? 0;
+    const path = [onChord(from), ...tops.filter(([u]) => u > from && u < to), onChord(to)];
+    const lies =
+      row === 'west' && from >= SIZES.northTrussUnderSlab.fromU ? path.map(underSlab) : path;
+    b.bar(aside(lies, (outward * wider) / 2), topAcross + wider, topDeep);
+  });
 }
 
 function northViaduct(b: BridgeBuilder): void {
-  const { topAcross, topDeep, bottomAcross, bottomDeep, post } = NORTH_SECTION;
+  const { bottomAcross, bottomDeep, post } = NORTH_SECTION;
   const trusses = northTrusses();
   const westSpans = SIZES.northTrussWest.joints.map((joints, s) => ({
     shares: joints.map(
@@ -270,10 +306,10 @@ function northViaduct(b: BridgeBuilder): void {
   const evenSpans = SIZES.northTrussBars.spans.map(evenly);
   b.part('north viaduct truss', 'truss');
   for (const row of ROWS) {
-    if (row === 'west') northWestTopChord(b, trusses.west.tops);
-    else b.bar(trusses[row].tops, topAcross, topDeep);
     b.bar(trusses[row].bottoms, bottomAcross, bottomDeep);
-    viaductWeb(b, trusses[row], row === 'west' ? westSpans : evenSpans, NORTH_SECTION);
+    northTopChord(b, row, trusses[row].tops);
+    if (row === 'west') viaductWeb(b, trusses.west, westSpans, NORTH_SECTION, underSlab);
+    else viaductWeb(b, trusses[row], evenSpans, NORTH_SECTION);
   }
   // the ends at N2 stand on its seat
   for (const row of ['middle', 'east'] as const) {

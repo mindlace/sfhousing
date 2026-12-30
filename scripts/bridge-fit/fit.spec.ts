@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
-import { guesses, SIZES } from '../../src/lib/map/bridges/golden-gate-sizes';
+import { guesses, roadZ, SIZES } from '../../src/lib/map/bridges/golden-gate-sizes';
 import { BridgeBuilder, type Pair } from '../../src/lib/map/bridges/parts';
-import { fit, passes, takenOut, type Mask, type PartCheck } from './fit';
-import { BUILT_OFF, CHECKS, NOT_CHECKED } from './golden-gate';
+import { fit, passes, strays, takenOut, type Mask, type PartCheck } from './fit';
+import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED, UNLOOKED } from './golden-gate';
 
 const level = (): number => 0;
 const SIDE: Pair = [0, 20];
@@ -43,6 +43,7 @@ const check = (name: string, u: Pair = [-2, 22]): PartCheck => ({
   name,
   parts: [name],
   limitM: 0.3,
+  leastSeen: 0.98,
   boxes: [{ u, v: [-2, 22], z: [-2, 22] }]
 });
 const points = boxPoints();
@@ -84,6 +85,31 @@ describe('the measure of a bridge model against the scan', () => {
     expect(passes(invented)).toBe(false);
   });
 
+  it('a part with less to be seen than it had fails, though what is seen fits', () => {
+    const open = points.filter((_, i) => points[i - (i % 3)] < 19.9);
+    const look = { ...check('box', [-2, 62]), leastSeen: 0.3 };
+    const [longer] = fit(built({ name: 'box', u: [0, 60] }), open, [look], [], level);
+    expect(longer).toMatchObject({ toModel: 1, toPoints: 1 });
+    expect(passes(longer)).toBe(true);
+    expect(passes({ ...longer, leastSeen: 0.5 })).toBe(false);
+  });
+
+  it('a part that runs out of its boxes is told of', () => {
+    const tall = built({ name: 'box', z: [0, 30] });
+    expect(strays(built({ name: 'box' }), [check('box')], [], [], level)).toEqual([]);
+    const [stray, ...rest] = strays(tall, [check('box')], [], [], level);
+    expect(stray.part).toBe('box');
+    expect(stray.at[2]).toBeGreaterThan(22);
+    expect(rest).toEqual([]);
+    const named = { why: 'the mast', parts: ['box'], u: SIDE, v: SIDE, z: [22, 30] as Pair };
+    expect(strays(tall, [check('box')], [], [named], level)).toEqual([]);
+    expect(strays(tall, [check('box')], [], [{ ...named, parts: ['other'] }], level)).toHaveLength(
+      1
+    );
+    // one with no check at all is for the list of what is not checked
+    expect(strays(tall, [check('other')], [], [], level)).toEqual([]);
+  });
+
   it('a masked point does not count', () => {
     const next = noise(11);
     const cloud = Array.from({ length: 9000 }, (_, i) => (i % 3 === 0 ? 21.5 : 10) + 0.4 * next());
@@ -120,7 +146,7 @@ describe('the measure of a bridge model against the scan', () => {
     expect(only(laid, [], near).toPoints).toBeLessThan(0.2);
   });
 
-  it('a cable and a chord too high are found, though their points are near their sides', () => {
+  it('a cable and a chord out of place are found, though their points are near their sides', () => {
     const next = noise(5);
     const cable: number[] = [];
     const chord: number[] = [];
@@ -129,28 +155,30 @@ describe('the measure of a bridge model against the scan', () => {
       // the half of it that a scan from above shows
       const turn = (Math.PI / 2) * (1 + next());
       const far = 0.5 + 0.05 * next();
-      cable.push(u, far * Math.cos(turn), 10 + far * Math.sin(turn));
+      cable.push(u, 5 + far * Math.cos(turn), 10 + far * Math.sin(turn));
       // the top, 0.9 wide, and one side, 1.2 deep
       if (i % 2) chord.push(u, 0.45 * next(), 10.6 + 0.05 * next());
       else chord.push(u, 0.45 + 0.05 * next(), 10 + 0.6 * next());
     }
-    const at = (part: 'cable' | 'chord', z: number) => {
+    const at = (part: 'cable' | 'chord', z: number, v = 5) => {
       const b = new BridgeBuilder();
       if (part === 'chord') b.part('box', 'truss').box([0, 20], [-0.45, 0.45], [z - 0.6, z + 0.6]);
       else {
         b.part('box', 'cable').tube(
           [
-            [0, 0, z],
-            [20, 0, z]
+            [0, v, z],
+            [20, v, z]
           ],
           0.5
         );
       }
       const scan = Float32Array.from(part === 'cable' ? cable : chord);
       const limitM = part === 'cable' ? 0.3 : 0.5;
-      return passes(fit(b.finish(), scan, [{ ...check('box'), limitM }], [], level)[0]);
+      const looked = { ...check('box'), limitM, leastSeen: 0.5 };
+      return passes(fit(b.finish(), scan, [looked], [], level)[0]);
     };
     expect([at('cable', 10), at('cable', 10.5), at('cable', 9.5)]).toEqual([true, false, false]);
+    expect([at('cable', 10, 5.2), at('cable', 10, 5.35)]).toEqual([true, false]);
     expect([at('chord', 10), at('chord', 10.6), at('chord', 9.4)]).toEqual([true, false, false]);
   });
 
@@ -188,6 +216,10 @@ describe('the checks of the Golden Gate', () => {
     const names = goldenGate().parts.map((p) => p.name);
     expect(names.filter((name) => !checked.has(name) && !(name in NOT_CHECKED))).toEqual([]);
     expect([...checked].filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  it('every checked part stays in the boxes of its checks and those named beside them', () => {
+    expect(strays(goldenGate(), CHECKS, MASKS, UNLOOKED, roadZ)).toEqual([]);
   });
 
   it('no limit is wider than the plan has it', () => {

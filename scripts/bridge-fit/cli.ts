@@ -15,8 +15,8 @@ import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
 import { roadZ } from '../../src/lib/map/bridges/golden-gate-sizes';
 import type { BridgeMesh } from '../../src/lib/map/bridges/parts';
 import { nearestFace, placed, roadOff } from './decks';
-import { fit, passes, takenOut, type PartResult } from './fit';
-import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED } from './golden-gate';
+import { fit, passes, strays, takenOut, type PartResult } from './fit';
+import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED, UNLOOKED } from './golden-gate';
 
 const USAGE = 'usage: bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]';
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -77,17 +77,18 @@ function decksOf(dataset: string, mesh: BridgeMesh): DeckResult {
 }
 
 const deckFits = ({ road, edge }: DeckResult): boolean =>
-  road.offM <= ROAD_OFF_M && (edge === null || edge.apartM >= EDGE_APART_M);
+  road.offM <= ROAD_OFF_M && edge !== null && edge.apartM >= EDGE_APART_M;
 
 const word = (ok: boolean): string => (ok ? 'ok  ' : 'MISS');
 const percent = (share: number): string => (100 * share).toFixed(1).padStart(6);
 
 function print(
   results: readonly PartResult[],
+  outside: ReturnType<typeof strays>,
   masks: readonly { why: string; points: number }[],
   decks: DeckResult | null
 ): void {
-  console.log(`${' '.repeat(50)} limit  points  model   seen  cells of each`);
+  console.log(`${' '.repeat(50)} limit  points  model   seen  least  cells of each`);
   for (const r of results)
     console.log(
       [
@@ -97,9 +98,15 @@ function print(
         percent(r.toModel),
         percent(r.toPoints),
         percent(r.seen),
+        percent(r.leastSeen),
         ` ${r.cells.join(', ')}`
       ].join(' ')
     );
+  for (const { part, places, at } of outside)
+    console.log(
+      `MISS ${part}: ${places} places in no box of its checks, one at ${at.map((x) => x.toFixed(1)).join(', ')}`
+    );
+  if (!outside.length) console.log('ok   every checked part stays in its boxes and `UNLOOKED`');
   if (decks) {
     const { road, edge } = decks;
     console.log(
@@ -108,11 +115,14 @@ function print(
     console.log(
       edge
         ? `${word(edge.apartM >= EDGE_APART_M)} the drawn slabs' edges: a truss face ${edge.apartM.toFixed(2)} m off, at ${edge.at.map((x) => x.toFixed(1)).join(', ')}`
-        : "ok   the drawn slabs' edges: no truss face within 1 m"
+        : "MISS the drawn slabs' edges: no truss face within 1 m, so none was found"
     );
   }
   console.log('\nPoints left out:');
   for (const { why, points } of masks) console.log(`  ${why}: ${points}`);
+  console.log('\nIn no box of a check, by name:');
+  for (const line of new Set(UNLOOKED.map(({ why, parts }) => `  ${parts.join(', ')}: ${why}`)))
+    console.log(line);
   console.log('\nBuilt off the scan on purpose, not checked there:');
   for (const [name, why] of Object.entries(BUILT_OFF)) console.log(`  ${name}: ${why}`);
   console.log('\nNot checked:');
@@ -125,17 +135,19 @@ async function main(args: readonly string[]): Promise<number> {
   const decks = dataset ? decksOf(dataset, mesh) : null;
   const points = await scan();
   const results = fit(mesh, points, CHECKS, MASKS, roadZ);
+  const outside = strays(mesh, CHECKS, MASKS, UNLOOKED, roadZ);
   const masks = takenOut(points, CHECKS, MASKS, roadZ);
   if (json)
     console.log(
       JSON.stringify(
-        { results, decks, masks, builtOff: BUILT_OFF, notChecked: NOT_CHECKED },
+        { results, outside, decks, masks, builtOff: BUILT_OFF, notChecked: NOT_CHECKED },
         null,
         2
       )
     );
-  else print(results, masks, decks);
-  return results.every(passes) && (!decks || deckFits(decks)) ? 0 : 1;
+  else print(results, outside, masks, decks);
+  const fits = results.every(passes) && !outside.length && (!decks || deckFits(decks));
+  return fits ? 0 : 1;
 }
 
 try {
