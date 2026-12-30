@@ -1099,5 +1099,71 @@
     "aac70e8d-2d11-4db8-a07a-e999bb55f195",
     "bf60e977-8d2e-4ad7-ae45-eacf6b80b903",
     "3c7c5a95-d48e-40db-8d75-89a557899b27"
+  ],
+  "made": [
+    {
+      "bid": "ec8cc292-1278-4ac2-8aec-7fd0b735abc6",
+      "damage": {
+        "what": "wall over the neighbour",
+        "side": "+y",
+        "at": 32.7,
+        "out": 1.7
+      }
+    },
+    {
+      "bid": "265b821e-8ddb-4ee1-a569-fb03d15cb394",
+      "damage": {
+        "what": "wall over the neighbour",
+        "side": "-x",
+        "at": -11.8,
+        "out": 1.9
+      }
+    },
+    {
+      "bid": "3cf4cbd0-01c8-49a8-872d-6034f7406c24",
+      "damage": {
+        "what": "wall over the neighbour",
+        "side": "-y",
+        "at": -8.6,
+        "out": 1.9
+      }
+    },
+    {
+      "bid": "55c10920-ac05-44ad-a704-7bd4a3aab922",
+      "damage": {
+        "what": "wall over the neighbour",
+        "side": "-x",
+        "at": -14,
+        "out": 1.8
+      }
+    },
+    {
+      "bid": "9c598921-317c-4cbb-8bb7-aa9963f36ff3",
+      "damage": {
+        "what": "thin wall",
+        "box": [16.3, -35.5, 0, 20.7, -35.1, 6.9]
+      }
+    },
+    {
+      "bid": "86d4770c-4c8a-43b3-8a0c-6d7180911217",
+      "damage": {
+        "what": "thin wall",
+        "box": [-21.6, 8.4, 0, -17.2, 8.8, 8.47]
+      }
+    },
+    {
+      "bid": "bebcf9a0-8e6c-40dd-8194-807a2b343149",
+      "damage": {
+        "what": "thin wall",
+        "box": [16.6, -7.8, 0, 21, -7.4, 8.74]
+      }
+    },
+    {
+      "bid": "e243a79c-1961-435b-a6b6-cdf95495b482",
+      "damage": {
+        "what": "thin wall",
+        "box": [17.2, -14.4, 0, 21.6, -14, 8.25]
+      }
+    }
   ]
 }

@@ -14,13 +14,19 @@ import {
 } from '../pipeline/lib/towers/shape';
 import { damaged } from './assay-damage';
 import {
+  blindSet,
   damagePatches,
   isAnswer,
   keptAnswers,
+  marksOf,
   readCases,
   told,
+  toldOfCases,
   unexplained,
-  type PacketPatch
+  wordsThatTell,
+  type Key,
+  type PacketPatch,
+  type Verdicts
 } from './review-cases';
 
 const HALL: ShapeSolid = { name: 'hall', box: [-10, -5, 0, 10, 5, 12] };
@@ -364,5 +370,157 @@ describe('the study', () => {
       service.close();
       rmSync(out, { recursive: true });
     }
+  });
+});
+
+describe('the blind test', () => {
+  const REJECTED = '427bb0ab-ebb1-47ef-a757-fbf107ca7415';
+  const sets = [blindSet(1), blindSet(2)];
+  const isDamaged = ({ was }: { was: string }) => was === 'damaged';
+
+  it('makes a set of 20 damaged, 9 sound, 10 accepted and 427bb0ab, no building twice', () => {
+    const { sound, accepted, eaves, copies } = readCases();
+    const low = sound.slice(-2);
+    for (const set of sets) {
+      expect(new Set(set.map(({ bid }) => bid)).size).toBe(40);
+      expect(set.map((one) => one.case)).toEqual(
+        Array.from({ length: 40 }, (_, k) => `case-${String(k + 1).padStart(2, '0')}`)
+      );
+      const kinds = Map.groupBy(set, ({ was, damage }) => damage?.what ?? was);
+      expect(Object.fromEntries([...kinds].map(([kind, all]) => [kind, all.length]))).toEqual({
+        'wall moved': 4,
+        'part removed': 5,
+        'roof flattened': 4,
+        'block added': 3,
+        'wall over the neighbour': 2,
+        'thin wall': 2,
+        sound: 9,
+        accepted: 10,
+        rejected: 1
+      });
+      expect(set.filter(isDamaged)).toHaveLength(20);
+      expect(kinds.get('rejected')![0].bid).toBe(REJECTED);
+      const bidsOf = (kind: Parameters<typeof kinds.get>[0]) =>
+        kinds.get(kind)!.map(({ bid }) => bid);
+      expect(bidsOf('sound').filter((bid) => low.includes(bid))).toHaveLength(1);
+      expect(bidsOf('sound').every((bid) => sound.includes(bid))).toBe(true);
+      expect(bidsOf('accepted').filter((bid) => eaves.includes(bid))).toHaveLength(2);
+      expect(bidsOf('accepted').every((bid) => [...eaves, ...accepted].includes(bid))).toBe(true);
+      // those that the maker's words give away, and those that are a fault of the file
+      const unfit = copies.filter(({ notBlind }) => notBlind).map(({ bid }) => bid);
+      expect(bidsOf('part removed').filter((bid) => unfit.includes(bid))).toEqual([]);
+      expect(bidsOf('wall moved').filter((bid) => /^(07e9435e|3ab1b3eb)/.test(bid))).toEqual([]);
+      expect(bidsOf('roof flattened').filter((bid) => bid.startsWith('07e9435e'))).toEqual([]);
+    }
+  });
+
+  it('shares only 427bb0ab between the two sets', () => {
+    const [one, two] = sets.map((set) => new Set(set.map(({ bid }) => bid)));
+    expect([...one.intersection(two)]).toEqual([REJECTED]);
+  });
+
+  it('gives the same set each time, and does not put the kinds together', () => {
+    expect(blindSet(1)).toEqual(sets[0]);
+    for (const set of sets) {
+      const row = set.map((one) => (isDamaged(one) ? 'd' : 'g')).join('');
+      expect(row).not.toMatch(/d{4}|g{4}/);
+      // a reader gets eight
+      for (let k = 0; k < 40; k += 8)
+        expect([3, 4, 5]).toContain(set.slice(k, k + 8).filter(isDamaged).length);
+    }
+  });
+
+  const key: Key = { set: 1, cases: sets[0].map((one) => ({ ...one, told: true, review: {} })) };
+  /** A verdict for each case: of 427bb0ab, of the first `found` damaged, of the first good ones. */
+  const verdicts = ({ found = 20, worse = 0, back = 0, rejected = 'fix' } = {}): Verdicts => {
+    let [damaged, good] = [0, 0];
+    const of = (one: Key['cases'][number]) => {
+      if (one.was === 'rejected') return rejected;
+      if (isDamaged(one)) return damaged++ < found ? (damaged % 2 ? 'fix' : 'worse') : 'draw';
+      good += 1;
+      if (good <= worse) return 'worse';
+      return good <= worse + back ? (good % 2 ? 'fix' : 'unsure') : 'draw';
+    };
+    return key.cases.map((one) => ({
+      case: one.case,
+      verdict: of(one) as Verdicts[number]['verdict'],
+      why: `why of ${one.case}`
+    }));
+  };
+  const passed = (all: Verdicts) => marksOf(key, all).map((mark) => mark.passed);
+
+  it('passes at each mark and fails one past it', () => {
+    expect(passed(verdicts({ found: 17, back: 6 }))).toEqual([true, true, true, true]);
+    expect(passed(verdicts({ found: 16 }))).toEqual([true, true, false, true]);
+    expect(passed(verdicts({ back: 7 }))).toEqual([true, true, true, false]);
+    expect(passed(verdicts({ worse: 1 }))).toEqual([true, false, true, true]);
+    // of a damaged one `unsure` is not found
+    const unsure = verdicts({ found: 17 }).map((of) =>
+      of.verdict === 'worse' ? { ...of, verdict: 'unsure' as const } : of
+    );
+    expect(passed(unsure)[2]).toBe(false);
+  });
+
+  it('takes 427bb0ab as draw or as fix, prints its reason, and fails on worse and unsure', () => {
+    const name = key.cases.find(({ was }) => was === 'rejected')!.case;
+    for (const [rejected, isPassed] of [
+      ['draw', true],
+      ['fix', true],
+      ['worse', false],
+      ['unsure', false]
+    ] as const) {
+      const [mark] = marksOf(key, verdicts({ rejected }));
+      expect(mark.passed).toBe(isPassed);
+      expect(mark.line).toContain(`${rejected}: why of ${name}`);
+    }
+  });
+
+  it('refuses a verdict file with a case left out, twice or unknown', () => {
+    const all = verdicts();
+    expect(() => marksOf(key, all.slice(1))).toThrow('case-01 has no verdict');
+    expect(() => marksOf(key, [...all, all[4]])).toThrow('case-05 has two verdicts');
+    expect(() => marksOf(key, [...all, { ...all[0], case: 'case-41' }])).toThrow(
+      'case-41 is no case'
+    );
+    const odd = { ...all[0], verdict: 'good' } as unknown as Verdicts[number];
+    expect(() => marksOf(key, [odd, ...all.slice(1)])).toThrow('case-01: good is no verdict');
+    expect(() => marksOf(key, [{ ...all[0], why: ' ' }, ...all.slice(1)])).toThrow(
+      'case-01 says no reason'
+    );
+  });
+
+  it('tells each case with what it was, the misses first', () => {
+    const quiet: Key = {
+      ...key,
+      cases: key.cases.map((one, k) => ({ ...one, told: k % 2 === 0 }))
+    };
+    const lines = toldOfCases(quiet, verdicts({ found: 18, worse: 1, back: 2 }));
+    expect(lines).toHaveLength(42);
+    const isMiss = lines.slice(2).map((line) => line.startsWith('| MISS'));
+    expect(isMiss).toEqual(Array.from({ length: 40 }, (_, k) => k < 5));
+    for (const { case: name, bid, was, damage, told } of quiet.cases) {
+      const line = lines.find((line) => line.includes(name))!;
+      expect(line).toContain(bid.slice(0, 8));
+      expect(line).toContain(damage?.what ?? was);
+      expect(line).toContain(`why of ${name}`);
+      expect(line.includes('not in the text')).toBe(was === 'damaged' && !told);
+    }
+  });
+
+  it('finds in a text what would tell the building or the test', () => {
+    const of = { bid: REJECTED, lots: ['3571014'] };
+    expect(wordsThatTell('REVIEW of case-03\nthe tower, 3571 m2', of)).toEqual([]);
+    expect(wordsThatTell(`x ${REJECTED} y`, of)).toEqual(['427bb0ab']);
+    expect(wordsThatTell('see 427bb0ab, lot 3571014, or 3571/014', of)).toEqual([
+      '427bb0ab',
+      '3571014',
+      '3571/014'
+    ]);
+    expect(wordsThatTell("Damaged; the owner's; accepted; SFH_ASSAY_JEV_PORT", of)).toEqual([
+      'damage',
+      'owner',
+      'accepted',
+      'SFH_ASSAY'
+    ]);
   });
 });

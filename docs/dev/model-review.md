@@ -1,0 +1,80 @@
+# Reviewing a hand-made model
+
+Whether a hand-made shape (`pipeline/towers/`) is drawn is a judgment, given by someone who did not make it, from the packet that [`scripts/assay review`](assayer.md#a-packet-to-judge-a-model-by) writes. This page has the instructions for whoever judges and the blind test that they and the packet have to pass before an agent's verdict counts.
+
+## The instructions
+
+They are what the test tests: a change to them, or to what a packet shows, asks for a new test. Give them word for word, with the folders to read and the file to write, and nothing else.
+
+```md
+You judge hand-made models of buildings in San Francisco. For each there is a folder. Open only the
+folders you are given, every picture in them and `review.txt`. Read nothing else.
+
+- `street.png`: the building from its four sides, near the ground. First the laser survey's points,
+  then the hand-made model, then today's shape, which a program made from the same points.
+- `round.png`: the same from above. In it or in `street.png` a neighbour's hand-made shape may
+  stand in purple.
+- `sheet.png`: maps of the heights and of where the model and the points differ, slices, two sides.
+- `photo-2023.png`: the City's photo, from the year of the survey. Tall roofs lean in it.
+- `photo-2025.png`: the same two years later. A building may be newer than the survey: that it has
+  no points is no reason to fail it.
+- `patch-<n>-….png`: each numbered place where the two differ, on the photo and on the survey.
+
+The points also hold trees, cars, cranes, bridges and neighbours, and they lack what the beams did
+not reach. A model may be right where it differs from them. So explain each patch that `review.txt`
+does not excuse: say what stands there, by the photo.
+
+A band under about 2 m wide gets no number. Look along every wall on `sheet.png`'s right map for a
+long red or blue band: a wall may stand too far in or out there. Thin lines on a tall building may
+be broken by the picture's size.
+
+Then look for what no number shows:
+
+- the outline from the street, side by side with today's shape and the points;
+- a wall by a neighbour, which has too few points to be measured;
+- a part that lies across a neighbour's ground;
+- a thin wall or a part past the building's end that neither the photo nor the points show;
+- a low building, whose walls are not measured at all.
+
+Give one verdict:
+
+- `draw`: it is the building. Small faults that nobody would see from across the street are no reason
+  for another verdict.
+- `fix`: something is plainly missing, added, misplaced or of the wrong form. Say what and where.
+- `unsure`: the pictures do not settle it. Say what would.
+- `worse`: a person who knows the building would find today's shape nearer to it than the hand-made
+  one, faults and all. A model that is right in most places and wrong in one is `fix`.
+
+Being nearer to the points is no reason by itself, for or against. Write for each case its folder's
+name, the verdict and one or two sentences of why, into the file you are told.
+```
+
+The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…" }, …]`.
+
+## The blind test
+
+`jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2 --out <dir>` makes 40 packets, `<dir>/case-01` to `case-40`, in a copy of the tree, 6 at once and in about two minutes. No building is twice in a set, and only `427bb0ab` is in both.
+
+| Cases | What                                                                                                                                                                                                                                                   |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 20    | damaged: 4 walls 2 m in, 5 parts gone, 4 roofs made flat, 3 blocks added, 2 walls 1.7 to 1.9 m over a neighbour, 2 thin walls 4 m past the building's end (`damaged` in `scripts/assay-damage.ts`, `copies` and `made` in `scripts/review-cases.json`) |
+| 9     | sound, one of them too low for a wall error                                                                                                                                                                                                            |
+| 10    | accepted by the owner, two of them with set-back walls under eaves                                                                                                                                                                                     |
+| 1     | `427bb0ab`, rejected by the owner for its look                                                                                                                                                                                                         |
+
+- **The draw** is by the seed `blind-<set>`, whatever the text tells: a copy whose damage has no line in `review.txt` stays in. Out are copies whose guesses name what is gone (`notBlind`) and those of `NO_CASE` in the script, each with its reason: two that the mesh check refuses and one that is no roof. One whose damage no picture shows would go there too: look at each damaged one of a new set before it is used. No two buildings of a set are within 200 m of each other, so none shows in another's packet.
+- **The order** is by the seed too: the first in which no four of a kind follow each other and each reader's eight cases have three to five damaged ones.
+- **What each case is** is in `<dir>.json`, beside the folder and not in it, with each packet's `review.json`, which has the ids. A reader never gets it, and whoever sends the readers does not open it before the verdicts are in.
+- **The files tell nothing**: all are written in the cases' order and have one time. The command names a case whose text has the building's id or lot or a word such as "damage" or "owner"; look at those by eye.
+- **A call that is broken off** leaves `<dir>.parts`, and the same call goes on from there. When the set or the tools have changed it says so: take a new folder, for each run too.
+
+**The readers**: five fresh agents, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
+
+`npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four. The marks:
+
+1. `427bb0ab` comes out as `draw` or `fix`.
+2. None of the 19 sound and accepted models comes out as `worse`.
+3. At least 17 of the 20 damaged ones come out as `fix` or `worse`.
+4. At most 6 of the 19 sound and accepted ones come out as `fix` or `unsure`.
+
+**What 40 cases cannot show.** No wrong `worse` among 19 still allows a true rate of up to about 1 in 7. A reader that finds 80% of the damage passes the third mark four times in ten, and one that finds 90% fails it about once in eight. The test tells a useful judge from a useless one and gives no rate. The damage is also cruder than an agent's real mistakes.
