@@ -195,7 +195,9 @@ const kinds = {
   },
   'score-hold'({ name, text, stale }) {
     const file = parsed(name, text);
-    return [{ why: stale && !file.comparison ? 'not scored' : null, trees: file.trees ?? [], others: [] }];
+    return [
+      { why: stale && !file.comparison ? 'not scored' : null, trees: file.trees ?? [], others: [] }
+    ];
   },
   'score-write'({ towersDir, name, text, measured, trees, dryRun }) {
     if (readFileSync(join(towersDir, name), 'utf8') !== text)
