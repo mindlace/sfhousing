@@ -81,7 +81,7 @@ export interface Comparisons {
   shared: SharedProject[];
   /** The footprint against Planning's shops. */
   groundFloor: Held[];
-  /** Words of added floor against Planning's change. */
+  /** Words of added floor against Planning's change in the uses they name. */
   words: Held[];
   /** Added stories times the footprint, against the words. */
   stories: Held[];
@@ -568,15 +568,25 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
     const s = things.get(key)!;
     if (permits.length > 1 || s.thing.values.addsFloorArea !== 'yes') continue;
     const figures = statedFigures(s).map((f) => ({ ...f, side: from.role(f).side }));
-    const added = figures.filter((f) => f.side === 'added');
-    const words = sum(onceEach(added, from.relation).map((f) => f.squareFeet));
+    const added = onceEach(
+      figures.filter((f) => f.side === 'added'),
+      from.relation
+    );
+    const words = sum(added.map((f) => f.squareFeet));
     if (words <= 0) continue;
 
     const planningCase = from.cases.get(key)?.[0];
-    if (planningCase !== undefined && byCase.get(planningCase)!.length === 1) {
-      const [before, after] = (['before', 'after'] as const).map((side) =>
-        sum(Object.values(columnsOf(things.get(planningCase)!, side)))
-      );
+    const named = [...new Set(added.map((f) => f.use))];
+    // Words often name one use of several that a case adds, and a job takes them use by use.
+    if (
+      planningCase !== undefined &&
+      byCase.get(planningCase)!.length === 1 &&
+      !named.includes('unknown')
+    ) {
+      const [before, after] = (['before', 'after'] as const).map((side) => {
+        const columns: Partial<Record<string, number>> = columnsOf(things.get(planningCase)!, side);
+        return sum(named.map((use) => columns[use] ?? 0));
+      });
       if (after > before) out.words.push({ source: words, truth: after - before });
     }
 

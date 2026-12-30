@@ -613,6 +613,45 @@ describe('comparisonsOf', () => {
     expect(more([elsewhere]).rollChange).toHaveLength(1);
   });
 
+  it("holds words to Planning's change in the uses they name, and in no other", () => {
+    const from = (words: NonNullable<MadeThing['words']>): SizeSources =>
+      sources(
+        [
+          alteration({ id: '201001010001', words }),
+          planning(
+            {
+              'floorAreaBefore:office': 5_000,
+              'floorAreaAfter:office': 7_000,
+              'floorAreaAfter:housing': 400_000,
+              'floorAreaBefore:retail': 9_000,
+              'floorAreaAfter:retail': 1_000,
+              'floorAreaAfter:hotel': 600
+            },
+            { project: 'job 201001010001' }
+          )
+        ],
+        { cases: { 'permit:201001010001': ['case:2012.0001'] } }
+      );
+    const of = (...words: NonNullable<MadeThing['words']>) => compare(from(words)).words;
+    expect(of(['added', 'office', 2_500])).toEqual([{ source: 2_500, truth: 2_000 }]);
+    expect(of(['added', 'office', 2_500], ['added', 'hotel', 500])).toEqual([
+      { source: 3_000, truth: 2_600 }
+    ]);
+    // Planning has less of that use after the work, or none on either side.
+    expect(of(['added', 'retail', 5_000])).toEqual([]);
+    expect(of(['added', 'medical', 5_000])).toEqual([]);
+    // Nothing says which of Planning's uses these are of.
+    expect(of(['added', 'unknown', 2_500])).toEqual([]);
+    expect(of(['added', 'office', 2_500], ['added', 'unknown', 3_000])).toEqual([]);
+    const two = from([
+      ['added', 'office', 2_500],
+      ['added', 'unknown', 500]
+    ]);
+    expect(compare({ ...two, relation: () => 'apart' }).words).toEqual([]);
+    // Where nothing says that it is apart, a smaller one is not counted at all.
+    expect(compare(two).words).toHaveLength(1);
+  });
+
   describe('of the change between rolls', () => {
     const [ID, OTHER] = ['201001010001', '201001010002'];
     const LOT = '0002001';
