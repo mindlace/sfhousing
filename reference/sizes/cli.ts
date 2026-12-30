@@ -1,4 +1,6 @@
 import { CannotRun } from '../lib/cannot-run';
+import { CASE_OF_WORK } from './case-of-work';
+import { questionCommand } from './commands';
 import { energyCommand } from './energy';
 import { lotsCommand } from './extract';
 
@@ -10,6 +12,7 @@ export const SIZES_COMMANDS: Record<string, SizesCommand> = {};
 
 SIZES_COMMANDS.fetch = energyCommand;
 SIZES_COMMANDS.lots = lotsCommand;
+SIZES_COMMANDS.case = questionCommand(CASE_OF_WORK);
 
 export async function sizesCommand(args: string[], at: At): Promise<number> {
   const named = args.length > 0 && !args[0].startsWith('--');
