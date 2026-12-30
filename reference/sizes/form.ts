@@ -55,6 +55,8 @@ export const FLAGS = [
   'planning-over-band',
   'planning-not-shared',
   'footprint-set-aside',
+  'lot-set-aside',
+  'cost-apart',
   'use-without-column',
   'code-only-use',
   'energy-far',
@@ -148,7 +150,10 @@ export interface Spread {
   truthOverSizes: number;
 }
 
-/** Square feet of housing a home, as Planning's figures give it. */
+/**
+ * What the clean buildings have by Planning's figures: square feet of housing a home, or dollars of
+ * the permit's cost a square foot.
+ */
 export interface Band {
   n: number;
   /** The share of the buildings that lie from `low` to `high`, as many left out at either end. */
@@ -171,6 +176,8 @@ export interface Spreads {
   statedShare: Spread;
   /** Of the buildings of 10 homes or more. */
   housingPerHome: Band;
+  /** By the first year of the decade the permit was filed in, where enough were; and of all years. */
+  costPerFoot: { decades: Partial<Record<string, Band>>; all: Band };
   groundFloor: Spread;
   added: { words: Spread; stories: Spread; rollChange: Spread };
   allocation: Spread;
@@ -325,6 +332,14 @@ const spread: z.ZodType<Spread> = z
 const byClass = <T extends z.ZodType>(each: T) =>
   z.strictObject({ 'homes-only': each, other: each });
 
+const band = z
+  .strictObject({
+    n: z.number().int().nonnegative(),
+    holds: z.number().positive().max(1),
+    low: number,
+    high: number
+  })
+  .refine((b) => b.low < b.high, 'a band has a low under its high');
 export const spreadsSchema: z.ZodType<Spreads> = z.strictObject({
   heightPerFloor: byClass(z.number().positive()),
   planning: byClass(z.strictObject({ ownError: number })),
@@ -333,14 +348,8 @@ export const spreadsSchema: z.ZodType<Spreads> = z.strictObject({
   footprint: byClass(spread),
   share: spread,
   statedShare: spread,
-  housingPerHome: z
-    .strictObject({
-      n: z.number().int().nonnegative(),
-      holds: z.number().positive().max(1),
-      low: number,
-      high: number
-    })
-    .refine((b) => b.low < b.high, 'a band has a low under its high'),
+  housingPerHome: band,
+  costPerFoot: z.strictObject({ decades: z.record(z.string().regex(/^\d{3}0$/), band), all: band }),
   groundFloor: spread,
   added: z.strictObject({ words: spread, stories: spread, rollChange: spread }),
   allocation: spread,

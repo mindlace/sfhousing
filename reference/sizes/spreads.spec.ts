@@ -417,6 +417,13 @@ describe('comparisonsOf', () => {
     expect(compare(sources(over, strip)).groundFloor).toEqual([]);
   });
 
+  it("gives the permit's cost a square foot of Planning's figure, with its decade", () => {
+    const of = (costs: Record<string, number>) =>
+      compare(sources([building(), planning(OFFICES)], { costs })).perFoot;
+    expect(of({ 'permit:201301010001': 2_500_000 })).toEqual([{ decade: '2010', dollars: 250 }]);
+    expect(of({})).toEqual([]);
+  });
+
   it("holds the City's office entry to Planning's offices, where there is one approval", () => {
     const approved = { event: 'office-approved', squareFeet: 8_100 };
     const of = (list: { event: string; squareFeet: number }[]) =>
@@ -661,6 +668,7 @@ const held = (low: number, high: number): Held[] =>
   ratios(low, high).map((ratio) => ({ source: 1_000 * ratio, truth: 1_000 }));
 const more: Comparisons = {
   perHome: Array.from({ length: 101 }, (_, i) => 500 + 10 * i),
+  perFoot: Array.from({ length: 30 }, (_, i) => ({ decade: '2010', dollars: 100 + 10 * i })),
   shared: Array.from({ length: 10 }, (_, i) => ({
     planning: 30_000,
     stated: null,
@@ -898,6 +906,28 @@ describe('measureSpreads', () => {
     );
     const few = { ...more, perHome: [1_000] };
     expect(() => measureSpreads(apart, few)).toThrow('the housing floor a home: 1 to measure on');
+  });
+
+  it('gives the dollars a square foot by decade, from 20 clean buildings on, and of all years', () => {
+    const of = (decade: string | null, n: number, first: number) =>
+      Array.from({ length: n }, (_, i) => ({ decade, dollars: first + i }));
+    const perFoot = [...of('1990', 19, 1), ...of('2000', 20, 101), ...of('2010', 61, 201)];
+    const s = measureSpreads(apart, { ...more, perFoot });
+    expect(s.costPerFoot).toEqual({
+      decades: {
+        '2000': { n: 20, holds: 0.98, low: 101.2, high: 119.8 },
+        '2010': { n: 61, holds: 0.98, low: 201.6, high: 260.4 }
+      },
+      all: { n: 100, holds: 0.98, low: 1.99, high: 260 }
+    });
+    expect(linesOf(s)).toEqual(
+      expect.arrayContaining([
+        'dollars a square foot, filed in the 2000s: n 20 low 101.2 high 119.8 (the middle 98%)',
+        'dollars a square foot, of all years: n 100 low 1.99 high 260 (the middle 98%)'
+      ])
+    );
+    const few = { ...more, perFoot: of('2010', 9, 1) };
+    expect(() => measureSpreads(apart, few)).toThrow('the dollars a square foot: 9 to measure on');
   });
 
   it("measures a share by what is stated against the rolls, never narrower than the shapes'", () => {

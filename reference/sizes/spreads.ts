@@ -8,12 +8,13 @@ import type { Use } from '../lib/uses';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
 import { casesOfWork, lotsOf, movesFloor } from './case-of-work';
+import { costsOf, decadeOf } from './cost';
 import { dayOf, filedOn } from './days';
 import { readEnergy, type EnergyFloor } from './energy';
 import { eachOnce, readRolls, readShapes, rollAt } from './extract';
 import { areaFigures, onceEach, relationOf, roleOf, statedFigures } from './figures';
 import type { Band, RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
-import { readHistory, type History } from './inputs';
+import { readHistory, readRecords, type History } from './inputs';
 import { REACH, SQUARE_FEET } from './range';
 import { readSizesTable } from './rules';
 import { shareByUse, type UseFloor } from './shares';
@@ -25,6 +26,8 @@ export interface SizeSources {
   rolls: Map<string, RollRun[]>;
   shapes: Map<string, ShapePiece[]>;
   energy: Map<string, EnergyFloor[]>;
+  /** Dollars that each permit declares, by thing. */
+  costs: Map<string, number>;
   role: ReturnType<typeof roleOf>;
   relation: ReturnType<typeof relationOf>;
 }
@@ -37,6 +40,7 @@ export function readSources(at: { repoRoot: string; dataDir: string }): SizeSour
     rolls: readRolls(at.dataDir),
     shapes: readShapes(at.dataDir),
     energy: readEnergy(at.dataDir),
+    costs: costsOf(readRecords(at.dataDir).things),
     role: roleOf(at.dataDir, figures),
     relation: relationOf(at.dataDir, figures)
   };
@@ -72,6 +76,8 @@ export interface Held {
 export interface Comparisons {
   /** Planning's housing over the homes, of buildings of 10 homes or more. */
   perHome: number[];
+  /** The permit's cost over Planning's square feet, and the decade it was filed in. */
+  perFoot: { decade: string | null; dollars: number }[];
   shared: SharedProject[];
   /** The footprint against Planning's shops. */
   groundFloor: Held[];
@@ -102,8 +108,14 @@ export const MANY_HOMES = 10;
 const MOST_HOMES = 1.25;
 /** Planning's figure this many times both the roll and the shape, or this share of both, is far. */
 const FAR = 3;
-/** The roll and the shape within this many times of each other agree. */
+/**
+ * The roll and the shape within this many times of each other agree. They are two measures of what
+ * stands that know nothing of each other, so together they outweigh a figure or a cost.
+ */
 const AGREE = 1.5;
+/** Whether a roll and a shape, both in square feet, agree. */
+export const isAgreed = (roll: number, shape: number): boolean =>
+  Math.max(roll, shape) <= AGREE * Math.min(roll, shape);
 
 const listOf = (names: string | undefined): string[] => (names ?? '').split(',').filter(Boolean);
 const kindOf = (s: ThingSummary): string => s.thing.values.kind;
@@ -184,7 +196,7 @@ export function isFarFromBoth(
   shape: number | null
 ): boolean {
   if (roll === null || shape === null) return false;
-  if (Math.max(roll, shape) > AGREE * Math.min(roll, shape)) return false;
+  if (!isAgreed(roll, shape)) return false;
   return [roll, shape].every((of) => planning > FAR * of || planning < of / FAR);
 }
 
@@ -486,18 +498,29 @@ export function approvalOf(
   return entries.length === 1 && entries[0].event === 'office-approved' ? entries[0] : null;
 }
 
-type OfBuildings = Pick<Comparisons, 'perHome' | 'groundFloor' | 'allocation' | 'energy'>;
+type OfBuildings = Pick<
+  Comparisons,
+  'perHome' | 'perFoot' | 'groundFloor' | 'allocation' | 'energy'
+>;
 /** The comparisons that rest on a clean building: its homes, shops, offices and energy report. */
 function ofBuildings(from: SizeSources, clean: Clean[]): OfBuildings {
   const { things, projects, projectOf } = from.history;
   const projectById = new Map(projects.map((p) => [p.about.id, p]));
-  const out: OfBuildings = { perHome: [], groundFloor: [], allocation: [], energy: [] };
+  const out: OfBuildings = {
+    perHome: [],
+    perFoot: [],
+    groundFloor: [],
+    allocation: [],
+    energy: []
+  };
   for (const { thing, planning } of clean) {
     const s = things.get(thing)!;
     const columns = columnsOf(things.get(from.cases.get(thing)![0])!, 'after');
     const homes = homesOf(s) ?? 0;
     if (homes >= MANY_HOMES && (columns.housing ?? 0) >= LEAST_COLUMN)
       out.perHome.push(columns.housing! / homes);
+    const cost = from.costs.get(thing);
+    if (cost) out.perFoot.push({ decade: decadeOf(s), dollars: cost / planning });
     const { footprint } = shapeOf(from.shapes, lotsOf(s), completedOn(s));
     const uses = Object.entries(columns).filter(([, floor]) => floor > 0);
     if (
@@ -724,11 +747,28 @@ function statedShareSpread(held: Held[], shape: Spreads['shape'], share: Spread)
  * outright, so it may cost no more than one in a hundred at either end.
  */
 const BAND_HOLDS = 0.98;
-function bandOf(perHome: number[]): Band {
-  enough('the housing floor a home', perHome);
+function bandOf(name: string, values: number[]): Band {
+  enough(name, values);
   const out = (1 - BAND_HOLDS) / 2;
-  const [low, high] = [centile(perHome, out), centile(perHome, 1 - out)].map(rounded);
-  return { n: perHome.length, holds: BAND_HOLDS, low, high };
+  const [low, high] = [centile(values, out), centile(values, 1 - out)].map(rounded);
+  return { n: values.length, holds: BAND_HOLDS, low, high };
+}
+
+/** A decade with fewer clean buildings has no band of its own: its ends would be two buildings. */
+const LEAST_IN_DECADE = 20;
+function costPerFoot(perFoot: Comparisons['perFoot']): Spreads['costPerFoot'] {
+  const name = 'the dollars a square foot';
+  const decades = [...new Set(perFoot.flatMap(({ decade }) => decade ?? []))].sort();
+  const held = decades
+    .map((d) => [d, perFoot.filter((p) => p.decade === d).map((p) => p.dollars)] as const)
+    .filter(([, dollars]) => dollars.length >= LEAST_IN_DECADE);
+  return {
+    decades: Object.fromEntries(held.map(([d, dollars]) => [d, bandOf(name, dollars)])),
+    all: bandOf(
+      name,
+      perFoot.map((p) => p.dollars)
+    )
+  };
 }
 
 /** What the range of a share is of, where it is not its own. */
@@ -808,7 +848,8 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
     footprint,
     share,
     statedShare: statedShareSpread(byStated, shape, share),
-    housingPerHome: bandOf(more.perHome),
+    housingPerHome: bandOf('the housing floor a home', more.perHome),
+    costPerFoot: costPerFoot(more.perFoot),
     groundFloor: spreadOf(
       'shops on the ground floor',
       more.groundFloor,
@@ -836,7 +877,8 @@ export function spreadsOfData(at: { repoRoot: string; dataDir: string }): Spread
 export function linesOf(s: Spreads): string[] {
   const line = (name: string, { n, middle, low, high, truthOverSizes }: Spread): string =>
     `${name}: n ${n} middle ${middle} low ${low} high ${high} truth over sizes ${truthOverSizes}`;
-  const band = s.housingPerHome;
+  const ofBand = (name: string, { n, low, high, holds }: Band): string =>
+    `${name}: n ${n} low ${low} high ${high} (the middle ${100 * holds}%)`;
   return [
     ...(['homes-only', 'other'] as const).flatMap((of) => {
       const name = CLASS_NAMES[of];
@@ -850,8 +892,11 @@ export function linesOf(s: Spreads): string[] {
     }),
     line("a building's share of its project", s.share) + shareNote(s.share),
     line('such a share by the homes or stories stated', s.statedShare) + shareNote(s.statedShare),
-    `housing floor a home, of ${MANY_HOMES} homes or more: n ${band.n} low ${band.low} ` +
-      `high ${band.high} (the middle ${100 * band.holds}%)`,
+    ofBand(`housing floor a home, of ${MANY_HOMES} homes or more`, s.housingPerHome),
+    ...Object.entries(s.costPerFoot.decades).map(([decade, band]) =>
+      ofBand(`dollars a square foot, filed in the ${decade}s`, band!)
+    ),
+    ofBand('dollars a square foot, of all years', s.costPerFoot.all),
     line('shops over the footprint', s.groundFloor),
     line('words of added floor', s.added.words),
     line('added stories times footprint', s.added.stories),

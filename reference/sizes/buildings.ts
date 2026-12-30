@@ -4,6 +4,7 @@ import { OFFICE_FIGURE } from '../history/rules';
 import { formOf, readHandReadSpace } from '../history/space';
 import type { ThingSummary } from '../history/summary';
 import { lotsOf } from './case-of-work';
+import { isCostFar } from './cost';
 import { filedOn } from './days';
 import { onceEach, statedFigures } from './figures';
 import { FLAGS, type Amount, type Flag, type NoSize, type Spreads, type ThingSize } from './form';
@@ -21,6 +22,7 @@ import {
   completedOn,
   figureOf,
   holdersOf,
+  isAgreed,
   isFlown,
   isTooLow,
   LEAST_COLUMN,
@@ -173,6 +175,7 @@ export function buildingInputs(
       roll: isEnded ? null : rollOf(key, s),
       ...shape,
       lotShared: shown.length > 1,
+      cost: from.costs.get(key) ?? null,
       part: partOf({ class: of, ...shape }, spreads),
       words: onceEach(words, from.relation),
       wordsByUse: onceEach(byUse, from.relation),
@@ -233,6 +236,9 @@ function shapeTotal(b: BuildingInputs, spreads: Spreads): Amount | null {
   return { ...amountFrom({ value: part, source: 'planning-share', ...of }), source };
 }
 
+/** What is read off a building's lots, and may be of something else there. */
+const OFF_THE_LOT: ReadonlySet<string> = new Set(['roll', 'shape', 'footprint']);
+
 /** The flags in the order of the form, each once. */
 const inOrder = (flags: Flag[]): Flag[] => FLAGS.filter((f) => flags.includes(f));
 
@@ -248,7 +254,8 @@ function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInpu
  * disagrees. Of a finished one: Planning or its share, the roll, the shape, footprint times
  * stories. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
  * Planning, its words. A share by the homes or stories that are stated comes after the roll and the
- * shape: it is no source for a building that has either.
+ * shape: it is no source for a building that has either. A size read off the lot that the permit's
+ * cost speaks against is of something else there, and no source; another is only flagged.
  */
 export function totalOf(
   b: BuildingInputs,
@@ -273,14 +280,21 @@ export function totalOf(
   const planned = floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null;
   const isStated = planned?.source === 'planning-share-stated';
   const ownShape = shape?.source === 'shape' ? shape : null;
-  const [first, ...others] = [
+  const roll = b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b));
+  const ranked = [
     isStated ? null : planned,
     isFinished ? null : wordsTotal(b, spreads),
-    b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b)),
+    roll,
     ownShape,
     isStated ? planned : null,
     isSetAside || ownShape ? null : shape
   ].filter((a) => a !== null);
+  const isCertain = roll && ownShape && isAgreed(roll.squareFeet, ownShape.squareFeet);
+  const isApart = (a: Amount): boolean => isCostFar(b, a.squareFeet, spreads);
+  const [first, ...others] = ranked.filter(
+    (a) => isCertain || !(OFF_THE_LOT.has(a.source) && isApart(a))
+  );
+  if (ranked[0] !== first) flags.push('lot-set-aside');
   if (!first) {
     if (isSetAside) flags.push('footprint-set-aside');
     return { total: null, none: reasonFor({ isMissing, isUnshared, b }), flags: inOrder(flags) };
@@ -294,6 +308,7 @@ export function totalOf(
     others.filter((o) => o.source !== 'footprint' && o.source !== 'planning-share-stated')
   );
   if (disagree) flags.push('disagree');
+  if (isApart(first)) flags.push('cost-apart');
   if (b.lotShared && (first.source === 'shape' || first.source === 'footprint'))
     flags.push('lot-shared');
   return { total: size, flags: inOrder(flags) };

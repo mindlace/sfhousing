@@ -51,6 +51,8 @@ export interface BuildingInputs {
   drawnVolume?: number | null;
   /** Whether the shape and the footprint are its part of what stands on its lots. */
   lotShared: boolean;
+  /** Dollars that its permit declares; a size is not held to it where it is left out. */
+  cost?: number | null;
   /** What its part of a project's figure goes by, in square feet; 0 where no shape shows it. */
   part: number;
   /** What its words say stands after the work, each floor once: of any use, and of a known use. */

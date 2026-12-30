@@ -84,7 +84,9 @@ describe('a thing', () => {
   it('takes a thing whose figure from Planning could not be shared', () => {
     const unshared = { total: null, byUse: {}, none: 'not-shared', flags: ['planning-not-shared'] };
     expect(takes({ ...thing(), ...unshared })).toBe(true);
-    const outside = { flags: ['footprint-set-aside', 'planning-over-band'] };
+    const outside = {
+      flags: ['footprint-set-aside', 'planning-over-band', 'lot-set-aside', 'cost-apart']
+    };
     expect(takes({ ...thing(), ...outside })).toBe(true);
   });
 
@@ -181,6 +183,7 @@ describe('the other rows', () => {
   it('refuses a spread of no width', () => {
     const spread: Spread = { n: 10, middle: 1, low: 0.8, high: 1.2, truthOverSizes: 1.1 };
     const pair = { 'homes-only': spread, other: spread };
+    const dollars = { n: 100, holds: 0.98, low: 50, high: 500 };
     const spreads = {
       heightPerFloor: { 'homes-only': 3.4, other: 4 },
       planning: { 'homes-only': { ownError: 0.1 }, other: { ownError: 0.1 } },
@@ -190,6 +193,7 @@ describe('the other rows', () => {
       share: spread,
       statedShare: spread,
       housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
+      costPerFoot: { decades: { '2010': dollars }, all: dollars },
       groundFloor: spread,
       added: { words: spread, stories: spread, rollChange: spread },
       allocation: spread,
@@ -202,5 +206,7 @@ describe('the other rows', () => {
     expect(spreadsSchema.safeParse(unsummed).success).toBe(false);
     const closed = { ...spreads, housingPerHome: { n: 100, holds: 0.98, low: 300, high: 300 } };
     expect(spreadsSchema.safeParse(closed).success).toBe(false);
+    const year = { ...spreads, costPerFoot: { decades: { '2013': dollars }, all: dollars } };
+    expect(spreadsSchema.safeParse(year).success).toBe(false);
   });
 });

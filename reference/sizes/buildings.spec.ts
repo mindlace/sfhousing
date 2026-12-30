@@ -459,3 +459,91 @@ describe('totalOf', () => {
     });
   });
 });
+
+describe("the permit's cost beside a size read off the lot", () => {
+  // Filed in 2013: 25 to 1,600 dollars a square foot.
+  const costing = (cost: number, more: Options = {}): Options => ({
+    costs: { [A]: cost },
+    ...more
+  });
+
+  it('sets a shape, its part and footprint times stories aside, with a flag', () => {
+    const aside = { total: null, none: 'no-source', byUse: {}, flags: ['lot-set-aside'] };
+    const shape = (cost: number, o: MadeBuilding = {}) =>
+      sizeOf(o, null, costing(cost, { rolls: [] }));
+    // 10,764 square feet.
+    expect(shape(300_000)).toMatchObject({ total: { source: 'shape' }, flags: [] });
+    expect(shape(200_000)).toMatchObject(aside);
+    expect(shape(20_000_000)).toMatchObject(aside);
+    expect(shape(200_000, { filed: '1988-08-31' }).total).toMatchObject({ source: 'shape' });
+    expect(shape(100_000, { filed: '1988-08-31' })).toMatchObject(aside);
+    const two = [building(), building({ id: '201301010002' })];
+    const part = sizesOf(two, costing(100_000, { cases: {}, rolls: [] }));
+    expect(part[A]).toMatchObject(aside);
+    expect(part[B]).toMatchObject({ total: { source: 'shape' }, flags: ['lot-shared'] });
+    const low = sizeOf({ stories: 5 }, null, costing(200_000, { rolls: [], shapes: [LOW] }));
+    expect(low).toMatchObject(aside);
+  });
+
+  it('tries the next source after a roll that it speaks against', () => {
+    const roll = { rolls: [run('0001001', 1_000)] };
+    expect(sizeOf({}, null, costing(2_000_000, roll))).toMatchObject({
+      // The roll is no source, so it moves no range either.
+      total: { squareFeet: 10_764, low: 6_727, source: 'shape' },
+      flags: ['lot-set-aside']
+    });
+    expect(sizeOf({}, null, costing(1_500_000, roll)).total).toMatchObject({ source: 'roll' });
+  });
+
+  it('takes the share by what is stated after a shape that it speaks against', () => {
+    const homes = { uses: 'housing', homes: 20 };
+    const open = { ...homes, id: '201301010002', state: 'open', completed: null, lots: '0001002' };
+    const members: Members = [
+      building(homes),
+      building(open),
+      planning({ 'floorAreaAfter:housing': 50_000 })
+    ];
+    const cases = { [A]: [CASE], [B]: [CASE] };
+    // Too much for the 12,663 of the shape, not for 25,000.
+    const of = (cost: number) => sizesOf(members, costing(cost, { cases, rolls: [] }))[A];
+    expect(of(5_000_000).total).toMatchObject({ source: 'shape' });
+    expect(of(30_000_000)).toMatchObject({
+      total: { squareFeet: 25_000, source: 'planning-share-stated' },
+      flags: ['lot-set-aside']
+    });
+  });
+
+  it('sets nothing aside where the roll and the shape agree within 1.5', () => {
+    const of = (floor: number) => sizeOf({}, null, costing(1, { rolls: [run('0001001', floor)] }));
+    // The shape is 10,764.
+    for (const floor of [7_176, 16_146])
+      expect(of(floor), `${floor}`).toMatchObject({
+        total: { source: 'roll' },
+        flags: ['cost-apart']
+      });
+    for (const floor of [7_175, 16_147])
+      expect(of(floor), `${floor}`).toMatchObject({ total: null, flags: ['lot-set-aside'] });
+  });
+
+  it("only flags Planning's figure and the words", () => {
+    const planned = sizeOf({}, OFFICES, costing(1, { rolls: [] }));
+    expect(planned).toMatchObject({
+      total: { squareFeet: 10_000, source: 'planning' },
+      flags: ['cost-apart']
+    });
+    // A shape that is no source moves no range of a better one.
+    const far = { rolls: [], shapes: [piece('0001001', { volume: 40_000 })] };
+    expect(sizeOf({}, OFFICES, far).flags).toEqual(['disagree']);
+    expect(sizeOf({}, OFFICES, costing(2_000_000, far)).flags).toEqual([]);
+    const words: MadeBuilding = {
+      uses: 'office',
+      state: 'open',
+      completed: null,
+      words: [['after', 'office', 10_000]]
+    };
+    expect(sizeOf(words, null, costing(1, { rolls: [], shapes: [] }))).toMatchObject({
+      total: { source: 'words' },
+      flags: ['cost-apart']
+    });
+  });
+});

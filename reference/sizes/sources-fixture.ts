@@ -157,6 +157,7 @@ export function sources(
     rolls?: RollRun[];
     shapes?: ShapePiece[];
     energy?: EnergyFloor[];
+    costs?: Record<string, number>;
     office?: Record<string, { case?: string; event: string; squareFeet: number }[]>;
   } = {}
 ): SizeSources {
@@ -186,6 +187,7 @@ export function sources(
     rolls: byLot(o.rolls ?? [run('0001001', 11_000)]),
     shapes: byLot(o.shapes ?? [piece('0001001')]),
     energy: byLot(o.energy ?? []),
+    costs: new Map(Object.entries(o.costs ?? {})),
     role: (f) => ({ side: f.side, before: null }),
     relation: () => null
   };
@@ -212,6 +214,10 @@ export const spreads: Spreads = {
   share: spread(0.8, 1.1, 1.25, { truthOverSizes: 0.8 }),
   statedShare: spread(0.5, 1.1, 2, { truthOverSizes: 0.8 }),
   housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
+  costPerFoot: {
+    decades: { '2010': { n: 100, holds: 0.98, low: 100, high: 400 } },
+    all: { n: 200, holds: 0.98, low: 50, high: 500 }
+  },
   groundFloor: spread(0.09, 0.35, 1.04),
   added: {
     words: spread(0.5, 1, 2),
