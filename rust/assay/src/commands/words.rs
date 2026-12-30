@@ -53,13 +53,17 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  the packet of the building's own folder, or with --work of the folder that review
                  was given or the packet's own. Exit 1, and nothing written, when the shape, its
                  parts outside or the points changed since the packet was made, or an agent's
-                 verdict would take the place of the owner's
+                 verdict would take the place of one of the owner's that is still in date
   new <id>       a shape file to start from: a box in the building's own frame
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
   score <id>... | --all | --stale [--dry-run]
-                 today's shape and the file's on the same points, written to the file. --stale:
-                 only files changed since they were scored. --dry-run: writes nothing
+                 today's shape and the file's held to the same points: the errors of both, how many
+                 points were left out as trees, by the places that a review in date excuses, and
+                 which of the two is drawn and why. It is written into the shape file: solids stops
+                 on a file whose comparison is out of date. --stale: only the files whose comparison is out of
+                 date, each with what changed. --dry-run: writes nothing. Without a shape file it
+                 is today's shape alone. Exit 1 when one cannot be scored
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
                  wait for the City's photos, calls that are answered from memory and that wait for
@@ -404,7 +408,12 @@ impl<'a> Given<'a> {
                     Years => "a year",
                     _ => "a number",
                 };
-                match words.next_if(|next| !next.starts_with("--")) {
+                // a text may start as a flag does
+                let is_flag = |next: &str| match takes {
+                    Text => next == "--work" || known.iter().any(|(flag, _)| *flag == next),
+                    _ => next.starts_with("--"),
+                };
+                match words.next_if(|next| !is_flag(next)) {
                     Some(value) => match takes.values(value) {
                         Some(all) => values.extend(all),
                         None => return Err(format!("{word} wants {wanted}, not {value}")),
@@ -992,6 +1001,22 @@ mod tests {
             command("verdict --why 2 --by owner b1 draw"),
             Command::Verdict(owners)
         );
+        // a text of a person's own may start as a flag does
+        let dashes = [
+            "verdict",
+            "b1",
+            "fix",
+            "--why",
+            "--- the north wing is gone",
+        ];
+        let said = of(Said::Fix, Reviewer::Agent, "--- the north wing is gone");
+        assert_eq!(
+            whole(&dashes),
+            Ok(Words::Asked(Asked {
+                command: Command::Verdict(said),
+                work: None,
+            }))
+        );
         for (words, why) in [
             (&["verdict"][..], "usage: scripts/assay"),
             (
@@ -1005,6 +1030,10 @@ mod tests {
             (&["verdict", "b1", "draw"], "verdict wants --why"),
             (
                 &["verdict", "b1", "draw", "--why", " "],
+                "--why wants a text",
+            ),
+            (
+                &["verdict", "b1", "draw", "--why", "--by", "owner"],
                 "--why wants a text",
             ),
             (

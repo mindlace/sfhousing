@@ -369,7 +369,6 @@ describe('the checks', () => {
   it.each<[string, Change]>([
     ['past', { pastFootprintM: 4.2 + 8.3 }],
     ['triangles', { triangles: 25_001 }],
-    ['worse', { verdict: 'worse' }],
     ['open', { hole: true }],
     ['cut', { cutter: () => null }],
     ['sum', { cutter: (fit) => fit }]
@@ -379,8 +378,8 @@ describe('the checks', () => {
     expect((b as { why: string }).why).not.toBe('');
   });
 
-  it.each(['draw', 'fix', 'unsure', undefined] as const)(
-    'draws a model whose verdict is %s, and lets it off no other check',
+  it.each(['draw', 'worse', undefined] as const)(
+    'cuts a model whatever was found of it, here %s, and lets it off no other check',
     (verdict) => {
       expect(model({ verdict })).not.toHaveProperty('fallback');
       for (const [reason, change] of [
@@ -393,7 +392,7 @@ describe('the checks', () => {
   );
 
   it('draws a model whose walls past the footprint have no points', () => {
-    // nothing in the file tells of points: `review` prints them, and the verdict weighs them
+    // `review` prints how far the points are, and the verdict weighs it
     expect(drawn({ pastFootprintM: 4 }).pastFootprintM).toBeGreaterThan(3.9);
   });
 

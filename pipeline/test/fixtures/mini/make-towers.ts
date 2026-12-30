@@ -1,11 +1,14 @@
 /**
  * Writes the mini fixture's hand-made tower, `towers/3512014_b14.json`, which `npm run pipeline --
  * solids --fixture` draws b14 from (the real build reads `pipeline/towers/`, never this folder).
- * It is a podium with a tower set back on it, four fins and a rounded corner. Nobody has
- * reviewed it, so it is drawn. Run `npx tsx pipeline/test/fixtures/mini/make-towers.ts`.
+ * It is a podium with a tower set back on it, four fins and a rounded corner. The errors are made
+ * up: `scripts/assay score` measures a point cloud and the mini has only rasters. The hashes are the
+ * mini's own, as `solids` refuses a file whose comparison is older than its data.
+ * Run after `roofs --fixture`: `npx tsx pipeline/test/fixtures/mini/make-towers.ts`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { comparisonHashes } from '../../../lib/towers/comparison';
 import {
   formatShapeFile,
   shapeFileName,
@@ -13,7 +16,7 @@ import {
   type ShapeFile,
   type ShapeSolid
 } from '../../../lib/towers/shape';
-import { siteOf } from '../../../lib/towers/site';
+import { siteOf, todayPieces } from '../../../lib/towers/site';
 import { loadSolidsDb, type SolidsCommandOpts } from '../../../steps/solids';
 
 const here = import.meta.dirname;
@@ -68,9 +71,21 @@ try {
       ]
     }
   };
+  const errors = (m: number, triangles: number) => ({ wallM: m, roofM: m, triangles });
+  const today = await todayPieces(db, mini, ['b14']);
+  const scored: ShapeFile = {
+    ...file,
+    comparison: {
+      hashes: comparisonHashes(mini, file, site, today),
+      points: 1000,
+      trees: null,
+      today: errors(1, 60),
+      model: errors(0.3, 120)
+    }
+  };
   const folder = path.join(here, 'towers');
   fs.mkdirSync(folder, { recursive: true });
-  fs.writeFileSync(path.join(folder, shapeFileName(file)), formatShapeFile(file));
+  fs.writeFileSync(path.join(folder, shapeFileName(file)), formatShapeFile(scored));
   console.log(`towers/${shapeFileName(file)}`);
 } finally {
   db.close();

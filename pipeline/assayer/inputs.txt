@@ -8,6 +8,7 @@ pipeline/assayer/corners.ts
 pipeline/assayer/plans.ts
 pipeline/assayer/review-file.ts
 pipeline/assayer/review.ts
+pipeline/assayer/score-file.ts
 pipeline/assayer/shared-ground.ts
 pipeline/assayer/under-ground.ts
 pipeline/assayer/worker.ts
@@ -94,6 +95,7 @@ pipeline/lib/solids/simplify.ts
 pipeline/lib/sql.ts
 pipeline/lib/towers/boundary.ts
 pipeline/lib/towers/check.ts
+pipeline/lib/towers/comparison.ts
 pipeline/lib/towers/draw.ts
 pipeline/lib/towers/drawn.ts
 pipeline/lib/towers/faults.ts

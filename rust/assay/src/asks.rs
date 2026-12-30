@@ -47,6 +47,7 @@ pub enum Ask {
         name: String,
         text: String,
         measured: Measured,
+        trees: Option<LeftOut>,
         dry_run: bool,
     },
     ReviewHold {
@@ -92,8 +93,8 @@ impl Ask {
             Ask::Site { .. } => "the reading of a building's site",
             Ask::Check { .. } => "the mesh check",
             Ask::Meshes { .. } => "the making of the meshes",
-            Ask::ScoreHold { .. } => "the check of a file's scores",
-            Ask::ScoreWrite { .. } => "the writing of the scores",
+            Ask::ScoreHold { .. } => "the reading of what a score is held to",
+            Ask::ScoreWrite { .. } => "the writing of a score",
             Ask::ReviewHold { .. } => "the reading of what a review is held to",
             Ask::ReviewBeside { .. } => "the making of the neighbours' meshes",
             Ask::VerdictWrite { .. } => "the writing of a verdict",
@@ -101,6 +102,13 @@ impl Ask {
             Ask::List { .. } => "the list of buildings",
         }
     }
+}
+
+/// What was left out of the points as trees: how many places, and of the building's own points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct LeftOut {
+    pub places: usize,
+    pub points: usize,
 }
 
 /// A shape: what is drawn today, or the file's.
@@ -234,7 +242,7 @@ mod tests {
                     "bid": "b1", "evidence": "lidar",
                     "hashes": { "shape": "aa", "outside": "bb", "points": "cc" },
                     "patches": [{ "kind": "missing", "areaM2": 9.5, "bounds": [0.0, 1.0, 2.0, 3.0],
-                        "excused": true, "named": { "what": "tree", "share": 0.9 } }],
+                        "asked": true, "excused": true, "named": { "what": "tree", "share": 0.9 } }],
                     "standIn": false
                 },
                 "verdict": "fix", "by": "agent", "why": "a part is gone", "date": "2026-12-29"

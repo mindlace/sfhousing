@@ -140,8 +140,7 @@ export async function cleaningFaults(
 }
 
 /**
- * A file's mesh on its lots: what the map would draw, and what from. The review is left out: a later
- * one may draw it.
+ * A file's mesh on its lots: what the map would draw, and what from, whatever was found of it.
  */
 export async function onLots(db: Duck, file: ShapeFile, mesh: LocalMesh, site: TowerSite) {
   const { footprint, neighbours } = site;
@@ -155,7 +154,7 @@ export async function onLots(db: Duck, file: ShapeFile, mesh: LocalMesh, site: T
   /** The pieces before they are rounded; the whole model on one lot. */
   const cuts: (LocalFit | null)[] = [];
   const built = modelBuilding({
-    file: { ...file, review: undefined },
+    file,
     fit: whole,
     lots: new Map([...lots].map(([id, polygons]) => [id, polygons.flat()])),
     footprint: ownRings,

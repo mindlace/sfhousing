@@ -1609,10 +1609,11 @@ describe('writeMeshTiles on the mini with towers', () => {
     });
   });
 
-  it('names a tower that is not drawn, unless its review says worse', async () => {
+  it('names a tower that is not drawn, unless its review or its comparison decided it', async () => {
     const named = (counts: Record<string, number>) =>
       Object.keys(counts).filter((key) => key.startsWith('solids.modelled.not_drawn.'));
-    expect(named((await writeWith({ reason: 'worse' })).counts)).toEqual([]);
+    for (const reason of ['worse', 'score'])
+      expect(named((await writeWith({ reason })).counts)).toEqual([]);
     const { counts, warnings } = await writeWith({ reason: 'failed: the solids do not join' });
     expect(named(counts)).toEqual(['solids.modelled.not_drawn.failed.3512014_b14.json']);
     expect(warnings).toContain(

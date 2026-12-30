@@ -2,7 +2,12 @@
 import { join } from 'node:path';
 import type { Duck } from '../lib/duck.js';
 import { shapeMesh } from '../lib/towers/join.js';
-import { parseShapeFile, type DrawnBy, type ShapeFile } from '../lib/towers/shape.js';
+import {
+  parseShapeFile,
+  type Comparison,
+  type DrawnBy,
+  type ShapeFile
+} from '../lib/towers/shape.js';
 import {
   replacedBy,
   siteOf,
@@ -28,6 +33,7 @@ import { checkShape } from './check.js';
 import { bytesOf, cornersOf } from './corners.js';
 import { reviewBeside, reviewHold } from './review.js';
 import { writeVerdict, type GivenVerdict } from './review-file.js';
+import { scoreHeld, writeScore, type Measured, type ScoreHeld } from './score-file.js';
 import { sharedGround, type SharedGround } from './shared-ground.js';
 
 export interface WorkerOptions extends RawFiles {
@@ -54,6 +60,16 @@ export type Ask =
       bid: string;
       frame: ShapeFile['frame'];
       want: ('today' | 'model')[];
+    }
+  | { kind: 'score-hold'; towersDir: string; name: string; text: string; stale: boolean }
+  | {
+      kind: 'score-write';
+      towersDir: string;
+      name: string;
+      text: string;
+      measured: Measured;
+      trees: Comparison['trees'];
+      dryRun: boolean;
     }
   | { kind: 'review-hold'; towersDir: string; name: string; text: string }
   | { kind: 'review-beside'; towersDir: string; name: string; text: string; names: string[] }
@@ -197,6 +213,22 @@ async function meshes(
   };
 }
 
+/**
+ * Refuses a file whose building another draws too. With `stale`, `why` is what makes its comparison
+ * out of date, or null when there is nothing to do; without, the file is to be scored.
+ */
+async function scoreHold(
+  o: WorkerOptions,
+  db: Duck,
+  { towersDir, name, text, stale }: AskOf<'score-hold'>
+): Promise<Answered<ScoreHeld>> {
+  const file = parseShapeFile(text, name);
+  const files = new Map<string, DrawnBy>(shapesIn(towersDir).files).set(file.bid, file);
+  const twice = alsoDrawn(files, file.bid);
+  if (twice.length) throw new Refused(`${twice.join('\n')}: no score`, 1);
+  return { answer: await scoreHeld(o, db, file, stale) };
+}
+
 async function newShape(
   db: Duck,
   { towersDir, bid, draft }: AskOf<'new'>
@@ -247,6 +279,10 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
       return check(db, ask);
     case 'meshes':
       return meshes(ask.want.includes('today') ? await withFits(o) : o, db, ask);
+    case 'score-hold':
+      return scoreHold(ask.stale ? await withFits(o) : o, db, ask);
+    case 'score-write':
+      return { answer: { line: await writeScore(await withFits(o), db, ask) } };
     case 'review-hold':
       return { answer: await reviewHold(o, db, ask) };
     case 'review-beside': {

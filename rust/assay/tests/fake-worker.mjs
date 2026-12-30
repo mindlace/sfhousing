@@ -5,7 +5,7 @@
 // on the building of rust/golden/ept-box; it answers every ask about such a file about as the real
 // one does. The building `bare` stands where the survey has no point, `two` is a lot with two towers
 // and whatever starts with 9 is not there. `joined` has the boxes of the shape before it is cut by
-// lot, where they are not `boxes`; `shared` and `unread` are answered by a `check` as they are.
+// lot, where they are not `boxes`; `trees` are the places that a review excuses; `shared` and `unread` are answered by a `check` as they are.
 //
 // A text with any of these has it do so first, in this order, for a `check`, a `score-hold` or a `verdict-write`:
 //
@@ -195,15 +195,15 @@ const kinds = {
   },
   'score-hold'({ name, text, stale }) {
     const file = parsed(name, text);
-    return [{ why: stale && !file.scores ? 'not scored' : null }];
+    return [{ why: stale && !file.comparison ? 'not scored' : null, trees: file.trees ?? [], others: [] }];
   },
-  'score-write'({ towersDir, name, text, measured, dryRun }) {
+  'score-write'({ towersDir, name, text, measured, trees, dryRun }) {
     if (readFileSync(join(towersDir, name), 'utf8') !== text)
       throw new Refused(`${name}: changed while it was scored, so nothing is written`, 1);
     const { points, versions } = measured;
-    const scores = { points, ...versions };
+    const comparison = { points, trees, ...versions };
     if (!dryRun)
-      writeFileSync(join(towersDir, name), JSON.stringify({ ...JSON.parse(text), scores }));
+      writeFileSync(join(towersDir, name), JSON.stringify({ ...JSON.parse(text), comparison }));
     return [{ line: `${name}: on ${points} points; draws the model: made` }];
   },
   'verdict-write'({ towersDir, name, text, packet, verdict, by, why, date }) {

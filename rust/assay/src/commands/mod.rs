@@ -10,6 +10,7 @@ mod profile;
 mod review;
 mod score;
 pub mod times;
+mod trees;
 mod try_shape;
 mod verdict;
 mod walls;

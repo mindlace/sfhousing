@@ -57,7 +57,7 @@ import {
 import { solidFromBlobs } from '../lib/solids/blob';
 import { SOLIDS_ID } from '../lib/solids/artifact';
 import { weldPiece, type WeldedPiece } from '../lib/mesh-weld';
-import { REVIEW_FALLBACKS, shapeFileName, TOWER_TRIANGLES } from '../lib/towers/drawn';
+import { JUDGED_FALLBACKS, shapeFileName, TOWER_TRIANGLES } from '../lib/towers/drawn';
 import { FrontChecks } from './front-tile-checks';
 import { readGroundBin } from './ground-files';
 import {
@@ -806,7 +806,7 @@ async function towersNotDrawn(
            list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots
     FROM read_parquet(${q(files.buildings)}) b JOIN read_parquet(${q(files.pieces)}) USING (bid)
     WHERE b.model_reason IS NOT NULL
-      AND b.model_reason NOT IN (${REVIEW_FALLBACKS.map(q).join()})
+      AND b.model_reason NOT IN (${JUDGED_FALLBACKS.map(q).join()})
     GROUP BY bid ORDER BY lots, bid`);
   const named = rows.map((r) => ({ name: shapeFileName(r), reason: r.reason }));
   return {

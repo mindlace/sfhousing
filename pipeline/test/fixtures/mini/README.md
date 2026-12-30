@@ -292,7 +292,10 @@ each of its long sides. `make-towers.ts` writes it:
 npx tsx pipeline/test/fixtures/mini/make-towers.ts
 ```
 
-Nobody has reviewed it, so it is drawn, and `solids --fixture` counts it as not reviewed.
+Its errors are made up, since `scripts/assay score` measures a point cloud and the fixture has only LiDAR rasters. Its
+hashes are real: `solids` refuses the file when the shape, b14's own mesh, its ground or neighbours, or
+`lidar.lock.json` has changed. So run it after `roofs --fixture` and before `solids --fixture` whenever one of
+those does. Nobody has reviewed it, which `solids --fixture` counts.
 
 ## Streets
 

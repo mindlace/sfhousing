@@ -1,12 +1,12 @@
 // What the map's tiles read of the hand-made towers. It is in the map group's key, so it imports
-// nothing of the code that makes and reviews them: shape.ts and solids-config.ts import this file.
+// nothing of the code that makes and judges them: shape.ts and solids-config.ts import this file.
 import type { ModelFallback } from './pieces.js';
 
 /**
- * The one reason that a review gives: today's shape is then the better one, and the dataset may be
- * published with it. Any other is a fault in the file or the code: V43 fails on it.
+ * The two reasons that keep today's shape as the better one: the review's and the comparison's. The
+ * dataset may be published with it. Any other is a fault in the file or the code: V43 fails on it.
  */
-export const REVIEW_FALLBACKS: readonly ModelFallback[] = ['worse'];
+export const JUDGED_FALLBACKS: readonly ModelFallback[] = ['worse', 'score'];
 
 /** The first of its lots and its id, so two towers on one lot have two files. */
 export const shapeFileName = (f: { lots: readonly string[]; bid: string }): string =>

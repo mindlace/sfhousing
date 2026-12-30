@@ -29,7 +29,7 @@ import { REPAIR_WALL_NORMAL_Z as WALL_NORMAL_Z } from '../solids/repair.js';
 import { joinedSpace, pastFallback } from './boundary.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
-import { reviewFallback, trianglesFallback, type Fallback } from './review.js';
+import { trianglesFallback, type Fallback } from './review.js';
 import type { Point2, ShapeFile } from './shape.js';
 import type { LocalMesh } from './solids.js';
 
@@ -37,6 +37,7 @@ import type { LocalMesh } from './solids.js';
 export const MODEL_FALLBACKS = [
   'curved',
   'worse',
+  'score',
   'triangles',
   'past',
   'open',
@@ -739,8 +740,8 @@ export const EMPTY_MESH: SolidMesh = {
 };
 
 /**
- * The building's model as a closed piece a lot, or why it is not drawn. Whether its review is in date
- * is `isReviewed`'s question.
+ * The building's model as a closed piece a lot, or why it cannot be drawn. Whether it is the shape to
+ * draw is `drawnShape`'s question.
  */
 export function modelBuilding(i: {
   file: ShapeFile;
@@ -758,8 +759,6 @@ export function modelBuilding(i: {
   const { x0, y0 } = fit;
   const unit = tileUnitMetres(15, gridTileOf(x0, y0, 15)[1], GRID_EXTENT);
 
-  const worse = reviewFallback(file);
-  if (worse) return worse;
   const tooMany = trianglesFallback(fit.surfaces.length);
   if (tooMany) return tooMany;
   const whole = inMetres(fit, x0, y0, unit);

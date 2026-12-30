@@ -537,9 +537,53 @@ fn a_score_is_written_and_a_dry_run_is_not() {
     // one line, as of several
     let (_, out, _) = server.done("score made --short");
     assert_eq!(out.lines().count(), 1, "{out}");
-    let scores = serde_json::from_str::<Value>(&read()).unwrap()["scores"].take();
+    let scores = serde_json::from_str::<Value>(&read()).unwrap()["comparison"].take();
     assert!(number(&scores["today"]["roofM"]) > 4.0, "{scores}");
     assert!(number(&scores["model"]["roofM"]) < 0.1, "{scores}");
+    assert!(scores["trees"].is_null(), "{scores}");
+}
+
+#[test]
+fn a_tree_of_the_review_is_left_out_and_one_that_is_not_there_is_an_error() {
+    let (place, server) = place();
+    // half of the box 10 m too low: the points over it stand for a tree
+    let low = [0.0, -10.0, 0.0, 10.0, 10.0, 40.0];
+    let mut text = shape(&[[-10.0, -10.0, 0.0, 0.0, 10.0, 50.0], low]);
+    place.write_shape(NAME, text.clone());
+    let read = || fs::read_to_string(place.at(FILE)).unwrap();
+    let scored = || {
+        let (code, out, err) = server.done("score made --short");
+        assert_eq!((code, err.as_str()), (0, ""), "{out}");
+        serde_json::from_str::<Value>(&read()).unwrap()["comparison"].take()
+    };
+    let all = scored();
+    assert!(number(&all["model"]["roofM"]) > 1.0, "{all}");
+
+    // a packet of the same shape tells the place
+    let (_, out, _) = server.done("review made");
+    let packet: Value = serde_json::from_str(&out).unwrap();
+    let place_of = &packet["patches"][0];
+    let tree = json!({
+        "kind": place_of["kind"], "areaM2": place_of["area_m2"], "bounds": place_of["bounds"]
+    });
+    text["trees"] = json!([tree]);
+    place.write_shape(NAME, text.clone());
+    let without = scored();
+    assert!(number(&without["model"]["roofM"]) < 0.3, "{without}");
+    assert_eq!(without["trees"]["places"], 1);
+    let left = number(&without["trees"]["points"]);
+    assert!(
+        left > 0.0 && number(&without["points"]) < number(&all["points"]),
+        "{without}"
+    );
+
+    text["trees"][0]["bounds"][0] = json!(-123.45);
+    place.write_shape(NAME, text);
+    let before = read();
+    let (code, out, err) = server.done("score made");
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(err.contains("the points show no such place"), "{err}");
+    assert_eq!(read(), before);
 }
 
 #[test]

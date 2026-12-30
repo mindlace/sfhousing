@@ -491,7 +491,8 @@ async function cityOf(
  *
  * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
- * printed; how many of them are not reviewed is a line. The LiDAR is not read for them, but for the houses
+ * printed; how many of them are not reviewed is a line. They hold their comparison with today's
+ * shape, so the LiDAR is not read for them. It is read for the houses
  * with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles the
  * committed lock gets no artifact; from another lock every body is today's, as the step says.
  * Returns the exit code.
@@ -564,7 +565,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   // made once the load has returned, so a failed load leaves no work folder behind
   const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
   try {
-    const problems = await towerProblems(db, shapes);
+    const problems = await towerProblems(db, o, shapes);
     if (problems.length) {
       err(`the hand-made towers are not in order:\n  ${problems.join('\n  ')}`);
       return 1;

@@ -15,6 +15,8 @@ import {
 } from '../lib/towers/review';
 import {
   parseShapeFile,
+  readShapeFiles,
+  shapeFileName,
   shapeHash,
   TOWERS_DIR,
   type Point2,
@@ -289,5 +291,11 @@ describe('the committed files', () => {
         expect(Object.keys(JSON.parse(text)), name).not.toContain(key);
       expect(() => parseShapeFile(text, name)).not.toThrow();
     }
+  });
+
+  it('each have a comparison of the shape they hold', () => {
+    const files = [...readShapeFiles(TOWERS_DIR).values()];
+    const old = files.filter((file) => file.comparison?.hashes.shape !== shapeHash(file));
+    expect(old.map(shapeFileName)).toEqual([]);
   });
 });

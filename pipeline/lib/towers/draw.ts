@@ -5,6 +5,7 @@ import type { Duck } from '../duck.js';
 import type { ArtifactPiece, BuildingModel } from '../solids/assemble.js';
 import type { Cutter } from '../solids/cut.js';
 import { lotsOf } from '../solids/read.js';
+import { comparisonHashes, drawnShape, staleComparison } from './comparison.js';
 import { shapeMesh } from './join.js';
 import {
   curvedFallback,
@@ -19,7 +20,7 @@ import {
 import { reviewHashes } from './review-hashes.js';
 import { isReviewed, type Fallback } from './review.js';
 import { drawnTwice, replacedElsewhere, shapeFileName, type ShapeFile } from './shape.js';
-import { replacedBy, siteOf, type RawFiles } from './site.js';
+import { replacedBy, siteOf, todayPieces, type RawFiles } from './site.js';
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 
@@ -35,10 +36,12 @@ async function lotsInData(db: Duck, bids: readonly string[]): Promise<Map<string
 /**
  * Everything that stops the files being drawn, a line each: a building or a replaced one the data
  * lacks, lots that are not the data's, a building two files draw, a replaced one that stands on a
- * lot the file does not name, and a building whose place the data does not have.
+ * lot the file does not name, a building whose place the data does not have, and a comparison made
+ * before a change. A file's comparison is looked at once the rest of it is right.
  */
 export async function towerProblems(
   db: Duck,
+  o: RawFiles,
   files: ReadonlyMap<string, ShapeFile>
 ): Promise<string[]> {
   const inData = await lotsInData(db, [
@@ -64,6 +67,11 @@ export async function towerProblems(
     if (!own.length) {
       const site = await siteOf(db, bid, replacedBy(file)).catch((e: Error) => e);
       if (site instanceof Error) own.push(`${name}: ${site.message}`);
+      else {
+        const today = await todayPieces(db, o, [bid, ...replacedBy(file)]);
+        const why = staleComparison(file, comparisonHashes(o, file, site, today));
+        if (why) own.push(`${name}: ${why}: run scripts/assay score ${bid}`);
+      }
     }
     problems.push(...own);
   }
@@ -134,6 +142,8 @@ async function modelTower(
   const mesh = await shapeMesh(file);
   const tooCurved = curvedFallback(mesh);
   if (tooCurved) return tooCurved;
+  const { fallback } = drawnShape(file);
+  if (fallback) return fallback;
   const { footprint, neighbours } = await siteOf(db, bid, replacedBy(file));
   const [ownGround, ...theirs] = await ringsOnGrid(db, [
     footprint,

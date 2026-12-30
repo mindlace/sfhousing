@@ -23,7 +23,8 @@ export interface Packet {
   bid: string;
   evidence: ShapeReview['evidence'];
   hashes: ReviewHashes;
-  patches: (ReviewedPatch & { excused: boolean })[];
+  /** `asked`: whether it was to be asked what stands there; without an answer it has no `named`. */
+  patches: (ReviewedPatch & { asked: boolean; excused: boolean })[];
   /** Whether something other than Jev told what stands at its places. */
   standIn?: boolean;
 }
@@ -104,5 +105,9 @@ export async function writeVerdict(
   }
   replaceShape(towersDir, file, made, 'judged');
   const count = `${excused.length} ${excused.length === 1 ? 'place' : 'places'} excused`;
-  return `${name}: ${verdict} by ${by}, ${date}: ${count}, ${unexplained.length} unexplained`;
+  const left = packet.patches.filter(({ asked, named }) => asked && !named).length;
+  const unasked = left
+    ? `; ${left} of them not asked about: with the key, scripts/assay review ${bid} asks`
+    : '';
+  return `${name}: ${verdict} by ${by}, ${date}: ${count}, ${unexplained.length} unexplained${unasked}`;
 }

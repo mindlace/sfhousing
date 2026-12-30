@@ -10,8 +10,8 @@ use scenes::{
 };
 use sfh_measure::{
     Cloud, Errors, Measured, Patch, PatchKind, PatchLimits, Points, REVIEW_LIMITS, Support,
-    TRY_LIMITS, Triangle, Tried, WallsAndRoofs, differences, past_support, patches, plan_outline,
-    score_report, try_report,
+    TRY_LIMITS, Triangle, Tried, Version, WallsAndRoofs, differences, past_support, patches,
+    plan_outline, score_report, try_report, without_places,
 };
 
 /// How far a pinned number may be from the Python's.
@@ -214,6 +214,57 @@ fn scored(points: &Arc<Points>, today: Solid, model: Solid, beside: &[[f64; 4]])
     let (site, model) = (site(beside), triangles(model));
     let cloud = Cloud::of(points.clone(), &site, &[plan_outline(&model)]);
     score_report(&cloud, points, &site, &triangles(today), Some(&model)).1
+}
+
+/// A house 10 m high with a tree over one corner, whose top is at 25 m, and what may be drawn there:
+/// the house, and the plain shape, which has the tree for a tower.
+#[test]
+fn a_plain_shape_that_draws_the_tree_wins_with_the_tree_and_loses_without() {
+    let house: Solid = [-10.0, -10.0, 0.0, 10.0, 10.0, 10.0];
+    let crown: Solid = [0.0, 0.0, 14.0, 9.0, 9.0, 25.0];
+    let points = surveyed([points_on(house), points_on(crown)].concat());
+    let model = triangles(house);
+    // a little too wide, and the tree on it
+    let today = [
+        triangles(grown(house, 0.2)),
+        triangles([0.0, 0.0, 10.0, 9.0, 9.0, 25.0]),
+    ]
+    .concat();
+    let site = site(&[]);
+    let outline = [plan_outline(&model)];
+    let cloud = Cloud::of(points.clone(), &site, &outline);
+    let errors = |cloud: &Cloud, points: &Points| {
+        let versions = score_report(cloud, points, &site, &today, Some(&model))
+            .1
+            .versions;
+        let of = |version: &Version| [version.wall_m.unwrap(), version.roof_m.unwrap()];
+        (of(&versions.today), of(&versions.model.unwrap()))
+    };
+    let (today_all, model_all) = errors(&cloud, &points);
+    assert!(today_all[0] < model_all[0] && today_all[1] < model_all[1]);
+
+    let found = patches(&cloud, &site, &model, REVIEW_LIMITS);
+    let [tree] = &found[..] else {
+        panic!("{found:?}");
+    };
+    assert_eq!(tree.kind, PatchKind::Missing);
+    let (left, own) = without_places(&points, &cloud, &[tree]);
+    // each point is in one of the two, and there was no stray
+    assert_eq!(left.xyz.len() + own, points.xyz.len());
+    let left = Arc::new(left);
+    let cloud = Cloud::of(left.clone(), &site, &outline);
+    let (today_left, model_left) = errors(&cloud, &left);
+    assert!(model_left[0] < today_left[0] && model_left[1] < today_left[1]);
+    assert!(
+        model_left[0] < 0.05 && model_left[1] < 0.05,
+        "{model_left:?}"
+    );
+
+    // no place, no point
+    assert_eq!(
+        without_places(&points, &cloud, &[]),
+        (Points::clone(&points), 0)
+    );
 }
 
 #[test]

@@ -16,5 +16,25 @@
       {"name":"fin east -1","box":[1.5,-1,0,2.5,-0.5,58]},
       {"name":"fin east 3","box":[1.5,3,0,2.5,3.5,58]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8ddfcfbed37108508cd66f865918e27793ffa698a6e95a2e69060a4cf9366678",
+      "today": "7f5e0831f2969a98b30701e3861ef4003ab0db22a376e7c3788988e936cbe09c",
+      "points": "afa5f512eee4a41efa89eea73742954777f815234208cb2a23bf7190e7a10c13",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1000,
+    "trees": null,
+    "today": {
+      "wallM": 1,
+      "roofM": 1,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.3,
+      "roofM": 0.3,
+      "triangles": 120
+    }
   }
 }

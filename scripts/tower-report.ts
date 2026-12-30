@@ -1,5 +1,6 @@
 // `npx tsx scripts/tower-report.ts <lockPath> [--json]`: what became of each hand-made tower: a
-// line each with its lots, name and review (from its shape file), whether the locked building-solids
+// line each with its lots, name, review and comparison (from its shape file: the wall and the roof
+// errors of today's shape and of its own, on how many points), whether the locked building-solids
 // draw it or today's shape and why, how far it passes its footprint and the
 // neighbours it stands in (buildings.parquet). An overlap over `TOWERS.overlapLookM2` is marked
 // `look`. A solids artifact older than this tree's shapes, code or sources is said on stderr. A
@@ -16,11 +17,13 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../pipeline/lib/solids/artifact';
+import { describeErrors, describePoints } from '../pipeline/lib/towers/comparison';
 import { describeDrawn } from '../pipeline/lib/towers/review';
 import {
   readShapeFiles,
   shapeFileName,
   TOWERS_DIR,
+  type Comparison,
   type ShapeFile,
   type ShapeReview
 } from '../pipeline/lib/towers/shape';
@@ -34,6 +37,8 @@ export interface TowerRow {
   name: string | null;
   /** Null for a shape that nobody has reviewed. */
   review: Pick<ShapeReview, 'verdict' | 'by' | 'date'> | null;
+  /** Null for a shape that nobody has scored. */
+  comparison: Omit<Comparison, 'hashes'> | null;
   /** Null when the solids were made without the file. */
   drawn: 'today' | 'model' | null;
   /** Why the model is not drawn; null when it is. */
@@ -54,7 +59,8 @@ interface BuildingRow {
 
 function whyNotDrawn({ review }: ShapeFile, { model_reason: reason }: BuildingRow): string | null {
   if (reason === null) return null;
-  return reason === 'worse' && review ? `worse: ${review.why}` : `the model fell back: ${reason}`;
+  if (reason === 'worse' && review) return `worse: ${review.why}`;
+  return reason === 'score' ? 'no closer to the points' : `the model fell back: ${reason}`;
 }
 
 /** A row a shape file, in the files' order. */
@@ -76,12 +82,20 @@ export async function towerReport(i: {
   }
   return [...i.files].map(([bid, file]): TowerRow => {
     const own = built.get(bid);
-    const { review } = file;
+    const { review, comparison } = file;
     return {
       file: shapeFileName(file),
       lots: file.lots,
       name: file.name?.text ?? null,
       review: review ? { verdict: review.verdict, by: review.by, date: review.date } : null,
+      comparison: comparison
+        ? {
+            points: comparison.points,
+            trees: comparison.trees,
+            today: comparison.today,
+            model: comparison.model
+          }
+        : null,
       drawn: own ? (own.model_reason === null ? 'model' : 'today') : null,
       why: own ? whyNotDrawn(file, own) : 'the solids were made without this file',
       pastFootprintM: own?.model_past_m ?? null,
@@ -105,6 +119,10 @@ export function formatTowerReport(rows: readonly TowerRow[]): string {
     return [
       `${r.file}${r.name ? ` ${r.name}` : ''}, lots ${r.lots.join(', ')}`,
       r.review ? `${verdict} by ${by}, ${date}` : 'not reviewed',
+      r.comparison
+        ? `wall / roof error in metres on ${describePoints(r.comparison)}, ` +
+          describeErrors(r.comparison)
+        : 'not scored',
       [drawn, r.why].filter((part) => part !== null).join(': '),
       r.pastFootprintM === null ? [] : `${r.pastFootprintM.toFixed(2)} m past the footprint`,
       overlaps.length ? `stands in ${overlaps.join(', ')}` : []

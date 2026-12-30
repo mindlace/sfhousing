@@ -1128,9 +1128,9 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
  * (`mesh_tiles.pieces.mismatched`), no piece that kept a mesh lost every triangle to the drops
  * (`mesh_tiles.pieces.emptied`) and, unless tiles were skipped, no mesh tile is over its byte
  * cap (`mesh_tiles.over_cap`, measured); a piece drawn from its roof fit is held to the same
- * checks. A hand-made tower must be drawn unless its review says `worse`
- * (`solids.modelled.not_drawn.<reason>.<file>`, each named in the detail; one with that verdict is
- * not among them). It must also be closed (`solids.modelled.open`) and within its triangle
+ * checks. A hand-made tower must be drawn unless its review says `worse` or it is no closer to the
+ * points than today's shape (`solids.modelled.not_drawn.<reason>.<file>`, each named in the detail;
+ * those two reasons are not among them). It must also be closed (`solids.modelled.open`) and within its triangle
  * limit (`solids.modelled.over_limit`), be whole at every zoom, z12 to z15, in the towers' parts on
  * each of its lots (`mesh_tiles.towers.not_whole`), and keep its lots and its height on the far
  * grids (`mesh_tiles.far.collapsed`); the z12 and z13 tiles hold every building of its lots

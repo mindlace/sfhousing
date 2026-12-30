@@ -6,7 +6,7 @@ import { shapeHash, type ShapeFile } from './shape.js';
 import { surveyLock, type RawFiles, type TowerSite } from './site.js';
 
 export interface ReviewHashes {
-  /** Of the file without its review and `outside`. */
+  /** Of the file without its review, its comparison and `outside`. */
   shape: string;
   /** Of the parts it says stand outside, which move no wall and are for a person to weigh. */
   outside: string;

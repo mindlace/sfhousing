@@ -25,7 +25,7 @@ mod version;
 mod wire;
 mod workers;
 
-pub use asks::{Ask, AskedFrame, Which};
+pub use asks::{Ask, AskedFrame, LeftOut, Which};
 pub use city::City;
 pub use client::{KEY_NAME, ask, review_each, score_each, status, stop};
 pub use commands::words;

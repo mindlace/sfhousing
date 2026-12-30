@@ -1,9 +1,13 @@
-//! `score`: today's shape and the file's on the same points, written to the file.
+//! `score`: today's shape and the file's on the same points, without the trees that its review
+//! excuses, written into the file by the worker.
+
+use std::sync::Arc;
 
 use serde::Deserialize;
-use sfh_measure::score_report;
+use sfh_measure::{Cloud, plan_outline, score_report};
 
 use super::times::Stage;
+use super::trees::{Listed, left_out};
 use super::words::Part;
 use super::{Answer, Job, Stop};
 use crate::Ask;
@@ -12,6 +16,8 @@ use crate::Ask;
 #[derive(Deserialize)]
 struct Held {
     why: Option<String>,
+    #[serde(flatten)]
+    listed: Listed,
 }
 
 /// What `score-write` answers.
@@ -38,7 +44,7 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         text: text.clone(),
         stale: part == Part::Why,
     };
-    let (Held { why }, _) = job.ask(&hold)?;
+    let (Held { why, listed }, _) = job.ask(&hold)?;
     if part == Part::Why {
         let line = why.map(|why| format!("{name}: {why}\n"));
         return Ok(Answer::of(line.unwrap_or_default()));
@@ -53,7 +59,16 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         return Err(Stop::cannot(why));
     }
     let model = &cut.triangles[..];
-    let (cloud, all) = job.cloud(&placed, Some(model))?;
+    let (cloud, all, trees) = if listed.trees.is_empty() {
+        let (cloud, all) = job.cloud(&placed, Some(model))?;
+        (cloud, all, None)
+    } else {
+        let (all, trees) = left_out(job, &placed, &name, &text, &listed)?;
+        let cloud = job.times.of(Stage::Measuring, || {
+            Cloud::of(all.clone(), &placed.site, &[plan_outline(model)])
+        });
+        (placed.surveyed(Arc::new(cloud))?, all, Some(trees))
+    };
     let today = job.today(&placed)?;
     let (report, measured) = job.times.of(Stage::Measuring, || {
         score_report(&cloud, &all, &placed.site, &today, Some(model))
@@ -63,6 +78,7 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         name,
         text,
         measured,
+        trees,
         dry_run,
     };
     let (Written { line }, _) = job.ask(&write)?;

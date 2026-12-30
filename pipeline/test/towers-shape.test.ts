@@ -10,6 +10,7 @@ import {
   shapeFileName,
   shapeHash,
   shapeProblems,
+  type Comparison,
   type Point2,
   type ShapeFile,
   type ShapeReview,
@@ -26,6 +27,18 @@ const good = (): ShapeFile => ({
   shape: { solids: [{ name: 'tower', box: [0, 0, 0, 10, 10, 30] }] }
 });
 
+const comparison = (): Comparison => ({
+  hashes: {
+    shape: '1'.repeat(64),
+    today: '2'.repeat(64),
+    points: '3'.repeat(64),
+    trees: '4'.repeat(64)
+  },
+  points: 5000,
+  trees: { places: 1, points: 300 },
+  today: { wallM: 1.2, roofM: 0.9, triangles: 800 },
+  model: { wallM: 0.3, roofM: 0.4, triangles: 24 }
+});
 const review = (over: Partial<ShapeReview> = {}): ShapeReview => ({
   verdict: 'draw',
   by: 'owner',
@@ -62,7 +75,8 @@ const full = (): ShapeFile => ({
       }
     ]
   },
-  review: review()
+  review: review(),
+  comparison: comparison()
 });
 
 const withSolid = (f: ShapeFile, solid: unknown): unknown => ({
@@ -306,6 +320,30 @@ const BAD: [string, (f: ShapeFile) => unknown, RegExp][] = [
     (f) => ({ ...f, review: { ...review(), ...over } }),
     new RegExp(`review.*${message.source}`)
   ]),
+  ...(
+    [
+      ['of no errors', { model: undefined }, /model: no errors/],
+      [
+        'with an error that is no number',
+        { model: { wallM: 1, roofM: null, triangles: 2 } },
+        /model/
+      ],
+      [
+        'with a wall error on one side only',
+        { model: { wallM: null, roofM: 1, triangles: 2 } },
+        /today and model/
+      ],
+      ['of no points', { points: 0 }, /points/],
+      ['with no word of the trees', { trees: undefined }, /trees: neither null nor/],
+      ['with trees at no place', { trees: { places: 0, points: 3 } }, /trees: neither null nor/],
+      ['with a hash that is none', { hashes: { ...comparison().hashes, trees: 'x' } }, /of trees/],
+      ['with an unknown key', { pastFootprintM: 1 }, /unknown key "pastFootprintM"/]
+    ] as const
+  ).map(([name, over, message]): (typeof BAD)[number] => [
+    `a comparison ${name}`,
+    (f) => ({ ...f, comparison: { ...comparison(), ...over } }),
+    new RegExp(`comparison.*${message.source}`)
+  ]),
   ['a replaced building equal to its own', (f) => ({ ...f, replaces: [{ bid: 'a' }] }), /replaces/],
   ...(
     [
@@ -368,8 +406,10 @@ describe('the shape file', () => {
     expect(lines.find((l) => l.includes('"name":"drum"'))).toMatch(/"levels":\[.*\]\}$/);
   });
 
-  it('leaves the review out of the hash, and nothing else but `outside`', () => {
-    expect(shapeHash({ ...good(), review: review() })).toBe(shapeHash(good()));
+  it('leaves the review and the comparison out of the hash, and nothing else but `outside`', () => {
+    const { review: judged, comparison: compared, ...bare } = full();
+    expect([judged, compared]).not.toContain(undefined);
+    expect(shapeHash(bare)).toBe(shapeHash(full()));
     expect(shapeHash({ ...good(), guesses: [{ what: 'a', why: 'b' }] })).not.toBe(
       shapeHash(good())
     );

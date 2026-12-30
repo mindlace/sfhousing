@@ -45,6 +45,26 @@ export interface ShapeGuess {
   why: string;
 }
 
+/** A shape against the LiDAR: its mean distances from the wall and the roof points, metres. */
+export interface ShapeErrors {
+  /** Null when no point measures a wall: the eaves are lower than the points counted, 4 m. */
+  wallM: number | null;
+  roofM: number;
+  triangles: number;
+}
+
+/** Written by `scripts/assay score`: today's shape and the file's, on the same points. */
+export interface Comparison {
+  /** What was compared: `shapeHash`, `pointsHash` (review.ts) and the two of comparison.ts. */
+  hashes: { shape: string; today: string; points: string; trees: string };
+  /** How many points both were measured on. */
+  points: number;
+  /** The points left out of both, at the places that the review excuses as trees; null: all count. */
+  trees: { places: number; points: number } | null;
+  today: ShapeErrors;
+  model: ShapeErrors;
+}
+
 /** Before it, `sfh-shape/1` held a shape for far and one for near. */
 export const SHAPE_FORMAT = 'sfh-shape/2';
 
@@ -68,6 +88,8 @@ export interface ShapeFile {
   shape: Shape;
   /** What someone who did not make the shape found of it (review.ts); none yet when it is not there. */
   review?: ShapeReview;
+  /** Whether the shape is closer to the points than today's (comparison.ts). */
+  comparison?: Comparison;
 }
 
 export const TOWERS_DIR = path.join(import.meta.dirname, '../../towers');
@@ -337,6 +359,52 @@ function shapeSolidsProblems(shape: unknown, problems: Problems): void {
   shape.solids.forEach((solid, i) => solidProblems(solid, i + 1, problems));
 }
 
+const HASHES = ['shape', 'today', 'points', 'trees'];
+const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
+const isDistance = (v: unknown): boolean => Number.isFinite(v) && (v as number) >= 0;
+
+function comparisonProblems(comparison: unknown, problems: Problems): void {
+  if (!isFields(comparison)) {
+    problems.add('not an object');
+    return;
+  }
+  const { hashes, points, trees } = comparison;
+  const shapes = ['today', 'model'];
+  problems.keys(comparison, ['hashes', 'points', 'trees', ...shapes]);
+  if (isFields(hashes)) problems.at('hashes').keys(hashes, HASHES);
+  for (const name of HASHES)
+    if (!isFields(hashes) || !/^[0-9a-f]{64}$/.test(String(hashes[name])))
+      problems.add(`no hash of ${name}`);
+  if (!isCount(points)) problems.add('points is not a count');
+  if (trees !== null) {
+    const here = problems.at('trees');
+    if (
+      !isFields(trees) ||
+      !isCount(trees.places) ||
+      !(isCount(trees.points) || trees.points === 0)
+    )
+      here.add('neither null nor places and points');
+    else here.keys(trees, ['places', 'points']);
+  }
+  for (const name of shapes) {
+    const here = problems.at(name);
+    const errors = comparison[name];
+    if (!isFields(errors)) {
+      here.add('no errors');
+      continue;
+    }
+    here.keys(errors, ['wallM', 'roofM', 'triangles']);
+    const { wallM, roofM, triangles } = errors;
+    if (!(wallM === null || isDistance(wallM)) || !isDistance(roofM) || !isCount(triangles))
+      here.add('needs wallM, roofM and triangles');
+  }
+  const [today, model] = shapes.map((name) => {
+    const errors = comparison[name];
+    return isFields(errors) && errors.wallM === null;
+  });
+  if (today !== model) problems.add('today and model: one has a wallM and the other none');
+}
+
 const FILE_KEYS = [
   'format',
   'bid',
@@ -349,7 +417,8 @@ const FILE_KEYS = [
   'outside',
   'join',
   'shape',
-  'review'
+  'review',
+  'comparison'
 ] as const satisfies readonly (keyof ShapeFile)[];
 
 /** Keys of the format before a file had a review; scripts/convert-reviews.ts takes them out. */
@@ -369,7 +438,7 @@ export function shapeProblems(value: unknown): string[] {
   problems.keys(value, FILE_KEYS);
   if (!isText(value.bid)) problems.add('no bid');
 
-  const { lots, name, sources, guesses, frame, replaces, outside, review } = value;
+  const { lots, name, sources, guesses, frame, replaces, outside, review, comparison } = value;
   if (!isTexts(lots)) problems.add('no lots');
   else if (lots.some((lot, i) => i > 0 && lot <= lots[i - 1]))
     problems.add('the lots are not sorted, each once');
@@ -433,6 +502,7 @@ export function shapeProblems(value: unknown): string[] {
   }
 
   if (review !== undefined) reviewProblems(review, problems.at('review'));
+  if (comparison !== undefined) comparisonProblems(comparison, problems.at('comparison'));
   if (value.join !== undefined) {
     if (value.join !== false) problems.add('join is only ever false');
     if (!isFields(review) || review.by !== 'owner')
@@ -472,10 +542,12 @@ export function readShapeFiles(dir: string): Map<string, ShapeFile> {
   return files;
 }
 
-/** sha256 of the file's canonical JSON without its review and `outside`, which moves no wall. */
+/** sha256 of the file's canonical JSON without what was found of it and `outside`, which moves no wall. */
 export function shapeHash(file: ShapeFile): string {
   return createHash('sha256')
-    .update(canonicalJson({ ...file, review: undefined, outside: undefined }))
+    .update(
+      canonicalJson({ ...file, review: undefined, comparison: undefined, outside: undefined })
+    )
     .digest('hex');
 }
 
