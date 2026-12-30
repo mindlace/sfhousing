@@ -69,11 +69,12 @@ condominiums, owned or rented, count as `homes`, and so does a City shelter. Bes
 guests by the night, homes make `both`.
 
 A cancelled, withdrawn or expired permit is read as if its work were done. Neither answer is of the
-building today: the first is of it just before the work, the second just after. On a building that
-stands, the rooms after the work are let as they were before it, unless the records say that the
-work changes it. A new building has `none` before the work; after it, the answer is what it is built
-as, or `not_said`. A building the work demolishes has `none` after it. Answer `not_said` where
-nothing in the records says how the rooms are let.
+building today: the first is of it just before the work, the second just after. Where a permit makes
+lawful a use that is already there, before the work means the use it changes from, not the one
+already there. On a building that stands, the rooms after the work are let as they were before it,
+unless the records say that the work changes it. A new building has `none` before the work; after
+it, the answer is what it is built as, or `not_said`. A building the work demolishes has `none`
+after it. Answer `not_said` where nothing in the records says how the rooms are let.
 
 ## The questions
 
