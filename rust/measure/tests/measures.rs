@@ -222,11 +222,18 @@ fn scored(points: &Arc<Points>, today: Solid, model: Solid, beside: &[[f64; 4]])
 fn a_plain_shape_that_draws_the_tree_wins_with_the_tree_and_loses_without() {
     let house: Solid = [-10.0, -10.0, 0.0, 10.0, 10.0, 10.0];
     let crown: Solid = [0.0, 0.0, 14.0, 9.0, 9.0, 25.0];
-    let points = surveyed([points_on(house), points_on(crown)].concat());
+    // close together, so that no cell sees the roof through the crown
+    let crown = [[0.0, 0.0], [0.15, 0.0], [0.0, 0.15], [0.15, 0.15]].map(|[dx, dy]| {
+        let points = points_on(crown).into_iter();
+        points
+            .map(|[x, y, z]| [x + dx, y + dy, z])
+            .collect::<Vec<_>>()
+    });
+    let points = surveyed([points_on(house), crown.concat()].concat());
     let model = triangles(house);
-    // a little too wide, and the tree on it
+    // a little too wide and too high, and the tree on it
     let today = [
-        triangles(grown(house, 0.2)),
+        triangles(grown([-10.0, -10.0, 0.0, 10.0, 10.0, 10.5], 0.2)),
         triangles([0.0, 0.0, 10.0, 9.0, 9.0, 25.0]),
     ]
     .concat();
@@ -255,10 +262,8 @@ fn a_plain_shape_that_draws_the_tree_wins_with_the_tree_and_loses_without() {
     let cloud = Cloud::of(left.clone(), &site, &outline);
     let (today_left, model_left) = errors(&cloud, &left);
     assert!(model_left[0] < today_left[0] && model_left[1] < today_left[1]);
-    assert!(
-        model_left[0] < 0.05 && model_left[1] < 0.05,
-        "{model_left:?}"
-    );
+    // but for the crown's corners, which the place rounds off
+    assert!(model_left[0] < 0.1 && model_left[1] < 0.1, "{model_left:?}");
 
     // no place, no point
     assert_eq!(
