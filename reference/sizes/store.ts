@@ -16,13 +16,8 @@ function bucketOf(id: string): string {
   return /^\d/.test(id) ? id[0] : 'other';
 }
 
-/** One canonical JSON line a row, sorted by id; a bucket that did not change is left alone. */
-export function writeRows<T>(
-  dir: string,
-  rows: T[],
-  idOf: (r: T) => string,
-  before: FileEntry[]
-): FileEntry[] {
+/** The buckets of the rows as they are written: one canonical JSON line a row, sorted by id. */
+export function prepareRows<T>(dir: string, rows: T[], idOf: (r: T) => string): Prepared[] {
   const buckets = new Map<string, { id: string; row: T }[]>();
   const ids = new Set<string>();
   for (const row of rows) {
@@ -34,15 +29,28 @@ export function writeRows<T>(
     if (!held) buckets.set(bucket, (held = []));
     held.push({ id, row });
   }
-  const prepared: Prepared[] = [...buckets]
+  return [...buckets]
     .sort(([a], [b]) => order(a, b))
     .map(([bucket, held]) => {
       held.sort((a, b) => order(a.id, b.id));
       const lines = Buffer.from(held.map((h) => canonicalJson(h.row) + '\n').join(''), 'utf8');
       return { bucket, items: held.length, sha256: sha(lines), lines };
     });
-  return writePrepared(dir, prepared, before, QUALITY).files;
 }
+
+/** Writes them; a bucket that did not change is left alone. */
+export const writeBucketsOf = (
+  dir: string,
+  prepared: Prepared[],
+  before: FileEntry[]
+): FileEntry[] => writePrepared(dir, prepared, before, QUALITY).files;
+
+export const writeRows = <T>(
+  dir: string,
+  rows: T[],
+  idOf: (r: T) => string,
+  before: FileEntry[]
+): FileEntry[] => writeBucketsOf(dir, prepareRows(dir, rows, idOf), before);
 
 /** The rows of the named buckets, each checked against its hash and the form. */
 export function readRows<T>(dir: string, files: FileEntry[], schema: z.ZodType<T>): T[] {

@@ -4,6 +4,7 @@ import { questionCommand } from './commands';
 import { energyCommand } from './energy';
 import { lotsCommand } from './extract';
 import { FIGURES } from './figures';
+import { knownCommand, makeCommand, reportCommand, showCommand } from './made-commands';
 import { ROOMS } from './rooms';
 import { SAME_FLOOR } from './same-floor';
 import { spreadsCommand } from './spreads';
@@ -23,6 +24,10 @@ SIZES_COMMANDS.floor = questionCommand(SAME_FLOOR);
 SIZES_COMMANDS.figures = questionCommand(FIGURES);
 SIZES_COMMANDS.whole = questionCommand(WHOLE_BUILDING);
 SIZES_COMMANDS.spreads = spreadsCommand;
+SIZES_COMMANDS[''] = makeCommand;
+SIZES_COMMANDS.report = reportCommand;
+SIZES_COMMANDS.known = knownCommand;
+SIZES_COMMANDS.show = showCommand;
 
 export async function sizesCommand(args: string[], at: At): Promise<number> {
   const named = args.length > 0 && !args[0].startsWith('--');

@@ -314,6 +314,13 @@ export default defineConfig({
       run: 'npx tsx reference/cli.ts history --check',
       when: ['reference']
     },
+    // The committed sizes are what `sizes` gives from the committed inputs, and the rolls and
+    // shapes they rest on are those of the lock, whose changes trigger `dataset`.
+    {
+      label: 'reference:sizes',
+      run: 'npx tsx reference/cli.ts sizes --check',
+      when: ['reference', 'dataset']
+    },
     // The replay's committed files are what its commands give from their inputs, and its score
     // tells the engines made to pass and to fail apart (`selftest`; about 40 seconds in all).
     { label: 'replay:check', run: 'npx tsx replay/cli.ts check', when: ['replay'] },

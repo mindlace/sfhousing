@@ -285,6 +285,7 @@ describe('the committed files', () => {
     const named = all.filter((f) =>
       readFileSync(join(repoRoot, f), 'utf8').includes('hand/sizes.json')
     );
-    expect(named).toEqual(['reference/sizes/by-hand.ts']);
+    // The key hashes the file and reads nothing of it.
+    expect(named).toEqual(['reference/sizes/by-hand.ts', 'reference/sizes/key.ts']);
   });
 });

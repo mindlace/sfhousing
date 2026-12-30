@@ -352,15 +352,18 @@ export function sizesOfBuildings(from: BuildingSources, spreads: Spreads): Thing
   return out.sort((a, b) => cmp(a.thing, b.thing));
 }
 
-/** What the committed data give of the buildings; the evidence is the slow part. */
-export function readBuildingSources(at: { dataDir: string; repoRoot: string }): BuildingSources {
+/** What the committed data give of the buildings; the evidence, the slow part, is in `sources`. */
+export function readBuildingSources(
+  at: { dataDir: string; repoRoot: string },
+  sources: SizeSources = readSources(at)
+): BuildingSources {
   const same = sameFloor(at.dataDir, readSizesTable(at.repoRoot, 'same-floor'));
   const rooms = roomsOf(at.dataDir, readSizesTable(at.repoRoot, 'rooms'));
   const { things } = readRecords(at.dataDir);
   const given = (texts: (string | null | undefined)[]): string[] =>
     texts.filter((t) => t !== null && t !== undefined);
   return {
-    ...readSources(at),
+    ...sources,
     rooms: new Map([...rooms].map(([thing, { after }]) => [thing, after])),
     repeated: floorPairs(at.dataDir)
       .filter(({ a, b, kind }) => kind === 'buildings' && same(a, b) === 'yes')
