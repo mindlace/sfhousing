@@ -25,6 +25,7 @@
       {"name":"north block west roof","levels":[{"z":0,"outline":[[-8.9,29.6],[-4.1,29.6],[-4.1,43.4],[-8.9,43.4]]},{"z":14.05},{"z":16.85,"outline":[[-4.2,29.6],[-4.1,29.6],[-4.1,43.4],[-4.2,43.4]]}]},
       {"name":"north block east roof","levels":[{"z":0,"outline":[[6.1,29.6],[10.8,29.6],[10.8,43.4],[6.1,43.4]]},{"z":14.1},{"z":16.85,"outline":[[6.1,29.6],[6.2,29.6],[6.2,43.4],[6.1,43.4]]}]},
       {"name":"north block south wall","box":[-4.1,29.6,13,6.1,29.9,16.85]},
+      {"name":"north block north wall","box":[-4.1,42.85,13,6.1,43.4,16.85]},
       {"name":"middle block","box":[-10.5,-14.1,0,9.5,29.6,11.05]},
       {"name":"south gable outer slope","levels":[{"z":0,"outline":[[-10.5,-14.1],[9.5,-14.1],[9.5,-9.1],[-10.5,-9.1]]},{"z":11.2},{"z":13.75,"outline":[[-10.5,-9.2],[9.5,-9.2],[9.5,-9.1],[-10.5,-9.1]]}]},
       {"name":"south gable inner slope","levels":[{"z":0,"outline":[[-6.9,-9.1],[5.6,-9.1],[5.6,-7.1],[-6.9,-7.1]]},{"z":12.6},{"z":13.75,"outline":[[-6.9,-9.1],[5.6,-9.1],[5.6,-9],[-6.9,-9]]}]},
@@ -36,8 +37,9 @@
       {"name":"north gable east end","levels":[{"z":0,"outline":[[5.6,21],[9.5,21],[9.5,25.4],[5.6,25.4]]},{"z":11.2},{"z":13.75,"outline":[[5.6,25.3],[9.5,25.3],[9.5,25.4],[5.6,25.4]]}]},
       {"name":"middle west roof","levels":[{"z":0,"outline":[[-10.5,-9.1],[-6.9,-9.1],[-6.9,25.4],[-10.5,25.4]]},{"z":11.25},{"z":13.25,"outline":[[-7,-9.1],[-6.9,-9.1],[-6.9,25.4],[-7,25.4]]}]},
       {"name":"middle east roof","levels":[{"z":0,"outline":[[5.6,-9.1],[9.5,-9.1],[9.5,25.4],[5.6,25.4]]},{"z":11.1},{"z":13.25,"outline":[[5.6,-9.1],[5.7,-9.1],[5.7,25.4],[5.6,25.4]]}]},
+      {"name":"roof house in the middle well","box":[-6.9,16.9,11,-2.2,18.6,13.15]},
       {"name":"north dormer","box":[-3.7,27.2,11,2.3,29.6,13.3]},
-      {"name":"nave","levels":[{"z":0,"outline":[[-8.4,-45.2],[7.7,-45.2],[7.7,-14.1],[-8.4,-14.1]]},{"z":9.6},{"z":12.8,"outline":[[-0.4,-45.2],[-0.3,-45.2],[-0.3,-14.1],[-0.4,-14.1]]}]},
+      {"name":"nave","levels":[{"z":0,"outline":[[-8.4,-45.2],[7.7,-45.2],[7.7,-10.5],[-8.4,-10.5]]},{"z":9.6},{"z":12.8,"outline":[[-0.4,-45.2],[-0.3,-45.2],[-0.3,-10.5],[-0.4,-10.5]]}]},
       {"name":"nave front","levels":[{"z":0,"outline":[[-5.4,-46.5],[4.7,-46.5],[4.7,-45.2],[-5.4,-45.2]]},{"z":10.78},{"z":12.8,"outline":[[-0.4,-46.5],[-0.3,-46.5],[-0.3,-45.2],[-0.4,-45.2]]}]},
       {"name":"west aisle","levels":[{"z":0,"outline":[[-10.2,-42.3],[-8.4,-42.3],[-8.4,-14.1],[-10.2,-14.1]]},{"z":5.8},{"z":6.4,"outline":[[-8.5,-42.3],[-8.4,-42.3],[-8.4,-14.1],[-8.5,-14.1]]}]},
       {"name":"east aisle","levels":[{"z":0,"outline":[[7.7,-42.3],[9.5,-42.3],[9.5,-14.1],[7.7,-14.1]]},{"z":5.85},{"z":6.45,"outline":[[7.7,-42.3],[7.8,-42.3],[7.8,-14.1],[7.7,-14.1]]}]},
@@ -48,22 +50,22 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The north end wall over the flat roof well is missing: at y 43, x -4 to 6, the points show a wall top at about 17 m, level with the ridges, and the photo shows its coping running straight across, but the model leaves a notch about 10 m wide and 3 m deep, open to the north. The rest (tiled roofs, middle well, side aisles, porches) is right.",
+    "date": "2026-12-30",
+    "why": "The gabled hall with its low side aisles, the middle part with its sunk flat roof between tiled slopes, the taller north end and the small porches on the yard side match the points and the photo. Left out are only the eaves' overhang of about 0.5 m, a thin chimney and something about 2 m high by the east wall near y 21.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "956e651a52892020dfce7c83cc3507ec163c3dd48d09450668eba324329eef5e",
+      "shape": "cc04b7b767bd68d484a9dc0edc8f4ef1db5f5a6d2d42bff0cf873ab230de98be",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d059866aa2e5acf942e29948810ada57e3c47611f8dd84734e9cca0c2ff2be50"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "956e651a52892020dfce7c83cc3507ec163c3dd48d09450668eba324329eef5e",
+      "shape": "cc04b7b767bd68d484a9dc0edc8f4ef1db5f5a6d2d42bff0cf873ab230de98be",
       "today": "715a5e03fd1085e146d565fdec520e57d8253bfd4ad6c700a0af8f636e77afbc",
       "points": "d059866aa2e5acf942e29948810ada57e3c47611f8dd84734e9cca0c2ff2be50",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -76,9 +78,9 @@
       "triangles": 442
     },
     "model": {
-      "wallM": 0.204,
-      "roofM": 0.106,
-      "triangles": 298
+      "wallM": 0.203,
+      "roofM": 0.085,
+      "triangles": 314
     }
   }
 }

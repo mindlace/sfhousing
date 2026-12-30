@@ -5,13 +5,19 @@
   "name": {"text":"Chinese American International School","source":"https://www.openstreetmap.org/way/229619076"},
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
-      "what": "east room and west porch",
+      "what": "west porch",
       "value": "solid to the ground",
-      "why": "few points stand under their roofs, which may be covered walks"
+      "why": "few points stand under its roof, which may be a covered walk"
+    },
+    {
+      "what": "hut at the east end, x 27 to 38, y -19 to -11",
+      "value": "left out",
+      "why": "the points of 2023 show it, but the City's photo of 2025 shows paving and trees in its place"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45887.21,21683.193],"angle":2.8},
@@ -20,7 +26,6 @@
       {"name":"low wing","levels":[{"z":0,"outline":[[4.4,-20.7],[25.7,-20.7],[25.7,-13.6],[27,-13.6],[27,-8],[19.5,-8],[19.5,19.4],[6.3,19.4],[6.3,21.1],[3.5,21.1],[3.5,23.5],[-27.3,23.5],[-27.3,14.4],[-22,14.4],[-22,-9.4],[4.4,-9.4]]},{"z":4.42}]},
       {"name":"west porch","box":[-26.1,10.6,0,-22,14.6,3.5]},
       {"name":"south room","levels":[{"z":0,"outline":[[-17.45,-22.2],[4.9,-22.2],[4.9,-9.7],[-17.45,-9.7]]},{"z":5.37},{"z":6.32,"outline":[[-17.45,-9.8],[4.9,-9.8],[4.9,-9.7],[-17.45,-9.7]]}]},
-      {"name":"east room","levels":[{"z":0,"outline":[[26.6,-18.6],[38.4,-17.4],[37.7,-11.5],[26.6,-12.8]]},{"z":3.86}]},
       {"name":"hall high end","levels":[{"z":0,"outline":[[-22.65,-9.9],[4.95,-9.9],[4.95,1.6],[-22.65,1.6]]},{"z":7.31},{"z":8.29,"outline":[[-22.65,-9.9],[4.95,-9.9],[4.95,-9.8],[-22.65,-9.8]]}]},
       {"name":"hall","levels":[{"z":0,"outline":[[-22.65,1.6],[1.4,1.6],[1.4,14.6],[-22.65,14.6]]},{"z":6.21},{"z":7.31,"outline":[[-22.65,1.6],[1.4,1.6],[1.4,1.7000000000000002],[-22.65,1.7000000000000002]]}]},
       {"name":"hall curved end 1","levels":[{"z":0,"outline":[[-22.65,14.6],[1.4,14.6],[-3,17],[-17.6,17]]},{"z":6},{"z":6.21,"outline":[[-22.65,14.6],[1.4,14.6],[1.4,14.7],[-22.65,14.7]]}]},
@@ -29,27 +34,42 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The main building is right: the sloped hall with its bowed north end, the lower south slope and the flat wings match the points and photos. But the separate low hut at the east end (x 27 to 38, y -19 to -11, 3.8 m high) is gone in the 2025 photo, where paving and trees show in its place: take it out. By the photos of 2023 and 2025 (part removed): South-east hut, x 27 to 38, y -19 to -11, gone.",
+    "date": "2026-12-30",
+    "why": "The sloped hall roof with its bowed north end, the lower south roof and the flat wings agree with the points and the photos. Patch 1 is a separate hut that stood there in 2023; the photo of 2025 shows paving and trees in its place, so leaving it out is right.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 72.19,
+        "bounds": [
+          26.95,
+          -18.44,
+          38.2,
+          -11.94
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.99
+        }
+      }
+    ],
     "hashes": {
-      "shape": "0c55d23fe6fa4d026ae1e864159f46f869819f570167121feadb4c9723ae0b79",
+      "shape": "384097f97582d88345a81b0c6e7b905d98655ce8d418493d70aee96a9a322079",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "0e16fbaf7e3aabb62ea6fcbcc76864324ae049e25aa43fb963db17cde222f0fb"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "0c55d23fe6fa4d026ae1e864159f46f869819f570167121feadb4c9723ae0b79",
+      "shape": "384097f97582d88345a81b0c6e7b905d98655ce8d418493d70aee96a9a322079",
       "today": "1bceb841599163df18e32821718b987295495064851b428eb6f9ce4926e21d9f",
       "points": "0e16fbaf7e3aabb62ea6fcbcc76864324ae049e25aa43fb963db17cde222f0fb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 224357,
+    "points": 224276,
     "trees": null,
     "today": {
       "wallM": 0.239,
@@ -58,8 +78,8 @@
     },
     "model": {
       "wallM": 0.072,
-      "roofM": 0.068,
-      "triangles": 176
+      "roofM": 0.071,
+      "triangles": 158
     }
   }
 }
