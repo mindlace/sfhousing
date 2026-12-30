@@ -9,6 +9,7 @@ import { partsOf, shareByUse, type UseFloor } from './shares';
 import {
   columnsOf,
   figureOf,
+  hasSameHomes,
   isBuildingMissing,
   isFarTogether,
   LEAST_COLUMN,
@@ -46,6 +47,8 @@ export interface BuildingInputs {
   footprint: number | null;
   /** Square feet. */
   footprintStories: number | null;
+  /** Cubic metres on the footprint, whatever its height; not told where it is left out. */
+  drawnVolume?: number | null;
   /** Whether the shape and the footprint are its part of what stands on its lots. */
   lotShared: boolean;
   /** What its part of a project's figure goes by, in square feet; 0 where no shape shows it. */
@@ -268,6 +271,10 @@ export function isOutsideBand(
   return housing < low * homes || housing > high * homes;
 }
 
+/** Whether a housing floor outside the band is over it. */
+const isOverBand = (b: BuildingInputs, housing: number, { housingPerHome }: Spreads): boolean =>
+  housing > housingPerHome.high * figureOf(b.summary, 'homesPermitted')!;
+
 export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   const nothing: PlanningPart = {
     floor: null,
@@ -293,8 +300,16 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   const share = shares.get(b.thing);
   if (!share) return { ...nothing, flags };
   const { floor } = share;
-  if (isOutsideBand(b, floor.byUse.housing, spreads))
-    return { ...nothing, flags: ['planning-set-aside'] };
+  if (isOutsideBand(b, floor.byUse.housing, spreads)) {
+    // Over it, a figure for just the homes of its buildings is no whole site's: large homes.
+    const isTheirs = hasSameHomes(
+      planningCase,
+      sharers.map((o) => o.summary)
+    );
+    if (!isTheirs || !isOverBand(b, floor.byUse.housing!, spreads))
+      return { ...nothing, flags: ['planning-set-aside'] };
+    flags.push('planning-over-band');
+  }
   const unsized = withoutColumn(b, floor.byUse, [...none, ...share.none]);
   const part = { ...nothing, floor, source, unsized };
   // Columns that leave out some homes are under what stands, and say nothing against themselves.

@@ -52,6 +52,8 @@ export interface Clean {
   /** Cubic metres. */
   volume: number | null;
   footprintStories: number | null;
+  /** Cubic metres on that footprint, whatever its height: `volume` only where it fits the stories. */
+  drawnVolume: number | null;
 }
 
 /** A project of several buildings that each stand alone on their lots. */
@@ -160,6 +162,17 @@ export function isBuildingMissing(planningCase: ThingSummary, buildings: ThingSu
   return planned > MOST_HOMES * sum(homes.map(Number));
 }
 
+/** Planning's homes and those of its buildings may be this share apart and be the same. */
+const SAME_HOMES = 0.02;
+/** Whether Planning states homes, and as many as these buildings together. */
+export function hasSameHomes(planningCase: ThingSummary, buildings: ThingSummary[]): boolean {
+  const planned = figureOf(planningCase, 'homesAppliedFor') ?? 0;
+  const homes = buildings.map(homesOf);
+  if (planned === 0 || homes.includes(null)) return false;
+  const held = sum(homes.map(Number));
+  return Math.abs(planned - held) <= SAME_HOMES * Math.max(planned, held);
+}
+
 /**
  * Whether Planning's figure is set aside as far from what stands: outside a third to three times
  * both the roll and the shape, where those two agree. All in square feet, of one building or of a
@@ -256,6 +269,10 @@ export const footprintOf = (squareMetres: number | null): number | null =>
 export const isFlown = (completed: string | null): boolean =>
   completed !== null && completed <= LAST_BEFORE_FLIGHT;
 
+/** The pieces on the lots that were there at the flight, or those built after it. */
+const piecesOf = (shapes: SizeSources['shapes'], lots: string[], flown: boolean): ShapePiece[] =>
+  eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? [])).filter((p) => p.afterFlight !== flown);
+
 /**
  * What the shapes say of a building on its lots. One finished by the end of 2022 was flown over;
  * of a later one, or one with no completion, only a piece built after the flight shows its
@@ -267,9 +284,7 @@ export function shapeOf(
   completed: string | null
 ): LotsShape {
   const flown = isFlown(completed);
-  const pieces = eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? [])).filter(
-    (p) => p.afterFlight !== flown
-  );
+  const pieces = piecesOf(shapes, lots, flown);
   const [volume, footprint] = [
     sum(pieces.map((p) => p.volume)),
     sum(pieces.map((p) => p.footprint))
@@ -292,26 +307,29 @@ export function heightFits(shape: LotsShape, stories: number | null): boolean {
 
 /**
  * A building's shape by the rules it is used by. On lots that hold several, `beside` are all of
- * them that the shape shows, itself among them: the volume is shared out by their stories, and the
- * footprint evenly, since nothing says which piece is whose.
+ * them that the shape shows, itself among them: the volume is shared out by their stories, evenly
+ * where one's are not known, and the footprint evenly, since nothing says which piece is whose.
  */
 export function shapeAmong(
   from: Pick<SizeSources, 'shapes'>,
   s: ThingSummary,
   beside: ThingSummary[] = [s]
-): LotsShape & { footprintStories: number | null } {
+): LotsShape & Pick<Clean, 'footprintStories' | 'drawnVolume'> {
   const lots = [...new Set(beside.flatMap(lotsOf))];
   const shape = shapeOf(from.shapes, lots, completedOn(s));
+  const pieces = piecesOf(from.shapes, lots, isFlown(completedOn(s)));
   const [stories, all] = [figureOf(s, 'stories'), beside.map((b) => figureOf(b, 'stories'))];
   const footprint = shape.footprint === null ? null : footprintOf(shape.footprint / beside.length);
   const known = stories !== null && !all.includes(null);
   const total = sum(all.map(Number));
   const part = beside.length > 1 ? Number(stories) / total : 1;
+  const drawn = sum(pieces.map((p) => p.volume)) * (known && total > 0 ? part : 1 / beside.length);
   const fits = known && part > 0 && heightFits(shape, total / beside.length);
   return {
     volume: fits ? shape.volume! * part : null,
     footprint,
-    footprintStories: footprint !== null && stories ? footprint * SQUARE_FEET * stories : null
+    footprintStories: footprint !== null && stories ? footprint * SQUARE_FEET * stories : null,
+    drawnVolume: footprint !== null && drawn > 0 ? drawn : null
   };
 }
 
@@ -349,12 +367,13 @@ export function holdersOf(
 
 /** What the roll and the shape say of a finished building, each by the rules it is used by. */
 function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' | 'planning'> {
-  const { volume, footprintStories } = shapeAmong(from, s);
+  const { volume, footprintStories, drawnVolume } = shapeAmong(from, s);
   return {
     class: classOf(listOf(s.thing.values.usesAfter)),
     roll: rollOfFinished(from.rolls, s),
     volume,
-    footprintStories
+    footprintStories,
+    drawnVolume
   };
 }
 
@@ -724,9 +743,10 @@ function shareNote({ n }: Spread): string {
 /** Each building's part of a project's figure, against its roll. */
 function sharesHeld(
   { planning, buildings }: SharedProject,
-  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint' | 'shape'>
 ): Held[] {
   const parts = buildings.map((b) => partOf(b, spreads));
+  if (parts.includes(0)) return [];
   return buildings.map((b, i) => ({
     source: (planning * parts[i]) / sum(parts),
     truth: b.roll
@@ -734,14 +754,31 @@ function sharesHeld(
 }
 
 /**
+ * Whether footprint times stories is more floor than its own volume can be: by the scaled size, a
+ * height a floor under the 10th centile of the clean buildings, which is the end of the shape's
+ * range. The lowest of them would say nothing, since some shapes are only a part of the building.
+ */
+export function isTooLow(
+  b: Pick<Clean, 'class' | 'footprintStories'> & Partial<Pick<Clean, 'drawnVolume'>>,
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint' | 'shape'>
+): boolean {
+  if (b.footprintStories === null || !b.drawnVolume) return false;
+  const size = b.footprintStories / spreads.footprint[b.class].middle;
+  const lowest = spreads.heightPerFloor[b.class] * spreads.shape[b.class].low;
+  return (b.drawnVolume * SQUARE_FEET) / size < lowest;
+}
+
+/**
  * What a building's part of a project's figure goes by, in square feet: its shape, else its
- * footprint times stories, each turned by its own scale so that the two compare. 0 with neither.
+ * footprint times stories, each turned by its own scale so that the two compare. 0 with neither, or
+ * where the second is too low.
  */
 export function partOf(
-  b: Pick<Clean, 'class' | 'volume' | 'footprintStories'>,
-  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint'>
+  b: Pick<Clean, 'class' | 'volume' | 'footprintStories'> & Partial<Pick<Clean, 'drawnVolume'>>,
+  spreads: Pick<Spreads, 'heightPerFloor' | 'footprint' | 'shape'>
 ): number {
   if (b.volume !== null) return (b.volume * SQUARE_FEET) / spreads.heightPerFloor[b.class];
+  if (isTooLow(b, spreads)) return 0;
   return (b.footprintStories ?? 0) / spreads.footprint[b.class].middle;
 }
 
@@ -759,7 +796,7 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
   const footprint = byClass((m) => m.footprint);
   const shape = byClass((m) => m.shape);
   const share = shareSpread(
-    more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint })),
+    more.shared.flatMap((p) => sharesHeld(p, { heightPerFloor, footprint, shape })),
     shape
   );
   const byStated = more.shared.flatMap(({ stated, buildings }) =>

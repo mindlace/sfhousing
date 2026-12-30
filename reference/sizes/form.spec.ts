@@ -84,7 +84,7 @@ describe('a thing', () => {
   it('takes a thing whose figure from Planning could not be shared', () => {
     const unshared = { total: null, byUse: {}, none: 'not-shared', flags: ['planning-not-shared'] };
     expect(takes({ ...thing(), ...unshared })).toBe(true);
-    const outside = { flags: ['footprint-set-aside'] };
+    const outside = { flags: ['footprint-set-aside', 'planning-over-band'] };
     expect(takes({ ...thing(), ...outside })).toBe(true);
   });
 

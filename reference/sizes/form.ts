@@ -52,6 +52,7 @@ export type NoSize = (typeof NO_SIZES)[number];
 export const FLAGS = [
   'disagree',
   'planning-set-aside',
+  'planning-over-band',
   'planning-not-shared',
   'footprint-set-aside',
   'use-without-column',

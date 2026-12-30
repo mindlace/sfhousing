@@ -153,6 +153,43 @@ describe('planningOf', () => {
       expect(of(housing, homes), `${housing}`).toMatchObject({ isTotal: true, flags: [] });
   });
 
+  it('keeps a figure above the band where Planning has the homes of its buildings', () => {
+    const of = (housing: number, homes: number, planned?: number) =>
+      planningOf(
+        one(
+          {
+            'floorAreaAfter:housing': housing,
+            ...(planned === undefined ? {} : { homesAppliedFor: planned })
+          },
+          { uses: 'housing', homes },
+          { rolls: [] }
+        ),
+        spreads
+      );
+    const kept = { isTotal: true, flags: ['planning-over-band'] };
+    expect(of(300_000, 100, 100)).toMatchObject(kept);
+    // Within 2%.
+    expect(of(300_000, 100, 98)).toMatchObject(kept);
+    expect(of(300_000, 98, 100)).toMatchObject(kept);
+    const aside = { floor: null, flags: ['planning-set-aside'] };
+    expect(of(300_000, 100, 97)).toMatchObject(aside);
+    expect(of(300_000, 100, 103)).toMatchObject(aside);
+    expect(of(300_000, 100)).toMatchObject(aside);
+    expect(of(300_000, 100, 0)).toMatchObject(aside);
+    // Under the band the homes do not help.
+    expect(of(20_000, 100, 100)).toMatchObject(aside);
+    expect(of(150_000, 100, 100)).toMatchObject({ isTotal: true, flags: [] });
+  });
+
+  it('holds the homes of all that share a figure to it, not of one', () => {
+    const two = several({ 'floorAreaAfter:housing': 600_000, homesAppliedFor: 200 }, [
+      { uses: 'housing', homes: 100 },
+      { uses: 'housing', homes: 100 }
+    ]);
+    // 150,000 and 450,000: the one is in the band, the other is over it.
+    expect(two.map((b) => planningOf(b, spreads).flags)).toEqual([[], ['planning-over-band']]);
+  });
+
   it('takes a use that Planning states as 0 for answered, but not homes', () => {
     const of = (uses: string, columns: Record<string, number>) =>
       planningOf(one(columns, { uses }), spreads);
@@ -189,11 +226,11 @@ describe('sharePlanning', () => {
   });
 
   it('goes by footprint times stories where a building has no shape, scaled to compare', () => {
-    // The second is too low for its 9 stories: 500 m2 x 9 x 10.7639 / 1.25; the first 4,000 m3 / 3.4.
-    const two = several({ 'floorAreaAfter:housing': 400_000 }, [homes, { ...homes, stories: 9 }], {
+    // The second is too low for its 5 stories: 500 m2 x 5 x 10.7639 / 1.25; the first 4,000 m3 / 3.4.
+    const two = several({ 'floorAreaAfter:housing': 400_000 }, [homes, { ...homes, stories: 5 }], {
       volumes: [4, 4]
     });
-    const [first, second] = [(4_000 * 10.7639) / 3.4, (500 * 9 * 10.7639) / 1.25];
+    const [first, second] = [(4_000 * 10.7639) / 3.4, (500 * 5 * 10.7639) / 1.25];
     expect(byUse(shared(two))).toMatchObject({
       [A]: { housing: Math.round((400_000 * first) / (first + second)) }
     });

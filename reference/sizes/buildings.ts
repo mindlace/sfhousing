@@ -22,6 +22,7 @@ import {
   figureOf,
   holdersOf,
   isFlown,
+  isTooLow,
   LEAST_COLUMN,
   partOf,
   readSources,
@@ -85,7 +86,7 @@ function officeOf(
   return from.length > 0 ? { squareFeet: approval.squareFeet, from } : null;
 }
 
-const NO_SHAPE = { volume: null, footprint: null, footprintStories: null };
+const NO_SHAPE = { volume: null, footprint: null, footprintStories: null, drawnVolume: null };
 
 /** What the sources say of every building that repeats no other. */
 export function buildingInputs(
@@ -246,7 +247,8 @@ function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInpu
  * The building's total from the first source that gives one, its range moved to any other that
  * disagrees. Of a finished one: Planning or its share, the roll, the shape, footprint times
  * stories. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
- * Planning, its words.
+ * Planning, its words. A share by the homes or stories that are stated comes after the roll and the
+ * shape: it is no source for a building that has either.
  */
 export function totalOf(
   b: BuildingInputs,
@@ -266,23 +268,30 @@ export function totalOf(
   const shape = isFinished ? shapeTotal(b, spreads) : null;
   const isSetAside =
     shape?.source === 'footprint' &&
-    isOutsideBand(b, splitByUse(b, shape, spreads).byUse.housing?.squareFeet, spreads);
+    (isTooLow(b, spreads) ||
+      isOutsideBand(b, splitByUse(b, shape, spreads).byUse.housing?.squareFeet, spreads));
+  const planned = floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null;
+  const isStated = planned?.source === 'planning-share-stated';
+  const ownShape = shape?.source === 'shape' ? shape : null;
   const [first, ...others] = [
-    floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null,
+    isStated ? null : planned,
     isFinished ? null : wordsTotal(b, spreads),
     b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b)),
-    shape && !isSetAside ? shape : null
+    ownShape,
+    isStated ? planned : null,
+    isSetAside || ownShape ? null : shape
   ].filter((a) => a !== null);
   if (!first) {
     if (isSetAside) flags.push('footprint-set-aside');
     return { total: null, none: reasonFor({ isMissing, isUnshared, b }), flags: inOrder(flags) };
   }
-  // Footprint times stories is no check on a better source. Most often it is there because the shape
-  // is too low for the stories, and so of something else on the lot; else because the building came
-  // after the flight or shares its lots, and there it has been a twentieth to 1.35 times the better.
+  // A share by what is stated is no check on a better source, and nor is footprint times stories.
+  // Most often that is there because the shape is too low for the stories, and so of something else
+  // on the lot; else because the building came after the flight or shares its lots, and there it has
+  // been a twentieth to 1.35 times the better.
   const { size, disagree } = reach(
     first,
-    others.filter((o) => o.source !== 'footprint')
+    others.filter((o) => o.source !== 'footprint' && o.source !== 'planning-share-stated')
   );
   if (disagree) flags.push('disagree');
   if (b.lotShared && (first.source === 'shape' || first.source === 'footprint'))
@@ -290,10 +299,10 @@ export function totalOf(
   return { total: size, flags: inOrder(flags) };
 }
 
-/** The parking of a building that Planning sizes. */
-function parkingOf(b: BuildingInputs, spreads: Spreads): Amount | null {
-  const { floor, source, isTotal } = planningOf(b, spreads);
-  if (!floor || !isTotal || floor.parking === 0) return null;
+/** The parking of a building whose total is Planning's. */
+function parkingOf(b: BuildingInputs, total: Amount, spreads: Spreads): Amount | null {
+  const { floor, source } = planningOf(b, spreads);
+  if (!floor || total.source !== source || floor.parking === 0) return null;
   return amountFrom({ value: floor.parking, source, class: b.class, spreads, from: floor.from });
 }
 
@@ -319,7 +328,7 @@ export function sizesOfBuildings(from: BuildingSources, spreads: Spreads): Thing
       side: 'after',
       total,
       byUse: split.byUse,
-      parking: parkingOf(b, spreads),
+      parking: parkingOf(b, total, spreads),
       flags: inOrder([...flags, ...split.flags])
     });
   }

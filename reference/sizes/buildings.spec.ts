@@ -15,6 +15,8 @@ import {
 
 const [A, B] = ['permit:201301010001', 'permit:201301010002'];
 const CASE = 'case:2012.0001';
+/** 8.1 m high: too low for 5 stories to be the shape's, but not for their floor. */
+const LOW = piece('0001001', { volume: 4_050 });
 type Options = NonNullable<Parameters<typeof buildingSources>[1]>;
 type Members = Parameters<typeof buildingSources>[0];
 
@@ -54,9 +56,9 @@ describe("a finished building's total", () => {
       source: 'shape',
       mark: 'estimated'
     });
-    // Too low for 9 stories, so 500 m2 x 9, scaled by 1.25.
-    expect(of({ stories: 9 }, { rolls: [] }).total).toMatchObject({
-      squareFeet: 38_750,
+    // Too low for 5 stories, so 500 m2 x 5, scaled by 1.25.
+    expect(of({ stories: 5 }, { rolls: [], shapes: [LOW] }).total).toMatchObject({
+      squareFeet: 21_528,
       source: 'footprint'
     });
     const none = { rolls: [], shapes: [] };
@@ -237,20 +239,71 @@ describe("a finished building's total", () => {
     });
   });
 
+  it('takes a share by what is stated only after the roll and the shape of its own', () => {
+    const homes = { uses: 'housing', homes: 20 };
+    const open = { ...homes, id: '201301010002', state: 'open', completed: null, lots: '0001002' };
+    const of = (o: MadeBuilding, more: Options) =>
+      sizesOf(
+        [
+          building({ ...homes, ...o }),
+          building(open),
+          planning({ 'floorAreaAfter:housing': 50_000, 'floorAreaAfter:parking': 6_000 })
+        ],
+        { cases: { [A]: [CASE], [B]: [CASE] }, ...more }
+      );
+    const byRoll = of({}, { rolls: [run('0001001', 11_000)] });
+    expect(byRoll[A]).toMatchObject({
+      // 25,000 is no source, so it moves no range either.
+      total: { squareFeet: 11_000, low: 7_333, high: 22_000, source: 'roll' },
+      byUse: { housing: { squareFeet: 11_000, source: 'one-use', basis: 'roll' } },
+      parking: null,
+      flags: []
+    });
+    expect(of({}, { rolls: [] })[A].total).toMatchObject({ source: 'shape' });
+    // The other's part is what it was.
+    const half = { squareFeet: 25_000, source: 'planning-share-stated' };
+    expect(byRoll[B]).toMatchObject({ total: half, parking: { squareFeet: 3_000 } });
+    // Before footprint times stories, which goes by a shape too low for it.
+    expect(of({ stories: 5 }, { rolls: [], shapes: [LOW] })[A].total).toMatchObject({
+      source: 'planning-share-stated'
+    });
+  });
+
+  it('sets aside footprint times stories where its volume is too low for that much floor', () => {
+    // The shape's range ends at 0.5 of 4 m a floor. By the scaled size it is 2.03 m at 5 stories,
+    // and 1.69 at 6.
+    const of = (stories: number) =>
+      sizeOf({ uses: 'office', stories }, null, { rolls: [], shapes: [LOW] });
+    expect(of(5)).toMatchObject({ total: { source: 'footprint' }, flags: [] });
+    expect(of(6)).toMatchObject({
+      total: null,
+      none: 'no-source',
+      flags: ['footprint-set-aside']
+    });
+    // Built after the flight: the piece has a volume all the same.
+    const late = (stories: number) =>
+      sizeOf({ uses: 'office', stories, completed: '2024-05-01' }, null, {
+        rolls: [],
+        shapes: [{ ...LOW, afterFlight: true }]
+      });
+    expect(late(5).total).toMatchObject({ source: 'footprint' });
+    expect(late(6)).toMatchObject({ total: null, flags: ['footprint-set-aside'] });
+  });
+
   it('sets aside footprint times stories with too much or too little housing a home', () => {
-    // Too low for its 9 stories, so 500 m2 x 9, scaled by 1.25: 38,750.
+    // Too low for its 5 stories, so 500 m2 x 5, scaled by 1.25: 21,528.
     const of = (homes: number, uses = 'housing') =>
-      sizeOf({ uses, homes, stories: 9 }, null, { rolls: [] });
-    for (const homes of [19, 130])
+      sizeOf({ uses, homes, stories: 5 }, null, { rolls: [], shapes: [LOW] });
+    for (const homes of [10, 72])
       expect(of(homes), `${homes}`).toMatchObject({
         total: null,
         none: 'no-source',
         flags: ['footprint-set-aside']
       });
-    for (const homes of [9, 20, 129])
+    for (const homes of [9, 11, 71])
       expect(of(homes), `${homes}`).toMatchObject({ total: { source: 'footprint' }, flags: [] });
     // Homes over shops: 1,884 square feet of shops are not theirs.
-    expect(of(19, 'housing,retail')).toMatchObject({ total: { source: 'footprint' } });
+    expect(of(10, 'housing,retail')).toMatchObject({ total: { source: 'footprint' } });
   });
 
   it('gives a building the next source when another of its case is missing', () => {

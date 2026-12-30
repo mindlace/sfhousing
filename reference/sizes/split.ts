@@ -199,11 +199,14 @@ export function splitByUse(
   const columns = columnUses(planning, b, spreads);
   const isPlannings = planning.isTotal && total.source === planning.source;
   // A use with no column has no amount in Planning's total: its floor is in the others.
-  if (planning.floor && (isPlannings || planning.unsized.length === 0))
+  // A share by what is stated that did not give the total says no more than how the uses compare.
+  const isPassedOver = planning.source === 'planning-share-stated' && !isPlannings;
+  const isToCompare = planning.unsized.length === 0 && !(isPassedOver && b.uses.length === 1);
+  if (planning.floor && (isPlannings || isToCompare))
     return { byUse: inProportion(columns, total), flags };
 
   // Columns far from what stands say only how the uses compare, and here not all of them have one.
-  const known = knownUses(planning.isFar ? {} : columns, b, spreads);
+  const known = knownUses(planning.isFar || isPassedOver ? {} : columns, b, spreads);
   const uses = [...new Set<FloorUse>([...b.uses, ...entriesOf(known).map(([use]) => use)])];
   const open = uses.filter((use) => !known[use]);
   if (uses.length === 1) return { byUse: { [uses[0]]: wholeFrom(total, 'one-use') }, flags };

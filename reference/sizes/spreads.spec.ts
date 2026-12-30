@@ -6,6 +6,7 @@ import { spreadsSchema, type ShapePiece, type SizeClass, type Spread } from './f
 import { amountFrom } from './range';
 import {
   alteration,
+  both,
   building,
   byLot,
   made,
@@ -14,6 +15,7 @@ import {
   planning,
   run,
   sources,
+  spread,
   type MadeBuilding,
   type MadeThing
 } from './sources-fixture';
@@ -28,6 +30,7 @@ import {
   isFlown,
   linesOf,
   measureSpreads,
+  partOf,
   rollAfter,
   rollChange,
   shapeAmong,
@@ -54,7 +57,8 @@ describe('cleanBuildings', () => {
         planning: 10_000,
         roll: 11_000,
         volume: 4_000,
-        footprintStories: 500 * FOOT * 2
+        footprintStories: 500 * FOOT * 2,
+        drawnVolume: 4_000
       }
     ]);
     const homes = planning({ 'floorAreaAfter:housing': 10_000 });
@@ -273,21 +277,25 @@ describe('what the rolls and shapes say of a building', () => {
     expect(shapeAmong({ shapes }, one)).toEqual({
       volume: 4_000,
       footprint: 500,
-      footprintStories: 500 * FOOT * 3
+      footprintStories: 500 * FOOT * 3,
+      drawnVolume: 4_000
     });
     expect(shapeAmong({ shapes }, one, [one, two])).toEqual({
       volume: 3_000,
       footprint: 250,
-      footprintStories: 250 * FOOT * 3
+      footprintStories: 250 * FOOT * 3,
+      drawnVolume: 3_000
     });
     expect(shapeAmong({ shapes }, two, [one, two]).volume).toBe(1_000);
     // 8 m on the mean is too low for 9 stories and 1.
     const tall = made(building({ stories: 9 })[0]);
-    expect(shapeAmong({ shapes }, two, [tall, two]).volume).toBeNull();
+    const low = { volume: null, drawnVolume: 400 };
+    expect(shapeAmong({ shapes }, two, [tall, two])).toMatchObject(low);
     const unknown = made(building({ stories: null })[0]);
     expect(shapeAmong({ shapes }, one, [one, unknown])).toMatchObject({
       volume: null,
-      footprint: 250
+      footprint: 250,
+      drawnVolume: 2_000
     });
     // An even part under 20 square metres is no footprint.
     const strip = byLot([piece('0001001', { footprint: 39 })]);
@@ -302,6 +310,21 @@ describe('what the rolls and shapes say of a building', () => {
     });
     expect(rollChange(rolls, ['0001001'], 2005, 2016)).toBeNull();
     expect(rollChange(rolls, ['0001001'], 2013, 2025)).toBeNull();
+  });
+});
+
+describe('partOf', () => {
+  const spreads = {
+    heightPerFloor: { 'homes-only': 3, other: 4 },
+    footprint: both(spread(0.8, 1.25, 2)),
+    shape: both(spread(0.5, 1, 1.6))
+  };
+  const part = (drawnVolume: number | null) =>
+    partOf({ class: 'other', volume: null, footprintStories: 10_000, drawnVolume }, spreads);
+
+  it('takes no footprint times stories whose volume is under the lowest height a floor', () => {
+    // 8,000 square feet at 2 m a floor are 1,486.5 m3.
+    expect([1_487, 1_486, null].map(part)).toEqual([8_000, 0, 8_000]);
   });
 });
 
@@ -466,8 +489,20 @@ describe('comparisonsOf', () => {
         // 10 homes each.
         stated: [20_000, 20_000],
         buildings: [
-          { class: 'homes-only', volume: 4_000, footprintStories: 500 * FOOT * 2, roll: 11_000 },
-          { class: 'homes-only', volume: null, footprintStories: 500 * FOOT * 3, roll: 25_000 }
+          {
+            class: 'homes-only',
+            volume: 4_000,
+            footprintStories: 500 * FOOT * 2,
+            drawnVolume: 4_000,
+            roll: 11_000
+          },
+          {
+            class: 'homes-only',
+            volume: null,
+            footprintStories: 500 * FOOT * 3,
+            drawnVolume: 1_000,
+            roll: 25_000
+          }
         ]
       }
     ]);
@@ -627,8 +662,20 @@ const more: Comparisons = {
     planning: 30_000,
     stated: null,
     buildings: [
-      { class: 'other' as const, volume: 1_000, footprintStories: null, roll: 10_000 + 100 * i },
-      { class: 'other' as const, volume: 2_000, footprintStories: null, roll: 20_000 + 100 * i }
+      {
+        class: 'other' as const,
+        volume: 1_000,
+        footprintStories: null,
+        drawnVolume: null,
+        roll: 10_000 + 100 * i
+      },
+      {
+        class: 'other' as const,
+        volume: 2_000,
+        footprintStories: null,
+        drawnVolume: null,
+        roll: 20_000 + 100 * i
+      }
     ]
   })),
   groundFloor: held(1, 10).map(({ source, truth }) => ({ source: 10 * truth, truth: source })),
@@ -650,7 +697,8 @@ const cleanOf = (
         planning: 10_000,
         roll,
         volume,
-        footprintStories: stories
+        footprintStories: stories,
+        drawnVolume: null
       };
     })
   );
@@ -733,7 +781,8 @@ describe('measureSpreads', () => {
           planning: 10_000 * planning,
           roll: 10_000,
           volume: 4_000 * shape,
-          footprintStories: 13_000
+          footprintStories: 13_000,
+          drawnVolume: null
         }))
       ),
       more
