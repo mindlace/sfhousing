@@ -1,17 +1,18 @@
 // Moves the hand-made shapes (pipeline/towers/) with their buildings when the outlines or the boxes
-// change, and carries their reviews over. docs/dev/model-review.md, "When the ground moves", has the
-// steps.
+// change, and carries their reviews over. docs/dev/model-review.md, "When the ground moves", has
+// the steps.
 //
 //   npx tsx scripts/move-shapes.ts list [--towers <dir>] > before.json
-//     With the old outlines and boxes locked: each file's shape hash, its building's shift and ground
-//     height, whether its review is in date, and which files are not drawn. It is also run in a tree
-//     that has only this file of ours, so what that tree lacks is imported where `move` needs it.
+//     With the old outlines and boxes locked: each file's shape hash, its building's shift, ground
+//     height and footprint, whether its review is in date, and which files are not drawn. It is
+//     also run in a tree that has only this file of ours, so what that tree lacks is imported
+//     where `move` needs it.
 //
 //   npx tsx scripts/move-shapes.ts move before.json [--ids <old-to-new.json>] [--towers <dir>]
 //       [--dry-run]
 //     With the new outlines, boxes and roofs locked: writes each file once, with its origin, its id
-//     (`--ids`: an object from old ids to new ones), what it replaces, its lots, its name and, when it
-//     carries over, its review's hashes. Prints what it did as JSON. Exit 1, with nothing written,
+//     (`--ids`: an object from old ids to new ones), what it replaces, its lots, its name and, when
+//     it carries over, its review's hashes. Prints what it did as JSON. Exit 1, nothing written,
 //     when a file cannot go with its building, 2 when it cannot run. A second run changes nothing.
 //
 // What moved is kept in pipeline/outlines/moved-shapes.json, by the building's id of now, one line
@@ -22,11 +23,14 @@
 //   replaces       { before, after }, when it changed
 //   groundMovedM   metres that the building's ground, and so the model, rose (or sank, below 0),
 //                  when over 0.05
+//   footprint      { beforeM2, lostM2, wonM2, share } of a file with a review: the footprint as the
+//                  survey has it before, what it lost and won, over 5 m² together, and their share
+//                  of the footprint before
 //   review         carried: its verdict still counts; lapsed: judge it again; none: it had none
 //   owner          true when the verdict is the owner's
-//   pending        only while a run is not through, or stopped half way, or when the file was edited
-//                  after one: hashes of the file's text before the move and after it. Such a file may
-//                  not have been moved.
+//   pending        only while a run is not through, or stopped half way, or when the file was
+//                  edited after one: hashes of the file's text before the move and after it. Such
+//                  a file may not have been moved.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs';
@@ -53,7 +57,7 @@ import {
   type Point2,
   type ShapeFile
 } from '../pipeline/lib/towers/shape.js';
-import { replacedBy, siteOf, type RawFiles } from '../pipeline/lib/towers/site.js';
+import { replacedBy, siteOf, type RawFiles, type TowerSite } from '../pipeline/lib/towers/site.js';
 import { openCity } from '../pipeline/steps/towers-building.js';
 import { ringOps } from '../src/lib/solids/rings.js';
 
@@ -70,6 +74,20 @@ export const STAYS: ReadonlySet<string> = new Set([
   'f2170db5-bfaf-4473-8ff6-b7e858d2a1b5'
 ]);
 
+/**
+ * The two landmarks whose reviews carry over although the points move under them: no review of
+ * theirs names a tree, whose place would move along, and they stand where the survey has them, so
+ * the new shift of 0 brings the points to them. The Transamerica Pyramid's review names two trees.
+ */
+const CARRIED_OFF_THE_POINTS: ReadonlySet<string> = new Set([
+  'c5cbfced-fe3d-43ce-9d7a-63302127f0f9', // Sutro Tower
+  '626a57f8-ccf3-497d-a764-266e91e9253d' // Salesforce Tower
+]);
+
+/** `origin` + shift that moved by less is the rounding of an origin to 1 mm. */
+const POINTS_MOVED_M = 0.002;
+/** Ground that a footprint lost and won: less is not told. */
+const FOOTPRINT_CHANGED_M2 = 5;
 /** A ground height that moved by less is not told. */
 const GROUND_MOVED_M = 0.05;
 /** A split-off building with more of its ground than this under the shape is part of the shape. */
@@ -89,6 +107,8 @@ export interface Listed {
   shift: Point2;
   /** What the file's heights stand over. */
   groundM: number;
+  /** The footprint that `pointsHash` reads, moved to where the survey has it: rings, even-odd. */
+  footprint: Point2[][];
   /** Whether it has a review, given on what is there. */
   reviewed: boolean;
 }
@@ -103,6 +123,15 @@ export interface Before {
   was: Record<string, Listed>;
 }
 
+/** What became of a footprint, in the survey's place, square metres. */
+export interface FootprintChange {
+  beforeM2: number;
+  lostM2: number;
+  wonM2: number;
+  /** Lost and won over `beforeM2`. */
+  share: number;
+}
+
 /** The top of this file tells what each of them means. */
 export interface MovedShape {
   from: Point2;
@@ -111,6 +140,7 @@ export interface MovedShape {
   lots?: BeforeAfter<string[]>;
   replaces?: BeforeAfter<Replaced[]>;
   groundMovedM?: number;
+  footprint?: FootprintChange;
   review: 'carried' | 'lapsed' | 'none';
   owner?: true;
   pending?: { before: string; after: string };
@@ -136,10 +166,17 @@ export class Stopped extends Error {
 }
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
+const toHundredth = (m: number): number => Math.round(m * 100) / 100;
 const toMillimetre = (m: number): number => Math.round(m * 1000) / 1000;
 const quoted = (texts: readonly string[]): string =>
   texts.map((text) => `'${text.replaceAll("'", "''")}'`).join();
 const same = (a: unknown, b: unknown): boolean => canonicalJson(a) === canonicalJson(b);
+
+/** The footprint where the survey has it, to 1 mm. */
+const inSurvey = ({ footprint, shift }: Pick<TowerSite, 'footprint' | 'shift'>): Point2[][] =>
+  footprint.map((ring) =>
+    ring.map(([x, y]): Point2 => [toMillimetre(x + shift[0]), toMillimetre(y + shift[1])])
+  );
 
 export async function listShapes(db: Duck, o: RawFiles, towersDir: string): Promise<Before> {
   const files = readShapeFiles(towersDir);
@@ -153,6 +190,7 @@ export async function listShapes(db: Duck, o: RawFiles, towersDir: string): Prom
       shape: shapeHash(file),
       shift: site.shift,
       groundM: site.groundM,
+      footprint: inSurvey(site),
       reviewed: isReviewed(file, reviewHashes(o, file, site))
     };
   }
@@ -167,6 +205,18 @@ export async function listShapes(db: Duck, o: RawFiles, towersDir: string): Prom
   };
 }
 
+/** An object's entries, one a line. */
+function linesOf(of: Readonly<Record<string, unknown>>): string {
+  const lines = Object.entries(of).map(
+    ([key, v]) => `${JSON.stringify(key)}: ${JSON.stringify(v)}`
+  );
+  return lines.length ? `{\n${lines.join(',\n')}\n}` : '{}';
+}
+
+/** What `list` prints: a line a building. */
+export const beforeText = ({ was, ...counts }: Before): string =>
+  `${JSON.stringify(counts).slice(0, -1)},\n"was": ${linesOf(was)}}`;
+
 /** The file with that list in `replaces`, or without the key when it is empty. */
 function replacing(file: ShapeFile, replaces: Replaced[]): ShapeFile {
   const { replaces: _before, ...rest } = file;
@@ -174,8 +224,8 @@ function replacing(file: ShapeFile, replaces: Replaced[]): ShapeFile {
 }
 
 /**
- * Buildings split off the file's own, or off one that it replaces, join `replaces` when over half of
- * their ground, `underPlan`, is under the shape.
+ * Buildings split off the file's own, or off one that it replaces, join `replaces` when over half
+ * of their ground, `underPlan`, is under the shape.
  */
 export function withSplits(
   file: ShapeFile,
@@ -195,7 +245,7 @@ export const withoutGone = (file: ShapeFile, outlines: ReadonlySet<string>): Sha
     (file.replaces ?? []).filter(({ bid }) => outlines.has(bid))
   );
 
-/** The lots of the building, and in `alsoOn` the others of those it replaces; throws without one. */
+/** The lots of the building, and in `alsoOn` the others of those it replaces; throws without. */
 export function withLots(
   file: ShapeFile,
   lotsOf: ReadonlyMap<string, readonly string[]>
@@ -289,10 +339,26 @@ async function whoHolds(db: Duck, file: ShapeFile): Promise<string> {
     : 'no outline holds its ground';
 }
 
-/** Why the verdict does not hold for the file as it is moved, or null. */
+/** What the footprint lost and won since `list`; null when it is too little to tell. */
+function footprintChange(before: Rings, now: Rings): FootprintChange | null {
+  const [old, made] = [region(before), region(now)];
+  const [beforeM2, lostM2] = [area(old), area(difference(old, made))];
+  const wonM2 = area(difference(made, old));
+  if (lostM2 + wonM2 <= FOOTPRINT_CHANGED_M2) return null;
+  const rounded = (v: number, steps: number) => Math.round(v * steps) / steps;
+  return {
+    beforeM2: rounded(beforeM2, 100),
+    lostM2: rounded(lostM2, 100),
+    wonM2: rounded(wonM2, 100),
+    share: rounded((lostM2 + wonM2) / beforeM2, 1000)
+  };
+}
+
+/** Why the verdict does not hold for the file as it is moved, or null. `movedM`: `pointsMovedM`. */
 function lapsesBy(
   file: ShapeFile,
   made: ShapeFile,
+  movedM: number,
   { reviewed }: Listed,
   idOf: (bid: string) => string
 ): string | null {
@@ -304,7 +370,10 @@ function lapsesBy(
   const joined = after.filter((bid) => !before.includes(bid));
   if (joined.length) return `it now replaces ${joined.join(', ')}`;
   const left = before.filter((bid) => !after.includes(bid));
-  return left.length ? `it no longer replaces ${left.join(', ')}` : null;
+  if (left.length) return `it no longer replaces ${left.join(', ')}`;
+  return movedM > POINTS_MOVED_M && !CARRIED_OFF_THE_POINTS.has(file.bid)
+    ? `the points moved ${toHundredth(movedM)} m under it`
+    : null;
 }
 
 export interface MoveOptions {
@@ -337,7 +406,11 @@ export interface MoveReport {
   /** The reviews that do not count any more; `owner`: the verdict is the owner's. */
   reviewAgain: { file: string; why: string; owner?: true }[];
   /** The models that rose or sank with their ground. */
-  ground: { file: string; movedM: number }[];
+  ground: { file: string; movedM: number; owner?: true }[];
+  /** The files with a review whose footprint changed, the largest share first. */
+  footprints: ({ file: string; owner?: true } & FootprintChange)[];
+  /** The landmarks whose reviews carried over, and how far the points moved under them. */
+  landmarks: { file: string; pointsMovedM: number; owner?: true }[];
   /** With `--dry-run`: what would be recorded. */
   record?: Moved;
 }
@@ -354,6 +427,8 @@ interface Planned extends OnDisk {
   entry: MovedShape;
   /** Why its review lapses. */
   lapses: string | null;
+  /** How far the points moved under the model. */
+  pointsMovedM: number;
 }
 
 function readFolder(dir: string): OnDisk[] {
@@ -368,10 +443,11 @@ const readRecord = (path: string): Moved =>
   existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Moved) : {};
 
 function writeRecord(path: string, record: Moved): void {
-  const lines = Object.keys(record)
-    .sort()
-    .map((bid) => `  ${JSON.stringify(bid)}: ${JSON.stringify(record[bid])}`);
-  writeFileAtomic(path, lines.length ? `{\n${lines.join(',\n')}\n}\n` : '{}\n');
+  const sorted = Object.keys(record).sort();
+  writeFileAtomic(
+    path,
+    `${linesOf(Object.fromEntries(sorted.map((bid) => [bid, record[bid]])))}\n`
+  );
 }
 
 /** Through git where it knows the file, so that the change shows as a rename. */
@@ -407,7 +483,7 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
   const [problems, planned, finals]: [string[], Planned[], ShapeFile[]] = [[], [], []];
   const report: MoveReport = {
     ...{ files: 0, moved: 0, already: 0, carried: 0 },
-    ...{ renamed: [], left: [], reviewAgain: [], ground: [] }
+    ...{ renamed: [], left: [], reviewAgain: [], ground: [], footprints: [], landmarks: [] }
   };
   /** Written by a run that stopped before it could say so. */
   const written: string[] = [];
@@ -429,18 +505,24 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     const ground = groundOf(placed);
     const splits = city.splits.flatMap(({ bid, from }) => {
       const rings = splitRings.get(bid);
-      return rings && [placed.bid, ...replacedBy(placed)].includes(from)
-        ? { bid, from, underPlan: shared(rings, ground) / area(rings) }
+      return rings && [placed.bid, ...replacedBy(placed)].includes(idOf(from))
+        ? { bid, from: idOf(from), underPlan: shared(rings, ground) / area(rings) }
         : [];
     });
     const settled = withoutGone(withSplits(placed, splits), city.outlines);
     let made = withLots(settled, city.lots);
 
-    const lapses = file.review ? lapsesBy(file, made, listed, idOf) : null;
-    if (file.review && lapses === null) {
-      // the model stands among the survey's points as it did when it was judged
+    const [was, is] = [file, made].map(({ frame }) => frame.origin);
+    const pointsMovedM = Math.hypot(
+      ...[0, 1].map((k) => is[k] + now.shift[k] - was[k] - listed.shift[k])
+    );
+    const lapses = file.review ? lapsesBy(file, made, pointsMovedM, listed, idOf) : null;
+    let footprint: FootprintChange | null = null;
+    if (file.review) {
       const site = await siteOf(db, made.bid, replacedBy(made));
-      made = { ...made, review: { ...file.review, hashes: reviewHashes(o, made, site) } };
+      footprint = footprintChange(listed.footprint, inSurvey(site));
+      if (lapses === null)
+        made = { ...made, review: { ...file.review, hashes: reviewHashes(o, made, site) } };
     }
     const madeText = formatShapeFile(made);
     const read = parseShapeFile(madeText, shapeFileName(made));
@@ -458,10 +540,11 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
         replaces: { before: oldReplaces, after: newReplaces }
       }),
       ...(Math.abs(rose) > GROUND_MOVED_M && { groundMovedM: rose }),
+      ...(footprint && { footprint }),
       review: file.review ? (lapses === null ? 'carried' : 'lapsed') : 'none',
       ...(file.review?.by === 'owner' && { owner: true as const })
     };
-    return { ...disk, text, made, madeText, entry, lapses };
+    return { ...disk, text, made, madeText, entry, lapses, pointsMovedM };
   }
 
   const bids = new Set(onDisk.map(({ file }) => file.bid));
@@ -469,7 +552,18 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     const { name, text, file } = disk;
     const bid = idOf(file.bid);
     const done = Object.hasOwn(record, file.bid) ? record[file.bid] : undefined;
-    const pending = (done ?? (Object.hasOwn(record, bid) ? record[bid] : undefined))?.pending;
+    const entry = done ?? (Object.hasOwn(record, bid) ? record[bid] : undefined);
+    // a file with the old id is not the one that was moved, wherever it stands
+    if (entry && !entry.pending && !(done && same(file.frame.origin, entry.to))) {
+      problems.push(
+        `${name}: the record has ${bid} as moved to ${entry.to.join(', ')}, and this file ` +
+          `${done ? `stands at ${file.frame.origin.join(', ')}` : `has its old id`}: is it of ` +
+          'another folder?'
+      );
+      finals.push(file);
+      continue;
+    }
+    const pending = entry?.pending;
     const isWritten = pending?.after === sha256(text) && pending.before !== pending.after;
     if (isWritten) written.push(file.bid);
     if (isWritten || (done && !pending)) {
@@ -521,7 +615,8 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     writeRecord(recordPath, record);
   }
   for (const one of planned) {
-    const { name, text, made, madeText, entry, lapses } = one;
+    const { name, text, file, made, madeText, entry, lapses, pointsMovedM } = one;
+    const owner = entry.owner && { owner: entry.owner };
     const newName = shapeFileName(made);
     if (!dryRun) {
       beforeWrite?.(name);
@@ -538,11 +633,14 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     if (!same(entry.from, entry.to)) report.moved++;
     if (entry.review === 'carried') report.carried++;
     if (name !== newName) report.renamed.push({ from: name, to: newName });
-    if (lapses !== null)
-      report.reviewAgain.push({ file: newName, why: lapses, ...(entry.owner && { owner: true }) });
+    if (lapses !== null) report.reviewAgain.push({ file: newName, why: lapses, ...owner });
     if (entry.groundMovedM !== undefined)
-      report.ground.push({ file: newName, movedM: entry.groundMovedM });
+      report.ground.push({ file: newName, movedM: entry.groundMovedM, ...owner });
+    if (entry.footprint) report.footprints.push({ file: newName, ...entry.footprint, ...owner });
+    if (entry.review === 'carried' && CARRIED_OFF_THE_POINTS.has(file.bid))
+      report.landmarks.push({ file: newName, pointsMovedM: toHundredth(pointsMovedM), ...owner });
   }
+  report.footprints.sort((a, b) => b.share - a.share);
   if (!dryRun && planned.length) writeRecord(recordPath, record);
   return report;
 }
@@ -550,7 +648,7 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
 /** The split-off buildings that one of the files may have to stand in for. */
 function splitsOf(onDisk: readonly OnDisk[], city: NewCity, idOf: (bid: string) => string) {
   const stoodOn = new Set(onDisk.flatMap(({ file }) => [file.bid, ...replacedBy(file)].map(idOf)));
-  return city.splits.filter(({ from }) => stoodOn.has(from)).map(({ bid }) => bid);
+  return city.splits.filter(({ from }) => stoodOn.has(idOf(from))).map(({ bid }) => bid);
 }
 
 /** Origin and shift together stay, and with them the model's place among the survey's points. */
@@ -582,8 +680,15 @@ export async function main(argv: string[]): Promise<number> {
   }
   const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
   const before = isList ? null : (readJson(beforePath) as Before);
-  if (before && Object.values(before.was).some(({ groundM }) => !Number.isFinite(groundM)))
-    throw new Error(`${beforePath}: no ground heights: make it with move-shapes.ts list`);
+  if (
+    before &&
+    Object.values(before.was).some(
+      ({ groundM, footprint }) => !Number.isFinite(groundM) || !Array.isArray(footprint)
+    )
+  )
+    throw new Error(
+      `${beforePath}: no ground heights or footprints: make it with move-shapes.ts list`
+    );
   const ids = values.ids ? (readJson(values.ids) as Record<string, string>) : {};
 
   const o = {
@@ -597,13 +702,17 @@ export async function main(argv: string[]): Promise<number> {
   try {
     const towersDir = resolve(values.towers);
     const said = before
-      ? await moveShapes({
-          ...{ db, o, towersDir, before, ids, dryRun: values['dry-run'] },
-          city: await readNewCity(db, o),
-          recordPath: RECORD
-        })
-      : await listShapes(db, o, towersDir);
-    console.log(JSON.stringify(said, null, 2));
+      ? JSON.stringify(
+          await moveShapes({
+            ...{ db, o, towersDir, before, ids, dryRun: values['dry-run'] },
+            city: await readNewCity(db, o),
+            recordPath: RECORD
+          }),
+          null,
+          2
+        )
+      : beforeText(await listShapes(db, o, towersDir));
+    console.log(said);
     return 0;
   } catch (error) {
     if (!(error instanceof Stopped)) throw error;

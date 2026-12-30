@@ -23,8 +23,10 @@ import {
   type ShapeReview
 } from '../pipeline/lib/towers/shape';
 import { replacedBy, siteOf } from '../pipeline/lib/towers/site';
+import { ringArea } from '../src/lib/solids/rings';
 import { openCity } from '../pipeline/steps/towers-building';
 import {
+  beforeText,
   listShapes,
   moveShapes,
   readNewCity,
@@ -162,6 +164,17 @@ describe('moving the files of a folder', () => {
       ...over
     }
   });
+  /** Where the survey has the building's footprint. */
+  const footprintOf = async (bid: string): Promise<[number, number][][]> => {
+    const { footprint, shift } = await siteOf(db, bid);
+    return footprint.map((ring) => ring.map(([x, y]) => [x + shift[0], y + shift[1]]));
+  };
+  /** A shape for b14 that stands on all of b13 too. */
+  const overB13 = async (): Promise<ShapeFile['shape']> => {
+    const [b13, b14] = [await siteOf(db, 'b13'), await siteOf(db, 'b14')];
+    const [x, y] = [0, 1].map((k) => b13.origin[k] - b14.origin[k]);
+    return { solids: [{ name: 'both', box: [-40 + x, -40 + y, 0, 40 + x, 40 + y, 20] }] };
+  };
   /** What `list` said, with the old shifts and heights `by` more than those of now. */
   const listed = async (
     by: { shift?: [number, number]; groundM?: number } = {}
@@ -189,7 +202,7 @@ describe('moving the files of a folder', () => {
     const file = await reviewed(await fileOf());
     write(file);
     write({ ...(await fileOf()), bid: 'b13', lots: ['3512013'] });
-    const { groundM, shift } = await siteOf(db, 'b14');
+    const { groundM, shift, footprint } = await siteOf(db, 'b14');
     const list = await listShapes(db, o, towersDir);
     expect(list).toMatchObject({ reviewed: 1, notScored: 2, plain: [] });
     expect(list.was.b14).toEqual({
@@ -197,9 +210,14 @@ describe('moving the files of a folder', () => {
       shape: shapeHash(file),
       shift,
       groundM,
+      // where the survey has it
+      footprint: footprint.map((ring) =>
+        ring.map(([x, y]) => [x + shift[0], y + shift[1]].map((m) => expect.closeTo(m, 3)))
+      ),
       reviewed: true
     });
     expect(list.was.b13.reviewed).toBe(false);
+    expect(JSON.parse(beforeText(list))).toEqual(list);
   });
 
   it('moves the origin by the old shift less the new, to 1 mm, and nothing else', async () => {
@@ -215,19 +233,58 @@ describe('moving the files of a folder', () => {
     expect(record()).toEqual({ b14: { from: file.frame.origin, to, review: 'none' } });
   });
 
-  it('leaves the three landmarks where they stand', async () => {
-    const [sutro] = STAYS;
-    const file = await reviewed(await fileOf());
-    write(file);
-    const before = await listed({ shift: [1, 1] });
-    // the landmark's id is not in the mini: b14 is called by it before the move
-    write({ ...file, bid: sutro });
-    rmSync(join(towersDir, shapeFileName(file)));
-    before.was[sutro] = { ...before.was.b14, shape: shapeHash({ ...file, bid: sutro }) };
-    const report = await move(before, { ids: { [sutro]: 'b14' } });
-    expect(read('3512014_b14.json').frame).toEqual(file.frame);
-    expect(report.moved).toBe(0);
-    expect(STAYS.size).toBe(3);
+  describe('the three landmarks', () => {
+    /** The mini has none of them: b14 has the landmark's id before the move. */
+    const moveLandmark = async (bid: string) => {
+      const file = { ...(await reviewed(await fileOf(), { by: 'owner' })), bid };
+      const { review } = file;
+      file.review = { ...review!, hashes: { ...review!.hashes, shape: shapeHash(file) } };
+      const { shift, groundM } = city.ground.get('b14')!;
+      const was = {
+        ...{ file: shapeFileName(file), shape: shapeHash(file), groundM, reviewed: true },
+        ...{ shift: [shift[0] + 0.3, shift[1] + 0.4] as [number, number] },
+        footprint: await footprintOf('b14')
+      };
+      write(file);
+      const before = { reviewed: 1, notScored: 1, plain: [], was: { [bid]: was } };
+      const report = await move(before, { ids: { [bid]: 'b14' } });
+      const moved = read('3512014_b14.json');
+      return { file, report, moved, inDate: isReviewed(moved, await now(moved)) };
+    };
+
+    it.each([
+      ['Sutro Tower', 'c5cbfced-fe3d-43ce-9d7a-63302127f0f9'],
+      ['Salesforce Tower', '626a57f8-ccf3-497d-a764-266e91e9253d']
+    ])(
+      '%s stays, its review carries over and the output says how far the points moved',
+      async (_, bid) => {
+        const { file, report, moved, inDate } = await moveLandmark(bid);
+        expect(moved.frame).toEqual(file.frame);
+        expect(inDate).toBe(true);
+        expect(report).toMatchObject({
+          ...{ moved: 0, carried: 1, reviewAgain: [] },
+          landmarks: [{ file: '3512014_b14.json', pointsMovedM: 0.5, owner: true }]
+        });
+      }
+    );
+
+    it('the Transamerica Pyramid stays, and its review lapses', async () => {
+      const { file, report, moved, inDate } = await moveLandmark(
+        'f2170db5-bfaf-4473-8ff6-b7e858d2a1b5'
+      );
+      expect(moved.frame).toEqual(file.frame);
+      expect(moved.review).toEqual(file.review);
+      expect(inDate).toBe(false);
+      expect(report).toMatchObject({ moved: 0, carried: 0, landmarks: [] });
+      expect(report.reviewAgain).toEqual([
+        { file: '3512014_b14.json', why: 'the points moved 0.5 m under it', owner: true }
+      ]);
+      expect(record().b14).toMatchObject({ review: 'lapsed', owner: true });
+    });
+
+    it('are all that stays', () => {
+      expect(STAYS.size).toBe(3);
+    });
   });
 
   it('carries over a review in date, with its places as they were', async () => {
@@ -255,11 +312,8 @@ describe('moving the files of a folder', () => {
   });
 
   it('lets a review lapse when a split-off piece joins replaces, and marks an owner', async () => {
-    const [b13, b14] = [await siteOf(db, 'b13'), await siteOf(db, 'b14')];
-    const [x, y] = [0, 1].map((k) => b13.origin[k] - b14.origin[k]);
-    // over all of b13 and its own ground
-    const solids = [{ name: 'both', box: [-40 + x, -40 + y, 0, 40 + x, 40 + y, 20] }];
-    const file = await reviewed(await fileOf({ shape: { solids } as ShapeFile['shape'] }), {
+    const shape = await overB13();
+    const file = await reviewed(await fileOf({ shape }), {
       by: 'owner'
     });
     write(file);
@@ -279,6 +333,13 @@ describe('moving the files of a folder', () => {
     });
   });
 
+  it('takes a piece in that was split off under the old id of the building', async () => {
+    write(await fileOf({ shape: await overB13() }));
+    const splits = [{ bid: 'b13', from: 'was14' }];
+    await move(await listed(), { city: { ...city, splits }, ids: { was14: 'b14' } });
+    expect(replacedBy(read('3512014_b14.json'))).toEqual(['b13']);
+  });
+
   it('takes a replaced building that is gone out, and the review lapses', async () => {
     const replaces = [{ bid: 'b13', alsoOn: ['3512013'] }];
     write(await reviewed(await fileOf({ replaces })));
@@ -294,7 +355,8 @@ describe('moving the files of a folder', () => {
     const shape = shapeHash(old);
     write({ ...old, review: { ...review!, hashes: { ...review!.hashes, shape } } });
     const { shift } = city.ground.get('b14')!;
-    const was = { file: '1_old.json', shape, shift, groundM: 0, reviewed: true };
+    const footprint = await footprintOf('b14');
+    const was = { file: '1_old.json', shape, shift, groundM: 0, footprint, reviewed: true };
     const before = { reviewed: 1, notScored: 1, plain: [], was: { old: was } };
     const report = await move(before, { ids: { old: 'b14' } });
     expect(names()).toEqual(['3512014_b14.json']);
@@ -319,7 +381,8 @@ describe('moving the files of a folder', () => {
     const file = { ...plain, review: { ...review!, hashes } };
     write(file);
     const { shift, groundM } = city.ground.get('b14')!;
-    const was = { file: 'x', shape: shapeHash(file), shift, groundM, reviewed: true };
+    const footprint = await footprintOf('b14');
+    const was = { file: 'x', shape: shapeHash(file), shift, groundM, footprint, reviewed: true };
     const before = { reviewed: 1, notScored: 1, plain: [], was: { b14: was } };
     const report = await move(before, { ids: { was13: 'b13' } });
     expect(replacedBy(read('3512014_b14.json'))).toEqual(['b13']);
@@ -362,6 +425,64 @@ describe('moving the files of a folder', () => {
     expect(record().b14.groundMovedM).toBe(-0.4);
   });
 
+  it('marks an owner among the models that rose or sank', async () => {
+    write(await reviewed(await fileOf(), { by: 'owner' }));
+    const report = await move(await listed({ groundM: 0.4 }));
+    expect(report.ground).toEqual([{ file: '3512014_b14.json', movedM: -0.4, owner: true }]);
+  });
+
+  describe('a footprint that changed', () => {
+    const square = (sideM: number): [number, number][] => [
+      [0, 0],
+      [sideM, 0],
+      [sideM, sideM],
+      [0, sideM]
+    ];
+    const m2Of = async (bid: string) =>
+      (await footprintOf(bid)).reduce((sum, ring) => sum + Math.abs(ringArea(ring)), 0);
+
+    it('is told of each reviewed file, the largest share first, and carries over', async () => {
+      const [b13, b14] = [await m2Of('b13'), await m2Of('b14')];
+      write(await reviewed(await fileOf({ bid: 'b13', lots: ['3512013'] })));
+      write(await reviewed(await fileOf(), { by: 'owner' }));
+      const before = await listed();
+      before.was.b13.footprint.push(square(4));
+      before.was.b14.footprint = [square(10)];
+      const report = await move(before);
+      const near = (v: number) => expect.closeTo(v, 1);
+      expect(report.carried).toBe(2);
+      expect(report.footprints).toEqual([
+        {
+          file: '3512014_b14.json',
+          ...{ beforeM2: 100, lostM2: 100, wonM2: near(b14), share: near((100 + b14) / 100) },
+          owner: true
+        },
+        {
+          file: '3512013_b13.json',
+          ...{ beforeM2: near(b13 + 16), lostM2: near(16), wonM2: near(0) },
+          share: near(16 / (b13 + 16))
+        }
+      ]);
+      expect(record().b14.footprint).toMatchObject({ beforeM2: 100, lostM2: 100 });
+    });
+
+    it('is not told of one that is the same in the survey though the shift moved', async () => {
+      write(await reviewed(await fileOf()));
+      const report = await move(await listed({ shift: [1.4, -0.8] }));
+      expect(report).toMatchObject({ moved: 1, carried: 1, footprints: [] });
+      expect(record().b14).not.toHaveProperty('footprint');
+    });
+
+    it('is not told of 5 m² or less, or of a file with no review', async () => {
+      write(await reviewed(await fileOf()));
+      write(await fileOf({ bid: 'b13', lots: ['3512013'] }));
+      const before = await listed();
+      before.was.b14.footprint.push(square(2));
+      before.was.b13.footprint.push(square(10));
+      expect((await move(before)).footprints).toEqual([]);
+    });
+  });
+
   it('says nothing of one that moved by less', async () => {
     write(await fileOf());
     const report = await move(await listed({ groundM: 0.04 }));
@@ -384,11 +505,12 @@ describe('moving the files of a folder', () => {
     expect(texts()).toEqual(texted);
   });
 
-  it('says which outline holds the ground of a building that is gone, or that none does', async () => {
+  it('says which outline holds the ground of a building that is gone, or none', async () => {
     const file = await fileOf({ bid: 'gone', lots: ['1'] });
     write(file);
     const { shift } = city.ground.get('b14')!;
-    const was = { file: 'x', shape: shapeHash(file), shift, groundM: 0, reviewed: false };
+    const shape = shapeHash(file);
+    const was = { file: 'x', shape, shift, groundM: 0, footprint: [], reviewed: false };
     const before = { reviewed: 0, notScored: 1, plain: [], was: { gone: was } };
     // the shift is none any more, so the model's place in the survey is its place on the map
     const at = { ...was, shift: [0, 0] as [number, number] };
@@ -408,6 +530,43 @@ describe('moving the files of a folder', () => {
     ]);
     write(await fileOf({ replaces: [{ bid: 'b13' }] }));
     expect(await stopped(move(await listed()))).toEqual([expect.stringMatching(/b13/)]);
+  });
+
+  it.each([
+    ['the first', 0],
+    ['the second', 1]
+  ])('stops on a building of two folders when %s was moved already', async (_, first) => {
+    const folders = [join(towersDir, 'a'), join(towersDir, 'b')];
+    const befores: Before[] = [];
+    for (const [i, folder] of folders.entries()) {
+      mkdirSync(folder);
+      towersDir = folder;
+      write(await fileOf({ sources: [`folder ${i}`] }));
+      befores.push(await listed({ shift: [1, 0] }));
+    }
+    await move(befores[first], { towersDir: folders[first] });
+    towersDir = folders[1 - first];
+    const texted = texts();
+    const problems = await stopped(move(befores[1 - first]));
+    expect(problems).toEqual([
+      expect.stringMatching(/^3512014_b14\.json: .*the record has b14 as moved/)
+    ]);
+    expect(texts()).toEqual(texted);
+  });
+
+  it('stops on a file with the old id of a building that is moved already', async () => {
+    write(await fileOf());
+    await move(await listed());
+    const old = await fileOf({ bid: 'old', lots: ['1'] });
+    rmSync(join(towersDir, '3512014_b14.json'));
+    write(old);
+    const { shift, groundM } = city.ground.get('b14')!;
+    const footprint = await footprintOf('b14');
+    const was = { file: 'x', shape: shapeHash(old), shift, groundM, footprint, reviewed: false };
+    const before = { reviewed: 0, notScored: 1, plain: [], was: { old: was } };
+    expect(await stopped(move(before, { ids: { old: 'b14' } }))).toEqual([
+      expect.stringMatching(/^1_old\.json: .*the record has b14 as moved/)
+    ]);
   });
 
   it('names a file that is not the one that was listed, and leaves it', async () => {
