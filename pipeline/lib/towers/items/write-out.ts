@@ -46,7 +46,7 @@ import {
 import { onWall, placedLevels, wallOf } from './walls.js';
 
 /** What an item hands down to those in it. */
-interface Outer extends FromItems {
+interface Outer extends Pick<FromItems, 'basis'> {
   items: string[];
   /** The names of the copy of each that is being worked out, with its number. */
   path: string[];
@@ -602,7 +602,7 @@ function eachMade(items: readonly Item[], outer: Outer, run: Run, isLeftOut = fa
  * the same.
  */
 function madeOf(item: Item, outer: Outer, list: List, run: Run, isLeftOut: boolean): Shape {
-  const { name, label = outer.label, basis = outer.basis, cut = [], on, mirror } = item;
+  const { name, label, basis = outer.basis, cut = [], on, mirror } = item;
   const { repeat: written } = item;
   const kind = kindOf(item);
   const here = [...outer.items, name];
@@ -614,11 +614,7 @@ function madeOf(item: Item, outer: Outer, list: List, run: Run, isLeftOut: boole
   // once for each set of names, however many floors and copies are about it
   if (!isMade && !isUnchecked(run, item, outer.names)) return NOTHING;
   if (!isMade) countWalked(run, [...outer.path, name], isLeftOut);
-  const from: FromItems & Pick<Outer, 'items'> = {
-    items: here,
-    ...(label && { label }),
-    ...(basis && { basis })
-  };
+  const from = { items: here, ...(basis && { basis }) };
 
   const storeys = new Set<number | undefined>();
   const made = passesOf(repeat, outer.names).flatMap(({ storey, z, floor }, p) => {
@@ -642,7 +638,9 @@ function madeOf(item: Item, outer: Outer, list: List, run: Run, isLeftOut: boole
     else {
       // the numbers are as written, and are placed only once they are known to be good
       const solids = solidsHere(run, item, path, kind, names);
-      whole = solids && { solids: solids.map((solid) => ({ ...solid, ...from })) };
+      whole = solids && {
+        solids: solids.map((solid) => ({ ...solid, ...from, ...(label && { label }) }))
+      };
     }
     const away = eachMade(cut, inner, run, !isMade).map((shape, i): [string, Shape] => [
       cut[i].name,

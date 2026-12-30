@@ -184,16 +184,16 @@ describe('repeat', () => {
     const { solids } = read({
       name: 'bay',
       label: 'bay',
-      group: [{ ...SLAB, repeat: { z: [0, 6] } }, RAIL],
+      group: [{ ...SLAB, label: 'floor', repeat: { z: [0, 6] } }, RAIL],
       repeat: { x: [0, 9] }
     }).shape;
     expect(solids.map(({ name, items, label }) => [name, items, label])).toEqual([
-      ['bay 1 / slab 1', ['bay', 'slab'], 'bay'],
-      ['bay 1 / slab 2', ['bay', 'slab'], 'bay'],
-      ['bay 1 / rail', ['bay', 'rail'], 'bay'],
-      ['bay 2 / slab 1', ['bay', 'slab'], 'bay'],
-      ['bay 2 / slab 2', ['bay', 'slab'], 'bay'],
-      ['bay 2 / rail', ['bay', 'rail'], 'bay']
+      ['bay 1 / slab 1', ['bay', 'slab'], 'floor'],
+      ['bay 1 / slab 2', ['bay', 'slab'], 'floor'],
+      ['bay 1 / rail', ['bay', 'rail'], undefined],
+      ['bay 2 / slab 1', ['bay', 'slab'], 'floor'],
+      ['bay 2 / slab 2', ['bay', 'slab'], 'floor'],
+      ['bay 2 / rail', ['bay', 'rail'], undefined]
     ]);
   });
 

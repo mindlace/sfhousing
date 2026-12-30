@@ -11,9 +11,9 @@ export type Basis = (typeof BASES)[number];
 export interface ItemKeys {
   /** Which one it is. */
   name: string;
-  /** What it is, in any words. */
+  /** What it is, in any words. It is the item's alone: what is inside has none of it. */
   label?: string;
-  /** What is inside an item has the item's, unless it says otherwise; so has `label`. */
+  /** What is inside an item has the item's, unless it says otherwise. */
   basis?: Basis;
   /** Taken away from this item and from nothing else. They go with it wherever it is put. */
   cut?: Item[];

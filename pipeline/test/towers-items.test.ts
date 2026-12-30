@@ -85,7 +85,7 @@ describe('items', () => {
     });
   });
 
-  it('hands label and basis down, and the nearer one wins', () => {
+  it('hands basis down, and the nearer one wins, and a label to nothing inside the item', () => {
     const { shape } = read([
       {
         name: 'balcony',
@@ -96,12 +96,23 @@ describe('items', () => {
       BODY
     ]);
     expect(shape.solids.map(({ label, basis }) => [label, basis])).toEqual([
-      ['balcony', 'photo'],
+      [undefined, 'photo'],
       ['railing', 'photo'],
-      ['balcony', 'guess'],
+      [undefined, 'guess'],
       [undefined, undefined]
     ]);
-    expect(Object.keys(shape.solids[3])).not.toContain('label');
+    for (const i of [0, 2, 3]) expect(Object.keys(shape.solids[i])).not.toContain('label');
+  });
+
+  it('keeps the label of a solid in each of its copies, and out of what is cut from it', () => {
+    const bay = { ...BODY, label: 'bay', cut: [{ ...SLAB, box: [0, 0, 0, 1, 1, 1] }] };
+    const item = { ...bay, mirror: { x: -5 }, repeat: { y: [0, 50] } };
+    const { shape, described } = read([{ name: 'wing', label: 'wing', group: [item] }]);
+    expect(shape.solids.map(({ label }) => label)).toEqual(['bay', 'bay', 'bay', 'bay']);
+    expect(shape.cuts!.flatMap(({ away }) => away.solids.map(({ label }) => label))).toEqual(
+      Array.from({ length: 4 }, () => undefined)
+    );
+    expect(described!.solids[0].label).toBe('wing');
   });
 
   it('takes items as deep and as many as the limits', () => {
