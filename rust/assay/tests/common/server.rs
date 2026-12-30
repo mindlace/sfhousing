@@ -10,8 +10,8 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use assay::{
-    Home, Reply, Request, Result, ServerOptions, Version, WorkerLimits, read_frame, serve,
-    write_frame,
+    Home, Reply, Request, Result, ServerOptions, Version, WorkerLimits, find_node, read_frame,
+    serve, version_of, write_frame,
 };
 use serde_json::Value;
 use sfh_evidence::{Fetch, FetchError};
@@ -24,11 +24,17 @@ use super::{PATIENCE, fake_worker, folder, wait_until};
 pub struct Served {
     pub files: Mutex<HashMap<String, Vec<u8>>>,
     pub asked: Mutex<Vec<String>>,
+    /// A photo's tile is held until this file is there.
+    pub gate: Mutex<Option<PathBuf>>,
 }
 
 impl Fetch for Served {
     fn get(&self, url: &str) -> std::result::Result<Vec<u8>, FetchError> {
         self.asked.lock().unwrap().push(url.to_owned());
+        let gate = self.gate.lock().unwrap().clone();
+        if let Some(gate) = gate.filter(|_| url.contains("tile.sf.gov")) {
+            wait_until(|| gate.exists());
+        }
         let files = self.files.lock().unwrap();
         let found = files.iter().find(|(end, _)| url.contains(end.as_str()));
         found.map_or(Err(FetchError::Status(404)), |(_, file)| Ok(file.clone()))
@@ -63,16 +69,32 @@ impl Place {
         fs::write(file, does.to_string()).unwrap();
     }
 
+    /// The server that the real client finds for the worktree: the cache is the place's folder.
+    pub fn server_for_client(&self) -> Server {
+        fs::write(self.at("tree/.nvmrc"), "24\n").unwrap();
+        fs::create_dir_all(self.at("tree/pipeline/assayer")).unwrap();
+        fs::write(self.at("tree/pipeline/assayer/inputs.txt"), "").unwrap();
+        let tree = self.at("tree");
+        let version = version_of(&tree, &find_node(&tree).unwrap()).unwrap();
+        let ready = self.at("assayer").join(&version.0).join("ready");
+        fs::create_dir_all(ready.parent().unwrap()).unwrap();
+        fs::write(ready, "").unwrap();
+        self.server_of(version, "echo made >> \"$0\"; echo \"$0\"")
+    }
+
     pub fn server(&self, version: &str) -> Server {
         self.server_with(version, "echo made >> \"$0\"; echo \"$0\"")
     }
 
     /// A server whose city is made by the script, which is given the path of a file for its marks.
     pub fn server_with(&self, version: &str, city: &str) -> Server {
+        self.server_of(Version(version.repeat(16)), city)
+    }
+
+    fn server_of(&self, version: Version, city: &str) -> Server {
         let home = Home {
             root: self.at("assayer"),
         };
-        let version = Version(version.repeat(16));
         let dir = home.version_dir(&version);
         fs::create_dir_all(dir.join("code")).unwrap();
         let mut city: Vec<_> = ["/bin/sh", "-c", city].map(Into::into).into();
@@ -89,6 +111,7 @@ impl Place {
             jobs: self.jobs,
             survey: self.at("ept"),
             survey_fetch: self.web.clone(),
+            imagery: self.at("imagery"),
             photo_fetch: self.web.clone(),
         };
         let server = Server {
@@ -116,6 +139,15 @@ impl Server {
 
     /// As a client in that worktree does.
     pub fn asked_from(&self, worktree: &Path, words: &str) -> UnixStream {
+        self.asked_with(worktree, words, None)
+    }
+
+    /// The end of the answer to a client that had this on its standard input.
+    pub fn done_with(&self, words: &str, input: &str) -> (i32, String, String) {
+        last(&mut self.asked_with(&self.worktree, words, Some(input)))
+    }
+
+    pub fn asked_with(&self, worktree: &Path, words: &str, input: Option<&str>) -> UnixStream {
         let mut client = UnixStream::connect(&self.socket).unwrap();
         client.set_read_timeout(Some(PATIENCE)).unwrap();
         let request = Request {
@@ -123,6 +155,7 @@ impl Server {
             worktree: worktree.to_owned(),
             cwd: worktree.to_owned(),
             words: words.split(' ').map(str::to_owned).collect(),
+            input: input.map(str::to_owned),
             may_repeat: false,
         };
         write_frame(&mut client, &request, &[]).unwrap();
@@ -150,7 +183,7 @@ impl Drop for Server {
     }
 }
 
-fn next(client: &mut UnixStream) -> Reply {
+pub fn next(client: &mut UnixStream) -> Reply {
     read_frame(client).unwrap().expect("a reply").0
 }
 
@@ -163,10 +196,18 @@ pub fn last(client: &mut UnixStream) -> (i32, String, String) {
     }
 }
 
+/// How many tiles of the City's photos a client is told that it waits for.
+pub fn fetching(client: &mut UnixStream) -> usize {
+    match next(client) {
+        Reply::Fetching { left, .. } => left,
+        other => panic!("{other:?}"),
+    }
+}
+
 /// What a client is told of its wait.
 pub fn waiting(client: &mut UnixStream) -> (usize, String) {
     match next(client) {
         Reply::Waiting { ahead, why, .. } => (ahead, why),
-        done => panic!("{done:?}"),
+        other => panic!("{other:?}"),
     }
 }

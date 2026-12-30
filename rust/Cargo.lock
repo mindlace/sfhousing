@@ -45,6 +45,7 @@ checksum = "3d62b7694a562cdf5a74227903507c56ab2cc8bdd1f781ed5cb4cf9c9f810bfc"
 name = "assay"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "las",
  "png",
  "rustix",
@@ -54,6 +55,7 @@ dependencies = [
  "sfh-measure",
  "sha2",
  "tempfile",
+ "ureq",
 ]
 
 [[package]]

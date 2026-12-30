@@ -84,8 +84,14 @@ const yearOnly = planning('2006.009');
 const yearLater = planning('2008.009');
 const altered = permit('201201010005');
 const visited = permit('201301010006');
+/** Alterations of space: one in the home's project, two in a project of their own, one alone. */
+const refit = permit('201401010007');
+const fitOut = permit('201401010008');
+const fitOutToo = permit('201401010009');
+const shopfront = permit('201401010010');
 
-function writeHistory(root: string): void {
+/** `space`: the history also holds alterations of space, uses, floor areas and office approvals. */
+function writeHistory(root: string, space = false): void {
   const data = dataDir(root);
   const things = [
     thing(home, 'building', '0001001 0001002,0001003A'),
@@ -146,6 +152,25 @@ function writeHistory(root: string): void {
     figure(loose, 'homesAfter', 0, '2025-12-31')
   ];
   const members = [member(home, 'case:2004.001'), member(application, 'case:2004.001')];
+  if (space) {
+    for (const altering of [refit, fitOut, fitOutToo, shopfront]) {
+      things.push(thing(altering, 'space-alteration', '0001001'));
+      events.push(event(altering, 'permit-filed', '2001-01-01'));
+      events.push(event(altering, 'permit-issued', '2014-02-01'));
+      figures.push(figure(altering, 'floorAreaAdded:office', 900, '2014-02-01'));
+    }
+    members.push(member(refit, 'case:2004.001'));
+    members.push(member(fitOut, keyOfSubject(fitOut)), member(fitOutToo, keyOfSubject(fitOut)));
+    things[0] = item(things[0].id, home, 'history-thing', {
+      values: { ...things[0].values, useBefore: 'office', useAfter: 'housing' }
+    });
+    events.push(event(application, 'office-approved', '2005-07-01'));
+    figures.push(
+      figure(home, 'floorAreaAfter:housing', 40_000, '2006-03-01'),
+      figure(home, 'existingStories', 2, '2006-03-01'),
+      figure(application, 'officeAllocated', 30_000, '2005-07-01')
+    );
+  }
 
   const folder = <F extends string>(dir: string, files: Record<F, DerivedItem[]>, key: string) => {
     const names = Object.keys(files) as F[];
@@ -159,7 +184,7 @@ function writeHistory(root: string): void {
       files: writeFolders(dir, names, packed, undefined, true)
     });
   };
-  folder(thingsDir(data), { things, events, figures }, 'things-key');
+  folder(thingsDir(data), { things, events, figures }, space ? 'things-key-space' : 'things-key');
   folder(projectsDir(data), { members }, 'projects-key');
 }
 
@@ -276,6 +301,18 @@ describe('the record', () => {
   it('splits lots on spaces and commas', () => {
     expect(get(home).lots).toHaveLength(3);
     expect(get(loose).lots).toEqual([]);
+  });
+
+  it('reads no alteration of space, no use and no floor area', () => {
+    const other = mkdtempSync(join(tmpdir(), 'replay-record-space-'));
+    try {
+      writeHistory(other, true);
+      const read = readRecord(other);
+      expect(read.projects).toEqual(record.projects);
+      expect(read.from).toBe(record.from);
+    } finally {
+      rmSync(other, { recursive: true, force: true });
+    }
   });
 
   it('says what the record cannot: floor-area', () => {

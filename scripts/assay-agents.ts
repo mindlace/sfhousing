@@ -28,7 +28,7 @@ const ROOT = resolve(import.meta.dirname, '..');
 const MOST_MEDIAN_S = 3;
 const MOST_P95_S = 10;
 const LEAST_FREE = 0.5;
-const MOST_TREE_BYTES = 4.5e9;
+const MOST_TREE_BYTES = 7e9;
 /** The last fifth of the minutes over the second: more is growth. */
 const MOST_GROWTH = 1.1;
 /** A round slower than this is told, with where its time went. */

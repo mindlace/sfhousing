@@ -4,10 +4,14 @@ use std::fmt::Write;
 
 use serde::Serialize;
 
-use crate::errors::{BANDS, SIDES, STEP_M};
+use crate::errors::{LEAST_Z_M, SIDES, STEP_M};
+use crate::support::WALL_LEAN;
+use crate::triangles::{length, normal};
+use crate::walls::{in_cm, is_off};
 use crate::{
-    CELL_M, Cloud, Errors, LEAST_PATCH_M2, Mask, Patch, PatchKind, Points, SideOffsets, Site,
-    Support, Triangle, WallsAndRoofs, differences, past_support, patches, section_mask,
+    CELL_M, Cloud, Errors, LEAST_PATCH_M2, Mask, Patch, PatchKind, Points, Reading, SideOffsets,
+    Site, Support, TRY_LIMITS, Triangle, Wall, WallsAndRoofs, differences, past_support, patches,
+    section_mask,
 };
 
 /// Tops nearer than this are no difference.
@@ -119,7 +123,12 @@ pub fn score_report(
                 format_args!("\nWhere the model differs from the points"),
             );
             plan_areas(&mut out, &measured, &areas, plans);
-            wall_offsets(&mut out, &measured, model);
+            line(&mut out, format_args!("\nWalls"));
+            let offsets = measured.side_offsets(model);
+            let notes = walls_notes(&offsets);
+            for told in walls_told(&offsets, &site.bid, false).iter().chain(&notes) {
+                line(&mut out, format_args!("{told}"));
+            }
             let high = measured.heights.last().expect("a height at least") + STEP_M / 2.0;
             biggest_patches(&mut out, cloud, model, mean_area * high);
         }
@@ -229,30 +238,6 @@ fn plan_areas(out: &mut String, measured: &WallsAndRoofs, areas: &[f64], plans: 
     }
 }
 
-fn wall_offsets(out: &mut String, measured: &WallsAndRoofs, triangles: &[Triangle]) {
-    line(
-        out,
-        format_args!(
-            "\nWalls: median offset of the points from the model by side, m \
-             (+ = points outside, model too small there; - = model too big; . = few points)"
-        ),
-    );
-    let sides: String = SIDES.map(|side| format!("{side:>8}")).concat();
-    line(out, format_args!("  z range      {sides}"));
-    let offsets = measured.side_offsets(triangles);
-    debug_assert_eq!(offsets.bands.len(), BANDS);
-    for band in offsets.bands.iter().rev() {
-        let sides = band.sides.map(|side| match side {
-            Some(offset) => format!("{offset:+8.2}"),
-            None => format!("{:>8}", '.'),
-        });
-        line(
-            out,
-            format_args!("  {:4.0} to {:4.0} {}", band.from, band.to, sides.concat()),
-        );
-    }
-}
-
 /// The biggest places where the tops of the points and the model are over 1 m apart. `volume` is the
 /// building's, near enough.
 fn biggest_patches(out: &mut String, cloud: &Cloud, triangles: &[Triangle], volume: f64) {
@@ -299,19 +284,15 @@ pub struct Tried {
     pub offsets: SideOffsets,
 }
 
-/// A side that has no offset is not told as a right one: what `side_offsets` finds none for.
-pub(crate) const NO_OFFSET: [&str; 2] = [
-    "none: no offset found: the wall is over 3 m off or too low, or has too few points;",
-    "not that it is right",
-];
-
 /// How a model stands against the points, where the two are apart, and what to do about each kind.
 /// A few patches of each kind are named, or `all`.
 pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool) -> Tried {
     let mut out = String::new();
     let measured = WallsAndRoofs::of(cloud);
     let errors = measured.errors(triangles);
-    let error = |mean: Option<f64>, median: Option<f64>| match (mean, median) {
+    let ends = Ends::of(triangles);
+    let error = |end: f64, mean: Option<f64>, median: Option<f64>| match (mean, median) {
+        _ if is_too_low(end) => "not measured".to_owned(),
         (Some(mean), Some(median)) => format!("{mean:.2} m (median {median:.2})"),
         _ => "no points".to_owned(),
     };
@@ -319,25 +300,79 @@ pub fn try_report(cloud: &Cloud, site: &Site, triangles: &[Triangle], all: bool)
         &mut out,
         format_args!(
             "wall {}, roof {}, on {} points",
-            error(errors.wall, errors.wall_median),
-            error(errors.roof, errors.roof_median),
+            error(ends.walls, errors.wall, errors.wall_median),
+            error(ends.roofs, errors.roof, errors.roof_median),
             in_thousands(cloud.scored())
         ),
     );
+    if let Some(why) = ends.not_measured() {
+        line(&mut out, format_args!("{why}"));
+    }
     let offsets = measured.side_offsets(triangles);
-    line(&mut out, format_args!("{}", walls_by_side(&offsets)));
-    for told in by_neighbours(&offsets) {
-        line(&mut out, format_args!("  {told}"));
+    let notes = walls_notes(&offsets);
+    for told in walls_told(&offsets, &site.bid, all).iter().chain(&notes) {
+        line(&mut out, format_args!("{told}"));
     }
-    if offsets.sides.contains(&None) {
-        line(&mut out, format_args!("  {}", NO_OFFSET.join(" ")));
-    }
-    let found = patches(cloud, site, triangles);
+    let found = patches(cloud, site, triangles, TRY_LIMITS);
     patches_told(&mut out, &site.bid, &found, all);
     Tried {
         text: out,
         patches: found,
         offsets,
+    }
+}
+
+/// How high a model's walls and its roofs go; `-INFINITY` where it has none.
+pub(crate) struct Ends {
+    pub walls: f64,
+    pub roofs: f64,
+}
+
+/// Whether what ends there is under every point that the errors take. They would then be the
+/// distances of something else: a tree, a neighbour, or the model's own higher faces. A model with no
+/// such faces has no end to tell of.
+fn is_too_low(end: f64) -> bool {
+    end.is_finite() && end <= LEAST_Z_M
+}
+
+impl Ends {
+    pub fn of(triangles: &[Triangle]) -> Ends {
+        let mut ends = Ends {
+            walls: f64::NEG_INFINITY,
+            roofs: f64::NEG_INFINITY,
+        };
+        for triangle in triangles {
+            let normal = normal(triangle);
+            let lean = WALL_LEAN * length(normal);
+            let top = triangle
+                .iter()
+                .map(|corner| corner[2])
+                .fold(f64::MIN, f64::max);
+            if normal[2].abs() <= lean {
+                ends.walls = ends.walls.max(top);
+            } else if normal[2] > 0.0 {
+                ends.roofs = ends.roofs.max(top);
+            }
+        }
+        ends
+    }
+
+    /// Whether the walls, and the roofs, are too low to be measured.
+    pub fn too_low(&self) -> (bool, bool) {
+        (is_too_low(self.walls), is_too_low(self.roofs))
+    }
+
+    fn not_measured(&self) -> Option<String> {
+        let (what, whose, end) = match self.too_low() {
+            (true, true) => ("", "model ends", self.walls.max(self.roofs)),
+            (true, false) => ("wall ", "model's walls end", self.walls),
+            (false, true) => ("roof ", "model's roofs end", self.roofs),
+            (false, false) => return None,
+        };
+        Some(format!(
+            "  {what}not measured: the {whose} at z {end:.1}, and points count over {LEAST_Z_M:.1} m, \
+             so a number here would be of something else: ask height, and look at the slices"
+        ))
     }
 }
 
@@ -442,21 +477,125 @@ fn patch_told(patch: &Patch) -> String {
     )
 }
 
-/// Each side's median offset in one line.
-pub(crate) fn walls_by_side(offsets: &SideOffsets) -> String {
-    let sides = SIDES.iter().zip(offsets.sides);
-    let told = sides.map(|(side, offset)| match offset {
-        Some(offset) => format!("{side} {offset:+.2}"),
-        None => format!("{side} none"),
+/// The thickness of a wall that is seen from inside alone, as a wall by a neighbour is.
+const INNER_M: std::ops::RangeInclusive<f64> = -0.6..=-0.1;
+
+/// What the points say of the model's walls: a number for each side, and the walls that are off.
+pub(crate) fn walls_told(offsets: &SideOffsets, bid: &str, all: bool) -> Vec<String> {
+    let sides = SIDES.iter().enumerate();
+    let sides = sides.map(|(side, name)| {
+        let of_side = offsets.of_side(side).map(|(off, _)| off);
+        match (of_side, offsets.under_eave(side)) {
+            (Some(off), None) => format!("{name} {off:+.2}"),
+            (Some(off), Some(under)) => format!("{name} {off:+.2} and {under:+.2} under an eave"),
+            (None, Some(under)) => format!("{name} {under:+.2} under an eave"),
+            (None, None) => format!("{name} none"),
+        }
     });
-    let told: Vec<String> = told.collect();
-    format!(
+    let sides: Vec<String> = sides.collect();
+    let mut told = vec![format!(
         "walls by side, m (+ the points stand outside): {}",
-        told.join(", ")
-    )
+        sides.join(", ")
+    )];
+    let off: Vec<String> = offsets
+        .walls
+        .iter()
+        .filter_map(|wall| wall_off(offsets, wall))
+        .collect();
+    let most = if all { usize::MAX } else { MOST_NAMED };
+    told.extend(off.iter().take(most).cloned());
+    if off.len() > most {
+        let more = off.len() - most;
+        told.push(format!(
+            "{more} more WALL OFF: scripts/assay try {bid} --all names them"
+        ));
+    }
+    told
 }
 
-/// What the offsets of the sides against a neighbour say, one line for each answer: the points show
+/// What there is to know of those lines: what to do about a wall that is off, what a side under an
+/// eave or by a neighbour means, and the walls that nothing tells of. Why a wall has no line is in
+/// pipeline/towers/README.md.
+pub(crate) fn walls_notes(offsets: &SideOffsets) -> Vec<String> {
+    let mut told = Vec::new();
+    if (offsets.walls.iter()).any(|wall| wall_off(offsets, wall).is_some()) {
+        told.push(
+            "  WALL OFF: look at a slice. When the line is the wall, move only the wall: the roof's \
+             edge stays where the points show it, further out too. Leave a screen, a rail, a \
+             neighbour's wall"
+                .to_owned(),
+        );
+    }
+    if (0..SIDES.len()).any(|side| offsets.under_eave(side).is_some()) {
+        told.push(
+            "  under an eave: the wall stands so far in under a roof's edge that is drawn right: \
+             leave it, or draw the wall in and the edge where it is"
+                .to_owned(),
+        );
+    }
+    told.extend(by_neighbours(offsets));
+    let looked_for = [0, 1, 2, 3].map(|side| offsets.looked_for(side));
+    let mut untold: Vec<String> = SIDES
+        .iter()
+        .zip(&looked_for)
+        .filter(|(_, [_, without])| !without.is_empty())
+        .map(|(side, [all, without])| {
+            let long: f64 = without.iter().map(|wall| wall.length()).sum();
+            format!(
+                "{side} {} of {} walls ({long:.0} m)",
+                without.len(),
+                all.len()
+            )
+        })
+        .collect();
+    let bare = SIDES
+        .iter()
+        .zip(&looked_for)
+        .filter(|(_, [all, _])| all.is_empty());
+    let bare: Vec<&str> = bare.map(|(side, _)| *side).collect();
+    if !bare.is_empty() {
+        untold.push(format!("{} no wall to look for", bare.join(", ")));
+    }
+    if !untold.is_empty() {
+        told.push(format!(
+            "  no line: {}; nothing tells of these: slices, ask near",
+            untold.join(", ")
+        ));
+    }
+    told
+}
+
+/// Whether the wall is seen from inside, and no further in than a wall is thick.
+fn is_inner(offsets: &SideOffsets, wall: &Wall, off: f64) -> bool {
+    wall.by_neighbour && !offsets.over_line[wall.side] && INNER_M.contains(&in_cm(off))
+}
+
+/// How far off a wall is, when that is told.
+pub(crate) fn told_off(offsets: &SideOffsets, wall: &Wall) -> Option<f64> {
+    let Reading::At(off) = wall.reading else {
+        return None;
+    };
+    (is_off(off) && !is_inner(offsets, wall, off)).then_some(off)
+}
+
+/// The line of a wall that is off: how far, its size and its place.
+fn wall_off(offsets: &SideOffsets, wall: &Wall) -> Option<String> {
+    let off = told_off(offsets, wall)?;
+    let [[x0, y0], [x1, y1]] = wall.ends;
+    Some(format!(
+        "WALL OFF {} {off:+.2} m: {:.1} m long, z {:.1} to {:.1}; x {:.1} to {:.1}, y {:.1} to {:.1}",
+        SIDES[wall.side],
+        wall.length(),
+        wall.from_z,
+        wall.to_z,
+        x0.min(x1),
+        x0.max(x1),
+        y0.min(y1),
+        y0.max(y1),
+    ))
+}
+
+/// What the offsets of the walls against a neighbour say, one line for each answer: the points show
 /// such a wall from inside, which excuses the thickness of a wall and no more, and no wall that
 /// stands on the neighbour's ground.
 pub(crate) fn by_neighbours(offsets: &SideOffsets) -> Vec<String> {
@@ -464,20 +603,23 @@ pub(crate) fn by_neighbours(offsets: &SideOffsets) -> Vec<String> {
     let look = "by a neighbour: the wall may be off, or the points may be the neighbour's: settle it \
                 by a photo";
     let told = |side: usize| {
-        // as it is printed
-        let offset = (offsets.sides[side]? * 100.0).round();
-        let told = match offset {
-            -60.0..=-10.0 if !offsets.over_line[side] => inner,
-            -9.0..=30.0 => return None,
-            _ => look,
-        };
-        Some((SIDES[side], told))
+        let is_look = |wall: &Wall| wall.by_neighbour && wall_off(offsets, wall).is_some();
+        let mut walls = offsets.walls.iter().filter(|wall| wall.side == side);
+        // a wall in place, seen from inside or not
+        let is_right = matches!(
+            offsets.of_side(side),
+            Some((off, _)) if *INNER_M.end() < in_cm(off) && !is_off(off)
+        );
+        if offsets.over_line[side] && !is_right || walls.any(is_look) {
+            return Some((SIDES[side], look));
+        }
+        let (off, wall) = offsets.of_side(side)?;
+        is_inner(offsets, wall, off).then_some((SIDES[side], inner))
     };
-    let by = (0..SIDES.len()).filter(|side| offsets.by_neighbours[*side]);
-    let sides: Vec<(&str, &str)> = by.filter_map(told).collect();
+    let sides: Vec<(&str, &str)> = (0..SIDES.len()).filter_map(told).collect();
     let line = |told: &str| {
         let of: Vec<&str> = sides.iter().filter(|s| s.1 == told).map(|s| s.0).collect();
-        (!of.is_empty()).then(|| format!("{}: {told}", of.join(", ")))
+        (!of.is_empty()).then(|| format!("  {}: {told}", of.join(", ")))
     };
     [inner, look].into_iter().filter_map(line).collect()
 }

@@ -2,11 +2,13 @@
 //! client reads the same words (`words`) and sends a score of several buildings one by one.
 
 mod ask;
+mod fold;
 mod list;
 mod look;
 mod new;
 mod photo;
 mod profile;
+mod review;
 mod score;
 pub mod times;
 mod try_shape;
@@ -18,7 +20,7 @@ use std::fmt::Display;
 use std::fs;
 use std::hash::Hash;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
@@ -34,10 +36,11 @@ use sfh_measure::{
 
 use crate::shape_file::{self, Head, Text, Texts};
 use crate::{
-    Ask, City, Error, Line, Reply, Request, Turn, Which, WorkerError, Workers, weight_of, write_png,
+    Ask, City, Error, Line, Reply, Request, Room, Seat, Turn, Which, WorkerError, Workers,
+    weight_of, write_png,
 };
 use times::{Stage, Times};
-use words::{Asked, Command, Score};
+use words::{Asked, Command, Review, Score};
 
 pub const NO_EVIDENCE: &str = "no survey evidence (LiDAR)";
 /// How far past the footprint a shape is measured and drawn. A cloud's grid spans its model, which
@@ -48,13 +51,19 @@ const REACH_M: f64 = 30.0;
 pub struct Tools {
     pub city: City,
     pub line: Line,
+    /// For the calls whose evidence is in memory, which do not take the line.
+    pub room: Room,
     pub workers: Workers,
     pub evidence: EvidenceCache,
     /// The folder of the survey's files, and where one that it lacks comes from.
     pub survey: PathBuf,
     pub survey_fetch: Arc<dyn Fetch>,
+    /// The folder that keeps the City's photos, and where a tile that it lacks comes from.
+    pub imagery: PathBuf,
     pub photo_fetch: Arc<dyn Fetch>,
     pub photo_fetches: Fetches,
+    /// A wait longer than this for the City's photos is told.
+    pub say_after: Duration,
     /// The shape files that the jobs have read.
     pub texts: Texts,
     /// Opened when it is first asked for.
@@ -112,6 +121,24 @@ impl<K: Clone + Eq + Hash, V> Kept<K, V> {
         let made = Arc::new(make()?);
         *slot = Some(Arc::clone(&made));
         Ok(made)
+    }
+
+    /// What is kept under the key, now the last one asked for. None when there is nothing, or it is
+    /// still being made.
+    fn kept(&self, key: &K) -> Option<Arc<V>> {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let Slots { asked, slots, .. } = &mut *all;
+        let (at, slot) = slots.get_mut(key)?;
+        let kept = match slot.try_lock() {
+            Ok(slot) => slot.clone(),
+            // as in `get`: whoever panicked while making one left nothing, and another may have come
+            Err(TryLockError::Poisoned(slot)) => slot.into_inner().clone(),
+            // it is being made
+            Err(TryLockError::WouldBlock) => None,
+        }?;
+        *asked += 1;
+        *at = *asked;
+        Some(kept)
     }
 
     fn slot(&self, key: K) -> Arc<Slot<V>> {
@@ -247,6 +274,13 @@ struct Placed<'a> {
     site: Site,
 }
 
+/// Leave to work on a building's points: slots of the machine's, or a place in the server's room when
+/// they are in memory. Dropping it gives them up.
+enum Leave<'a> {
+    Turn { _turn: Turn<'a> },
+    Seat { _seat: Seat<'a> },
+}
+
 /// A shape without its part that is too far off to be drawn.
 struct Cut {
     triangles: Vec<Triangle>,
@@ -270,6 +304,7 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
             question,
             all,
         } => ask::run(job, building, question, *all),
+        Command::AskEach { building } => ask::run_each(job, building),
         Command::Profile { building, step } => profile::run(job, building, *step),
         Command::Walls { building, walls } => walls::run(job, building, walls),
         Command::Photo {
@@ -277,6 +312,13 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
             years,
             margin,
         } => photo::run(job, building, years, *margin),
+        Command::Fold { building } => fold::run(job, building),
+        Command::Review(Review { buildings, name }) => match &buildings[..] {
+            [building] => review::run(job, building, name.as_deref()),
+            _ => Err(Stop::asked_wrongly(
+                "a server reviews one building a request",
+            )),
+        },
         Command::New { building } => new::run(job, building),
         Command::List { building, json } => list::run(job, building.as_deref(), *json),
         Command::Score(Score {
@@ -406,6 +448,36 @@ impl Job<'_> {
         self.place(found, file)
     }
 
+    /// The building with its cloud, whatever its file has, for a command that needs no more. When both
+    /// are in memory it takes no slots, which are for reading them.
+    fn with_cloud(&self, building: &str) -> Result<(Placed<'_>, Arc<Cloud>, Leave<'_>), Stop> {
+        let found = self.find(building)?;
+        let file = self.file(&found)?;
+        let (head, in_map) = self.stand(&found.bid, file.as_ref())?;
+        if let Some(frame) = self.kept_frame(head.as_ref(), &in_map) {
+            let replaces = head.as_ref().map_or(&[][..], |head| &head.replaces);
+            let key = PointsKey::new(&found.bid, replaces, &frame);
+            if let Some((cloud, seat)) = self.kept_cloud(&key)? {
+                let placed = Placed::of(found.bid, file, in_map, frame);
+                let cloud = placed.surveyed(cloud)?;
+                return Ok((placed, cloud, Leave::Seat { _seat: seat }));
+            }
+        }
+        let (placed, turn) = self.place(found, file)?;
+        let (cloud, _) = self.cloud(&placed, None)?;
+        Ok((placed, cloud, Leave::Turn { _turn: turn }))
+    }
+
+    /// The cloud of no model, with a place in the room, when it and its points are kept.
+    fn kept_cloud(&self, key: &PointsKey) -> Result<Option<(Arc<Cloud>, Seat<'_>)>, Stop> {
+        let Tools { evidence, room, .. } = self.tools;
+        let key = CloudKey::new(key, &[]);
+        let mut say = |reply| (self.say)(reply);
+        self.times.of(Stage::Line, || {
+            seated_with(evidence, room, &key, self.gone, &mut say)
+        })
+    }
+
     fn place<'a>(
         &'a self,
         found: Found,
@@ -462,19 +534,34 @@ impl Job<'_> {
     fn frame(&self, head: Option<Head>, in_map: &SiteInMap) -> Result<Frame, Stop> {
         Ok(match head {
             Some(head) => head.frame,
-            None => match self.draft(in_map)? {
-                Some(draft) => Frame {
-                    origin: in_map.origin,
-                    angle_deg: draft.angle,
-                },
-                None => level(in_map),
-            },
+            None => frame_of(self.draft(in_map)?.as_ref(), in_map),
         })
+    }
+
+    /// As `frame`, when no points have to be read to tell it.
+    fn kept_frame(&self, head: Option<&Head>, in_map: &SiteInMap) -> Option<Frame> {
+        match head {
+            Some(head) => Some(head.frame),
+            None => {
+                let draft = self.tools.drafts.kept(&in_map.bid)?;
+                Some(frame_of(Option::as_ref(&draft), in_map))
+            }
+        }
     }
 
     /// The points about the building and what is the building's of them, on the ground of its
     /// footprint and of the model's outline. Refused when the survey has no point of it.
     fn cloud(
+        &self,
+        placed: &Placed,
+        model: Option<&[Triangle]>,
+    ) -> Result<(Arc<Cloud>, Arc<Points>), Stop> {
+        let (cloud, all) = self.cloud_of_any(placed, model)?;
+        Ok((placed.surveyed(cloud)?, all))
+    }
+
+    /// The same whatever the survey has there: the ground alone, or nothing.
+    fn cloud_of_any(
         &self,
         placed: &Placed,
         model: Option<&[Triangle]>,
@@ -493,9 +580,6 @@ impl Job<'_> {
             evidence.get(CloudKey::new(&key, &outlines), of)
         })?;
         points()?;
-        if !cloud.has_points() {
-            return Err(Stop::cannot_run(format!("{}: {NO_EVIDENCE}", placed.bid)));
-        }
         Ok((cloud, all))
     }
 
@@ -561,6 +645,24 @@ impl Job<'_> {
     }
 }
 
+/// The cloud and a place in the room, when the cloud and its points are kept. Nothing is read, and
+/// nobody who reads is waited for.
+fn seated_with<'a>(
+    evidence: &EvidenceCache,
+    room: &'a Room,
+    key: &CloudKey,
+    gone: &dyn Fn() -> bool,
+    said: &mut dyn FnMut(Reply),
+) -> Result<Option<(Arc<Cloud>, Seat<'a>)>, Stop> {
+    if evidence.kept_cloud(key).is_none() {
+        return Ok(None);
+    }
+    let seat = room.enter(gone, said).ok_or(Stop::Gone)?;
+    // They may have gone meanwhile. Only who has a place holds what is no longer kept, so that those
+    // who wait take no memory past the limit.
+    Ok(evidence.kept_cloud(key).map(|cloud| (cloud, seat)))
+}
+
 /// What `meshes` answers is known by the bytes: one mesh is asked for at a time.
 #[derive(Deserialize)]
 struct Corners {}
@@ -579,6 +681,14 @@ impl<'a> Placed<'a> {
     fn replaces(&self) -> &[String] {
         let head = self.file.as_ref().and_then(|file| file.head.as_ref());
         head.map_or(&[], |head| &head.replaces)
+    }
+
+    /// The cloud, refused when the survey has no point of the building.
+    fn surveyed(&self, cloud: Arc<Cloud>) -> Result<Arc<Cloud>, Stop> {
+        if cloud.has_points() {
+            return Ok(cloud);
+        }
+        Err(Stop::cannot_run(format!("{}: {NO_EVIDENCE}", self.bid)))
     }
 
     fn points_key(&self) -> PointsKey {
@@ -602,6 +712,17 @@ fn frame_problem(site: &SiteInMap, frame: &Frame) -> Option<String> {
     }
     let is_turned_over = frame.angle_deg.abs() > 360.0;
     is_turned_over.then(|| "the frame is turned by over 360 degrees: turn it by less".to_owned())
+}
+
+/// The frame of a building without a shape file: its first draft's, or one that is not turned.
+fn frame_of(draft: Option<&Draft>, in_map: &SiteInMap) -> Frame {
+    draft.map_or_else(
+        || level(in_map),
+        |draft| Frame {
+            origin: in_map.origin,
+            angle_deg: draft.angle,
+        },
+    )
 }
 
 /// The frame at a building's site that is not turned.
@@ -653,10 +774,12 @@ impl Cut {
 
 #[cfg(test)]
 mod tests {
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::thread;
 
     use super::*;
+    use crate::testing::ends;
 
     #[test]
     fn a_thing_is_made_once_and_a_failure_is_made_again() {
@@ -673,6 +796,72 @@ mod tests {
         });
         assert_eq!(made.into_inner(), 1);
         assert_eq!(kept.get("b", || Ok::<_, ()>(7)), Ok(Arc::new(7)));
+    }
+
+    #[test]
+    fn a_look_at_what_is_kept_makes_nothing_and_waits_for_nobody() {
+        let kept: Kept<&str, usize> = Kept::at_most(1);
+        assert_eq!(kept.kept(&"a"), None);
+        let make = || {
+            assert_eq!(kept.kept(&"a"), None, "it is being made");
+            Ok::<_, ()>(1)
+        };
+        kept.get("a", make).unwrap();
+        assert_eq!(kept.kept(&"b"), None);
+        assert_eq!(kept.kept(&"a"), Some(Arc::new(1)));
+    }
+
+    #[test]
+    fn what_is_made_after_a_panic_is_seen() {
+        let kept: Kept<&str, usize> = Kept::default();
+        let panics = || kept.get("a", || -> Result<usize, ()> { panic!("in a test") });
+        assert!(catch_unwind(AssertUnwindSafe(panics)).is_err());
+        assert_eq!(kept.kept(&"a"), None);
+        kept.get("a", || Ok::<_, ()>(1)).unwrap();
+        assert_eq!(kept.kept(&"a"), Some(Arc::new(1)));
+    }
+
+    #[test]
+    fn evidence_that_goes_while_a_call_waits_leaves_it_without_a_place() {
+        ends(|| {
+            let points = |count: usize| Points {
+                xyz: vec![[0.0; 3]; count],
+                noise: vec![false; count],
+            };
+            let key = |bid: &str| {
+                let frame = Frame {
+                    origin: [0.0; 2],
+                    angle_deg: 0.0,
+                };
+                PointsKey::new(bid, &[], &frame)
+            };
+            let nowhere = Site {
+                bid: "a".into(),
+                footprint: Ground::from_rings(&[]),
+                neighbours: vec![],
+                lots: Ground::from_rings(&[]),
+            };
+            let evidence = EvidenceCache::new(100_000);
+            let all = evidence.get(key("a"), || Ok(points(10))).unwrap();
+            let cloud_key = CloudKey::new(&key("a"), &[]);
+            let cloud = || Ok(Cloud::of(all, &nowhere, &[]));
+            evidence.get(cloud_key.clone(), cloud).unwrap();
+            let room = Room::new(1, Duration::ZERO);
+            let look = |said: &mut dyn FnMut(Reply)| {
+                let found = seated_with(&evidence, &room, &cloud_key, &|| false, said);
+                found.unwrap().is_some()
+            };
+            assert!(look(&mut |_| panic!("no wait")));
+            // told of its wait, another building takes all there is, and the place is free
+            let mut seat = room.enter(&|| false, &mut |_| ());
+            let mut waits = 0;
+            let found = look(&mut |_| {
+                waits += 1;
+                evidence.get(key("b"), || Ok(points(4000))).unwrap();
+                seat = None;
+            });
+            assert_eq!((found, waits, room.counts().inside), (false, 1, 0));
+        });
     }
 
     #[test]

@@ -28,6 +28,7 @@ const CARGO: &str = r#"#!/bin/sh
 set -eu
 [ "$(basename "$PWD")" = rust ]
 echo "$@" >> "$HOME/builds"
+env >> "$HOME/seen-by-children"
 [ "$6" = --target-dir ]
 mkdir -p "$7/release"
 rm -f "$7/release/assay"
@@ -39,11 +40,12 @@ cp "$HOME/program" "$7/release/assay"
 const NODE: &str = r#"#!/bin/sh
 set -eu
 case "$*" in
-  *worker.ts*) exec "$(cat "$HOME/real-node")" "$HOME/fake-worker.mjs" ;;
+  *worker.ts*) env >> "$HOME/seen-by-workers"; exec "$(cat "$HOME/real-node")" "$HOME/fake-worker.mjs" ;;
   *city.ts*) echo "$HOME/city"; exit ;;
 esac
 [ "$3" = "$4/pipeline/assayer/prepare.ts" ]
 echo "$6" >> "$HOME/copies"
+env >> "$HOME/seen-by-children"
 cd "$4"
 [ ! -e "$HOME/edit-in-copy" ] || echo '// more' >> pipeline/assayer/worker.ts
 for path in pipeline/assayer/inputs.txt $(cat pipeline/assayer/inputs.txt); do
@@ -379,6 +381,7 @@ fn a_request_that_may_not_be_sent_again_is_sent_once() {
         worktree: place.at("tree"),
         cwd: place.at("tree"),
         words: vec!["score".into()],
+        input: None,
         may_repeat: false,
     };
     let error = ask(&home, &Version(version.clone()), &request).unwrap_err();
@@ -423,6 +426,80 @@ fn a_server_that_cannot_start_is_an_error_and_sees_no_key() {
     assert!(seen.contains("SFH_CACHE_DIR="), "{seen}");
     assert!(!seen.contains("secret"), "{seen}");
     assert!(!seen.contains("NODE_OPTIONS"), "{seen}");
+}
+
+/// A review is run with the key of the image model, and it is the client alone that asks it.
+#[test]
+fn no_program_that_a_client_with_a_key_starts_has_the_key() {
+    let place = Place::new();
+    let mut command = place.command("list");
+    command.env("TYPESAFE_API_KEY", "secret");
+    Said::of(command.output().unwrap()).ok();
+    for (file, programs) in [("seen-by-children", 2), ("seen-by-workers", 1)] {
+        let seen = fs::read_to_string(place.at(file)).unwrap_or_else(|_| panic!("no {file}"));
+        // the build and the copy; the worker
+        let paths = seen.lines().filter(|line| line.starts_with("PATH="));
+        assert_eq!(paths.count(), programs, "{file}: {seen}");
+        assert!(!seen.contains("secret"), "{file}: {seen}");
+        assert!(!seen.contains("TYPESAFE"), "{file}: {seen}");
+    }
+}
+
+/// The script starts programs of its own before the client: those too have no use for the key.
+#[test]
+fn of_what_the_script_starts_the_client_alone_has_the_key() {
+    let place = Place::new();
+    place.write_program("program", "#!/bin/sh\nenv > \"$HOME/seen-by-client\"\n");
+    let mut stubs = 0;
+    for name in [
+        "find",
+        "sort",
+        "xargs",
+        "sha256sum",
+        "shasum",
+        "readlink",
+        "mkdir",
+        "chmod",
+        "cp",
+        "mv",
+        "rm",
+        "flock",
+        "lockf",
+    ] {
+        let folders = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
+        let own = folders.map(|folder| Path::new(folder).join(name));
+        if let Some(own) = own.iter().find(|own| own.exists()) {
+            let own = own.display();
+            let stub = format!("#!/bin/sh\nenv >> \"$HOME/seen-by-tools\"\nexec {own} \"$@\"\n");
+            place.write_program(&format!("bin/{name}"), &stub);
+            stubs += 1;
+        }
+    }
+    assert!(stubs > 8);
+    symlink("assay", place.at("tree/scripts/link")).unwrap();
+    // to build, and then with the program there
+    for _ in 0..2 {
+        let mut command = Command::new(place.at("tree/scripts/link"));
+        place.set_env(&mut command);
+        command.env("TYPESAFE_API_KEY", "secret").arg("list");
+        Said::of(command.output().unwrap()).ok();
+        let client = fs::read_to_string(place.at("seen-by-client")).unwrap();
+        let key: Vec<&str> = client
+            .lines()
+            .filter(|line| line.contains("secret"))
+            .collect();
+        assert_eq!(key, ["TYPESAFE_API_KEY=secret"]);
+        fs::remove_file(place.at("seen-by-client")).unwrap();
+    }
+    for file in ["seen-by-tools", "seen-by-children"] {
+        let seen = fs::read_to_string(place.at(file)).unwrap();
+        assert!(seen.contains("PATH="));
+        assert!(!seen.contains("secret"), "{file}: {seen}");
+    }
+    // without one there is none
+    Said::of(place.command("list").output().unwrap()).ok();
+    let client = fs::read_to_string(place.at("seen-by-client")).unwrap();
+    assert!(!client.contains("TYPESAFE"), "{client}");
 }
 
 #[test]
@@ -484,6 +561,7 @@ fn a_server_refuses_another_versions_request() {
         worktree: place.at("tree"),
         cwd: place.at("tree"),
         words: vec!["stop".into()],
+        input: None,
         may_repeat: false,
     };
     write_frame(&mut server, &request, &[]).unwrap();
@@ -822,6 +900,7 @@ fn a_client_whose_answer_was_cut_is_told_what_is_true() {
             worktree: place.at("tree"),
             cwd: place.at("tree"),
             words: vec!["score".into()],
+            input: None,
             may_repeat,
         };
         let error = ask(&home, &Version(version.clone()), &request).unwrap_err();

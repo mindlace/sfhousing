@@ -5,6 +5,7 @@ import type { Questions } from './questions';
 import type { Stated } from './stated';
 import {
   homesOf,
+  namesHeld,
   type DayOf,
   type Fact,
   type Fig,
@@ -65,7 +66,7 @@ function statementsOf(index: Index, key: string): Statement[] {
   if (!map) {
     map = new Map();
     for (const s of index.statements) {
-      if (s.from === s.to || !index.things.has(s.to)) continue;
+      if (s.from === s.to || !namesHeld(index, s)) continue;
       for (const k of [s.from, s.to]) {
         const list = map.get(k);
         if (list) list.push(s);

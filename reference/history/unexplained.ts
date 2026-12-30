@@ -54,7 +54,44 @@ export const WHY = {
   imageryByDisagrees: 'the later image does not show what the event says',
   imageryStopFlagDiffers:
     "a stop's noWorkSeenBefore is not whether its buildings' images show work or a structure " +
-    'by its later image'
+    'by its later image',
+  spaceNoAnswer: 'a judgment or a use has no answer and no reading behind it',
+  spaceJudgmentDiffers:
+    "a judgment, its chance or what decided it is not the reader's or the answer at the bar",
+  spaceUseRefused: 'a use is given that the bar refuses',
+  spaceUseAbsent: 'a use that passes the bar, or that the reader gives, is not given',
+  spaceNotAdmitted:
+    'a space alteration is not judged to change floor area or use, or was a thing of another kind',
+  spaceNoItem: 'a permit judged to change floor area or use has no space alteration',
+  spaceThingChanged:
+    'a thing held before is not what it was, but for its uses, judgments, sizes and the claims they use',
+  spaceEventDiffers:
+    "an office event's claims, day, support, measures or from are not those of the City's entries",
+  spaceStateDiffers:
+    "a space alteration's state, how it ended or its lots are not what its events, claims and " +
+    'links give',
+  spaceUnsureDiffers:
+    'the new permits left out as unsure, or their chances, are not what the answers give',
+  spaceNoRow: 'a figure of floor area or office space follows no row of its table',
+  spaceNotInWords: 'a size is not the number of square feet that the words it names say',
+  spaceNotStated: 'a size, its side or its use is not what the claim or the answer gives',
+  spaceParkingUnderUse: 'a parking size stands under a use',
+  spaceFigureDiffers:
+    'the value, support, measures or from of a figure of floor area is not what its claimed list gives',
+  spaceDayDiffers:
+    "the day of a figure of floor area is not its event's, nor what its source states without one",
+  spaceTimesDiffer:
+    'a size stands in more or fewer figures than the claims and the words state it, or in one ' +
+    'with other sources or answers, or in another order',
+  projectAreaDiffers:
+    "a project's floorAreaCase, coversBuildings or officeAllocated is not what its members give",
+  spaceStoriesDiffer:
+    "the stories a permit adds are not what its form's rows give, or are given of one not let in",
+  spaceJobsDiffer:
+    "a project's jobs are not its members that change floor area or use, gathered by the links " +
+    'that say they are the same work, each counted by the permit that changes the most',
+  heardNotCounted:
+    "a project's heard of or state is read from a space alteration or an office event"
 } as const;
 export type UnexplainedKind = keyof typeof WHY;
 

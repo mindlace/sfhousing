@@ -2,6 +2,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { closure } from '../lib/imports';
 import { hashFiles, keyOf, type FileHash } from '../lib/key';
+import { HISTORY_RULE_PATHS } from '../history/rules';
+import { HAND_READ_SPACE_PATH } from '../history/space';
 import { readJson, type FileEntry } from '../lib/store';
 import { CANDIDATE_RULES_PATH } from './candidates';
 import { FINDINGS_DIR } from './findings';
@@ -19,7 +21,12 @@ export interface GroupInputs {
   /** keyOf of the judgments' and the checks' manifest files; 'none' when absent. */
   judgments: string;
   checks: string;
-  /** closure(GROUP_ENTRIES), the three rule files, every file under reference/findings/. */
+  /** keyOf of the manifest's files of the answers on floor area and use; 'none' when absent. */
+  space: string;
+  /**
+   * closure(GROUP_ENTRIES), the three rule files, the space questions' table and hand readings
+   * where they are there, every file under reference/findings/.
+   */
   files: FileHash[];
 }
 
@@ -50,11 +57,15 @@ export function groupInputs(repoRoot: string, dataDir: string): GroupInputs {
     lots: keyIn(join(dataDir, 'lots', 'manifest.json')),
     judgments: filesIn(join(dataDir, 'judgments', 'manifest.json')),
     checks: filesIn(join(dataDir, 'checks', 'manifest.json')),
+    space: filesIn(join(dataDir, 'space', 'manifest.json')),
     files: hashFiles(repoRoot, [
       ...closure(repoRoot, GROUP_ENTRIES),
       CANDIDATE_RULES_PATH,
       POLICY_PATH,
       QUESTIONS_PATH,
+      ...[HISTORY_RULE_PATHS.space, HAND_READ_SPACE_PATH].filter((path) =>
+        existsSync(join(repoRoot, path))
+      ),
       ...filesUnder(repoRoot, FINDINGS_DIR)
     ])
   };

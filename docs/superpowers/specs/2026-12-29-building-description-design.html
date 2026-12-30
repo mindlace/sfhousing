@@ -1,0 +1,311 @@
+<article>
+  <header>
+    <h1>One description of a building</h1>
+    <p>Shape files learn to repeat, mirror and cut, to know their floors, and to group and label what a building is made of. Chunk 2 of the building models scope (<code>2026-12-25-building-models-scope-design.html</code>).</p>
+  </header>
+
+  <section id="sec-intent">
+    <h2>What this is for</h2>
+    <p>We are modeling a large number of San Francisco's buildings directly. Whoever models one should be free to match the evidence, and to say what its pieces are, without having to fit them to parts shared with other buildings.</p>
+    <p>Later, in work of its own, the finished models are mined for parts that can be used again in new buildings. This spec does not do that. It sees to it that the files hold what the mining will need.</p>
+    <p>Today a shape file is a flat list of solids. It does not say that forty of them are one balcony, or that the balconies follow the floors. A generator could learn little from it but outlines.</p>
+    <p><strong>Goals</strong></p>
+    <ul>
+      <li>A file can say what the building is made of: its floors, and which solids together are a bay, a balcony or a stair.</li>
+      <li>Large files get much shorter, and a change of one balcony is one change.</li>
+      <li>Every shape file there is goes on working, and draws as it does now.</li>
+    </ul>
+    <p><strong>It has failed if</strong> a modeler bends a building to suit the format, or spends time on labels that should go to the evidence.</p>
+  </section>
+
+  <section id="sec-today">
+    <h2>What there is</h2>
+    <p>2,375 files in the format <code>sfh-shape/2</code> hold 94,822 solids of three kinds: <code>box</code>, <code>levels</code> (outlines at heights) and <code>bar</code>. An <strong>outline</strong> here is always the plan of one solid at one height, seen from above. The City's or Overture's ground shape of a whole building is its <strong>mapped footprint</strong>, and is not in <code>shape</code>. The <code>solids</code> step makes a mesh of each, joins them with Manifold, cleans the result, cuts it by lot and rounds it to the map's grid.</p>
+    <table id="tbl-counts">
+      <caption>What the files repeat, counted 29 December 2026</caption>
+      <thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Solids that are a moved copy, in groups of three or more alike</th><td>47%</td></tr>
+        <tr><th scope="row">Solids that such a group has on evenly spaced lines, within 3 cm</th><td>33%</td></tr>
+        <tr><th scope="row">Copies of one size and form in files of up to 10 solids, 11 to 50, 51 to 200, over 200</th><td>4%, 14%, 43%, 71%</td></tr>
+        <tr><th scope="row">Forms other than a box that are in more than one file</th><td>1</td></tr>
+        <tr><th scope="row">Files with a solid named as a parapet, and those solids</th><td>1,251 files, 5,836 solids</td></tr>
+      </tbody>
+    </table>
+    <p>Three things follow. A repeat has to take a list of places as well as a step, since a third of the copies are not evenly spaced. Reusable parts will not be found by looking for equal solids: a miner has to know what a thing is, and compare like with like. And a wall that runs round a roof is worth a kind of its own.</p>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>How a file could say more</caption>
+      <thead><tr><th scope="col">Approach</th><th scope="col">For</th><th scope="col">Against</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Data: groups, labels and a little arithmetic (chosen)</th><td>Can be read, checked and mined by a program. Old files stay valid. Each building is described by itself</td><td>The same bay is written anew in each building</td></tr>
+        <tr><th scope="row">A shared kit of parts with sizes, now</th><td>Files are shorter, and parts are ready for a generator</td><td>Asks modelers to fit what they see to what the kit has. The parts would be chosen before the library shows which ones there are. The owner turned it down on 29 December</td></tr>
+        <tr><th scope="row">A modeling language, as Sculta's or our own</th><td>Short to write</td><td>A second thing to learn, parse and keep. A file is then a program, which has to be run to know what it holds</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision</strong> Data. The few forms that need computing are built in (<a href="#sec-kinds">two of them</a>), and all else is made from those and the solids there are.</aside>
+  </section>
+
+  <section id="sec-whole">
+    <h2>The whole</h2>
+    <figure id="fig-whole">
+      <svg class="diagram" viewBox="0 0 760 190" role="img" aria-labelledby="fig-whole-t">
+        <title id="fig-whole-t">A shape file is written out as a flat list of solids, which the present steps join and cut</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-file"><rect x="10" y="70" width="150" height="44"/><text x="85" y="92">shape file</text></g>
+        <g class="node missing" id="n-expand"><rect x="220" y="70" width="140" height="44"/><text x="290" y="92">write out</text></g>
+        <g class="node" id="n-join"><rect x="420" y="70" width="150" height="44"/><text x="495" y="92">join and cut</text></g>
+        <g class="node result" id="n-pieces"><rect x="630" y="70" width="120" height="44"/><text x="690" y="92">pieces by lot</text></g>
+        <g class="edge" data-from="n-file" data-to="n-expand"><path d="M160 92H218"/></g>
+        <g class="edge" data-from="n-expand" data-to="n-join"><path d="M360 92H418"/><text x="389" y="84">solids</text></g>
+        <g class="edge" data-from="n-join" data-to="n-pieces"><path d="M570 92H628"/></g>
+      </svg>
+      <figcaption>Figure 1. The dashed box is new. What follows works on a flat list of solids, as it does today.</figcaption>
+    </figure>
+    <p><strong>Writing out</strong> is one new step at the front. It works out every number, copies what is repeated, and gives a flat list of solids. The code after it learns three small things: to cut, to make a roof, and to make a bar that was turned.</p>
+  </section>
+
+  <section id="sec-format">
+    <h2>The format</h2>
+    <p>The new files are <code>sfh-shape/3</code>. Everything outside <code>shape</code> stays as it is. Everything inside a version 2 <code>shape</code> means the same in version 3.</p>
+
+    <section id="sec-example">
+      <h3>An example</h3>
+      <p>The west face of 706 Mission Street is 100 solids today: 7 piers, and 93 bands between them at heights that follow no even step. As written below it is 25 entries for the same 100 solids. Two of them:</p>
+      <pre><code data-lang="json">{ "name": "west, pier 1", "box": [-17.23, -12.55, 20.6, -16.62, -10.4, 142.45] },
+{ "name": "west, band 1", "box": [-17.23, -10.4, 29.95, -16.62, -8.05, 31],
+  "repeat": { "z": [0, 12.9, 16.15, 29.55, 32.7, 54.75, 61.1, 67.65, 74.15, 80.65, 87.15, 100.35, 107.75] } }</code></pre>
+      <p>A made-up apartment house, with floors and a labelled group:</p>
+      <pre><code data-lang="json">"shape": {
+  "floors": { "from": 0, "ground": 4.2, "height": 3.1, "count": 5, "basis": "photo" },
+  "solids": [
+    { "name": "body", "levels": [{ "z": 0, "rect": [0, 0, 15, 22] }, { "z": "top" }] },
+    { "name": "parapet", "rim": { "rect": [0, 0, 15, 22], "z": ["top - 0.1", "top + 1"], "in": 0.3 } },
+    { "name": "street bay", "label": "bay",
+      "group": [
+        { "name": "body", "levels": [
+          { "z": 0, "outline": [[0, 0.1], [0, 0], [0.6, -0.9], [2.4, -0.9], [3, 0], [3, 0.1]] },
+          { "z": "top - f2" }] },
+        { "name": "cornice", "box": [0.5, -1.1, "top - f2 - 0.3", 2.5, 0, "top - f2"] }
+      ],
+      "on": { "of": "body", "corner": 0, "along": 1.5, "z": "f2" },
+      "mirror": { "x": 7.5 } }
+  ]
+}</code></pre>
+      <p>Changing <code>count</code> to 6 adds a floor: the body, the parapet and both bays follow.</p>
+    </section>
+
+    <section id="sec-items">
+      <h3>Items</h3>
+      <p><code>solids</code> is a list of <strong>items</strong>. Each has a <code>name</code> and exactly one kind, and may have a <code>label</code> (<a href="#sec-labels">below</a>):</p>
+      <table id="tbl-kinds">
+        <caption>Kinds of item</caption>
+        <thead><tr><th scope="col">Kind</th><th scope="col">What it is</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>box</code>, <code>levels</code>, <code>bar</code></th><td>As today</td></tr>
+          <tr><th scope="row"><code>rim</code>, <code>roof</code></th><td>New solids, <a href="#sec-kinds">below</a></td></tr>
+          <tr><th scope="row"><code>group</code></th><td>A list of items, handled as one</td></tr>
+        </tbody>
+      </table>
+      <p>Any item may also have these. They are done in the order of the table. For another order, put the item in a group.</p>
+      <table id="tbl-ops">
+        <caption>What can be done to an item, in order</caption>
+        <thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>cut</code></th><td>Takes a list of items away from this one, and from nothing else</td></tr>
+          <tr><th scope="row"><code>on</code></th><td>Stands it on a wall (<a href="#sec-on">below</a>)</td></tr>
+          <tr><th scope="row"><code>move</code></th><td><code>{ "by": [x, y, z], "turn": degrees }</code>: turns it anticlockwise about its own origin, then moves it. Either may be left out. Not together with <code>on</code></td></tr>
+          <tr><th scope="row"><code>mirror</code></th><td><code>{ "x": 7.5 }</code> or <code>{ "y": … }</code>: keeps it and adds its mirror image across that line</td></tr>
+          <tr><th scope="row"><code>repeat</code></th><td>Copies it (<a href="#sec-repeat">below</a>)</td></tr>
+        </tbody>
+      </table>
+      <p>All of these are worked out in our own code, on the numbers, before any mesh is made. A mirrored outline is turned round so that it stays anticlockwise, and its <code>curved</code> pairs are renumbered with it.</p>
+    </section>
+
+    <section id="sec-repeat">
+      <h3>Repeat</h3>
+      <ul>
+        <li><strong>By axis:</strong> any of <code>x</code>, <code>y</code> and <code>z</code>, each a list of distances from where the item is written (<code>[0, 4.5, 8.75]</code>), or a step and a count (<code>{ "step": 4.3, "count": 7 }</code>). Several axes make a grid. A list has to hold 0 if the item itself is to stand.</li>
+        <li><strong>Along a line:</strong> <code>{ "step": [0, 0.28, 0.18], "count": 12 }</code>, as for the treads of a stair.</li>
+        <li><strong>By floor:</strong> <code>{ "floors": [2, "last"] }</code>, one on each floor from the second to the last. The item is written as if its floor were at z 0, and <code>storey</code> is the height of that floor, so it fits floors of other heights. When it also stands <code>on</code> a wall, the wall is found anew at each floor, so balconies step back where the building does.</li>
+      </ul>
+      <p>The place of copy <em>n</em> is <em>n</em> times the step, never a running sum, so copies that ought to touch have the same numbers.</p>
+    </section>
+
+    <section id="sec-cut">
+      <h3>Cut</h3>
+      <p>Solids overlap freely today, so a cut from the whole building would depend on their order. A cut therefore belongs to one item. To cut through several solids, group them and give the group the cut.</p>
+      <ul>
+        <li>A cut is written in the item's own coordinates, and moves, turns and repeats with it.</li>
+        <li>A solid outside the item can fill the hole again. That is allowed, as overlap is.</li>
+        <li>A cutter runs at least 0.1 m past the face it opens. One that stops flush can leave a film.</li>
+        <li>A cut that takes away under 0.01 m³ is a fault, and so is one that leaves nothing.</li>
+        <li>The walls of a round hole are shaded as round when the cutter is marked <code>curved</code>.</li>
+        <li>A landmark with <code>"join": false</code> cannot have a cut.</li>
+      </ul>
+    </section>
+
+    <section id="sec-numbers">
+      <h3>Numbers and floors</h3>
+      <p>Wherever a number of metres, degrees or copies stands, there may be a short sum in quotes, such as <code>"top - 0.1"</code>. It has <code>+ - * /</code>, brackets and these names:</p>
+      <ul>
+        <li><strong>the floors</strong>: <code>f1</code>, <code>f2</code>, … are the heights of the floors, <code>top</code> is the top of the last, <code>last</code> is how many there are;</li>
+        <li><strong><code>storey</code></strong>, for an item repeated by floor and for all that is in it.</li>
+      </ul>
+      <p><code>floors</code> is either even (<code>from</code>, <code>ground</code>, <code>height</code>, <code>count</code>) or a list of heights that ends with the top (<code>{ "z": [0, 4.2, 7.3, 10.4] }</code> is three floors). It is optional, since the LiDAR often does not show floors. A group may have its own, for a wing whose floors are at other heights.</p>
+      <p>There are no conditions and no loops besides <code>repeat</code>. A count of 0 leaves the item out. A result is rounded to a millionth of a metre. A plain number that is not moved is passed on untouched, so version 2 files give the numbers they give now. Turns by a quarter are exact.</p>
+    </section>
+
+    <section id="sec-on">
+      <h3>Standing on a wall</h3>
+      <p>An item that belongs to a wall can be written as if it stood on a south wall at y 0: x runs along the wall, left to right as seen from outside, y is into the building, so outside is below 0, and z is up. <code>on</code> says which wall it goes to:</p>
+      <ul>
+        <li><code>{ "of": "body", "corner": 0, "along": 1.5, "z": "f2" }</code>: the wall of the solid <code>body</code> that starts at corner 0 of its outline at that height, 1.5 m along it. A box has corner 0 at its lowest x and y, so its walls 0 to 3 face -y, +x, +y and -x.</li>
+        <li><code>{ "line": [[0, 0], [15, 0]], "along": 1.5, "z": 4.2 }</code>: a line given in metres, with outside on its right.</li>
+      </ul>
+      <p>This is a choice: plain metres in the building's frame are as good. An item that names its wall follows when the body is moved to fit the survey. The body has to be a <code>box</code> or <code>levels</code> in the same list, and neither mirrored nor repeated. On a sloping wall the item stands upright where the wall is at height <code>z</code>. Where the outline changes at that height, as at a setback, it stands on the wall that goes up from there. With a repeat by floor, <code>z</code> counts from each floor.</p>
+      <p>A building made for any lot will need a third way, by the lot's own sides (front, side, rear). The massing study has names for these. It is left to the work on generated buildings, and nothing here has to change for it: it only gives another line.</p>
+    </section>
+
+    <section id="sec-labels">
+      <h3>Groups and labels</h3>
+      <p>A <code>label</code> says what a thing <em>is</em>, where its <code>name</code> says which one it is: <code>"name": "west, bay 3", "label": "bay"</code>. It goes on a solid or on a group.</p>
+      <ul>
+        <li><strong>It is the modeler's to give or leave out.</strong> Nothing about the shape depends on it. <code>try</code> neither asks for one nor judges it.</li>
+        <li><strong>Any words will do.</strong> The README lists common ones, so that most people write the same: bay, balcony, stair, entrance, canopy, parapet, cornice, dormer, chimney, roof plant, pier, band, storefront, garage door, wing, tower, podium. Something else gets the word that fits it.</li>
+        <li><strong>Group what was built as one thing.</strong> A balcony's slab and rail are a group. Two things that only stand side by side are not.</li>
+        <li><strong>Match the evidence first.</strong> If two bays differ by 10 cm in the survey, they are written as two, and never made equal to have one label or one repeat.</li>
+      </ul>
+    </section>
+
+    <section id="sec-kinds">
+      <h3>Rim and roof</h3>
+      <p><strong><code>rim</code></strong> is a wall that follows an outline: a parapet, a cornice, a railing. It has an <code>outline</code> or a <code>rect</code>, <code>z</code> as from and to, and how far it goes <code>in</code> and <code>out</code> from the outline, one or both. Its corners are mitred. <code>sides</code> takes pairs of corners, as <code>curved</code> does, for one that does not go all the way round.</p>
+      <p><strong><code>roof</code></strong> stands on a <code>rect</code>; a turned one goes in a group.</p>
+      <table id="tbl-roofs">
+        <caption>Roofs</caption>
+        <thead><tr><th scope="col"><code>kind</code></th><th scope="col">Besides <code>rect</code>, <code>base</code>, <code>eave</code> and <code>ridge</code> (heights)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>gable</code></th><td><code>along</code>, <code>"x"</code> or <code>"y"</code>: the way the ridge runs</td></tr>
+          <tr><th scope="row"><code>hip</code></th><td><code>along</code>, and <code>slope</code>: how far the ridge ends stand in from the ends of the rect</td></tr>
+          <tr><th scope="row"><code>shed</code></th><td><code>high</code>, <code>"+x"</code>, <code>"-x"</code>, <code>"+y"</code> or <code>"-y"</code>: the high side. A sawtooth is a shed repeated</td></tr>
+          <tr><th scope="row"><code>vault</code></th><td><code>along</code>, and <code>steps</code>, 4 to 12: how many flats make the curve, which is shaded as one surface</td></tr>
+        </tbody>
+      </table>
+      <p>The roof is solid from <code>base</code> up. <code>eaves</code>, <code>{ "out": 0.5, "thick": 0.2 }</code>, carries the slopes on past the walls. The ridge is a true edge, not the 0.1 m strip that files draw now. A vault's flats are one curved wall, and its ends are flat. Any other roof is made with <code>levels</code>, as today.</p>
+    </section>
+
+    <section id="sec-basis">
+      <h3>What a thing rests on</h3>
+      <p>Any item, and <code>floors</code>, may have a <code>basis</code>: <code>measured</code>, <code>photo</code>, <code>drawing</code>, <code>guess</code> or <code>generated</code>. What is inside an item has the item's, unless it says otherwise. One that says nothing is unknown, not measured: the files there are now say nothing. <code>guesses</code> stays, for the why.</p>
+      <p>This is kept so that the later mining can leave guesses out of what it learns, and so that the app can one day say what a building's look rests on. The app shows none of it yet.</p>
+    </section>
+  </section>
+
+  <section id="sec-later">
+    <h2>What this leaves for later</h2>
+    <p>Mining the models for parts to use again is work of its own, with its own spec, once the library is large enough. It reads the files and changes none. What it will find in them:</p>
+    <ul>
+      <li><strong>what a thing is</strong>, from the labels, and from the solids' names where there is none. The files there are now have only names, such as "west, pier 1";</li>
+      <li><strong>what belongs together</strong>, from the groups;</li>
+      <li><strong>how often and at what spacing</strong> it comes, from the repeats and the floors;</li>
+      <li><strong>where it stands</strong>, from <code>on</code>, or worked out from the walls when a file has plain metres;</li>
+      <li><strong>how far to trust it</strong>, from <code>basis</code>.</li>
+    </ul>
+    <p>Which parts there are, what sizes they take and how they are written down is decided then, from what the models show.</p>
+  </section>
+
+  <section id="sec-reading">
+    <h2>How it is built</h2>
+    <ul>
+      <li><strong>Writing out</strong> is new code in <code>pipeline/lib/towers/</code>: the sums, the items, <code>rim</code> and <code>roof</code>. It imports nothing of Node, so that a browser can run it later. It gives solids, each with its name, label and basis, and the cuts between them.</li>
+      <li><strong>The mesh of a solid</strong> (<code>solids.ts</code>) gains the four roofs, since <code>levels</code> can neither end in an edge nor shade a vault as one. A written-out bar also says which way its sides face, so that an upright post turns with its group. Neither can be written in a file.</li>
+      <li><strong>The join</strong> (<code>join.ts</code>): items without a cut go into one join, in the file's order, as now. An item with a cut is joined by itself, cut, and goes into the join as one solid. Manifold keeps track of which solid each triangle came from through both, so curved walls stay marked.</li>
+      <li><strong>The checks</strong> run on the solids as written out. A fault names the copy and its place: <code>balcony 2 / rail</code> is the rail of the second balcony.</li>
+      <li><strong><code>outside</code></strong> may name any item. It then covers all that is in it, copies too.</li>
+      <li><strong>Limits:</strong> 5,000 solids once written out (the largest file has 1,646), and items nested 8 deep. The 25,000 triangles stay.</li>
+      <li><strong>The hash of a version 3 shape</strong> is taken over the solids as written out, with cuts, sorted, and without names, labels and basis. Labels can be added to a file later without a new review. A tidier file for the same building keeps its scores and its review. The order of the solids can move the mesh by no more than the clean-up may, 5 mm.</li>
+    </ul>
+    <p><strong>New in <code>scripts/assay</code>:</strong> <code>new</code> writes version 3. <code>try</code> says how many solids the file comes to.</p>
+  </section>
+
+  <section id="sec-old">
+    <h2>The files there are</h2>
+    <p>The reader takes versions 2 and 3, for good. Nothing is converted at once, and the 1,708 shapes that wait to be published go in as they are.</p>
+    <p><code>scripts/assay fold &lt;id&gt;</code> rewrites one file as version 3 with its copies as repeats. It changes no solid. A repeat stands where its first copy stood, so the order of the solids can change, and with it the triangles a little. The new file is written only when it gives the same solids as the old, in any order, has no fault, and its surface is within 5 mm of the old one's. Fold then renews the shape's hash in the file, so its scores, and later its review, stay in date. It finds repeats and gives no labels.</p>
+    <p>The 279 files with over 50 solids hold 74% of all solids and are folded first, once the mapped footprints have been changed and the shapes moved to fit (<code>2026-12-29-city-outlines-design.html</code>, another branch). That move writes to every shape file too, and doing both at once would only make conflicts. The others are left until someone works on them.</p>
+  </section>
+
+  <section id="sec-errors">
+    <h2>When something is wrong</h2>
+    <p>Each of these is a problem of the file, named with its item. <code>try</code> prints it as a fault, and <code>solids</code> stops on it, as on a broken file now:</p>
+    <ul>
+      <li>a sum that cannot be read, divides by zero, or uses a name that is not there: the names that are there are listed;</li>
+      <li>an <code>on</code> whose solid is not in the list, comes twice, has no such corner, or does not reach that height, with the floor when it is repeated by floor;</li>
+      <li><code>storey</code> outside a repeat by floor;</li>
+      <li>a repeat by floor with no floors, or past the last;</li>
+      <li>a count that is not a whole number of 0 or more;</li>
+      <li>a file that comes to more solids or deeper nesting than the limits. This is told before any mesh is made.</li>
+    </ul>
+  </section>
+
+  <section id="sec-tests">
+    <h2>Testing</h2>
+    <ul>
+      <li><strong>Nothing old moves.</strong> Every version 2 file gives the same solids, number for number, as before, and the same pieces, byte for byte.</li>
+      <li><strong>Each operation</strong> against the same thing written by hand, as solids and in volume: a mirrored outline with curved pairs, a grid, copies by floors of unequal height, a cut through a group, a quarter turn.</li>
+      <li><strong>Balconies by floor</strong> on a tower with a podium and a setback stand on the wall of their own floor.</li>
+      <li><strong>An item on each of a box's four walls</strong> stands outside it, the right way round. This is the mistake most easily made.</li>
+      <li><strong>A label, a basis or a name</strong> that is added or changed moves no solid and leaves the hash as it was.</li>
+      <li><strong>Each problem</strong> of the list above is told with its item's name.</li>
+      <li><strong>Fold</strong> on every file: the same solids come back.</li>
+    </ul>
+  </section>
+
+  <section id="sec-done">
+    <h2>Done when</h2>
+    <ol>
+      <li>All files give the same pieces as before, byte for byte.</li>
+      <li><code>fold</code> gives back the same solids for every file, run on copies. No committed file is changed.</li>
+      <li><strong>A trial says whether it helps.</strong> Ten buildings that have a file, five of them with over 50 solids, are each modeled anew by two agents that have not seen it: one with version 2, one with version 3. We compare time, tokens, rounds of <code>try</code>, faults and errors against the LiDAR, and look at how the things in the version 3 files were grouped and labelled. The owner sees each pair without being told which is which. If version 3 is slower or worse, the README is mended before agents are told to use it. There is no target number.</li>
+    </ol>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order</h2>
+    <ul>
+      <li><strong>Now, before any large remodel.</strong> The mapped footprints are about to be replaced, and buildings will be modeled anew after that. They should be modeled in this format.</li>
+      <li><strong>It does not wait for the review branch</strong> (<code>worktree-model-review</code>), whose review is planned and not built yet. The shape's hash is kept where it is today, in <code>scores.hashes.shape</code>. Both branches change <code>shape.ts</code>, so whichever comes second merges the other's.</li>
+      <li><strong>The new footprints do not touch the format.</strong> A shape moves by its <code>frame</code>, and everything in <code>shape</code> stays as it is.</li>
+      <li><strong>Before</strong> the homes that replace the house fronts, and before any mining for parts.</li>
+      <li>Useful in steps: groups, labels, repeat, mirror and move, with <code>fold</code>; then sums, floors, rim and roof; then cut; then <code>on</code>; then the trial.</li>
+    </ul>
+    <p>The branch changes nothing that is drawn and no committed shape, so the dataset keeps its version and there is no <code>solids</code> run and no upload. That nothing moves is shown by making the mesh and the pieces of every shape file with the old code and the new, and comparing them. The first run comes when a version 3 file is to be drawn.</p>
+  </section>
+
+  <section id="sec-out">
+    <h2>Out of scope</h2>
+    <ul>
+      <li>Shared parts, the mining for them, any generator, and any change to the massing study, which is paused until the library is large enough.</li>
+      <li>The homes, and what becomes of the house fronts. Whoever designs them can use this format.</li>
+      <li>Moving footprints to the survey. Items that name their wall make it easier.</li>
+      <li>Colours and materials.</li>
+      <li>Copies around a circle. A round building's fins stay as they are written now, until enough buildings need it.</li>
+      <li>The assayer's language, and the speed of <code>solids</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-choices">
+    <h2>Choices for the owner to check</h2>
+    <ul>
+      <li>A cut belongs to one item or group, never to the whole building.</li>
+      <li>Labels are free words with a list of common ones, and are never required.</li>
+      <li>There are no named sizes in a file. They served the kit, and floors are the one number that many things share.</li>
+      <li>Version 2 files are read for good, and only the 279 large ones are folded, later.</li>
+      <li>This lands before the new footprints and the review, and no committed file is folded until the shapes have moved.</li>
+    </ul>
+  </section>
+</article>

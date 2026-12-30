@@ -4,7 +4,8 @@
 // A shape file for it has `frame` and `boxes`, each x0, y0, z0, x1, y1, z1 in that frame, and stands
 // on the building of rust/golden/ept-box; it answers every ask about such a file about as the real
 // one does. The building `bare` stands where the survey has no point, `two` is a lot with two towers
-// and whatever starts with 9 is not there.
+// and whatever starts with 9 is not there. `joined` has the boxes of the shape before it is cut by
+// lot, where they are not `boxes`; `shared` and `unread` are answered by a `check` as they are.
 //
 // A text with any of these has it do so first, in this order, for a `check` or a `score-hold`:
 //
@@ -103,11 +104,11 @@ function checked({ name, text }) {
     file = parsed(name, text);
   } catch (error) {
     const lines = [`  FAULT ${error.message}`];
-    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
+    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0, joined: 0 }];
   }
   if (file.isBroken) {
     const lines = [`${name}:`, '  FAULT a made fault of the form'];
-    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0 }];
+    return [{ ok: false, lines, frame: null, replaces: [], triangles: 0, joined: 0 }];
   }
   if (!file.boxes) return [{ ok: true, lines: [`${process.pid}`] }, Buffer.from([1, 2, 3])];
   const mesh = meshOf(file.boxes, file.frame, file.frame);
@@ -122,16 +123,21 @@ function checked({ name, text }) {
     ...gone.map((r) => `  FAULT made replaces ${r.bid}: no building of that id`),
     isIn ? 'check: ok' : 'check: 1 fault(s)'
   ];
-  const pieces = isIn || file.isDrawnAnyway ? mesh : [];
+  const isDrawn = isIn || file.isDrawnAnyway;
+  const pieces = isDrawn ? mesh : [];
+  const joined = isDrawn ? meshOf(file.joined ?? file.boxes, file.frame, file.frame) : [];
   const replaces = (file.replaces ?? []).map((r) => r.bid);
   const answer = {
     ok: isIn && !gone.length,
     lines,
     frame: file.frame,
     replaces,
-    triangles: pieces.length / 9
+    triangles: pieces.length / 9,
+    joined: joined.length / 9,
+    shared: file.shared,
+    unread: file.unread
   };
-  return [answer, bytesOf(pieces)];
+  return [answer, bytesOf([...pieces, ...joined])];
 }
 
 function siteOf({ bid, replaces }) {
@@ -174,6 +180,19 @@ const kinds = {
     );
     return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
   },
+  'review-hold'({ name, text }) {
+    const { outside = [], guesses = [], sources = [] } = parsed(name, text);
+    const hashes = { shape: 'aa', outside: 'bb', points: 'cc' };
+    return [{ hashes, outside, guesses, sources }];
+  },
+  'review-beside'({ towersDir, name, text, names }) {
+    const { frame } = parsed(name, text);
+    const made = names.map((beside) => {
+      const file = parsed(beside, readFileSync(join(towersDir, beside), 'utf8'));
+      return meshOf(file.boxes, file.frame, frame);
+    });
+    return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
+  },
   'score-hold'({ name, text, stale }) {
     const file = parsed(name, text);
     return [{ why: stale && !file.scores ? 'not scored' : null }];
@@ -186,6 +205,13 @@ const kinds = {
     if (!dryRun)
       writeFileSync(join(towersDir, name), JSON.stringify({ ...JSON.parse(text), scores }));
     return [{ line: `${name}: on ${points} points; draws the model: made` }];
+  },
+  fold({ towersDir, name, text }) {
+    const file = parsed(name, text);
+    if (file.folded) throw new Refused(`${name}: is folded already`, 1);
+    writeFileSync(join(towersDir, name), JSON.stringify({ ...file, folded: true }));
+    const count = file.boxes.length;
+    return [{ line: `${name}: ${count} solids, now ${count} entries` }];
   },
   new({ towersDir, bid, draft }) {
     const path = join(towersDir, `L1_${bid}.json`);

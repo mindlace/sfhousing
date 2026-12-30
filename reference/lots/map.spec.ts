@@ -34,9 +34,18 @@ const f = lotFile(
     row('0005005', '0005005', false, [0.5, 0.5]),
     row('0008008', '0008008', false, [50, 50]),
     row('0007007', '0007007', false),
-    row('0123045', '0123045', true)
+    row('0123045', '0123045', true),
+    row('0600004A', '', true),
+    row('0006006', '', false),
+    row('0011001', '0011001', false),
+    row('0011002', '0011001', true),
+    row('0012001', '0012001', false, [20.5, 20.5])
   ],
-  [sq('0001001', '0001001', 0, 0, 1, 1), sq('0002002', '0002001', 1, 0, 2, 1)]
+  [
+    sq('0001001', '0001001', 0, 0, 1, 1),
+    sq('0002002', '0002001', 1, 0, 2, 1),
+    sq('0013001', '', 20, 20, 21, 21)
+  ]
 );
 
 describe('mapLot', () => {
@@ -72,6 +81,39 @@ describe('mapLot', () => {
     expect(mapLot('0008008', f)).toMatchObject({ current: '0008008', how: 'unmatched' });
     expect(mapLot('0007007', f)).toMatchObject({ current: '0007007', how: 'unmatched' });
     expect(mapLot('0000000', f)).toMatchObject({ current: '0000000', how: 'unmatched', rows: [] });
+  });
+
+  it('gives an active lot the file states no lot for as not mapped, and says so', () => {
+    expect(mapLot('0600004A', f)).toEqual({
+      raw: '0600004A',
+      read: '0600004A',
+      restored: false,
+      current: '0600004A',
+      how: 'unmatched',
+      rows: ['0600004A'],
+      noLotStated: true
+    });
+  });
+
+  it('never maps a retired lot to the empty lot of such a row', () => {
+    expect(mapLot('0006006', f)).toMatchObject({ current: '0006006', how: 'unmatched' });
+  });
+
+  it('maps a sub-lot of a retired lot as the file states, and says so', () => {
+    expect(mapLot('0011002', f)).toEqual({
+      raw: '0011002',
+      read: '0011002',
+      restored: false,
+      current: '0011001',
+      how: 'sub-lot',
+      rows: ['0011002'],
+      baseRetired: true
+    });
+    expect(mapLot('3702803', f).baseRetired).toBeUndefined();
+  });
+
+  it('passes over an outline that states no lot', () => {
+    expect(mapLot('0012001', f)).toMatchObject({ current: '0012001', how: 'unmatched' });
   });
 
   it('restores a lost leading zero and keeps the text as written', () => {

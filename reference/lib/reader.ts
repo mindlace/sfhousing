@@ -3,6 +3,8 @@ import type { LockEntry } from '../../pipeline/lib/lock';
 import type { MeasureSpec, SourceSpec } from './catalogue';
 import type { SourceClaim } from './claim';
 import type { DayRules } from './days';
+import type { NAMES_RULE } from './redact-names';
+import type { PROSE_CONTACT_RULE } from './redact-prose';
 
 export interface ReadContext {
   source: string;
@@ -17,6 +19,9 @@ export interface Scope {
   permits: ReadonlySet<string>;
   /** Every permit some claim of the two permit extracts (EXTRACT_SOURCES) is about. */
   extractPermits: ReadonlySet<string>;
+  /** The thing key of every permit, case and building a claim of every reader before is about
+   *  (its `scopes` aside). */
+  held: ReadonlySet<string>;
   /** citedPermitNumbers of the claims of every reader before (its `scopes` aside). */
   named: ReadonlySet<string>;
 }
@@ -49,6 +54,10 @@ export interface ReaderEntry {
   split?: 'key-year' | 'about-year' | 'none';
   /** false: the reader's claims do not widen Scope.permits (so not the inspections kept). */
   scopes?: boolean;
+  /** The reader's descriptions go through this rule too, after `contact/v1`. */
+  contacts?: typeof PROSE_CONTACT_RULE;
+  /** The reader's descriptions then lose the listed names of private persons. */
+  names?: typeof NAMES_RULE;
   read(input: ReadInput): Promise<ReadResult>;
 }
 

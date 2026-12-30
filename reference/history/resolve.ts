@@ -1,4 +1,4 @@
-import type { DerivedItem, When } from '../lib/claim';
+import type { DerivedItem, Subject, When } from '../lib/claim';
 import { resolveEvents, type EventsResult, type ResolvedEvent } from './events';
 import { resolveFigures, type FiguresResult, type LeftOut, type ResolvedFigure } from './figures';
 import { historyKindOf, type ThingClaims } from './gather';
@@ -49,7 +49,8 @@ const THING_RULE = { id: 'history/thing', version: 1 } as const;
 const whenText = (w: When): string => ('day' in w ? w.day : String(w.year));
 
 type Item = Omit<DerivedItem, 'origin' | 'rawWhen' | 'implausible' | 'link'>;
-const derived = (item: Item): DerivedItem => ({
+/** An item in the claim form, with nothing that only a source's claim has. */
+export const derived = (item: Item): DerivedItem => ({
   ...item,
   origin: 'derived',
   rawWhen: null,
@@ -57,31 +58,32 @@ const derived = (item: Item): DerivedItem => ({
   link: null
 });
 
+/** A resolved event as an item. */
+export const eventItem = (e: ResolvedEvent, about: Subject): DerivedItem =>
+  derived({
+    id: e.id,
+    about,
+    event: 'history-event',
+    when: e.when,
+    figures: {},
+    values: {
+      event: e.event,
+      support: e.support,
+      measures: e.measures.join(','),
+      picked: e.picked,
+      claimed: JSON.stringify(e.claimed),
+      ...(e.how ? { how: e.how } : {})
+    },
+    rule: e.rule,
+    from: e.from
+  });
+
 /** The derived items of one thing: its events, figures and thing item, in the claim form. */
 export function thingItems(h: ThingHistory, rules: HistoryRules): DerivedItem[] {
   const { entry } = h;
   const about = entry.subject;
   const items: DerivedItem[] = [];
-  for (const e of h.events)
-    items.push(
-      derived({
-        id: e.id,
-        about,
-        event: 'history-event',
-        when: e.when,
-        figures: {},
-        values: {
-          event: e.event,
-          support: e.support,
-          measures: e.measures.join(','),
-          picked: e.picked,
-          claimed: JSON.stringify(e.claimed),
-          ...(e.how ? { how: e.how } : {})
-        },
-        rule: e.rule,
-        from: e.from
-      })
-    );
+  for (const e of h.events) items.push(eventItem(e, about));
   for (const f of h.figures)
     items.push(
       derived({

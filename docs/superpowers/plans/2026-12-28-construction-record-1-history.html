@@ -1,0 +1,823 @@
+<article>
+  <header>
+    <h1>Construction record, part 1: use and stated floor area in the history. Implementation Plan</h1>
+    <p>What every building was and became, the square feet its sources state, additions and changes of use, and the City's office approvals, with no line about homes moved.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> The committed history says, for every building, demolition, alteration and Planning case, which uses it holds and the square feet its sources state by use, and it holds the additions, changes of use and office approvals it leaves out today.</p>
+    <p><strong>Architecture:</strong> One new permit extract, one Planning extract and three hand-read documents enter the evidence as sources that the existing questions never see, so none of their stored answers goes stale. Two new questions to Jev (what a permit does to floor area and use; what a number of square feet in a description measures) are kept as data, like the record's other questions. The history lays the results over the things it already resolves and adds one new kind, <code>space-alteration</code>, which every reader of homes ignores by construction. The grouping gets one more rule that can add a new permit to a project and can never merge, rename or re-mark one.</p>
+    <p><strong>Tech Stack:</strong> TypeScript run by tsx, zod, Vitest, Jev (<code>jev-1.14.0</code>) through <code>reference/group/jev.ts</code>, DataSF's SODA API, <code>pdftotext -layout</code> for reading the PDFs.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-28-all-construction-record-design.html</code>, sections <code>sec-unit</code> and <code>sec-history</code>, the history half of <code>sec-works</code>, item 1 of <code>sec-order</code>. Sizes with a low and high, causes, and the start state with the replay's new lines are parts 2, 3 and 4. Part 3 owns the office limit's dated rules; this part owns reading the City's office list as evidence, and part 3 imports <code>readOfficeAllocations</code> from Task 5.</p>
+    <table id="tbl-order">
+      <caption>Order, and what can run at the same time</caption>
+      <thead><tr><th scope="col">Stage</th><th scope="col">Tasks</th><th scope="col">Note</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>1, 2</td><td>Side by side. Task 1's baseline must exist before any data changes.</td></tr>
+        <tr><th scope="row">2</th><td>3, 4, 5, 6</td><td>Side by side after 2. All four add lines to <code>reference/sources.json</code>; 3, 4 and 5 also to <code>registry.ts</code>: merge by hand, no logic is shared.</td></tr>
+        <tr><th scope="row">3</th><td>7, 8</td><td>Side by side after 3 to 6. Both add a line to <code>rules.ts</code> and <code>reference/cli.ts</code>.</td></tr>
+        <tr><th scope="row">4</th><td>9</td><td>After 7 and 8.</td></tr>
+        <tr><th scope="row">5</th><td>10, 11</td><td>Side by side after 9 (9 and 10 both change <code>projects.ts</code> and <code>trace.ts</code>).</td></tr>
+        <tr><th scope="row">6</th><td>12, 13, 14, 15, 16</td><td>One after another, on settled code: the slow data runs, once each.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-measured">
+    <h2>What was measured on 28 December 2026</h2>
+    <p>Live queries of both datasets, the committed evidence, the study's copies of the PDFs and 160 requests to Jev. Where a number here differs from the spec's, the spec counted from 2005 and this counts from 2000, as the spec's own rule asks.</p>
+    <table id="tbl-measured">
+      <caption>Counts the tasks rest on</caption>
+      <thead><tr><th scope="col">What</th><th scope="col">Count</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Permits of type 3 filed since 2000</th><td>78,870 (91,221 rows)</td></tr>
+        <tr><th scope="row">Permits of type 8 since 2000: stories differ; use differs; a word of the wide list</th><td>4,665; 11,372; 39,474</td></tr>
+        <tr><th scope="row">Candidates, all of these once each</th><td>130,761</td></tr>
+        <tr><th scope="row">Of 117,546 candidates under a narrower word list: held today as alterations; held as unresolved; not held</th><td>9,874; 12,264; 95,408</td></tr>
+        <tr><th scope="row">Types 1, 2 and 6, and types 3 and 8 whose homes differ (the permits the history resolves today)</th><td>38,179 permits, 46,291 rows</td></tr>
+        <tr><th scope="row">Fill on type 3: existing use, proposed use, existing codes, proposed codes, existing stories</th><td>98.7%, 99.8%, 98.3%, 99.5%, 97.6%</td></tr>
+        <tr><th scope="row">Distinct occupancy codes as written</th><td>73, with spellings such as <code>R-2</code>, <code>R.2</code>, <code>R2</code></td></tr>
+        <tr><th scope="row">Planning projects; with any use given; with a non-zero use; with a use that changes</th><td>54,882; 14,968 give housing, 2,433 office; 15,566; 11,591</td></tr>
+        <tr><th scope="row">Square feet stated in words: cases, unresolved permits, alterations, buildings, demolitions</th><td>5,058; 1,146; 616; 46; 7 things, 10,908 numbers. 4,573 of the candidates (3.9%)</td></tr>
+        <tr><th scope="row">Jev, 160 candidates with a bare state and three questions</th><td>635 tokens each, 0.8 s in all at 16 at once</td></tr>
+        <tr><th scope="row">Pairs of likely admitted permits on one lot, one of them new</th><td>about 40,400; the fullest lot holds 61 permits</td></tr>
+        <tr><th scope="row">Case numbers in the office list that the evidence holds</th><td>208 of 214; the rest are misprints, two revocation cases, a parcel number and a site permit</td></tr>
+        <tr><th scope="row">Committed today: evidence; history; things</th><td>21 MB; 22 MB; 160,366</td></tr>
+        <tr><th scope="row">Estimated growth of the evidence</th><td>15 to 20 MB, at the unit-change extract's rate of 112 bytes a row</td></tr>
+      </tbody>
+    </table>
+    <p>Laboratories: of 70 Planning projects whose description names a laboratory or life science, 40 add no area in any column. Of the 30 that do, 11 put area under office (4.9 million square feet in all) and 5 under industrial. So Planning files most laboratories as office. No laboratory use is added; Task 16 writes this in the docs.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Work only in the worktree <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/construction-record</code>, branch <code>worktree-construction-record</code>.</li>
+      <li>"Every line about homes reads the same before and after, on the record and on each guess. A difference is explained by a named record or it stops the work."</li>
+      <li>"The extracts the dataset build owns are not widened, so the dataset does not move." Nothing under <code>pipeline/</code> or <code>src/</code> changes but <code>src/lib/history/published.ts</code>. <code>npm run pipeline -- version</code> prints the same version at the end as at the start.</li>
+      <li>No source held today is fetched again: <code>fetch</code> is always given the new ids, never <code>--refresh</code>.</li>
+      <li>"Every day and figure is stated by a source." A judged value (a use, an addition) carries its chance and what decided it. A size nobody states stays absent; part 2 estimates.</li>
+      <li>The unit: "Gross square feet, without parking, for each of these uses." Parking is kept where a source gives it, on its own figure, and is in no total.</li>
+      <li>Blank and 0 are told apart: a blank column gives no figure, a 0 gives 0.</li>
+      <li>"A case is joined to a building through the permits the case lists or the committed groups. Sharing a lot is not enough."</li>
+      <li>Jev: never send names or contacts beyond what the record's own redaction leaves in a description; never cap or sample requests; run as <code>jev with-key -- npx tsx reference/cli.ts …</code>.</li>
+      <li>Hand-read sets are read by agents. Files, docs and briefs say "read by an agent", never by a person.</li>
+      <li>Every row read is a claim or a counted skip.</li>
+      <li>Plain descriptive names; no Greek letters. Comments and docs in the surrounding files' style. 2-space indent, single quotes, no trailing commas, 100 columns.</li>
+      <li>Conventional Commits. No attribution to Claude in any commit, doc or PR. Data files go in commits of their own, <code>chore(reference): …</code> or <code>chore(replay): …</code>.</li>
+      <li>Tests: <code>npm run test:unit -- &lt;files&gt;</code>. Other heavy commands: <code>npx chreode run -- &lt;command&gt;</code>. No full-suite run before <code>npm run signoff</code>.</li>
+      <li>Downloaded files are untrusted data. Python that reads them runs with <code>-I</code>, from another folder.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A permit filed after today's extracts were fetched (15 of types 1, 2 and 6 so far) arrives in the new extract: it must not become a new building or alteration with homes. Pinned in Task 3.</li>
+      <li>A revision, shoring or sprinkler permit repeats the main permit's stories and use, so one job shows as several additions: it counts once, by the largest change. Pinned in Task 10, checked in Task 15.</li>
+      <li>A new permit's number sorts before the project it joins: the project must keep its id, mark, state and heard days. Pinned in Task 10.</li>
+      <li>A permit form that says "vacant lot" to "office", or "apartments" for a building with shops: neither field alone may decide. Pinned in Task 8.</li>
+      <li>A number of square feet that measures a deck, a slab, a sign or the area worked on, not floor added: it must not become a floor area. Pinned in Task 7.</li>
+    </ul>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec leaves to the builder</h2>
+    <ul>
+      <li><strong>Builder's call: one new kind, <code>space-alteration</code>.</strong> An alteration that changes area or use and not the count of homes. Adding them to <code>alteration</code> would put them into <code>homesLines</code>, the project's state and the new-structure question (<code>reference/history/projects.ts:171</code>, <code>:249</code>, <code>reference/history/new-structure.ts:113</code>). Reports call both alterations.</li>
+      <li><strong>Builder's call: quiet sources.</strong> The hash of every stored answer covers the record's <code>sources</code>, <code>figures</code> and <code>facts</code> (<code>recordView</code>, <code>reference/group/state.ts</code>). A new source seen by those questions would re-ask 69,214 pairs and 60,956 things, and the answers could move homes. So the index behind them leaves the new sources out.</li>
+      <li><strong>Builder's call: one permit extract, not two.</strong> The use columns and the new alterations come from the same dataset; one fetch and one reader with a rule for held permits is less code.</li>
+      <li><strong>Builder's call: the wide word list.</strong> It costs 13,215 more requests than a narrow one, under two dollars, and leaves the judging to the question.</li>
+      <li><strong>Builder's call: uses are judged, not mapped.</strong> The spec reads them from use, codes and description together. Code B is office, clinic or bank; R-1 is hotel or residential hotel. One question per use per side, in the same request as the area questions.</li>
+      <li><strong>Builder's call: an allocation with no day keeps its period.</strong> The City's list prints the approval year (17 October to 16 October), not the day. The day comes from Planning's own approval of that case inside that period; with none, the figure is kept undated with its period, as the history already does for a certificate with no day.</li>
+      <li><strong>Builder's call: a printed total that contradicts its own rows is recorded, not forced.</strong> See Task 5.</li>
+      <li><strong>Builder's call: the Downtown Plan report makes no claims in this part.</strong> The spec uses it first as a check, so it is a hand-read file under <code>reference/known/</code>.</li>
+      <li><strong>Builder's call: new alterations have no inspections.</strong> The inspections extract asks for held permits. Their days are the permit's own: filed, issued, first construction document, completed.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files created and changed</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Responsibility</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>reference/lib/uses.ts</code> (new)</th><td>The one list of uses, their Planning columns, and the figure names built from them</td></tr>
+        <tr><th scope="row"><code>reference/readers/permits-use.ts</code>, <code>planning-floor-area.ts</code>, <code>office-lists.ts</code> (new)</th><td>One reader each for the new sources</td></tr>
+        <tr><th scope="row"><code>reference/hand/office-allocations.json</code>, <code>offices-lost.json</code>; <code>reference/known/downtown-plan-2009.json</code> (new)</th><td>The PDFs' tables, a row each with its page</td></tr>
+        <tr><th scope="row"><code>reference/lib/evidence.ts</code>, <code>reference/lib/reader.ts</code>, <code>reference/lib/build.ts</code></th><td>The quiet sources; what readers know of held things</td></tr>
+        <tr><th scope="row"><code>reference/history/area-words.ts</code> (new)</th><td>What a number of square feet in a description measures</td></tr>
+        <tr><th scope="row"><code>reference/history/space.ts</code> (new)</th><td>The question on each permit: wanted set, request, answers, bars</td></tr>
+        <tr><th scope="row"><code>reference/history/ask-space.ts</code>, <code>ask-area.ts</code> (new)</th><td>The commands <code>history area ask</code> and <code>known</code>; <code>history area words …</code>, <code>check</code>, <code>jobs</code> and <code>missing</code></td></tr>
+        <tr><th scope="row"><code>reference/history/space-items.ts</code> (new)</th><td>Laying uses, areas and the new kind over the resolved things</td></tr>
+        <tr><th scope="row"><code>reference/history/space-trace.ts</code> (new)</th><td>The second, separate reading that checks them</td></tr>
+        <tr><th scope="row"><code>reference/history/area-check.ts</code> (new)</th><td>The checks against the outside documents, the jobs and the missing completions</td></tr>
+        <tr><th scope="row"><code>reference/rules/history-space.json</code>, <code>history-area-words.json</code>, <code>history-floor-area.json</code> (new)</th><td>The questions' wording and bars; which source speaks for which figure</td></tr>
+        <tr><th scope="row"><code>reference/history/kinds.ts</code>, <code>things.ts</code>, <code>projects.ts</code>, <code>trace.ts</code>, <code>rules.ts</code>, <code>key.ts</code>, <code>report.ts</code></th><td>The new kind, events, tables and keys</td></tr>
+        <tr><th scope="row"><code>reference/group/space-members.ts</code> (new), <code>candidates.ts</code>, <code>assemble.ts</code>, <code>run.ts</code>, <code>judge.ts</code>, <code>known.ts</code>, <code>findings.ts</code>, <code>key.ts</code></th><td>The rule <code>site/space</code> and its limits; the quiet index</td></tr>
+        <tr><th scope="row"><code>replay/commands/homes-lines.ts</code> (new); <code>replay/lib/form.ts</code>, <code>replay/record/read.ts</code></th><td>The before-and-after comparison; the shared use list; the new kind skipped until part 4</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The homes lines, saved and compared</h2>
+    <p>The proof that nothing about homes moved. It is made first, on the committed history as it stands.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/commands/homes-lines.ts</code>, test <code>replay/commands/homes-lines.spec.ts</code></li>
+      <li>Modify: <code>replay/cli.ts:16-27</code> (add <code>homes-lines</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>theRecord</code> (<code>replay/record/sites.ts:41</code>), <code>measure</code> and <code>allLines</code> (<code>replay/measures/index.ts</code>), <code>keptGuesses</code> (<code>replay/guesses/readings.ts:130</code>), <code>readBuckets</code>, <code>projectsDir</code>, <code>thingsDir</code>.</li>
+      <li>Produces: <code>npx tsx replay/cli.ts homes-lines --out &lt;file&gt;</code> and <code>homes-lines --against &lt;file&gt;</code> (exit 1 on any difference, each named), and:
+        <pre><code data-lang="ts">export interface HomesLines {
+  /** Project id -> its homes figures, `mark`, `state`, `oneBuilding`, first and last heard of. */
+  projects: Record&lt;string, Record&lt;string, string | number&gt;&gt;;
+  /** `thing#figure#event` -> value, for every history figure whose name starts with homes or netHomes. */
+  figures: Record&lt;string, number&gt;;
+  /** Thing key -> kind, for the four kinds held today. */
+  kinds: Record&lt;string, string&gt;;
+  /** Line id and cell -> value, low, high, n, on the record. */
+  record: Record&lt;string, string&gt;;
+  /** The same for each guess, by guess id. */
+  guesses: Record&lt;GuessId, Record&lt;string, string&gt;&gt;;
+}
+export function homesLines(repoRoot: string): HomesLines;
+/** One line a difference: `projects permit:201… homesDelivered 74 -> 73`; [] when none. */
+export function differences(before: HomesLines, after: HomesLines): string[];</code></pre>
+      </li>
+      <li>A project or thing that is only in <code>after</code> is a difference only when it carries a homes figure or one of the four kinds.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('names a homes line that moved', () =&gt; {
+  expect(differences(lines({ homesDelivered: 74 }), lines({ homesDelivered: 73 }))).toEqual([
+    'projects permit:1 homesDelivered 74 -&gt; 73'
+  ]);
+});
+it('names a line that went and one that came', …);   // 'homesAltered 3 -&gt; absent', 'homesRemoved absent -&gt; 2'
+it('says nothing of a new project with no homes figure', …);          // []
+it('names a new thing of a kind the replay reads', …);   // 'kinds permit:9 absent -&gt; alteration'
+it('names a mark, a state and a heard day that moved', …);
+it('reads the committed history whole', () =&gt; {
+  const l = homesLines(REPO_ROOT);
+  expect(Object.keys(l.projects).length).toBeGreaterThan(100_000);
+  expect(differences(l, l)).toEqual([]);
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/commands/homes-lines.spec.ts</code>. Expected: FAIL, the module is not found.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement both functions and the command. Read the guesses as <code>replay/commands/run.ts</code> does, at the 100 kept seeds.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t1-s5"><input type="checkbox"> Save the baseline, outside git, and compare it with itself.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx replay/cli.ts homes-lines --out ~/.cache/sfhousing/replay/homes-before-construction-record.json
+npx chreode run -- npx tsx replay/cli.ts homes-lines --against ~/.cache/sfhousing/replay/homes-before-construction-record.json</code></pre>
+        Expected: exit 0, <code>no difference</code>. Record the file's sha256 in the ledger, with <code>npm run pipeline -- version</code>'s output.</li>
+      <li id="t1-s6"><input type="checkbox"> Commit: <code>feat(replay): homes-lines, the record's and the guesses' homes before and after a change</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: One list of uses, read by both folders</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/lib/uses.ts</code>, <code>reference/lib/uses.spec.ts</code></li>
+      <li>Modify: <code>replay/lib/form.ts:33</code>; test <code>replay/measures/unsaid.spec.ts:132</code> if its example names <code>floor-area:other</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: nothing. <code>replay/</code> may import <code>reference/lib/</code> (<code>replay/boundary.spec.ts:23</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const USES = ['housing', 'office', 'retail', 'hotel', 'industrial', 'medical', 'institutional'] as const;
+export type Use = (typeof USES)[number];
+/** A size whose use no source gives. */
+export type FloorUse = Use | 'unknown';
+export const FLOOR_USES: readonly FloorUse[];
+/** Every use but housing and unknown. */
+export const WORK_USES: readonly Use[];
+/** Use -> the stem of Planning's `&lt;stem&gt;_exist` and `&lt;stem&gt;_prop`. */
+export const PLANNING_COLUMN: Record&lt;Use, string&gt;;
+/** What each use holds, in the spec's words: the text the questions give Jev. */
+export const USE_HOLDS: Record&lt;Use, string&gt;;
+export type AreaSide = 'before' | 'after' | 'added' | 'removed' | 'converted' | 'converted-from';
+/** The history's figure name: `floorAreaAfter:office`, `floorAreaBefore:parking`. */
+export function areaFigure(side: AreaSide, use: FloorUse | 'parking'): string;
+export function parseAreaFigure(name: string): { side: AreaSide; use: FloorUse | 'parking' } | null;</code></pre>
+      </li>
+      <li><code>FigureName</code>'s last member becomes <code>`floor-area:${FloorUse}`</code>.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('holds the spec's seven uses and unknown', () =&gt; {
+  expect(FLOOR_USES).toEqual(['housing', 'office', 'retail', 'hotel', 'industrial', 'medical', 'institutional', 'unknown']);
+  expect(WORK_USES).not.toContain('housing');
+});
+it('follows Planning', () =&gt; {
+  expect(PLANNING_COLUMN).toEqual({
+    housing: 'residential', office: 'office', retail: 'retail_commercial', hotel: 'visitor',
+    industrial: 'industrial_pdr', medical: 'medical', institutional: 'cie'
+  });
+});
+it('reads back every figure name it writes, parking too', …);
+it('reads no homes figure as an area', () =&gt; expect(parseAreaFigure('homesAfter')).toBeNull());</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/lib/uses.spec.ts</code>. Expected: FAIL, the module is not found.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement the file; <code>USE_HOLDS</code> copies the "Holds" column of the spec's table. Change <code>form.ts</code> to import the type.</li>
+      <li id="t2-s4"><input type="checkbox"> Run that spec, <code>replay/boundary.spec.ts</code> and <code>npm run check</code>. Expected: PASS, 0 errors.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit: <code>feat(reference): one list of floor uses for the record and the replay</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The permits' use columns and the alterations not held today</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/permits-use.ts</code>, <code>reference/readers/permits-use.spec.ts</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/lib/registry.ts:49</code> (after the inspections), <code>reference/lib/reader.ts:13-22</code>, <code>reference/lib/build.ts:158-235</code>, <code>reference/lib/fetch.ts:295</code> (<code>NOT_NAMING</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>permitRowClaims(row, ref, ctx, { description })</code> (<code>reference/readers/permits.ts:53</code>).</li>
+      <li>Produces: <code>Scope.held: ReadonlySet&lt;string&gt;</code>, the thing key (<code>permit:…</code>, <code>case:…</code>, <code>building:…</code>) of every permit, case and building an earlier reader's claims are about, <code>scopes: false</code> readers included; the claims below; <code>permitsUseReader: ReaderEntry</code> with <code>scopes: false</code>, <code>split: 'key-year'</code>.</li>
+      <li>The catalogue entry <code>datasf-permits-use</code>, <code>held: reference</code>, measure <code>permit-desk</code>, <code>socrata</code>, domain <code>data.sf.gov</code>, dataset <code>i98e-djp9</code>. Its <code>select</code> is <code>datasf-permits-unit-change</code>'s with <code>existing_use,proposed_use,existing_occupancy,proposed_occupancy,number_of_existing_stories,adu</code> added. Its <code>where</code>:
+        <pre><code data-lang="sql">permit_type in('1','2','6')
+OR (permit_type in('3','8') AND existing_units IS NOT NULL AND proposed_units IS NOT NULL AND existing_units != proposed_units)
+OR (filed_date &gt;= '2000-01-01' AND (permit_type = '3' OR (permit_type = '8' AND (
+  number_of_existing_stories != number_of_proposed_stories OR existing_use != proposed_use
+  OR upper(description) like '%ADDITION%' OR … ))))</code></pre>
+        with a <code>like</code> for each of ADDITION, EXPAN, ENLARG, EXTEN, MEZZANINE, INFILL, IN-FILL, CONVER, CHANGE OF USE, CHANGE USE. The <code>label</code> says so in words.</li>
+      <li>Claims. A row of a held permit gives one claim: tag <code>use</code>, event <code>status</code>, field <code>proposed_use</code>, no day, values <code>existingUse</code>, <code>proposedUse</code>, <code>existingOccupancy</code>, <code>proposedOccupancy</code>, <code>adu</code>, figure <code>existingStories</code>, and <code>description</code> only for types 1 and 2 (the build's extracts keep none, <code>permits.ts:18-21</code>). A row of a permit not held gives <code>permitRowClaims</code> with its description, and that claim. A row of a permit not held that is of type 1, 2 or 6, or whose homes differ, is skipped as <code>newer-than-held</code>.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests, on rows built in the spec as <code>permits-cited.spec.ts</code> does
+        <pre><code data-lang="ts">it('adds only the use claim to a held permit', …);          // 1 claim, tag 'use', no homes figure in it
+it('reads a permit not held whole, with its use', …);       // status, filed, lot, use; figures.existingStories 10
+it('takes no new building, demolition or change of homes from after the held extracts', …);
+//   types 1, 6 and a type 3 with 2 -&gt; 3 homes, none held: claims [], skipped { 'newer-than-held': 3 }
+it('gives nothing for a blank use, and keeps a 0', …);      // existing_use absent -&gt; no key; stories '0' -&gt; 0
+it('keeps the description of a new building, which no extract holds', …);
+it('counts a row with no number', …);                      // skipped { 'no-id': 1 }
+it('gives one use claim for each of a permit's addresses', …);   // 2 rows -&gt; 2 claims, two row refs</code></pre>
+        In <code>build.spec.ts</code>: <code>'tells a reader every thing an earlier reader holds'</code>, a <code>scopes: false</code> reader's among them, and none of its own.</li>
+      <li id="t3-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/readers/permits-use.spec.ts reference/lib/build.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement <code>Scope.held</code>, the reader, the catalogue and registry entries, and the <code>NOT_NAMING</code> line.</li>
+      <li id="t3-s4"><input type="checkbox"> Run them again with <code>reference/lib/catalogue.spec.ts</code> and <code>reference/lib/fetch.spec.ts</code>. Expected: PASS. A spec that lists the registry's sources is given the new one.</li>
+      <li id="t3-s5"><input type="checkbox"> Check the query against the live file, without locking anything: ask for <code>count(*)</code> and <code>count(distinct permit_number)</code> with the same <code>where</code>. Expected: 160,000 to 200,000 rows. Write both numbers in the ledger.</li>
+      <li id="t3-s6"><input type="checkbox"> Commit: <code>feat(reference): the permits' uses, and the alterations the record leaves out</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Planning's square feet by use</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/readers/planning-floor-area.ts</code>, <code>reference/readers/planning-floor-area.spec.ts</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/lib/registry.ts</code>, <code>reference/lib/fetch.ts:295</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>PLANNING_COLUMN</code>, <code>areaFigure</code> (Task 2); <code>Scope.held</code> (Task 3; add it here if this task lands first).</li>
+      <li>Produces: source <code>datasf-planning-floor-area</code>, <code>held: reference</code>, measure <code>planning-cases</code>, dataset <code>qvu5-m3a2</code>, <code>select</code> of <code>record_id</code>, the seven uses' and <code>parking_gsf</code>'s <code>_exist</code> and <code>_prop</code>, <code>change_of_use,additions,demolition,new_construction</code>, <code>where record_id is not null</code>. One claim a row: tag <code>floor-area</code>, about the case, event <code>status</code>, field <code>floor_area</code>, no day, figures <code>floorAreaBefore:&lt;use&gt;</code> and <code>floorAreaAfter:&lt;use&gt;</code> for each column given, <code>parking</code> among them, values <code>changeOfUse</code>, <code>additions</code>, <code>demolition</code>, <code>newConstruction</code>. <code>planningFloorAreaReader</code>, <code>scopes: false</code>.</li>
+      <li>Skips: <code>no-floor-area</code> (every column blank), <code>newer-than-held</code> (a case nothing else holds), <code>no-id</code>.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('gives a figure for each column filled, and none for a blank', …);
+//   office_exist '0', office_prop '49999', medical blank
+//   -&gt; { 'floorAreaBefore:office': 0, 'floorAreaAfter:office': 49999 }
+it('keeps parking on its own figure', …);                    // 'floorAreaAfter:parking'
+it('skips a row with no column filled, and a case nothing holds', …);
+it('writes the case id as the Planning reader writes it', …);   // same thing key as datasf-planning-projects gives</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/readers/planning-floor-area.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t4-s3"><input type="checkbox"> Implement; the case id goes through the same function <code>reference/readers/planning.ts</code> uses. Run again. Expected: PASS.</li>
+      <li id="t4-s4"><input type="checkbox"> Commit: <code>feat(reference): Planning's floor area by use, before and after</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The City's office lists and the Downtown Plan report</h2>
+    <p>Three PDFs, fetched and locked now (they are small), read into files with the page of each row. Read by agents from the PDF's pages; the study's text copies help to find a row and are not the source.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/hand/office-allocations.json</code>, <code>reference/hand/offices-lost.json</code>, <code>reference/known/downtown-plan-2009.json</code>, <code>reference/readers/office-lists.ts</code>, <code>reference/readers/office-lists.spec.ts</code>, <code>reference/readers/office-lists-committed.spec.ts</code>, <code>reference/briefs/office-lists.md</code></li>
+      <li>Modify: <code>reference/sources.json</code>, <code>reference/sources.lock.json</code> (by <code>fetch</code>), <code>reference/lib/registry.ts</code>, <code>reference/readers/hand.ts</code> (export <code>load</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the pattern of <code>sfplanning-housing-inventory-2025</code> (<code>held: reference</code>, <code>claims: false</code>, <code>fetch.type: files</code>) behind <code>hand-housing-inventory-2025-table2</code>.</li>
+      <li>Sources: <code>sfplanning-office-allocations</code> (<code>https://sfplanning.org/sites/default/files/za/Office_Allocation_Stats.pdf</code>), <code>sfplanning-offices-lost</code> (<code>https://sfplanning.org/sites/default/files/za/za_PropC-final-inventory.pdf</code>), <code>sfplanning-downtown-plan-2009</code> (<code>https://default.sfplanning.org/Citywide/25-Years_Downtown-Plan-Monitoring-Report-1985-2009.pdf</code>), all <code>claims: false</code>, measure <code>frozen-report</code>; and <code>hand-office-allocations</code>, <code>hand-offices-lost</code>, <code>held: hand</code>, measure <code>planning-cases</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface PrintedTotal {
+  name: string; page: number; printed: number;
+  /** Present only when the document's own rows do not give the printed number. */
+  disagrees?: { rows: number; why: string };
+}
+export interface AllocationRow {
+  id: string;                       // 'large-2012-2013-3'
+  page: number; cap: 'small' | 'large' | 'central-soma-reserve' | 'housing-balance-reserve';
+  period: string;                   // '2012-2013', from 17 October to 16 October
+  address: string; caseId: string | null; printedCase: string; squareFeet: number;
+  /** 'deduction': a tenth of a reserve approval, taken from the large cap later. */
+  entry: 'approved' | 'revoked' | 'moved-to-large' | 'deduction' | 'counted-elsewhere';
+  comment: string | null;
+  /** The day, and the claim or the printed words it comes from. */
+  day: { day: string; from: string } | null;
+}
+export interface AllocationYear {
+  cap: 'small' | 'large'; period: string; page: number;
+  carried: number; limit: number; modification: number; adjusted: number; allocated: number;
+}
+export interface AllocationStatus {
+  page: number; period: string; caseId: string | null; printedCase: string; address: string; apn: string;
+  squareFeet: number | null; motion: string | null;
+  status: 'complete' | 'approved' | 'under-construction' | 'does-not-count';
+  completed: number[]; permits: string[]; comment: string | null;
+}
+export interface OfficeAllocations {
+  document: { source: string; sha256: string; updated: string };   // updated '2026-10-17'
+  rows: AllocationRow[]; years: AllocationYear[]; statuses: AllocationStatus[]; totals: PrintedTotal[];
+  closing: { small: number; large: number };
+}
+export function readOfficeAllocations(repoRoot: string): OfficeAllocations;
+export function readOfficesLost(repoRoot: string): OfficesLost;     // rows: address, lots, how, permits, day | year, basis, squareFeet
+export function readDowntownPlan(repoRoot: string): DowntownPlan;   // tables 1, 2, 3 and 4 of Appendix B, a row each
+/** Every arithmetic fault of a file; [] when each printed total is met or its difference is stated exactly. */
+export function allocationFaults(a: OfficeAllocations): string[];</code></pre>
+      </li>
+      <li>Claims. <code>hand-office-allocations</code>: one claim for each row with a <code>caseId</code> and an entry of <code>approved</code>, <code>revoked</code> or <code>converted</code>, about the case, event <code>entitled</code> for approvals and <code>decided</code> for the others, field <code>entry</code>, its day or none, figure <code>officeAllocated</code> (signed as printed), values <code>entry</code>, <code>period</code>, <code>cap</code>, <code>motion</code>, <code>page</code>, <code>dayFrom</code>; and one for each status row with permits, event <code>link</code>, that names them. <code>hand-offices-lost</code>: one claim for each permit of a row, event <code>completed</code>, field <code>date</code>, the row's day or year, value <code>how</code>, and <code>floorAreaRemoved:office</code> or <code>floorAreaConvertedFrom:office</code> (its use before the work) only when the row lists one permit. A row with several keeps its figure in the file and is counted as <code>figure-of-several-permits</code>.</li>
+    </ul>
+    <aside data-kind="warning"><strong>The documents contradict themselves</strong> The spec wants every printed total met by its rows. Some cannot be. The office list's large rows add to 29,087,508 and it prints 29,087,507; its large balance works out at 239,797 and it prints 239,798 (it rounds the tenths of reserve approvals). The Downtown Plan report's rows meet its grand total (55,547,593, 167 buildings) and its 1985 to 2009 total (19,705,357), but a first reading counts 96 buildings where it prints 95, and gives 25,000 square feet less than each of its two C-3 totals. Such a total carries <code>disagrees</code> with the rows' own number, and a test holds both.</aside>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing schema and claim tests in <code>office-lists.spec.ts</code>, on small made files
+        <pre><code data-lang="ts">it('finds a year whose rows do not add to what it allocated', …);     // ['large 2012-2013: rows 10, printed 11']
+it('finds a year that does not carry on from the one before', …);
+it('takes a printed total that differs only when the difference is stated exactly', …);
+it('dates an approval by Planning's day, and leaves one with none undated with its period', …);
+it('gives no claim for a tenth of a reserve approval', …);
+it('gives no figure where one size covers several permits', …);        // notes { 'figure-of-several-permits': 1 }
+it('refuses a day outside its period', …);</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/readers/office-lists.spec.ts</code>. Expected: FAIL. Implement the schemas, readers and <code>allocationFaults</code>. Run again. Expected: PASS.</li>
+      <li id="t5-s3"><input type="checkbox"> Fetch the three documents: <code>npx tsx reference/cli.ts fetch sfplanning-office-allocations sfplanning-offices-lost sfplanning-downtown-plan-2009</code>. Expected: exit 0, three lock entries.</li>
+      <li id="t5-s4"><input type="checkbox"> Write <code>reference/briefs/office-lists.md</code>: read each page image, a row a line, the page of each; copy comments whole; for <code>day</code>, look the case up with <code>npx tsx reference/cli.ts claims case:&lt;id&gt;</code> and take an approval inside the period, naming the claim, else a day the comment prints, else null; <code>caseId</code> null for a project with no case the evidence holds (among them the State office building, the Federal Building, the Presidio, 680 Folsom, 654 Minnesota, the two letters for the Alexandria District, and Mission Rock's parcels A, B and G).</li>
+      <li id="t5-s5"><input type="checkbox"> Read the office list (23 pages) and the inventory of offices lost (4 pages) into their files; read Appendix B's tables 1 to 4 of the Downtown Plan report into <code>reference/known/downtown-plan-2009.json</code>. Where a comment and a table differ (350 Mission: 340,320 in the caps, 335,000 in the status table), keep both, each on its own page.</li>
+      <li id="t5-s6"><input type="checkbox"> Write <code>office-lists-committed.spec.ts</code>
+        <pre><code data-lang="ts">expect(allocationFaults(a)).toEqual([]);
+expect(sum(rowsOf(a, 'small'))).toBe(2_507_848);
+expect(a.closing).toEqual({ small: 642_152, large: 239_798 });
+expect(yearOf(a, 'large', '2012-2013').allocated).toBe(3_610_469);
+expect(yearOf(a, 'large', '2018-2019').allocated).toBe(2_870_714);
+expect(a.years.length).toBe(84);                                   // 42 periods for each cap
+expect(sum(lost.rows)).toBe(2_322_387);
+expect(sum(plan.offices.filter((r) =&gt; r.year &lt;= 2009))).toBe(55_547_593);
+expect(sum(plan.shops)).toBe(2_740_081);
+expect(sum(plan.hotels)).toBe(3_773_604);
+expect(a.document.sha256).toBe(lockedSha('sfplanning-office-allocations'));</code></pre>
+        A small cap balance of 642,152 is 567,152 carried and 75,000 for the new period. Run it. Expected: PASS.</li>
+      <li id="t5-s7"><input type="checkbox"> Commit twice: <code>feat(reference): the City's office lists, read with their totals</code>, then the three data files and the lock as <code>chore(reference): office approvals since 1985, offices lost, the 2009 Downtown Plan tables</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Sources the existing questions do not see</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>reference/lib/evidence.ts:46</code>, <code>reference/history/load.ts:31</code>, <code>reference/group/run.ts:81</code>, <code>reference/group/judge.ts:246</code>, <code>reference/group/known.ts:720</code>, <code>reference/group/findings.ts:938</code>, <code>reference/imagery/prepare.ts:274</code>; tests beside them</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Sources of floor area and use. The questions on pairs, homes and new structures were asked
+ *  without them, and their answers are found by the hash of what was shown, so what builds those
+ *  questions reads the evidence without these. */
+export const SPACE_SOURCES: readonly string[] = [
+  'datasf-permits-use', 'datasf-planning-floor-area', 'hand-office-allocations', 'hand-offices-lost'
+];
+/** `allClaims` without SPACE_SOURCES. */
+export function claimsBeforeSpace(dataDir: string): Generator&lt;Claim&gt;;
+/** Every claim: the index and the held claims, the space sources' among them. */
+export function loadAllThings(dataDir: string): { index: Index; things: Map&lt;string, ThingClaims&gt; };  // history/load.ts</code></pre>
+      </li>
+      <li><code>loadThings</code> keeps its signature and reads <code>claimsBeforeSpace</code>. <code>coverage</code>, <code>claims</code>, <code>lots</code> and <code>history show</code> go on reading everything.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('asks the same of a permit whose use another source gives', …);
+//   one held permit, evidence with and without a datasf-permits-use claim on it:
+//   notHomesWanted, newStructureWanted and stateHash(pairState(…)) give the same hashes
+it('holds no thing that only a space source names', …);     // loadThings(…).things.has('permit:new') is false
+it('names only sources of the catalogue', …);
+it('is what every reader of the old questions builds its index from', …);
+//   the five files above hold no call buildIndex(allClaims( …</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run the specs of <code>reference/lib/evidence</code>, <code>reference/history/not-homes</code>, <code>new-structure</code> and <code>reference/group/state</code>. Expected: FAIL.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement, and run again. Expected: PASS.</li>
+      <li id="t6-s4"><input type="checkbox"> Run <code>npx tsx reference/cli.ts judge --dry-run</code>, <code>history ask --dry-run</code> and <code>history structure ask --dry-run</code>. Expected: <code>to ask 0</code> from each. Then <code>npx chreode run -- npx tsx reference/cli.ts group --check</code> and <code>history --check</code>: the files' lines are unchanged (a moved key alone is expected, since the code is in it; write the manifests again and commit them as data if so).</li>
+      <li id="t6-s5"><input type="checkbox"> Commit: <code>feat(reference): floor area and use stay out of the questions already asked</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Square feet stated in words</h2>
+    <p>Code finds each number of square feet in a description; Jev says what it measures; code copies the number. No number is ever written by the model.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/area-words.ts</code>, <code>reference/history/area-words.spec.ts</code>, <code>reference/rules/history-area-words.json</code>, <code>reference/briefs/area-words.md</code>, <code>reference/history/ask-area.ts</code>, <code>reference/history/ask-area.spec.ts</code></li>
+      <li>Modify: <code>reference/history/rules.ts:10</code> (<code>areaWords</code>), <code>reference/cli.ts:161</code> (<code>history area …</code>, beside <code>history structure</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>loadAllThings</code> (Task 6), <code>USES</code>, <code>USE_HOLDS</code> (Task 2), <code>askWanted</code> and <code>parseAskArgs</code> (<code>reference/history/ask.ts</code>), <code>readAnswerFolder</code>, <code>writeAnswerFolder</code>, <code>judgmentHash</code> (<code>answer-folder.ts</code>), <code>recordView</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface AreaNumber { index: number; text: string; squareFeet: number; claim: string; source: string }
+/** Every number of square feet in the thing's descriptions, once for each distinct text, in reading order. */
+export function areaNumbers(t: ThingClaims): AreaNumber[];
+export type AreaMeaning = 'added' | 'removed' | 'converted' | 'whole_after' | 'whole_before';
+export interface AreaWordsWanted extends AskJob { numbers: AreaNumber[] }
+export function areaWordsWanted(index: Index, things: Map&lt;string, ThingClaims&gt;, table: AreaWordsTable): AreaWordsWanted[];
+export interface StatedArea { thing: string; side: AreaSide; use: FloorUse | 'parking'; squareFeet: number; answer: string; claim: string; text: string }
+/** The numbers that count, under the table's bars; a use under its bar is 'unknown'. */
+export function statedAreas(wanted: AreaWordsWanted[], answers: Map&lt;string, DerivedItem[]&gt;, table: AreaWordsTable): Map&lt;string, StatedArea[]&gt;;
+export function readAreaWords(dataDir: string): Map&lt;string, DerivedItem[]&gt;;   // reference/data/area-words/, by state hash</code></pre>
+      </li>
+      <li>The commands <code>history area words ask [--dry-run] [--concurrency &lt;n&gt;]</code> and <code>history area words known [--sample [--seed &lt;n&gt;]]</code>, as <code>history structure</code> has them.</li>
+      <li>The table: <code>version</code>, <code>model: "jev-1.14.0"</code>, <code>guide</code>, three questions with <code>{number}</code> as the only placeholder, <code>countsBar</code>, <code>sideBar</code>, <code>useBar</code> (each null until Task 13). For each number:
+        <ul>
+          <li><code>counts_&lt;n&gt;</code>, noul: "Does `{number}` in the record's descriptions give the floor area of a building, or of part of a building, that this work builds, adds, removes or puts to another use?" False: "It measures a lot, a deck, a roof, a wall, a sign, a slab, land, or the area where repairs or fittings are done and the floor stays as it was."</li>
+          <li><code>side_&lt;n&gt;</code>, choice of <code>added</code> (floor the work adds), <code>removed</code> (floor it takes away), <code>converted</code> (floor that goes from one use to another), <code>whole_after</code> (all the floor of that use, or of the building, when the work is done), <code>whole_before</code> (the same, before it).</li>
+          <li><code>use_&lt;n&gt;</code>, choice of the seven uses and <code>parking</code>, each described by <code>USE_HOLDS</code>: what the floor is used for after the work, or, for floor the work removes or a size before the work, before it.</li>
+        </ul>
+      </li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it.each([
+  ['horizontal addition adds 687 sf at 2 levels', [687]],
+  ['(n) 110 sq ft addition/infill of (e) deck', [110]],
+  ['fr approx 1.2 million gsf to 1.5 million gsf', [1_200_000, 1_500_000]],
+  ['49,999 square feet of office and 3,500 gsf retail', [49_999, 3_500]],
+  ['pa# 201309176990 sf soup company', []],              // a permit number, then the city's initials
+  ['4 stories, 42 units, sf fire dept', []]
+])('finds the square feet in %s', …);
+it('asks three questions of each number, naming it as written', …);
+it('leaves out a number under the bar, and calls a use under its bar unknown', …);
+it('gives each area the claim and the words it came from', …);
+it('is not asked of a thing with no such number', …);</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/history/area-words.spec.ts reference/history/ask-area.spec.ts</code>. Expected: FAIL. Implement, and run again. Expected: PASS.</li>
+      <li id="t7-s3"><input type="checkbox"> Try the wording: 40 things drawn by seed, of each kind, through <code>jev with-key --</code>, from a script in the scratch folder. Read each answer against the words; change the guide or the criteria, not the cases. Note in the ledger what changed and why.</li>
+      <li id="t7-s4"><input type="checkbox"> Write the brief for the hand-read set: 200 numbers, 25 from each of eight bands of <code>counts</code>, read by agents who do not see the chance; for each <code>counts</code>, <code>side</code>, <code>use</code>, each yes, no or unsure, and why.</li>
+      <li id="t7-s5"><input type="checkbox"> Commit: <code>feat(reference): what a number of square feet in a description measures</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: What a permit does to floor area and use</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/space.ts</code>, <code>reference/history/space.spec.ts</code>, <code>reference/history/ask-space.ts</code> (<code>history area ask</code>, <code>history area known</code>), its spec, <code>reference/rules/history-space.json</code>, <code>reference/briefs/space.md</code></li>
+      <li>Modify: <code>reference/history/rules.ts</code>, <code>reference/cli.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: as Task 7; <code>historyKindOf</code> (<code>gather.ts:107</code>); <code>recordView</code>, <code>pairState</code> (<code>group/state.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const SPACE_QUESTIONS = ['adds_floor_area', 'removes_floor_area', 'changes_use', 'homes_from_garage'] as const;
+export interface SpaceState {
+  guide: string; record: RecordView;
+  /** Each distinct set of the form's own fields, before and after, as written. */
+  form: { use: [string | null, string | null]; occupancy: [string | null, string | null];
+          stories: [number | null, number | null]; homes: [number | null, number | null] }[];
+  same_lots: RecordView[]; with: Tied[];
+}
+export interface SpaceWanted extends AskJob { asks: 'change' | 'building' | 'demolition'; held: boolean }
+export function spaceWanted(all: { index: Index; things: Map&lt;string, ThingClaims&gt; }, held: ReadonlySet&lt;string&gt;, table: SpaceTable): SpaceWanted[];
+export type Judged = 'yes' | 'no' | 'unsure';
+export interface SpaceReading {
+  thing: string; answer: string | null;
+  changes: Partial&lt;Record&lt;(typeof SPACE_QUESTIONS)[number], { judged: Judged; chance: number | null; by: 'hand-read' | 'bar' }&gt;&gt;;
+  usesBefore: Use[]; usesAfter: Use[];
+}
+export function spaceReadings(o: { wanted: SpaceWanted[]; answers: Map&lt;string, DerivedItem&gt;; table: SpaceTable; hand: HandReadSpace[] }): Map&lt;string, SpaceReading&gt;;
+/** Adds or removes floor area, changes use, or makes homes from a garage: judged yes. */
+export function admitted(r: SpaceReading): boolean;
+export function readSpace(dataDir: string): Map&lt;string, DerivedItem&gt;;          // reference/data/space/, by state hash
+export function readHandReadSpace(repoRoot: string): HandReadSpace[];             // reference/known/space.json; [] while absent
+export interface HandReadSpace {
+  thing: string; why: string;
+  adds_floor_area: Judged; removes_floor_area: Judged; changes_use: Judged; homes_from_garage: Judged;
+  usesBefore: Use[]; usesAfter: Use[];
+  /** Square feet the change covers, as a source states them; null when none does. */
+  squareFeet: number | null;
+  /** The band of chances it was drawn from, how many are in the band and how many were drawn; null for one named by hand. */
+  drawn: { question: string; low: number; high: number; of: number; taken: number } | null;
+}
+export interface SpaceBarRow { bar: number; wronglyIn: number; wronglyOut: number }     // square feet
+export function spaceBars(question: string, hand: HandReadSpace[], answers: Map&lt;string, DerivedItem&gt;): SpaceBarRow[];
+export function chosenSpaceBar(rows: SpaceBarRow[]): number | null;                    // smallest |wronglyIn - wronglyOut|; the higher of two equal</code></pre>
+      </li>
+      <li>Asked: every type 3 or 8 permit the extract holds (<code>change</code>: the four questions and both sides' uses, 18 in one request), every <code>building</code> permit (uses after), every <code>demolition</code> (uses before). About 159,000 requests. Uses are <code>before_&lt;use&gt;</code> and <code>after_&lt;use&gt;</code>, a noul each.</li>
+      <li>The wording, tried on 160 permits. <code>adds_floor_area</code>: "Does this permit's own work add enclosed floor area to the building: a story, an addition at the back, side or front, a mezzanine, a penthouse, a filled-in light well or an enclosed porch?" <code>removes_floor_area</code>: "… take away enclosed floor area: a story, a wing, a mezzanine or an enclosed room?" <code>changes_use</code>: "Does this permit's own work move floor from one of these uses to another?" with the seven, the false case "The floor keeps its use, such as a shop that becomes a restaurant, a kitchen moved within a home, or repairs in an office whose use the form writes differently". <code>homes_from_garage</code>: "… make homes, or rooms to live in, out of a garage, parking, storage, or a basement or ground floor that was not lived in?" The guide says that the form often repeats one value on both sides, that its stories and use can be the whole job's when the permit is a revision, a shoring or a sprinkler permit, and what each code letter covers.</li>
+      <li>The table: <code>bars</code> by question, <code>unsureFrom</code> by question, <code>useBar</code>, each null until Task 13. At or above the bar is yes; from <code>unsureFrom</code> up to the bar is unsure; under it is no. With a null bar everything is unsure and nothing is admitted.</li>
+      <li>The weight of a hand-read case in the bar: its band's <code>of / taken</code>, times its <code>squareFeet</code>, or, where no source states them, the median of the stated ones in its class (homes or not, stories change or not). Only 3.9% of candidates state a size, so most weights are class medians; the docs say so.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('asks every alteration permit, held or not, and every building and demolition once', …);
+it('shows the form's two sides, and every record on the same lots', …);
+it('shows a permit with two addresses one form when both rows agree', …);
+it('admits on any one yes, and on no unsure', …);
+it('takes the hand reading before the bar, and not an unsure one', …);
+it('does not decide by a form alone', () =&gt; {
+  // vacant lot -&gt; office on the form, chances all 0.05: not admitted, usesBefore []
+});
+it('weighs a case by its band and its square feet', () =&gt; {
+  // yes 0.40 of 1,000 sq ft drawn 1 of 10; no 0.80 of 5,000 sq ft drawn 1 of 1
+  expect(rowAt(0.5)).toEqual({ bar: 0.5, wronglyIn: 5_000, wronglyOut: 10_000 });
+});
+it('uses the class median where no size is stated', …);
+it('chooses the bar where the two are nearest', …);
+it('chooses none when nothing is hand-read', () =&gt; expect(chosenSpaceBar([])).toBeNull());</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/history/space.spec.ts</code>. Expected: FAIL. Implement, and run again. Expected: PASS.</li>
+      <li id="t8-s3"><input type="checkbox"> Try the full state on 100 permits through <code>jev with-key --</code>, from held permits, SFMOMA's <code>201211093897</code> ("expansion of existing museum", stories 10 to 10, by Task 12's raw file or a live row) and Moscone's <code>201406239136</code> ("approx 1.2 million gsf to 1.5 million gsf") among them. Both should add floor area at 0.8 or more. A sprinkler permit whose form shows a story more should not. Note tokens a request and the time.</li>
+      <li id="t8-s4"><input type="checkbox"> Write <code>reference/briefs/space.md</code>: what an agent is given (the state, never the chance), what each reading means, that a size is copied from a source or left null, that an unsure reading is a good reading. The set: 40 permits from each of six bands of <code>adds_floor_area</code>, 30 from each for <code>changes_use</code>, 20 for <code>removes_floor_area</code>, 20 for <code>homes_from_garage</code>; 100 buildings and demolitions for the uses, 40 of them with more than one code.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit: <code>feat(reference): what a permit does to floor area and use, asked and weighed</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: The history holds uses, areas, additions and office approvals</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/space-items.ts</code>, <code>reference/history/space-trace.ts</code>, a spec for each, <code>reference/rules/history-floor-area.json</code></li>
+      <li>Modify: <code>reference/history/kinds.ts</code>, <code>reference/history/things.ts:360</code>, <code>reference/history/rules.ts</code>, <code>reference/rules/history-events.json</code>, <code>reference/history/projects.ts:112</code>, <code>:249</code>, <code>reference/history/trace.ts:398</code>, <code>:623</code>, <code>reference/history/key.ts:26-70</code>, <code>reference/history/report.ts</code>, <code>reference/history/show.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>loadAllThings</code>, <code>statedAreas</code>, <code>spaceReadings</code>, <code>admitted</code>, <code>areaFigure</code>, <code>resolveEvents(t, kind, rules)</code> (<code>events.ts:183</code>), <code>resolveFigures</code> (<code>figures.ts:71</code>), <code>thingEntry</code>.</li>
+      <li><code>HISTORY_KINDS</code> gains <code>space-alteration</code>, before <code>unresolved</code>. <code>historyKindOf</code> is not changed: the kind is laid over it, for a permit of type 3 or 8 that it calls unresolved, or that nothing held before, and that is <code>admitted</code>. So <code>kind_in_history</code>, which the not-homes questions show, stays as it was.</li>
+      <li>Events. <code>space-alteration</code> has <code>PERMIT_EVENTS</code>, by rows of its own in <code>history-events.json</code>: those of <code>alteration</code>, with <code>datasf-permits-use</code> as the last permit-desk speaker of each. <code>planning-case</code> gains <code>office-approved</code>, <code>office-revoked</code> and <code>office-moved-to-large</code>, <code>each: true</code>, spoken for by <code>hand-office-allocations</code>.</li>
+      <li>Figures, by the new table <code>history-floor-area.json</code> (the form of <code>history-figures.json</code>, each row a kind, an event, a side and its speakers in order):
+        <table id="tbl-speakers">
+          <caption>Who speaks for floor area</caption>
+          <thead><tr><th scope="col">Kind</th><th scope="col">Figures</th><th scope="col">At the event</th><th scope="col">Speakers</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">planning-case</th><td>before and after by use, parking apart</td><td>entitlement-approved, else application-filed</td><td>Planning's columns, the case's words</td></tr>
+            <tr><th scope="row">planning-case</th><td><code>officeAllocated</code>, signed</td><td>the three office events</td><td>the City's office list</td></tr>
+            <tr><th scope="row">building</th><td>after, by use</td><td>permit-issued, else permit-filed</td><td>the permit's words</td></tr>
+            <tr><th scope="row">alteration, space-alteration</th><td>before, after, added, removed, converted (by the use after), converted-from (by the use before), by use</td><td>permit-issued, else permit-filed</td><td>the permit's words; the list of offices lost, at permit-completed</td></tr>
+            <tr><th scope="row">demolition</th><td>removed, by use</td><td>permit-completed, else permit-issued</td><td>the list of offices lost, the permit's words</td></tr>
+          </tbody>
+        </table>
+        A figure from words rests on its answer's id and the description's claim. Support is worked out as for homes, by the measures behind each value.</li>
+      <li>Values on a thing's item: <code>usesBefore</code>, <code>usesAfter</code> (comma lists in the order of <code>USES</code>; absent when not asked, empty when asked and none passes); <code>addsFloorArea</code>, <code>removesFloorArea</code>, <code>changesUse</code>, <code>homesFromGarage</code>, each <code>yes</code>, <code>no</code> or <code>unsure</code>, with <code>…Chance</code> and <code>…By</code>. A thing held today keeps its kind and gains only values and figures. An unsure permit that nothing held before gets no item; it is counted, and listed with its chance in the report's table of the unsure, so that part 2 can widen the range.</li>
+      <li>Projects. A case's areas go to the project, never to a building: the project item gains <code>floorAreaCase</code>, the id of the last approved case that gives a use (else the last filed), <code>coversBuildings</code>, the count of its buildings, and <code>officeAllocated</code> as a JSON list of <code>{ case, event, day, period, squareFeet }</code>. Nothing is added up. <code>spaceJobs</code> comes from Task 10.</li>
+      <li>A project that holds anything else reads its <code>state</code> and its first and last heard of from its other members alone, as when a <code>space-alteration</code> was unresolved; so do the office events. A project of nothing but space alterations reads them from its own.
+        <pre><code data-lang="ts">// space-items.ts
+export interface SpaceOverlay {
+  /** Items for things not held before, and the changed items of those that were. */
+  things: DerivedItem[]; events: DerivedItem[]; figures: DerivedItem[];
+  counts: SpaceCounts;
+}
+export interface SpaceCounts {
+  asked: number; answered: number; unanswered: number;
+  admitted: { heldBefore: number; new: number }; unsure: number;
+  byChange: Record&lt;(typeof SPACE_QUESTIONS)[number], Record&lt;Judged, number&gt;&gt;;
+  figures: Record&lt;string, number&gt;;             // by `&lt;kind&gt; &lt;side&gt;`
+  allocations: { placed: number; undated: number; noCase: number };
+}
+export function overlaySpace(o: { base: ThingsOutput; all: ReturnType&lt;typeof loadAllThings&gt;; readings: Map&lt;string, SpaceReading&gt;; stated: Map&lt;string, StatedArea[]&gt;; rules: HistoryRules; lots: ReadonlyMap&lt;string, LotOf&gt; }): SpaceOverlay;
+// space-trace.ts: re-reads the claims and answers by itself; shares no function with space-items.ts
+export function traceSpace(o: { items: SpaceOverlay; claims: Map&lt;string, ThingClaims&gt;; answers: { space: Map&lt;string, DerivedItem&gt;; words: Map&lt;string, DerivedItem[]&gt; }; rules: HistoryRules }): Unexplained[];</code></pre>
+      </li>
+      <li>The things key gains <code>space</code> and <code>areaWords</code> (<code>keyOf</code> of each answers manifest's files, <code>'none'</code> when absent), the three new tables, and <code>reference/known/space.json</code> and <code>area-words.json</code> when present.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests on <code>history-repo.ts</code>'s made repository, given the new sources and answers
+        <pre><code data-lang="ts">it('makes an admitted permit an alteration of space, with its days', …);
+//   an unresolved type 3 permit, adds_floor_area 0.95: kind 'space-alteration', permit-filed, permit-issued, permit-completed
+it('leaves every homes figure, state and heard day of a held project as it was', …);
+//   run with and without the space answers: differences over homes figures, mark, state, firstHeardOf, lastHeardOf are []
+it('keeps an alteration of homes an alteration, and says what it adds', …);
+it('gives a case Planning's areas with 0 kept and blank absent', …);
+it('shows two sources that differ as differing', …);                  // Planning 49,999, words 52,000 -&gt; conflicting
+it('gives a case over three buildings to the project and to no building', …);   // coversBuildings 3; no floorArea on the buildings
+it('dates an office approval, and keeps an undated one with its period', …);
+it('writes a revoked approval as its own event, below zero', …);
+it('gives an ended addition its state, ended', …);
+it('gives no item to a new permit it is unsure of, and counts it', …);
+it('gives a permit with a null bar nothing', …);</code></pre>
+        In <code>space-trace.spec.ts</code>: a value with no answer behind it, a figure that is not in the words it names, a use the bar refuses, and a parking figure under a use are each named; the made repository gives none.</li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/history</code>. Expected: the new tests FAIL and the rest pass.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement: kinds and tables first, then <code>overlaySpace</code> called at the end of <code>runThings</code>, then projects and the trace. Run again. Expected: PASS.</li>
+      <li id="t9-s4"><input type="checkbox"> <code>history show permit:&lt;id&gt;</code> prints uses, the four judgments with chances, and areas by use; the report gains the tables "Floor area by kind and side", "What permits do to floor area and use" and "Unsure". Add a test for each, on the made repository.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit: <code>feat(reference): the history says what buildings were used for, how large, and what was added</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: New alterations join the work they belong to, and count once</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/group/space-members.ts</code>, <code>reference/group/space-members.spec.ts</code></li>
+      <li>Modify: <code>reference/group/candidates.ts:51</code>, <code>:108</code>, <code>reference/group/assemble.ts:42</code>, <code>:134</code>, <code>reference/group/run.ts:74</code>, <code>reference/group/judge.ts:246</code>, <code>reference/group/key.ts</code>, <code>reference/history/projects.ts</code>, <code>reference/history/trace.ts</code>; tests beside them</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>spaceReadings</code>, <code>admitted</code> (Task 8), <code>loadAllThings</code>, <code>claimsBeforeSpace</code> (Task 6).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** reference/group/space-members.ts (new): the permits the space answers let in. */
+export interface SpaceMembers { admitted: ReadonlySet&lt;string&gt;; added: ReadonlySet&lt;string&gt; }   // `added`: those no source held before
+export function spaceMembers(repoRoot: string, dataDir: string): SpaceMembers;
+/** The claims the grouping reads: those before space, then every claim about an added permit. */
+export function groupClaims(dataDir: string, m: SpaceMembers): Generator&lt;Claim&gt;;
+export function candidates(index: Index, s: Stated, rules: CandidateRules, o?: { pairLimit?: number; space?: SpaceMembers }): { pairs: Pair[]; overLimit: OverLimit[] };
+export interface GroupInput { /* as today, and */ space: SpaceMembers }</code></pre>
+      </li>
+      <li><code>RULE_ORDER</code> gains <code>site/space</code>, last: every pair of admitted permits that share a lot today, at least one of them added. The six rules of today never look at an added permit. No pair is dropped for number.</li>
+      <li>Joining. Every link of today is joined first, as today. Then the <code>site/space</code> joins, in the order of their ids, each only when it does not bring together two projects that both hold a permit or case held before; one that would is kept with <code>verdict: joined</code>, <code>joins: false</code> and the reason <code>would unite two projects</code>, and is counted. A project's id is the smallest member held before, or, with none, the smallest member. A <code>site/space</code> link never makes a project unsettled or contradicted when it holds a member held before.</li>
+      <li><code>spaceJobs</code> on the project item: a JSON list of <code>{ permits, counted, state }</code>. Permits that add or remove floor area or change use, of either kind of alteration, joined to each other by a link in effect of relation <code>same</code> or <code>resumed</code>, are one job. Ended ones are left out. <code>counted</code> is the permit that states the largest change of area, else that adds the most stories, else the one completed last, else the smallest id. The trace works the list out again by itself.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('proposes two new additions on one lot, and one with a held addition', …);
+it('proposes nothing between two permits held before', …);          // the old pairs are the same list, in the same order
+it('never offers a new permit to the rules of today', …);           // no 'site/unnamed' on an added permit
+it('keeps the project's id when the new permit's number is smaller', …);
+//   held permit:201406239136, new permit:200011044925 -&gt; project 'permit:201406239136'
+it('does not unite two projects through a new permit', …);          // both joins judged same: one joins, one is kept as 'would unite two projects'
+it('does not mark a held project unsettled', …);
+it('counts a job once, by its largest stated change', …);
+//   main permit 4 -&gt; 6 stories 20,000 sq ft; its revision 4 -&gt; 6; its sprinklers judged no: one job, counted = main
+it('leaves an ended permit out of a job', …);
+it('keeps two additions on one lot apart when they are judged unrelated', …);</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/group reference/history/projects.spec.ts reference/history/trace.spec.ts</code>. Expected: the new tests FAIL.</li>
+      <li id="t10-s3"><input type="checkbox"> Implement. The groups' key covers the space answers, <code>history-space.json</code> and <code>reference/known/space.json</code>. Run again. Expected: PASS.</li>
+      <li id="t10-s4"><input type="checkbox"> With no space answers committed yet, <code>npx tsx reference/cli.ts judge --dry-run</code> says <code>to ask 0</code>, and <code>group</code> writes the same lines as before (compare the manifest's file hashes).</li>
+      <li id="t10-s5"><input type="checkbox"> Commit: <code>feat(reference): additions join the work they belong to and count once</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The replay and the history page pass the new things by</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>replay/record/read.ts:106</code>, <code>replay/record/read.spec.ts</code>, <code>scripts/history-page/test-input.ts:10</code>, <code>scripts/history-page/record.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the kind <code>space-alteration</code> and the figure names of Task 9.</li>
+      <li>Produces: no new name. <code>cannotSay</code> stays <code>['floor-area']</code> until part 4, which removes it with the new lines.</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests: <code>'reads no alteration of space, no use and no floor area'</code> (a history with one gives the same <code>Project[]</code> as without; a project of nothing else is absent), and in <code>record.spec.ts</code> <code>'draws nothing for an alteration of space'</code> (the record part is byte for byte the same with and without one, on a drawn project and alone).</li>
+      <li id="t11-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/record scripts/history-page/record.spec.ts</code>. Expected: the replay's FAILS; the page's may pass already, since <code>DRAWN_KINDS</code> names four kinds.</li>
+      <li id="t11-s3"><input type="checkbox"> Skip the kind where <code>unresolved</code> is skipped. If the page carries a project's member count, state or heard day that moves, read it from the drawn kinds. Run again. Expected: PASS.</li>
+      <li id="t11-s4"><input type="checkbox"> Commit: <code>feat(replay): the record's new alterations wait for the new lines</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: Fetch, archive, build, lots</h2>
+    <p>Data only. Tasks 1 to 11 are merged on the branch and reviewed first, since each step below costs minutes and every later one rests on it.</p>
+    <p><strong>Files:</strong> <code>reference/sources.lock.json</code>, <code>reference/data/evidence/</code>, <code>reference/data/lots/</code>.</p>
+    <p><strong>Interfaces:</strong> consumes Tasks 3 to 6; produces the committed evidence every later task reads.</p>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> <code>npx tsx reference/cli.ts fetch datasf-permits-use datasf-planning-floor-area</code>. Expected: exit 0; about 160,000 to 200,000 permit rows in 4 pages (the study's 91,221 rows took 31 s) and about 54,900 Planning rows. A page that times out is asked again by the same command.</li>
+      <li id="t12-s2"><input type="checkbox"> <code>npx tsx reference/cli.ts archive</code>. Expected: exit 0, the five new sources sent.</li>
+      <li id="t12-s3"><input type="checkbox"> <code>npx chreode run -- npx tsx reference/cli.ts build</code>, then <code>git diff --stat reference/data/evidence</code>. Expected: only the four new sources' folders and the manifest change; every file of an old source is as it was. Skips are <code>newer-than-held</code> (15 or a few more permits of types 1, 2 and 6), <code>no-floor-area</code> (about 39,000) and a few <code>no-id</code>. The new folders come to 15 to 20 MB; over 25 MB, stop and report.</li>
+      <li id="t12-s4"><input type="checkbox"> <code>npx chreode run -- npx tsx reference/cli.ts lots</code>. Expected: every lot id mapped before maps as before (compare the old lines); new ids are added.</li>
+      <li id="t12-s5"><input type="checkbox"> The three dry runs of Task 6, step 4. Expected: <code>to ask 0</code> from each. Anything else means a new source reached an old question: stop.</li>
+      <li id="t12-s6"><input type="checkbox"> Commit: <code>chore(reference): permits' uses, alterations since 2000 and Planning's floor area</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Ask, read by hand, set the bars</h2>
+    <p><strong>Files:</strong> create <code>reference/data/space/</code>, <code>reference/data/area-words/</code>, <code>reference/known/space.json</code>, <code>reference/known/area-words.json</code>; modify the bars in <code>reference/rules/history-space.json</code> and <code>history-area-words.json</code>.</p>
+    <p><strong>Interfaces:</strong> consumes the commands of Tasks 7 and 8; produces answers and bars. A change of wording after this task means asking again, so the wording is settled in Tasks 7 and 8.</p>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> <code>npx tsx reference/cli.ts history area ask --dry-run</code> and <code>history area words ask --dry-run</code>. Expected: about 159,000 and about 11,000 requests. Write the token estimates in the ledger.</li>
+      <li id="t13-s2"><input type="checkbox"> Ask, one after the other, in the foreground (each saves every 2,000 answers, and a run cut short goes on where it stopped):
+        <pre><code data-lang="sh">jev with-key -- npx tsx reference/cli.ts history area ask --concurrency 16
+jev with-key -- npx tsx reference/cli.ts history area words ask --concurrency 16</code></pre>
+        At about 3,000 tokens each this is near 500 million tokens, about 21 dollars. The probe's 160 took under a second, so the time is set by reading the state: expect 15 to 60 minutes. Expected: exit 0, <code>refused 0</code>, <code>unread 0</code>.</li>
+      <li id="t13-s3"><input type="checkbox"> Draw the hand-read sets with <code>--sample --seed 1</code> and give them to agents by the briefs, in groups of about 90, each case read by one agent and 60 of them by a second who does not see the first. Where the two differ, a third reads both reasons. Write how often they agree.</li>
+      <li id="t13-s4"><input type="checkbox"> <code>history area known</code> prints, for each question, the square feet wrongly let in and wrongly left out at each bar from 0.05 to 0.95. Set each bar to the one it chooses. Set <code>unsureFrom</code> to the highest value under which hand-read yes cases hold at most 5% of all their square feet. Set <code>useBar</code> where uses wrongly given and wrongly missed are nearest, and the three bars of the words the same way by square feet. Bump no version: a bar is not part of the hash.</li>
+      <li id="t13-s5"><input type="checkbox"> Read what the bar does by year: the share of permits admitted in 2005 to 2009 and in 2015 to 2019, for houses and for the rest. A swing the permit counts do not explain is reported, not tuned away.</li>
+      <li id="t13-s6"><input type="checkbox"> Commit the answers and hand-read files as <code>chore(reference): what 159,000 permits do to floor area and use, asked and read</code>, and the bars as <code>feat(reference): bars for floor area and use</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Judge the new pairs, group, write the history</h2>
+    <p><strong>Files:</strong> <code>reference/data/judgments/</code>, <code>reference/data/groups/</code>, <code>reference/data/history/</code>.</p>
+    <p><strong>Interfaces:</strong> consumes Task 13's bars; produces the committed history.</p>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> <code>npx tsx reference/cli.ts judge --dry-run</code>. Expected: only pairs of the rule <code>site/space</code> to ask, some 30,000 to 50,000. Then <code>jev with-key -- npx tsx reference/cli.ts judge</code>: at 4,300 tokens a pair about 170 million tokens, 7 dollars.</li>
+      <li id="t14-s2"><input type="checkbox"> <code>npx chreode run -- npx tsx reference/cli.ts group</code>, then <code>npx tsx reference/cli.ts known</code>. Expected: the known answers read as before; the hand-read pairs' joins are unchanged.</li>
+      <li id="t14-s3"><input type="checkbox"> Read 60 of the new joins by hand (agents, half of them near the bar): are they one work? Over one wrong in ten, stop and report; the policy's bars are not changed here, since they also decide homes.</li>
+      <li id="t14-s4"><input type="checkbox"> <code>npx chreode run -- npx tsx reference/cli.ts history</code>. Expected: exit 0, no trace fault. Then time <code>history --check</code> (20 s and 3.4 GB before). Over 45 s or 6 GB, find what holds the claims of permits not let in and stream it, before going on.</li>
+      <li id="t14-s5"><input type="checkbox"> <code>npx chreode run -- npx tsx replay/cli.ts homes-lines --against ~/.cache/sfhousing/replay/homes-before-construction-record.json</code>. Expected: exit 0, <code>no difference</code>. A difference is traced to a named record and reported, or the work stops here.</li>
+      <li id="t14-s6"><input type="checkbox"> Commit: <code>chore(reference): the history with uses, floor area, additions and office approvals</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: The outside checks</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/history/area-check.ts</code>, <code>reference/history/area-check.spec.ts</code>, <code>reference/history/area-committed.spec.ts</code>, <code>reference/known/large-buildings.json</code>, <code>reference/known/large-jobs.json</code></li>
+      <li>Modify: <code>reference/history/ask-area.ts</code> (<code>history area check</code>, <code>history area jobs [--top &lt;n&gt;]</code>, <code>history area missing</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the committed history, <code>readOfficeAllocations</code>, <code>readDowntownPlan</code>, the assessor's roll the build has locked (<code>datasf-assessor-roll</code>, raw cache, for <code>missing</code> only).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface PlanCheckRow { name: string; year: number; squareFeet: number; thing: string | null; stated: number | null; within: boolean; why: string | null }
+/** Every office building of 100,000 square feet or more the report completes in 2005 to 2009. */
+export function downtownPlanCheck(repoRoot: string, dataDir: string): PlanCheckRow[];
+export interface LargeJob { project: string; permits: string[]; counted: string; squareFeet: number | null; cost: number | null }
+export function largestJobs(dataDir: string, top: number): LargeJob[];
+export interface MissingCompletion { thing: string; address: string; why: 'office-list-complete' | 'on-the-roll'; since: number; rollSquareFeet: number | null }
+/** Buildings with work space and no completed day or certificate that another source shows standing. */
+export function missingCompletions(o: { dataDir: string; repoRoot: string; rawDir: string }): MissingCompletion[];</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Write the failing unit tests on made data: a building 26% off is not within, one with a named reason passes, a job ranks by its stated change and then by cost, an open building the office list calls complete is listed, one the roll shows with no floor is not. Run <code>npm run test:unit -- reference/history/area-check.spec.ts</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t15-s2"><input type="checkbox"> The Downtown Plan check. Twelve rows: 405 Howard 460,000; 899 Howard 153,500; 700 7th 273,650; Letterman Digital Arts 839,301; the Federal Building 514,727; 650 Townsend 375,151; 1700 Owens 160,100; 555 Mission 549,000; 400 Howard 295,000; 201 16th 430,000; 500 Terry Francois 280,000; 1500 Owens 158,500. Each is within 25%, or its reason is written by name in <code>downtown-plan-2009.json</code>. Reasons known now: Letterman and the Federal Building stand on federal land and have no City permit; 650 Townsend is a conversion of a standing building.</li>
+      <li id="t15-s3"><input type="checkbox"> Fifteen large buildings, read by agents from their documents into <code>large-buildings.json</code> (thing, uses, the document, its page, the words): Salesforce Tower, 350 Mission, 1500 Mission, 415 Natoma, 1100 Van Ness, 300 Toni Stone, 181 Fremont, 555 Mission, 100 Hooper, 1800 Owens, SFMOMA's expansion, Moscone's expansion, 706 Mission, 5M's 434 Minna, and the largest hotel completed since 2005. Each reading's uses equal the history's. A wrong one is looked into: a wrong bar or wording is a finding to report, never an exception written for one building. Their sizes against a low and high are part 2's check.</li>
+      <li id="t15-s4"><input type="checkbox"> <code>history area jobs --top 100</code>, since 2005: agents read each (is it one work, is the counted permit the right one, are the uses right) into <code>large-jobs.json</code> with what they found. A wrong join or kind is answered by a finding (<code>reference/findings/</code>, as today) or a hand-read case in <code>reference/known/space.json</code>, then Task 14's steps 2, 4 and 5 again.</li>
+      <li id="t15-s5"><input type="checkbox"> <code>history area missing</code>: the count, the list and the square feet go in the docs. 300 Toni Stone is on it. Nothing is filled in.</li>
+      <li id="t15-s6"><input type="checkbox"> Write <code>area-committed.spec.ts</code> over the committed files
+        <pre><code data-lang="ts">it('gives the City's yearly office totals', …);        // each case's items summed by period, with the rows that have no case and the deductions, equal AllocationYear.allocated
+it('holds the office buildings of 2005 to 2009', () =&gt; {
+  const rows = downtownPlanCheck(REPO_ROOT, DATA);
+  expect(rows).toHaveLength(12);
+  expect(rows.filter((r) =&gt; !r.within &amp;&amp; r.why === null)).toEqual([]);
+});
+it('makes SFMOMA's and Moscone's expansions alterations with days', …);
+//   permit:201211093897 completed 2016-04-19 adds, institutional; permit:201406239136 completed 2021-03-05 adds
+it('gives fifteen large buildings the uses their documents give', …);
+it('counts a tenth of a reserve approval in no project', …);</code></pre>
+        Expected: PASS.</li>
+      <li id="t15-s7"><input type="checkbox"> Commit: <code>feat(reference): floor area held against the City's own lists</code>, and the hand-read files as <code>chore(reference): fifteen large buildings and the hundred largest jobs, read</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: What the new history makes stale, the docs, signoff</h2>
+    <p><strong>Files:</strong> <code>replay/data/lots/</code>, <code>replay/data/start/</code>, <code>src/lib/history/published.ts</code>, <code>docs/dev/reference-record.md</code>, <code>docs/dev/replay.md</code>, <code>docs/dev/history-page.md</code>, <code>CLAUDE.md</code> (the new commands).</p>
+    <p><strong>Interfaces:</strong> consumes the committed history; produces the branch as it merges.</p>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> The replay's files, in order: <code>npx chreode run -- npx tsx replay/cli.ts lots</code>, <code>… start</code>, <code>… check</code>. Expected: the last exits 0; the start state's counts are the same. Then <code>homes-lines --against</code> once more. Expected: <code>no difference</code>. Commit: <code>chore(replay): lots and start from the new history</code></li>
+      <li id="t16-s2"><input type="checkbox"> The history page's file, on the dataset <code>PUBLISHED.datasetVersion</code> names (<code>docs/dev/history-page.md:170</code>):
+        <pre><code data-lang="sh">npx chreode run -- npx tsx scripts/history-page/cli.ts build --version &lt;PUBLISHED.datasetVersion&gt; --from https://sfhousing-staging.mindlace.net --out scratch/history-page
+npx tsx scripts/history-page/cli.ts upload scratch/history-page/&lt;key&gt;
+npx tsx scripts/history-page/cli.ts upload scratch/history-page/&lt;key&gt; --really-upload</code></pre>
+        Compare <code>report.md</code> with the published file's: the same slots, looks and headline homes. If the key is the published one, nothing is uploaded and <code>published.ts</code> stays.</li>
+      <li id="t16-s3"><input type="checkbox"> Load the new file locally (<code>npm run data:history -- &lt;dir&gt;</code>) and open <code>/history</code>: the map, the headline on three days and one panel read as on staging. Set <code>PUBLISHED</code> and commit: <code>feat(history): the page's file from the history with floor area</code></li>
+      <li id="t16-s4"><input type="checkbox"> The docs. In <code>reference-record.md</code>: the new sources, the quiet sources and why, the two questions with their bars, how the hand-read sets were made (by agents) and weighed, the kind, the events, the figures and who speaks for them, <code>site/space</code> and jobs, the report's new tables with this run's numbers, the documents' own contradictions, where Planning files laboratories, the missing completions, and what is not held (no inspections for the new alterations; most additions state no size). In <code>replay.md</code>: <code>homes-lines</code>, and that the new things wait for part 4. In <code>CLAUDE.md</code>: a row for each new command. Commit: <code>docs: floor area, use and office approvals in the record</code></li>
+      <li id="t16-s5"><input type="checkbox"> <code>npm run pipeline -- version</code>. Expected: the version written in the ledger by Task 1.</li>
+      <li id="t16-s6"><input type="checkbox"> <code>npm run signoff</code>. Expected: exit 0, with <code>reference:group</code>, <code>reference:history</code> and <code>replay:check</code> among the steps run.</li>
+    </ol>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>The spec's requirements, and where each is met</h2>
+    <table id="tbl-coverage">
+      <caption>Coverage of part 1</caption>
+      <thead><tr><th scope="col">Requirement</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Uses in one list both folders read; parking apart; laboratories looked into</th><td>2, 4, 16</td></tr>
+        <tr><th scope="row">Use, codes and stories of buildings, demolitions and alterations</th><td>3, 8, 9</td></tr>
+        <tr><th scope="row">Planning's areas, blank and 0 apart</th><td>4, 9</td></tr>
+        <tr><th scope="row">The three documents, page by page, totals met</th><td>5, 15</td></tr>
+        <tr><th scope="row">Square feet in descriptions</th><td>7, 9</td></tr>
+        <tr><th scope="row">Additions and changes of use: candidates, question, bar by square feet, unsure ones</th><td>3, 8, 13</td></tr>
+        <tr><th scope="row">Homes from a garage on a line of their own</th><td>8, 9</td></tr>
+        <tr><th scope="row">One job counts once; ended permits count for nothing; the largest 100 read</th><td>10, 15</td></tr>
+        <tr><th scope="row">Case figures to the project; no join by lot alone</th><td>9, 10</td></tr>
+        <tr><th scope="row">Office approvals as dated events</th><td>5, 9, 15</td></tr>
+        <tr><th scope="row">Homes lines the same, on the record and each guess</th><td>1, 6, 10, 14, 16</td></tr>
+        <tr><th scope="row">Downtown Plan check, fifteen buildings, missing completions</th><td>15</td></tr>
+        <tr><th scope="row">Signoff's checks cover the new files; the page rebuilt; the dataset still</th><td>9, 10, 16</td></tr>
+      </tbody>
+    </table>
+    <p>Left to later parts, as the spec orders: every size with a low and high, sharing a case's figure among its buildings, square feet by use in <code>hand-outside-permits</code>, the office limit's dated rules and opening balance, the replay's new lines and the history as an engine on them.</p>
+  </section>
+
+  <section id="sec-open">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>The repository grows by an estimated 35 to 50 MB.</strong> 15 to 20 MB of evidence, and answers for 159,000 permits at the not-homes answers' rate (3.7 MB for 60,956 things) or somewhat more, with judgments, groups and history on top. Recommendation: accept it; it is how the record keeps every other answer, and nothing ships to the browser. The other way is to commit only the claims of permits let in, which would leave the rest unchecked by signoff.</li>
+    </ul>
+  </section>
+</article>

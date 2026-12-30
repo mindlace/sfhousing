@@ -138,6 +138,21 @@ describe('history ask', () => {
     expect(third.sent).toEqual([]);
   });
 
+  it('leaves the stored answers alone when it asks and none is answered', async () => {
+    const r = repo();
+    await run(r, [], KEY, standIn().ask);
+    const before = [...readNotHomes(r.dataDir).keys()].sort();
+    // A new record moves a hash: its old answer is no longer wanted and the new one is missing.
+    repo([], { root: r.root, describe11: 'A taller building' });
+    const none = standIn(() => new JevError(402, 'no credits'));
+    const b = await run(r, [], KEY, none.ask);
+    expect(b.code).toBe(1);
+    expect(b.out[0]).toContain('asked 0 had 2 removed 0 ');
+    expect([...readNotHomes(r.dataDir).keys()].sort()).toEqual(before);
+    expect((await run(r, [], KEY, standIn().ask)).out[0]).toContain('asked 1 had 2 removed 1 ');
+    expect([...readNotHomes(r.dataDir).keys()].sort()).not.toEqual(before);
+  });
+
   it('counts the figures of 0 it does not ask, and asks nothing of a thing with only those', async () => {
     const r = repo([
       claim('datasf-permits-newcon', permit('201910073720'), 'status', {

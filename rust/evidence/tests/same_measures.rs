@@ -15,21 +15,20 @@ use sfh_measure::{Cloud, Measured, plan_outline, score_report};
 const ERROR_LIMIT_M: f64 = 0.02;
 const SUPPORT_LIMIT_M: f64 = 0.05;
 const SILENT_LIMIT: f64 = 0.03;
-/// The walls' offsets by side: off a corner two walls are as near, and shapely takes the one its tree
-/// comes to, where this code takes the first. And of a large building every nth wall point is asked,
-/// so one point more is another sample. With the first wall taken there too, on our grid and mask,
-/// every offset that was over 5 cm off is ours. `Odd` says how many a run may have.
-const OFFSET_LIMIT_M: f64 = 0.3;
-/// Two offsets over 5 cm apart are odd; they are printed to 1 cm.
-const OFFSET_NEAR_M: f64 = 0.0501;
-/// All a run's offsets together: more would be a bias.
-const OFFSET_MEAN_LIMIT_M: f64 = 0.01;
 /// A patch over this is in both texts; the least that is told is 4 m2.
 const SURE_PATCH_M2: f64 = 6.0;
 /// The report names no more patches than this.
 const MOST_PATCHES: usize = 10;
 /// Most buildings off the same way would shift every score, however little.
 const MEAN_LIMIT_M: f64 = 0.001;
+
+/// The text without its paragraph on the walls: the Python told how far the points stood off by the
+/// nearest wall, and `walls` in rust/measure finds each wall's line. The two are not to be compared.
+fn without_walls(text: &str) -> String {
+    let is_other = |part: &&str| !part.trim_start().starts_with("Walls");
+    let parts: Vec<&str> = text.split("\n\n").filter(is_other).collect();
+    parts.join("\n\n")
+}
 
 /// A building's line of buildings.json: what the Python measured, with every digit.
 #[derive(Deserialize)]
@@ -110,55 +109,13 @@ fn words(line: &str) -> Vec<String> {
     found
 }
 
-/// How many of a run's offsets by side may be odd.
-struct Odd {
-    /// Told in one text, and "." for too few points in the other.
-    alone: usize,
-    /// Over `OFFSET_NEAR_M` apart.
-    far: usize,
-}
-
-/// The walls' offsets by side of a run's texts.
-#[derive(Default)]
-struct Offsets {
-    alone: usize,
-    /// Ours less theirs, where both tell one.
-    apart: Vec<f64>,
-}
-
-impl Offsets {
-    /// Why they are not the Python's, taken together.
-    fn faults(&self, most: &Odd) -> Vec<String> {
-        let count = self.apart.len();
-        let far = self.apart.iter().filter(|by| !within(**by, OFFSET_NEAR_M));
-        let far = far.count();
-        let mean = self.apart.iter().sum::<f64>() / count as f64;
-        println!(
-            "offsets by side: {count} in both, {} in one alone, {far} over 5 cm apart, \
-             mean {mean:+.5}",
-            self.alone
-        );
-        let mut faults = Vec::new();
-        if self.alone > most.alone {
-            faults.push(format!("{} offsets in one text alone", self.alone));
-        }
-        if far > most.far {
-            faults.push(format!("{far} offsets over 5 cm apart"));
-        }
-        if !within(mean, OFFSET_MEAN_LIMIT_M) {
-            faults.push(format!("offsets {mean:+.4} off on the whole"));
-        }
-        faults
-    }
-}
-
 /// Whether a difference is within the limit; one that is no number is not.
 fn within(by: f64, limit: f64) -> bool {
     by.abs() <= limit
 }
 
-/// Where the two texts differ by more than numbers may. The offsets by side are added to `offsets`.
-fn text_differences(ours: &str, theirs: &str, offsets: &mut Offsets) -> Vec<String> {
+/// Where the two texts differ by more than numbers may.
+fn text_differences(ours: &str, theirs: &str) -> Vec<String> {
     let is_patch = |line: &&str| line.starts_with("  MISSING") || line.starts_with("  EXTRA");
     let (our_patches, ours): (Vec<&str>, Vec<&str>) = ours.lines().partition(is_patch);
     let (their_patches, theirs): (Vec<&str>, Vec<&str>) = theirs.lines().partition(is_patch);
@@ -168,20 +125,9 @@ fn text_differences(ours: &str, theirs: &str, offsets: &mut Offsets) -> Vec<Stri
     if count(&ours) != count(&theirs) {
         found.push(format!("{} lines, {} there", ours.len(), theirs.len()));
     }
-    let mut by_side = false;
     for (our, their) in ours.iter().zip(&theirs) {
-        by_side = their.starts_with("  z range") || by_side && !their.is_empty();
         let (a, b) = (words(our), words(their));
         let same = |(a, word): (&String, &String)| match (a.parse::<f64>(), word.parse::<f64>()) {
-            (Ok(a), Ok(b)) if by_side && word.contains('.') => {
-                offsets.apart.push(a - b);
-                within(a - b, OFFSET_LIMIT_M)
-            }
-            // one point more or less, and an offset of about forty is told or not
-            (Ok(_), Err(_)) | (Err(_), Ok(_)) if by_side && (a == "." || word == ".") => {
-                offsets.alone += 1;
-                true
-            }
             (Ok(a), Ok(b)) => within(a - b, allowed(word)),
             _ => a == word,
         };
@@ -267,12 +213,7 @@ fn allowed(number: &str) -> f64 {
 }
 
 /// The building measured here: the number pairs, and where its text is another.
-fn measured(
-    ept: &Ept,
-    folder: &Path,
-    building: &Building,
-    offsets: &mut Offsets,
-) -> (Vec<Pair>, Vec<String>) {
+fn measured(ept: &Ept, folder: &Path, building: &Building) -> (Vec<Pair>, Vec<String>) {
     let (site, frame) = request(folder);
     let points = std::sync::Arc::new(survey_points(ept, &site, &frame).unwrap());
     let site = site.in_frame(&frame);
@@ -283,6 +224,7 @@ fn measured(
     let (text, ours) = score_report(&cloud, &points, &site, &today, Some(&model));
     let took = started.elapsed().as_millis() - made;
     let theirs = fs::read_to_string(folder.join("score.txt")).unwrap();
+    let [text, theirs] = [&text, &theirs].map(|text| without_walls(text));
     let pairs = pairs(&ours, building);
     let told: Vec<String> = pairs.iter().map(Pair::told).collect();
     println!(
@@ -290,17 +232,16 @@ fn measured(
         &building.bid[..8],
         told.join(" | ")
     );
-    (pairs, text_differences(&text, &theirs, offsets))
+    (pairs, text_differences(&text, &theirs))
 }
 
 /// Every building is measured before any difference fails, so that all of them are told.
-fn all_near(buildings: &[Building], folders: &Path, most: &Odd) {
+fn all_near(buildings: &[Building], folders: &Path) {
     let Some(ept) = survey() else { return };
     let mut over = Vec::new();
-    let mut offsets = Offsets::default();
     let mut apart: Vec<(&str, Vec<f64>)> = Vec::new();
     for building in buildings {
-        let (pairs, texts) = measured(&ept, &folders.join(&building.bid), building, &mut offsets);
+        let (pairs, texts) = measured(&ept, &folders.join(&building.bid), building);
         for text in texts {
             println!("  {text}");
             over.push(format!("{}: the text", building.bid));
@@ -326,7 +267,6 @@ fn all_near(buildings: &[Building], folders: &Path, most: &Odd) {
             over.push(format!("{what}: {mean:.5} off on the whole"));
         }
     }
-    over.extend(offsets.faults(most));
     assert!(over.is_empty(), "over the limit: {over:#?}");
 }
 
@@ -337,7 +277,7 @@ fn twelve_small_buildings_measure_as_they_did() {
         .filter(|building| committed().join(&building.bid).exists())
         .collect();
     assert_eq!(small.len(), 12);
-    all_near(&small, &committed(), &Odd { alone: 0, far: 1 });
+    all_near(&small, &committed());
 }
 
 #[test]
@@ -346,7 +286,7 @@ fn all_sixty_measure_as_they_did() {
     let all: Vec<Building> = lines();
     assert_eq!(all.len(), 62);
     let folders = cache_root().unwrap().join("assayer-golden");
-    all_near(&all, &folders, &Odd { alone: 1, far: 28 });
+    all_near(&all, &folders);
 }
 
 #[test]
@@ -365,6 +305,15 @@ fn patches(count: usize) -> Vec<Patch> {
         ))
     };
     (0..count).map(patch).collect()
+}
+
+#[test]
+fn the_walls_alone_are_left_out() {
+    let text = "Plan area\n  z 1\n\nWalls: median\n  +x 1\n\nBiggest patches\n  none";
+    assert_eq!(
+        without_walls(text),
+        "Plan area\n  z 1\n\nBiggest patches\n  none"
+    );
 }
 
 #[test]

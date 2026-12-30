@@ -3,20 +3,66 @@
 use std::thread;
 
 use serde::Deserialize;
-use sfh_measure::{Scene, sheet, try_report};
+use sfh_measure::{Scene, Triangle, sheet, try_report};
 
 use super::times::Stage;
 use super::{Answer, Cut, Job, NO_EVIDENCE, Placed, Stop, frame_problem, within_reach};
-use crate::Ask;
+use crate::{Ask, Turn};
 
 /// What `check` answers.
 #[derive(Deserialize)]
-struct Checked {
-    ok: bool,
+pub struct Checked {
+    pub ok: bool,
     lines: Vec<String>,
     /// None of a file that could not be read.
     #[serde(default)]
     frame: Option<serde_json::Value>,
+    /// Of the finished pieces, whose corners come first beside the answer; those of the shape before
+    /// it is cut by lot come after them.
+    #[serde(default)]
+    pub triangles: usize,
+    /// The widest first.
+    #[serde(default)]
+    pub shared: Vec<SharedGround>,
+    /// The neighbours' files that could not be read.
+    #[serde(default)]
+    pub unread: Vec<String>,
+}
+
+/// Ground that another building's shape stands on too.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedGround {
+    pub bid: String,
+    pub name: String,
+    pub m2: f64,
+    pub width_m: f64,
+    places: usize,
+    /// x0, y0, x1, y1 in the frame of this building's file.
+    pub bounds: [f64; 4],
+    /// None when one of the two stands over the other.
+    pub heights: Option<[f64; 2]>,
+}
+
+/// Lines of shared ground, without `--all`.
+const MOST_SHARED: usize = 4;
+
+/// Corners as a worker gives them.
+pub struct Meshes<'a> {
+    /// What the map draws, cut by lot: this is measured.
+    pub pieces: &'a [u8],
+    /// The shape whole: this is drawn, with no edge where two lots meet.
+    pub joined: &'a [u8],
+}
+
+impl<'a> Meshes<'a> {
+    pub fn of(bytes: &'a [u8], triangles: usize) -> Result<Meshes<'a>, Stop> {
+        const TRIANGLE_BYTES: usize = size_of::<Triangle>();
+        let parts = bytes.split_at_checked(TRIANGLE_BYTES.saturating_mul(triangles));
+        let (pieces, joined) =
+            parts.ok_or_else(|| Stop::Failed("the check gave too few corners".into()))?;
+        Ok(Meshes { pieces, joined })
+    }
 }
 
 pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
@@ -33,12 +79,12 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
     };
     let Some(head) = file.head.clone() else {
         // no frame to read the evidence in: the check says what is wrong with the file
-        return checked_alone(job, &ask);
+        return checked_alone(job, &ask, &found.bid, all);
     };
     let in_map = match job.site(&found.bid, &head.replaces) {
         // the check tells of a building that it replaces and that is not there, and of the rest
         Err(Stop::Refused { .. }) if !head.replaces.is_empty() => {
-            let mut answer = checked_alone(job, &ask)?;
+            let mut answer = checked_alone(job, &ask, &found.bid, all)?;
             answer.out += "nothing is measured before `replaces` names buildings that are there\n";
             return Ok(answer);
         }
@@ -53,35 +99,24 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
         });
     }
     let placed = Placed::of(found.bid, Some(file), in_map, head.frame);
-    // a survey that cannot be read does not keep the check from its answer
-    let weight = job.weight(&placed.in_map);
-    let mut turn = job.turn(1)?;
-    let (checked, points) = match weight {
-        // The check reads no points, and may take far longer than they do: their slots wait for it.
-        Ok(weight) if weight > 1 => {
-            let checked = job.ask::<Checked>(&ask)?;
-            turn = job.turn_again(turn, weight)?;
-            (Ok(checked), Ok(Ok(())))
-        }
-        weight => thread::scope(|scope| {
-            let read = scope.spawn(|| {
-                weight?;
-                let points = job.points(&placed.in_map, placed.points_key(), &placed.frame);
-                points.map(drop)
-            });
-            let checked = job.ask::<Checked>(&ask);
-            (checked, read.join())
-        }),
-    };
-    let (Checked { ok, lines, frame }, pieces) = checked?;
+    let ((checked, bytes), points, turn) = checked_and_read(job, &ask, &placed)?;
+    let Checked {
+        ok,
+        lines,
+        frame,
+        triangles,
+        shared,
+        unread,
+    } = checked;
     let mut answer = Answer {
         code: i32::from(!ok),
-        out: told(&lines),
+        out: told(&lines) + &shared_told(&shared, &unread, &placed.bid, all),
         err: String::new(),
     };
-    let measured = points
-        .unwrap_or_else(|_| Err(Stop::Failed("the reading of the points broke off".into())))
-        .and_then(|()| measure(job, &placed, &pieces, frame.is_some(), all));
+    let measured = points.and_then(|()| {
+        let meshes = Meshes::of(&bytes, triangles)?;
+        measure(job, &placed, &meshes, frame.is_some(), all)
+    });
     drop(turn);
     match measured {
         Ok(text) => answer.out += &text,
@@ -98,13 +133,49 @@ pub fn run(job: &Job, building: &str, all: bool) -> Result<Answer, Stop> {
     Ok(answer)
 }
 
+/// What `checked_and_read` gives.
+type Read<'a> = ((Checked, Vec<u8>), Result<(), Stop>, Turn<'a>);
+
+/// The check's answer with its corners, whether the building's points could be read, and the slots
+/// that the work on them takes. A survey that cannot be read does not keep the check from its answer.
+pub fn checked_and_read<'a>(job: &'a Job, ask: &Ask, placed: &Placed) -> Result<Read<'a>, Stop> {
+    let weight = job.weight(&placed.in_map);
+    let mut turn = job.turn(1)?;
+    let (checked, points) = match weight {
+        // The check reads no points, and may take far longer than they do: their slots wait for it.
+        Ok(weight) if weight > 1 => {
+            let checked = job.ask::<Checked>(ask)?;
+            turn = job.turn_again(turn, weight)?;
+            (Ok(checked), Ok(Ok(())))
+        }
+        weight => thread::scope(|scope| {
+            let read = scope.spawn(|| {
+                weight?;
+                let points = job.points(&placed.in_map, placed.points_key(), &placed.frame);
+                points.map(drop)
+            });
+            let checked = job.ask::<Checked>(ask);
+            (checked, read.join())
+        }),
+    };
+    let broke_off = |_| Err(Stop::Failed("the reading of the points broke off".into()));
+    Ok((checked?, points.unwrap_or_else(broke_off), turn))
+}
+
 /// The check's answer about a file that nothing can be measured of.
-fn checked_alone(job: &Job, ask: &Ask) -> Result<Answer, Stop> {
+fn checked_alone(job: &Job, ask: &Ask, bid: &str, all: bool) -> Result<Answer, Stop> {
     let _turn = job.turn(1)?;
-    let (Checked { ok, lines, .. }, _) = job.ask(ask)?;
+    let (checked, _) = job.ask::<Checked>(ask)?;
+    let Checked {
+        ok,
+        lines,
+        shared,
+        unread,
+        ..
+    } = checked;
     Ok(Answer {
         code: i32::from(!ok),
-        out: told(&lines),
+        out: told(&lines) + &shared_told(&shared, &unread, bid, all),
         err: String::new(),
     })
 }
@@ -121,12 +192,55 @@ fn told(lines: &[String]) -> String {
     in_order.map(|line| format!("{line}\n")).collect()
 }
 
-/// How the finished pieces stand against the points, and the sheet; of a shape that a fault left
-/// without pieces, the points alone.
+/// What other files draw on this one's ground: to be settled, and no fault of either.
+fn shared_told(shared: &[SharedGround], unread: &[String], bid: &str, all: bool) -> String {
+    let most = if all { shared.len() } else { MOST_SHARED };
+    let mut out: String = shared.iter().take(most).map(SharedGround::told).collect();
+    let more = shared.len().saturating_sub(most);
+    if more > 0 {
+        out += &format!("{more} more SHARED GROUND: scripts/assay try {bid} --all names them\n");
+    }
+    if !shared.is_empty() {
+        out += "  SHARED GROUND: no fault, a place to settle. Where the points show the shared wall, \
+                end your shape at it; else at the mapped line. The other file is not yours to \
+                change: when it is the one to move, say it in your report\n";
+    }
+    for name in unread {
+        out += &format!("  not held to {name}, a neighbour's, which cannot be read as it is now\n");
+    }
+    out
+}
+
+impl SharedGround {
+    fn told(&self) -> String {
+        // no -0.0
+        let [x0, y0, x1, y1] = self.bounds.map(tenths);
+        let places = match self.places {
+            0 | 1 => String::new(),
+            places => format!("{places} places in "),
+        };
+        let heights = match self.heights.map(|ends| ends.map(tenths)) {
+            Some([from, to]) => format!("both stand there from z {from:.1} to {to:.1}"),
+            None => "one stands over the other".to_owned(),
+        };
+        format!(
+            "SHARED GROUND {:.1} m2, {:.1} m wide on average, with {} ({}): {places}x {x0:.1} to \
+             {x1:.1}, y {y0:.1} to {y1:.1}; {heights}\n",
+            self.m2, self.width_m, self.bid, self.name
+        )
+    }
+}
+
+fn tenths(metres: f64) -> f64 {
+    (metres * 10.0).round() / 10.0 + 0.0
+}
+
+/// How the finished pieces stand against the points, and the sheet of the whole shape; of a shape
+/// that a fault left without pieces, the points alone.
 fn measure(
     job: &Job,
     placed: &Placed,
-    pieces: &[u8],
+    Meshes { pieces, joined }: &Meshes,
     is_read: bool,
     all: bool,
 ) -> Result<String, Stop> {
@@ -158,7 +272,8 @@ fn measure(
     };
     let mut out = cut.told().unwrap_or_default();
     let picture = if let Some(model) = model {
-        scene.shapes.push(("model", model));
+        let whole = within_reach(&placed.site, joined).map_err(Stop::Failed)?;
+        scene.shapes.push(("model", &whole.triangles));
         let tried = job.times.of(Stage::Measuring, || {
             try_report(&cloud, &placed.site, model, all)
         });

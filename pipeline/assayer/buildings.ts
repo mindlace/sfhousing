@@ -25,6 +25,7 @@ import {
 } from '../lib/towers/shape.js';
 import { replacedBy, todayPieces, type RawFiles } from '../lib/towers/site.js';
 import { buildingsAt, TOWER_M, type CityBuilding } from '../steps/towers-building.js';
+import { boundsOfRings, planAt, toCity, type Bounds } from './plans.js';
 
 /** A refusal: the message, and the exit code it ends with. */
 export class Refused extends Error {
@@ -132,11 +133,31 @@ export function readableShapes(
   return files;
 }
 
-/** A file as `replacements` last read it: null when it could not be. */
+/** What is kept of a shape file, without its shape. */
+export interface KnownShape extends DrawnBy {
+  name: string;
+  /** Round its plan at `PLAN_Z_M`, in EPSG:7131; null when it has none there. */
+  ground: Bounds | null;
+}
+
+/** A folder's shape files as they are now. */
+export interface FolderShapes {
+  /** By building. */
+  files: ReadonlyMap<string, KnownShape>;
+  /** The names of those that cannot be read, by building: one that is being written is half there. */
+  unread: ReadonlyMap<string, string>;
+}
+
+/**
+ * Metres over its own ground at which a shape's plan is held to another's: over steps and planting.
+ */
+export const PLAN_Z_M = 2.5;
+
+/** A file as `shapesIn` last read it: null when it could not be. */
 interface Known {
   size: bigint;
   mtimeNs: bigint;
-  drawnBy: DrawnBy | null;
+  shape: KnownShape | null;
 }
 
 /** Folders whose files are kept; an agent's worktree has one of its own, a megabyte or so. */
@@ -145,33 +166,36 @@ const FOLDERS_KEPT = 16;
 const knownIn = new Map<string, Map<string, Known>>();
 
 /**
- * What tells which buildings each file in the folder draws, by its building, without the shapes.
- * One whose size and time have not moved is not read again; one that cannot be read is left out.
+ * What tells which buildings each file in the folder draws and where it stands, by its building. One
+ * whose size and time have not moved is not read again.
  */
-export function replacements(towersDir: string): ReadonlyMap<string, DrawnBy> {
+export function shapesIn(towersDir: string): FolderShapes {
   const before = knownIn.get(towersDir);
   const now = new Map<string, Known>();
-  const files = new Map<string, DrawnBy>();
+  const files = new Map<string, KnownShape>();
+  const unread = new Map<string, string>();
   for (const [bid, name] of shapeFileNames(towersDir)) {
     const stat = statSync(join(towersDir, name), { bigint: true, throwIfNoEntry: false });
     if (!stat) continue;
     const { size, mtimeNs } = stat;
     let known = before?.get(name);
     if (known?.size !== size || known.mtimeNs !== mtimeNs)
-      known = { size, mtimeNs, drawnBy: drawnByOf(towersDir, name) };
+      known = { size, mtimeNs, shape: knownShapeOf(towersDir, name) };
     now.set(name, known);
-    if (known.drawnBy) files.set(bid, known.drawnBy);
+    if (known.shape) files.set(bid, known.shape);
+    else unread.set(bid, name);
   }
   knownIn.delete(towersDir);
   knownIn.set(towersDir, now);
   if (knownIn.size > FOLDERS_KEPT) knownIn.delete(knownIn.keys().next().value!);
-  return files;
+  return { files, unread };
 }
 
-function drawnByOf(dir: string, name: string): DrawnBy | null {
+function knownShapeOf(dir: string, name: string): KnownShape | null {
   try {
-    const { bid, lots, replaces } = readShape(dir, name);
-    return { bid, lots, replaces };
+    const { bid, lots, replaces, frame, shape } = readShape(dir, name);
+    const plan = planAt(shape, PLAN_Z_M).map((ring) => ring.map((p) => toCity(frame, p)));
+    return { bid, lots, replaces, name, ground: boundsOfRings(plan) };
   } catch {
     return null;
   }
@@ -226,6 +250,7 @@ export function newFile(
   { angle, bounds, topM }: Draft
 ): string {
   refuseNoLot(building);
+  const solids = [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: topM }] }];
   const file: ShapeFile = {
     format: SHAPE_FORMAT,
     bid: building.bid,
@@ -234,7 +259,8 @@ export function newFile(
     guesses: [],
     frame: { crs: 'EPSG:7131', origin, angle },
     pastFootprintM: 0,
-    shape: { solids: [{ name: 'tower', levels: [{ z: 0, rect: bounds }, { z: topM }] }] }
+    shape: { solids },
+    described: { solids }
   };
   const path = join(dir, shapeFileName(file));
   writeFileSync(path, formatShapeFile(file), { flag: 'wx' });

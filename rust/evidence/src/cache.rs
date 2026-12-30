@@ -124,6 +124,26 @@ impl EvidenceCache {
         made.clone()
     }
 
+    /// What is kept under the key, now the last one asked for. None when there is nothing, or it is
+    /// still being made.
+    pub fn kept<E: Evidence>(&self, key: &E::Key) -> Option<Arc<E>> {
+        kept_in(&mut self.entries(), key)
+    }
+
+    /// The cloud, when both it and its points are kept. The points are then the last asked for: a
+    /// cloud holds its points and does not count them, so they must not go before it.
+    pub fn kept_cloud(&self, key: &CloudKey) -> Option<Arc<Cloud>> {
+        self.kept_cloud_with(key, || ())
+    }
+
+    /// `between` is for the test: nobody may come between the two looks.
+    fn kept_cloud_with(&self, key: &CloudKey, between: impl FnOnce()) -> Option<Arc<Cloud>> {
+        let mut entries = self.entries();
+        let cloud = kept_in::<Cloud>(&mut entries, key)?;
+        between();
+        kept_in::<Points>(&mut entries, &key.points).map(|_| cloud)
+    }
+
     /// How many things are kept, and the bytes they take.
     pub fn held(&self) -> (usize, usize) {
         let entries = self.entries();
@@ -141,12 +161,7 @@ impl EvidenceCache {
     /// The entry of the key, there already or new, now the last one asked for.
     fn making<E: Evidence>(&self, key: E::Key) -> Arc<Making<E>> {
         let mut entries = self.entries();
-        // the kind is told by the type of `making`: two kinds may have one type of key
-        let found = entries.iter().enumerate().find_map(|(at, entry)| {
-            let making = Arc::clone(&entry.making).downcast::<Making<E>>().ok()?;
-            (entry.key.downcast_ref() == Some(&key)).then_some((at, making))
-        });
-        if let Some((at, making)) = found {
+        if let Some((at, making)) = found::<E>(&entries, &key) {
             entries[at..].rotate_left(1);
             return making;
         }
@@ -197,6 +212,23 @@ impl EvidenceCache {
     fn entries(&self) -> MutexGuard<'_, Vec<Entry>> {
         self.entries.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// As `EvidenceCache::kept`.
+fn kept_in<E: Evidence>(entries: &mut [Entry], key: &E::Key) -> Option<Arc<E>> {
+    let (at, making) = found::<E>(entries, key)?;
+    let kept = making.get()?.clone().ok()?;
+    entries[at..].rotate_left(1);
+    Some(kept)
+}
+
+/// The entry of the key, and where it is.
+fn found<E: Evidence>(entries: &[Entry], key: &E::Key) -> Option<(usize, Arc<Making<E>>)> {
+    // the kind is told by the type of `making`: two kinds may have one type of key
+    entries.iter().enumerate().find_map(|(at, entry)| {
+        let making = Arc::clone(&entry.making).downcast::<Making<E>>().ok()?;
+        (entry.key.downcast_ref() == Some(key)).then_some((at, making))
+    })
 }
 
 #[cfg(test)]
@@ -302,6 +334,67 @@ mod tests {
         // one over the limit is given and not kept, and sends out no other
         assert_eq!(was_made("e", 101).0.xyz.len(), 101);
         assert_eq!(cache.held(), (1, 90 * 25));
+    }
+
+    #[test]
+    fn what_is_looked_for_is_not_made_and_is_held_past_its_time_here() {
+        let cache = EvidenceCache::new(100 * 25);
+        assert!(cache.kept::<Points>(&key("a")).is_none());
+        assert!(cache.entries().is_empty(), "looking leaves nothing");
+        cache.get(key("a"), || Ok(points(40))).unwrap();
+        cache.get(key("b"), || Ok(points(40))).unwrap();
+        let a = cache.kept::<Points>(&key("a")).unwrap();
+        // it was asked for after b
+        cache.get(key("c"), || Ok(points(40))).unwrap();
+        assert!(cache.kept::<Points>(&key("b")).is_none());
+        assert!(cache.kept::<Points>(&key("a")).is_some());
+        cache.get(key("d"), || Ok(points(100))).unwrap();
+        assert!(cache.kept::<Points>(&key("a")).is_none());
+        assert_eq!(cache.held(), (1, 100 * 25), "not over the limit");
+        assert_eq!(a.xyz.len(), 40, "whoever holds it still has it");
+    }
+
+    /// A cloud holds its points, and does not count them.
+    #[test]
+    fn no_cloud_stays_without_its_points_when_another_comes_during_a_look() {
+        let nowhere = Site {
+            bid: "a".into(),
+            footprint: Ground::from_rings(&[]),
+            neighbours: vec![],
+            lots: Ground::from_rings(&[]),
+        };
+        let cloud = || Ok(Cloud::of(Arc::new(points(10)), &nowhere, &[]));
+        let cloud_key = CloudKey::new(&key("a"), &[]);
+        let bytes = cloud().unwrap().bytes();
+        // with these two, the least that comes sends one of them out
+        let cache = EvidenceCache::new(bytes + 250);
+        cache.get(cloud_key.clone(), cloud).unwrap();
+        cache.get(key("a"), || Ok(points(10))).unwrap();
+        let another_comes = || {
+            // on this thread it would wait for ever where nobody can come
+            let can_come = cache.entries.try_lock().is_ok();
+            if can_come {
+                cache.get(key("b"), || Ok(points(1))).unwrap();
+            }
+        };
+        cache.kept_cloud_with(&cloud_key, another_comes);
+        // and one after the look, when the cloud has to go first
+        cache.get(key("c"), || Ok(points(1))).unwrap();
+        let has_cloud = cache.kept::<Cloud>(&cloud_key).is_some();
+        let has_points = cache.kept::<Points>(&key("a")).is_some();
+        assert_eq!((has_cloud, has_points), (false, true));
+    }
+
+    #[test]
+    fn what_is_being_made_is_not_waited_for() {
+        let cache = EvidenceCache::new(1_000_000);
+        let made = cache.get(key("a"), || {
+            // a look that waited for the maker would hang here
+            assert!(cache.kept::<Points>(&key("a")).is_none());
+            Ok(points(1))
+        });
+        made.unwrap();
+        assert!(cache.kept::<Points>(&key("a")).is_some());
     }
 
     #[test]

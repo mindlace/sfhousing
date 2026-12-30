@@ -20,20 +20,25 @@ import { GRID_SIZE } from '../../src/lib/data/mesh-grid';
 import { ringArea } from '../../src/lib/solids/rings';
 import { startWorker, workerArgs, type Worker } from '../../scripts/assay-load';
 import { answer, type Ask, type Checked, type WorkerOptions } from '../assayer/asks';
-import { readShape, replacements } from '../assayer/buildings';
+import { readShape, shapesIn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
 import type { Measured } from '../assayer/score-file';
+import type { ReviewHeld } from '../assayer/review';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
+import { entryHash } from '../lib/lidar/artifact';
+import { pointsHash } from '../lib/towers/scores';
 import {
   formatShapeFile,
   parseShapeFile,
   shapeHash,
+  toFrame,
   type Point2,
   type ShapeFile
 } from '../lib/towers/shape';
-import { siteOf, type TowerSite } from '../lib/towers/site';
+import { siteOf, surveyLock, type TowerSite } from '../lib/towers/site';
 import { volume } from '../lib/towers/surface';
+import { LIDAR_ID } from '../sources/lidar';
 import { openCity, smallFits } from '../steps/towers-building';
 import { MINI } from './helpers';
 
@@ -165,9 +170,9 @@ describe('the process', () => {
     const [found, place, checked] = replies.map((r) => r.answer);
     expect(found).toEqual({ bid: 'b14', lots: ['3512014'], topM: 60, name: NAME });
     expect(place).toEqual(JSON.parse(JSON.stringify(site)));
-    expect(checked).toMatchObject({ ok: true, triangles: 12, frame: boxFile().frame });
+    expect(checked).toMatchObject({ ok: true, triangles: 12, joined: 12, frame: boxFile().frame });
     expect((checked as Checked).lines.at(-1)).toBe('check: ok');
-    expect(replies[2].data).toHaveLength(12 * 9 * 8);
+    expect(replies[2].data).toHaveLength((12 + 12) * 9 * 8);
     for (const { rssBytes } of replies) expect(rssBytes).toBeGreaterThan(50e6);
     expect(worker.child.exitCode).toBeNull();
     expect(await worker.end()).toBe(0);
@@ -281,10 +286,10 @@ describe('check', () => {
   };
 
   it('gives the finished pieces, not the shape', async () => {
-    const { ok, triangles, frame, replaces, data } = await check(folder(), boxFile());
+    const { ok, triangles, joined, frame, replaces, data } = await check(folder(), boxFile());
     expect({ ok, frame, replaces }).toEqual({ ok: true, frame: boxFile().frame, replaces: [] });
-    expect(data.length).toBe(triangles * 9 * 8);
-    const numbers = cornersIn(data);
+    expect(data.length).toBe((triangles + joined) * 9 * 8);
+    const numbers = cornersIn(data).slice(0, triangles * 9);
     const corners = Array.from({ length: numbers.length / 3 }, (_, i) =>
       numbers.slice(3 * i, 3 * i + 3)
     );
@@ -316,13 +321,35 @@ describe('check', () => {
     }
   });
 
+  it('gives the shape whole after its pieces, with no corner where two lots meet', async () => {
+    const { origin } = await siteOf(db, 'b10');
+    // the lots meet along x 0
+    const file = boxFile({
+      bid: 'b10',
+      lots: ['3512010', '3512011'],
+      frame: { crs: 'EPSG:7131', origin, angle: 0 },
+      shape: { solids: [{ name: 'box', box: [-5, -10, 0, 5, 10, 24] }] }
+    });
+    const ask = { ...checkOf(folder(), file), name: '3512010_b10.json' } as Ask;
+    const { answer: checked, data } = await answer(options, db, ask);
+    const { ok, triangles, joined } = checked as Checked;
+    expect({ ok, joined }).toEqual({ ok: true, joined: 12 });
+    expect(triangles).toBeGreaterThan(12);
+    const numbers = cornersIn(data!);
+    expect(numbers).toHaveLength((triangles + joined) * 9);
+    const isX = (_: number, i: number) => i % 3 === 0;
+    const [ofPieces, ofWhole] = [numbers.slice(0, triangles * 9), numbers.slice(triangles * 9)];
+    expect(ofPieces.filter(isX).some((x) => Math.abs(x) < 0.2)).toBe(true);
+    expect(new Set(ofWhole.filter(isX))).toEqual(new Set([-5, 5]));
+  });
+
   it('gives no pieces of a shape a fault stopped', async () => {
     const solids: ShapeFile['shape']['solids'] = [
       { name: 'box', box: [-3, -3, 0, 3, 3, 20] },
       { name: 'wing', box: [0, 0, 0, 1, 40, 5] }
     ];
     const checked = await check(folder(), boxFile({ shape: { solids } }));
-    expect(checked).toMatchObject({ ok: false, triangles: 0, frame: boxFile().frame });
+    expect(checked).toMatchObject({ ok: false, triangles: 0, joined: 0, frame: boxFile().frame });
     expect(checked.lines.at(-1)).toBe('check: 1 fault(s)');
     expect(checked.data).toHaveLength(0);
   });
@@ -335,7 +362,10 @@ describe('check', () => {
       lines: [expect.stringMatching(/^ {2}FAULT 3512014_b14\.json: /)],
       frame: null,
       replaces: [],
-      triangles: 0
+      triangles: 0,
+      joined: 0,
+      shared: [],
+      unread: []
     });
     expect(data).toBeUndefined();
   });
@@ -407,7 +437,8 @@ describe('check', () => {
       expect(await checkShape(db, boxFile(), site, [])).toEqual({
         ok: false,
         lines: ['  FAULT the solids do not join: NotManifold', 'check: 1 fault(s)'],
-        pieces: null
+        pieces: null,
+        mesh: null
       });
     } finally {
       broken.by = undefined;
@@ -427,7 +458,7 @@ describe('a shape file that is none', () => {
     expect(why('0000001_zz.json')).toThrow('0000001_zz.json: no shape file: it is no regular file');
     expect(why('0000002_zero.json')).toThrow('0000002_zero.json: no shape file: it is no regular');
     expect(why('0000003_large.json')).toThrow('0000003_large.json: no shape file: it has 16 MB');
-    expect([...replacements(towersDir).keys()]).toEqual(['b14']);
+    expect([...shapesIn(towersDir).files.keys()]).toEqual(['b14']);
   });
 });
 
@@ -512,14 +543,14 @@ describe('what else replaces a building', () => {
     const towersDir = folder();
     const path = join(towersDir, NAME);
     writeFileSync(path, formatShapeFile(boxFile()));
-    const [first, again] = [replacements(towersDir), replacements(towersDir)];
+    const [first, again] = [shapesIn(towersDir).files, shapesIn(towersDir).files];
     expect(again.get('b14')).toBe(first.get('b14'));
     expect(JSON.stringify(first.get('b14'))).not.toContain('solids');
     writeFileSync(path, formatShapeFile(boxFile({ replaces: [{ bid: 'b13' }] })));
-    expect(replacements(towersDir).get('b14')!.replaces).toEqual([{ bid: 'b13' }]);
+    expect(shapesIn(towersDir).files.get('b14')!.replaces).toEqual([{ bid: 'b13' }]);
     // a file being written is passed over until it is whole
     writeFileSync(path, '{');
-    expect([...replacements(towersDir).keys()]).toEqual([]);
+    expect([...shapesIn(towersDir).files.keys()]).toEqual([]);
   });
 });
 
@@ -687,6 +718,65 @@ describe('the other asks', () => {
       message: `${NAME}: changed while it was scored, so nothing is written`
     });
     expect(readFileSync(path, 'utf8')).toBe(scored);
+  });
+});
+
+describe('a review', () => {
+  const ask = async <T>(asked: Ask): Promise<{ answer: T; data?: Buffer }> =>
+    (await answer(options, db, asked)) as { answer: T; data?: Buffer };
+  const held = (over: Partial<ShapeFile> = {}) =>
+    ask<ReviewHeld>({
+      kind: 'review-hold',
+      towersDir: folder(),
+      name: NAME,
+      text: formatShapeFile(boxFile(over))
+    });
+
+  it('has a hash each for the shape, for what stands outside and for the points', async () => {
+    const outside = [{ part: 'the canopy', why: 'over the street' }];
+    const guesses = [{ what: 'a roof', why: 'no point there' }];
+    const { answer: before } = await held({ guesses });
+    const { answer: after } = await held({ guesses, outside });
+    expect(after.hashes.shape).toBe(before.hashes.shape);
+    expect(after.hashes.outside).not.toBe(before.hashes.outside);
+    const survey = surveyLock(options)!.sources.find((source) => source.id === LIDAR_ID)!;
+    const points = pointsHash({ lidar: entryHash(survey), ...site });
+    expect([before.hashes.points, after.hashes.points]).toEqual([points, points]);
+    expect(before).toMatchObject({ outside: [], guesses, sources: ['LiDAR'] });
+    expect(before.name).toBeUndefined();
+    const { answer: named } = await held({ name: { text: 'Four Winds Hall', source: 'a plan' } });
+    expect(named.name).toBe('Four Winds Hall');
+    expect(after.outside).toEqual(outside);
+  });
+
+  it("puts a neighbour's shape into the frame of the file, over its ground", async () => {
+    const towersDir = folder();
+    const beside = await siteOf(db, 'b13');
+    const over = {
+      bid: 'b13',
+      lots: ['3512013'],
+      frame: { crs: 'EPSG:7131', origin: beside.origin, angle: 40 } as const
+    };
+    writeFileSync(join(towersDir, '3512013_b13.json'), formatShapeFile(boxFile(over)));
+    // another agent is in the middle of writing this one
+    writeFileSync(join(towersDir, '3512010_b10.json'), '{');
+    const { answer: given, data } = await ask<{ corners: number[] }>({
+      kind: 'review-beside',
+      towersDir,
+      name: NAME,
+      text: formatShapeFile(boxFile()),
+      names: ['3512013_b13.json', '3512010_b10.json']
+    });
+    expect(given.corners).toEqual([36, 0]);
+    const corners = cornersIn(data!);
+    const [xs, ys, zs] = [0, 1, 2].map((k) => corners.filter((_, i) => i % 3 === k));
+    const middle = (of: number[]) => of.reduce((sum, v) => sum + v, 0) / of.length;
+    const there = toFrame(boxFile().frame, beside.origin);
+    const bounds = (of: number[]) => (Math.min(...of) + Math.max(...of)) / 2;
+    expect(bounds(xs)).toBeCloseTo(there[0], 2);
+    expect(bounds(ys)).toBeCloseTo(there[1], 2);
+    expect(Math.min(...zs)).toBeCloseTo(beside.groundM - site.groundM, 2);
+    expect(middle(zs)).toBeGreaterThan(5);
   });
 });
 

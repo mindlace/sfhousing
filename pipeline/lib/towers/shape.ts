@@ -6,8 +6,14 @@ import path from 'node:path';
 import { pointInRing, ringArea } from '../../../src/lib/solids/rings.js';
 import { canonicalJson } from '../lock.js';
 import { shapeFileName } from './drawn.js';
+import { isFields, isText, itemProblems, type Fields } from './items/form.js';
+import { rectOutline } from './items/outlines.js';
+import { everySolid, toMillionth } from './items/place.js';
+import { describedText } from './items/text.js';
+import type { Basis, Described } from './items/types.js';
+import { writeOut } from './items/write-out.js';
 
-export { shapeFileName };
+export { rectOutline, shapeFileName };
 
 export type Point2 = [number, number];
 export type Point3 = [number, number, number];
@@ -22,18 +28,57 @@ export interface ShapeLevel {
   holes?: Point2[][];
 }
 
-export type ShapeSolid =
-  | {
-      name: string;
-      levels: ShapeLevel[];
-      /** Every side wall, or the walls from corner `first` on to corner `last`. */
-      curved?: true | [first: number, last: number][];
-    }
-  | { name: string; box: [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number] }
-  | { name: string; bar: { from: Point3; to: Point3; width: number } };
+/** What writing out says of a solid. A file never has these. */
+export interface FromItems {
+  /** The names of the items it is in, its own last. */
+  items?: string[];
+  label?: string;
+  basis?: Basis;
+}
+
+export type ShapeSolid = FromItems &
+  (
+    | {
+        name: string;
+        levels: ShapeLevel[];
+        /** Every side wall, or the walls from corner `first` on to corner `last`. */
+        curved?: true | [first: number, last: number][];
+      }
+    | {
+        name: string;
+        box: [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
+      }
+    | {
+        name: string;
+        /** `side`: which way two sides face. Writing out says it of a turned post, never a file. */
+        bar: { from: Point3; to: Point3; width: number; side?: Point3 };
+      }
+    | {
+        name: string;
+        /**
+         * Closed: each ring flat and anticlockwise from outside, the curved ones one curved wall.
+         * Writing a roof out gives it, never a file.
+         */
+        faces: { ring: Point3[]; curved?: true }[];
+      }
+  );
+
+/** `count` solids from `first` on are joined, less `away`. */
+export interface Cut {
+  /** The path of the item that is taken away. */
+  name: string;
+  first: number;
+  count: number;
+  away: Shape;
+}
 
 export interface Shape {
   solids: ShapeSolid[];
+  /**
+   * What writing out takes away from some of the solids, inner cuts before outer ones; no key when
+   * there is none. A file never has it.
+   */
+  cuts?: Cut[];
 }
 
 /** Something the file states that no source settles. */
@@ -70,11 +115,13 @@ export interface ShapeScores {
   pastSilentShare: number | null;
 }
 
-/** Before it, `sfh-shape/1` held a shape for far and one for near. */
-export const SHAPE_FORMAT = 'sfh-shape/2';
+/** A flat list of solids. Before it, `sfh-shape/1` held a shape for far and one for near. */
+export const SHAPE_FORMAT_2 = 'sfh-shape/2';
+/** Items, in groups or not, which are written out as solids. */
+export const SHAPE_FORMAT = 'sfh-shape/3';
 
 export interface ShapeFile {
-  format: typeof SHAPE_FORMAT;
+  format: typeof SHAPE_FORMAT_2 | typeof SHAPE_FORMAT;
   bid: string;
   /** Every lot the building stands on, sorted. */
   lots: string[];
@@ -87,14 +134,19 @@ export interface ShapeFile {
   pastFootprintM: number;
   /** Buildings the model stands in for; `alsoOn` names their lots outside `lots`. */
   replaces?: { bid: string; alsoOn?: string[] }[];
-  /** Parts that have to stand past the building's space, by their solids' name (boundary.ts). */
+  /**
+   * Parts that have to stand past the building's space, by their solids' name; of a version 3 file
+   * also by the name of any item, or its path without copies' numbers (boundary.ts).
+   */
   outside?: { part: string; why: string }[];
   /** Who accepted a landmark, and when; it skips the contest with today's shape. */
   accepted?: string;
   /** The solids are drawn as they are, not joined into one. */
   join?: false;
-  /** What is drawn, at every zoom. */
+  /** What is drawn, at every zoom; the items of a version 3 file written out. */
   shape: Shape;
+  /** `shape` as a version 3 file has it. No key of the file. */
+  described?: Described;
   scores?: ShapeScores;
 }
 
@@ -113,24 +165,11 @@ export function toFrame({ origin, angle }: ShapeFile['frame'], [x, y]: Point2): 
 /** Square metres: twice a triangle's area under this has its corners on one line. */
 const ON_ONE_LINE = 1e-9;
 
-type Fields = Record<string, unknown>;
-
-const isFields = (v: unknown): v is Fields =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
 const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every(isText);
 const isNumbers = (v: unknown, count: number): v is number[] =>
   Array.isArray(v) && v.length === count && v.every((n) => Number.isFinite(n));
 const isRing = (v: unknown): v is Point2[] =>
   Array.isArray(v) && v.length >= 3 && v.every((p) => isNumbers(p, 2));
-
-/** The rect's corners, anticlockwise from its least. */
-export const rectOutline = ([x0, y0, x1, y1]: NonNullable<ShapeLevel['rect']>): Point2[] => [
-  [x0, y0],
-  [x1, y0],
-  [x1, y1],
-  [x0, y1]
-];
 
 /** The side of the line a to b that c is on: 1 left, -1 right, 0 on it. */
 function sideOf(a: Point2, b: Point2, c: Point2): number {
@@ -138,17 +177,20 @@ function sideOf(a: Point2, b: Point2, c: Point2): number {
   return Math.abs(twiceArea) < ON_ONE_LINE ? 0 : Math.sign(twiceArea);
 }
 
-const within = (a: Point2, b: Point2, c: Point2): boolean =>
-  Math.min(a[0], b[0]) <= c[0] &&
-  c[0] <= Math.max(a[0], b[0]) &&
-  Math.min(a[1], b[1]) <= c[1] &&
-  c[1] <= Math.max(a[1], b[1]);
+/** Metres: a corner this far past an edge's bounds, by rounding, still touches the edge. */
+const WITHIN_M = 1e-9;
 
-/** Whether the edges a to b and c to d cross or touch. */
+/** Whether c, on the line a to b, is on the edge itself. */
+const within = (a: Point2, b: Point2, c: Point2): boolean =>
+  [0, 1].every(
+    (k) => Math.min(a[k], b[k]) - WITHIN_M <= c[k] && c[k] <= Math.max(a[k], b[k]) + WITHIN_M
+  );
+
+/** Whether the edges a to b and c to d cross or touch. Two on one line may do neither. */
 function edgesMeet(a: Point2, b: Point2, c: Point2, d: Point2): boolean {
   const [ofC, ofD, ofA, ofB] = [sideOf(a, b, c), sideOf(a, b, d), sideOf(c, d, a), sideOf(c, d, b)];
-  if (ofC !== ofD && ofA !== ofB && ofC * ofD <= 0 && ofA * ofB <= 0) return true;
   return (
+    (ofC * ofD < 0 && ofA * ofB < 0) ||
     (ofC === 0 && within(a, b, c)) ||
     (ofD === 0 && within(a, b, d)) ||
     (ofA === 0 && within(c, d, a)) ||
@@ -180,7 +222,7 @@ const ringsMeet = (one: Point2[], other: Point2[]): boolean =>
   edgesOf(one).some((e) => edgesOf(other).some((f) => edgesMeet(...e, ...f)));
 
 /** Collects problems, each led by where it is. */
-class Problems {
+export class Problems {
   readonly found: string[];
   constructor(
     private readonly where = '',
@@ -362,6 +404,75 @@ function shapeSolidsProblems(shape: unknown, problems: Problems): void {
   shape.solids.forEach((solid, i) => solidProblems(solid, i + 1, problems));
 }
 
+/** Problems of a solid that writing out made of faces, where it is placed. */
+function facesProblems(
+  { name, faces }: Extract<ShapeSolid, { faces: unknown }>,
+  problems: Problems
+): void {
+  const here = problems.at(name);
+  if (!faces.every(({ ring }) => ring.every((corner) => isNumbers(corner, 3))))
+    here.add('the roof has a corner that is not three numbers');
+  else if (
+    faces.some(({ ring }) => new Set(ring.map((corner) => corner.join())).size < ring.length)
+  )
+    here.add('the roof has no size');
+}
+
+/** A solid without what writing out says of it. */
+function asWritten({ items: _items, label: _label, basis: _basis, ...solid }: ShapeSolid) {
+  return solid;
+}
+
+/** The solid as a file could have it. */
+function asInFile(solid: ShapeSolid): object {
+  const written = asWritten(solid);
+  if (!('bar' in written)) return written;
+  const { side: _side, ...bar } = written.bar;
+  return { ...written, bar };
+}
+
+/**
+ * Checks the solids where they ended up: a number can become too large, or a thin solid nothing.
+ * Of each item's copies the first that is wrong is told, and how many more are. False when any is.
+ */
+function placedAreGood(
+  solids: ShapeSolid[],
+  faultsOf: (solid: object) => string[],
+  problems: Problems
+): boolean {
+  const wrong = new Map<string, { faults: string[]; more: number }>();
+  for (const solid of solids) {
+    const faults = faultsOf(asInFile(solid));
+    if (!faults.length) continue;
+    const item = solid.items!.join(' / ');
+    const first = wrong.get(item);
+    if (first) first.more++;
+    else wrong.set(item, { faults, more: 0 });
+  }
+  for (const [item, { faults, more }] of wrong) {
+    problems.found.push(...faults);
+    if (more)
+      problems.at(item).add(`${more} more of its copies ${more > 1 ? 'are' : 'is'} wrong too`);
+  }
+  return !wrong.size;
+}
+
+/** The items of a version 3 file as solids, once they are well formed and every solid is good. */
+function writtenOut(described: unknown, problems: Problems): Shape | null {
+  const before = problems.found.length;
+  const faultsOf = (solid: object): string[] => {
+    const own = new Problems('shape');
+    // no item has `faces`: the form of each has been checked
+    if ('faces' in solid) facesProblems(solid as Extract<ShapeSolid, { faces: unknown }>, own);
+    else solidProblems(solid, 1, own);
+    return own.found;
+  };
+  itemProblems(described, problems);
+  if (problems.found.length > before) return null;
+  const shape = writeOut(described as Described, problems, faultsOf);
+  return shape && placedAreGood(everySolid(shape), faultsOf, problems) ? shape : null;
+}
+
 const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
 const isDistance = (v: unknown): boolean => Number.isFinite(v) && (v as number) >= 0;
 
@@ -426,17 +537,19 @@ const FILE_KEYS = [
   'join',
   'shape',
   'scores'
-] as const satisfies readonly (keyof ShapeFile)[];
+] as const satisfies readonly Exclude<keyof ShapeFile, 'described'>[];
 
-/** Everything wrong with a parsed shape file, each problem naming where it is; none when good. */
-export function shapeProblems(value: unknown): string[] {
+/** The file of what its text holds, or everything wrong with it. */
+function readFile(value: unknown): { file: ShapeFile } | { problems: string[] } {
   const problems = new Problems();
-  if (!isFields(value)) return ['not an object'];
-  if (value.format !== SHAPE_FORMAT)
-    return [
-      `the format is ${JSON.stringify(value.format)}, and only ${SHAPE_FORMAT} is read: ` +
-        'one shape, under the key "shape"'
-    ];
+  if (!isFields(value)) return { problems: ['not an object'] };
+  if (value.format !== SHAPE_FORMAT_2 && value.format !== SHAPE_FORMAT)
+    return {
+      problems: [
+        `the format is ${JSON.stringify(value.format)}, and only ${SHAPE_FORMAT_2} and ` +
+          `${SHAPE_FORMAT} are read: one shape, under the key "shape"`
+      ]
+    };
   problems.keys(value, FILE_KEYS);
   if (!isText(value.bid)) problems.add('no bid');
 
@@ -511,9 +624,24 @@ export function shapeProblems(value: unknown): string[] {
     if (!isText(accepted)) problems.add('join: false is only for an accepted landmark');
     if (Array.isArray(lots) && lots.length > 1) problems.add('join: false is only for one lot');
   }
-  shapeSolidsProblems(value.shape, problems.at('shape'));
+  let written: Shape | null = null;
+  if (value.format === SHAPE_FORMAT) written = writtenOut(value.shape, problems.at('shape'));
+  else shapeSolidsProblems(value.shape, problems.at('shape'));
+  if (value.join === false && written?.cuts)
+    problems
+      .at('shape')
+      .at(written.cuts[0].name)
+      .add('a cut, which a file with join: false cannot have');
   if (value.scores !== undefined) scoresProblems(value.scores, problems.at('scores'));
-  return problems.found;
+  if (problems.found.length) return { problems: problems.found };
+  const file = written ? { ...value, shape: written, described: value.shape } : value;
+  return { file: file as unknown as ShapeFile };
+}
+
+/** Everything wrong with a parsed shape file, each problem naming where it is; none when good. */
+export function shapeProblems(value: unknown): string[] {
+  const read = readFile(value);
+  return 'problems' in read ? read.problems : [];
 }
 
 /** The file read and checked; throws, naming the file and every problem. */
@@ -524,9 +652,9 @@ export function parseShapeFile(text: string, fileName: string): ShapeFile {
   } catch (e) {
     throw new Error(`${fileName}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
-  const problems = shapeProblems(value);
-  if (problems.length) throw new Error(`${fileName}:\n  ${problems.join('\n  ')}`);
-  return value as ShapeFile;
+  const read = readFile(value);
+  if ('problems' in read) throw new Error(`${fileName}:\n  ${read.problems.join('\n  ')}`);
+  return read.file;
 }
 
 /** Every shape file in the folder by its building's id, in the order of the file names. */
@@ -545,22 +673,68 @@ export function readShapeFiles(dir: string): Map<string, ShapeFile> {
   return files;
 }
 
-/** sha256 of the file's canonical JSON without its scores and `outside`, which moves no wall. */
+/** Every number in the value to a millionth, none of them a negative zero. */
+function toMillionths(value: unknown): unknown {
+  if (typeof value === 'number') return toMillionth(value);
+  if (Array.isArray(value)) return value.map(toMillionths);
+  if (!isFields(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, toMillionths(v)]));
+}
+
+const inOneOrder = (values: unknown[]): unknown[] =>
+  values
+    .map((value) => ({ value, text: canonicalJson(value) }))
+    .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0))
+    .map(({ value }) => value);
+
+/**
+ * The solids by their numbers alone, in one order however the file has them. Those that are cut are
+ * one entry with all that is taken away from them, whichever item of theirs the file cuts.
+ */
+function hashedSolids({ solids, cuts = [] }: Shape): unknown[] {
+  const entries = solids.map((solid): unknown => {
+    const { name: _name, ...numbers } = asWritten(solid);
+    return toMillionths(numbers);
+  });
+  const isLeft = (entry: unknown) => entry !== undefined;
+  const ofSame = Map.groupBy(cuts, ({ first, count }) => `${first} ${count}`);
+  for (const same of ofSame.values()) {
+    const [{ first, count }] = same;
+    const of = inOneOrder(entries.slice(first, first + count).filter(isLeft));
+    const away = inOneOrder(same.flatMap((cut) => hashedSolids(cut.away)));
+    entries.fill(undefined, first, first + count);
+    entries[first] = { of, away };
+  }
+  return inOneOrder(entries.filter(isLeft));
+}
+
+/**
+ * sha256 of the file's canonical JSON without its scores and `outside`, which moves no wall. Of a
+ * version 3 file the solids it comes to and their cuts are taken, so names, labels and groups change
+ * nothing.
+ */
 export function shapeHash(file: ShapeFile): string {
+  const { described: _described, ...rest } = file;
+  const shape = file.format === SHAPE_FORMAT ? hashedSolids(file.shape) : file.shape;
   return createHash('sha256')
-    .update(canonicalJson({ ...file, scores: undefined, outside: undefined }))
+    .update(canonicalJson({ ...rest, shape, scores: undefined, outside: undefined }))
     .digest('hex');
 }
 
 const shapeText = (shape: Shape): string =>
   `{\n    "solids": [\n${shape.solids.map((s) => `      ${JSON.stringify(s)}`).join(',\n')}\n    ]\n  }`;
 
-/** The file as it is committed: its keys in the format's order, one line a solid. */
+/**
+ * The file as it is committed: its keys in the format's order, one line a solid. A version 3 file
+ * is written as it was described, not as the solids it comes to.
+ */
 export function formatShapeFile(file: ShapeFile): string {
   const lines = FILE_KEYS.filter((key) => file[key] !== undefined).map((key) => {
     const text =
       key === 'shape'
-        ? shapeText(file.shape)
+        ? file.described
+          ? describedText(file.described)
+          : shapeText(file.shape)
         : key === 'lots' || key === 'frame' || key === 'name'
           ? JSON.stringify(file[key])
           : JSON.stringify(file[key], null, 2).replaceAll('\n', '\n  ');

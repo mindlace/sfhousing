@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { answer, type Checked, type WorkerOptions } from '../assayer/asks';
 import { alsoDrawn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
+import { sunkFaces, tellSunk } from '../assayer/under-ground';
 import type { Duck } from '../lib/duck';
 import {
   formatShapeFile,
@@ -17,6 +18,7 @@ import {
   type ShapeSolid
 } from '../lib/towers/shape';
 import { siteOf } from '../lib/towers/site';
+import { solidMeshes } from '../lib/towers/solids';
 import { openCity } from '../steps/towers-building';
 import { MINI } from './helpers';
 import { drums } from './tower-meshes';
@@ -80,6 +82,126 @@ describe('check', () => {
     expect(ok).toBe(true);
     expect(out).toMatch(/^closed, 12 triangles of at most 25000$/m);
     expect(out).toMatch(/check: ok/);
+  });
+
+  it('prints the problem of an item, by its path', async () => {
+    const group = [{ name: 'slab', box: [0, 0, 5, 1, 1, 5] }];
+    const shape = { solids: [{ name: 'bay', group }] };
+    const file = await fileOf('b14', ['3512014'], { solids: [] });
+    const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape });
+    const name = shapeFileName(file);
+    const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+    const { ok, lines } = asked.answer as Checked;
+    expect(ok).toBe(false);
+    expect(lines).toContainEqual(
+      expect.stringMatching(/FAULT .*bay \/ slab: the box has no size$/)
+    );
+  });
+
+  it('says how many solids a version 3 file comes to', async () => {
+    const slab = { name: 'slab', box: [-3, -3, 0, 3, 3, 1] };
+    const group = [slab, { name: 'post', box: [-1, -1, 1, 1, 1, 2] }];
+    const shape = { solids: [{ name: 'floor', group, repeat: { z: { step: 2, count: 7 } } }] };
+    const file = await fileOf('b14', ['3512014'], { solids: [] });
+    const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape });
+    const name = shapeFileName(file);
+    const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+    const { ok, lines } = asked.answer as Checked;
+    expect(ok, lines.join('\n')).toBe(true);
+    expect(lines[0]).toBe('14 solids from 2 entries');
+  });
+
+  it('checks a shape with a cut, and tells one that takes nothing', async () => {
+    const cutBy = async (box: number[]) => {
+      const body = { name: 'body', box: [-3, -3, 0, 3, 3, 20], cut: [{ name: 'court', box }] };
+      const file = await fileOf('b14', ['3512014'], { solids: [] });
+      const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape: { solids: [body] } });
+      const name = shapeFileName(file);
+      const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+      return asked.answer as Checked;
+    };
+    const good = await cutBy([-1, -1, 10, 1, 1, 20.1]);
+    expect(good.ok, good.lines.join('\n')).toBe(true);
+    expect(good.lines.slice(0, 2)).toEqual([
+      '2 solids, 1 of them cut away, from 2 entries',
+      expect.stringMatching(/^closed, 28 triangles/)
+    ]);
+    const { ok, lines } = await cutBy([-1, -1, 30, 1, 1, 40]);
+    expect(ok).toBe(false);
+    expect(lines).toContain('  FAULT body / court: the cut takes away 0 m3, 0.01 at least');
+  });
+
+  it('tells every bad cut at once, those in cutters too, and measures nothing', async () => {
+    const told = async (...solids: object[]) => {
+      const file = await fileOf('b14', ['3512014'], { solids: [] });
+      const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape: { solids } });
+      const name = shapeFileName(file);
+      const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+      const { ok, lines } = asked.answer as Checked;
+      expect(ok).toBe(false);
+      expect(lines.join('\n')).not.toMatch(/closed|OPEN/);
+      return lines.filter((line) => /FAULT|^check/.test(line));
+    };
+    const body = (name: string, ...cut: object[]) => ({ name, box: [-3, -3, 0, 3, 3, 20], cut });
+    const far = { name: 'far', box: [50, 0, 0, 51, 1, 1] };
+    const all = { name: 'all', box: [-4, -4, -1, 4, 4, 21] };
+    const top = { name: 'top', box: [-1, -1, 10, 1, 1, 21] };
+    const faults = await told(
+      body('a', far, top, { ...top, name: 'again' }),
+      body('b', all, { ...top, cut: [far] }),
+      body('c', top)
+    );
+    expect(faults).toEqual([
+      '  FAULT a / far: the cut takes away 0 m3, 0.01 at least',
+      '  FAULT a / again: the cut takes away 0 m3 after the cuts before it, 0.01 at least',
+      '  FAULT b / all: the cut leaves nothing',
+      '  FAULT b / top / far: the cut takes away 0 m3, 0.01 at least',
+      'check: 4 fault(s)'
+    ]);
+    // the first few copies of a cut, and each other cut all the same
+    const row = { ...body('row', far), repeat: { z: { step: 1, count: 9 } } };
+    const many = await told(row, ...['p', 'q', 'r', 's', 't'].map((name) => body(name, far)));
+    expect(many.map((line) => line.replace(/: the cut .*/, ''))).toEqual([
+      ...[1, 2, 3, 4].map((n) => `  FAULT row ${n} / far`),
+      '  FAULT 5 more like the last',
+      ...['p', 'q', 'r', 's', 't'].map((name) => `  FAULT ${name} / far`),
+      'check: 14 fault(s)'
+    ]);
+  });
+
+  it('notes each solid of a cutter that touches nothing it cuts', async () => {
+    const linesOf = async (cut: object[]) => {
+      const [body, next] = [
+        { name: 'body', box: [-3, -3, 0, 3, 0, 20], cut },
+        { name: 'next', box: [-3, 0, 0, 3, 3, 20] }
+      ];
+      const file = await fileOf('b14', ['3512014'], { solids: [] });
+      const shape = { solids: [body, next] };
+      const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape });
+      const name = shapeFileName(file);
+      const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+      const { ok, lines } = asked.answer as Checked;
+      expect(ok, lines.join('\n')).toBe(true);
+      return lines.filter((line) => /cuts nothing|more like the last/.test(line));
+    };
+    // the second is in what stands beside the body, which it does not cut
+    const slot = { name: 'slot', box: [-1, -3.1, 5, 1, -2, 7], repeat: { y: [0, 4] } };
+    expect(await linesOf([slot])).toEqual(['  note  body / slot 2 cuts nothing']);
+    // a cut of the cutter's own that misses it
+    const pin = { name: 'pin', box: [-1, -3.1, 9, 1, -2, 11] };
+    const pinned = { ...slot, repeat: undefined, cut: [{ ...pin, repeat: { z: [-3, 0] } }] };
+    expect(await linesOf([pinned])).toEqual(['  note  body / slot / pin 2 cuts nothing']);
+    expect(await linesOf([{ ...slot, repeat: { z: [0, 4] } }])).toEqual([]);
+    // the first few, and how many more there are
+    const many = await linesOf([{ ...slot, repeat: { y: { step: 4, count: 9 } } }]);
+    expect(many).toHaveLength(5);
+    expect(many.at(-1)).toBe('  note  4 more like the last');
+  });
+
+  it('says nothing new of a version 2 file', async () => {
+    const { out } = await readAndChecked([box(-3, -3, 0, 3, 3, 20)]);
+    expect(out).toMatch(/^closed, 12 triangles/);
+    expect(out).not.toMatch(/entr/);
   });
 
   it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
@@ -201,6 +323,83 @@ describe('check', () => {
     expect(ok).toBe(true);
     expect(out).toMatch(/note {2}2 solid\(s\) thinner than 0\.3 m: sheet, plate$/m);
     expect(out).not.toMatch(/gable/);
+  });
+
+  const gable = (eaves: number): ShapeSolid => ({
+    name: 'roof',
+    levels: [
+      { z: eaves, rect: [-3, -3, 3, 3] },
+      { z: 4, rect: [-0.05, -3, 0.05, 3] }
+    ]
+  });
+
+  it('says that a slope under z 0 is bent, beside the fault it causes too', async () => {
+    const { ok, out } = await checked([gable(-0.5), box(-1, -1, -0.5, 1, 1, 6)]);
+    expect(ok).toBe(false);
+    expect(out).toMatch(
+      /^ {2}note {2}roof goes 0\.50 m under z 0, lowest at x -?3\.00, y -?3\.00, z -0\.50: the map holds nothing under z 0 and draws what is there at z 0, so a slope is bent\. End it at z 0 or higher, and say in `guesses` how far it goes on$/m
+    );
+    const lit = out.split('\n').filter((line) => line.includes('degrees off the face'));
+    expect(lit.length).toBeGreaterThan(0);
+    for (const line of lit)
+      expect(line).toMatch(/\(roof\), likely because roof goes under z 0 there: see the note$/);
+    // the box's walls are upright, and what they lose under z 0 is not seen
+    expect(out).not.toMatch(/box .* under z 0/);
+    const ended = await checked([gable(0)]);
+    expect(ended.ok).toBe(true);
+    expect(ended.out).not.toMatch(/under z 0/);
+  });
+
+  it('says so of a low roof and of a leaning wall, and not of a foot', async () => {
+    const pit = box(0, 0, -2, 3, 3, -0.4);
+    const splayed: ShapeSolid = {
+      name: 'splayed',
+      levels: [
+        { z: -1, rect: [-3, -3, 0, 0] },
+        { z: 9, rect: [-2, -2, -1, -1] }
+      ]
+    };
+    const sunk = (await checked([box(-3, 0, 0, 3, 3, 9), pit, splayed])).out;
+    expect(sunk).toMatch(/note {2}splayed goes 1\.00 m under z 0/);
+    const { out } = await checked([box(-3, -3, 0, 0, 3, 9), pit]);
+    expect(out).toMatch(/note {2}box 0 0 -2 3 3 -0\.4 goes 0\.40 m under z 0/);
+    // a wall's foot, and a height that rounds to z 0
+    for (const plain of [box(-3, -3, -2, 3, 3, 9), gable(-0.04)]) {
+      const { ok, out } = await checked([plain]);
+      expect(ok).toBe(true);
+      expect(out).not.toMatch(/under z 0/);
+    }
+  });
+
+  /** What is told of a made fault at the place of a solid that stands alone. */
+  const blamed = (solid: ShapeSolid, at: string) => {
+    const [named] = solidMeshes({ solids: [solid] });
+    const line = `0.50 m2 lit 1.2 degrees off the face at ${at} (${solid.name})`;
+    return tellSunk(sunkFaces(named.mesh, [named]), [{ line, count: 1 }]);
+  };
+  const leaning = (byM: number, top: number): ShapeSolid => ({
+    name: 'tower',
+    levels: [
+      { z: -2, rect: [-3, -3, 3, 3] },
+      { z: top, rect: [-3 + byM, -3, 3 - byM, 3] }
+    ]
+  });
+
+  it('names no wall as the cause of a fault that its foot under z 0 cannot turn', () => {
+    // 3 mm over 22 m
+    const upright = blamed(leaning(0.003, 20), 'x 3.00, y 0.00, z 12.00');
+    expect(upright.faults[0].line).toMatch(/\(tower\)$/);
+    expect(upright.notes).toEqual([]);
+    // raising its foot turns a wall that leans 2.5 m over 10 m by 3 degrees
+    const slope = blamed(leaning(2.5, 8), 'x 3.00, y 0.00, z 0.00');
+    expect(slope.faults[0].line).toMatch(/likely because tower goes under z 0 there/);
+    expect(slope.notes).toEqual([expect.stringContaining('so a slope is bent')]);
+  });
+
+  it('says of a flat roof under z 0 that it is raised, not bent', () => {
+    const { notes } = blamed(box(0, 0, -2, 3, 3, -0.4), 'x 9.00, y 9.00, z 0.00');
+    expect(notes).toEqual([expect.stringContaining('so a flat roof is raised to it. End it at')]);
+    expect(notes[0]).not.toMatch(/bent/);
   });
 
   it('names a solid with next to no volume', async () => {

@@ -11,14 +11,16 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
   try <id> [--all]
                  holds the building's shape file (pipeline/towers/) to the rules and to the LiDAR:
                  its faults, how far its walls and roofs are off, where the two are apart and what
-                 to do there, and sheet.png. Four places of a kind, with --all every one. Not
+                 to do there, the ground that another shape file stands on too (SHARED GROUND, no
+                 fault), and sheet.png. Four places of a kind, with --all every one. Not
                  told: a place under 1.2 m wide, and a strip up to 2 m wide beside a wall of the
                  same height, too much or missing: look at the slices. Exit 1 on a fault
   look <id> slices|sides|roof|3d
                  one picture: slices [--z 5 40 90] [--half 1], roof [--above 100] (only what is
                  higher), 3d [--today] (with the shape that is drawn now)
   ask <id> near|box|height|section ...
-                 a question to the LiDAR points, answered in one line of JSON: ask --help
+                 a question to the LiDAR points, answered in one line of JSON: ask --help. For more
+                 than two, ask <id> - reads one a line from the standard input
   profile <id> [--step 6]
                  plan area and extents by height, steps, roof heights. A plan leaves out what is
                  under 2 m wide, and a line under the table says how much that is
@@ -26,17 +28,35 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  the lines that the wall points gather on between two heights, and the outline. Only
                  points by the outline count, with --all every one. The outline leaves out what is
                  under 2 m wide and is not told under 15 m2; lines at the end say what was left out
-  photo <id> [--year 2023 2025] [--margin 12]
-                 the City's aerial photo from above, with the footprint. A server fetches 4 tiles
-                 at once, whoever asks, and takes a slot only to draw. Exit 1 when the City has none
+  photo <id> [--year 2023] [--margin 12]
+                 the City's aerial photos from above, with the footprint: of 2023 and 2025, or of
+                 the years of --year. The two tell a tree or a change. The machine keeps their
+                 tiles for all buildings; a server fetches the others, 4 at once, whoever asks,
+                 and takes a slot only to draw. Exit 1 when the City has none
+  review <id>... [--as <name>]
+                 a packet for who judges the model and did not make it: a folder of pictures, of
+                 what is drawn today too, review.txt with the places where the model and the points
+                 are 1.5 m or more apart, and review.json for programs. --as puts a name in place of
+                 the one building's id, lots and own name and leaves the sources out, or tells their
+                 kinds alone where the points show little of the model. It hides no street in a
+                 guess, no photo and nothing of review.json. --work holds a folder a building.
+                 Exit 1 on a shape with a fault: try says why.
+                 Run as jev with-key -- scripts/assay review <id>... it asks Jev, an image model,
+                 what stands at each place where the points are the higher: a tree, a bridge or a
+                 crane excuses it. Jev gets the place's two pictures and nothing of whose it is.
+                 Without a key or an answer the packet is whole, the place not explained, and the
+                 exit 2
   new <id>       a shape file to start from: a box in the building's own frame
+  fold <id>      rewrites the shape file as version 3 with its copies as repeats; the same solids
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
   score <id>... | --all | --stale [--dry-run]
                  today's shape and the file's on the same points, written to the file. --stale:
                  only files changed since they were scored. --dry-run: writes nothing
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
-                 run, wait and are done, the longest wait, the evidence kept in memory, minutes idle
+                 run, wait and are done, the longest wait, the evidence kept in memory, calls that
+                 wait for the City's photos, calls that are answered from memory and that wait for
+                 a place there, minutes idle
   stop           ends the server of this worktree's tools
 
 Every place is in the shape file's own frame, in metres, heights over the building's ground; without
@@ -45,19 +65,22 @@ the folder of --work. Exit 0 when it is done, 1 on a fault of the shape or its f
 asked wrongly or cannot run: a building with no LiDAR, a tile that does not come.
 
 At most 6 jobs run at once on the machine, whatever server they ask; the others wait in line.
-SFH_ASSAY_JOBS changes the 6 for a server that it starts. A server ends by itself after 15 minutes
-with no request.
+SFH_ASSAY_JOBS changes the 6 for a server that it starts. ask, walls and profile are none of these
+while the server has the building's points in memory. A server ends by itself after 15 minutes with
+no request.
 ";
 
 pub const ASK_USAGE: &str = "\
 usage: scripts/assay ask <lot or building id> <question>
+       scripts/assay ask <lot or building id> - <<'END'
 
   near x0 y0 x1 y1 [--within 0.5] [--z z0 z1]
           the points beside a line: how far they are from it, to its left positive (offset), how
           high (zRange) and where along it (alongRange). Give --z: without it the ground and the
           roof are among them
   box x0 y0 z0 x1 y1 z1
-          the points in a box: their bounds and their heights
+          the points in a box, given by its low corner and then its high one: their bounds and
+          their heights
   height x y [--radius 0.5]
           the points about a place: the highest and the median
   section z [--half 0.5] [--all]
@@ -66,8 +89,21 @@ usage: scripts/assay ask <lot or building id> <question>
           under it. count: the points within --half
           of z. The largest rings are given; --all gives every ring
 
+Several numbers may stand in one argument, as zsh gives a variable: height \"10 20\".
+
+With - in place of a question, the questions come from the standard input, one a line, as the
+words after the id. Empty lines and lines that start with # are passed over. Each has one line of
+JSON, in their order; one asked wrongly has {\"asked\": ..., \"error\": ...} there, the rest are
+answered, and the exit code is 2. At most 200 a call, in one job: ask so for more than two things.
+
 What an answer means:
+  asked   your question said back, a box as its x, y and z from low to high: look there first
   count   the points it rests on. Trees, yards and pavement by the building are among them
+  straysLeftOut
+          near and box: the lone points there, which no number counts. A stray has under 14 points
+          within 0.7 m, itself among them and heights counted a third: an echo off glass, a bird,
+          a rail. The pictures draw them. A wall of glass may give nothing else, so a count of 0
+          beside strays is no proof that no wall is there
   onNeighbours, neighboursHighest
           the points over a neighbour's ground, which are left out, and the highest of them. A top
           near neighboursHighest is likely the neighbour's: ask again 2 m further in
@@ -119,6 +155,10 @@ pub enum Command {
         /// Every ring of a section.
         all: bool,
     },
+    /// The questions are on the standard input: `questions` reads them.
+    AskEach {
+        building: String,
+    },
     Profile {
         building: String,
         step: f64,
@@ -132,6 +172,10 @@ pub enum Command {
         years: Vec<u32>,
         margin: f64,
     },
+    Fold {
+        building: String,
+    },
+    Review(Review),
     New {
         building: String,
     },
@@ -154,6 +198,14 @@ pub enum View {
         above: Option<f64>,
     },
     Solid,
+}
+
+/// Of one building; the client asks so for each of several, and writes the text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Review {
+    pub buildings: Vec<String>,
+    /// What stands for the one building's id.
+    pub name: Option<String>,
 }
 
 /// Of one building; the client asks so for each of several.
@@ -184,10 +236,10 @@ impl Score {
 }
 
 impl Command {
-    /// Whether doing it twice is as good as once. `new` refuses the file it wrote the first time;
-    /// `score` writes the same again, or leaves a file alone that changed.
+    /// Whether doing it twice is as good as once. `new` and `fold` refuse the file they wrote the
+    /// first time; `score` writes the same again, or leaves a file alone that changed.
     pub fn may_repeat(&self) -> bool {
-        !matches!(self, Command::New { .. })
+        !matches!(self, Command::Fold { .. } | Command::New { .. })
     }
 }
 
@@ -198,12 +250,13 @@ type Parsed<T> = Result<T, String>;
 enum Takes {
     Nothing,
     Folder,
+    Name,
     Number,
     /// As many as follow, one at least.
     Numbers,
     Years,
 }
-use Takes::{Folder, Nothing, Number, Numbers, Years};
+use Takes::{Folder, Name, Nothing, Number, Numbers, Years};
 
 /// What the command's words say; an error is what to tell whoever asked.
 pub fn parse(words: &[String]) -> Parsed<Words> {
@@ -222,7 +275,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
     }
     let flags: &[(&str, Takes)] = match name {
         "try" => &[("--all", Nothing)],
-        "new" => &[],
+        "fold" | "new" => &[],
         "look" => &[
             ("--z", Numbers),
             ("--half", Number),
@@ -239,6 +292,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
         "profile" => &[("--step", Number)],
         "walls" => &[("--turn", Number), ("--tol", Number), ("--all", Nothing)],
         "photo" => &[("--year", Years), ("--margin", Number)],
+        "review" => &[("--as", Name)],
         "list" => &[("--json", Nothing)],
         "score" => &[
             ("--all", Nothing),
@@ -262,6 +316,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
     let command = match name {
         "list" => list(&mut given)?,
         "score" => score(&mut given)?,
+        "review" => review(&mut given)?,
         _ => {
             if given.plain.is_empty() {
                 return Err(if name == "ask" { ASK_USAGE } else { USAGE }.to_owned());
@@ -292,7 +347,11 @@ impl<'a> Given<'a> {
         let mut words = words.iter().copied().peekable();
         while let Some(word) = words.next() {
             if !word.starts_with("--") {
-                given.plain.push(word);
+                // the first is the building's id, which is never split
+                match numbers_in(name, word).filter(|_| !given.plain.is_empty()) {
+                    Some(parts) => given.plain.extend(parts),
+                    None => given.plain.push(word),
+                }
                 continue;
             }
             let takes = known.iter().chain(&[("--work", Folder)]);
@@ -303,18 +362,22 @@ impl<'a> Given<'a> {
             if *takes != Nothing {
                 let wanted = match takes {
                     Folder => "a folder",
+                    Name => "a name of letters, digits, - and _, 40 at most",
                     Years => "a year",
                     _ => "a number",
                 };
                 match words.next_if(|next| !next.starts_with("--")) {
-                    Some(value) if takes.has(value) => values.push(value),
-                    Some(value) => return Err(format!("{word} wants {wanted}, not {value}")),
+                    Some(value) => match takes.values(value) {
+                        Some(all) => values.extend(all),
+                        None => return Err(format!("{word} wants {wanted}, not {value}")),
+                    },
                     None => return Err(format!("{word} wants {wanted}")),
                 }
             }
             if matches!(takes, Numbers | Years) {
-                while let Some(value) = words.next_if(|next| takes.has(next)) {
-                    values.push(value);
+                while let Some(all) = words.peek().and_then(|next| takes.values(next)) {
+                    values.extend(all);
+                    words.next();
                 }
             }
             given.flags.push((word, values));
@@ -377,10 +440,45 @@ impl Takes {
         match self {
             Nothing => false,
             Folder => true,
+            // of a folder too, and printed on the pictures
+            Name => {
+                let is_plain = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+                (1..=MOST_NAME).contains(&value.len()) && value.chars().all(is_plain)
+            }
             Number | Numbers => number(value).is_some(),
             Years => value.len() == 4 && value.parse::<u32>().is_ok(),
         }
     }
+
+    /// What one argument gives of it; none when it holds anything else. zsh does not split a
+    /// variable, so several numbers may come as one.
+    fn values(self, argument: &str) -> Option<Vec<&str>> {
+        if self == Folder {
+            return Some(vec![argument]);
+        }
+        let values: Vec<&str> = argument.split_whitespace().collect();
+        let is_one = [Name, Number].contains(&self);
+        let is_right_count = values.len() == 1 || !is_one && !values.is_empty();
+        (is_right_count && values.iter().all(|value| self.has(value))).then_some(values)
+    }
+}
+
+/// Letters in the name of a packet, which the pictures' first line has room for.
+const MOST_NAME: usize = 40;
+
+/// The questions of `ask`.
+const QUESTIONS: [&str; 4] = ["near", "box", "height", "section"];
+
+/// The parts of an argument of `ask` or `walls` that holds numbers alone, or a question and its
+/// numbers.
+fn numbers_in<'a>(name: &str, argument: &'a str) -> Option<Vec<&'a str>> {
+    if !["ask", "walls"].contains(&name) {
+        return None;
+    }
+    let parts: Vec<&str> = argument.split_whitespace().collect();
+    let (first, rest) = parts.split_first()?;
+    let is_first = number(first).is_some() || name == "ask" && QUESTIONS.contains(first);
+    (is_first && rest.iter().all(|part| number(part).is_some())).then_some(parts)
 }
 
 /// A plain number, not one of the words that Rust reads as one.
@@ -394,6 +492,7 @@ fn of_building(name: &str, building: String, given: &mut Given) -> Parsed<Comman
             building,
             all: given.has("--all"),
         },
+        "fold" => Command::Fold { building },
         "new" => Command::New { building },
         "look" => look(building, given)?,
         "ask" => ask(building, given)?,
@@ -413,7 +512,7 @@ fn of_building(name: &str, building: String, given: &mut Given) -> Parsed<Comman
             Command::Walls { building, walls }
         }
         "photo" => {
-            let years = given.take("--year").unwrap_or_else(|| vec!["2023"]);
+            let years = given.take("--year").unwrap_or_else(|| vec!["2023", "2025"]);
             Command::Photo {
                 building,
                 years: years.iter().filter_map(|year| year.parse().ok()).collect(),
@@ -453,6 +552,9 @@ fn ask(building: String, given: &mut Given) -> Parsed<Command> {
         return Err(ASK_USAGE.to_owned());
     }
     let kind = given.plain.remove(0);
+    if kind == LIST {
+        return Ok(Command::AskEach { building });
+    }
     let question = match kind {
         "near" => {
             let [x0, y0, x1, y1] = given.places("near", "x0 y0 x1 y1")?;
@@ -488,7 +590,8 @@ fn ask(building: String, given: &mut Given) -> Parsed<Command> {
         }
         other => {
             return Err(format!(
-                "ask wants one of near, box, height, section, not {other}"
+                "ask wants one of {}, not {other}",
+                QUESTIONS.join(", ")
             ));
         }
     };
@@ -497,6 +600,60 @@ fn ask(building: String, given: &mut Given) -> Parsed<Command> {
         building,
         question,
     })
+}
+
+/// In place of a question: they are on the standard input.
+const LIST: &str = "-";
+/// Each is answered in turn while the job holds its slots.
+const MOST_QUESTIONS: usize = 200;
+
+/// A line of a list of questions.
+#[derive(Debug, PartialEq)]
+pub struct Listed {
+    pub line: String,
+    /// The question, and whether every ring of a section is asked for; or why it is none.
+    pub asked: Parsed<(Question, bool)>,
+}
+
+/// The questions of a list, one a line, without the empty lines and those that start with `#`.
+/// Refused whole when there is none, or too many.
+pub fn questions(list: &str) -> Parsed<Vec<Listed>> {
+    let lines = list.lines().map(str::trim);
+    let lines: Vec<&str> = lines
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+    match lines.len() {
+        0 => Err("no question on the standard input: give one a line".to_owned()),
+        1..=MOST_QUESTIONS => Ok(lines.into_iter().map(listed).collect()),
+        count => Err(format!(
+            "{count} questions, and a call takes {MOST_QUESTIONS} at most: ask in two calls or more"
+        )),
+    }
+}
+
+fn listed(line: &str) -> Listed {
+    // read as after an id, which no question turns on
+    let words = ["ask", "id"].into_iter().chain(line.split_whitespace());
+    let words: Vec<String> = words.map(str::to_owned).collect();
+    let none = || {
+        Err(format!(
+            "ask wants one of {} in each line",
+            QUESTIONS.join(", ")
+        ))
+    };
+    let asked = match parse(&words) {
+        Ok(Words::Asked(Asked {
+            command: Command::Ask { question, all, .. },
+            ..
+        })) => Ok((question, all)),
+        Ok(_) => none(),
+        Err(why) if why == ASK_USAGE => none(),
+        Err(why) => Err(why),
+    };
+    Listed {
+        line: line.to_owned(),
+        asked,
+    }
 }
 
 fn list(given: &mut Given) -> Parsed<Command> {
@@ -526,6 +683,22 @@ fn score(given: &mut Given) -> Parsed<Command> {
         dry_run,
         part,
     }))
+}
+
+fn review(given: &mut Given) -> Parsed<Command> {
+    let plain = std::mem::take(&mut given.plain);
+    let buildings: Vec<String> = plain.into_iter().map(str::to_owned).collect();
+    let name = given.take("--as").map(|name| name[0].to_owned());
+    if buildings.is_empty() {
+        return Err(USAGE.to_owned());
+    }
+    if name.is_some() && buildings.len() > 1 {
+        let count = buildings.len();
+        return Err(format!(
+            "--as names one building, and {count} are asked for"
+        ));
+    }
+    Ok(Command::Review(Review { buildings, name }))
 }
 
 #[cfg(test)]
@@ -578,16 +751,86 @@ mod tests {
         assert_eq!(asked.work, Some("a/b".into()));
     }
 
+    fn asked(words: &[&str]) -> Parsed<Words> {
+        let words: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
+        parse(&words)
+    }
+
+    #[test]
+    fn numbers_in_one_argument_count_as_many() {
+        // zsh gives a variable of several words as one argument
+        for (words, apart) in [
+            (&["ask", "b1", "height 10 20"][..], "ask b1 height 10 20"),
+            (&["ask", "b1", "height", "10 20"], "ask b1 height 10 20"),
+            (&["ask", "b1", "height", "-10 20"], "ask b1 height -10 20"),
+            (&["ask", "b1", "height", " 10  20 "], "ask b1 height 10 20"),
+            (
+                &[
+                    "ask", "b1", "near", "-1 0", "1 0", "--z", "8 28", "--within", "1",
+                ],
+                "ask b1 near -1 0 1 0 --z 8 28 --within 1",
+            ),
+            (
+                &["ask", "--z", "-8 28", "b1", "near -1 0 1 0"],
+                "ask b1 near -1 0 1 0 --z -8 28",
+            ),
+            (&["walls", "b1", "2 7"], "walls b1 2 7"),
+            (
+                &["look", "b1", "slices", "--z", "5 40", "90"],
+                "look b1 slices --z 5 40 90",
+            ),
+        ] {
+            assert_eq!(asked(words), parsed(apart).map(Words::Asked), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn ids_and_folders_are_never_split() {
+        let Ok(Words::Asked(found)) = asked(&["walls", "b1", "2 7", "--work", "10 20"]) else {
+            panic!("refused");
+        };
+        assert_eq!(found.work, Some("10 20".into()));
+        let Ok(Words::Asked(found)) = asked(&["ask", "3 5", "height 1 2", "--work", "my pictures"])
+        else {
+            panic!("refused");
+        };
+        assert_eq!(found.work, Some("my pictures".into()));
+        assert!(matches!(found.command, Command::Ask { building, .. } if building == "3 5"));
+        // what has a word that is no number stays one, and is refused as it was given
+        for words in [
+            &["ask", "b1", "height", "10 x"][..],
+            &["ask", "b1", "--z", "8 x", "height", "1", "2"],
+            &["ask", "b1", "tall 10 20"],
+            &["look", "b1 3d"],
+        ] {
+            assert!(asked(words).is_err(), "{words:?}");
+        }
+        assert_eq!(asked(&["try", "1 2"]), {
+            let command = Command::Try {
+                building: "1 2".into(),
+                all: false,
+            };
+            Ok(Words::Asked(Asked {
+                command,
+                work: None,
+            }))
+        });
+        let why = asked(&["ask", "b1", "--radius", "1 2", "height", "1", "2"]).unwrap_err();
+        assert!(why.contains("--radius wants a number, not 1 2"), "{why}");
+    }
+
     #[test]
     fn what_is_left_out_has_its_usual_value() {
         assert_eq!(
             command("photo b1"),
             Command::Photo {
                 building: "b1".into(),
-                years: vec![2023],
+                years: vec![2023, 2025],
                 margin: 12.0,
             }
         );
+        assert!(matches!(command("photo b1 --year 2023"),
+            Command::Photo { years, .. } if years == [2023]));
         assert_eq!(
             command("walls 3705 5 60"),
             Command::Walls {
@@ -627,6 +870,29 @@ mod tests {
     }
 
     #[test]
+    fn a_review_is_of_several_buildings_or_of_one_with_a_name() {
+        let review = |buildings: &[&str], name: Option<&str>| {
+            Command::Review(Review {
+                buildings: buildings.iter().map(|id| (*id).to_owned()).collect(),
+                name: name.map(str::to_owned),
+            })
+        };
+        assert_eq!(command("review b1 b2"), review(&["b1", "b2"], None));
+        let named = review(&["b1"], Some("case-07"));
+        assert_eq!(command("review --as case-07 b1"), named);
+        for (words, why) in [
+            ("review", "usage: scripts/assay"),
+            ("review b1 b2 --as one", "--as names one building, and 2"),
+            ("review b1 --as ../out", "--as wants a name of letters"),
+            ("review b1 --as", "--as wants a name of letters"),
+            ("review b1 --all", "review does not take --all"),
+        ] {
+            let found = parsed(words).unwrap_err();
+            assert!(found.contains(why), "{words}: {found}");
+        }
+    }
+
+    #[test]
     fn help_is_no_error_and_ask_has_its_own() {
         let help = |words: &str| parsed(words).unwrap_err();
         assert!(help("--help").starts_with("help: usage: scripts/assay <command>"));
@@ -646,8 +912,96 @@ mod tests {
     }
 
     #[test]
-    fn only_new_may_not_be_asked_twice() {
-        assert!(!command("new b1").may_repeat());
+    fn a_list_has_a_question_a_line() {
+        assert_eq!(
+            command("ask b1 -"),
+            Command::AskEach {
+                building: "b1".into()
+            }
+        );
+        let why = parsed("ask b1 - --all").unwrap_err();
+        assert!(why.contains("ask does not take --all"), "{why}");
+        let list =
+            "height 1 2\n\n # a note\nsection 5 --all\r\n-\nheight 1 2 --help\n--all\nroof 5\n";
+        let found = questions(list).unwrap();
+        let lines: Vec<&str> = found.iter().map(|one| one.line.as_str()).collect();
+        let all = [
+            "height 1 2",
+            "section 5 --all",
+            "-",
+            "height 1 2 --help",
+            "--all",
+            "roof 5",
+        ];
+        assert_eq!(lines, all);
+        let section = Question::Section { z: 5.0, half: 0.5 };
+        assert_eq!(found[1].asked, Ok((section, true)));
+        for bad in &found[2..] {
+            let why = bad.asked.as_ref().unwrap_err();
+            assert_eq!(why.lines().count(), 1, "{why}");
+        }
+    }
+
+    #[test]
+    fn a_list_without_a_question_or_with_too_many_is_refused_whole() {
+        let list = |count: usize| "height 1 2\n# a note\n".repeat(count);
+        assert_eq!(questions(&list(200)).unwrap().len(), 200);
+        let why = questions(&list(201)).unwrap_err();
+        assert!(
+            why.contains("201 questions, and a call takes 200 at most"),
+            "{why}"
+        );
+        for none in ["", "\n# a note\n"] {
+            let why = questions(none).unwrap_err();
+            assert!(why.contains("no question"), "{why}");
+        }
+    }
+
+    /// An agent took the corners' order for x0 y0 x1 y1 z0 z1, and was answered about another box.
+    #[test]
+    fn the_example_of_a_box_can_be_read_in_one_order_alone() {
+        let readme = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../pipeline/towers/README.md"
+        );
+        let readme = std::fs::read_to_string(readme).unwrap();
+        let (_, example) = readme.split_once("scripts/assay ask <id> box ").unwrap();
+        let example = example.split('`').next().unwrap();
+        let Command::Ask {
+            question: Question::Box { low, high },
+            ..
+        } = command(&format!("ask b1 box {example}"))
+        else {
+            panic!("{example}");
+        };
+        assert!((0..3).all(|k| low[k] < high[k]), "{example}");
+        let [x0, y0, x1, y1, z0, z1] = [low, high].as_flattened().try_into().unwrap();
+        assert!(x0 > x1 || y0 > y1 || z0 > z1, "{example}");
+        for text in [readme.as_str(), ASK_USAGE] {
+            assert!(text.contains("x0 y0 z0 x1 y1 z1"));
+        }
+    }
+
+    #[test]
+    fn a_fold_is_of_one_building_and_has_no_flag() {
+        let fold = Command::Fold {
+            building: "b1".into(),
+        };
+        assert_eq!(command("fold b1"), fold);
+        assert!(parsed("fold").unwrap_err().starts_with("usage: "));
+        for (words, why) in [
+            ("fold b1 --all", "fold does not take --all"),
+            ("fold b1 b2", "fold does not take b2"),
+        ] {
+            assert_eq!(parsed(words).unwrap_err(), why);
+        }
+    }
+
+    #[test]
+    fn only_new_and_fold_may_not_be_asked_twice() {
+        for words in ["new b1", "fold b1"] {
+            assert!(!command(words).may_repeat(), "{words}");
+        }
         for words in ["try b1", "look b1 3d", "list", "score b1", "photo b1"] {
             assert!(command(words).may_repeat(), "{words}");
         }

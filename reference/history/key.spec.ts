@@ -60,12 +60,24 @@ describe('the history keys', () => {
     expect(historyThingsInputs(repoRoot, dir)).toMatchObject({
       evidence: 'none',
       lots: 'none',
-      notHomes: 'none'
+      notHomes: 'none',
+      space: 'none',
+      areaWords: 'none'
     });
     expect(historyProjectsInputs(repoRoot, dir)).toMatchObject({ things: 'none', groups: 'none' });
   });
 
-  it("covers the six rule files and the things step's imports, and not projects.ts", () => {
+  it("moves the things' key with the answers on floor area and the answers on words", () => {
+    const keys = [null, 'space', 'area-words'].map((folder) => {
+      const dir = dataWith('groups-1');
+      const file = { bucket: '2018', lines: 1, bytes: 1, sha256: 'a' };
+      if (folder) writeJson(join(dir, folder, 'manifest.json'), { form: 1, files: [file] });
+      return keyOf(historyThingsInputs(repoRoot, dir));
+    });
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it("covers the rule files and the things step's imports, and not projects.ts", () => {
     const paths = historyThingsInputs(repoRoot, temp()).files.map((f) => f.path);
     for (const rule of Object.values(HISTORY_RULE_PATHS)) expect(paths).toContain(rule);
     expect(paths).toContain('reference/history/things.ts');

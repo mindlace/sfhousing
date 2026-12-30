@@ -125,3 +125,45 @@ pub fn shaken(points: &[[f64; 3]], by: f64) -> Vec<[f64; 3]> {
         .map(|at| at.map(|along| along + by * normal()))
         .collect()
 }
+
+/// The faces between one plan and the next, four each, by their corners.
+pub fn faces_of(plans: &[([f64; 4], f64)]) -> Vec<[[f64; 3]; 4]> {
+    let corners = |([x0, y0, x1, y1], z): ([f64; 4], f64)| {
+        [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
+    };
+    let between = |two: &[([f64; 4], f64)]| {
+        let (low, high) = (corners(two[0]), corners(two[1]));
+        [0, 1, 2, 3].map(|k| {
+            let next = (k + 1) % 4;
+            [low[k], low[next], high[next], high[k]]
+        })
+    };
+    plans.windows(2).flat_map(between).collect()
+}
+
+pub fn triangles_of(faces: &[[[f64; 3]; 4]]) -> Vec<Triangle> {
+    let halves = |[a, b, c, d]: &[[f64; 3]; 4]| [[*a, *b, *c], [*a, *c, *d]];
+    faces.iter().flat_map(halves).collect()
+}
+
+/// Points on the faces, closer on the flat ones: a beam from above meets more of a floor than of a
+/// wall.
+pub fn points_on_faces(faces: &[[[f64; 3]; 4]]) -> Vec<[f64; 3]> {
+    let mix = |a: [f64; 3], b: [f64; 3], by: f64| [0, 1, 2].map(|k| a[k] + by * (b[k] - a[k]));
+    let away = |a: [f64; 3], b: [f64; 3]| {
+        let square = |k: usize| (a[k] - b[k]).powi(2);
+        (square(0) + square(1) + square(2)).sqrt()
+    };
+    let mut points = Vec::new();
+    for [a, b, c, d] in faces.iter().copied() {
+        let step = if a[2] == d[2] { 0.1 } else { 0.3 };
+        let count = |far: f64| (far / step).ceil() as usize;
+        let (across, along) = (count(away(a, d)), count(away(a, b).max(away(c, d))));
+        for i in 0..=across {
+            let up = i as f64 / across as f64;
+            let (from, to) = (mix(a, d, up), mix(b, c, up));
+            points.extend((0..=along).map(|k| mix(from, to, k as f64 / along as f64)));
+        }
+    }
+    points
+}

@@ -2,7 +2,7 @@ import type { Claim, EventKind, Measure, Subject, When } from '../lib/claim';
 import { thingKey } from '../group/things';
 import { PERMIT_DESK_SOURCES, type HistoryKind } from './kinds';
 
-/** A claim as the history holds it: no description, only the values the tables read. */
+/** A claim as the history holds it: the values the tables read, and its description. */
 export interface HeldClaim {
   id: string;
   source: string;
@@ -14,6 +14,8 @@ export interface HeldClaim {
   implausible: string | null;
   figures: Record<string, number>;
   values: Record<string, string>;
+  /** What the claim's source wrote of the work; read for the square feet it states. */
+  description?: string;
   link: Subject | null;
 }
 
@@ -31,7 +33,15 @@ export const HELD_VALUES: readonly string[] = [
   'ab2162',
   'housingSustainabilityDist',
   'tenure',
-  'unitCategory'
+  'unitCategory',
+  // The permits' uses alone carry these: what a permit's form states before and after the work.
+  'existingUse',
+  'proposedUse',
+  'existingOccupancy',
+  'proposedOccupancy',
+  // The office limit's list alone carries these: what a row says and the year it counts in.
+  'entry',
+  'period'
 ];
 
 export interface ThingClaims {
@@ -59,6 +69,7 @@ function held(c: Claim): HeldClaim {
     implausible: c.implausible ? c.implausible.rule : null,
     figures: c.figures,
     values,
+    ...(c.values.description ? { description: c.values.description } : {}),
     link: c.link
   };
 }

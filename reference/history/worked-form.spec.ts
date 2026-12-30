@@ -8,6 +8,7 @@ import type { HistoryEvent } from './kinds';
 import type { ThingSummary } from './summary';
 import { readHistoryRules } from './rules';
 import { projectItems, type GroupsRead } from './projects';
+import { noWork } from './space-jobs';
 import {
   ACCEPTED_FILE,
   FIGURE_NAMES,
@@ -525,7 +526,8 @@ describe('the closed lists of names', () => {
       marks: new Map([['p', 'settled' as const]]),
       replaced: [],
       replacedNotTold: [],
-      samePermitPairs: []
+      samePermitPairs: [],
+      work: noWork()
     };
     const project = projectItems(groups, things).find((i) => i.event === 'history-project')!;
     expect(Object.keys(LINE_NAMES).filter((name) => !(name in project.figures))).toEqual([]);

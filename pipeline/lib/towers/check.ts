@@ -10,14 +10,18 @@ import {
   ringArea,
   union
 } from '../../../src/lib/solids/rings.js';
+import { everySolid } from './items/place.js';
 import { solidMeshes, stagesOf, type LocalMesh, type NamedMesh } from './solids.js';
 import type { Point2, Point3, Shape, ShapeSolid } from './shape.js';
 import { openEdges, volume, type Corner } from './surface.js';
 
 /** A solid thinner than this is a sliver, not a part of a building. */
 const LEAST_THICKNESS_M = 0.3;
-/** Cubic metres a solid holds over. Protects against a sliver, which adds nothing but seams. */
-const LEAST_VOLUME_M3 = 0.01;
+/**
+ * Cubic metres a solid holds over, and a cut takes away and leaves at least. Protects against a sliver,
+ * which adds nothing but seams.
+ */
+export const LEAST_VOLUME_M3 = 0.01;
 /** Thin solids `check` names; the rest are counted. */
 const THIN_NAMED = 8;
 
@@ -232,6 +236,14 @@ function isThin(solid: ShapeSolid): boolean {
     // to a hundredth of a millimetre: 0.3 m is not thin for how it is stored
     return Math.min(x1 - x0, y1 - y0, z1 - z0) < LEAST_THICKNESS_M - 1e-5;
   }
+  if ('faces' in solid) {
+    const corners = solid.faces.flatMap(({ ring }) => ring);
+    const extents = [0, 1, 2].map((k) => {
+      const along = corners.map((corner) => corner[k]);
+      return Math.max(...along) - Math.min(...along);
+    });
+    return Math.min(...extents) < LEAST_THICKNESS_M - 1e-5;
+  }
   const stages = stagesOf(solid.levels);
   const height = stages[stages.length - 1].z - stages[0].z;
   return height < LEAST_THICKNESS_M - 1e-5 || stages.every(({ rings }) => thinRings(rings));
@@ -289,14 +301,17 @@ export function solidFaults(solids: readonly NamedMesh[]): Fault[] {
   ];
 }
 
-/** Faults and notes of the solids one by one; a shape without a fault has a mesh for each. */
+/**
+ * Faults and notes of the solids one by one, those that are cut away among them; a shape without a fault has a
+ * mesh for each.
+ */
 export function solidFindings(shape: Shape): Findings {
   const faults: Fault[] = [];
-  const thin: string[] = [];
+  // nothing thin stands where a thin solid is cut away
+  const thin = shape.solids.filter(isThin).map(({ name }) => name);
   const meshes: NamedMesh[] = [];
-  for (const solid of shape.solids) {
+  for (const solid of everySolid(shape)) {
     faults.push(...twists(solid).map(oneFault));
-    if (isThin(solid)) thin.push(solid.name);
     try {
       meshes.push(...solidMeshes({ solids: [solid] }));
     } catch (error) {

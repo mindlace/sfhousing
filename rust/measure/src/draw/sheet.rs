@@ -4,11 +4,11 @@ use super::canvas::{Canvas, Rect, wide};
 use super::layout::{Part, Placed, Way, arranged, cells};
 use super::plan::{Bounds, scale_in};
 use super::views::{
-    BAR, Foot, Legend, Mark, Ready, Relief, SIDES, Shown, legend_of_ground, legend_of_maps,
-    legend_of_missed, legend_of_model, legend_of_others, legend_of_unsure, number,
+    BAR, Foot, Legend, Mark, NORTH_WIDE, Ready, Relief, SIDES, Shown, legend_of_ground,
+    legend_of_maps, legend_of_missed, legend_of_model, legend_of_others, legend_of_unsure, number,
 };
 use super::{FAR_POINTS, POINTS, Picture, Scene};
-use crate::report::{NO_OFFSET, by_neighbours, walls_by_side};
+use crate::report::{walls_notes, walls_told};
 use crate::{Patch, SideOffsets};
 
 /// Pixels on each side.
@@ -27,10 +27,26 @@ const TOLD_A_LINE: usize = 3;
 /// `patches` are numbered from 1 on both maps and told in the foot, the first nine of them, after
 /// the `offsets` of the model's walls. `try_report` gives both.
 pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) -> Picture {
+    drawn(scene, patches, offsets, For::Maker)
+}
+
+/// The same sheet for who judges the model, and has a text beside it in place of the command.
+pub fn sheet_to_review(scene: &Scene, patches: &[Patch], offsets: &SideOffsets) -> Picture {
+    drawn(scene, patches, Some(offsets), For::Reviewer)
+}
+
+/// Whom the foot tells where to read more.
+#[derive(Clone, Copy, PartialEq)]
+enum For {
+    Maker,
+    Reviewer,
+}
+
+fn drawn(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>, reader: For) -> Picture {
     let ready = Ready::new(scene);
     let relief = ready.relief();
     let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
-    let foot = foot_of(&ready, &relief, patches, offsets);
+    let foot = foot_of(&ready, &relief, patches, offsets, reader);
     let room = SIDE - foot.height(SIDE);
     let [maps, slices, sides, solid] = placed(&ready, room);
 
@@ -62,28 +78,53 @@ pub fn sheet(scene: &Scene, patches: &[Patch], offsets: Option<&SideOffsets>) ->
     canvas.picture()
 }
 
+/// In place of `walls_notes`, which would take the plans' room.
+const NOTES: &str =
+    "what to do about them, and why none is not right, nor wrong: read what try says";
+
+const NOTES_TO_REVIEW: &str = "none is not right, nor wrong: review.txt says what these lines mean";
+
+/// A wall that stands a little off changes a strip along it that is told as no place.
+const BANDS: &str = "a band along a wall under about 2 m wide gets no number: look along the walls \
+                     for a long red or blue band on the right map (survey less model)";
+
 /// The lines and the legend under the parts.
 fn foot_of(
     ready: &Ready,
     relief: &Relief,
     patches: &[Patch],
     offsets: Option<&SideOffsets>,
+    reader: For,
 ) -> Foot {
     let numbered = &patches[..patches.len().min(MOST_NUMBERED)];
     let mut lines = ready.told();
     if let Some(of_model) = lines.get_mut(1).filter(|_| !ready.scene.shapes.is_empty()) {
         let count = match (numbered.len(), patches.len()) {
+            // who judges would take the other for a word on the whole model
+            (0, _) if reader == For::Reviewer => "none numbered".to_owned(),
             (0, _) => "no patch large enough to number".to_owned(),
             (few, all) if few < all => format!("{few} of {all} numbered"),
             (few, _) => format!("{few} numbered"),
         };
         of_model.push_str(&format!("; patches on the maps: {count}"));
+        if reader == For::Reviewer {
+            lines.extend(folded(BANDS));
+        }
     }
     if let Some(offsets) = offsets {
-        lines.push(walls_by_side(offsets));
-        lines.extend(by_neighbours(offsets).iter().flat_map(|line| folded(line)));
-        if offsets.sides.contains(&None) {
-            lines.extend(NO_OFFSET.map(str::to_owned));
+        let mut told = walls_told(offsets, ready.scene.bid, false);
+        let mut notes = NOTES;
+        if reader == For::Reviewer {
+            notes = NOTES_TO_REVIEW;
+            for line in &mut told {
+                if let Some((more, _)) = line.split_once(": scripts/assay") {
+                    *line = format!("{more}: review.txt names them");
+                }
+            }
+        }
+        lines.extend(told.iter().flat_map(|line| folded(line)));
+        if !walls_notes(offsets).is_empty() {
+            lines.push(notes.to_owned());
         }
     }
     lines.extend(told(numbered));
@@ -192,12 +233,12 @@ fn by_metres(bounds: [Bounds; 2], [width, height]: [i64; 2]) -> Vec<Rect> {
     ]
 }
 
-/// The text in lines that the sheet has room for, parted between words.
+/// The text in lines that the sheet has room for beside the arrow, parted between words.
 fn folded(text: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for word in text.split(' ') {
         match lines.last_mut() {
-            Some(line) if 8 + wide(line) + wide(" ") + wide(word) <= SIDE => {
+            Some(line) if wide(line) + wide(" ") + wide(word) < SIDE - 8 - NORTH_WIDE => {
                 line.push(' ');
                 line.push_str(word);
             }
@@ -226,7 +267,7 @@ fn told(numbered: &[Patch]) -> Vec<String> {
 #[cfg(test)]
 pub(super) fn maps_of_sheet(scene: &Scene, patches: &[Patch]) -> Vec<Rect> {
     let ready = Ready::new(scene);
-    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None).height(SIDE);
+    let room = SIDE - foot_of(&ready, &ready.relief(), patches, None, For::Maker).height(SIDE);
     let [maps, ..] = placed(&ready, room);
     maps.cells
 }
@@ -237,32 +278,46 @@ mod tests {
     use super::super::scenes::{BOX, ground, points_on, site, surveyed, triangles};
     use super::super::views::{APART, title_of_slice};
     use super::*;
-    use crate::{Cloud, Site, WallsAndRoofs};
+    use crate::{Cloud, Reading, Site, Unseen, Wall, WallsAndRoofs};
 
     /// The lines of the foot, with the offsets of the model's walls and no difference.
     fn foot_lines(ready: &Ready) -> Vec<String> {
         let model = ready.model.unwrap();
         let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(model);
-        foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines
+        foot_of(ready, &ready.relief(), &[], Some(&offsets), For::Maker).lines
     }
 
     #[test]
     fn what_the_foot_says_of_the_sides_fits_its_width() {
+        // as much as can be said at once: every side by a neighbour, and more walls off than are named
+        let wall = |side: usize, reading: Reading| Wall {
+            side,
+            ends: [[-110.5, -110.5], [110.5, -110.5]],
+            from_z: 100.0,
+            to_z: 200.0,
+            area_m2: 100.0,
+            by_neighbour: true,
+            reading,
+        };
+        let walls = |k: usize| match k {
+            0 => wall(0, Reading::UnderEave(-0.8)),
+            1..=6 => wall(1, Reading::At(0.8)),
+            7 => wall(2, Reading::Unseen(Unseen::NoLine)),
+            _ => wall(3, Reading::Unseen(Unseen::NoWall)),
+        };
         let offsets = SideOffsets {
-            sides: [Some(0.8); 4],
-            bands: Vec::new(),
-            by_neighbours: [true; 4],
+            walls: (0..9).map(walls).collect(),
             over_line: [false; 4],
         };
         with_box(BOX, |ready| {
-            let lines = foot_of(ready, &ready.relief(), &[], Some(&offsets)).lines;
+            let foot = foot_of(ready, &ready.relief(), &[], Some(&offsets), For::Maker);
+            // the plans keep most of the sheet
+            assert!(foot.height(SIDE) <= SIDE / 3, "{}", foot.height(SIDE));
+            let lines = foot.lines;
             for line in &lines {
                 assert!(8 + wide(line) <= SIDE, "{line}");
             }
-            assert!(
-                lines.join(" ").contains("settle it by a photo"),
-                "{lines:?}"
-            );
+            assert_eq!(lines.last().unwrap(), NOTES, "{lines:?}");
         });
     }
 
@@ -324,6 +379,11 @@ mod tests {
             lines[2],
             "walls by side, m (+ the points stand outside): +x -1.00, -x +1.00, +y +0.00, -y +0.00"
         );
+        assert!(
+            lines[3].starts_with("WALL OFF +x -1.00 m: 20.0 m long"),
+            "{lines:?}"
+        );
+        assert!(lines[4].starts_with("WALL OFF -x +1.00 m"), "{lines:?}");
         // walls with no point near them are told apart from right ones
         let bare = Cloud::of(surveyed(vec![[0.0, 0.0, 5.0]]), &site, &[]);
         let scene = Scene {
@@ -339,7 +399,7 @@ mod tests {
         );
         assert!(lines[2].starts_with("MODEL GOES ON"), "{lines:?}");
         assert!(lines[3].contains("+x none"), "{lines:?}");
-        assert!(lines[4].starts_with("none: no offset found"), "{lines:?}");
+        assert_eq!(lines[4], NOTES, "{lines:?}");
     }
 
     #[test]
@@ -358,12 +418,59 @@ mod tests {
         let ready = Ready::new(&scene);
         let lines = foot_lines(&ready);
         assert!(lines[2].contains("+x none"), "{lines:?}");
-        assert_eq!(
-            lines[3..5].join(" "),
-            "none: no offset found: the wall is over 3 m off or too low, or has too few points; \
-             not that it is right"
-        );
+        assert_eq!(lines[3], NOTES, "{lines:?}");
         assert!(lines.iter().all(|line| wide(line) < SIDE - 80), "{lines:?}");
+    }
+
+    #[test]
+    fn who_judges_is_told_of_the_bands_without_a_number_and_who_makes_is_not() {
+        let patch = Patch {
+            kind: crate::PatchKind::Missing,
+            narrow: false,
+            area_m2: 30.0,
+            volume_m3: 90.0,
+            survey_top: Some(12.0),
+            model_top: 0.0,
+            on_neighbours_ground: false,
+            neighbour: None,
+            bounds: [0.0, 0.0, 5.0, 6.0],
+            cells: vec![],
+        };
+        with_box(BOX, |ready| {
+            let offsets = WallsAndRoofs::of(ready.scene.cloud).side_offsets(ready.model.unwrap());
+            for (patches, of_maker, of_reviewer) in [
+                (
+                    vec![],
+                    "patches on the maps: no patch large enough to number",
+                    "patches on the maps: none numbered",
+                ),
+                (
+                    vec![patch.clone()],
+                    "patches on the maps: 1 numbered",
+                    "patches on the maps: 1 numbered",
+                ),
+            ] {
+                let [maker, reviewer] = [For::Maker, For::Reviewer].map(|reader| {
+                    foot_of(ready, &ready.relief(), &patches, Some(&offsets), reader).lines
+                });
+                assert!(maker[1].ends_with(of_maker), "{maker:?}");
+                assert!(reviewer[1].ends_with(of_reviewer), "{reviewer:?}");
+                let told = reviewer.join(" ");
+                assert!(
+                    told.contains("under about 2 m wide gets no number"),
+                    "{told}"
+                );
+                assert!(
+                    told.contains("long red or blue band on the right map"),
+                    "{told}"
+                );
+                assert!(!maker.join(" ").contains("band"), "{maker:?}");
+                assert!(
+                    reviewer.iter().all(|line| wide(line) < SIDE - 80),
+                    "{reviewer:?}"
+                );
+            }
+        });
     }
 
     #[test]

@@ -12,6 +12,7 @@ import {
   type CandidateRules
 } from './candidates';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
+import type { SpaceMembers } from './space-members';
 import { stated } from './stated';
 import { buildIndex } from './things';
 
@@ -30,7 +31,7 @@ const PIPE = 'datasf-dev-pipeline';
 
 const onLot = (source: string, about: Subject, id: string): Claim =>
   linkClaim(source, about, lot(id), 'blklot');
-const run = (cs: Claim[], o?: { pairLimit?: number }) => {
+const run = (cs: Claim[], o?: { pairLimit?: number; space?: SpaceMembers }) => {
   const index = buildIndex(cs, NO_LOTS);
   return candidates(index, stated(index), RULES, o);
 };
@@ -279,8 +280,91 @@ describe('candidates', () => {
       'stated/projects',
       'site/groups',
       'site/unattached',
-      'site/demolition'
+      'site/demolition',
+      'site/space',
+      'site/space-held'
     ]);
+  });
+
+  describe('site/space', () => {
+    const USE = 'datasf-permits-use';
+    const [H1, H2, N1, N2] = ['201406239136', '201501010001', '200011044925', '201801010001'];
+    const alteration = (source: string, id: string, l: string): Claim[] => [
+      claim(source, permit(id), 'filed', { values: { permitType: '3' } }),
+      onLot(source, permit(id), l)
+    ];
+    const held = (id: string, l: string): Claim[] => alteration('datasf-permits-named', id, l);
+    const added = (id: string, l: string): Claim[] => alteration(USE, id, l);
+    const key = (id: string): string => `permit:${id}`;
+    const space = (admitted: string[], ...news: string[]): SpaceMembers => ({
+      admitted: new Set([...admitted, ...news].map(key)),
+      added: new Set(news.map(key))
+    });
+    const proposed = (cs: Claim[], s: SpaceMembers, pairLimit?: number): string[] =>
+      run(cs, { space: s, pairLimit }).pairs.map((p) => `${p.a} ${p.b} ${p.rules.join()}`);
+
+    it('proposes two new additions on one lot, and one with a held addition', () => {
+      const cs = [
+        ...held(H1, 'L1'),
+        ...held(H2, 'L1'),
+        ...added(N1, 'L1'),
+        ...added(N2, 'L1'),
+        ...added('201901010001', 'L2')
+      ];
+      // H2 is held and changes no floor area; the last is on another lot.
+      expect(proposed(cs, space([H1], N1, N2, '201901010001'))).toEqual([
+        `${key(N1)} ${key(H1)} site/space`,
+        `${key(N1)} ${key(N2)} site/space`,
+        `${key(H1)} ${key(N2)} site/space`
+      ]);
+    });
+
+    it('proposes two let-in permits held before by a rule of their own', () => {
+      const cs = [
+        ...held(H1, 'L1'),
+        ...held(H2, 'L1'),
+        ...held('201601010001', 'L1'),
+        ...held('201701010001', 'L2')
+      ];
+      // The third is not let in, the fourth is on another lot.
+      expect(proposed(cs, space([H1, H2, '201701010001']))).toEqual([
+        `${key(H1)} ${key(H2)} site/space-held`
+      ]);
+      expect(proposed(cs, space([]))).toEqual([]);
+    });
+
+    it('leaves a pair of held permits that a rule of today proposes as it is', () => {
+      const cs = [
+        ...newPermit('201910073782', 'L1'),
+        ...newPermit('201901010001', 'L1'),
+        ...held(H1, 'L1')
+      ];
+      const pair = `${key('201901010001')} ${key('201910073782')} site/groups`;
+      expect(proposed(cs, space([]))).toEqual([pair]);
+      expect(proposed(cs, space(['201910073782', '201901010001']))).toEqual([pair]);
+    });
+
+    it('never offers a new permit to the rules of today', () => {
+      const old = [
+        ...held(H1, 'L1'),
+        ...newPermit('201910073782', 'L1'),
+        ...project('2015-000453PRJ', 'L1', 12),
+        ...project('2016-000001PRJ', 'L1', 12),
+        linkClaim(PRJ, kase('2015-000453PRJ'), permit(H1), 'building_permits')
+      ];
+      const before = proposed(old, space([]));
+      expect(before.length).toBeGreaterThan(2);
+      const after = proposed([...old, ...added(N1, 'L1'), ...added(N2, 'L1')], space([H1], N1, N2));
+      expect(after.filter((p) => !p.endsWith(' site/space'))).toEqual(before);
+      expect(after.filter((p) => p.includes(N1) || p.includes(N2))).toHaveLength(3);
+      expect(after.filter((p) => p.endsWith(' site/space'))).toHaveLength(3);
+    });
+
+    it('drops no pair for the number on a lot', () => {
+      const ids = Array.from({ length: 12 }, (_, i) => `2018010100${String(i).padStart(2, '0')}`);
+      const cs = ids.flatMap((id) => added(id, 'L1'));
+      expect(proposed(cs, space([], ...ids), 5)).toHaveLength(66);
+    });
   });
 
   it('gives the same candidates for the same claims in another order', () => {
