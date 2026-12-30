@@ -28,11 +28,28 @@
     ]
   },
   "review": {
-    "verdict": "unsure",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-25",
-    "why": "its form is not certain: a house hidden by trees",
+    "date": "2026-12-29",
+    "why": "A long gabled building under tall trees: the ridge, eaves, end walls and south wall follow the points, and patch 1 is the tree crown over the roof, which today's shape wrongly draws as a tower. The two low boxes on the south side stand where the photo shows railed entries or wells; if they are only railings, the fault is too small to matter.",
     "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 271.44,
+        "bounds": [
+          -13.34,
+          -4.32,
+          12.91,
+          6.18
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
       "shape": "166c04d908c6024b72102610c3a28d601d257481841500c6a50414cb2517e854",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -44,18 +61,21 @@
       "shape": "166c04d908c6024b72102610c3a28d601d257481841500c6a50414cb2517e854",
       "today": "5ad4c5623e6ae603edaac39978bee7018436ea0a35704c7b39cac4e97486b57f",
       "points": "f48111c27c77f8f444dec9acce9f1b56a511afd5a8c747f76855893b6611651b",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "97b96222f41b3e1d39cc7d18535b34f10b9260ffd1dc3a94b2d2aecea79a85ed"
     },
-    "points": 46434,
-    "trees": null,
+    "points": 7631,
+    "trees": {
+      "places": 1,
+      "points": 38935
+    },
     "today": {
-      "wallM": 2.9,
-      "roofM": 1.986,
+      "wallM": 0.333,
+      "roofM": 0.676,
       "triangles": 144
     },
     "model": {
-      "wallM": 4.091,
-      "roofM": 4.36,
+      "wallM": 0.12,
+      "roofM": 0.534,
       "triangles": 68
     }
   }
