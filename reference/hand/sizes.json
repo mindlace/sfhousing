@@ -1110,6 +1110,50 @@
       ],
       "page": null,
       "why": "The new clubhouse joined to the pool; its architect's page has 3,400. The permit's new lobby has no size. The old one was torn down under permit 201810052431."
+    },
+    {
+      "thing": "permit:202212057694",
+      "part": "added",
+      "use": "office",
+      "squareFeet": 49995,
+      "low": 44996,
+      "high": 53274,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2015-010219PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-010219PRJ"
+        },
+        {
+          "title": "Building permit 202212057694, San Francisco Department of Building Inspection permits",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202212057694"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: 49,995 of offices added at 462 Bryant Street, for 63,239 in all. The high is that total less the 9,965 that stays. The case is this job's: one address and lot, a one-story annex under new offices. The case has five new stories, the permit seven in the annex's place."
+    },
+    {
+      "thing": "permit:202212057694",
+      "part": "removed",
+      "use": "office",
+      "squareFeet": 3540,
+      "low": 3186,
+      "high": 3894,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2015-010219PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-010219PRJ"
+        },
+        {
+          "title": "Building permit 202212057694, San Francisco Department of Building Inspection permits",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202212057694"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: the mezzanine of 3,540 goes, and 9,965 of the 13,505 of offices stays."
     }
   ]
 }
