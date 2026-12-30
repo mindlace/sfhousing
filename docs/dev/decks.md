@@ -106,13 +106,22 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 `STRUCTURE_MODELS` (`src/lib/map/structures.ts`) is the table of bridges with a hand-made model. How they are drawn and what to mind: [mesh-lots.md](mesh-lots.md), "Made bridge models".
 
-| Structure            | Model                                                                | Decks  |
-| -------------------- | -------------------------------------------------------------------- | ------ |
-| `golden-gate-bridge` | `src/lib/map/bridges/golden-gate.ts`, from the sizes in `*-sizes.ts` | `keep` |
+| Structure            | Model                                                                          | Decks  |
+| -------------------- | ------------------------------------------------------------------------------ | ------ |
+| `golden-gate-bridge` | `src/lib/map/bridges/golden-gate.ts`, from the sizes in `golden-gate-sizes.ts` | `keep` |
 
-**To add one.** Give the bridge a row in `STRUCTURES` if it has none (that needs a `decks` run). Then write a sizes file and a builder in `src/lib/map/bridges/`, and add a row to the table: the id, `load`, where the model stands and `generatedDecks`, `keep` or `replace`. `structures.spec.ts` holds the table's ids to `STRUCTURES`.
+**To add one.** Much is still written for the Golden Gate alone, and must be extended for the next bridge.
 
-**Left out.** Colour, the safety nets, lights and traffic. Also seen in the laser scan and not built: the sway bracing between the arch's ribs, and at pylon N2 a slot in its outer faces, a thin walk and a notch in its inner faces.
+1. `pipeline/structures.ts`: the bridge needs a row in `STRUCTURES`. `golden-gate-bridge` and `bay-bridge-west` have one. A new row, or a changed place range, needs a `decks` run and what follows it ([What to run again](#what-to-run-again)).
+2. `src/lib/map/bridges/<name>-sizes.ts`: every size, each with its source.
+3. `src/lib/map/bridges/<name>.ts`: the builder, with `BridgeBuilder` (`parts.ts`) and `truss.ts`. No measured number goes in it. At most 40,000 triangles: `golden-gate.spec.ts` holds the Golden Gate to that, and the new bridge needs a spec of its own. The kinds of part decide what is widened: [mesh-lots.md](mesh-lots.md), "Thin parts".
+4. `src/lib/map/structures.ts`: a row in `STRUCTURE_MODELS`, with `load` and `generatedDecks`, `keep` or `replace`. What `at`, `baseM` and `bearingDeg` mean: the comments of `StructureModel` and [mesh-lots.md](mesh-lots.md), "The frame".
+5. `src/lib/map/structures.spec.ts`: it expects the table to be exactly `['golden-gate-bridge']`, and holds each id to `STRUCTURES`. Add the id.
+6. `scripts/bridge-fit/`: the fit knows only the Golden Gate. `cli.ts` takes no other name, and fixes the scan's file, the structure, the trusses and the road. `points.py` has its line and frame, and `golden-gate.ts` its checks and masks. The new bridge needs points and checks of its own, and the CLI must take it.
+7. `e2e/bench/bridge-models.bench.ts`: it expects `meshStats().structures` to be 1, which a second model on the map breaks. Its views and camera paths are the Golden Gate's.
+8. `src/lib/map/bridges/golden-gate.gpu.svelte.spec.ts`: the steadiness test is the Golden Gate's. Write one for the new bridge.
+
+**Left out.** Lamps, railings, hand ropes, signs, vehicles, work platforms, scaffolds, safety nets, ledges under 0.5 m and the east walkway beside the arch and viaducts ([golden-gate.md](../superpowers/design/2026-12-29-bridge-models/golden-gate.md), section 6); also colour, lights and traffic. Seen in the laser scan and not built: the sway bracing between the arch's ribs, and at pylon N2 a slot in its outer faces, a thin walk and a notch in its inner faces.
 
 ### The fit
 
@@ -120,23 +129,23 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 All pass. The lowest share of any check in each group:
 
-| Parts             | Checks | Limit, m | Points to model, % | Model to points, % |
-| ----------------- | ------ | -------- | ------------------ | ------------------ |
-| cables            | 6      | 0.3      | 98.6               | 100.0              |
-| tower legs        | 10     | 0.3      | 96.1               | 98.4               |
-| tower struts      | 2      | 0.3      | 96.1               | 95.4               |
-| tower tops        | 2      | 0.3      | 95.5               | 97.6               |
-| ropes             | 2      | 0.5      | 99.9               | 100.0              |
-| truss             | 3      | 0.5      | 96.1               | 96.2               |
-| arch              | 3      | 0.5      | 95.8               | 95.7               |
-| viaducts          | 12     | 0.5      | 95.7               | 95.3               |
-| piers and fender  | 5      | 0.3      | 95.6               | 97.5               |
-| pylons            | 4      | 0.3      | 96.4               | 96.2               |
-| housings, N walls | 4      | 0.3      | 97.6               | 95.1               |
+| Parts                       | Checks | Limit, m | Points to model, % | Model to points, % |
+| --------------------------- | ------ | -------- | ------------------ | ------------------ |
+| cables                      | 6      | 0.3      | 98.6               | 100.0              |
+| tower legs                  | 10     | 0.3      | 96.1               | 98.4               |
+| tower struts                | 2      | 0.3      | 96.1               | 95.4               |
+| tower tops                  | 2      | 0.3      | 95.5               | 97.6               |
+| ropes                       | 2      | 0.5      | 99.9               | 100.0              |
+| truss                       | 3      | 0.5      | 96.1               | 96.2               |
+| arch                        | 3      | 0.5      | 95.8               | 95.7               |
+| viaducts                    | 12     | 0.5      | 95.7               | 95.3               |
+| piers, platforms and fender | 5      | 0.3      | 95.6               | 97.5               |
+| pylons                      | 4      | 0.3      | 96.4               | 96.2               |
+| housings, N walls           | 4      | 0.3      | 97.6               | 95.1               |
 
 Every check, the masks and the sizes are in [golden-gate.md](../superpowers/design/2026-12-29-bridge-models/golden-gate.md), section 7.
 
-**The least "seen".** Each check has its own least share of the model's cells that the scan sees: today's figure less 1 point, typed into `SEEN` (`scripts/bridge-fit/golden-gate.ts`). A part built where nothing is lowers the share. A right change to a shape can too: then type its figure again.
+**The least "seen".** Each check has its own figure for the share of the model's cells that the scan sees, in `SEEN` (`scripts/bridge-fit/golden-gate.ts`), and passes down to 1 point under it (`SEEN_LESS`). A part built where nothing is lowers the share. A right change to a shape can too: then type into `SEEN` the figure the run now prints under `seen`, with nothing taken off.
 
 **Not checked.**
 

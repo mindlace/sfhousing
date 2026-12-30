@@ -587,7 +587,7 @@ SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep speed  
 
 **Pictures**, for a person to look at: 128 of them, light and dark, desktop (1280 by 800, DPR 2) and phone (390 by 844, DPR 3), pitch 60. South-east (bearing 300), square on (265) and along the road (355) at zooms 11 to 18; the south tower's arch and the north end at zooms 15 to 18. The test asserts only that the model is drawn. The map's bounds hold the camera in: far out, zoom 11 and 12 give nearly the same view.
 
-**Build time.** The time to build and to place the model at a first visit, 5 loads at full CPU speed and 5 slowed 6 times. The test asserts a median of build plus place of at most 50 ms at full speed. The programs for thin parts are timed apart. Apple M5 Pro, 2026-12-29, dataset `2026-12-26-aa5f38e3`, median / worst in ms:
+**Build time.** The time to build and to place the model at a first visit, 5 loads at full CPU speed and 5 slowed 6 times. The test asserts a median of build plus place of at most 50 ms at full speed. The two measures leave out the loading of the builder's code and the first upload to the graphics card. The programs for thin parts are timed apart. Apple M5 Pro, 2026-12-29, dataset `2026-12-26-aa5f38e3`, median / worst in ms:
 
 | CPU       | Build         | Place       | Sum           | Programs    | Sum with programs | Load (1/5/15 min) |
 | --------- | ------------- | ----------- | ------------- | ----------- | ----------------- | ----------------- |
