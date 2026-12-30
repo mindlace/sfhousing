@@ -19,7 +19,7 @@ const KINDS: Readonly<Record<string, readonly string[]>> = {
   group: ['group', 'floors']
 };
 /** The keys that any item may have. */
-const ANY_ITEM = ['name', 'label', 'basis', 'move', 'mirror', 'repeat'];
+const ANY_ITEM = ['name', 'label', 'basis', 'cut', 'move', 'mirror', 'repeat'];
 
 /** A number, or a text to be read as a sum where it is written out. */
 const isNumber = (v: unknown): boolean => Number.isFinite(v) || typeof v === 'string';
@@ -173,11 +173,25 @@ function listProblems(items: readonly unknown[], inside: string[], problems: Pro
   });
 }
 
+/** Problems of the list of items that an item has under the key. */
+function innerProblems(
+  items: unknown,
+  key: 'group' | 'cut',
+  path: string[],
+  here: Problems,
+  problems: Problems
+): void {
+  if (!Array.isArray(items)) here.add(`the ${key} is not a list`);
+  else if (!items.length) here.add(`the ${key} is empty`);
+  else listProblems(items, path, problems);
+}
+
 /** Problems of one item, told `here`, and of all that is in it. */
 function oneProblems(item: Fields, path: string[], here: Problems, problems: Problems): void {
   if (!isText(item.name)) here.add('no name');
   if (item.label !== undefined && !isText(item.label)) here.add('the label is not a text');
   basisProblems(item, here);
+  if (item.cut !== undefined) innerProblems(item.cut, 'cut', path, here, problems);
   if (item.move !== undefined) moveProblems(item.move, here);
   if (item.mirror !== undefined) mirrorProblems(item.mirror, here);
   if (item.repeat !== undefined) repeatProblems(item.repeat, here);
@@ -192,9 +206,7 @@ function oneProblems(item: Fields, path: string[], here: Problems, problems: Pro
   if (kinds[0] === 'roof') roofProblems(item.roof, here);
   if (kinds[0] !== 'group') return;
   if (item.floors !== undefined) floorsProblems(item.floors, here.at('floors'));
-  if (!Array.isArray(item.group)) here.add('the group is not a list');
-  else if (!item.group.length) here.add('the group is empty');
-  else listProblems(item.group, path, problems);
+  innerProblems(item.group, 'group', path, here, problems);
 }
 
 /** Everything wrong with the form of a version 3 `shape`; none when it can be written out. */

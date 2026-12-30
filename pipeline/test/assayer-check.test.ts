@@ -111,6 +111,26 @@ describe('check', () => {
     expect(lines[0]).toBe('14 solids from 2 entries');
   });
 
+  it('checks a shape with a cut, and tells one that takes nothing', async () => {
+    const cutBy = async (box: number[]) => {
+      const body = { name: 'body', box: [-3, -3, 0, 3, 3, 20], cut: [{ name: 'court', box }] };
+      const file = await fileOf('b14', ['3512014'], { solids: [] });
+      const text = JSON.stringify({ ...file, format: 'sfh-shape/3', shape: { solids: [body] } });
+      const name = shapeFileName(file);
+      const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
+      return asked.answer as Checked;
+    };
+    const good = await cutBy([-1, -1, 10, 1, 1, 20.1]);
+    expect(good.ok, good.lines.join('\n')).toBe(true);
+    expect(good.lines.slice(0, 2)).toEqual([
+      '2 solids, 1 of them cut away, from 2 entries',
+      expect.stringMatching(/^closed, 28 triangles/)
+    ]);
+    const { ok, lines } = await cutBy([-1, -1, 30, 1, 1, 40]);
+    expect(ok).toBe(false);
+    expect(lines).toContain('  FAULT body / court: the cut takes away 0 m3, 0.01 at least');
+  });
+
   it('says nothing new of a version 2 file', async () => {
     const { out } = await readAndChecked([box(-3, -3, 0, 3, 3, 20)]);
     expect(out).toMatch(/^closed, 12 triangles/);

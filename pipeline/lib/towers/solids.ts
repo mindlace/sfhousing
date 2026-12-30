@@ -2,7 +2,7 @@
 import { booleanOpD, ClipType, FillRule } from 'clipper2-ts';
 import { fromPath, polygonsOfTree, ringArea, toPath } from '../../../src/lib/solids/rings.js';
 import { earcutInPlane } from '../solids/repair.js';
-import { NEARLY_UPRIGHT } from './items/place.js';
+import { everySolid, NEARLY_UPRIGHT } from './items/place.js';
 import {
   rectOutline,
   type Point2,
@@ -396,3 +396,21 @@ export function solidMeshes(shape: Shape): NamedMesh[] {
     mesh: solidMesh(solid)
   }));
 }
+
+/** A cut with its meshes: `count` solids from `first` on are joined, less `away`. */
+export interface CutMesh {
+  /** The path of the item that is taken away. */
+  name: string;
+  first: number;
+  count: number;
+  away: NamedMesh[];
+  /** The cuts in what is taken away. */
+  cuts: CutMesh[];
+}
+
+/** The shape's cuts, inner ones before outer ones. */
+export const cutMeshes = ({ cuts = [] }: Shape): CutMesh[] =>
+  cuts.map(({ away, ...cut }) => ({ ...cut, away: solidMeshes(away), cuts: cutMeshes(away) }));
+
+/** The shape's solids, then those its cuts take away: what any face of it may come from. */
+export const allMeshes = (shape: Shape): NamedMesh[] => solidMeshes({ solids: everySolid(shape) });

@@ -8,7 +8,7 @@ import { canonicalJson } from '../lock.js';
 import { shapeFileName } from './drawn.js';
 import { isFields, isText, itemProblems, type Fields } from './items/form.js';
 import { rectOutline } from './items/outlines.js';
-import { toMillionth } from './items/place.js';
+import { everySolid, toMillionth } from './items/place.js';
 import { describedText } from './items/text.js';
 import type { Basis, Described } from './items/types.js';
 import { writeOut } from './items/write-out.js';
@@ -63,8 +63,22 @@ export type ShapeSolid = FromItems &
       }
   );
 
+/** `count` solids from `first` on are joined, less `away`. */
+export interface Cut {
+  /** The path of the item that is taken away. */
+  name: string;
+  first: number;
+  count: number;
+  away: Shape;
+}
+
 export interface Shape {
   solids: ShapeSolid[];
+  /**
+   * What writing out takes away from some of the solids, inner cuts before outer ones; no key when
+   * there is none. A file never has it.
+   */
+  cuts?: Cut[];
 }
 
 /** Something the file states that no source settles. */
@@ -456,7 +470,7 @@ function writtenOut(described: unknown, problems: Problems): Shape | null {
   itemProblems(described, problems);
   if (problems.found.length > before) return null;
   const shape = writeOut(described as Described, problems, faultsOf);
-  return shape && placedAreGood(shape.solids, faultsOf, problems) ? shape : null;
+  return shape && placedAreGood(everySolid(shape), faultsOf, problems) ? shape : null;
 }
 
 const isPositive = (v: unknown): boolean => Number.isInteger(v) && (v as number) > 0;
@@ -613,6 +627,11 @@ function readFile(value: unknown): { file: ShapeFile } | { problems: string[] } 
   let written: Shape | null = null;
   if (value.format === SHAPE_FORMAT) written = writtenOut(value.shape, problems.at('shape'));
   else shapeSolidsProblems(value.shape, problems.at('shape'));
+  if (value.join === false && written?.cuts)
+    problems
+      .at('shape')
+      .at(written.cuts[0].name)
+      .add('a cut, which a file with join: false cannot have');
   if (value.scores !== undefined) scoresProblems(value.scores, problems.at('scores'));
   if (problems.found.length) return { problems: problems.found };
   const file = written ? { ...value, shape: written, described: value.shape } : value;
@@ -662,21 +681,37 @@ function toMillionths(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, toMillionths(v)]));
 }
 
-/** The solids by their numbers alone, in one order however the file has them. */
-function hashedSolids({ solids }: Shape): unknown[] {
-  return solids
-    .map((solid) => {
-      const { name: _name, ...numbers } = asWritten(solid);
-      const hashed = toMillionths(numbers);
-      return { hashed, text: canonicalJson(hashed) };
-    })
+const inOneOrder = (values: unknown[]): unknown[] =>
+  values
+    .map((value) => ({ value, text: canonicalJson(value) }))
     .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0))
-    .map(({ hashed }) => hashed);
+    .map(({ value }) => value);
+
+/**
+ * The solids by their numbers alone, in one order however the file has them. Those that are cut are
+ * one entry with all that is taken away from them, whichever item of theirs the file cuts.
+ */
+function hashedSolids({ solids, cuts = [] }: Shape): unknown[] {
+  const entries = solids.map((solid): unknown => {
+    const { name: _name, ...numbers } = asWritten(solid);
+    return toMillionths(numbers);
+  });
+  const isLeft = (entry: unknown) => entry !== undefined;
+  const ofSame = Map.groupBy(cuts, ({ first, count }) => `${first} ${count}`);
+  for (const same of ofSame.values()) {
+    const [{ first, count }] = same;
+    const of = inOneOrder(entries.slice(first, first + count).filter(isLeft));
+    const away = inOneOrder(same.flatMap((cut) => hashedSolids(cut.away)));
+    entries.fill(undefined, first, first + count);
+    entries[first] = { of, away };
+  }
+  return inOneOrder(entries.filter(isLeft));
 }
 
 /**
  * sha256 of the file's canonical JSON without its scores and `outside`, which moves no wall. Of a
- * version 3 file the solids it comes to are taken, so names, labels and groups change nothing.
+ * version 3 file the solids it comes to and their cuts are taken, so names, labels and groups change
+ * nothing.
  */
 export function shapeHash(file: ShapeFile): string {
   const { described: _described, ...rest } = file;

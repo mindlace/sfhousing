@@ -19,7 +19,8 @@ function itemText(item: object, indent: string): string {
   const text = JSON.stringify(item);
   if (indent.length + text.length < COLUMNS) return text;
   const members = Object.entries(item).map(([key, value]) => {
-    const written = key === 'group' ? listText(value, `${indent}  `) : JSON.stringify(value);
+    const written =
+      key === 'group' || key === 'cut' ? listText(value, `${indent}  `) : JSON.stringify(value);
     return `${JSON.stringify(key)}: ${written}`;
   });
   return lines('{}', members, indent);

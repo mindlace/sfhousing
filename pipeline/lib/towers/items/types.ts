@@ -15,6 +15,8 @@ export interface ItemKeys {
   label?: string;
   /** What is inside an item has the item's, unless it says otherwise; so has `label`. */
   basis?: Basis;
+  /** Taken away from this item and from nothing else. They go with it wherever it is put. */
+  cut?: Item[];
   /** Turned about its own origin, `turn` degrees anticlockwise, then moved. */
   move?: { by?: [Num, Num, Num]; turn?: Num };
   /** The item, and its image across the line where x or y is this. */
@@ -116,9 +118,9 @@ export interface Described {
   solids: Item[];
 }
 
-/** Solids a file may come to once it is written out. */
+/** Solids a file may come to once it is written out, those that are cut away among them. */
 export const MOST_SOLIDS = 5000;
-/** How deep items may be nested; one in `shape.solids` is 1 deep. */
+/** How deep items may be nested, in groups and in cuts; one in `shape.solids` is 1 deep. */
 export const MOST_DEEP = 8;
 /** Items worked through to write a file out, those that come to no solid too. */
 export const MOST_ITEMS = 50_000;

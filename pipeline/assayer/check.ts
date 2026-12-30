@@ -15,13 +15,20 @@ import {
 } from '../lib/towers/check.js';
 import { endsTheRun } from '../lib/towers/draw.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
+import { everySolid } from '../lib/towers/items/place.js';
 import type { Described } from '../lib/towers/items/types.js';
 import { entriesOf } from '../lib/towers/items/write-out.js';
 import { fewestTriangles, joinSolids, openEdgeCount, shapeMesh } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import { toFrame, type Point2, type Shape, type ShapeFile } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
-import { solidMeshes, type LocalMesh, type NamedMesh } from '../lib/towers/solids.js';
+import {
+  allMeshes,
+  cutMeshes,
+  solidMeshes,
+  type LocalMesh,
+  type NamedMesh
+} from '../lib/towers/solids.js';
 import { TOWERS } from '../solids-config.js';
 import { FAR_ZOOMS, higherOf, isCutShort, NO_TOPS, onFarGrid } from '../steps/mesh-tile-checks.js';
 import { gridCorners } from '../steps/towers-building.js';
@@ -110,11 +117,13 @@ export function farFaults(pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
   });
 }
 
-/** How many solids a version 3 file comes to, and from how many entries. */
-function describeSize({ solids }: Shape, described: Described): string {
+/** How many solids a version 3 file comes to, as the limit counts them, and from how many entries. */
+function describeSize(shape: Shape, described: Described): string {
   const entries = entriesOf(described);
+  const count = everySolid(shape).length;
+  const away = count - shape.solids.length;
   return (
-    `${solids.length} solid${solids.length === 1 ? '' : 's'} from ` +
+    `${count} solid${count === 1 ? '' : 's'}${away ? `, ${away} of them cut away,` : ''} from ` +
     `${entries} entr${entries === 1 ? 'y' : 'ies'}`
   );
 }
@@ -157,9 +166,9 @@ export async function checkShape(
     const tooCurved = curvedFallback(mesh);
     if (tooCurved) fault(tooCurved.why);
     if (!open && file.join !== false) {
-      const solids = solidMeshes(shape);
-      const joined = await joinSolids(solids.map((s) => s.mesh));
-      faults.push(...(await cleaningFaults(solids, joined, mesh)));
+      const solids = solidMeshes(shape).map((s) => s.mesh);
+      const joined = await joinSolids(solids, cutMeshes(shape));
+      faults.push(...(await cleaningFaults(allMeshes(shape), joined, mesh)));
       // cleaning can part what was one face, and the cleaned mesh then counts what it parted
       const fewest = Math.min(fewestTriangles(mesh), fewestTriangles(joined));
       const over = Math.round((count / fewest - 1) * 100);
@@ -198,13 +207,13 @@ export async function checkShape(
           'nothing else tells a roof over an open court'
       );
     }
-    const sunk = sunkFaces(mesh, solidMeshes(shape));
+    const sunk = sunkFaces(mesh, allMeshes(shape));
     let ofPieces: Fault[] = [];
     if (!faults.length)
       try {
         const cut = await onLots(db, file, mesh, site);
         if (!('fallback' in cut.built)) drawn = { pieces: [...cut.built.pieces.values()], mesh };
-        ofPieces = pieceFaults(file.lots, solidMeshes(shape), mesh, cut);
+        ofPieces = pieceFaults(file.lots, allMeshes(shape), mesh, cut);
         if (!('fallback' in cut.built)) ofPieces.push(...farFaults(cut.built.pieces));
       } catch (error) {
         throwOfRun(error);

@@ -1,5 +1,5 @@
 // Items written out as the flat list of solids that the rest of the code reads.
-import type { FromItems, Point3, Problems, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
+import type { Cut, FromItems, Point3, Problems, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
 import {
   blockOf,
   rimCount,
@@ -9,7 +9,7 @@ import {
   type PlainRim,
   type PlainRoof
 } from './kinds.js';
-import { mirrorSolid, placeSolid, toMillionth } from './place.js';
+import { mirrorSolid, placeSolid, toMillionth, withEachSolid } from './place.js';
 import { floorHeights, numberOf, saidOf, SumError, type Names } from './sums.js';
 import {
   AXES,
@@ -237,6 +237,18 @@ const sizeOf = (items: readonly Item[], outer: Outer, run: Run): Size =>
       { solids: 0, items: 0 }
     );
 
+/** The items in an item: of its group, and those it is cut by. */
+const innerOf = (item: Item): Item[] => [
+  ...('group' in item ? item.group : []),
+  ...(item.cut ?? [])
+];
+
+/** The solids that one copy of an item comes to by itself. */
+function solidCount(item: Item): number {
+  if ('group' in item) return 0;
+  return 'rim' in item ? rimCount(item.rim) : 1;
+}
+
 /** The item's size, worked out from the counts: no copy is made. */
 function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
   const here = [...outer.items, item.name];
@@ -248,11 +260,11 @@ function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
   if (!copies) return { solids: 0, items: 1 };
 
   const inside = (names: Names, copy: number): Size => {
-    if (!('group' in item)) return { solids: 'rim' in item ? rimCount(item.rim) : 1, items: 0 };
     const path = [...outer.path, nameOf(item.name, copies, copy)];
-    const own = insideNames(item.floors, names, run, item, path);
+    const own = 'group' in item ? insideNames(item.floors, names, run, item, path) : names;
     if (!own) return { solids: 0, items: 0 };
-    return sizeOf(item.group, { items: here, path, names: own }, run);
+    const { solids, ...size } = sizeOf(innerOf(item), { items: here, path, names: own }, run);
+    return { ...size, solids: solids + solidCount(item) };
   };
   if (!isByFloor(repeat)) {
     const { solids, items, over } = inside(outer.names, 0);
@@ -275,9 +287,12 @@ function sizeOfOne(item: Item, outer: Outer, run: Run): Size {
   return size;
 }
 
-/** How many items a file is written with: a group is not one, but each in it is. */
+/** How many items a file is written with: a group is not one, but each in it or in a cut is. */
 export const entriesOf = ({ solids }: Described): number =>
-  solids.reduce((sum, item) => sum + ('group' in item ? entriesOf({ solids: item.group }) : 1), 0);
+  solids.reduce(
+    (sum, item) => sum + ('group' in item ? 0 : 1) + entriesOf({ solids: innerOf(item) }),
+    0
+  );
 
 /** What is too many of the size; null when nothing is. */
 function tooMany({ solids, items, over }: Size): string | null {
@@ -297,12 +312,10 @@ function tellTooMany(items: readonly Item[], outer: Outer, run: Run): boolean {
     const repeat = item.repeat && repeatOf(item.repeat, outer.names);
     const copies = copiesOf(item, repeat);
     const here = [...outer.items, item.name];
-    if ('group' in item) {
-      const names = { ...outer.names, storey: passesOf(repeat, outer.names)[0].storey };
-      const path = [...outer.path, item.name];
-      const own = insideNames(item.floors, names, run, item, path)!;
-      if (tellTooMany(item.group, { items: here, path, names: own }, run)) return true;
-    }
+    const names = { ...outer.names, storey: passesOf(repeat, outer.names)[0].storey };
+    const path = [...outer.path, item.name];
+    const own = 'group' in item ? insideNames(item.floors, names, run, item, path)! : names;
+    if (tellTooMany(innerOf(item), { items: here, path, names: own }, run)) return true;
     // without copies only a rim is too many by itself, by its sides
     if (copies < 2 && !('rim' in item)) return false;
     run.problems.at([...outer.path, item.name].join(' / ')).add(problem);
@@ -325,7 +338,42 @@ export function placesOf(repeat: Places<number>): Point3[] {
   return zs.flatMap((z) => ys.flatMap((y) => xs.map((x): Point3 => [x, y, z])));
 }
 
-/** The item's move and mirror with their sums worked out: what they make of the solids. */
+const NOTHING: Shape = { solids: [] };
+
+const shapeOf = (solids: ShapeSolid[], cuts: Cut[]): Shape => ({
+  solids,
+  ...(cuts.length && { cuts })
+});
+
+/** The shapes as one, the solids of each after those of the one before. */
+function together(shapes: readonly Shape[]): Shape {
+  let from = 0;
+  const cuts = shapes.flatMap((shape) => {
+    const start = from;
+    from += shape.solids.length;
+    return (shape.cuts ?? []).map((cut) => ({ ...cut, first: start + cut.first }));
+  });
+  const solids = shapes.flatMap((shape) => shape.solids);
+  return shapeOf(solids, cuts);
+}
+
+/** The shape less what each of the items comes to; one that comes to nothing cuts nothing. */
+function lessAll({ solids, cuts = [] }: Shape, items: readonly [name: string, Shape][]): Shape {
+  const own = items.map(([name, away]) => ({ name, first: 0, count: solids.length, away }));
+  return shapeOf(
+    solids,
+    solids.length ? [...cuts, ...own.filter((c) => c.away.solids.length)] : []
+  );
+}
+
+/** The shape as what is in an item, under the item's name. */
+const under = (item: string, { solids, cuts = [] }: Shape): Shape =>
+  shapeOf(
+    solids.map((solid) => ({ ...solid, name: `${item} / ${solid.name}` })),
+    cuts.map((cut) => ({ ...cut, name: `${item} / ${cut.name}`, away: under(item, cut.away) }))
+  );
+
+/** The item's move and mirror with their sums worked out: what they make of its shape. */
 function imagesOf({ move, mirror }: ItemKeys, names: Names) {
   const number = (v: Num) => numberOf(v, names);
   const at = move && {
@@ -334,11 +382,14 @@ function imagesOf({ move, mirror }: ItemKeys, names: Names) {
   };
   const line: ['x' | 'y', number] | undefined =
     mirror && ('x' in mirror ? ['x', number(mirror.x)] : ['y', number(mirror.y)]);
-  return (solids: ShapeSolid[]): ShapeSolid[][] => {
-    const own = at ? solids.map((solid) => placeSolid(solid, at)) : solids;
-    return line ? [own, own.map((solid) => mirrorSolid(solid, ...line))] : [own];
+  return (shape: Shape): Shape[] => {
+    const own = at ? withEachSolid(shape, (solid) => placeSolid(solid, at)) : shape;
+    return line ? [own, withEachSolid(own, (solid) => mirrorSolid(solid, ...line))] : [own];
   };
 }
+
+const movedBy = (shape: Shape, by: Point3): Shape =>
+  withEachSolid(shape, (solid) => placeSolid(solid, { turn: 0, by }));
 
 /** A solid as the item has it, its sums worked out: not yet known to be a solid. */
 function solidNumbers(kind: object, names: Names): object {
@@ -418,20 +469,21 @@ function solidsHere(
 }
 
 /**
- * The item's solids, in the order of the file, named from the item on. Where a count of 0 leaves it
- * or an item about it out, nothing is made of it, and its sums and numbers are checked all the same.
+ * The item's solids, in the order of the file, and its cuts, named from the item on. Where a count of
+ * 0 leaves it or an item about it out, nothing is made of it, and its sums and numbers are checked all
+ * the same.
  */
-function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeSolid[] {
-  const { name, label = outer.label, basis = outer.basis, move, mirror, ...rest } = item;
+function madeOf(item: Item, outer: Outer, run: Run, isLeftOut = false): Shape {
+  const { name, label = outer.label, basis = outer.basis, cut = [], move, mirror, ...rest } = item;
   const { repeat: written, ...kind } = rest;
   const here = [...outer.items, name];
   const repeat =
     written && worked(run, item, [...outer.path, name], () => repeatOf(written, outer.names));
-  if (repeat === null) return [];
+  if (repeat === null) return NOTHING;
   const copies = copiesOf(item, repeat);
   const isMade = !isLeftOut && copies > 0;
   // once for each set of names, however many floors and copies are about it
-  if (!isMade && !isUnchecked(run, item, outer.names)) return [];
+  if (!isMade && !isUnchecked(run, item, outer.names)) return NOTHING;
   if (!isMade) countWalked(run, [...outer.path, name], isLeftOut);
   const from: FromItems & Pick<Outer, 'items'> = {
     items: here,
@@ -448,48 +500,45 @@ function solidsOf(item: Item, outer: Outer, run: Run, isLeftOut = false): ShapeS
     const path = [...outer.path, isMade ? nameOf(name, copies, copy) : name];
     const images = worked(run, item, path, () => imagesOf({ name, move, mirror }, names));
     if (!images) return [];
-    let solids: ShapeSolid[];
-    if ('group' in kind) {
-      const own = insideNames(kind.floors, names, run, item, path);
-      if (!own) return [];
-      const inner = { ...from, path, names: own };
-      solids = kind.group.flatMap((one) => solidsOf(one, inner, run, !isMade));
-    } else {
+    const own = 'group' in kind ? insideNames(kind.floors, names, run, item, path) : names;
+    if (!own) return [];
+    const inner = { ...from, path, names: own };
+    let whole: Shape | null;
+    if ('group' in kind)
+      whole = together(kind.group.map((one) => madeOf(one, inner, run, !isMade)));
+    else {
       // the numbers are as written, and are placed only once they are known to be good
-      const own = solidsHere(run, item, path, kind, names);
-      if (!own) return [];
-      solids = own.map((solid) => ({ ...solid, ...from }));
+      const solids = solidsHere(run, item, path, kind, names);
+      whole = solids && { solids: solids.map((solid) => ({ ...solid, ...from })) };
     }
-    if (!isMade) return [];
-    if (!isByFloor(repeat)) return images(solids);
-    const up: Point3 = [0, 0, z];
-    return images(solids).map((image) => image.map((s) => placeSolid(s, { turn: 0, by: up })));
+    const away = cut.map((one): [string, Shape] => [one.name, madeOf(one, inner, run, !isMade)]);
+    if (!isMade || !whole) return [];
+    const shapes = images(lessAll(whole, away));
+    return isByFloor(repeat) ? shapes.map((shape) => movedBy(shape, [0, 0, z])) : shapes;
   });
-  if (!isMade) return [];
+  if (!isMade) return NOTHING;
   const all =
     repeat && !isByFloor(repeat)
-      ? placesOf(repeat).flatMap((by) =>
-          made.map((image) => image.map((solid) => placeSolid(solid, { turn: 0, by })))
-        )
+      ? placesOf(repeat).flatMap((by) => made.map((shape) => movedBy(shape, by)))
       : made;
-  const addition = (solid: ShapeSolid, i: number): string => {
-    if ('group' in kind) return ` / ${solid.name}`;
-    return 'rim' in kind ? sideName(kind.rim, i) : '';
-  };
-  return all.flatMap((copy, n) =>
-    copy.map((solid, i) => ({
-      ...solid,
-      name: `${nameOf(name, copies, n)}${addition(solid, i)}`
-    }))
+  return together(
+    all.map((copy, n) => {
+      const copyName = nameOf(name, copies, n);
+      const named = under(copyName, copy);
+      if ('group' in kind) return named;
+      const side = (i: number) => ('rim' in kind ? sideName(kind.rim, i) : '');
+      const solids = copy.solids.map((solid, i) => ({ ...solid, name: `${copyName}${side(i)}` }));
+      return { ...named, solids };
+    })
   );
 }
 
-/** The solids of all the items; null when too many are worked through, and that is told. */
-function allOf(items: readonly Item[], top: Outer, run: Run): ShapeSolid[] | null {
+/** What all the items come to; null when too many are worked through, and that is told. */
+function allOf(items: readonly Item[], top: Outer, run: Run): Shape | null {
   try {
-    const solids = items.flatMap((item) => solidsOf(item, top, run));
+    const shape = together(items.map((item) => madeOf(item, top, run)));
     if (run.walked > MOST_ITEMS) throw new TooManyWalked(run.walked);
-    return solids;
+    return shape;
   } catch (e) {
     if (!(e instanceof TooManyWalked)) throw e;
     const here = e.path ? run.problems.at(e.path.join(' / ')) : run.problems;
@@ -498,7 +547,7 @@ function allOf(items: readonly Item[], top: Outer, run: Run): ShapeSolid[] | nul
   }
 }
 
-/** The solids of a well-formed shape; null when it is told what is wrong with it. */
+/** The solids and cuts of a well-formed shape; null when it is told what is wrong with it. */
 export function writeOut(
   { floors, solids }: Described,
   problems: Problems,
@@ -526,6 +575,6 @@ export function writeOut(
   run.walked = size.items;
   const written = allOf(solids, top, run);
   if (!written || run.told.size) return null;
-  if (!written.length) problems.add('comes to no solids');
-  return written.length ? { solids: written } : null;
+  if (!written.solids.length) problems.add('comes to no solids');
+  return written.solids.length ? written : null;
 }

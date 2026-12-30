@@ -10,14 +10,18 @@ import {
   ringArea,
   union
 } from '../../../src/lib/solids/rings.js';
+import { everySolid } from './items/place.js';
 import { solidMeshes, stagesOf, type LocalMesh, type NamedMesh } from './solids.js';
 import type { Point2, Point3, Shape, ShapeSolid } from './shape.js';
 import { openEdges, volume, type Corner } from './surface.js';
 
 /** A solid thinner than this is a sliver, not a part of a building. */
 const LEAST_THICKNESS_M = 0.3;
-/** Cubic metres a solid holds over. Protects against a sliver, which adds nothing but seams. */
-const LEAST_VOLUME_M3 = 0.01;
+/**
+ * Cubic metres a solid holds over, and a cut takes away and leaves at least. Protects against a sliver,
+ * which adds nothing but seams.
+ */
+export const LEAST_VOLUME_M3 = 0.01;
 /** Thin solids `check` names; the rest are counted. */
 const THIN_NAMED = 8;
 
@@ -297,12 +301,15 @@ export function solidFaults(solids: readonly NamedMesh[]): Fault[] {
   ];
 }
 
-/** Faults and notes of the solids one by one; a shape without a fault has a mesh for each. */
+/**
+ * Faults and notes of the solids one by one, those that are cut away among them; a shape without a fault has a
+ * mesh for each.
+ */
 export function solidFindings(shape: Shape): Findings {
   const faults: Fault[] = [];
   const thin: string[] = [];
   const meshes: NamedMesh[] = [];
-  for (const solid of shape.solids) {
+  for (const solid of everySolid(shape)) {
     faults.push(...twists(solid).map(oneFault));
     if (isThin(solid)) thin.push(solid.name);
     try {

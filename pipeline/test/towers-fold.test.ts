@@ -173,10 +173,11 @@ describe('foldSolids', () => {
 });
 
 describe('entriesOf', () => {
-  it('counts the items of a file but no group', () => {
+  it('counts the items of a file, those in cuts too, but no group', () => {
     const [one, two] = boxesAt([0, 0, 0], [5, 0, 0]) as Item[];
     const group = [one, { name: 'inner', group: [two] }];
     const outer: Item = { name: 'outer', group, repeat: { x: [0, 20] } };
     expect(entriesOf({ solids: [outer, { ...one, repeat: { x: [0, 1, 2] } }] })).toBe(3);
+    expect(entriesOf({ solids: [{ ...one, cut: [outer] }] })).toBe(3);
   });
 });

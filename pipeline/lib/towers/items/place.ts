@@ -1,5 +1,5 @@
-// A written-out solid turned, moved or mirrored, on its numbers.
-import type { Point2, Point3, ShapeLevel, ShapeSolid } from '../shape.js';
+// A written-out solid turned, moved or mirrored, on its numbers, and a shape with all in its cuts.
+import type { Point2, Point3, Shape, ShapeLevel, ShapeSolid } from '../shape.js';
 import { rectOutline } from './outlines.js';
 
 type LevelSolid = Extract<ShapeSolid, { levels: ShapeLevel[] }>;
@@ -165,3 +165,18 @@ export function mirrorSolid(solid: ShapeSolid, axis: 'x' | 'y', at: number): Sha
   const [left, front, right, back] = about(image([x0, y0]), image([x1, y1]));
   return { ...solid, box: [left, front, z0, right, back, z1] };
 }
+
+/** The shape with each of its solids changed so, and each of those its cuts take away. */
+export const withEachSolid = (
+  { solids, cuts }: Shape,
+  change: (solid: ShapeSolid) => ShapeSolid
+): Shape => ({
+  solids: solids.map(change),
+  ...(cuts && { cuts: cuts.map((cut) => ({ ...cut, away: withEachSolid(cut.away, change) })) })
+});
+
+/** The shape's solids, then those its cuts take away. */
+export const everySolid = ({ solids, cuts = [] }: Shape): ShapeSolid[] => [
+  ...solids,
+  ...cuts.flatMap(({ away }) => everySolid(away))
+];
