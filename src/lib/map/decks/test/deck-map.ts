@@ -41,6 +41,9 @@ export interface Scene {
   camera: CameraFrame;
   /** The canvas, CSS px. */
   size?: [width: number, height: number];
+  antialias?: boolean;
+  /** Device pixels a CSS pixel; default 1. */
+  pixelRatio?: number;
   theme?: Theme;
   /** What the buildings and decks stand on; default level at 0. */
   grid?: GroundGrid;
@@ -84,6 +87,8 @@ export async function mountDecks(o: Scene): Promise<DeckMap> {
     fog: o.fog ?? false,
     camera: o.camera,
     size: o.size,
+    antialias: o.antialias,
+    pixelRatio: o.pixelRatio,
     terrain: o.terrain,
     runtime: createLotRuntime({ ground }),
     layerOptions: {

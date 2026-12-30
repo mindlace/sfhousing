@@ -2,7 +2,9 @@
 // instances rather than a tile's mesh), SMOOTH (a tile part lit by its stored normals), FRONT (a
 // house front's part: SMOOTH, and its windows and lines drawn on it, front-shader.ts), PICK (ids
 // rather than colours: a lot's index, a row instance's row with PICK_PROJECT_BIT) and GHOST (a
-// model's row instances' blended pass) into eight programs. Every lot reads its texel and its lot
+// model's row instances' blended pass) into eight programs, and three more once a bridge's made
+// model has thin parts: THIN (with MODEL: they keep a least width on the screen), alone, with PICK
+// and with FAINT (those that also grow fainter, blended). Every lot reads its texel and its lot
 // days (the hidden-day windows, spec sec-lotdays); a model instance whose lot field carries
 // MODEL_ROW_BIT reads a project row instead and takes its state (spec sec-models), and one with
 // MODEL_STRUCTURE_BIT, a bridge's made model, reads neither.
@@ -32,6 +34,8 @@ export const ATTR = {
   normal: 3,
   /** Tile: uint8 normalized vertical gradient factor. */
   gradient: 4,
+  /** A model with thin parts: float×4, the offset from the part's axis (its own frame), half width. */
+  thin: 4,
   /** Model instance: u, v (ref-tile units), cos, sin of the bearing. */
   instPlace: 5,
   /** Model instance: xy scale (ref-tile units per metre), z scale. */
@@ -40,6 +44,8 @@ export const ATTR = {
   instLot: 7,
   /** Tile: the three bytes of the ground bits (ground-bits.ts), 0 to 255 each. */
   ground: 8,
+  /** A model with thin parts: float, the least width on the screen, device pixels. */
+  leastPx: 8,
   /** Model instance: the levels its base and its foot are at, metres. */
   instStand: 9,
   // A front part's 16 bytes a vertex, `writeWall`'s ($lib/data/front-faces.ts), as stored.
@@ -90,6 +96,7 @@ export const UNIFORMS = [
   'u_footTop',
   'u_frontColors',
   'u_pixelRatio',
+  'u_pixelAtW1',
   ...TIMELAPSE_UNIFORMS
 ] as const;
 export type UniformName = (typeof UNIFORMS)[number];
@@ -189,6 +196,14 @@ layout(location = ${ATTR.instPlace}) in vec4 i_place;
 layout(location = ${ATTR.instScale}) in vec2 i_scale;
 layout(location = ${ATTR.instLot}) in uint i_lot;
 layout(location = ${ATTR.instStand}) in vec2 i_stand;
+#ifdef THIN
+layout(location = ${ATTR.thin}) in vec4 a_thin;
+layout(location = ${ATTR.leastPx}) in float a_leastPx;
+uniform float u_pixelAtW1;     // metres a device pixel spans, for each unit of clip w
+#endif
+#ifdef FAINT
+out float v_share;             // the real width over the drawn width
+#endif
 uniform float u_footTop;       // model metres: a vertex this low is a foot
 uniform sampler2D u_rows;      // ${ROW_TEXELS} RGBA32F texels a project row, ${ROWS_PER_LINE} rows a line
 uniform sampler2D u_revisions; // RG32F [from, to) windows, ${STATE_W} a line
@@ -333,6 +348,9 @@ void main() {
   vec2 tileXY = i_place.xy + xy * i_scale.x;
   v_row = 0.0;
   v_structure = 0.0;
+#ifdef FAINT
+  v_share = 1.0;
+#endif
   if ((i_lot & MODEL_ROW_BIT) != 0u) {
     int row = int(i_lot & ~(MODEL_ROW_BIT | MODEL_BUILD_BIT));
     // A row instance (the project's model or the construction model) picks as its row.
@@ -354,6 +372,22 @@ void main() {
     v_lot = ${PICK_DECK_ID}u;
     v_structure = 1.0;
     // As the decks, only on the ground it was made for: it goes in the frame the map goes flat.
+#ifdef THIN
+    if (a_thin.w > 0.0) {
+      // The vertex moves out from the part's axis until the part has its least width.
+      vec2 across = vec2(a_thin.x * c + a_thin.y * s, a_thin.x * s - a_thin.y * c);
+      vec3 offset = vec3(across * i_scale.x, a_thin.z * i_scale.y);
+      float axisW = (u_matrix * vec4(vec3(tileXY, z + lift) - offset, 1.0)).w;
+      float real = a_thin.w * i_scale.y;                   // metres, half
+      float least = 0.5 * a_leastPx * u_pixelAtW1 * axisW; // metres, half; under 0 behind the camera
+      float grow = max(1.0, least / real);
+      tileXY += offset.xy * (grow - 1.0);
+      z += offset.z * (grow - 1.0);
+#ifdef FAINT
+      v_share = clamp(real / max(least, 1e-6), 0.0, 1.0);
+#endif
+    }
+#endif
     gl_Position = u_lift > 0.0 ? u_matrix * vec4(tileXY, z + lift, 1.0) : OUTSIDE;
     v_color = fillExtrusionLit(u_existing, n, 1.0);
     v_w = gl_Position.w;
@@ -467,6 +501,9 @@ flat in float tl_fade;
 in vec4 tl_ghost;
 flat in float v_row;
 flat in float v_structure;
+#ifdef FAINT
+in float v_share;
+#endif
 ${TIMELAPSE_UNIFORMS_GLSL}
 #else
 #ifdef SMOOTH
@@ -555,6 +592,9 @@ void main() {
   if (!structure && u_fog.y > 0.0 && ign(gl_FragCoord.xy) >= 1.0 - smoothstep(u_fog.x, u_fog.y, v_w)) discard;
 #ifdef MODEL
   vec4 color = vec4(v_color, 1.0);
+#ifdef FAINT
+  color.a = v_share;
+#endif
 #else
 #ifdef PICK
   vec4 color = vec4(1.0);

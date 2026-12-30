@@ -8,7 +8,7 @@ import { farGroundM } from '../ground/far';
 import { FAR_FOOT_M } from '../ground/stand';
 import { placeInstance, unitsPerMetre } from '../mesh/models';
 import { hillGrid, offset, RUSSIAN_HILL } from '../test/hill-grid';
-import { buildDeckMesh, DECK_STRIDE, DECK_THICK_M, type DeckMesh } from './build';
+import { buildDeckMesh, DECK_STRIDE, DECK_THICK_M, structuresOf, type DeckMesh } from './build';
 
 const LEVEL = hillGrid(() => 20);
 
@@ -470,6 +470,17 @@ describe('buildDeckMesh', () => {
       }
       expect(next).toBe(indices.length);
     }
+  });
+
+  it('tells the structures it has decks of, those with no slab too', () => {
+    const decks = [
+      deckOf(STRAIGHT, { structure: 'a' }),
+      deckOf(STRAIGHT, { structure: 'b', slab: false }),
+      deckOf(STRAIGHT, { structure: 'a' }),
+      deckOf(STRAIGHT)
+    ];
+    expect(structuresOf(buildDeckMesh(decks, LEVEL))).toEqual(new Set(['a', 'b']));
+    expect(structuresOf(buildDeckMesh([deckOf(STRAIGHT)], LEVEL))).toEqual(new Set());
   });
 
   // The shader widens the strip with the painted road, so an inner edge may turn back between
