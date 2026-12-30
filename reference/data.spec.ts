@@ -170,8 +170,12 @@ describe('the committed data', () => {
     expect(contactsIn([{ why: 'The case names the permit.' }, made], 'set')).toEqual(['set.1.why']);
     const known = join(repoRoot, 'reference/known');
     const sets = readdirSync(known).filter((name) => /^sizes-.*\.json$/.test(name));
+    const hand = join(repoRoot, 'reference/hand');
     const found = [
       ...sets.flatMap((name) => contactsIn(readJson<object>(join(known, name)), name)),
+      ...['sizes.json', 'same-floor.json'].flatMap((name) =>
+        contactsIn(readJson<object>(join(hand, name)), name)
+      ),
       ...sizesAnswers().flatMap((rel) =>
         contactsIn(readAnswerFolder(join(dataDir(repoRoot), rel)), rel)
       )

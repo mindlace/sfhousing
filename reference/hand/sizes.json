@@ -1,0 +1,817 @@
+{
+  "sizes": [
+    {
+      "thing": "permit:200911050652",
+      "part": "moved",
+      "use": "office",
+      "usedBefore": "institutional",
+      "squareFeet": 153500,
+      "low": 152300,
+      "high": 168850,
+      "measure": "Planning Code gross",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco Planning Department, letter of determination, 875-899 Howard Street",
+          "url": "https://sfplanning.org/sites/default/files/za/875-899_Howard_Street.pdf"
+        },
+        {
+          "title": "San Francisco Planning Department, statistics of the office allocations",
+          "url": "https://sfplanning.org/sites/default/files/za/Office_Allocation_Stats.pdf"
+        }
+      ],
+      "page": "letter pp. 1, 3 and 4; list p. 19",
+      "why": "The letter quotes the permit: a museum for a time becomes 153,500 of offices, on the upper five floors. The motion of 2000 as the letter gives it has 152,300. The work was done from 2000 to 2003; this permit is for the record."
+    },
+    {
+      "thing": "permit:200911050652",
+      "part": "moved",
+      "use": "retail",
+      "usedBefore": "institutional",
+      "squareFeet": 9200,
+      "low": 8280,
+      "high": 10120,
+      "measure": "Planning Code gross",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco Planning Department, letter of determination, 875-899 Howard Street",
+          "url": "https://sfplanning.org/sites/default/files/za/875-899_Howard_Street.pdf"
+        }
+      ],
+      "page": "p. 4",
+      "why": "The letter quotes the permit: 9,200 of retail. The 92,000 in the City's data is the motion's figure, shops that stood already."
+    },
+    {
+      "thing": "permit:200008309233",
+      "part": "added",
+      "use": "unknown",
+      "squareFeet": 742570,
+      "low": 668313,
+      "high": 775650,
+      "measure": "gross",
+      "built": true,
+      "documents": [
+        {
+          "title": "Council on Tall Buildings and Urban Habitat, St. Regis San Francisco",
+          "url": "https://www.skyscrapercenter.com/building/st-regis-san-francisco/9930"
+        },
+        {
+          "title": "SF YIMBY, St. Regis Hotel at 125 3rd Street",
+          "url": "https://sfyimby.com/2021/04/number-36-st-regis-hotel-at-125-3rd-street-soma-san-francisco.html"
+        },
+        {
+          "title": "Pacific Coast Architecture Database, Saint Regis Museum Tower",
+          "url": "https://pcad.lib.washington.edu/building/23665"
+        }
+      ],
+      "page": null,
+      "why": "The tower's own gross floor, joined buildings left out by that list's rule: the floor added beside the nine-story building kept. The high is the whole building in the other two. Hotel, homes, shops and a museum; no document found splits it by use, or says whether the garage is in it."
+    },
+    {
+      "thing": "permit:202512192297",
+      "part": "moved",
+      "use": "industrial",
+      "usedBefore": "office",
+      "squareFeet": 17549,
+      "low": 15794,
+      "high": 19304,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2024-007142PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2024-007142PRJ"
+        },
+        {
+          "title": "SF YIMBY, self-storage complex proposed at 1035 Howard Street",
+          "url": "https://sfyimby.com/2024/08/self-storage-complex-proposed-at-1035-howard-street-soma-san-francisco.html"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: 17,549 of empty laboratory and offices becomes self-storage; the 43,996 of industrial floor stays industrial. Self-storage is storage here, though the Planning Code files it under retail, as the case's columns do."
+    },
+    {
+      "thing": "permit:9925552S",
+      "part": "added",
+      "use": "retail",
+      "squareFeet": 950000,
+      "low": 850000,
+      "high": 1064533,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "GlobeSt, Westfield San Francisco Centre set to open, 23 September 2006",
+          "url": "https://globest.com/2006/09/23/westfield-san-francisco-centre-set-to-open"
+        },
+        {
+          "title": "Wikipedia, San Francisco Centre",
+          "url": "https://en.wikipedia.org/wiki/San_Francisco_Centre"
+        },
+        {
+          "title": "Building Design+Construction, project chronicles",
+          "url": "https://www.bdcnetwork.com/project-chronicles"
+        }
+      ],
+      "page": null,
+      "why": "950,000 added to a mall of 500,000 rests on the earlier reading of GlobeSt, seen only in a search extract. The high is today's 1,564,533 of retail less the 500,000 of 1988 (Wikipedia); the low is the plan's 370,000 store and 480,000 of shops and cinemas (project chronicles). Some of it is offices and a college, which no document takes out of the 950,000."
+    },
+    {
+      "thing": "permit:200712039403",
+      "part": "added",
+      "use": "office",
+      "squareFeet": 117000,
+      "low": 100000,
+      "high": 128700,
+      "measure": "Planning Code gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco Planning Department, statistics of the office allocations",
+          "url": "https://sfplanning.org/sites/default/files/za/Office_Allocation_Stats.pdf"
+        },
+        {
+          "title": "TMG Partners, 680 Folsom Street ready to roll",
+          "url": "https://tmgpartners.com/news/tmg-ready-roll-87m-project"
+        },
+        {
+          "title": "TMG Partners, 680 Folsom Street",
+          "url": "https://tmgpartners.com/node/4"
+        }
+      ],
+      "page": "list pp. 8 and 20",
+      "why": "The City's list has 117,000 of new offices, complete. The low is the developer's: the gross area up by 100,000 to 505,000."
+    },
+    {
+      "thing": "permit:201311222660",
+      "part": "moved",
+      "use": "housing",
+      "usedBefore": "institutional",
+      "squareFeet": 169449,
+      "low": 152504,
+      "high": 186394,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2013.0227C",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0227C.pdf"
+        }
+      ],
+      "page": "p. 56, with p. 1",
+      "why": "The drawings' total for the main building, 66 homes; the townhouses beside it have permits of their own. Two of its floors take the place of a mechanical penthouse, and the drawings do not set them apart."
+    },
+    {
+      "thing": "permit:201901039599",
+      "part": "added",
+      "use": "housing",
+      "squareFeet": 164200,
+      "low": 147780,
+      "high": 187100,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2015-005848CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2015-005848CUA.pdf"
+        },
+        {
+          "title": "San Francisco Planning Department, notice of preparation, 1629 Market Street",
+          "url": "https://sfmea.sfplanning.org/2015-005848_1629_Market%20NOP_FINAL_FINAL.pdf"
+        }
+      ],
+      "page": "packet p. 18; notice pp. 4 and 12",
+      "why": "Building A: the addition behind the kept front of a shop building of 13,000. The high is the larger design of the notice. Its ground-floor shops are in the figure; no document found gives them by themselves."
+    },
+    {
+      "thing": "permit:200907092309",
+      "part": "added",
+      "use": "housing",
+      "squareFeet": 180000,
+      "low": 162000,
+      "high": 214985,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2002.1302, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2002.1302"
+        },
+        {
+          "title": "CEQAnet, 2225-2255 Third Street, notice of preparation, July 2006",
+          "url": "https://ceqanet.lci.ca.gov/2006072101"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: an addition of about 180,000 to two buildings of about 27,200. The high is the 242,185 in all of the notice, a later plan, less those 27,200. About 10,000 of shops and a day care are in it, split by no document as built; the case plans 141 homes, 196 were built."
+    },
+    {
+      "thing": "permit:202204263027",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 8300,
+      "low": 7470,
+      "high": 9130,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission, Portsmouth Square Improvement Project draft EIR, slides of 9 September 2021",
+          "url": "https://commissions.sfplanning.org/cpcpackets/15.%20Portsmouth%20Square%20DEIR.pdf"
+        }
+      ],
+      "page": "p. 6",
+      "why": "The new clubhouse."
+    },
+    {
+      "thing": "permit:202204263027",
+      "part": "removed",
+      "use": "institutional",
+      "squareFeet": 1600,
+      "low": 1440,
+      "high": 1760,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission, Portsmouth Square Improvement Project draft EIR, slides of 9 September 2021",
+          "url": "https://commissions.sfplanning.org/cpcpackets/15.%20Portsmouth%20Square%20DEIR.pdf"
+        }
+      ],
+      "page": "p. 2",
+      "why": "The clubhouse of today, which the new one replaces."
+    },
+    {
+      "thing": "permit:202512151764",
+      "part": "moved",
+      "use": "medical",
+      "usedBefore": "office",
+      "squareFeet": 75321,
+      "low": 67789,
+      "high": 95000,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2020-007275PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2020-007275PRJ"
+        },
+        {
+          "title": "Planning case 2026-007715PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2026-007715PRJ"
+        }
+      ],
+      "page": null,
+      "why": "The whole building becomes a health centre. The earlier case has 75,321 of offices and 18,511 of parking; the later one says about 95,000 with a basement garage, which is the two together, and is the high."
+    },
+    {
+      "thing": "permit:201406269545",
+      "part": "moved",
+      "use": "institutional",
+      "usedBefore": "industrial",
+      "squareFeet": 33000,
+      "low": 28875,
+      "high": 36300,
+      "measure": "gross",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco Public Works, Office of the Chief Medical Examiner, community presentation, 12 November 2015",
+          "url": "https://sfpublicworks.org/sites/default/files/ocme_community_presentation_11-12-2015_final.pdf"
+        },
+        {
+          "title": "San Francisco Public Works, a milestone for the new Medical Examiner Office, 31 August 2016",
+          "url": "https://sfpublicworks.org/node/35005"
+        },
+        {
+          "title": "Planning case 2012.1172, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.1172"
+        }
+      ],
+      "page": "presentation p. 4",
+      "why": "The one-story warehouse of 33,000 that became the Medical Examiner's Office. The low is the case's floor before, which the case files under retail."
+    },
+    {
+      "thing": "permit:201406269545",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 13000,
+      "low": 11158,
+      "high": 14300,
+      "measure": "gross",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco Public Works, Office of the Chief Medical Examiner, community presentation, 12 November 2015",
+          "url": "https://sfpublicworks.org/sites/default/files/ocme_community_presentation_11-12-2015_final.pdf"
+        },
+        {
+          "title": "San Francisco Public Works, a milestone for the new Medical Examiner Office, 31 August 2016",
+          "url": "https://sfpublicworks.org/node/35005"
+        },
+        {
+          "title": "Planning case 2012.1172, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.1172"
+        }
+      ],
+      "page": "presentation p. 4",
+      "why": "The new second floor: 46,000 after less 33,000 before. The low is the case's 40,033 less its 28,875."
+    },
+    {
+      "thing": "permit:201712045429",
+      "part": "added",
+      "use": "office",
+      "squareFeet": 9465,
+      "low": 8518,
+      "high": 10412,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2017-007744PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2017-007744PRJ"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: work inside adds about 9,465 to the offices, with one more level."
+    },
+    {
+      "thing": "permit:201809251300",
+      "part": "added",
+      "use": "industrial",
+      "squareFeet": 8535,
+      "low": 7682,
+      "high": 9000,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2018-013621PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2018-013621PRJ"
+        },
+        {
+          "title": "KQED, KQED breaks ground",
+          "url": "https://www.kqed.org/pressroom/10976/kqed-breaks-ground"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: the whole floor rises by 8,535. The high is the station's own figure. In the case's columns the studios grow, filed as industrial, and the offices shrink by 634."
+    },
+    {
+      "thing": "permit:200004106857",
+      "part": "moved",
+      "use": "institutional",
+      "usedBefore": "industrial",
+      "squareFeet": 16000,
+      "low": 14400,
+      "high": 17600,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "Architectural Record, Contemporary Jewish Museum",
+          "url": "https://www.architecturalrecord.com/articles/8142-contemporary-jewish-museum"
+        },
+        {
+          "title": "Pacific Coast Architecture Database, Contemporary Jewish Museum",
+          "url": "https://pcad.lib.washington.edu/building/2120"
+        },
+        {
+          "title": "J. Weekly, plans for the Jewish museum, 8 May 1998",
+          "url": "https://jweekly.com/1998/05/08/daring-architect-will-draw-up-jewish-museum-plans/"
+        }
+      ],
+      "page": null,
+      "why": "The old electrical substation, 16,000 in J. Weekly in 1998, became part of the museum."
+    },
+    {
+      "thing": "permit:200004106857",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 47000,
+      "low": 42300,
+      "high": 51700,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "Architectural Record, Contemporary Jewish Museum",
+          "url": "https://www.architecturalrecord.com/articles/8142-contemporary-jewish-museum"
+        },
+        {
+          "title": "Pacific Coast Architecture Database, Contemporary Jewish Museum",
+          "url": "https://pcad.lib.washington.edu/building/2120"
+        },
+        {
+          "title": "J. Weekly, plans for the Jewish museum, 8 May 1998",
+          "url": "https://jweekly.com/1998/05/08/daring-architect-will-draw-up-jewish-museum-plans/"
+        }
+      ],
+      "page": null,
+      "why": "The museum's 63,000 as built (the first two documents) less the 16,000 of the substation. The 70,000 of 1998 was a plan that was cut."
+    },
+    {
+      "thing": "permit:202202097657",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 17130,
+      "low": 15417,
+      "high": 20000,
+      "measure": "net new",
+      "built": false,
+      "documents": [
+        {
+          "title": "CEQAnet, Congregation Emanu-El, 2 Lake Street",
+          "url": "https://ceqanet.lci.ca.gov/2022110352"
+        },
+        {
+          "title": "Planning case 2020-007168PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2020-007168PRJ"
+        }
+      ],
+      "page": null,
+      "why": "The environmental notice: a net 17,130, of which 2,640 is a preschool; the open roof is not in it. The high is the case's words; its columns rise by 19,820."
+    },
+    {
+      "thing": "permit:200611178045",
+      "part": "added",
+      "use": "office",
+      "squareFeet": 67931,
+      "low": 67000,
+      "high": 72245,
+      "measure": "Planning Code gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2006.0616, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2006.0616"
+        },
+        {
+          "title": "San Francisco Planning Department, statistics of the office allocations",
+          "url": "https://sfplanning.org/sites/default/files/za/Office_Allocation_Stats.pdf"
+        }
+      ],
+      "page": "list pp. 8 and 20",
+      "why": "Three stories on top of nine. The low is the allocation as the case words it, the high the rise in the case's columns, 147,755 to 220,000."
+    },
+    {
+      "thing": "permit:202601143861",
+      "part": "moved",
+      "use": "institutional",
+      "usedBefore": "office",
+      "squareFeet": 81823,
+      "low": 73641,
+      "high": 90005,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning case 2026-006249PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2026-006249PRJ"
+        }
+      ],
+      "page": null,
+      "why": "The case's words: the offices of the banking pavilion become a business school."
+    },
+    {
+      "thing": "permit:202102044027",
+      "part": "added",
+      "use": "office",
+      "squareFeet": 26596,
+      "low": 23936,
+      "high": 29256,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2019-023623ENXOFAOFA02VAR",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2019-023623ENXOFAOFA02VAR.pdf"
+        },
+        {
+          "title": "Planning case 2019-023623PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-023623PRJ"
+        }
+      ],
+      "page": "pp. 1, 6 and 113",
+      "why": "The old building on Townsend Street alone: 34,737 of offices after, less the 8,141 that was shops. The new building behind it has a permit of its own."
+    },
+    {
+      "thing": "permit:202102044027",
+      "part": "moved",
+      "use": "office",
+      "usedBefore": "retail",
+      "squareFeet": 8141,
+      "low": 7547,
+      "high": 8955,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2019-023623ENXOFAOFA02VAR",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2019-023623ENXOFAOFA02VAR.pdf"
+        },
+        {
+          "title": "Planning case 2019-023623PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-023623PRJ"
+        }
+      ],
+      "page": "pp. 1, 6 and 113",
+      "why": "9,900 of shops before less 1,759 after. The low is the case's own words, 2,353 of shops after."
+    },
+    {
+      "thing": "permit:201607273526",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 13400,
+      "low": 12060,
+      "high": 14740,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2015-006425CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2015-006425CUA.pdf"
+        }
+      ],
+      "page": "p. 1",
+      "why": "The case report: a school grows by about 13,400, from 110,500 to 123,931."
+    },
+    {
+      "thing": "permit:202104198808",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 3500,
+      "low": 2310,
+      "high": 3850,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "KQED, the Mission branch library is back",
+          "url": "https://www.kqed.org/news/12109670/after-6-years-the-missions-historic-library-is-back-what-to-look-for"
+        },
+        {
+          "title": "Planning case 2019-021832PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-021832PRJ"
+        }
+      ],
+      "page": null,
+      "why": "The library as opened: 3,500 larger, 14,185 in all. The low is the case's 10,630 to 12,940."
+    },
+    {
+      "thing": "permit:200608149365",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 7000,
+      "low": 6300,
+      "high": 7700,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "Devcon Construction, USF Kalmanovitz",
+          "url": "https://www.devcon-const.com/projects-home/usf-kalmanovitz"
+        },
+        {
+          "title": "Planning case 2004.0947, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2004.0947"
+        }
+      ],
+      "page": null,
+      "why": "The builder: an addition of 7,000 to a hall of 110,000. The case's columns, 60,010 to 109,500, are not taken: their total after is the size the builder gives the hall before the addition."
+    },
+    {
+      "thing": "permit:201507161644",
+      "part": "added",
+      "use": "housing",
+      "squareFeet": 33750,
+      "low": 30375,
+      "high": 37125,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2013.1238CV",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+        }
+      ],
+      "page": "pp. 1 and 5",
+      "why": "About 38,000 in all less the 4,250 of shops."
+    },
+    {
+      "thing": "permit:201507161644",
+      "part": "added",
+      "use": "retail",
+      "squareFeet": 4250,
+      "low": 3825,
+      "high": 4675,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2013.1238CV",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+        }
+      ],
+      "page": "p. 1",
+      "why": "Two shops, one of them of two stories."
+    },
+    {
+      "thing": "permit:201507161644",
+      "part": "removed",
+      "use": "retail",
+      "squareFeet": 4380,
+      "low": 3942,
+      "high": 4818,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2013.1238CV",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.1238CV.pdf"
+        }
+      ],
+      "page": "p. 1",
+      "why": "The one-story shop torn down behind its kept front."
+    },
+    {
+      "thing": "permit:202112295177",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 3300,
+      "low": 2970,
+      "high": 3630,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco Planning Department, exemption 2013.0862",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0862CE.pdf"
+        }
+      ],
+      "page": "p. 29",
+      "why": "Ground beside the basement dug out for classrooms and offices under a school's gym."
+    },
+    {
+      "thing": "permit:200803217715",
+      "part": "added",
+      "use": "retail",
+      "squareFeet": 23000,
+      "low": 20700,
+      "high": 25300,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "NBC Bay Area, the Chinatown YMCA",
+          "url": "https://www.nbcbayarea.com/local/its-finally-fun-to-stay-at-the-chinatown-ymca/1852783/"
+        },
+        {
+          "title": "Planning Commission motion 17539",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/sf-planning.org/modules/17539-documentid=4109.pdf"
+        }
+      ],
+      "page": "motion pp. 3 and 4",
+      "why": "The motion has an east wing of 19,350 and a rear addition of 3,500, 22,850 together. The wing is a pool and fitness floors, which is retail here as every gym is; the community rooms in it are not set apart."
+    },
+    {
+      "thing": "permit:201211134051",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 19000,
+      "low": 17100,
+      "high": 24460,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2011.0277C",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2011.0277C.pdf"
+        },
+        {
+          "title": "Planning case 2011.0202, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2011.0202"
+        }
+      ],
+      "page": "p. 1",
+      "why": "The case report: a school grows by about 19,000, of which 14,500 is dug out below ground. The high is the rise in the columns of case 2011.0202, 54,540 to 79,000."
+    },
+    {
+      "thing": "permit:202007069619",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 4354,
+      "low": 3919,
+      "high": 5181,
+      "measure": "net new",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2018-004686CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2018-004686CUA.pdf"
+        }
+      ],
+      "page": "pp. 26, 27 and 34",
+      "why": "The net addition on the drawings' tables; the high is another table of the same drawings."
+    },
+    {
+      "thing": "permit:201706270435",
+      "part": "added",
+      "use": "office",
+      "squareFeet": 9100,
+      "low": 8190,
+      "high": 9650,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2016-015814CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2016-015814CUA.pdf"
+        },
+        {
+          "title": "Planning case 2016-015814PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2016-015814PRJ"
+        }
+      ],
+      "page": "pp. 7 and 8",
+      "why": "A new third floor inside the old theater. The high is the case's column."
+    },
+    {
+      "thing": "permit:201706270435",
+      "part": "added",
+      "use": "retail",
+      "squareFeet": 1000,
+      "low": 900,
+      "high": 1100,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2016-015814CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2016-015814CUA.pdf"
+        },
+        {
+          "title": "Planning case 2016-015814PRJ, San Francisco Planning Department projects",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2016-015814PRJ"
+        }
+      ],
+      "page": "p. 7",
+      "why": "An alley on the west side filled in. The second floor also grows inside the theater for a learning centre; the report does not say by how much."
+    },
+    {
+      "thing": "permit:201406249343",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 4500,
+      "low": 4050,
+      "high": 4950,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco Recreation and Parks, Glen Canyon Park",
+          "url": "https://www.sfrecpark.org/557/Glen-Canyon-Park"
+        }
+      ],
+      "page": null,
+      "why": "The recreation centre as finished: 4,500 more."
+    },
+    {
+      "thing": "permit:200608169625",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 4000,
+      "low": 3600,
+      "high": 4400,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco Public Works, Richmond branch library",
+          "url": "https://sfpublicworks.org/node/34506"
+        }
+      ],
+      "page": null,
+      "why": "Two new wings, 4,000 together."
+    },
+    {
+      "thing": "permit:201712227286",
+      "part": "added",
+      "use": "institutional",
+      "squareFeet": 3550,
+      "low": 3195,
+      "high": 3905,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "Mission Local, Garfield Square Park pool renovation begins, October 2018",
+          "url": "https://missionlocal.org/2018/10/neighborhood-notes-20m-garfield-square-park-pool-renovation-begins-and-more/"
+        }
+      ],
+      "page": null,
+      "why": "The new clubhouse joined to the pool. The old one was torn down under permit 201810052431."
+    }
+  ]
+}
