@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from './cannot-run';
-import type { Claim } from './claim';
+import { thingKey, type Claim } from './claim';
 
 /**
  * The names rule, run after the contact rules: the names of private persons that a source's
  * descriptions write in their own words, replaced by `[name]` at the places a committed list gives.
- * The list holds no name: a permit, two hashes and the places.
+ * The list holds no name: a permit or a Planning case, two hashes and the places.
  */
 export const NAMES_RULE = 'contact-names/v1';
 export const PRIVATE_NAMES_PATH = 'reference/known/private-names.json';
@@ -16,20 +16,31 @@ export const NAME_MARK = '[name]';
 
 const hex = z.string().regex(/^[0-9a-f]{64}$/);
 const place = z.number().int().nonnegative();
+const places = {
+  /** Of the description as the reader takes it from the source. */
+  sha256: hex,
+  /** Of the same description after the contact rules: the text `spans` counts in. */
+  cut: hex,
+  /** [start, end) of each name, in order. */
+  spans: z.array(z.tuple([place, place]))
+};
+const id = z.string().min(1);
 const listSchema = z.strictObject({
   entries: z.array(
-    z.strictObject({
-      permit: z.string().min(1),
-      /** Of the description as the reader takes it from the source. */
-      sha256: hex,
-      /** Of the same description after the contact rules: the text `spans` counts in. */
-      cut: hex,
-      /** [start, end) of each name, in order. */
-      spans: z.array(z.tuple([place, place]))
-    })
+    z.union([
+      z.strictObject({ permit: id, case: z.undefined().optional(), ...places }),
+      z.strictObject({ case: id, permit: z.undefined().optional(), ...places })
+    ])
   )
 });
 export type NameEntry = z.infer<typeof listSchema>['entries'][number];
+
+/** The key of the thing an entry is of, as `thingKey` writes it. */
+export function listedThing(e: NameEntry): string {
+  return e.case === undefined
+    ? thingKey({ type: 'permit', id: e.permit })
+    : thingKey({ type: 'case', id: e.case });
+}
 
 export function readPrivateNames(repoRoot: string): NameEntry[] {
   try {
@@ -55,37 +66,52 @@ function replaced(text: string, spans: NameEntry['spans']): string {
 }
 
 /**
- * `given` are the claims as read, `cut` the same claims after the contact rules, in the same order.
- * A listed permit's description must be one the list holds, and every entry must meet one: anything
- * else stops the build, so that a changed text is read again.
+ * The list, over the sources of one build: a description that stands in two sources loses the same
+ * names in both. A listed permit's or case's description must be one the list holds, in every
+ * source, and every entry must meet one in some source: anything else stops the build, so that a
+ * changed text is read again.
  */
-export function redactListed(
-  given: Claim[],
-  cut: Claim[],
-  entries: NameEntry[]
-): { claims: Claim[]; count: number } {
-  const byPermit = new Map<string, NameEntry[]>();
-  for (const e of entries) byPermit.set(e.permit, [...(byPermit.get(e.permit) ?? []), e]);
-  const met = new Set<NameEntry>();
-  const stop = (permit: string, why: string): never => {
-    throw new CannotRun(`${NAMES_RULE}: permit ${permit}: ${why} (${PRIVATE_NAMES_PATH})`);
-  };
-  let count = 0;
-  const claims = cut.map((c, i) => {
-    const raw = given[i].values.description;
-    const listed = byPermit.get(c.about.id);
-    if (raw === undefined || !listed) return c;
-    const hash = sha256(raw);
-    const entry =
-      listed.find((e) => e.sha256 === hash) ?? stop(c.about.id, 'its description is not listed');
-    const text = c.values.description;
-    if (sha256(text) !== entry.cut)
-      stop(c.about.id, 'the contact rules give another text than the places were cut from');
-    met.add(entry);
-    count += entry.spans.length;
-    return { ...c, values: { ...c.values, description: replaced(text, entry.spans) } };
-  });
-  const unmet = entries.find((e) => !met.has(e));
-  if (unmet) stop(unmet.permit, 'a listed description is not in the source');
-  return { claims, count };
+export class ListedNames {
+  private readonly byThing = new Map<string, NameEntry[]>();
+  private readonly met = new Set<NameEntry>();
+
+  constructor(private readonly entries: NameEntry[]) {
+    for (const e of entries) {
+      const thing = listedThing(e);
+      this.byThing.set(thing, [...(this.byThing.get(thing) ?? []), e]);
+    }
+  }
+
+  private stop(thing: string, why: string): never {
+    const named = thing.replace(':', ' ');
+    throw new CannotRun(`${NAMES_RULE}: ${named}: ${why} (${PRIVATE_NAMES_PATH})`);
+  }
+
+  /** `given` are one source's claims as read, `cut` the same claims after the contact rules, in
+   *  the same order. */
+  redact(given: Claim[], cut: Claim[]): { claims: Claim[]; count: number } {
+    let count = 0;
+    const claims = cut.map((c, i) => {
+      const raw = given[i].values.description;
+      const thing = thingKey(c.about);
+      const listed = this.byThing.get(thing);
+      if (raw === undefined || !listed) return c;
+      const hash = sha256(raw);
+      const entry =
+        listed.find((e) => e.sha256 === hash) ?? this.stop(thing, 'its description is not listed');
+      const text = c.values.description;
+      if (sha256(text) !== entry.cut)
+        this.stop(thing, 'the contact rules give another text than the places were cut from');
+      this.met.add(entry);
+      count += entry.spans.length;
+      return { ...c, values: { ...c.values, description: replaced(text, entry.spans) } };
+    });
+    return { claims, count };
+  }
+
+  /** After the last source. */
+  end(): void {
+    const unmet = this.entries.find((e) => !this.met.has(e));
+    if (unmet) this.stop(listedThing(unmet), 'a listed description is in no source');
+  }
 }
