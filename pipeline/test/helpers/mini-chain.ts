@@ -48,7 +48,7 @@ let memo: Promise<MiniChain> | undefined;
 export function miniChain(): Promise<MiniChain> {
   memo ??= (async () => {
     const db = await miniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     const records = await readParcelRecords(db);
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const capDay = asOfFromLock(lock);

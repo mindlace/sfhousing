@@ -26,11 +26,12 @@ import { dirname, join, resolve } from 'node:path';
 import { BOXES } from '../boxes-config.js';
 import { sharedCache } from '../lib/cache-root.js';
 import { openDuck, type Duck } from '../lib/duck.js';
-import { BOXES_ID, boxesLockProblem, entryHash } from '../lib/lidar/artifact.js';
+import { BOXES_ID, boxesLockProblem } from '../lib/lidar/artifact.js';
 import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic.js';
 import { uvRun } from '../lib/lidar/python.js';
 import {
   canonicalJson,
+  entryHash,
   isCommittedLock,
   readLock,
   verifyRaw,
@@ -38,6 +39,7 @@ import {
   type Lock,
   type LockEntry
 } from '../lib/lock.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeDerivedFile } from '../lib/raw.js';
 import {
   ROOF_FITS_FILES,
@@ -508,6 +510,8 @@ async function fitsLockProblem(
   if (!existsSync(o.lockPath))
     return { problem: `no ${o.lockPath}: run npm run pipeline -- fetch first` };
   const lock = readLock(o.lockPath);
+  const refused = outlinesRefusal(lock, o.byName);
+  if (refused) return { problem: refused };
   if (!lock.sources.some((s) => s.id === BOXES_ID))
     return { problem: `no ${BOXES_ID} artifact: run npm run pipeline -- boxes` };
   const boxesProblem = boxesLockProblem(lock);

@@ -18,6 +18,7 @@ import {
   readFronts
 } from '../lib/fronts/artifact';
 import { canonicalJson, readLock, writeLock, type Lock, type LockEntry } from '../lib/lock';
+import { OUTLINES_FILES, OUTLINES_ID } from '../lib/outlines/artifact';
 import { frontsCodeHash } from '../lib/version';
 import { LIDAR_LOCK } from '../sources/lidar';
 import { BuildError, build, staleWarnings } from '../steps/build';
@@ -27,9 +28,12 @@ const REPO = resolve(import.meta.dirname, '../..');
 const CODE = 'c'.repeat(64);
 const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
 
+/** The outlines are recorded by their table alone, which is found by its name. */
+const nameOf = (id: string): string => (id === OUTLINES_ID ? OUTLINES_FILES.outlines : 'f');
+
 const entry = (id: string, seed = 'a'): LockEntry => ({
   id,
-  files: [{ url: 'u', sha256: sha(`${id}${seed}`), bytes: 1, archiveKey: 'k', name: 'f' }],
+  files: [{ url: 'u', sha256: sha(`${id}${seed}`), bytes: 1, archiveKey: 'k', name: nameOf(id) }],
   retrievedAt: '2026-01-01T00:00:00Z',
   upstreamVersion: 'v',
   rowCount: 1,
@@ -64,8 +68,9 @@ describe('building-fronts artifact', () => {
     });
     expect(frontsUpstreamVersion(inputs)).toMatch(
       new RegExp(
-        '^fronts/1 code=c{12} config=\\w{12} hide=none building-boxes=\\w{12} ' +
-          'overture-buildings=none datasf-parcels=none ground-surface=none datasf-streets=none ' +
+        '^fronts/2 code=c{12} config=\\w{12} hide=none building-outlines=none ' +
+          'building-boxes=\\w{12} overture-buildings=none datasf-parcels=none ground-surface=none ' +
+          'datasf-streets=none ' +
           'datasf-assessor-roll=none datasf-landuse-2023=none datasf-parcel-attrs=none ' +
           'datasf-addresses=none$'
       )
@@ -132,7 +137,7 @@ describe('building-fronts artifact', () => {
     expect(frontsLockProblem(main('building-boxes'))).toBeNull();
     expect(frontsStaleWarnings(main(), 'd'.repeat(64))).toEqual([]);
     const odd = { sources: [...main().sources, entry(FRONTS_ID)] };
-    expect(frontsLockProblem(odd)).toMatch(/not fronts\/1: v: run npm run pipeline -- fronts$/);
+    expect(frontsLockProblem(odd)).toMatch(/not fronts\/2: v: run npm run pipeline -- fronts$/);
     expect(frontsStaleWarnings(odd, CODE)).toEqual([]);
   });
 });

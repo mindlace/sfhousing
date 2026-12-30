@@ -35,7 +35,7 @@ const run = async (edit: (rec: ParcelRecord) => ParcelRecord = (r) => r) => {
 beforeAll(async () => {
   db = await miniDuck();
   await createQualityTables(db);
-  await runSql(db, undefined, 'mapped');
+  await runSql(db);
 });
 
 describe('writeScenario bounds', () => {

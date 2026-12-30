@@ -3,8 +3,7 @@
 // The lock entry's upstreamVersion carries 12-hex prefixes of every recorded input, so the checks
 // need only the lock and the answers.
 import type { Duck } from '../duck.js';
-import { entryHash } from '../lidar/artifact.js';
-import { rawPath, type Lock, type LockEntry } from '../lock.js';
+import { entryHash, rawPath, type Lock, type LockEntry } from '../lock.js';
 import { OUTLINES_COLUMNS } from './mapped.js';
 
 export const OUTLINES_ID = 'building-outlines';
@@ -164,6 +163,15 @@ const outlinesFile = (lock: Lock) =>
  */
 export function outlinesHash(lock: Lock): string {
   return outlinesFile(lock)?.sha256 ?? '';
+}
+
+/**
+ * How a later artifact records one of its sources: the outlines by `outlinesHash`, any other by
+ * `entryHash`; '' when the lock has none.
+ */
+export function sourceHash(lock: Lock | null, id: string): string {
+  if (id === OUTLINES_ID) return lock ? outlinesHash(lock) : '';
+  return entryHash(entryOf(lock, id));
 }
 
 /** Where outlines.parquet is (`rawPath`). Throws when the lock has none. */

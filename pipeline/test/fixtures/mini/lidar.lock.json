@@ -3,10 +3,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/980707f870b92ef65cbf8e7fbccb67a88543e3442fe222dae632b25c315ca33e.sfhl",
-          "bytes": 16165,
+          "archiveKey": "sources/d4156c58997615eb6154b1b93691c92cfd243ff71ffed2f29898036578de35a1.sfhl",
+          "bytes": 16185,
           "name": "usgs-lidar-sf/101_50.sfhl",
-          "sha256": "980707f870b92ef65cbf8e7fbccb67a88543e3442fe222dae632b25c315ca33e",
+          "sha256": "d4156c58997615eb6154b1b93691c92cfd243ff71ffed2f29898036578de35a1",
           "url": "https://fixture.invalid/usgs-lidar-sf/101_50.sfhl"
         }
       ],

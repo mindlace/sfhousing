@@ -72,7 +72,7 @@ describe('render boxes', () => {
 
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     before = await modelPrints(db);
     result = await writeRenderBoxes({ db, files: files(), derivedDir });
     after = await modelPrints(db);
@@ -202,20 +202,20 @@ describe('render boxes', () => {
   });
 
   it('low_export keeps its rows after the split into 77_low_export.sql', async () => {
-    // The fingerprint of low_export when 76_render_boxes.sql still wrote it (before the split).
+    // The fingerprint of low_export on the chosen outlines.
     const [r] = await db.all<{ h: string; n: number }>(
       `SELECT md5(string_agg(concat_ws('|', parcel_id, bid, k, height_m, base_m, hs, geojson4326),
               ';' ORDER BY parcel_id NULLS LAST, bid, k)) AS h, count(*)::INTEGER AS n
        FROM low_export`
     );
-    expect(r).toEqual({ h: '7019c006859c62d813bef14bad3e04f7', n: 21 });
+    expect(r).toEqual({ h: '126dfb76bd8ffe577283c2aca6c83f98', n: 22 });
   });
 
   it('derived files', async () => {
     const [roofs] = await db.all<{ n: number }>(
       `SELECT count(*)::INTEGER AS n FROM read_parquet('${join(derivedDir, BUILDING_ROOFS_PARQUET)}')`
     );
-    expect(roofs.n).toBe(12);
+    expect(roofs.n).toBe(13);
     const [pieces] = await db.all<{ n: number; m: number }>(
       `SELECT (SELECT count(*) FROM read_parquet('${join(derivedDir, RENDER_PIECES_PARQUET)}'))::INTEGER AS n,
               (SELECT count(*) FROM render_pieces)::INTEGER AS m`
@@ -226,7 +226,7 @@ describe('render boxes', () => {
   it('deterministic', async () => {
     const other = await openMiniDuck();
     try {
-      await runSql(other, undefined, 'mapped');
+      await runSql(other);
       await writeRenderBoxes({ db: other, files: files(), derivedDir: tmp('sfh-render-d2-') });
       expect(await exportPrint(other)).toBe(await exportPrint(db));
       const [{ n }] = await db.all<{ n: number }>(
@@ -243,7 +243,7 @@ describe('render boxes without the artifact or with a parts fallback', () => {
   let db: Duck;
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
   });
   afterAll(() => db?.close());
 
@@ -288,7 +288,7 @@ describe('the render boxes on the SQL through 50_clip.sql', () => {
   let db: Duck;
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db, '50_clip.sql', 'mapped');
+    await runSql(db, '50_clip.sql');
   });
   afterAll(() => db?.close());
 
@@ -303,7 +303,7 @@ describe('the render boxes on the SQL through 50_clip.sql', () => {
 });
 
 describe('a stale artifact stops the build', () => {
-  it('throws BuildError naming the boxes command before normalising', async () => {
+  it('throws BuildError naming the outlines command before normalising', async () => {
     const root = tmp('sfh-render-stale-');
     cpSync(MINI, root, { recursive: true });
     const lockPath = join(root, 'sources.lock.json');
@@ -344,7 +344,7 @@ describe('a stale artifact stops the build', () => {
       skipTiles: true
     });
     await expect(run).rejects.toBeInstanceOf(BuildError);
-    await expect(run).rejects.toThrow(/npm run pipeline -- boxes/);
+    await expect(run).rejects.toThrow(/npm run pipeline -- outlines/);
     expect(existsSync(join(outRoot, 'fixture-0'))).toBe(false);
   });
 });

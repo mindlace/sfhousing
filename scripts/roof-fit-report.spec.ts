@@ -175,8 +175,8 @@ describe('fitsCanopyFilter', () => {
         files: [],
         retrievedAt: 't',
         upstreamVersion:
-          `roof-fits/1 code=- config=${config} roofer=- sample=0 building-boxes=- ` +
-          'overture-buildings=- usgs-lidar-sf=- sf-irg-2023=-',
+          `roof-fits/2 code=- config=${config} roofer=- sample=0 building-outlines=- ` +
+          'building-boxes=- overture-buildings=- usgs-lidar-sf=- sf-irg-2023=-',
         rowCount: 0,
         license: 'l',
         homepage: 'h'

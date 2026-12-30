@@ -153,7 +153,7 @@ describe('runScenarioSql on the mini fixture', () => {
   beforeAll(async () => {
     db = await miniDuck();
     await createQualityTables(db);
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     const records = await readParcelRecords(db);
     ({ parseFailures } = await runScenarioSql(db, records));
   });
@@ -422,15 +422,18 @@ describe('runScenarioSql on the mini fixture', () => {
     expect((await feature(db, '3512014', 2025)).rent_control_likely).toBe(false);
   });
 
-  it('lot 7 is vacant with year 0 and share 0; only bit 6 (no roll floor area)', async () => {
+  it('lot 7 is vacant with year 0 and share 0; bit 1 and bit 6 for its building', async () => {
     const f = await feature(db, '3512007', 2025);
-    // Vacant lots take 0 with no imputation (spec §4.5); the roll's property_area is 0, so the
-    // floor area is the chunk record's (0 m²) under sd.roll.floor-area-missing, bit 6.
+    // Vacant lots take 0 with no imputation (spec §4.5). The roll has no stories and no
+    // property_area: both are of the City's one building there, 8 m high
+    // (sd.features.stories-height, bit 1; sd.roll.floor-area-missing, bit 6).
     expect(f).toMatchObject({
       land_use_class: 4,
       year_built: 0,
       improvement_share: 0,
-      imputed: 64
+      existing_stories: 3,
+      existing_floor_area_m2: 180,
+      imputed: 66
     });
   });
 
@@ -466,7 +469,7 @@ describe('runScenarioSql on a copy with a far-away parcel and a bad height strin
   let parseFailures: string[];
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     await db.run(`ATTACH ':memory:' AS syn`);
     for (const t of ['parcels', 'parcel_out', 'src_height_bulk', 'src_parcel_attrs', 'src_roll']) {
       await db.run(`CREATE TABLE syn.${t} AS SELECT * FROM memory.${t}`);
@@ -560,7 +563,7 @@ describe('runScenarioSql units-spike rule on a copy (A12, sd.roll.units-spike)',
     );
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     await db.run(`ATTACH ':memory:' AS syn2`);
     for (const t of ['parcels', 'parcel_out', 'src_height_bulk', 'src_parcel_attrs', 'src_roll']) {
       await db.run(`CREATE TABLE syn2.${t} AS SELECT * FROM memory.${t}`);

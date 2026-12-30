@@ -2,8 +2,7 @@
 // `scripts/assay score` hashes and `solids` holds the hashes to. Neither the locked building-solids
 // artifact nor a shape file is read, so a tower the last run drew by hand changes nothing here.
 import type { Duck } from '../duck.js';
-import { entryHash } from '../lidar/artifact.js';
-import { readLock, type Lock } from '../lock.js';
+import { entryHash, readLock, type Lock } from '../lock.js';
 import { roofFitsFileOf } from '../roofs/artifact.js';
 import { assemblePiecesCounting, type ArtifactPiece } from '../solids/assemble.js';
 import { createCutter, createFrontsUnion } from '../solids/cut.js';
@@ -43,7 +42,10 @@ export interface TowerSite {
   groundM: number;
   /** The survey's points less this stand on the footprint as it is drawn. */
   shift: Point2;
-  /** Whether the boxes doubt the shift. */
+  /**
+   * Whether the footprint may stand off the points: it is Overture's, and no fit nor City outline
+   * said where the building is.
+   */
   shiftDoubted: boolean;
   /** The footprint's middle, to 1 mm: where a new file's frame starts. */
   origin: Point2;
@@ -95,11 +97,13 @@ export async function siteOf(
     ground_m: number | null;
     shift_dx: number | null;
     shift_dy: number | null;
-    reg_flagged: boolean | null;
+    is_guess: boolean | null;
   }>(`
     SELECT ST_AsGeoJSON(${ground}) AS g,
            ST_X(ST_Centroid(geom)) AS x, ST_Y(ST_Centroid(geom)) AS y,
-           ground_m, shift_dx, shift_dy, reg_flagged
+           ground_m, shift_dx, shift_dy,
+           (SELECT o.source = 'overture' AND o.shift_source = 'guess'
+            FROM src_outlines o WHERE o.bid = buildings.bid) AS is_guess
     FROM buildings LEFT JOIN bx_roofs USING (bid) WHERE bid = ${q(bid)}`);
   if (building.ground_m === null || building.shift_dx === null || building.shift_dy === null)
     throw new Error(`${bid}: the building boxes have no ground height or LiDAR shift for it`);
@@ -117,7 +121,7 @@ export async function siteOf(
     bid,
     groundM: building.ground_m,
     shift: [building.shift_dx, building.shift_dy],
-    shiftDoubted: building.reg_flagged === true,
+    shiftDoubted: building.is_guess === true,
     origin: [toMillimetre(building.x), toMillimetre(building.y)],
     footprint: ringsOf(building.g),
     neighbours: near.map((n) => ({ bid: n.bid, rings: ringsOf(n.g), topM: n.top_m })),

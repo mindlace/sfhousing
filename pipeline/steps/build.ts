@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { DATASET_VERSION_RE } from '../../src/lib/data/dataset-version';
@@ -48,6 +48,9 @@ import type { InvariantResult } from '../lib/invariant-result';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock';
 import { BOXES_ID, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
+import { ANSWERS_TSV, answersHash } from '../lib/outlines/answers';
+import { outlinesStaleWarnings } from '../lib/outlines/artifact';
+import { outlinesRefusal } from '../lib/outlines/gate';
 import { Report } from '../lib/report';
 import {
   ROOF_FITS_ID,
@@ -67,6 +70,7 @@ import {
   decksCodeHash,
   frontsCodeHash,
   groundCodeHash,
+  outlinesCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
 } from '../lib/version';
@@ -125,17 +129,21 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the roof fits, the decks, the ground, the fronts and the solids, as their commands
- * run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is left out: build
- * may run on a machine with another pin or none.
+ * the outlines, the boxes, the roof fits, the decks, the ground, the fronts and the solids, as
+ * their commands run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is
+ * left out: build may run on a machine with another pin or none. `answersPath`: the outlines'
+ * table of answers.
  */
 export async function staleWarnings(
   lock: Lock,
   rasterLockPath: string,
-  repoRoot: string
+  repoRoot: string,
+  answersPath = ANSWERS_TSV.live
 ): Promise<string[]> {
   const lidarLock = readLidarLock(rasterLockPath);
+  const answers = answersHash(readFileSync(answersPath, 'utf8'));
   return [
+    ...outlinesStaleWarnings(lock, lidarLock, answers, await outlinesCodeHash(repoRoot)),
     ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
@@ -155,14 +163,17 @@ export async function staleWarnings(
 /**
  * Why the lock's artifacts cannot be built from, or null: the first that was made from another
  * input than the lock's or, for a dataset that ships, is not there or was made without what it
- * needs. Each comes before those made from it, so the message names the command to run first.
+ * needs. Each comes before those made from it, so the message names the command to run first. The
+ * outlines are wanted by every build. `byName`: the mini's lock.
  */
-function artifactProblem(lock: Lock, isShipped: boolean): string | null {
+function artifactProblem(lock: Lock, isShipped: boolean, byName: boolean): string | null {
   const missing = (id: string, command: string): string | null =>
     isShipped && !lock.sources.some((s) => s.id === id)
       ? `no ${id} in the lock: run npm run pipeline -- ${command}`
       : null;
   return (
+    // Everything else stands on the outlines.
+    outlinesRefusal(lock, byName) ??
     // Stale boxes would sit on the wrong footprints.
     missing(BOXES_ID, 'boxes') ??
     boxesLockProblem(lock) ??
@@ -494,7 +505,7 @@ export async function build(
   const sampleProblem = roofFitsSampleProblem(lock, opts.scratch ?? false);
   if (sampleProblem) throw new BuildError(sampleProblem);
   // Before anything is written.
-  const problem = artifactProblem(lock, !fixtureMode && !opts.scratch);
+  const problem = artifactProblem(lock, !fixtureMode && !opts.scratch, byName);
   if (problem) throw new BuildError(problem);
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).

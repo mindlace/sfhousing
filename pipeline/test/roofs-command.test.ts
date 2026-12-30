@@ -148,13 +148,21 @@ describe('roofs command on a copy of the mini fixture', () => {
     expect(errs).toEqual([]);
     expect(readFileSync(fits(dirA))).toEqual(readFileSync(fits(dirB)));
     const rows = await parquetRows(fits(dirA), 'bid, status, reason');
-    expect(rows.map((r) => r.bid)).toEqual(['b01', 'b02', 'b04', 'b06', 'b13', 'broad']);
+    expect(rows.map((r) => r.bid)).toEqual([
+      'b01',
+      'b02',
+      'b04',
+      'b06',
+      'b13',
+      'broad',
+      'city-0000007'
+    ]);
     expect(rows.find((r) => r.bid === 'broad')).toMatchObject({
       status: 'fallback',
       reason: 'no_output'
     });
     const entry = readLock(lockOf(dirA)).sources.find((s) => s.id === 'building-roof-fits')!;
-    expect(entry.upstreamVersion).toMatch(/^roof-fits\/1 .* sample=0 /);
+    expect(entry.upstreamVersion).toMatch(/^roof-fits\/2 .* sample=0 /);
   });
 
   it('fits the flat box and blobs its mesh, and prints its counts', async () => {
@@ -169,10 +177,10 @@ describe('roofs command on a copy of the mini fixture', () => {
     expect(b01).toMatchObject({ status: 'fitted', rung: 'detailed', accepted_by: 'rmse' });
     expect(Number(b01.ib)).toBe(12 * Number(b01.triangles));
     expect(Number(b01.sb)).toBe(Number(b01.triangles));
-    expect(lines).toContain('roofs.candidates 6');
+    expect(lines).toContain('roofs.candidates 7');
     expect(lines).toContain('roofs.fitted.accepted.within_1m 0');
-    expect(lines).toContain('roofs.fallback.no_output 4');
-    expect(lines).toContain('roofs.canopy_dropped 18');
+    expect(lines).toContain('roofs.fallback.no_output 5');
+    expect(lines).toContain('roofs.canopy_dropped 21');
     expect(lines[lines.length - 1]).toBe('roofs: complete');
   });
 

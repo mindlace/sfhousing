@@ -46,6 +46,13 @@ export function canonicalJson(v: unknown): string {
   return JSON.stringify(sortKeys(v));
 }
 
+/** sha256 of the entry's file sha256s joined by ','; '' when absent. */
+export function entryHash(e: LockEntry | undefined): string {
+  if (!e) return '';
+  const files = e.files.map((f) => f.sha256).join(',');
+  return createHash('sha256').update(files).digest('hex');
+}
+
 /** sha256 of canonicalJson(lock): recorded in report.json, re-checked by `upload`. */
 export function lockSha256(lock: Lock): string {
   return createHash('sha256').update(canonicalJson(lock)).digest('hex');

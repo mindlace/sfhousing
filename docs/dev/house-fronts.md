@@ -64,7 +64,7 @@ A house read as OT has no matching front and gets the likeliest type its year al
 
 ## The command
 
-`npm run pipeline -- fronts [--refit] [--force] [--lock <path>] [--hide <block,…>] [--fixture]` needs uv, the fitted model and current `building-boxes` and `ground-surface` entries. It takes a few minutes and reads no network once the Python packages are installed.
+`npm run pipeline -- fronts [--refit] [--force] [--lock <path>] [--hide <block,…>] [--fixture]` needs uv, the fitted model and current `building-outlines`, `building-boxes` and `ground-surface` entries. It takes a few minutes and reads no network once the Python packages are installed.
 
 - It stops before reading anything when the model file is missing or was fitted on other features.
 - It prints the report, then checks two bars: the hidden type is guessed right for at least 55% of read houses, and no type's share differs from the readings' by more than 5 points. A run that misses one exits 1 and locks nothing; with `--refit` it leaves the model file as it was.
@@ -86,7 +86,7 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 
 `readFronts` (`artifact.ts`) loads them all. Columns have the names of the TypeScript fields.
 
-A live build stops on a lock with no `building-fronts` entry, naming `fronts` and then `solids`, and on an entry made with `--hide`; a build from a scratch lock takes both and only warns, and a fixture build says nothing. `build` also stops on a report without its two numbers. It also stops when the lock's `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
+A live build stops on a lock with no `building-fronts` entry, naming `fronts` and then `solids`, and on an entry made with `--hide`; a build from a scratch lock takes both and only warns, and a fixture build says nothing. `build` also stops on a report without its two numbers. It also stops when the lock's `building-outlines`, `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
 
 ## Carving
 

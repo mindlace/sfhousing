@@ -202,7 +202,7 @@ describe('scenario T13 panel and T11 features (mini fixture)', () => {
     // scenario step on its own database and reads the table directly (IA-8, V18).
     const sdb = await miniDuck();
     await createQualityTables(sdb);
-    await runSql(sdb, undefined, 'mapped');
+    await runSql(sdb);
     const root = mkdtempSync(join(tmpdir(), 'sfh-scenario-features-sql-'));
     await writeScenario({
       db: sdb,

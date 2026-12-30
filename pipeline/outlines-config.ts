@@ -1,3 +1,5 @@
+import { SHARED_SQL_VARS } from './config/shared.js';
+
 /** The rules that choose between the City's and Overture's building outlines. */
 export const OUTLINES = {
   /** From a City outline to the survey, east and north: where the first matching looks. */
@@ -54,5 +56,5 @@ export const OUTLINES = {
   roofSameShare: 0.1,
 
   /** Two drawn outlines may share this much. */
-  overlapMaxM2: 5
+  overlapMaxM2: SHARED_SQL_VARS.overlap_max_m2
 } as const;

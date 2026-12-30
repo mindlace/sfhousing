@@ -31,7 +31,7 @@ describe('front-report', () => {
         'fronts.none.tower 1',
         'fronts.type.AP read 1, guessed 1',
         'fronts.mix_pct.AP read 50, guessed 0',
-        'fronts.sides.main 8',
+        'fronts.sides.main 9',
         'fronts.sides.corner 0'
       ])
     );
@@ -85,7 +85,7 @@ describe('front-report', () => {
         )
       });
       expect(await main([path], RAW)).toBe(0);
-      expect(lines.out.at(-1)).toMatch(/is not solids\/3: .*: run npm run pipeline -- solids$/);
+      expect(lines.out.at(-1)).toMatch(/is not solids\/4: .*: run npm run pipeline -- solids$/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

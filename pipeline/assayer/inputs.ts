@@ -24,6 +24,8 @@ export function assayerInputs(repoRoot: string): string[] {
     ...CITY_CODE_PATHS,
     'pipeline/sources.lock.json',
     'pipeline/lidar.lock.json',
+    // read by no import: other answers refuse the lock's outlines (lib/outlines/gate.ts)
+    'pipeline/outlines/answers.tsv',
     'package.json',
     'package-lock.json',
     'rust'

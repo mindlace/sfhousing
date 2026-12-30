@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROOF_FITS_INDEXED } from '../lib/boxes-index.js';
 import { sharedCache } from '../lib/cache-root.js';
 import type { Lock, LockEntry } from '../lib/lock.js';
+import { OUTLINES_FILES, OUTLINES_ID } from '../lib/outlines/artifact.js';
 import {
   ROOF_FITS_FILES,
   ROOF_FITS_GATED,
@@ -21,9 +22,12 @@ const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
 const code = 'c'.repeat(64);
 const roofer = 'e'.repeat(64);
 
+/** The outlines are recorded by their table alone, which is found by its name. */
+const nameOf = (id: string): string => (id === OUTLINES_ID ? OUTLINES_FILES.outlines : 'f');
+
 const sourceEntry = (id: string, seed: string): LockEntry => ({
   id,
-  files: [{ url: 'u', sha256: sha(`${id}${seed}`), bytes: 1, archiveKey: 'k', name: 'f' }],
+  files: [{ url: 'u', sha256: sha(`${id}${seed}`), bytes: 1, archiveKey: 'k', name: nameOf(id) }],
   retrievedAt: '2026-01-01T00:00:00Z',
   upstreamVersion: 'v',
   rowCount: 1,
@@ -35,7 +39,11 @@ const lockWith = (seeds: Record<string, string>): Lock => ({
   sources: Object.entries(seeds).map(([id, seed]) => sourceEntry(id, seed))
 });
 
-const mainSources = { 'building-boxes': 'a', 'overture-buildings': 'a' };
+const mainSources = {
+  'building-outlines': 'a',
+  'building-boxes': 'a',
+  'overture-buildings': 'a'
+};
 const rasterSources = { 'usgs-lidar-sf': 'a', 'sf-irg-2023': 'a' };
 
 /** A main lock whose roof-fits entry was derived from the seeds above, then `moved` changed. */
@@ -54,9 +62,10 @@ function lockWithStaleFits(moved?: string): Lock {
 }
 
 describe('building-roof-fits artifact', () => {
-  it('gates on the boxes and the footprints and records the LiDAR and the photos', () => {
-    expect(ROOF_FITS_GATED).toEqual(['building-boxes', 'overture-buildings']);
+  it('gates on the outlines, boxes and footprints and records the LiDAR and the photos', () => {
+    expect(ROOF_FITS_GATED).toEqual(['building-outlines', 'building-boxes', 'overture-buildings']);
     expect(ROOF_FITS_RECORDED).toEqual([
+      'building-outlines',
       'building-boxes',
       'overture-buildings',
       'usgs-lidar-sf',
@@ -74,7 +83,7 @@ describe('building-roof-fits artifact', () => {
       });
       const text = roofFitsUpstreamVersion(i);
       expect(text).toMatch(
-        new RegExp(`^roof-fits/1 code=c{12} config=[0-9a-f]{12} roofer=e{12} sample=${+sample} `)
+        new RegExp(`^roof-fits/2 code=c{12} config=[0-9a-f]{12} roofer=e{12} sample=${+sample} `)
       );
       expect(text).toContain('sf-irg-2023=-');
       const parsed = parseRoofFitsUpstreamVersion(text);
@@ -87,8 +96,8 @@ describe('building-roof-fits artifact', () => {
   });
 
   it('refuses another version format', () => {
-    expect(() => parseRoofFitsUpstreamVersion('solids/1 code=-')).toThrow(/roof-fits\/1/);
-    expect(() => parseRoofFitsUpstreamVersion('roof-fits/1 sample=2')).toThrow(/bad field/);
+    expect(() => parseRoofFitsUpstreamVersion('solids/1 code=-')).toThrow(/roof-fits\/2/);
+    expect(() => parseRoofFitsUpstreamVersion('roof-fits/2 sample=2')).toThrow(/bad field/);
   });
 
   it('is a problem when a gated source differs', () => {

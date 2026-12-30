@@ -1,8 +1,10 @@
 // The `outlines` command on a copy of the mini fixture, whose LiDAR sits at each footprint moved
 // by (1.0, -0.3). The mini has no sure building, so its City outlines stand at startOffsetM, 0.15 m
 // from there: b13's then has 10 m2 more wrong ground than Overture's own, just enough for the rule
-// to take Overture's. The mini's committed answer takes the City's.
+// to take Overture's. The mini's committed answer takes the City's. b01's and b02's are mapped so
+// that they come to stand on the LiDAR, and the rules take them.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   cpSync,
@@ -57,14 +59,28 @@ let db: Duck;
 let mapped: { overture: Outlines; city: Outlines };
 let lines: { out: string[]; err: string[] };
 
-/** The command on a mini of its own; `at` names one that a test runs again. */
+/** The City's outlines as a test wants them, in place of the mini's own; null for those. */
+let published: string | null = null;
+const FOOTPRINTS = 'datasf-footprints';
+
+/**
+ * The command on a mini of its own, with no outlines yet; `at` names one that a test runs again.
+ */
 let made = 0;
 function mini(at = `mini-${made++}`): OutlinesCommandOpts & { fixture: true } {
   const home = join(dir, at);
   const lockPath = join(home, 'sources.lock.json');
   const rawDir = join(home, 'raw');
   cpSync(join(MINI, 'raw'), rawDir, { recursive: true });
-  copyFileSync(join(MINI, 'sources.lock.json'), lockPath);
+  const lock = readLock(join(MINI, 'sources.lock.json'));
+  const sources = lock.sources.filter((s) => s.id !== OUTLINES_ID);
+  const [page] = sources.find((s) => s.id === FOOTPRINTS)!.files;
+  if (published !== null) {
+    writeFileSync(join(rawDir, page.name), published);
+    page.sha256 = createHash('sha256').update(published).digest('hex');
+    page.bytes = Buffer.byteLength(published);
+  }
+  writeLock(lockPath, { sources });
   return {
     lockPath,
     lidarLockPath: join(MINI, 'lidar.lock.json'),
@@ -141,7 +157,9 @@ describe('outlines --fixture', () => {
     expect([...rows.keys()].filter((bid) => mapped.overture.has(bid))).toHaveLength(12);
     for (const bid of ['b01', 'b02', 'b04', 'b06', 'b10', 'b14', 'broad']) {
       const { dx, dy, shift_source: source } = rows.get(bid)!;
-      expect([source, dx, dy], bid).toEqual(['fit', ...near([0, 0], [1.0, -0.3], 0.15)]);
+      // the survey has b10 0.95 m further west than the others
+      const at: [number, number] = [bid === 'b10' ? 0.05 : 1.0, -0.3];
+      expect([source, dx, dy], bid).toEqual(['fit', ...near([0, 0], at, 0.15)]);
     }
   });
 
@@ -211,7 +229,7 @@ describe('outlines --fixture', () => {
     const names = printed.filter((l) => l.startsWith('outlines.')).map((l) => l.split(' ')[0]);
     expect(names).toContain('outlines.cut');
     expect(new Set(names).size).toBe(names.length);
-    expect(report.counts).toMatchObject({ sure: 0, 'answers.used': 1, 'answers.stale': 0 });
+    expect(report.counts).toMatchObject({ sure: 0, 'answers.used': 2, 'answers.stale': 0 });
     expect(report.offsets.east).toHaveLength(3);
   });
 });
@@ -272,7 +290,26 @@ describe('answers', () => {
 });
 
 describe('a roof left over', () => {
-  // the City's outline is a third of b01, whose other 80 m2 stand in the survey
+  // the City's outline is the south third of b01, whose other 80 m2 stand in the survey
+  beforeAll(async () => {
+    const page = join(MINI, 'raw/datasf-footprints.page-000.geojson');
+    const all = JSON.parse(readFileSync(page, 'utf8')) as {
+      features: { properties: { sf16_bldgid: string }; geometry: { coordinates: number[][][] } }[];
+    };
+    const b01 = all.features.find((f) => f.properties.sf16_bldgid === '201006.0000001')!;
+    const [sw, se, ne, nw] = b01.geometry.coordinates[0];
+    const third = (from: number[], to: number[]) => from.map((v, i) => v + (to[i] - v) / 3);
+    b01.geometry.coordinates = [[sw, se, third(se, ne), third(sw, nw), sw]];
+    published = JSON.stringify(all);
+    await db.run(`
+      CREATE TEMP TABLE footprints_before AS FROM src_footprints;
+      UPDATE src_footprints SET geom = ST_GeomFromGeoJSON('${JSON.stringify(b01.geometry)}')
+      WHERE sf16_bldgid = '201006.0000001'`);
+  });
+  afterAll(async () => {
+    published = null;
+    await db.run('CREATE OR REPLACE TABLE src_footprints AS FROM footprints_before');
+  });
   const third = () => answerOf({ overture: ['b01'], city: ['201006.0000001'], choice: 'city' });
   const sizeOf = async (o: OutlinesCommandOpts, bid: string): Promise<number> =>
     area((await rowsOf(o)).get(bid)!.shape!);
@@ -310,14 +347,20 @@ describe('the place of an outline', () => {
     const lidar = openLidarMosaic(
       lidarTilesOf(readLidarLock(join(MINI, 'lidar.lock.json')), join(MINI, 'raw'), true)
     );
-    // with a looser rule b13 is the one sure building, so its own City outline has no other
+    // with a looser rule b13 is the one sure building here, so its own City outline has no other
+    const id = '201006.0000001';
+    const small = { ...mapped.city.get(id)!, shape: mapped.city.get('201006.0000002')!.shape };
+    const few = new Map([
+      ['201006.0000013', mapped.city.get('201006.0000013')!],
+      [id, small]
+    ]);
     const { sureRatioMax } = OUTLINES;
     Object.assign(OUTLINES, { sureRatioMax: 0.8 });
     const { offsets, city, moves, sure } = await placeOutlines(
       db,
       lidar,
       mapped.overture,
-      mapped.city
+      few
     ).finally(() => Object.assign(OUTLINES, { sureRatioMax }));
     expect(sure).toBe(1);
     expect(offsets.get('201006.0000013')).toEqual(OUTLINES.startOffsetM);

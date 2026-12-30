@@ -1,8 +1,7 @@
 // What a review of a hand-made model is held to: the review is old when one of these moves.
 import { createHash } from 'node:crypto';
 import { LIDAR_ID } from '../../sources/lidar.js';
-import { entryHash } from '../lidar/artifact.js';
-import { canonicalJson } from '../lock.js';
+import { canonicalJson, entryHash } from '../lock.js';
 import { pointsHash } from './scores.js';
 import { shapeHash, type ShapeFile } from './shape.js';
 import { surveyLock, type RawFiles, type TowerSite } from './site.js';

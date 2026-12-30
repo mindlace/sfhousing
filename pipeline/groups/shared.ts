@@ -6,6 +6,7 @@ import { FREEWAY_LAND_JSON } from '../config/shared';
 import { BuildError } from '../lib/build-error';
 import { openDuck } from '../lib/duck';
 import { readFreewayLandSet } from '../lib/freeway-land';
+import { loadOutlines } from '../lib/outlines/artifact';
 import { Report } from '../lib/report';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON, roadLotProblems } from '../lib/road-lots';
 import { runSql } from '../lib/sql';
@@ -29,6 +30,7 @@ export async function runShared(i: SharedInput): Promise<SharedPart> {
       const ids = SOURCE_IDS.filter((id) => SHARED.sources.includes(id));
       await normaliseAll(db, i.lock, i.rawDir, norm, { byName: i.byName, ids });
       await loadNormalised(db, norm, ids);
+      await loadOutlines(db, i.lock, i.rawDir, i.byName);
     });
     // 55_road_lots.sql reads the freeway land too: catalog land is never road-like.
     await loadRoadLotInputs(
@@ -36,7 +38,7 @@ export async function runShared(i: SharedInput): Promise<SharedPart> {
       readFreewayLandSet(FREEWAY_LAND_JSON[i.mode]),
       readRoadLots(ROAD_LOTS_JSON[i.mode])
     );
-    await report.time('sql', () => runSql(db, undefined, 'mapped'));
+    await report.time('sql', () => runSql(db));
     // The override file is checked against the raw rule's output of this build.
     const roadProblems = await roadLotProblems(db);
     if (roadProblems.length > 0) throw new BuildError(`road lots: ${roadProblems.join('; ')}`);

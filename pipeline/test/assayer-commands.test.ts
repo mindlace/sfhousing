@@ -177,6 +177,8 @@ describe.skipIf(!cargo)('scripts/assay', () => {
     symlinkSync(resolve('node_modules'), join(to, 'node_modules'));
     for (const lock of ['sources.lock.json', 'lidar.lock.json'])
       cpSync(join(MINI, lock), join(to, 'pipeline', lock));
+    // the mini's outlines were chosen by its own answers
+    cpSync(join(MINI, 'outlines/answers.tsv'), join(to, 'pipeline/outlines/answers.tsv'));
     mkdirSync(join(to, TOWERS), { recursive: true });
   }
 
@@ -321,7 +323,7 @@ cp target/debug/assay "$7/release/assay"
       expect(check).toBe('check: ok');
       expect([errors, sides]).toEqual([
         'wall 0.04 m (median 0.04), roof 0.01 m (median 0.00), on 26,745 points',
-        'walls by side, m (+ the points stand outside): +x +0.03, -x +0.04, +y -0.05, -y +0.04'
+        'walls by side, m (+ the points stand outside): +x +0.04, -x +0.04, +y +0.05, -y +0.00'
       ]);
     } finally {
       rmSync(join(tree, TOWERS, name));

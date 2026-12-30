@@ -156,7 +156,7 @@ async function pieceKeys(c: Copy, e: LockEntry): Promise<string[]> {
 async function renderPieceKeys(): Promise<string[]> {
   const mini = await openMiniDuck();
   try {
-    await runSql(mini, '50_clip.sql', 'mapped');
+    await runSql(mini, '50_clip.sql');
     await loadRenderBoxes(
       mini,
       boxesFilesOf(readLock(join(MINI, 'sources.lock.json')), join(MINI, 'raw'), true)!
@@ -1322,8 +1322,11 @@ describe("the mini's golden report", () => {
       c['solids.buildings.fitted'],
       c['solids.pieces.fitted'],
       c['solids.buildings.fit_fell_back']
-    ]).toEqual([4, 5, 0]);
-    for (const r of FIT_PIECE_FALLBACKS) expect(c[`solids.pieces.fit_fallback.${r}`]).toBe(0);
+    ]).toEqual([4, 4, 0]);
+    // The part of b06 in its lot's hole: 0.1 m wide on one side of the courtyard, which the fit
+    // loses in grid steps.
+    for (const r of FIT_PIECE_FALLBACKS)
+      expect(c[`solids.pieces.fit_fallback.${r}`], r).toBe(r === 'coverage' ? 1 : 0);
   });
 });
 

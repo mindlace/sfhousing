@@ -86,7 +86,11 @@ const filesOf = (globs: readonly string[]): string[] =>
   globSync(globs, { cwd: REPO_ROOT }).filter((f) => statSync(join(REPO_ROOT, f)).isFile());
 
 /** What the tower tests read without importing it. */
-const TOWER_DATA = ['pipeline/sources.lock.json', 'pipeline/towers/*.json'];
+const TOWER_DATA = [
+  'pipeline/outlines/answers.tsv',
+  'pipeline/sources.lock.json',
+  'pipeline/towers/*.json'
+];
 
 describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {

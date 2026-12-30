@@ -42,9 +42,10 @@ export function computeDatasetVersion(input: {
  * The derivation code of the `boxes` command, recorded in the building-boxes artifact (its stale
  * check warns when this hash moves): every module steps/boxes.ts runs to turn footprints, parts
  * and LiDAR tiles into boxes. That is lib/lidar, the thresholds, the cluster union-find, the
- * block expression (road-lots.ts `SQL_BLOCK_OF`) and the polygon helpers. Not covered: the
- * inputs the artifact records by their own hashes (sources, tiles) and the model's shared code
- * (normalisation, the SQL through 50_clip, the DuckDB, lock and raw-cache helpers).
+ * block expression (road-lots.ts `SQL_BLOCK_OF`), the polygon helpers and the SQL that gives each
+ * building its outline and height. Not covered: the inputs the artifact records by their own
+ * hashes (outlines, sources, tiles) and the model's shared code (normalisation, the other SQL
+ * through 50_clip, the DuckDB, lock and raw-cache helpers).
  */
 export const BOXES_CODE_PATHS = [
   'pipeline/lib/lidar',
@@ -52,7 +53,10 @@ export const BOXES_CODE_PATHS = [
   'pipeline/boxes-config.ts',
   'pipeline/project-records/union-find.ts',
   'pipeline/lib/road-lots.ts',
-  'pipeline/geom.ts'
+  'pipeline/geom.ts',
+  'pipeline/sql/30_buildings.sql',
+  'pipeline/sql/35_outlines.sql',
+  'pipeline/sql/40_heights.sql'
 ];
 
 /**

@@ -270,7 +270,7 @@ describe('check', () => {
   it('fails a top the far zooms lose, and names the zoom', async () => {
     const plain = [box(-3, -3, 0, 3, 3, 20)];
     expect((await checked(plain)).out).not.toMatch(/at zoom/);
-    const post = box(0.6, 0.6, 19, 0.9, 0.9, 26);
+    const post = box(0.3, -0.9, 19, 0.6, -0.6, 26);
     const { ok, out } = await checked([...plain, post]);
     expect(ok).toBe(false);
     expect(out).toMatch(

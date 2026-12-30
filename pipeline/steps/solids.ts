@@ -40,6 +40,8 @@ import {
   type Lock,
   type LockEntry
 } from '../lib/lock.js';
+import { loadOutlines } from '../lib/outlines/artifact.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeDerivedFile } from '../lib/raw.js';
 import type { RoofFitReason } from '../lib/roofs/fit-solid.js';
 import {
@@ -77,7 +79,7 @@ import { replacedBy, surveyLock } from '../lib/towers/site.js';
 import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { lidarTilesOf } from '../sources/lidar.js';
-import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
+import { STEP_SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { loadRenderBoxes } from './render-boxes.js';
 
 /** The mini fixture's shape files. */
@@ -364,9 +366,9 @@ const readRows = (path: string, columns: string): string =>
 
 /**
  * A database holding `render_pieces` and `parcels` as `solids` meshes them: the lock's sources
- * less building-solids normalised and loaded, the SQL through 50_clip.sql and the render boxes
- * (76). Checks nothing: the caller verifies the lock and the raw cache first. The normalised files
- * go in a temporary folder removed once loaded.
+ * less building-solids normalised and loaded, the chosen outlines, the SQL through 50_clip.sql and
+ * the render boxes (76). Checks nothing: the caller verifies the lock and the raw cache first. The
+ * normalised files go in a temporary folder removed once loaded.
  */
 export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
   const lock = readLock(o.lockPath);
@@ -374,9 +376,10 @@ export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
   const norm = mkdtempSync(join(tmpdir(), 'sfh-solids-norm-'));
   const db = await openDuck({ vars: MAP_SQL_VARS });
   try {
-    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
-    await loadNormalised(db, norm, SOURCE_IDS);
-    await runSql(db, '50_clip.sql', 'mapped');
+    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: STEP_SOURCE_IDS });
+    await loadNormalised(db, norm, STEP_SOURCE_IDS);
+    await loadOutlines(db, main, o.rawDir, o.byName);
+    await runSql(db, '50_clip.sql');
     await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
     return db;
   } catch (error) {
@@ -499,6 +502,11 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     return 1;
   }
   const lock = readLock(o.lockPath);
+  const refused = outlinesRefusal(lock, o.byName);
+  if (refused) {
+    err(refused);
+    return 1;
+  }
   if (!lock.sources.some((s) => s.id === BOXES_ID)) {
     err(`no ${BOXES_ID} artifact: run npm run pipeline -- boxes`);
     return 1;

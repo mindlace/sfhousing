@@ -16,11 +16,12 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
-import { openDuck } from '../lib/duck';
+import { openDuck, type Duck } from '../lib/duck';
 import { readLock } from '../lib/lock';
 import { roofFitsFileOf } from '../lib/roofs/artifact';
 import { SOLIDS_ID } from '../lib/solids/artifact';
-import type { SolidsCommandOpts } from '../steps/solids';
+import { siteOf } from '../lib/towers/site';
+import { loadSolidsDb, type SolidsCommandOpts } from '../steps/solids';
 import {
   CITY_CODE_PATHS,
   cityKey,
@@ -250,6 +251,28 @@ describe('putting a file in place', () => {
     };
     const db = await openCity(mini, dir);
     expect(await db.all('SELECT bid FROM buildings LIMIT 1')).toHaveLength(1);
+    db.close();
+  });
+});
+
+describe('the place of a footprint', () => {
+  const doubted = async (db: Duck, bids: string[]) =>
+    Promise.all(bids.map(async (bid) => (await siteOf(db, bid)).shiftDoubted));
+
+  it("is doubted where Overture's outline was moved by a guess", async () => {
+    const db = await openCity(mini, folder());
+    // bpier: no fit and no City outline; b04 has a fit, b01 is the City's
+    expect(await doubted(db, ['bpier', 'b04', 'b01'])).toEqual([true, false, false]);
+    db.close();
+  });
+
+  it("is not doubted for the City's outline, whatever moved Overture's beside it", async () => {
+    const db = await loadSolidsDb(mini);
+    await db.run("UPDATE src_outlines SET shift_source = 'guess'");
+    expect(await doubted(db, ['b04', 'b01'])).toEqual([true, false]);
+    // a building only the City has never had a move
+    await db.run('UPDATE src_outlines SET shift_source = NULL');
+    expect(await doubted(db, ['city-0000007'])).toEqual([false]);
     db.close();
   });
 });

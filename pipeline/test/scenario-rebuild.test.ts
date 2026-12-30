@@ -34,7 +34,7 @@ let capDay: number;
 beforeAll(async () => {
   const db = await miniDuck();
   await createQualityTables(db);
-  await runSql(db, undefined, 'mapped');
+  await runSql(db);
   const records = await readParcelRecords(db);
   recById = new Map(records.map(({ rec }) => [rec.id, rec]));
   capDay = asOfFromLock(readLock(join(MINI, 'sources.lock.json')));

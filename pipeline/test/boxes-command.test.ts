@@ -13,12 +13,12 @@ import {
   boxesStaleWarnings,
   boxesUpstreamVersion,
   configHash,
-  entryHash,
   parseBoxesUpstreamVersion,
   type BoxesInputs
 } from '../lib/lidar/artifact';
 import { LidarMosaic, openLidarMosaic } from '../lib/lidar/mosaic';
-import { rawPath, readLock, sha256File, type Lock, type LockEntry } from '../lib/lock';
+import { entryHash, rawPath, readLock, sha256File, type Lock, type LockEntry } from '../lib/lock';
+import { loadOutlines, outlinesHash } from '../lib/outlines/artifact';
 import { writeMappedOutlines } from '../lib/outlines/mapped';
 import { runSql } from '../lib/sql';
 import { LIDAR_LOCK, lidarTilesOf, readLidarLock } from '../sources/lidar';
@@ -157,9 +157,9 @@ describe('deriveBuildingBoxes', () => {
     expect(pierBase).toHaveLength(1);
     expect(near(pierBase[0].height_m, 12, 0.2)).toBe(true);
 
-    // b10: p10 covers x[95,100]; the LiDAR derives the uncovered x[100,105] with its 26 m step.
+    // b10: p10 covers the west 4.87 m; the LiDAR derives the rest with its 26 m step.
     const [fx0, fx1] = await footprintX('b10');
-    const mid = (fx0 + fx1) / 2;
+    const mid = fx0 + 4.87;
     const b10 = boxesOf('b10');
     const parts = b10.filter((b) => b.src === 'part');
     expect(parts).toHaveLength(1);
@@ -253,26 +253,12 @@ describe('deriveBuildingBoxes', () => {
     expect(await readBoxes()).toEqual(snap.boxes);
     expect(await readRoofs()).toEqual(snap.roofs);
   });
-
-  it('the committed mini artifact is current', async () => {
-    const hint = 'run npm run pipeline -- boxes --fixture';
-    for (const f of [BOXES_FILES.boxes, BOXES_FILES.roofs])
-      expect(existsSync(join(RAW, f)), `${f} missing: ${hint}`).toBe(true);
-    const boxes = await db.all<BoxRow>(
-      `SELECT * FROM read_parquet('${join(RAW, BOXES_FILES.boxes)}') ORDER BY bid, k`
-    );
-    const roofs = await db.all<RoofRow>(
-      `SELECT * FROM read_parquet('${join(RAW, BOXES_FILES.roofs)}') ORDER BY bid`
-    );
-    expect(boxes, hint).toEqual(snap.boxes);
-    expect(roofs, hint).toEqual(snap.roofs);
-  });
 });
 
 describe('with outlines that stand at the survey', () => {
   interface Outline {
     bid: string;
-    source: 'overture' | 'city';
+    source: 'overture' | 'city' | 'none';
     /** The move of the Overture outline and its parts; null as a row with none has it. */
     dx: number | null;
     dy: number | null;
@@ -387,6 +373,13 @@ describe('with outlines that stand at the survey', () => {
     );
   });
 
+  it('has no boxes of a building that is not drawn, nor a move for its parts', async () => {
+    await boxesWith(withRest({ ...cityOutline('b14', { dx: null, dy: null }), source: 'none' }));
+    expect(await rows("SELECT bid FROM bx_boxes WHERE bid = 'b14'")).toEqual([]);
+    const roofs = (await rows('SELECT bid FROM bx_roofs ORDER BY bid')).map((r) => r.bid);
+    expect(roofs).toEqual(placedOutlines.map((o) => o.bid).filter((bid) => bid !== 'b14'));
+  });
+
   it('does not call a building unreliable for want of a fit', async () => {
     // one roof over the whole tile: no edge anywhere that an outline could be fitted to
     const { tileSizeM: m } = BOXES;
@@ -401,6 +394,27 @@ describe('with outlines that stand at the survey', () => {
   });
 });
 
+describe('the committed mini artifact', () => {
+  it('is what boxes derives from the committed outlines', async () => {
+    const own = await openMiniDuck({ roadLotInputs: false });
+    try {
+      await loadOutlines(own, readLock(join(MINI, 'sources.lock.json')), RAW, true);
+      await runSql(own, '50_clip.sql');
+      await deriveBuildingBoxes({ db: own, lidar: miniLidar(), workDir: work() });
+      const hint = 'run npm run pipeline -- boxes --fixture';
+      for (const [file, table, order] of [
+        [BOXES_FILES.boxes, 'bx_boxes', 'bid, k'],
+        [BOXES_FILES.roofs, 'bx_roofs', 'bid']
+      ]) {
+        const read = (from: string) => own.all(`SELECT * FROM ${from} ORDER BY ${order}`);
+        expect(await read(`read_parquet('${join(RAW, file)}')`), hint).toEqual(await read(table));
+      }
+    } finally {
+      own.close();
+    }
+  });
+});
+
 describe('recorded inputs', () => {
   const code = 'c'.repeat(64);
 
@@ -409,15 +423,18 @@ describe('recorded inputs', () => {
     const lidarLock = readLidarLock(LIDAR_LOCK.fixture);
     const i = boxesInputsOf(lock, lidarLock, code);
     const entry = (l: Lock | null, id: string) => l?.sources.find((s) => s.id === id);
-    expect(i.schema).toBe(2);
+    expect(i.schema).toBe(3);
     expect(i.code).toBe(code);
     expect(i.config).toBe(configHash());
     expect(i.config).toMatch(/^[0-9a-f]{64}$/);
     expect(i.sources['overture-buildings']).toBe(entryHash(entry(lock, 'overture-buildings')));
+    expect(i.sources['building-outlines']).toBe(outlinesHash(lock));
+    expect(i.sources['building-outlines']).toMatch(/^[0-9a-f]{64}$/);
     expect(i.sources['overture-buildings']).toMatch(/^[0-9a-f]{64}$/);
     expect(i.sources['usgs-lidar-sf']).toBe(entryHash(entry(lidarLock, 'usgs-lidar-sf')));
     expect(i.sources['usgs-lidar-sf']).toMatch(/^[0-9a-f]{64}$/);
     expect(Object.keys(i.sources)).toEqual([
+      'building-outlines',
       'overture-buildings',
       'overture-building-parts',
       'usgs-lidar-sf',
@@ -430,7 +447,7 @@ describe('recorded inputs', () => {
     const j = boxesInputsOf(noParts, lidarLock, code);
     expect(j.sources['overture-building-parts']).toBe('');
     const v = boxesUpstreamVersion(j);
-    expect(v).toMatch(/^boxes\/2 code=c{12} config=[0-9a-f]{12} overture-buildings=[0-9a-f]{12} /);
+    expect(v).toMatch(/^boxes\/3 code=c{12} config=[0-9a-f]{12} building-outlines=[0-9a-f]{12} /);
     expect(v).toContain(' overture-building-parts=- ');
     const p = parseBoxesUpstreamVersion(v);
     expect(p.code).toBe(code.slice(0, 12));
@@ -438,11 +455,11 @@ describe('recorded inputs', () => {
     for (const [id, h] of Object.entries(j.sources))
       expect(p.sources[id]).toBe(h === '' ? '-' : h.slice(0, 12));
     expect(entryHash(undefined)).toBe('');
-    expect(() => parseBoxesUpstreamVersion(v.replace('boxes/2', 'boxes/1'))).toThrow('not boxes/2');
-    // A lock recording a boxes/1 artifact is stale and names the command that rebuilds it.
+    expect(() => parseBoxesUpstreamVersion(v.replace('boxes/3', 'boxes/2'))).toThrow('not boxes/3');
+    // A lock recording a boxes/2 artifact is stale and names the command that rebuilds it.
     const old = withEntry(lock, j);
     const e = old.sources.find((x) => x.id === BOXES_ID)!;
-    e.upstreamVersion = e.upstreamVersion.replace('boxes/2', 'boxes/1');
+    e.upstreamVersion = e.upstreamVersion.replace('boxes/3', 'boxes/2');
     expect(boxesLockProblem(old)).toContain('npm run pipeline -- boxes');
   });
 });
@@ -647,11 +664,11 @@ describe('boxesCommand', () => {
     expect(await run(new Date('2026-11-01T00:00:00.000Z'))).toBe(0);
     expect(errs).toEqual([]);
     expect(lines).toContain('boxes.outside_footprint 0');
-    expect(lines.some((l) => l.startsWith('boxes.buildings 12'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('boxes.buildings 13'))).toBe(true);
     const lock = readLock(c.lockPath);
     const entry = lock.sources.find((s) => s.id === BOXES_ID)!;
     expect(entry).toMatchObject({
-      rowCount: 12,
+      rowCount: 13,
       retrievedAt: '2026-11-01T00:00:00.000Z',
       license: 'ODbL-1.0',
       label: 'Building boxes (USGS 3DEP LiDAR 2023 and Overture)',

@@ -63,11 +63,13 @@ import {
   type LockEntry,
   type LockFile
 } from '../lib/lock.js';
+import { loadOutlines } from '../lib/outlines/artifact.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeFile } from '../lib/raw.js';
 import { runSql } from '../lib/sql.js';
 import { boxesCodeHash } from '../lib/version.js';
 import { lidarTilesOf, readLidarLock } from '../sources/lidar.js';
-import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
+import { STEP_SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { overtureReleaseProblem } from '../sources/overture.js';
 
 /** The mini fixture's fixed retrieval date (make-fixture.ts); `boxes --fixture` stamps it (F1). */
@@ -527,8 +529,9 @@ export interface BoxesCommandOpts {
 }
 
 /**
- * Verify the raw cache (main lock minus building-boxes, and the LiDAR lock), normalise, run the
- * SQL through 50_clip, derive the boxes, write boxes.parquet, roofs.parquet and inputs.json, store
+ * Refuse without the chosen outlines, current (`outlinesRefusal`). Verify the raw cache (main lock
+ * minus building-boxes, and the LiDAR lock), normalise, load the outlines, run the SQL through
+ * 50_clip, derive the boxes, write boxes.parquet, roofs.parquet and inputs.json, store
  * them and replace the lock's building-boxes entry. Prints the boxes.* counts, the outside-footprint
  * count (must be 0, else nothing is written) and the artifact's bytes. Returns the exit code.
  */
@@ -541,6 +544,11 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
     return 1;
   }
   const lock = readLock(o.lockPath);
+  const refused = outlinesRefusal(lock, o.byName);
+  if (refused) {
+    err(refused);
+    return 1;
+  }
   const lidarLock = readLidarLock(o.lidarLockPath);
   const main = { sources: lock.sources.filter((s) => s.id !== BOXES_ID) };
   const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
@@ -566,9 +574,10 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
   const db = await openDuck();
   try {
     const norm = join(work, 'norm');
-    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
-    await loadNormalised(db, norm, SOURCE_IDS);
-    await runSql(db, '50_clip.sql', 'mapped');
+    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: STEP_SOURCE_IDS });
+    await loadNormalised(db, norm, STEP_SOURCE_IDS);
+    await loadOutlines(db, lock, o.rawDir, o.byName);
+    await runSql(db, '50_clip.sql');
     const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));
     if (o.probe) {
       for (const r of await probeBoxes({ db, lidar, bids: probeBids(o.probe), err }))

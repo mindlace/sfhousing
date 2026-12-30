@@ -2,7 +2,6 @@
 // group uses belongs in simulation.ts or map.ts: an edit here moves both groups' keys.
 import path from 'node:path';
 import { FTF_M } from '../../src/lib/generator/constants.js';
-import { OUTLINES } from '../outlines-config.js';
 
 const PIPELINE_DIR = path.resolve(import.meta.dirname, '..');
 
@@ -10,8 +9,9 @@ const PIPELINE_DIR = path.resolve(import.meta.dirname, '..');
 export const SHARED_SQL_VARS = {
   min_piece_m2: 2.0,
   iou_min: 0.5,
-  // 35_outlines.sql counts two outlines that share more ground than this.
-  overlap_max_m2: OUTLINES.overlapMaxM2,
+  // Two drawn outlines may share this much: 35_outlines.sql counts those over it. It is here and
+  // not in outlines-config.ts, which imports it, so that no other rule there moves a group's key.
+  overlap_max_m2: 5,
   // Storey height: the generator's FTF_M, the one source the codec's existingHeightM also uses.
   floors_m: FTF_M,
   default_height_m: 7.0,

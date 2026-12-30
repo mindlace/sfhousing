@@ -144,6 +144,8 @@ describe('solidsCodeHash', () => {
       'pipeline/lib/fronts/artifact.ts',
       'pipeline/lib/lidar/artifact.ts',
       'pipeline/lib/lock.ts',
+      'pipeline/lib/outlines/artifact.ts',
+      'pipeline/lib/outlines/gate.ts',
       'pipeline/lib/raw.ts',
       'pipeline/lib/roofs/artifact.ts',
       'pipeline/lib/sql.ts',
@@ -386,7 +388,9 @@ describe('outlinesCodeHash', () => {
       'pipeline/lib/version.ts',
       // The LiDAR lock and the release check: neither changes what a run reads.
       'pipeline/sources/lidar.ts',
-      'pipeline/sources/overture.ts'
+      'pipeline/sources/overture.ts',
+      // The storey height among the SQL's settings: it gives heights, no outline.
+      'src/lib/generator/constants.ts'
     ]);
   });
 
@@ -459,6 +463,8 @@ describe('frontsCodeHash', () => {
       'pipeline/lib/key-lock.ts',
       'pipeline/lib/lidar/artifact.ts',
       'pipeline/lib/lock.ts',
+      'pipeline/lib/outlines/artifact.ts',
+      'pipeline/lib/outlines/gate.ts',
       'pipeline/lib/raw.ts',
       'pipeline/lib/solids/artifact.ts',
       'pipeline/lib/version.ts',
@@ -515,7 +521,10 @@ describe('boxesCodeHash', () => {
       'pipeline/boxes-config.ts',
       'pipeline/project-records/union-find.ts',
       'pipeline/lib/road-lots.ts',
-      'pipeline/geom.ts'
+      'pipeline/geom.ts',
+      'pipeline/sql/30_buildings.sql',
+      'pipeline/sql/35_outlines.sql',
+      'pipeline/sql/40_heights.sql'
     ]);
   });
 

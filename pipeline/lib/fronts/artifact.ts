@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { FRONTS, FRONT_TYPES, FRONT_TYPE_YEARS } from '../../fronts-config.js';
 import { BuildError } from '../build-error.js';
 import type { Duck } from '../duck.js';
-import { entryHash } from '../lidar/artifact.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
+import { OUTLINES_ID, sourceHash } from '../outlines/artifact.js';
 import type { FrontRecord } from './record.js';
 import type { FrontsReport } from './report.js';
 import type { StreetSide } from './sides.js';
@@ -22,6 +22,7 @@ export const FRONTS_FILES = {
 } as const;
 /** Inputs a front stands on: a mismatch stops `build`. */
 export const FRONTS_GATED = [
+  OUTLINES_ID,
   'building-boxes',
   'overture-buildings',
   'datasf-parcels',
@@ -36,12 +37,12 @@ export const FRONTS_RECORDED = [
   'datasf-parcel-attrs',
   'datasf-addresses'
 ] as const;
-/** The footprints are Overture's. */
+/** Overture's footprints are among the outlines. */
 export const FRONTS_LICENSE = 'ODbL-1.0';
 export const FRONTS_LABEL = 'House fronts (read from Mapillary photos or estimated)';
 export const FRONTS_HOMEPAGE = 'https://www.mapillary.com';
 
-const SCHEMA = 'fronts/1';
+const SCHEMA = 'fronts/2';
 const HINT = 'run npm run pipeline -- fronts';
 
 /** Full sha256 hex of every recorded input; 'none' = the source is absent from the lock. */
@@ -57,8 +58,7 @@ const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex
 
 const entryOf = (lock: Lock): LockEntry | undefined => lock.sources.find((s) => s.id === FRONTS_ID);
 
-const sourceHash = (lock: Lock, id: string): string =>
-  entryHash(lock.sources.find((s) => s.id === id)) || 'none';
+const hashOf = (lock: Lock, id: string): string => sourceHash(lock, id) || 'none';
 
 export function frontsInputsOf(
   lock: Lock,
@@ -69,14 +69,14 @@ export function frontsInputsOf(
     code,
     config: sha256(canonicalJson({ FRONTS, FRONT_TYPES, FRONT_TYPE_YEARS })),
     hide: [...hide].sort(),
-    sources: Object.fromEntries(FRONTS_RECORDED.map((id) => [id, sourceHash(lock, id)]))
+    sources: Object.fromEntries(FRONTS_RECORDED.map((id) => [id, hashOf(lock, id)]))
   };
 }
 
 const prefix = (h: string): string => h.slice(0, 12);
 const hideHash = (hide: string[]): string => (hide.length > 0 ? sha256(hide.join()) : 'none');
 
-/** 'fronts/1 code=<12> config=<12> hide=<12> building-boxes=<12> …' in FRONTS_RECORDED order. */
+/** 'fronts/2 code=<12> config=<12> hide=<12> building-outlines=<12> …' in FRONTS_RECORDED order. */
 export function frontsUpstreamVersion(i: FrontsInputs): string {
   const parts = [
     `code=${prefix(i.code)}`,
@@ -117,7 +117,7 @@ export function frontsLockProblem(lock: Lock): string | null {
     return `${(e as Error).message}: ${HINT}`;
   }
   const clauses = FRONTS_GATED.flatMap((id) => {
-    const [was, now] = [recorded(id), prefix(sourceHash(lock, id))];
+    const [was, now] = [recorded(id), prefix(hashOf(lock, id))];
     return was === now ? [] : [`${FRONTS_ID} were derived from ${id} ${was}, the lock has ${now}`];
   });
   return clauses.length > 0 ? `${clauses.join('; ')}: ${HINT}` : null;

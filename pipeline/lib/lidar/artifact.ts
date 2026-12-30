@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { BOXES } from '../../boxes-config.js';
 import type { Duck } from '../duck.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
+import { OUTLINES_ID, sourceHash } from '../outlines/artifact.js';
 
 export const BOXES_ID = 'building-boxes';
 export const BOXES_FILES = {
@@ -14,7 +15,7 @@ export const BOXES_FILES = {
   inputs: 'building-boxes/inputs.json'
 } as const;
 /** Inputs a box sits on: a mismatch stops `build`. */
-export const BOXES_GATED = ['overture-buildings', 'overture-building-parts'] as const;
+export const BOXES_GATED = [OUTLINES_ID, 'overture-buildings', 'overture-building-parts'] as const;
 /** Every recorded source; those not gated only warn. usgs-lidar-sf is read from the LiDAR lock. */
 export const BOXES_RECORDED = [
   ...BOXES_GATED,
@@ -28,23 +29,18 @@ export const BOXES_LABEL = 'Building boxes (USGS 3DEP LiDAR 2023 and Overture)';
 export const BOXES_HOMEPAGE = 'https://www.usgs.gov/3d-elevation-program';
 
 const LIDAR_SOURCE = 'usgs-lidar-sf';
-const SCHEMA = 'boxes/2';
+const SCHEMA = 'boxes/3';
 const HINT = 'run npm run pipeline -- boxes';
 
 /** Full sha256 hex of every recorded input; '' = the source is absent from its lock. */
 export interface BoxesInputs {
-  schema: 2;
+  schema: 3;
   code: string;
   config: string;
   sources: Record<string, string>;
 }
 
 const sha256 = (s: string): string => createHash('sha256').update(s).digest('hex');
-
-/** sha256 of the entry's file sha256s joined by ','; '' when absent. */
-export function entryHash(e: LockEntry | undefined): string {
-  return e ? sha256(e.files.map((f) => f.sha256).join(',')) : '';
-}
 
 /** sha256(canonicalJson(BOXES)). */
 export function configHash(): string {
@@ -57,16 +53,15 @@ const entryOf = (lock: Lock | null, id: string): LockEntry | undefined =>
 export function boxesInputsOf(lock: Lock, lidarLock: Lock | null, code: string): BoxesInputs {
   const sources: Record<string, string> = {};
   for (const id of BOXES_RECORDED)
-    sources[id] = entryHash(entryOf(id === LIDAR_SOURCE ? lidarLock : lock, id));
-  return { schema: 2, code, config: configHash(), sources };
+    sources[id] = sourceHash(id === LIDAR_SOURCE ? lidarLock : lock, id);
+  return { schema: 3, code, config: configHash(), sources };
 }
 
 const prefix = (h: string): string => (h === '' ? '-' : h.slice(0, 12));
 
 /**
- * 'boxes/2 code=<12> config=<12> overture-buildings=<12> overture-building-parts=<12>
- * usgs-lidar-sf=<12> datasf-parcels=<12> datasf-streets=<12> datasf-neighborhoods=<12>'
- * ('-' when absent).
+ * 'boxes/3 code=<12> config=<12> building-outlines=<12> overture-buildings=<12> …' in
+ * BOXES_RECORDED order ('-' when absent).
  */
 export function boxesUpstreamVersion(i: BoxesInputs): string {
   const parts = [`code=${prefix(i.code)}`, `config=${prefix(i.config)}`];
@@ -112,7 +107,7 @@ export function boxesLockProblem(lock: Lock): string | null {
   }
   const clauses: string[] = [];
   for (const id of BOXES_GATED) {
-    const now = prefix(entryHash(entryOf(lock, id)));
+    const now = prefix(sourceHash(lock, id));
     if (rec.sources[id] !== now)
       clauses.push(
         `building-boxes were derived from ${id} ${rec.sources[id]}, the lock has ${now}`

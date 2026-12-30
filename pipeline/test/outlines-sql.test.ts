@@ -121,6 +121,7 @@ beforeAll(async () => {
 
 describe('without chosen outlines', () => {
   it('stops, but not for the files before them', async () => {
+    await db.run('DROP TABLE src_outlines');
     await expect(runSql(db)).rejects.toThrow('no chosen outlines are loaded');
     await runSql(db, '30_buildings.sql');
     expect(await one('SELECT count(*) FROM buildings_mapped')).toBe(12);

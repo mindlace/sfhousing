@@ -9,6 +9,7 @@ import {
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock.js';
 import { BOXES_ID, boxesInputsOf } from '../lib/lidar/artifact.js';
 import { readLock, verifyRaw, writeLock } from '../lib/lock.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { boxesCodeHash } from '../lib/version.js';
 import { readLidarLock } from '../sources/lidar.js';
 import { boxesCommand, type BoxesCommandOpts } from './boxes.js';
@@ -34,6 +35,8 @@ export async function boxesReusing(
   if (o.probe || indexDir === null || !existsSync(o.lockPath)) return run(cmd);
   const out = o.out ?? ((l: string) => console.log(l));
   const lock = readLock(o.lockPath);
+  // Outlines the command refuses are never built on: let it print the refusal.
+  if (outlinesRefusal(lock, o.byName)) return run(cmd);
   const lidarLock = readLidarLock(o.lidarLockPath);
   const main = { sources: lock.sources.filter((s) => s.id !== BOXES_ID) };
   const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });

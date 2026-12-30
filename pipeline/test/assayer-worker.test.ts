@@ -26,7 +26,7 @@ import type { Measured } from '../assayer/score-file';
 import type { ReviewHeld } from '../assayer/review';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
-import { entryHash } from '../lib/lidar/artifact';
+import { entryHash } from '../lib/lock';
 import { pointsHash } from '../lib/towers/scores';
 import {
   formatShapeFile,
@@ -568,7 +568,7 @@ describe('the other asks', () => {
   it('gives where the building stands and what stands about it', async () => {
     const at = await ask<TowerSite>({ kind: 'site', bid: 'b14', replaces: [] });
     expect(at.groundM).toBe(29.59);
-    expect(at.shift[0]).toBe(0.899);
+    expect(at.shift).toEqual([0, 0]);
     expect(at.neighbours.length).toBeGreaterThan(0);
     expect(at.neighbours.map((n) => n.bid)).not.toContain('b14');
     expect(at.neighbours.every((n) => n.topM > 0 && n.rings.length > 0)).toBe(true);
@@ -882,10 +882,10 @@ describe('the scores', () => {
         /^3512014_b14\.json: [\d.]+ m past its lots and footprint, 8 m at most: no score$/
       )
     });
-    const at = await check(wing(23.38));
+    const at = await check(wing(23.74));
     expect(at.lines.join('\n')).toMatch(/stands 8\.0\d m past the building's space/);
     expect(at.ok).toBe(true);
-    expect((await scored(wing(23.38))).line).toMatch(/draws the model/);
+    expect((await scored(wing(23.74))).line).toMatch(/draws the model/);
   });
 
   it("count a replaced building's pieces in today's shape and its hash", async () => {

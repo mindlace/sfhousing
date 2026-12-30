@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -15,7 +16,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Ask, WorkerOptions } from '../assayer/asks';
 import { assayerInputs, filesUnder, INPUTS_FILE } from '../assayer/inputs';
@@ -69,6 +70,9 @@ describe('the copy', () => {
     prepare(tree, join(work, 'second'));
     renameSync(tree, `${tree}-away`);
     const code = join(work, 'second/code');
+    // the tools' copy leaves out the mini, whose lock this worker reads: its answers beside it
+    const answers = relative(ROOT, resolve(MINI, 'outlines/answers.tsv'));
+    cpSync(join(ROOT, answers), join(code, answers));
     const options: WorkerOptions = {
       lockPath: resolve(MINI, 'sources.lock.json'),
       rawDir: resolve(MINI, 'raw'),

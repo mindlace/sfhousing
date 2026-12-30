@@ -19,7 +19,7 @@ describe('writeChunks / writeNeighborhoods on the mini fixture', () => {
   let report: Report;
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     dirA = tmp();
     report = new Report();
     outs = await writeChunks(db, dirA, report, new Set());

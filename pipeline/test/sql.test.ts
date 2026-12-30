@@ -153,7 +153,7 @@ describe('20_landuse', () => {
 describe('30–70 buildings, clipping, attributes', () => {
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
   });
 
   it('applies height rules 0–3 with the expected hs', async () => {
@@ -177,7 +177,8 @@ describe('30–70 buildings, clipping, attributes', () => {
     expect(c['buildings.input']).toBe(14);
     expect(c['buildings.underground_dropped']).toBe(1);
     expect(c['buildings.outside_nb_dropped']).toBe(1);
-    expect(c['buildings.kept']).toBe(12);
+    // 12 of Overture's and the City's one on lot 7
+    expect(c['buildings.kept']).toBe(13);
   });
 
   it('clips a spanning building into 2 pieces and keeps the pier without parcelId', async () => {
@@ -258,9 +259,7 @@ describe('30–70 buildings, clipping, attributes', () => {
   it('refuses the unbuilt datasf fallback', async () => {
     config.renderSource = 'datasf';
     try {
-      await expect(runSql(db, undefined, 'mapped')).rejects.toThrow(
-        "renderSource 'datasf' fallback not implemented"
-      );
+      await expect(runSql(db)).rejects.toThrow("renderSource 'datasf' fallback not implemented");
     } finally {
       config.renderSource = 'overture';
     }

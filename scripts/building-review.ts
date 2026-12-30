@@ -115,7 +115,10 @@ export interface ReviewStats {
   /** Share of the five `src` values, over all boxes. */
   srcShares: Record<'box' | 'base' | 'front' | 'step' | 'part', number>;
   /** Registration outcome shares, over `boxes.reg.clusters`. */
-  reg: Record<'fit' | 'none' | 'zero' | 'flagged' | 'frame_nad83' | 'frame_wgs84', number>;
+  reg: Record<
+    'survey' | 'fit' | 'none' | 'zero' | 'flagged' | 'frame_nad83' | 'frame_wgs84',
+    number
+  >;
   /** Fallback buildings over all buildings. */
   fallbackShare: number;
   stepBuildings: number;
@@ -127,7 +130,7 @@ export interface ReviewStats {
 }
 
 const SRC = ['box', 'base', 'front', 'step', 'part'] as const;
-const REG = ['fit', 'none', 'zero', 'flagged', 'frame_nad83', 'frame_wgs84'] as const;
+const REG = ['survey', 'fit', 'none', 'zero', 'flagged', 'frame_nad83', 'frame_wgs84'] as const;
 
 /** The review numbers from a build's report.json counts. */
 export function reviewStats(report: { counts: Record<string, number> }): ReviewStats {

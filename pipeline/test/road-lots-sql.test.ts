@@ -48,7 +48,7 @@ const readCounts = async () =>
 describe('55_road_lots on the mini fixture', () => {
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db, undefined, 'mapped');
+    await runSql(db);
     counts = await readCounts();
   });
 
@@ -113,12 +113,15 @@ describe('55_road_lots on the mini fixture', () => {
     expect(count('road_like.city_lands.unmatched')).toBe(2);
   });
 
-  it('lot 12 (P, 7 homes) and lots 7 and 9 (P, no building) are not road-like', async () => {
+  it('lots 12 (P, 7 homes), 7 (P, a building) and 9 (P, none) are not road-like', async () => {
     expect(await evalRow('3512012')).toMatchObject({ units: 7, raw: false });
-    for (const id of ['3512007', '3512009']) {
+    for (const [id, cover] of [
+      ['3512007', 0.2],
+      ['3512009', 0]
+    ] as const) {
       expect(await evalRow(id), id).toMatchObject({
         units: 0,
-        cover: 0,
+        cover: expect.closeTo(cover, 3),
         r7: false,
         r1n: false,
         r2s: false,
@@ -203,7 +206,7 @@ describe('55_road_lots on the mini fixture', () => {
         readFreewayLandSet(FREEWAY_LAND_JSON.fixture),
         readRoadLots(ROAD_LOTS_JSON.fixture)
       );
-      await runSql(db, undefined, 'mapped');
+      await runSql(db);
     });
 
     it('roadLotProblems names each bad override row', async () => {
@@ -224,7 +227,7 @@ describe('55_road_lots on the mini fixture', () => {
         ]
       };
       await loadRoadLotInputs(db, readFreewayLandSet(FREEWAY_LAND_JSON.fixture), bad);
-      await runSql(db, undefined, 'mapped');
+      await runSql(db);
       const problems = await roadLotProblems(db);
       expect(problems).toHaveLength(8);
       expect(problems).toEqual([...problems].sort());
@@ -260,7 +263,7 @@ describe('55_road_lots on the mini fixture', () => {
         keep: [{ block: '0026', reason: 'block 0026' }],
         road: []
       });
-      await runSql(db, undefined, 'mapped');
+      await runSql(db);
       // 3513001 is raw again (its block keep row is gone) and nothing keeps it.
       expect(await evalRow('3513001')).toMatchObject({ raw: true, kept_by: null });
       expect(await db.all('SELECT id FROM road_lot_eval WHERE kept_by IS NOT NULL')).toEqual([]);
@@ -272,7 +275,7 @@ describe('55_road_lots without loaded inputs', () => {
   it('runSql runs with no catalog and no overrides', async () => {
     const fresh = await openMiniDuck({ roadLotInputs: false });
     try {
-      await runSql(fresh, undefined, 'mapped');
+      await runSql(fresh);
       const rows = await fresh.all<{ id: string; reason: string }>(
         'SELECT id, reason FROM road_lots ORDER BY id'
       );

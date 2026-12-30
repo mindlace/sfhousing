@@ -6,7 +6,7 @@
     "made up for the fixture"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[50822.617,25125.363],"angle":0},
+  "frame": {"crs":"EPSG:7131","origin":[50823.516,25125.001],"angle":0},
   "pastFootprintM": 0,
   "shape": {
     "solids": [
@@ -20,9 +20,9 @@
   },
   "scores": {
     "hashes": {
-      "shape": "0e9f181aa0cea363560afe1a6b116fd0093d276bd8c35a3359ac50576a6fb19c",
-      "today": "7f5e0831f2969a98b30701e3861ef4003ab0db22a376e7c3788988e936cbe09c",
-      "points": "afa5f512eee4a41efa89eea73742954777f815234208cb2a23bf7190e7a10c13"
+      "shape": "592e2e04a2c3d5fe449e5635910847c12708f7c8fd56a4352b1b425871f34cf4",
+      "today": "8e0cd12428852577713feadc381394fd2137eaad1ecb0c8a9c072dde919ef6db",
+      "points": "9804217399b2c4340b5fd1248843c2c44c87fd7708fcf3af45054b7250775d1d"
     },
     "points": 1000,
     "today": {

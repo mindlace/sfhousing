@@ -134,7 +134,7 @@ describe('the towers still to model', () => {
     expect(out).toMatch(/^2 to model$/m);
     expect(JSON.parse((await list(folder(), null, true)).lines.join())).toEqual([
       { bid: 'b14', lots: ['3512014'], heightM: 60, areaM2: 120, triangles: 104 },
-      { bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 214 }
+      { bid: 'bpier', lots: [], heightM: 60, areaM2: 160, triangles: 204 }
     ]);
     const both = folderWith(fileOf('b14', ['3512014']), fileOf('bpier', ['3512001']));
     expect(await list(both)).toEqual({ lines: ['0 to model'], notes: [] });
