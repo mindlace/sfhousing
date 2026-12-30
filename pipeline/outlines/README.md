@@ -51,6 +51,8 @@ Three more looks followed on 29 and 30 December 2026, at what the first run of `
 - `look12b`: 481 places. What the next run left open, the 114 buildings of 50 m² or more that only the City has and nobody had been asked about, and 95 roofs beside towers, whose first pictures showed low roofs too faintly. Also 251 outlines of 300 m² or more that seemed to stand beside their building; most of the rows in `moves.tsv` come from these.
 - `look12c`: 67 places. The 18 roofs that the moved outlines left open, and 49 outlines that changed beside them, which gave no rows.
 
+The reader `cutlook` came after these, on 30 December 2026. It looked at the buildings that lost ground to a neighbour's outline, at those whose height changed much and at those that were dropped, on the photos of 2023 and 2025 and the survey's heights. Its 75 answers and 38 moves put back outlines that had slid onto a neighbour or had given way to a City outline drawn too wide.
+
 Where a later look disagrees with an earlier answer, the later one stands here and the earlier row is gone. In a row that begins "the City's ... takes its place", an Overture outline goes because the City's outline of the same building was added. An open grandstand counts as a building.
 
 ## Moves
