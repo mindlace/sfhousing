@@ -1,8 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { claim, kase, linkClaim, lot, permit } from '../group/fixture';
 import { holds, useRow } from '../history/space-fixture';
+import type { Claim } from '../lib/claim';
 import { writeJson } from '../lib/store';
 import { repoRoot } from '../test/fixture';
 import { floorRepo } from './floor-fixture';
@@ -24,6 +26,26 @@ const [TOWER, SUITE, LATER, SHOP, GARAGE, ADDITION] = [
 ];
 /** One job of two permits. */
 const [FIRST, AGAIN] = ['201801010007', '201901010008'];
+/** Two sized cases that name the tower's permit, the second approved later, and one with no floor. */
+const [EARLY_CASE, CASE, NO_FLOOR_CASE] = ['2009-000001PRJ', '2009-000002PRJ', '2009-000003PRJ'];
+const PLANNING = 'datasf-planning-projects';
+const measure = 'planning-cases' as const;
+const planningCase = (id: string, approved: string, floor: Record<string, number>): Claim[] => [
+  claim(PLANNING, kase(id), 'filed', {
+    ...{ day: '2009-01-01', field: 'open_date', measure },
+    values: { description: `Offices to homes, ${id}.` }
+  }),
+  claim(PLANNING, kase(id), 'decided', {
+    ...{ day: approved, field: 'project_decision_date', measure },
+    values: { decision: 'Approved' }
+  }),
+  linkClaim(PLANNING, kase(id), lot(LOT), 'blocklot', { measure }),
+  linkClaim(PLANNING, kase(id), permit(TOWER), 'building_permits', { measure }),
+  claim('datasf-planning-floor-area', kase(id), 'status', {
+    ...{ field: 'floor_area', measure },
+    figures: floor
+  })
+];
 const key = (id: string): string => `permit:${id}`;
 const row = (id: string, lot: string, description: string) =>
   useRow(id, { filed: `${id.slice(0, 4)}-01-01`, lot, description });
@@ -43,7 +65,17 @@ beforeAll(() => {
       ...row(GARAGE, SHOP_LOT, 'ADD A UNIT IN THE GARAGE'),
       ...row(ADDITION, SHOP_LOT, 'ADD A STORY'),
       ...row(FIRST, NO_ROLL_LOT, 'CHANGE OFFICE TO HOMES'),
-      ...row(AGAIN, NO_ROLL_LOT, 'REVISION: STAIRS')
+      ...row(AGAIN, NO_ROLL_LOT, 'REVISION: STAIRS'),
+      ...planningCase(EARLY_CASE, '2009-05-01', { 'floorAreaAfter:housing': 5_000 }),
+      ...planningCase(CASE, '2009-06-01', {
+        'floorAreaBefore:office': 12_000,
+        'floorAreaAfter:office': 0,
+        'floorAreaBefore:retail': 0,
+        'floorAreaAfter:retail': 0,
+        'floorAreaAfter:housing': 11_000,
+        'floorAreaAfter:parking': 1_000
+      }),
+      ...planningCase(NO_FLOOR_CASE, '2009-07-01', { 'floorAreaAfter:housing': 0 })
     ],
     {
       space: {
@@ -68,6 +100,8 @@ beforeAll(() => {
   ];
   const files = writeRows(join(dataDir, 'sizes/rolls'), rolls, (r) => `${r.lot}#${r.first}`, []);
   writeJson(join(dataDir, 'sizes/extract.json'), { rolls: { files } });
+  const caseRules = 'reference/rules/sizes-case-of-work.json';
+  copyFileSync(join(repoRoot, caseRules), join(root, caseRules));
 });
 
 const table = readSizesTable(repoRoot, 'whole-building');
@@ -76,6 +110,7 @@ interface Shown {
   permits: { id: string }[];
   change: object;
   roll?: object;
+  planning_case?: object;
   other_changes: object[];
 }
 const shownOf = (job: WholeBuildingJob) => job.request.state as unknown as Shown;
@@ -149,6 +184,19 @@ describe('what is asked', () => {
     ]);
     expect(stateOf(LATER).other_changes).toEqual([]);
     expect(stateOf(SHOP).other_changes).toEqual([]);
+  });
+
+  it("shows the job's own Planning case approved last, whole, and how many others there are", () => {
+    expect(stateOf(TOWER).planning_case).toEqual({
+      id: CASE,
+      descriptions: [`Offices to homes, ${CASE}.`],
+      filed: '2009-01-01',
+      decided: '2009-06-01',
+      floor: { housing: [null, 11_000], office: [12_000, 0], parking: [null, 1_000] },
+      other_cases: 1
+    });
+    // It is on the same lot, and the case does not name it.
+    expect(stateOf(SUITE)).not.toHaveProperty('planning_case');
   });
 
   it('draws half from the buildings of over 10,000 square feet on the roll', () => {

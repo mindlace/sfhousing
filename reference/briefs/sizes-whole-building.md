@@ -64,6 +64,12 @@ gives the square feet of floor, in all and `by_use`, the stories, the homes and 
 counts all that stands on the lots, at times more than one building. The use it gives to floor can
 be out of date, and it can leave out floor or homes. Where there is no `roll`, none is held.
 
+`planning_case`, where there is one, is the Planning case that looks to be of this work, or of
+several the one approved last: its `descriptions`, whole; the days it was `filed` and `decided`,
+where they are known; `floor`, its square feet by use, [before, after] the work; and `other_cases`,
+how many more cases there are. The case may speak of more work than this job's, or of the whole
+site: it is evidence only where it describes this change.
+
 `other_changes` are the other jobs on the same lots that change a use and were filed within three
 years of this one, with how far apart they were filed.
 

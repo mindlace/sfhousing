@@ -1,10 +1,12 @@
 /** Whether a change of use takes the whole building, or a part of it. */
 import { resolve } from 'node:path';
+import type { Thing } from '../group/things';
 import { atOrAbove } from '../history/new-structure';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs, type WholeJob } from '../history/whole-jobs';
-import { filedApart, letInBar, lotsOf, putOutBar } from './case-of-work';
-import { filedOn } from './days';
+import { parseAreaFigure } from '../lib/uses';
+import { casesOfWork, filedApart, letInBar, lotsOf, putOutBar } from './case-of-work';
+import { dayOf, filedOn } from './days';
 import { readRolls, rollAt } from './extract';
 import type { RollRun } from './form';
 import { readHistory, readRecords } from './inputs';
@@ -83,6 +85,10 @@ function rollBy(rolls: Map<string, RollRun[]>, lots: string[], filed: number): R
   };
 }
 
+/** The rules of the repository that `dataDir` is in. */
+const rulesBeside = (dataDir: string, name: Parameters<typeof readSizesTable>[1]): SizesTable =>
+  readSizesTable(resolve(dataDir, '../..'), name);
+
 const changesUse = (s: ThingSummary): boolean => s.thing.values.changesUse === 'yes';
 
 /** The uses the history reads before and after a work; a side it does not know is left out. */
@@ -91,6 +97,40 @@ function changeOf({ thing: { values } }: ThingSummary): { from?: string[]; to?: 
     (uses ?? '').split(',').filter(Boolean)
   );
   return { ...(from.length > 0 ? { from } : {}), ...(to.length > 0 ? { to } : {}) };
+}
+
+const FLOOR_SOURCE = 'datasf-planning-floor-area';
+type Sides = [before: number | null, after: number | null];
+
+/** Planning's columns of a case by use, parking among them; not a use with no floor on either side. */
+function floorOf({ figures }: Thing): Record<string, Sides> {
+  const byUse: Record<string, Sides> = {};
+  for (const { source, amounts } of figures) {
+    if (source !== FLOOR_SOURCE) continue;
+    for (const [name, squareFeet] of Object.entries(amounts)) {
+      const area = parseAreaFigure(name);
+      if (area?.side !== 'before' && area?.side !== 'after') continue;
+      (byUse[area.use] ??= [null, null])[area.side === 'before' ? 0 : 1] = squareFeet;
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(byUse)
+      .filter(([, sides]) => sides.some((n) => n !== null && n > 0))
+      .sort(([a], [b]) => cmp(a, b))
+  );
+}
+
+/** A Planning case as it is shown beside a job; a day that is not known is left out. */
+function caseView(record: Thing, s: ThingSummary, others: number) {
+  const [filed, decided] = [dayOf(s, 'application-filed'), dayOf(s, 'entitlement-approved')];
+  return {
+    id: record.subject.id,
+    descriptions: record.descriptions.map((d) => d.text),
+    ...(filed ? { filed } : {}),
+    ...(decided ? { decided } : {}),
+    floor: floorOf(record),
+    ...(others > 0 ? { other_cases: others } : {})
+  };
 }
 
 const YEARS_APART = 3;
@@ -112,6 +152,7 @@ function wantedOf(dataDir: string, table: SizesTable): WholeBuildingJob[] {
   const { things, projects } = readHistory(dataDir);
   const records = readRecords(dataDir);
   const rolls = readRolls(dataDir);
+  const cases = casesOfWork(dataDir, rulesBeside(dataDir, 'case-of-work'));
   const membersOf = ({ permits }: WholeJob): ThingSummary[] =>
     permits.map((id) => things.get(keyOf(id))!);
   const jobs = wholeJobs(projects, things)
@@ -137,6 +178,8 @@ function wantedOf(dataDir: string, table: SizesTable): WholeBuildingJob[] {
         .filter((o) => o.job !== job && Math.abs(o.filed - filed) <= YEARS_APART)
         .sort((a, b) => a.filed - b.filed || cmp(a.job.counted, b.job.counted));
       const roll = rollBy(rolls, lots, filed);
+      const ids = [job.counted, ...job.permits.filter((id) => id !== job.counted)];
+      const [ownCase, ...others] = new Set(ids.flatMap((id) => cases.get(keyOf(id)) ?? []));
       const request = sizesJob({
         thing: own.key,
         about: own.subject,
@@ -145,6 +188,15 @@ function wantedOf(dataDir: string, table: SizesTable): WholeBuildingJob[] {
           permits: job.permits.map((id) => permitView(records, keyOf(id))),
           change: changeOf(teller),
           ...(roll ? { roll } : {}),
+          ...(ownCase === undefined
+            ? {}
+            : {
+                planning_case: caseView(
+                  records.index.things.get(ownCase)!,
+                  things.get(ownCase)!,
+                  others.length
+                )
+              }),
           other_changes: beside.map((o) => ({
             permits: o.job.permits,
             filed: filedApart(own, records.index.things.get(keyOf(o.job.counted))!),
@@ -180,7 +232,7 @@ export function wholeBuilding(
   const answers = readSizesAnswers(dataDir, 'whole');
   // With no answer there is nothing to look up, and the evidence is slow to read.
   if (answers.size === 0) return () => 'unsure';
-  const rules = table ?? readSizesTable(resolve(dataDir, '../..'), 'whole-building');
+  const rules = table ?? rulesBeside(dataDir, 'whole-building');
   const { whole, part } = rules.bars;
   // Where a few clean cases put the bar of the whole under that of a part, both must pass.
   const yes = whole === null ? null : Math.max(whole, part ?? whole);
