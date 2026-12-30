@@ -1266,6 +1266,15 @@ describe('V37 render boxes', () => {
     });
   });
 
+  it('V37 says so when the outlines already stood at the survey', () => {
+    const c = patched({ 'boxes.reg.fit': 0, 'boxes.reg.survey': 11 });
+    expect(checkV37(c, true)).toEqual({
+      id: 'V37',
+      ok: true,
+      detail: 'src box/base/front/step/part 3/8/1/5/9; fallback 25.0%; at the survey'
+    });
+  });
+
   it('V37 fails on a box outside its footprint, on a missing building, on steps over the cap and on z14+ drops', () => {
     const fails = (c: Record<string, number>, tilesSkipped = true) => {
       const r = checkV37(c, tilesSkipped);

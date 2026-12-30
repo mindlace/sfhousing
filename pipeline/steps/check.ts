@@ -1084,7 +1084,7 @@ export function checkCars(
  * `boxes.step.over_cap` (buildings with more steps than their own cap: 4, or 32 once sliced) is 0
  * and, unless tiles were skipped, `tiles.buildings.drops_z14plus` is 0 (measured). The detail
  * summarises src counts, the fallback share of buildings and the fit share of registration
- * clusters, after any problems.
+ * clusters, or `at the survey` when the outlines already stood there, after any problems.
  */
 export function checkV37(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['boxes.missing_buildings'] === undefined)
@@ -1107,10 +1107,13 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
     (s, f) => s + n(`boxes.fallback.${f}`),
     0
   );
+  const placed =
+    n('boxes.reg.survey') > 0
+      ? 'at the survey'
+      : `reg fit ${pct(ratio(c['boxes.reg.fit'], c['boxes.reg.clusters']))}`;
   const summary =
     `src ${srcs.join('/')} ${srcs.map((s) => n(`boxes.src.${s}`)).join('/')}; ` +
-    `fallback ${pct(ratio(fallback, c['boxes.buildings']))}; ` +
-    `reg fit ${pct(ratio(c['boxes.reg.fit'], c['boxes.reg.clusters']))}`;
+    `fallback ${pct(ratio(fallback, c['boxes.buildings']))}; ${placed}`;
   return { id: 'V37', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }
 

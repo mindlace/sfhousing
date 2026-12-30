@@ -200,7 +200,7 @@ export const BX_BOXES_GEOM = 'SELECT bid, src, ST_GeomFromWKB(geom) AS geom FROM
 const FALLBACKS = ['no_lidar', 'new_building', 'unreliable', 'elevated'] as const;
 const SRCS = ['base', 'front', 'step', 'part'] as const;
 const ROOFS = ['flat', 'pitched', 'unknown'] as const;
-const REG = ['fit', 'zero', 'frame-nad83', 'frame-wgs84', 'none'] as const;
+const REG = ['fit', 'zero', 'frame-nad83', 'frame-wgs84', 'none', 'survey'] as const;
 
 /**
  * The boxes.* counts from tables bx_boxes and bx_roofs, every key present (0 when empty):
@@ -211,7 +211,8 @@ const REG = ['fit', 'zero', 'frame-nad83', 'frame-wgs84', 'none'] as const;
  * - `boxes.roof.<roof>`; `boxes.front.buildings`, `boxes.step.buildings`, `boxes.step.capped`,
  *   `boxes.step.max_per_building`;
  * - per registration cluster with LiDAR (a NULL shift_source is no coverage: not counted, F16):
- *   `boxes.reg.clusters`, `boxes.reg.<source>` (frame_nad83, frame_wgs84; `zero` too),
+ *   `boxes.reg.clusters`, `boxes.reg.<source>` (frame_nad83, frame_wgs84; `zero` too; `survey`:
+ *   outlines that were placed before, so nothing was fitted),
  *   `boxes.reg.flagged`, `boxes.reg.ratio_p50`/`_p90`, `boxes.reg.shift_p50_m`/`_p90_m`;
  * - `boxes.parts.buildings`, `boxes.parts.count` (counted parts), `boxes.parts.coverage_p50`,
  *   `boxes.parts.uncovered_dropped` (buildings whose uncovered area had no usable LiDAR);

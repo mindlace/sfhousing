@@ -23,12 +23,13 @@ export interface Footprint {
  * - `none`: the whole score grid is <= 0 (`best <= 0`): nothing in the LiDAR lines up with the
  *   footprints at any shift. dx = dy = 0, `flagged` is true; downstream treats the cluster as
  *   unreliable (single box).
+ * - `survey`: no fit was made: the outlines already stand where the LiDAR has them (AT_SURVEY).
  *
  * Exactly: `source === 'none'` iff `best <= 0`; judge reliability by `source`, not by `score`. A
  * cluster with no LiDAR coverage gets no Shift at all (`registerCluster` returns null); downstream
  * stores its shift source as NULL.
  */
-export type ShiftSource = 'fit' | 'frame-nad83' | 'frame-wgs84' | 'zero' | 'none';
+export type ShiftSource = 'fit' | 'frame-nad83' | 'frame-wgs84' | 'zero' | 'none' | 'survey';
 
 /** The OSM frame candidates; each must be a key of BOXES.regFrames and a ShiftSource. */
 const FRAMES = ['frame-nad83', 'frame-wgs84'] as const satisfies readonly ShiftSource[];
@@ -50,6 +51,20 @@ export interface Shift {
   atEdge: boolean;
   flagged: boolean;
 }
+
+/** The shift of outlines that the `outlines` command placed: none, and nothing was fitted. */
+export const AT_SURVEY: Shift = {
+  dx: 0,
+  dy: 0,
+  source: 'survey',
+  score: 0,
+  best: 0,
+  ratio: 0,
+  sharpX: 0,
+  sharpY: 0,
+  atEdge: false,
+  flagged: false
+};
 
 /** The members' extent, padded. */
 function paddedExtent(members: Footprint[], pad: number): Bbox7131 {
@@ -148,6 +163,13 @@ function referenceHeight(w: RasterWindow, members: Footprint[]): number | null {
   vals.sort((a, b) => a - b);
   const mid = vals.length >> 1;
   return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+}
+
+/** Whether any height but a tree's lies under the footprints; without one there is no shift. */
+export function hasHeights(w: RasterWindow, members: Footprint[]): boolean {
+  return members.some((m) =>
+    cellMask(w, m.shape).some((under, k) => under > 0 && !w.veg[k] && Number.isFinite(w.hag[k]))
+  );
 }
 
 /**

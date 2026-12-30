@@ -29,6 +29,7 @@
     "boxes.reg.ratio_p90": 0.854,
     "boxes.reg.shift_p50_m": 0.97,
     "boxes.reg.shift_p90_m": 1.281,
+    "boxes.reg.survey": 0,
     "boxes.reg.zero": 0,
     "boxes.roof.flat": 7,
     "boxes.roof.pitched": 1,

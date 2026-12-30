@@ -22,18 +22,27 @@ Each render box has a `src`:
 - `base`: the main roof over the whole footprint, at mid-roof for a pitched roof (halfway from eave to ridge), at its level for a flat one.
 - `front`: a false-front strip, `frontDepthM` deep along a street face, at the band's height.
 - `step`: an interior region at least a storey above the main roof, from the base top up. A terrace of a sliced building is also a `step`, stacked on the level below: its `base_m` is that level's top, not the base top.
-- `part`: a mapped Overture `building_part` with a height, from `min_height` to `height`, never shifted, unless the LiDAR disputes the building's parts (below: then none are drawn); a pyramidal, dome, cone or onion roof becomes `partTiers` inset tiers. Parts may leave the footprint (Sutro's legs).
+- `part`: a mapped Overture `building_part` with a height, from `min_height` to `height`, moved only as its building's Overture outline was (see Outlines at the survey), unless the LiDAR disputes the building's parts (below: then none are drawn); a pyramidal, dome, cone or onion roof becomes `partTiers` inset tiers. Parts may leave the footprint (Sutro's legs).
 - `box`: today's single box (`buildings.height_m`), drawn by `build` for every building the artifact has no box row for.
 
 A building falls back to `box` (recorded in `roofs.parquet` `fallback`) when it is `elevated` (`base_m > 0`, e.g. a skybridge), has `no_lidar` (no tile or no finite cell under it), is a `new_building` (the interior reads as ground: built after the 2023 flight) or is `unreliable` (interior under `minInteriorM2`, or LiDAR coverage under `coverageMin`). In a parts building the area no counted part covers gets the LiDAR derivation; if that falls back, the area is dropped (`uncovered_dropped`), never drawn at `height_m`.
 
 Every box of a parcel carries the parcel's `parcelId`, so one lot state (`sim` view `cleared`) takes all of them when a generated building replaces the lot: they draw flat on the ground in the `replaced` colour and never pick; the mesh layer groups a tile's features by `parcelId`.
 
+## Outlines at the survey
+
+`boxes` looks at the database it is given. When `src_outlines` holds the outlines the `outlines` command placed (`runSql` with `'loaded'`), they already stand where the LiDAR has them:
+
+- No cluster is fitted and the fit's LiDAR window is not read. Every cluster with a height under it gets a shift of 0 with the source `survey`, not flagged; one with none has no shift, as before (`no_lidar`). So no building is `unreliable` for want of a fit.
+- The parts of an Overture building move by its row's `dx, dy`, the move of its Overture outline, also when the building is drawn with the City's outline. `boxes` stops at a building with parts and no move.
+
+Without them (`'mapped'`), each cluster is fitted, and the footprints and parts stay where Overture maps them. The `boxes` command still runs this way.
+
 ## Parts the LiDAR disputes
 
 Overture parts are mapped by hand and sometimes wrong (a skillion drawn at the wrong height, a part left from a demolished wing). `checkParts` (`pipeline/lib/lidar/dispute.ts`) compares each counted part's drawn top with the LiDAR before the parts are kept:
 
-- A part is checked when it is at least `stepMinAreaM2`, not a tiered roof shape (`partTierShapes`), and still shows at least `stepMinAreaM2` once every taller part is subtracted. Its cells are the raster under that region at part + shift (parts stay unshifted; the mask samples at the registration shift).
+- A part is checked when it is at least `stepMinAreaM2`, not a tiered roof shape (`partTierShapes`), and still shows at least `stepMinAreaM2` once every taller part is subtracted. Its cells are the raster under that region at part + shift (the mask samples at the registration shift; 0 at the survey).
 - At least `coverageMin` of those cells must be raised (`raisedHagM`, and not flagged vegetation by the raw flag: the check does not use derive's `isVegCell`, so tall glass flagged by the multi-return rule counts against the share), else the part is not compared. The LiDAR height is their median above the footprint's ground.
 - The part is disputed when that height stands above its top by more than `max(partTolM, partTolFrac × top)`: the part is drawn too low (Salesforce's skillions at 203.5 m over a 270 m roof). LiDAR under the drawn top never disputes it: a lattice, spire or open frame lets the pulses fall through (Sutro's 232 m part reads 67 m).
 - The building's parts are rejected when the disputed parts' union covers `partRejectShare` of the union of all counted parts. A rejected building takes the plain LiDAR derivation and draws no part boxes (none at all when that falls back, so `build` draws today's box); one disputed part among several good ones leaves the parts alone.
@@ -136,7 +145,7 @@ Starting thresholds, tier 4 (invented, tuned on the spike) unless noted. Metres 
 `building-boxes` is a `sources.lock.json` entry with three files, `derived:` URLs and licence ODbL-1.0:
 
 - `boxes.parquet`: `bid, k, src, base_m, height_m, geom` (WKB, EPSG:7131; NULL for a base over the whole footprint), ordered by bid, k. Fallback buildings have no rows.
-- `roofs.parquet`: one row per building: `roof` (`flat`, `pitched`, `unknown`), `eave_m`, `ridge_m`, `ridge_deg`, `ground_m` (median ground under the footprint) and `ground_min_m` (lowest), NAVD88; the registration `shift_dx`, `shift_dy`, `shift_source` (`fit`, `zero`, `frame-nad83`, `frame-wgs84`, `none`), `reg_score`, `reg_ratio`, `reg_sharp_x`, `reg_sharp_y`, `reg_flagged`, `cluster_id`; `fallback`, `n_front`, `n_step`, `steps_capped`, `n_parts`, `parts_coverage`, `uncovered_dropped`; the parts check `parts_checked`, `parts_disputed`, `parts_rejected`; the terraces `sliced` and `step_cap` (this building's cap: `stepCap`, or `taperTiers` × 2 when sliced); and `lng`, `lat`.
+- `roofs.parquet`: one row per building: `roof` (`flat`, `pitched`, `unknown`), `eave_m`, `ridge_m`, `ridge_deg`, `ground_m` (median ground under the footprint) and `ground_min_m` (lowest), NAVD88; the registration `shift_dx`, `shift_dy`, `shift_source` (`fit`, `zero`, `frame-nad83`, `frame-wgs84`, `none`, or `survey` where nothing was fitted), `reg_score`, `reg_ratio`, `reg_sharp_x`, `reg_sharp_y`, `reg_flagged`, `cluster_id`; `fallback`, `n_front`, `n_step`, `steps_capped`, `n_parts`, `parts_coverage`, `uncovered_dropped`; the parts check `parts_checked`, `parts_disputed`, `parts_rejected`; the terraces `sliced` and `step_cap` (this building's cap: `stepCap`, or `taperTiers` × 2 when sliced); and `lng`, `lat`.
 - `inputs.json`: the full sha256 of every recorded input.
 
 The entry's `upstreamVersion` (`boxes/2 code=… config=… overture-buildings=… …`) carries 12-hex prefixes of the same inputs, so `build` checks them from the lock alone:
@@ -177,7 +186,7 @@ Drawing parts at z12–13 costs bytes and could cost buildings, so it is gated: 
 
 The report's `boxes.*` and `render.*` counts are listed in [pipeline.md](pipeline.md) "Building boxes in build"; the parts check adds `boxes.parts.checked`, `boxes.parts.disputed` (parts) and `boxes.parts.rejected` (buildings), and the terraces `boxes.step.sliced` and `boxes.step.over_cap`. The tiles step adds `tiles.buildings.drops_z14plus`, `tiles.buildings.z12_parcels` and `tiles.buildings.z13_parcels` (distinct `parcelId`s decoded at those zooms, `parcelIdsAtZoom`; with the artifact) and, on live builds, `tiles.buildings.bytes` (tippecanoe's bytes vary by platform, so the fixture report leaves it out).
 
-V37 "render boxes": without the artifact it is OK with `no boxes artifact`. Otherwise it passes iff `boxes.outside_footprint` is 0, `boxes.missing_buildings` is 0, `boxes.step.over_cap` is 0 (each building's `n_step` is at most its `step_cap`: 4, or 32 when sliced) and, unless tiles were skipped, `tiles.buildings.drops_z14plus` is 0. Its detail is `src box/base/front/step/part <n>/<n>/<n>/<n>/<n>; fallback <share of buildings>; reg fit <share of clusters>`, after any problems.
+V37 "render boxes": without the artifact it is OK with `no boxes artifact`. Otherwise it passes iff `boxes.outside_footprint` is 0, `boxes.missing_buildings` is 0, `boxes.step.over_cap` is 0 (each building's `n_step` is at most its `step_cap`: 4, or 32 when sliced) and, unless tiles were skipped, `tiles.buildings.drops_z14plus` is 0. Its detail is `src box/base/front/step/part <n>/<n>/<n>/<n>/<n>; fallback <share of buildings>; reg fit <share of clusters>`, after any problems; with outlines at the survey it ends in `at the survey` in place of the share of fits.
 
 ## Tuning loop
 

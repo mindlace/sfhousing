@@ -43,7 +43,9 @@ import {
   type Part
 } from '../lib/lidar/parts.js';
 import {
+  AT_SURVEY,
   derivationBbox,
+  hasHeights,
   registerCluster,
   registrationBbox,
   type Footprint,
@@ -131,14 +133,25 @@ interface LoadedClusters {
   streets: StreetIndex;
   /** Cluster id to its member footprints, in bid order. */
   clusters: Map<string, Footprint[]>;
+  /** The outlines already stand at the survey: no cluster needs a fit. */
+  atSurvey: boolean;
+}
+
+/** Whether src_outlines holds chosen outlines; runSql drops the ones of a 'mapped' run. */
+async function hasPlacedOutlines(db: Duck): Promise<boolean> {
+  const tables = await db.all("SELECT 1 FROM duckdb_tables() WHERE table_name = 'src_outlines'");
+  return tables.length > 0;
 }
 
 /** Buildings, their parts, the streets and the clusters of a db where 50_clip.sql ran. */
 async function loadClusters(db: Duck): Promise<LoadedClusters> {
+  const atSurvey = await hasPlacedOutlines(db);
   const buildings = await db.all<{ bid: string; g: string; h: number; b: number; hs: number }>(
     `SELECT bid, ST_AsGeoJSON(geom) AS g, height_m AS h, base_m AS b, hs FROM buildings
      ORDER BY bid`
   );
+  // Parts move as their Overture outline did, whichever outline the building has now.
+  const moves = atSurvey ? 'src_outlines' : '(SELECT bid, 0 AS dx, 0 AS dy FROM buildings)';
   const partRows = await db.all<{
     id: string;
     building_id: string;
@@ -150,9 +163,12 @@ async function loadClusters(db: Duck): Promise<LoadedClusters> {
   }>(`
     SELECT id, building_id, height, min_height, roof_shape, roof_height, ST_AsGeoJSON(g) AS g
     FROM (
-      SELECT p.*, ST_CollectionExtract(ST_MakeValid(
-               ST_Transform(p.geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131', always_xy := true)), 3) AS g
-      FROM src_overture_parts p
+      SELECT p.*, CASE WHEN m.dx IS NULL OR m.dy IS NULL
+               THEN error('no move for the parts of ' || p.building_id)
+               ELSE ST_CollectionExtract(ST_MakeValid(ST_Affine(
+                 ST_Transform(p.geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131', always_xy := true),
+                 1, 0, 0, 1, m.dx, m.dy)), 3) END AS g
+      FROM src_overture_parts p LEFT JOIN ${moves} m ON m.bid = p.building_id
       WHERE p.building_id IN (SELECT bid FROM buildings)
     )
     WHERE NOT ST_IsEmpty(g)
@@ -186,22 +202,28 @@ async function loadClusters(db: Duck): Promise<LoadedClusters> {
     if (list) list.push(fps.get(r.bid)!);
     else clusters.set(cid, [fps.get(r.bid)!]);
   }
-  return { partsOf, streets, clusters };
+  return { partsOf, streets, clusters, atSurvey };
 }
 
-/** A cluster's shift, and the LiDAR window its boxes are derived from. */
+/**
+ * A cluster's shift, and the LiDAR window its boxes are derived from. `atSurvey`: nothing is
+ * fitted, and the fit's window is not read.
+ */
 function readCluster(
   lidar: LidarMosaic | null,
-  members: Footprint[]
+  members: Footprint[],
+  atSurvey: boolean
 ): { w: RasterWindow | null; shift: Shift | null } {
   if (!lidar) return { w: null, shift: null };
-  const shift = registerCluster(lidar.window(registrationBbox(members)), members);
-  return { w: lidar.window(derivationBbox(members)), shift };
+  const w = lidar.window(derivationBbox(members));
+  if (atSurvey) return { w, shift: w && hasHeights(w, members) ? AT_SURVEY : null };
+  return { w, shift: registerCluster(lidar.window(registrationBbox(members)), members) };
 }
 
 /**
  * Reads buildings, pieces, src_overture_parts, src_streets of a db where
- * runSql(db, '50_clip.sql') ran; leaves bx_boxes and bx_roofs.
+ * runSql(db, '50_clip.sql') ran; leaves bx_boxes and bx_roofs. With chosen outlines in
+ * src_outlines, nothing is fitted (AT_SURVEY) and each part moves as its Overture outline did.
  *
  * - bx_boxes(bid, k, src, base_m, height_m, geom): geom is WKB in EPSG:7131, NULL for a base box
  *   over the whole footprint. Ordered by bid, k.
@@ -221,7 +243,7 @@ export async function deriveBuildingBoxes(a: {
   workDir: string;
 }): Promise<void> {
   const { db, lidar } = a;
-  const { partsOf, streets, clusters } = await loadClusters(db);
+  const { partsOf, streets, clusters, atSurvey } = await loadClusters(db);
 
   mkdirSync(a.workDir, { recursive: true });
   const boxOut = new Ndjson(join(a.workDir, 'bx_boxes.ndjson'));
@@ -229,7 +251,7 @@ export async function deriveBuildingBoxes(a: {
   try {
     for (const cid of [...clusters.keys()].sort()) {
       const members = clusters.get(cid)!;
-      const { w, shift } = readCluster(lidar, members);
+      const { w, shift } = readCluster(lidar, members, atSurvey);
       for (const fp of members) {
         const { boxes, roof, nParts, coverage, dropped, check } = buildingBoxes(
           w,
@@ -445,7 +467,7 @@ export async function probeBoxes(a: {
   err?: (line: string) => void;
 }): Promise<ProbeRow[]> {
   const err = a.err ?? ((l: string) => console.error(l));
-  const { partsOf, streets, clusters } = await loadClusters(a.db);
+  const { partsOf, streets, clusters, atSurvey } = await loadClusters(a.db);
   const clusterOfBid = new Map<string, string>();
   for (const [cid, members] of clusters) for (const m of members) clusterOfBid.set(m.bid, cid);
   const unknown = a.bids.filter((b) => !clusterOfBid.has(b));
@@ -454,7 +476,7 @@ export async function probeBoxes(a: {
   const cids = new Set(a.bids.flatMap((b) => clusterOfBid.get(b) ?? []));
   for (const cid of [...cids].sort()) {
     const members = clusters.get(cid)!;
-    const { w, shift } = readCluster(a.lidar, members);
+    const { w, shift } = readCluster(a.lidar, members, atSurvey);
     for (const fp of members) {
       if (!a.bids.includes(fp.bid)) continue;
       const r = buildingBoxes(w, fp, shift, streets, partsOf.get(fp.bid) ?? []);
