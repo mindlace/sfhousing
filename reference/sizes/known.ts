@@ -74,22 +74,28 @@ function readingsOf<J extends SizesJob>(
   return out;
 }
 
+/** A draw of more cases of a bar: near each of `chances`, or near the bar itself with none. */
+export interface Near {
+  bar: string;
+  chances: number[];
+}
 /** How near a bar a case must lie to test it, and how many more are drawn there. */
 const NEAR = 0.2;
 const TAKE_NEAR = 40;
 export const isNear = (chance: number, bar: number): boolean =>
   Math.round(Math.abs(chance - bar) * 1e6) <= NEAR * 1e6;
 
-/** The name of a draw near a bar, as `drawn` holds it, and what it says. */
-const nearName = (bar: string, chosen: number): string => `near ${bar} ${chosen}`;
-function nearOf(from: string): { bar: string; chosen: number } | null {
+/** The name of a draw near a chance, of what a bar decides, as `drawn` holds it; what it says. */
+const nearName = (bar: string, chance: number): string => `near ${bar} ${chance}`;
+function nearOf(from: string): { bar: string; chance: number } | null {
   const said = /^near (.+) ([\d.]+)$/.exec(from);
-  return said ? { bar: said[1], chosen: Number(said[2]) } : null;
+  return said ? { bar: said[1], chance: Number(said[2]) } : null;
 }
 
 /**
- * The part of the answered readings that a case stands for: of its question and list, those of its
- * fifth of chance, or, where more were drawn near a bar, those near that bar.
+ * The part of the answered readings that a case stands for: of its list, those the same bars decide
+ * and of its fifth of chance. Where more were drawn near a chance, those that the same of these
+ * draws could take, since where two of them meet more was read than where one is alone.
  */
 function partsOf<J extends SizesJob>(
   q: SizesQuestion<J>,
@@ -99,15 +105,14 @@ function partsOf<J extends SizesJob>(
   const near = [...names].flatMap((name) => {
     const said = nearOf(name);
     const rule = q.bars.find((b) => b.name === said?.bar);
-    return said && rule ? [{ name, rule, chosen: said.chosen }] : [];
+    return said && rule ? [{ name, rule, at: said.chance }] : [];
   });
   return (r) => {
     const { chance } = r.answer!;
-    const at = near.find((n) => decidedBy(n.rule, r) && isNear(chance, n.chosen));
+    const bars = q.bars.filter((b) => decidedBy(b, r)).map((b) => b.name);
+    const draws = near.filter((n) => decidedBy(n.rule, r) && isNear(chance, n.at));
     const fifth = Math.min(4, Math.floor(chance * 5));
-    // An answer a bar leaves alone is apart, so that no case of the bar stands for it.
-    const left = q.bars.some((b) => b.leaves?.(r.answer!.option));
-    return JSON.stringify([questionOf(r.asked), r.draw, at?.name ?? fifth, left]);
+    return JSON.stringify([bars, r.draw, draws.length > 0 ? draws.map((n) => n.name) : fifth]);
   };
 }
 
@@ -222,6 +227,9 @@ export interface DrawnSet {
   drawn: Map<string, Drawn[]>;
 }
 
+const byId = (drawn: Map<string, Drawn[]>): Map<string, Drawn[]> =>
+  new Map([...drawn].sort(([a], [b]) => (a < b ? -1 : 1)));
+
 function drawFrom(lists: { name: string; take: number; ids: string[] }[], seed: string): DrawnSet {
   const lines: string[] = [];
   const drawn = new Map<string, Drawn[]>();
@@ -234,7 +242,7 @@ function drawFrom(lists: { name: string; take: number; ids: string[] }[], seed: 
         { from: name, of: ids.length, taken: picked.length }
       ]);
   }
-  return { lines, drawn: new Map([...drawn].sort(([a], [b]) => (a < b ? -1 : 1))) };
+  return { lines, drawn: byId(drawn) };
 }
 
 /** The cases to read, before any answer: a line a list, then a line an id. */
@@ -246,21 +254,34 @@ export function drawSet<J extends SizesJob>(q: SizesQuestion<J>, at: At, seed: s
   );
 }
 
-/** Forty more near the bar the set gives, of those answered and not yet read. */
+/**
+ * Forty more near each chance, or near the bar the set gives when none is named: of what the bar
+ * decides, answered and not yet read, and none twice.
+ */
 export function drawNear<J extends SizesJob>(
   q: SizesQuestion<J>,
   known: Known<J>,
-  bar: string,
+  { bar, chances }: Near,
   seed: string
 ): DrawnSet {
   const rule = q.bars.find((b) => b.name === bar);
   if (!rule) throw new CannotRun(`no bar ${bar}: ${q.bars.map((b) => b.name).join(', ')}`);
-  const chosen = known.bars.find((b) => b.name === bar)!.chosen;
-  if (chosen === null) throw new CannotRun(`the set gives no bar ${bar} to draw near`);
-  const read = new Set(known.hand.map((r) => r.id));
-  const ids = [...known.readings.values()]
-    .filter((r) => r.answer && decidedBy(rule, r) && isNear(r.answer.chance, chosen))
-    .map((r) => r.id)
-    .filter((id) => !read.has(id));
-  return drawFrom([{ name: nearName(bar, chosen), take: TAKE_NEAR, ids }], seed);
+  const { chosen } = known.bars.find((b) => b.name === bar)!;
+  if (chances.length === 0 && chosen === null)
+    throw new CannotRun(`the set gives no bar ${bar} to draw near`);
+  const taken = new Set(known.hand.map((r) => r.id));
+  const decided = [...known.readings.values()].filter((r) => r.answer && decidedBy(rule, r));
+  const out: DrawnSet = { lines: [], drawn: new Map() };
+  for (const chance of chances.length > 0 ? chances : [chosen!]) {
+    const ids = decided
+      .filter((r) => isNear(r.answer!.chance, chance) && !taken.has(r.id))
+      .map((r) => r.id);
+    const more = drawFrom([{ name: nearName(bar, chance), take: TAKE_NEAR, ids }], seed);
+    out.lines.push(...more.lines);
+    for (const [id, drawn] of more.drawn) {
+      out.drawn.set(id, drawn);
+      taken.add(id);
+    }
+  }
+  return { ...out, drawn: byId(out.drawn) };
 }

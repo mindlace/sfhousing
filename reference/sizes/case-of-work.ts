@@ -25,6 +25,11 @@ export interface CasePair {
   sameProject: boolean;
   /** Whether the case's own record names the permit. The grouping joins no permit two cases name. */
   named: boolean;
+  /**
+   * Whether the thing has a case of its own, one of its project or that names it, whether or not
+   * that case states a floor. Such a thing takes no other case for sharing its lot.
+   */
+  hasOwnCase: boolean;
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -37,9 +42,9 @@ export const CHANGES: readonly string[] = [
   'homesFromGarage'
 ];
 
+const isCase = ({ thing }: ThingSummary): boolean => thing.values.kind === 'planning-case';
 /** Whether Planning's columns give the case any floor but parking. */
-const isSized = ({ thing, figures }: ThingSummary): boolean =>
-  thing.values.kind === 'planning-case' &&
+const isSized = ({ figures }: ThingSummary): boolean =>
   figures.some((f) => {
     const area = parseAreaFigure(f.values.figure);
     return (
@@ -95,17 +100,21 @@ export function casePairs(dataDir: string): CasePair[] {
     else to.set(at, [key]);
   };
   const filed = new Map<string, string | null>();
+  const projectsWithCase = new Set<string>();
   for (const [key, s] of things) {
+    if (!isCase(s)) continue;
+    const project = projectOf.get(key);
+    if (project !== undefined) projectsWithCase.add(project);
     if (!isSized(s)) continue;
     filed.set(key, filedOn(s, 'application-filed'));
-    const project = projectOf.get(key);
     if (project !== undefined) add(byProject, project, key);
     for (const lot of lotsOf(s)) add(byLot, lot, key);
   }
   const out: CasePair[] = [];
   for (const [thing, s] of things) {
     if (!movesFloor(s)) continue;
-    const own = new Set(byProject.get(projectOf.get(thing) ?? ''));
+    const project = projectOf.get(thing) ?? '';
+    const own = new Set(byProject.get(project));
     const permit = filedOn(s, 'permit-filed');
     const naming = byPermit.get(thing) ?? new Set();
     const onLot = lotsOf(s)
@@ -115,8 +124,9 @@ export function casePairs(dataDir: string): CasePair[] {
         return permit !== null && day !== null && inReach(day, permit);
       });
     const sized = [...naming].filter((key) => filed.has(key));
+    const hasOwnCase = projectsWithCase.has(project) || naming.size > 0;
     for (const key of new Set([...own, ...sized, ...onLot]))
-      out.push({ thing, case: key, sameProject: own.has(key), named: naming.has(key) });
+      out.push({ thing, case: key, sameProject: own.has(key), named: naming.has(key), hasOwnCase });
   }
   return out.sort((a, b) => cmp(a.thing, b.thing) || cmp(a.case, b.case));
 }
@@ -127,6 +137,7 @@ const isOwn = (p: Pick<CasePair, 'sameProject' | 'named'>): boolean => p.samePro
 export interface CaseJob extends SizesJob {
   sameProject: boolean;
   named: boolean;
+  hasOwnCase: boolean;
   /** Whether the work is a new building. */
   building: boolean;
 }
@@ -158,7 +169,7 @@ export function caseWanted(
   index: Index,
   table: SizesTable
 ): CaseJob[] {
-  return pairs.map(({ thing, case: key, sameProject, named }) => {
+  return pairs.map(({ thing, case: key, sameProject, named, hasOwnCase }) => {
     const permit = index.things.get(thing)!;
     const planningCase = index.things.get(key)!;
     const about: Subject = things.get(thing)!.subject;
@@ -177,7 +188,7 @@ export function caseWanted(
       table
     });
     const building = permit.kind === 'new-building permit' || permit.kind === 'named building';
-    return { ...job, sameProject, named, building };
+    return { ...job, sameProject, named, hasOwnCase, building };
   });
 }
 
@@ -192,7 +203,8 @@ function wantedOf(
 
 /**
  * By thing, the cases at or above the bar, latest approval first. A case of the project, or one
- * that names the permit, need only not be under `noBar`.
+ * that names the permit, need only not be under `noBar`. A thing with such a case, sized or not,
+ * takes none that is on its lot alone, whatever was answered.
  */
 export function casesOfWork(dataDir: string, table: SizesTable): Map<string, string[]> {
   const { bar, noBar } = table.bars;
@@ -205,7 +217,7 @@ export function casesOfWork(dataDir: string, table: SizesTable): Map<string, str
     const chance = item ? answerOf(item, QUESTION).chance : null;
     const takes = isOwn(pair)
       ? chance === null || noBar === null || atOrAbove(chance, noBar)
-      : chance !== null && bar !== null && atOrAbove(chance, bar);
+      : !pair.hasOwnCase && chance !== null && bar !== null && atOrAbove(chance, bar);
     if (!takes) return;
     const list = out.get(pair.thing);
     if (list) list.push(pair.case);
@@ -282,10 +294,11 @@ export const CASE_OF_WORK: SizesQuestion<CaseJob> = {
     { name: 'on a lot only, a building', take: 50, ids: idsOf(false, true) },
     { name: 'on a lot only, other work', take: 50, ids: idsOf(false, false) }
   ],
-  // Each bar rests on the pairs it decides: `bar` lets in a case on the lot, `noBar` puts out one
-  // of the project or that names the permit.
+  // Each bar rests on the pairs it decides: `bar` lets in a case on the lot of a permit with none of
+  // its own, `noBar` puts out one of the project or that names the permit. The lists above hold the
+  // pairs that neither decides too.
   bars: [
-    { name: 'bar', question: QUESTION, over: (w) => !isOwn(w), choose: letInBar },
+    { name: 'bar', question: QUESTION, over: (w) => !w.hasOwnCase, choose: letInBar },
     { name: 'noBar', question: QUESTION, over: isOwn, choose: putOutBar }
   ]
 };

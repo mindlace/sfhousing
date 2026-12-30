@@ -233,6 +233,44 @@ describe('sizes <question> known', () => {
     expect((await run('known')).out).toContain('kind answered with no reading to stand for them 2');
   });
 
+  it('counts a case for the answers its own bar decides, not for others of its list', async () => {
+    await run('ask');
+    const all = { name: 'all', take: 8, ids: (w: Job[]) => w.map((x) => x.thing) };
+    const drawn = [{ from: 'all', of: 50, taken: 2 }];
+    writeSet([
+      { id: `permit:${ids[0]}#kind_1`, right: 'night', drawn },
+      { id: `permit:${ids[40]}#kind_1`, right: 'night', drawn }
+    ]);
+    const [, kind] = readKnown({ ...Q, draws: [all] }, { repoRoot: root, dataDir }).bars;
+    // All fifty were answered 0.9 and are of one list; the bar is of the ten large ones.
+    expect(kind.cases.map((c) => c.squareFeet)).toEqual([10]);
+  });
+
+  it('weighs apart what one of two draws near a bar could take, and what both could', async () => {
+    const nights = [0.5, 0.55, 0.58, 0.62, 0.66, 0.75, 0.8, 0.85, 0.9, 0.95];
+    answers = (at) => choice(nights[at - 40] ?? 0.9);
+    await run('ask');
+    const low = { right: 'night', drawn: [{ from: 'near kind 0.5', of: 15, taken: 2 }] };
+    const high = { right: 'night', drawn: [{ from: 'near kind 0.8', of: 16, taken: 3 }] };
+    writeSet([
+      { id: `permit:${ids[40]}#kind_1`, ...low },
+      { id: `permit:${ids[43]}#kind_1`, ...low },
+      { id: `permit:${ids[44]}#kind_1`, ...high },
+      { id: `permit:${ids[46]}#kind_1`, ...high },
+      { id: `permit:${ids[48]}#kind_1`, ...high }
+    ]);
+    const [, kind] = readKnown(Q, { repoRoot: root, dataDir }).bars;
+    // Three lie under 0.6 and five over 0.7; between them two, and the second kind of all ten.
+    expect(kind.cases.map((c) => [c.chance, c.squareFeet])).toEqual([
+      [0.5, 3],
+      [0.62, 6],
+      [0.66, 6],
+      [0.8, 2.5],
+      [0.9, 2.5]
+    ]);
+    expect(kind.unread).toBe(0);
+  });
+
   it('holds a choice to the one answered, for the requests its bar decides', async () => {
     await run('ask');
     writeSet([
@@ -291,5 +329,26 @@ describe('sizes <question> known', () => {
     expect(near.out[0]).toMatch(new RegExp(`^list near kind ${chosen}: holds \\d+ drawn \\d+$`));
     expect(near.out.join('\n')).not.toContain(`permit:${ids[40]}#kind_1`);
     expect(near.out.slice(1).every((l) => l.includes('#kind_'))).toBe(true);
+  });
+
+  it('draws near the chances it is given, no case twice, of what the bar decides alone', async () => {
+    const nights = [0.5, 0.55, 0.58, 0.62, 0.66, 0.75, 0.8, 0.85, 0.9, 0.95];
+    answers = (at) => choice(nights[at - 40] ?? 0.9);
+    await run('ask');
+    // No bar comes of a set with no case of it, and none is needed.
+    writeSet([{ id: `permit:${ids[43]}#kind_1`, right: 'unsure', ...large }]);
+    const near = ['known', '--sample', '--near', 'kind', '0.5', '0.8'];
+    const { out } = await run(...near, '--drawn');
+    // Near 0.5 lie 0.5 to 0.66 less the one read, and the ten at 0.6: all are taken.
+    expect(out.slice(0, 2)).toEqual([
+      'list near kind 0.5: holds 14 drawn 14',
+      'list near kind 0.8: holds 5 drawn 5'
+    ]);
+    const names = out.slice(2).map((l) => l.split(' ')[0]);
+    expect(new Set(names).size).toBe(19);
+    expect(names).not.toContain(`permit:${ids[43]}#kind_1`);
+    expect(names.every((n) => ids.indexOf(n.slice(7, 19)) >= 40)).toBe(true);
+    expect((await run(...near)).out).toEqual(names);
+    await expect(run(...near, '1.2')).rejects.toThrow('--near takes a bar, then chances');
   });
 });

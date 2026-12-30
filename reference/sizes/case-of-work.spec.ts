@@ -37,13 +37,34 @@ const [OWN, ON_LOT, EARLY, NO_FLOOR, NAMES_SHOP, NAMES_SHOP_TOO] = [
   '2017-000005PRJ',
   '2005.0006'
 ];
+/** A permit no case is of or names, one whose case states no floor, and one such cases only name. */
+const [ALONE, HAS_CASE, IS_NAMED] = ['201801010004', '201801010005', '201801010006'];
+const [ALONE_LOT, HAS_CASE_LOT, IS_NAMED_LOT] = ['0004004', '0005005', '0006006'];
+const [ON_ALONE, ON_ALONE_LATER, ON_HAS_CASE, ON_IS_NAMED] = [
+  '2016-000011PRJ',
+  '2016-000012PRJ',
+  '2016-000013PRJ',
+  '2016-000014PRJ'
+];
+const [OF_HAS_CASE, NAMES_IT, NAMES_IT_TOO] = [
+  '2017-000021PRJ',
+  '2017-000022PRJ',
+  '2017-000023PRJ'
+];
 const keys = {
   tower: `permit:${TOWER}`,
   shop: `permit:${SHOP}`,
   own: `case:${OWN}`,
   onLot: `case:${ON_LOT}`,
   namesShop: `case:${NAMES_SHOP}`,
-  namesShopToo: `case:${NAMES_SHOP_TOO}`
+  namesShopToo: `case:${NAMES_SHOP_TOO}`,
+  alone: `permit:${ALONE}`,
+  hasCase: `permit:${HAS_CASE}`,
+  isNamed: `permit:${IS_NAMED}`,
+  onAlone: `case:${ON_ALONE}`,
+  onAloneLater: `case:${ON_ALONE_LATER}`,
+  onHasCase: `case:${ON_HAS_CASE}`,
+  onIsNamed: `case:${ON_IS_NAMED}`
 };
 
 function planningCase(
@@ -79,6 +100,7 @@ function permitRow(id: string, permitType: string, on = LOT): Claim[] {
   ];
 }
 const office = { 'floorAreaBefore:office': 0, 'floorAreaAfter:office': 50_000 };
+const noFloor = { 'floorAreaAfter:office': 0, 'floorAreaAfter:parking': 9_000 };
 
 const root = mkdtempSync(join(tmpdir(), 'sizes-case-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -106,16 +128,47 @@ beforeAll(() => {
       ...planningCase(NO_FLOOR, {
         filed: '2017-01-01',
         lot: LOT,
-        floor: { 'floorAreaAfter:office': 0, 'floorAreaAfter:parking': 9_000 }
+        floor: noFloor
       }),
       // Two cases name the shop's permit, so the grouping joins it to neither.
       ...permitRow(SHOP, '1', SHOP_LOT),
       ...planningCase(NAMES_SHOP, { filed: '2017-01-01', lot: SHOP_LOT, floor: office }),
       ...planningCase(NAMES_SHOP_TOO, { filed: '2005-01-01', lot: FAR_LOT, floor: office }),
       linkClaim(PLANNING, kase(NAMES_SHOP), permit(SHOP), 'building_permits', { measure }),
-      linkClaim(PLANNING, kase(NAMES_SHOP_TOO), permit(SHOP), 'building_permits', { measure })
+      linkClaim(PLANNING, kase(NAMES_SHOP_TOO), permit(SHOP), 'building_permits', { measure }),
+      ...permitRow(ALONE, '1', ALONE_LOT),
+      ...planningCase(ON_ALONE, {
+        filed: '2016-01-01',
+        approved: '2016-12-01',
+        lot: ALONE_LOT,
+        floor: office
+      }),
+      ...planningCase(ON_ALONE_LATER, {
+        filed: '2016-01-01',
+        approved: '2017-06-01',
+        lot: ALONE_LOT,
+        floor: office
+      }),
+      ...permitRow(HAS_CASE, '1', HAS_CASE_LOT),
+      ...planningCase(ON_HAS_CASE, { filed: '2016-01-01', lot: HAS_CASE_LOT, floor: office }),
+      ...planningCase(OF_HAS_CASE, { filed: '2017-01-01', lot: HAS_CASE_LOT, floor: noFloor }),
+      linkClaim(PLANNING, kase(OF_HAS_CASE), permit(HAS_CASE), 'building_permits', { measure }),
+      ...permitRow(IS_NAMED, '1', IS_NAMED_LOT),
+      ...planningCase(ON_IS_NAMED, { filed: '2016-01-01', lot: IS_NAMED_LOT, floor: office }),
+      ...[NAMES_IT, NAMES_IT_TOO].flatMap((id) => [
+        ...planningCase(id, { filed: '2017-01-01', lot: FAR_LOT, floor: noFloor }),
+        linkClaim(PLANNING, kase(id), permit(IS_NAMED), 'building_permits', { measure })
+      ])
     ],
-    { [LOT]: LOT, [OLD_LOT]: LOT, [SHOP_LOT]: SHOP_LOT, [FAR_LOT]: FAR_LOT }
+    {
+      [LOT]: LOT,
+      [OLD_LOT]: LOT,
+      [SHOP_LOT]: SHOP_LOT,
+      [FAR_LOT]: FAR_LOT,
+      [ALONE_LOT]: ALONE_LOT,
+      [HAS_CASE_LOT]: HAS_CASE_LOT,
+      [IS_NAMED_LOT]: IS_NAMED_LOT
+    }
   );
   for (const path of Object.values(HISTORY_RULE_PATHS))
     copyFileSync(join(repoRoot, path), join(root, path));
@@ -143,7 +196,8 @@ describe('casePairs', () => {
       thing: keys.tower,
       case: keys.own,
       sameProject: true,
-      named: true
+      named: true,
+      hasOwnCase: true
     });
   });
 
@@ -152,12 +206,35 @@ describe('casePairs', () => {
       thing: keys.tower,
       case: keys.onLot,
       sameProject: false,
-      named: false
+      named: false,
+      hasOwnCase: true
     });
   });
 
+  it('says whether the permit has a case of its own, in its project or naming it, sized or not', () => {
+    const pairs = casePairs(dataDir);
+    // The grouping joins a permit that two cases name to neither.
+    expect(pairs.filter((p) => p.thing === keys.isNamed)).toEqual([
+      {
+        thing: keys.isNamed,
+        case: keys.onIsNamed,
+        sameProject: false,
+        named: false,
+        hasOwnCase: true
+      }
+    ]);
+    const marks = pairs.filter((p) => !p.named).map((p) => [p.thing, p.case, p.hasOwnCase]);
+    expect(marks).toEqual([
+      [keys.tower, keys.onLot, true],
+      [keys.alone, keys.onAlone, false],
+      [keys.alone, keys.onAloneLater, false],
+      [keys.hasCase, keys.onHasCase, true],
+      [keys.isNamed, keys.onIsNamed, true]
+    ]);
+  });
+
   it('pairs it with a case that names it, though filed 13 years before and on another lot', () => {
-    const shop = { thing: keys.shop, sameProject: false, named: true };
+    const shop = { thing: keys.shop, sameProject: false, named: true, hasOwnCase: true };
     expect(casePairs(dataDir).filter((p) => p.thing === keys.shop)).toEqual([
       { ...shop, case: keys.namesShopToo },
       { ...shop, case: keys.namesShop }
@@ -174,7 +251,7 @@ describe('casePairs', () => {
 
   it('leaves out a permit that changes no floor', () => {
     expect(new Set(casePairs(dataDir).map((p) => p.thing))).toEqual(
-      new Set([keys.tower, keys.shop])
+      new Set([keys.tower, keys.shop, keys.alone, keys.hasCase, keys.isNamed])
     );
   });
 });
@@ -209,9 +286,28 @@ describe('what is asked of a pair', () => {
 });
 
 describe('casesOfWork', () => {
-  it('does not take a case on the lot with no answer', () => {
-    answer({ [keys.own]: 0.9 });
+  it('takes a case on the lot at the bar, and none under it or with no answer', () => {
+    answer({ [keys.onAlone]: 0.7 });
+    expect(casesOfWork(dataDir, withBars).get(keys.alone)).toEqual([keys.onAlone]);
+    answer({ [keys.onAlone]: 0.69 });
+    expect(casesOfWork(dataDir, withBars).has(keys.alone)).toBe(false);
+  });
+
+  it('takes no other case for its lot when the permit has a sized case of its own', () => {
+    answer({ [keys.own]: 0.9, [keys.onLot]: 0.99 });
     expect(casesOfWork(dataDir, withBars).get(keys.tower)).toEqual([keys.own]);
+    answer({ [keys.own]: 0.1, [keys.onLot]: 0.99 });
+    expect(casesOfWork(dataDir, withBars).has(keys.tower)).toBe(false);
+  });
+
+  it("nor when the permit's own case states no floor", () => {
+    answer({ [keys.onHasCase]: 0.99 });
+    expect(casesOfWork(dataDir, withBars).has(keys.hasCase)).toBe(false);
+  });
+
+  it("nor when only a case's statement names the permit", () => {
+    answer({ [keys.onIsNamed]: 0.99 });
+    expect(casesOfWork(dataDir, withBars).has(keys.isNamed)).toBe(false);
   });
 
   it('keeps an in-project case with no answer', () => {
@@ -220,8 +316,11 @@ describe('casesOfWork', () => {
   });
 
   it('puts the later approval first', () => {
-    answer({ [keys.own]: 0.9, [keys.onLot]: 0.7 });
-    expect(casesOfWork(dataDir, withBars).get(keys.tower)).toEqual([keys.onLot, keys.own]);
+    answer({ [keys.onAlone]: 0.9, [keys.onAloneLater]: 0.7 });
+    expect(casesOfWork(dataDir, withBars).get(keys.alone)).toEqual([
+      keys.onAloneLater,
+      keys.onAlone
+    ]);
   });
 
   it('puts out an in-project case under the lower bar, and keeps one between the two', () => {
@@ -241,9 +340,10 @@ describe('casesOfWork', () => {
   });
 
   it('takes only in-project cases while there is no bar', () => {
-    answer({ [keys.own]: 0.01, [keys.onLot]: 0.99 });
+    answer({ [keys.own]: 0.01, [keys.onAlone]: 0.99 });
     const none = { ...table, bars: { bar: null, noBar: null } };
     expect(casesOfWork(dataDir, none).get(keys.tower)).toEqual([keys.own]);
+    expect(casesOfWork(dataDir, none).has(keys.alone)).toBe(false);
   });
 });
 
@@ -276,12 +376,20 @@ describe('the bars', () => {
         .filter((w) => over!(w, 'same_work'))
         .map((w) => w.thing);
     };
-    expect(pairsOf('bar')).toEqual([`${keys.tower}+${keys.onLot}`]);
+    // Of a case on the lot alone, only where the permit has none of its own.
+    const decided = [keys.onAlone, keys.onAloneLater].map((key) => `${keys.alone}+${key}`);
+    expect(pairsOf('bar')).toEqual(decided);
     expect(pairsOf('noBar')).toHaveLength(3);
     const [joined, , onLot] = CASE_OF_WORK.draws;
     const wanted = CASE_OF_WORK.wanted(dataDir, table);
     expect(joined.ids(wanted)).toEqual(pairsOf('noBar'));
-    expect(onLot.ids(wanted)).toEqual(pairsOf('bar'));
+    // The lists were drawn before that was a rule, and hold the pairs no bar decides too.
+    expect(onLot.ids(wanted)).toEqual([
+      `${keys.tower}+${keys.onLot}`,
+      ...decided,
+      `${keys.hasCase}+${keys.onHasCase}`,
+      `${keys.isNamed}+${keys.onIsNamed}`
+    ]);
   });
 
   it('puts out under the highest bar at which 5 of 100 are right', () => {

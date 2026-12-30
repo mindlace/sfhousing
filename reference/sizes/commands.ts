@@ -4,7 +4,7 @@ import type { DerivedItem } from '../lib/claim';
 import type { Ask } from '../group/jev';
 import { readAnswers } from '../group/judgments';
 import { askWanted, mustBeAnswered, parseAskArgs, parseKnownArgs } from '../history/ask';
-import { drawNear, drawSet, isNear, readKnown, type DrawnSet } from './known';
+import { drawNear, drawSet, isNear, readKnown, type DrawnSet, type Near } from './known';
 import {
   readSizesAnswers,
   sizesItem,
@@ -96,17 +96,29 @@ function printStates<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt, usa
   }
 }
 
+/** Takes `--near <bar> [<chance>...]` out of the arguments; null when it is not there. */
+function takeNear(args: string[], usage: string): Near | null {
+  const at = args.indexOf('--near');
+  if (at < 0) return null;
+  const next = args.findIndex((a, i) => i > at && a.startsWith('--'));
+  const [, bar = '', ...said] = args.splice(at, (next < 0 ? args.length : next) - at);
+  const chances = said.map(Number);
+  if (!chances.every((c) => c > 0 && c <= 1))
+    throw new CannotRun(`--near takes a bar, then chances up to 1: ${said.join(' ')}\n${usage}`);
+  return { bar, chances };
+}
+
 /**
  * The hand-read set against the answers: each bar swept, the bar chosen and how many cases lie
  * within 0.2 of it. Exit 1 when a hand-read case has no answer. `--sample [--seed <n>]` draws the
- * set, before any answer; `--sample --near <bar>` draws forty more near a bar, once every request
- * is answered. Both print the ids alone, for the reader; `--drawn` prints what the controller puts
+ * set, before any answer; `--sample --near <bar> [<chance>...]` draws forty more near a bar, or
+ * near each chance named, of what the bar decides, once every request is answered. Both print the ids alone, for the reader; `--drawn` prints what the controller puts
  * in the set. `--state <id>...` prints what is shown of each.
  */
 function knownQuestion<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt): number {
   const command = `sizes ${q.name} known`;
   const usage =
-    `usage: ${CLI} ${command} [--sample [--seed <n>] [--near <bar>] [--drawn]]` +
+    `usage: ${CLI} ${command} [--sample [--seed <n>] [--near <bar> [<chance>...]] [--drawn]]` +
     ' | [--state <id>...]; --sample prints the ids a reader gets, --drawn is not for the reader';
   if (o.args[0] === '--state') {
     printStates(q, o, usage);
@@ -114,9 +126,7 @@ function knownQuestion<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt): 
   }
   const lists = o.args.includes('--drawn');
   const args = o.args.filter((a) => a !== '--drawn');
-  const at = args.indexOf('--near');
-  const near = at < 0 ? null : (args[at + 1] ?? '');
-  if (at >= 0) args.splice(at, 2);
+  const near = takeNear(args, usage);
   const { sample, seed } = parseKnownArgs(args, command, usage, SEED);
   if (near !== null && !sample) throw new CannotRun(`--near goes with --sample\n${usage}`);
   if (lists && !sample) throw new CannotRun(`--drawn goes with --sample\n${usage}`);
