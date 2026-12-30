@@ -255,8 +255,8 @@ function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInpu
  * stories. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
  * Planning, its words. A share by the homes or stories that are stated comes after the roll and the
  * shape: it is no source for a building that has either. A size read off the lot that the permit's
- * cost speaks against is of something else there, and no source; another is only flagged. So is a
- * roll with too much or too little housing a home, where the shape has a fitting one.
+ * cost speaks against is of something else there, and no source; another source is only flagged. A
+ * roll with too much or too little housing a home is no source either, where the shape fits them.
  */
 export function totalOf(
   b: BuildingInputs,
