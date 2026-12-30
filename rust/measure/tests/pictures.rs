@@ -7,8 +7,9 @@ use std::ops::Range;
 
 use scenes::{BOX, ground, points_on, site, surveyed, triangles};
 use sfh_measure::{
-    BOUNDARY_COLOUR, Cloud, MODEL_COLOUR, MOST_PIXELS, Picture, Scene, SideOffsets, Site, Triangle,
-    WallsAndRoofs, patches, picture_heights, roof, round_the_building, sheet, sides, slices,
+    BOUNDARY_COLOUR, Cloud, MODEL_COLOUR, MOST_PIXELS, Patch, Picture, REVIEW_LIMITS, Scene,
+    SideOffsets, Site, TRY_LIMITS, Triangle, WallsAndRoofs, patch_on_photo, patch_on_survey,
+    patches, picture_heights, roof, round_beside, round_the_building, sheet, sides, slices, street,
 };
 
 fn cloud(site: &Site) -> Cloud {
@@ -34,7 +35,7 @@ fn offsets(scene: &Scene) -> Option<SideOffsets> {
 /// Every picture there is, by its name.
 fn all(scene: &Scene) -> Vec<(&'static str, Picture)> {
     let found = match scene.shapes.last() {
-        Some((_, model)) => patches(scene.cloud, scene.site, model),
+        Some((_, model)) => patches(scene.cloud, scene.site, model, TRY_LIMITS),
         None => vec![],
     };
     vec![
@@ -43,6 +44,7 @@ fn all(scene: &Scene) -> Vec<(&'static str, Picture)> {
         ("roof", roof(scene, None)),
         ("roof above 20", roof(scene, Some(20.0))),
         ("round", round_the_building(scene)),
+        ("street", street(scene)),
         ("sheet", sheet(scene, &found, offsets(scene).as_ref())),
     ]
 }
@@ -94,7 +96,7 @@ fn the_boundary_is_in_every_plan_and_side() {
     let cloud = cloud(&site);
     let model = triangles(BOX);
     for (name, picture) in all(&scene(&site, &cloud, &model)) {
-        if name != "round" {
+        if !["round", "street"].contains(&name) {
             // more than the sample in the legend
             let found = count(&picture, BOUNDARY_COLOUR);
             assert!(found > 400, "{name}: {found}");
@@ -260,5 +262,130 @@ fn six_heights_from_the_foot_to_the_top() {
     assert_eq!(
         picture_heights(&cloud(&site)),
         [3.0, 12.1, 21.2, 30.3, 39.4, 48.5]
+    );
+}
+
+/// The rows and columns of the pixels in which two pictures of one size differ.
+fn differing(a: &Picture, b: &Picture) -> Vec<[usize; 2]> {
+    assert_eq!((a.width, a.height), (b.width, b.height));
+    let pixels = (0..a.height).flat_map(|y| (0..a.width).map(move |x| [x, y]));
+    pixels
+        .filter(|[x, y]| at(a, *x, *y) != at(b, *x, *y))
+        .collect()
+}
+
+#[test]
+fn the_street_shows_a_thin_wall() {
+    let site = site(&[]);
+    let cloud = cloud(&site);
+    let right = triangles(BOX);
+    let mut with_wall = right.clone();
+    with_wall.extend(triangles([10.0, -0.2, 0.0, 14.0, 0.2, 20.0]));
+    // as far as the wall goes, so that both pictures have the same scale
+    let today = triangles([-10.0, -10.0, 0.0, 14.0, 10.0, 50.0]);
+    let drawn = |model: &[Triangle], today: &[Triangle]| {
+        street(&Scene {
+            shapes: vec![("today", today), ("model", model)],
+            ..scene(&site, &cloud, &right)
+        })
+    };
+    let picture = drawn(&right, &today);
+    let mut changed = differing(&picture, &drawn(&with_wall, &today));
+    // the text under the rows counts the model's triangles
+    changed.retain(|[_, y]| *y < picture.height - 120);
+    assert!(changed.len() > 200, "{}", changed.len());
+    // the second of the three rows: today's shape is under it, and the points over it
+    let mut lower = triangles([-10.0, -10.0, 0.0, 14.0, 10.0, 40.0]);
+    lower.extend(triangles([0.0, 0.0, 40.0, 14.0, 10.0, 50.0]));
+    let of_today = differing(&picture, &drawn(&right, &lower));
+    let rows = |of: &[[usize; 2]]| {
+        let ys = of.iter().map(|[_, y]| *y);
+        [ys.clone().min().unwrap(), ys.max().unwrap()]
+    };
+    let ([from, to], [today_from, _]) = (rows(&changed), rows(&of_today));
+    assert!(from > picture.height / 4 && to < today_from, "{from} {to}");
+    // from -y the wall is at the right end, from +y at the left one
+    let quarter = picture.width / 4;
+    for column in [0, 2] {
+        let within = column * quarter..(column + 1) * quarter;
+        let count = changed.iter().filter(|[x, _]| within.contains(x)).count();
+        assert!(count > 200, "{column}: {count}");
+    }
+}
+
+/// A block on the box's roof that the points do not have, and its one patch.
+fn blocked(site: &Site, cloud: &Cloud) -> (Vec<Triangle>, Patch) {
+    let mut model = triangles(BOX);
+    model.extend(triangles([1.0, -7.0, 50.0, 9.0, -1.0, 54.0]));
+    let mut found = patches(cloud, site, &model, REVIEW_LIMITS);
+    assert_eq!(found.len(), 1);
+    (model, found.remove(0))
+}
+
+const RED: [u8; 3] = [255, 0, 0];
+
+#[test]
+fn a_patch_is_in_the_middle_of_both_its_pictures() {
+    let site = site(&[]);
+    let cloud = cloud(&site);
+    let (model, patch) = blocked(&site, &cloud);
+    let scene = scene(&site, &cloud, &model);
+    let photo = |_: [f64; 2]| Some([90, 90, 90]);
+    for picture in [
+        patch_on_survey(&scene, &patch),
+        patch_on_photo(&scene, &patch, photo),
+    ] {
+        assert_eq!((picture.width, picture.height), (640, 640));
+        let red = places(&picture, RED, 0..640, 0..640);
+        for axis in 0..2 {
+            let along = red.iter().map(|at| at[axis] as f64);
+            let ends = [
+                along.clone().fold(f64::MAX, f64::min),
+                along.fold(0.0, f64::max),
+            ];
+            let middle = (ends[0] + ends[1]) / 2.0;
+            assert!((middle - 320.0).abs() <= 5.0, "{axis}: {middle}");
+            // 24 m across: the block's 8 and 6 m, and the line outside them
+            let long = [8.0, 6.0][axis] * 640.0 / 24.0;
+            assert!((ends[1] - ends[0] - long).abs() < 12.0, "{axis}: {ends:?}");
+        }
+        assert_ne!(at(&picture, 320, 320), RED);
+        assert_ne!(at(&picture, 320, 320), [255, 255, 255]);
+    }
+}
+
+#[test]
+fn a_patch_has_white_where_there_is_no_photo() {
+    let site = site(&[]);
+    let cloud = cloud(&site);
+    let (model, patch) = blocked(&site, &cloud);
+    let scene = scene(&site, &cloud, &model);
+    let half = |[x, _]: [f64; 2]| (x > 5.0).then_some([90, 90, 90]);
+    let picture = patch_on_photo(&scene, &patch, half);
+    assert_eq!(at(&picture, 20, 20), [255, 255, 255]);
+    assert_eq!(at(&picture, 620, 20), [90, 90, 90]);
+}
+
+#[test]
+fn a_neighbours_shape_is_told_apart_beside_the_model() {
+    let site = site(&[[10.0, -10.0, 20.0, 10.0]]);
+    let cloud = cloud(&site);
+    let model = triangles(BOX);
+    let scene = scene(&site, &cloud, &model);
+    let beside = triangles([9.0, -10.0, 0.0, 16.0, 10.0, 30.0]);
+    let alone = round_beside(&scene, &[]);
+    assert!(alone == round_the_building(&scene));
+    let both = round_beside(&scene, &[&beside]);
+    // purple: more red and blue than green
+    let purple = |picture: &Picture| {
+        let pixels = picture.rgb.as_chunks::<3>().0;
+        let is = |[r, g, b]: &&[u8; 3]| i32::from(*r.min(b)) > i32::from(*g) + 25;
+        pixels.iter().filter(is).count()
+    };
+    assert!(
+        purple(&both) > purple(&alone) + 10_000,
+        "{} {}",
+        purple(&both),
+        purple(&alone)
     );
 }

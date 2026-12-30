@@ -153,6 +153,56 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 **The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey, moved on to the mapped footprint. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
 
+## A packet to judge a model by
+
+`scripts/assay review <id>…` writes a folder from which someone who did not make a model says whether it is right ([model-review.md](model-review.md)): `pipeline/.cache/towers/<id>/review/`, or with `--work <dir>` a folder a building in it. It takes about 1 to 7 seconds a building and changes no shape file. The server draws; the client asks for one building after the other and writes the text. Run it as `jev with-key -- scripts/assay review <id>…`, so that it can ask [what stands at a place](#what-stands-at-a-place).
+
+| File                                           | What it shows                                                                                                                           |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `street.png`                                   | the points, the model (sand) and what is drawn today (blue), each from the four sides at one scale                                      |
+| `round.png`                                    | the same from above, the points on the model, and in purple the hand-made shape of a neighbour that stands on the same ground           |
+| `sheet.png`                                    | the sheet of `try`, with the packet's own places numbered and a word on the bands that get no number                                    |
+| `photo-2023.png`, `photo-2025.png`             | the City's photos, as `photo` draws them                                                                                                |
+| `patch-<n>-survey.png`, `patch-<n>-aerial.png` | one place where the model and the points are apart, outlined in red, on the points' heights and on the photo of 2023, the survey's year |
+| `review.txt`                                   | the places, the walls, the ground shared with a neighbour, the parts outside, the maker's guesses and sources, what was not measured    |
+| `review.json`                                  | the same for programs, with three hashes; it is written last, so a folder that has it is whole                                          |
+
+- **No error is told**, neither the model's nor that of today's shape: whoever judged by those was often wrong.
+- **The places are larger than those of `try`**: 1.5 m apart and 8 m² (`REVIEW_LIMITS` in `rust/measure/src/patches.rs`), not 1 m and 4 m².
+- **A wall that nothing is told of may still be wrong.** The text says so and counts such walls by side.
+- **A building newer than the survey gets a packet too.** Where the points have not half of the model's height on over half of its ground, the text says that they show little of it, and gives the guesses and the sources first. That is so of a model drawn far too high as well, so the text gives both readings and leaves it to the photo of 2025 and the sources. Only a building with no points at all about it is refused (`no survey evidence (LiDAR)`, exit 2).
+- **`--as <name>`** is for a [blind test](model-review.md#the-blind-test). The name stands in place of one building's id and lots on every picture and in the text, and in place of its own name (the file's `name`, in the same letters) in the guesses and the parts outside; the neighbours are numbered. The maker's sources are left out, since their addresses and titles tell the building. Of a building that the points show little of, their kinds and years are told: photo (2025), City record. It does not hide the streets that a guess names, a part of the building's name, what the photos show, nor anything in `review.json`, which keeps the ids: do not hand that on.
+- **The hashes** (`pipeline/lib/towers/review-hashes.ts`): `shape` is of the file without its scores and `outside`, `outside` of that list, `points` of the survey, the building's place in it and the ground about it. A verdict is about these three: when one moves, the model has to be reviewed again. Nothing keeps a verdict yet ([model-review.md](model-review.md)).
+- A shape with a fault gets no packet and exit 1. The files of an earlier packet are taken away before anything else is done, by their names, so a review that is refused or fails leaves none; other files in the folder stay. Of several buildings, one that fails, or whose text cannot be written, is named, the rest go on and the exit code is 1.
+
+It takes its turns in [the line](#the-line) as `try` does, and gives them back while it fetches photos.
+
+### What stands at a place
+
+A tree over a roof leaves a place where the model is lower than the points, and so does a wing that the model lacks. The client asks Jev, an image model, which it is (`rust/assay/src/jev.rs`): one request a place, 10 at once, for each place where the top of the points is 1.5 m or more over the model's and there is a photo of 2023 (`asked`).
+
+- **What excuses a place** is a tree, a bridge or freeway, or a crane, ship or vehicle, with a share of 0.7 or more. A roof or open ground does not, and a place where the model is the higher is never asked about nor excused. An excuse is for the points there and no more: over a building newer than the survey a tree says nothing for the model, and the text says so.
+- **Where it is told**: at the end of the place's line in `review.txt`, such as `: excused, tree (0.97)` or `: unexplained, roof (0.99)`, the share rounded down, and as `named` (`what`, `share`) and `excused` in `review.json`.
+- **What goes out** is the place's two pictures and fixed words: no id, lot, address or path, and no picture of the whole building. The question's words, their order and the model were tested together: a change of any of them needs the study again.
+- **The key** is `TYPESAFE_API_KEY`, and `jev with-key` sets it. The client alone has it: whatever `scripts/assay` starts before it, the build, the copy of the code, the server and its workers are started without it, and no message holds it.
+- **Without a key or an answer** the packet is whole, the place says `unexplained, not asked`, the reason is on standard error and the exit code is 2. A busy service or a lost connection is tried 5 times, with a wait that doubles from a second; a refusal is not tried again. A building with nothing to ask about needs no key.
+- **What counts as an answer** is one of the model that was asked, to this question, with one of its five choices, each share from 0 to 1 and none over the choice's own (`read`). Any other leaves the place `not asked`. `rust/assay/tests/answers.json` lists what counts and what does not, for the program and for the study.
+- **`SFH_ASSAY_JEV_PORT`** is a port of this machine that stands in for the service, for the tests and the study. It is a port and no address, and no proxy is used for it, whatever the environment names, so that the client sends the pictures to this machine alone (the study's port hands them on to the service). It never gets the key: `stand-in` is sent in its place. While it is set a line on standard error says so, and `review.txt` (and `standIn` in `review.json`) says that the answers are not Jev's.
+- **A proxy** that the environment names (`ALL_PROXY`, `HTTPS_PROXY`, `HTTP_PROXY`) is used for the service itself. It sees the service's address, the sizes and the times, and not the key or the pictures, which go through it sealed (https).
+
+**The study.** `jev with-key -- npx tsx scripts/review-cases.ts study --out <dir>` runs the cases of `scripts/review-cases.json` through `review` in a copy of the tree, 6 at once, and prints a table: 40 sound models, 83 that the owner accepted, and 122 copies of the 40 with a wall moved in, a part gone, a roof made flat or a block added (`scripts/assay-damage.ts`). It takes about 6 minutes. A second call goes on where the first stopped, and asks nothing again that has its answer under `<dir>/answers`; `--minutes <n>` takes no new case after so long. Exit 1 when a bar is missed, 3 when cases are left. Run it after a change to the question, the limits, the patches or their pictures. The table has more lines, such as the damage patches that were not asked about. Four copies with a part taken out are marked `notBlind` by `readCases`: a guess that is left tells of the part, so they are no cases for a judge who is not to know what was done. On 29 December 2026, with 241 requests:
+
+| What                                               | Found          | Bar         |
+| -------------------------------------------------- | -------------- | ----------- |
+| places that the damage made and Jev excused        | 1 of 111 asked | at most 2   |
+| sound models with nothing wide left unexplained    | 36 of 40       | at least 26 |
+| accepted models with nothing wide left unexplained | 76 of 83       | at least 60 |
+| copies with a new place or a fault of the check    | 110 of 122     | none        |
+
+Asked all over again the same day, the table was the same. An answer is not: of the 241 places 89 got another share, by up to 0.10, and 2 another answer, but none another excuse.
+
+The one that was excused is a tree: with the wall 2 m in, its leaves at the building's edge stand over no model. Nothing in the list tells 12 copies. Six have a side wall 2 m in: a strip has to be a little over 2 m wide to be told as a place, and `WALL OFF` looks no further than 1 m, so that `review.txt` says only that the points tell nothing of that side, while `sheet.png` shows the strip in red. So each packet's text and sheet say that a band under about 2 m wide gets no number, and where to look for one. The other six are thin or small parts and a low gable, which change too little in one place.
+
 ## The log
 
 `<version>/server.log` has a line when the server starts and one when it ends, what the making of the city said, and what went wrong with a client, a slot or a worker. An error that the server caused names the log.
@@ -170,6 +220,7 @@ job try 4d399567-…: code 0, 24.10 s: line 0.50, worker wait 0.25, worker 23.00
 - `sh rust/check.sh`: the Rust tests. Twelve small buildings of `rust/golden` are among them.
 - `npm run test:pipeline -- pipeline/test/assayer`: the workers, and the commands against a real server on the mini fixture (left out where there is no `cargo`).
 - `npx tsx scripts/assay-faults.ts` makes 13 faults on copies of good models, such as a wing gone, a wall moved out or a roof too low, and says whether `try` tells each. Exit 1 when one is not told. Run it after a change to what `try` tells. It works in a copy of the tree and needs the LiDAR.
+- `jev with-key -- npx tsx scripts/review-cases.ts study --out <dir>` holds `review` to its bars ([the study](#what-stands-at-a-place)).
 - `npx tsx scripts/assay-walls.ts <sides.tsv> --towers <folder>` compares what `try` says of the walls of many finished buildings with what a reader said of them, 5 at once, and lists each side on which they differ and each call (`scripts/assay-sides.ts` holds the comparison). Run it after a change to `walls.rs`. A report, never a gate.
 - `npx tsx scripts/assay-load.ts worker` drives one worker through a thousand checks and prints its memory and times: exit 1 when it grows past 1 GB or gets slower. `npx tsx scripts/assay-load.ts overhead` times a call with no work, 50 ms at most.
 - `npx tsx scripts/assay-load.ts agents` simulates 200 modeling agents for 10 minutes ([below](#many-agents-at-once)).

@@ -51,6 +51,10 @@ const VIEWS: [(f64, f64, &str); 3] = [
     (-35.0, 14.0, "points, low"),
 ];
 
+/// Of a neighbour's shape in full light, and how much of it is over what stands behind it.
+const NEIGHBOURS_SURFACE: [f64; 3] = [214.0, 150.0, 236.0];
+const NEIGHBOUR_OVER: f64 = 0.45;
+
 type Place = [f64; 3];
 /// A piece of a model's cut, on the ground.
 type Cut = [[f64; 2]; 2];
@@ -63,7 +67,7 @@ pub(super) struct Ready<'a> {
     /// Of the plans, metres past the building and its shapes.
     pub plan: Bounds,
     /// The lowest and highest that the sides show.
-    rise: [f64; 2],
+    pub rise: [f64; 2],
     /// The model's edges.
     edges: Vec<[Place; 2]>,
     /// Over all of the plans, which the cloud's grid may not reach to the ends of.
@@ -391,7 +395,7 @@ impl<'a> Ready<'a> {
     }
 
     /// The building's points over a height.
-    fn own_points(&self, over: f64) -> impl Iterator<Item = Place> {
+    pub fn own_points(&self, over: f64) -> impl Iterator<Item = Place> {
         let cloud = self.scene.cloud;
         let own = cloud.points.xyz.iter().zip(&cloud.inside);
         own.filter(move |(at, inside)| **inside && at[2] > over)
@@ -399,7 +403,7 @@ impl<'a> Ready<'a> {
     }
 
     /// Of so many points one is drawn.
-    fn every(&self) -> usize {
+    pub fn every(&self) -> usize {
         (self.own_points(-1.0).count() / MOST_DOTS).max(1)
     }
 
@@ -513,18 +517,9 @@ impl<'a> Ready<'a> {
         self.scale_from(width, height - TITLE, VIEWS[0].1)
     }
 
-    /// The building from around, by the view's number.
-    pub fn solid(
-        &self,
-        canvas: &mut Canvas,
-        cell: Rect,
-        view: usize,
-        shown: Shown,
-        title: &str,
-        scale: Option<f64>,
-    ) {
+    /// Where a view from around is drawn in its cell, and the eye.
+    fn camera(&self, cell: Rect, view: usize, scale: Option<f64>) -> (Rect, Camera) {
         let (bearing, tilt, _) = VIEWS[view];
-        canvas.text(cell.x0 + 8, cell.y0 + TITLE - LETTER - 6, INK, title);
         let area = Rect {
             y0: cell.y0 + TITLE,
             ..cell
@@ -537,7 +532,47 @@ impl<'a> Ready<'a> {
             (self.rise[0] + self.rise[1]) / 2.0,
         ];
         let size = size.map(|side| side as usize);
-        let camera = Camera::new(bearing, tilt, scale, size, middle);
+        (area, Camera::new(bearing, tilt, scale, size, middle))
+    }
+
+    /// A neighbour's shape over a view that has `shape` in it: what of the shape is behind it shows
+    /// through.
+    fn beside(
+        &self,
+        canvas: &mut Canvas,
+        cell: Rect,
+        view: usize,
+        (shape, neighbour): (&[Triangle], &[Triangle]),
+        scale: f64,
+    ) {
+        let (area, camera) = self.camera(cell, view, Some(scale));
+        let (own, theirs) = (camera.surface(shape), camera.surface(neighbour));
+        let colours = camera.shaded_in(NEIGHBOURS_SURFACE, neighbour, &theirs);
+        let width = area.width().max(1) as usize;
+        for (k, colour) in colours.into_iter().enumerate() {
+            let Some(colour) = colour.filter(|_| theirs.is_before(&own, k)) else {
+                continue;
+            };
+            let at = [k % width, k / width];
+            let share = if own.is_at(at) { NEIGHBOUR_OVER } else { 1.0 };
+            let [x, y] = at.map(|along| along as i64);
+            canvas.blend(area.x0 + x, area.y0 + y, colour, share);
+        }
+    }
+
+    /// The building from around, by the view's number.
+    pub fn solid(
+        &self,
+        canvas: &mut Canvas,
+        cell: Rect,
+        view: usize,
+        shown: Shown,
+        title: &str,
+        scale: Option<f64>,
+    ) {
+        canvas.text(cell.x0 + 8, cell.y0 + TITLE - LETTER - 6, INK, title);
+        let (area, camera) = self.camera(cell, view, scale);
+        let size = [area.width().max(1) as usize, area.height().max(1) as usize];
         let mut surface = None;
         if let Shown::Shape(shape) | Shown::Both(shape) = shown {
             let found = camera.surface(shape);
@@ -668,7 +703,7 @@ fn along(colours: &[Colour], share: f64) -> Colour {
 
 /// Dark to light and never back, so that the higher is the lighter without its colour too: matplotlib's
 /// viridis, which is in the public domain (CC0).
-fn height_colour(share: f64) -> Colour {
+pub(super) fn height_colour(share: f64) -> Colour {
     const COLOURS: [Colour; 10] = [
         [68, 1, 84],
         [72, 40, 120],
@@ -1072,6 +1107,11 @@ pub fn roof(scene: &Scene, above: Option<f64>) -> Picture {
 
 /// The points, each shape and the points on the model, from three sides.
 pub fn round_the_building(scene: &Scene) -> Picture {
+    round_beside(scene, &[])
+}
+
+/// The same with the shapes of neighbours beside the model, in a colour of their own.
+pub fn round_beside(scene: &Scene, beside: &[&[Triangle]]) -> Picture {
     let ready = Ready::new(scene);
     let mut columns = vec![(Shown::Points, String::new())];
     for (name, shape) in &scene.shapes {
@@ -1082,10 +1122,14 @@ pub fn round_the_building(scene: &Scene) -> Picture {
         columns.push((Shown::Both(shape), format!("points on {name}")));
         legend = legend_of_solid();
     }
-    legend.push((
-        Mark::Cells(|[x, _]| height_colour((x % 34) as f64 / 33.0)),
-        "lidar points alone: dark is low, light is high".to_owned(),
-    ));
+    legend.push(legend_of_heights());
+    if !beside.is_empty() {
+        legend.push((
+            Mark::Cells(|_| NEIGHBOURS_SURFACE.map(|part| part as u8)),
+            "purple: a neighbour's shape on the same ground, seen through before the model"
+                .to_owned(),
+        ));
+    }
     let foot = Foot {
         lines: ready.told(),
         legend,
@@ -1107,12 +1151,27 @@ pub fn round_the_building(scene: &Scene) -> Picture {
             let cell = Rect::sized(column as i64 * width, y, width - 4, *height);
             canvas.within(cell, |canvas| {
                 ready.solid(canvas, cell, view, *shown, title, Some(scale));
+                // the last two columns have the model
+                if let Some((_, model)) = scene.shapes.last()
+                    && column >= scene.shapes.len()
+                {
+                    for neighbour in beside {
+                        ready.beside(canvas, cell, view, (model, neighbour), scale);
+                    }
+                }
             });
         }
         y += height;
     }
     foot.draw(&mut canvas, whole, below + 10);
     canvas.picture()
+}
+
+pub(super) fn legend_of_heights() -> (Mark, String) {
+    (
+        Mark::Cells(|[x, _]| height_colour((x % 34) as f64 / 33.0)),
+        "lidar points alone: dark is low, light is high".to_owned(),
+    )
 }
 
 pub(super) fn legend_of_solid() -> Legend {

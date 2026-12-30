@@ -14,7 +14,9 @@ use std::time::{Duration, SystemTime};
 use rustix::io::Errno;
 use rustix::process::{Pid, test_kill_process};
 
-use crate::commands::words::Score;
+use crate::commands::words::{Review, Score};
+use crate::jev::Service;
+use crate::review::{self, Asking};
 use crate::server::SAYS_READY;
 use crate::shape_file;
 use crate::until::Until;
@@ -33,6 +35,8 @@ const SAY_SILENT_AFTER: Duration = Duration::from_secs(7);
 const KEEP_VERSIONS: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 /// `status` does not wait longer for a server that hangs.
 const STATUS_WAIT: Duration = Duration::from_secs(2);
+/// The image model's key, which a review is run with. No program that is started here gets it.
+pub const KEY_NAME: &str = "TYPESAFE_API_KEY";
 const CHANGED: &str = "the tools changed while they were copied: run it again";
 /// What a server is given of its first client's environment. The rest stays with the client: a
 /// server answers for every client, and some of them hold keys.
@@ -130,6 +134,91 @@ pub fn score_each(home: &Home, version: &Version, request: &Request, score: &Sco
         }
     }
     Ok(i32::from(failed > 0))
+}
+
+/// Makes a packet of each building, one after the other, so that others get their turns in between:
+/// the server draws it, and its text is written here. One that fails is named and the rest go on;
+/// the exit code is then 1, or of a single building its own. It is asked here, too, what stands
+/// where the points are the higher: the server never has the key. A packet with places that could not
+/// be asked about is whole, and the exit code is 2.
+pub fn review_each(
+    home: &Home,
+    version: &Version,
+    request: &Request,
+    review: &Review,
+    work: Option<&Path>,
+    service: &Service,
+) -> Result<i32> {
+    let is_one = review.buildings.len() == 1;
+    let work = work.map(|folder| folder.to_string_lossy().into_owned());
+    let mut errors = 0;
+    let mut failed = 0;
+    let mut unasked: Vec<String> = Vec::new();
+    let mut is_unanswered = false;
+    let mut options = Vec::new();
+    for (flag, value) in [("--as", &review.name), ("--work", &work)] {
+        let value = value.iter();
+        options.extend(value.flat_map(|value| [flag.to_owned(), value.clone()]));
+    }
+    for building in &review.buildings {
+        let words = ["review".to_owned(), building.clone()].into_iter();
+        let request = Request {
+            words: words.chain(options.clone()).collect(),
+            ..request.clone()
+        };
+        let (code, why) = match asked(home, version, &request) {
+            Ok(done) if done.code == 0 => {
+                errors = 0;
+                print(io::stderr(), &done.err);
+                match review::write(&done.out, service) {
+                    Ok((folder, asking)) => {
+                        print(io::stdout(), &format!("review: {}\n", folder.display()));
+                        match asking {
+                            Asking::Done => {}
+                            Asking::NoKey => unasked.push(building.clone()),
+                            Asking::Failed(why) => {
+                                is_unanswered = true;
+                                print(io::stderr(), &format!("{building}: {why}\n"));
+                            }
+                        }
+                        continue;
+                    }
+                    Err(why) => (1, format!("{building}: no packet: {why}")),
+                }
+            }
+            Ok(done) => {
+                errors = 0;
+                (done.code, done.err)
+            }
+            // two servers in a row that end are no building's fault
+            Err(why) if errors > 0 || is_one => return Err(why),
+            Err(why) => {
+                errors += 1;
+                (1, why.to_string())
+            }
+        };
+        failed += 1;
+        let why = why.trim_end();
+        let named = if is_one || why.contains(building.as_str()) {
+            ""
+        } else {
+            &format!("{building}: ")
+        };
+        print(io::stderr(), &format!("{named}{why}\n"));
+        if is_one {
+            return Ok(code);
+        }
+    }
+    if !unasked.is_empty() {
+        let words = [unasked.as_slice(), &options].concat().join(" ");
+        let run = format!("not asked: run it as jev with-key -- scripts/assay review {words}\n");
+        print(io::stderr(), &run);
+    }
+    Ok(match failed {
+        0 if is_unanswered || !unasked.is_empty() => 2,
+        0 => 0,
+        _ => 1,
+    })
 }
 
 fn asked(home: &Home, version: &Version, request: &Request) -> Result<Done> {
@@ -477,6 +566,7 @@ fn fill_version(
         .arg(&version.0)
         .current_dir(worktree)
         .env_remove("NODE_OPTIONS")
+        .env_remove(KEY_NAME)
         .stdin(lock.try_clone().map_err(Error::new)?)
         .stdout(Stdio::null())
         .status()

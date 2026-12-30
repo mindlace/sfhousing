@@ -228,16 +228,26 @@ pub fn fetch_tiles(
 /// The photo with the footprint on it, from the tiles that were fetched to the store.
 pub fn draw(site: &SiteInMap, frame: &Frame, fetched: &Fetched, store: &Path) -> Picture {
     let Fetched { year, margin, .. } = *fetched;
+    let title = format!("City and County of San Francisco aerial, p{year}_rgb8cm");
+    let in_frame = site.in_frame(frame);
+    let photo = colours(site, frame, year, store);
+    over_photo(&in_frame, frame.angle_deg, margin, &title, photo)
+}
+
+/// The year's photo as the colour at a place of the frame, from the tiles that the store has; none
+/// where it has none.
+pub fn colours(
+    site: &SiteInMap,
+    frame: &Frame,
+    year: u32,
+    store: &Path,
+) -> impl Fn([f64; 2]) -> Option<[u8; 3]> {
     let kept = Tiles {
         year,
         store,
         read: RefCell::default(),
     };
-    let title = format!("City and County of San Francisco aerial, p{year}_rgb8cm");
-    let in_frame = site.in_frame(frame);
-    over_photo(&in_frame, frame.angle_deg, margin, &title, |place| {
-        kept.colour(in_photo(site, frame, place))
-    })
+    move |place| kept.colour(in_photo(site, frame, place))
 }
 
 /// Where the photo has a place of the frame, in EPSG:3857.
