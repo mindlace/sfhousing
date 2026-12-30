@@ -47,6 +47,7 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  Without a key or an answer the packet is whole, the place not explained, and the
                  exit 2
   new <id>       a shape file to start from: a box in the building's own frame
+  fold <id>      rewrites the shape file as version 3 with its copies as repeats; the same solids
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
   score <id>... | --all | --stale [--dry-run]
@@ -171,6 +172,9 @@ pub enum Command {
         years: Vec<u32>,
         margin: f64,
     },
+    Fold {
+        building: String,
+    },
     Review(Review),
     New {
         building: String,
@@ -232,10 +236,10 @@ impl Score {
 }
 
 impl Command {
-    /// Whether doing it twice is as good as once. `new` refuses the file it wrote the first time;
-    /// `score` writes the same again, or leaves a file alone that changed.
+    /// Whether doing it twice is as good as once. `new` and `fold` refuse the file they wrote the
+    /// first time; `score` writes the same again, or leaves a file alone that changed.
     pub fn may_repeat(&self) -> bool {
-        !matches!(self, Command::New { .. })
+        !matches!(self, Command::Fold { .. } | Command::New { .. })
     }
 }
 
@@ -271,7 +275,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
     }
     let flags: &[(&str, Takes)] = match name {
         "try" => &[("--all", Nothing)],
-        "new" => &[],
+        "fold" | "new" => &[],
         "look" => &[
             ("--z", Numbers),
             ("--half", Number),
@@ -488,6 +492,7 @@ fn of_building(name: &str, building: String, given: &mut Given) -> Parsed<Comman
             building,
             all: given.has("--all"),
         },
+        "fold" => Command::Fold { building },
         "new" => Command::New { building },
         "look" => look(building, given)?,
         "ask" => ask(building, given)?,
@@ -978,8 +983,25 @@ mod tests {
     }
 
     #[test]
-    fn only_new_may_not_be_asked_twice() {
-        assert!(!command("new b1").may_repeat());
+    fn a_fold_is_of_one_building_and_has_no_flag() {
+        let fold = Command::Fold {
+            building: "b1".into(),
+        };
+        assert_eq!(command("fold b1"), fold);
+        assert!(parsed("fold").unwrap_err().starts_with("usage: "));
+        for (words, why) in [
+            ("fold b1 --all", "fold does not take --all"),
+            ("fold b1 b2", "fold does not take b2"),
+        ] {
+            assert_eq!(parsed(words).unwrap_err(), why);
+        }
+    }
+
+    #[test]
+    fn only_new_and_fold_may_not_be_asked_twice() {
+        for words in ["new b1", "fold b1"] {
+            assert!(!command(words).may_repeat(), "{words}");
+        }
         for words in ["try b1", "look b1 3d", "list", "score b1", "photo b1"] {
             assert!(command(words).may_repeat(), "{words}");
         }
