@@ -286,16 +286,25 @@ function rightOf(cases: BarCase[]): number | null {
 const row = (bar: number, side: string, cases: BarCase[], right: number | null): string =>
   `${bar} ${side} ${cases.length} right ${right === null ? '-' : right.toFixed(3)}`;
 
-/** The lowest bar at which at least 95 of 100 pairs let in are right. */
-export function letInBar(cases: BarCase[]): { rows: string[]; chosen: number | null } {
+/**
+ * The lowest bar at which at least 95 of 100 pairs let in are right. With `leastRight`, there is no
+ * bar where fewer readings than that let in are right, and a last row says so.
+ */
+export function letInBar(
+  cases: BarCase[],
+  leastRight = 0
+): { rows: string[]; chosen: number | null } {
   const swept = SWEPT.map((bar) => {
     const of = cases.filter((c) => atOrAbove(c.chance, bar));
     return { bar, of, right: rightOf(of) };
   });
-  return {
-    rows: swept.map((s) => row(s.bar, 'lets in', s.of, s.right)),
-    chosen: swept.find((s) => s.right !== null && s.right >= RIGHT_LET_IN)?.bar ?? null
-  };
+  const rows = swept.map((s) => row(s.bar, 'lets in', s.of, s.right));
+  // A higher bar lets in no more, so where this one rests on too few, each above it does too.
+  const lowest = swept.find((s) => s.right !== null && s.right >= RIGHT_LET_IN);
+  const count = lowest?.of.filter((c) => c.right === 'yes').length ?? 0;
+  if (lowest === undefined || count >= leastRight) return { rows, chosen: lowest?.bar ?? null };
+  const why = `no bar: ${lowest.bar} rests on ${count} readings that are right, and must on ${leastRight} or more`;
+  return { rows: [...rows, why], chosen: null };
 }
 
 /** The highest bar under which at most 5 of 100 pairs are right. */

@@ -286,6 +286,12 @@ describe('wholeBuilding', () => {
     expect(said(TOWER, bars(null, null))).toBe('unsure');
   });
 
+  it('is no under the bar of a part and unsure from it on, with no bar of the whole', () => {
+    answer({ [key(TOWER)]: 0.99, [key(SUITE)]: 0.65, [key(LATER)]: 0.64 });
+    const all = [TOWER, SUITE, LATER].map((id) => said(id, bars(null, 0.65)));
+    expect(all).toEqual(['unsure', 'unsure', 'no']);
+  });
+
   it('takes any permit of a job', () => {
     const { thing } = wanted().find((w) => w.permits.length === 2)!;
     answer({ [thing]: 0.9 });
@@ -301,5 +307,14 @@ describe('wholeBuilding', () => {
     const read = [...cases(0.9, 19, 1), ...cases(0.5, 1, 1), ...cases(0.12, 1, 19)];
     expect([whole.name, whole.choose(read).chosen]).toEqual(['whole', 0.55]);
     expect([part.name, part.choose(read).chosen]).toEqual(['part', 0.5]);
+    // Clean at a high bar, but on too few readings to let a job in by.
+    const few = whole.choose([...cases(0.92, 14, 0), ...cases(0.5, 0, 9)]);
+    expect(few.chosen).toBeNull();
+    expect(few.rows.at(-1)).toBe(
+      'no bar: 0.55 rests on 14 readings that are right, and must on 15 or more'
+    );
+    const enough = whole.choose([...cases(0.92, 15, 0), ...cases(0.5, 0, 9)]);
+    expect(enough.chosen).toBe(0.55);
+    expect(enough.rows.join()).not.toContain('no bar');
   });
 });

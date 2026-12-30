@@ -271,6 +271,9 @@ const idsOf =
   (wanted: WholeBuildingJob[]): string[] =>
     wanted.filter((w) => isLarge(w) === large).map((w) => w.thing);
 
+/** A wrong yes moves a whole building's floor, and a clean share of a few readings shows little. */
+const LEAST_RIGHT = 15;
+
 export const WHOLE_BUILDING: SizesQuestion<WholeBuildingJob> = {
   name: 'whole',
   table: 'whole-building',
@@ -289,7 +292,7 @@ export const WHOLE_BUILDING: SizesQuestion<WholeBuildingJob> = {
   ],
   // `whole` lets a job in as one of the whole building, `part` puts one out as of a part.
   bars: [
-    { name: 'whole', question: QUESTION, choose: letInBar },
+    { name: 'whole', question: QUESTION, choose: (cases) => letInBar(cases, LEAST_RIGHT) },
     { name: 'part', question: QUESTION, choose: putOutBar }
   ]
 };
