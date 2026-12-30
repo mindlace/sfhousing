@@ -90,8 +90,15 @@ describe('layOver', () => {
       ...job(),
       added: { office: amountOf(entry) },
       removed: {},
-      moved: []
+      moved: [],
+      flags: []
     });
+  });
+
+  it('clears the flags, which speak of the made size', () => {
+    expect(overJob([hand()]).flags).toEqual([]);
+    const flagged = tower({ flags: ['disagree', 'lot-shared'] });
+    expect(overTower([hand({ thing: TOWER, part: 'total' })], flagged).flags).toEqual([]);
   });
 
   it('leaves no made size of an unknown use beside the hand one', () => {

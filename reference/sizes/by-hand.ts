@@ -96,6 +96,7 @@ function layOverThing(thing: ThingSize, hand: HandSize[]): void {
     from: hand.map(handId)
   };
   delete thing.none;
+  thing.flags = [];
 }
 
 /** Its entries are its whole change: a made size with no entry goes too, whatever its use or side. */
@@ -111,11 +112,13 @@ function layOverJob(job: JobSize, hand: HandSize[]): void {
     amount: amountOf(h)
   }));
   delete job.none;
+  job.flags = [];
 }
 
 /**
  * Lays the hand sizes over the made ones, source `by-hand`; throws on one that names no size. The
- * entries of a job or a building are the whole of it: no made size of it stays.
+ * entries of a job or a building are the whole of it: no made size of it stays, nor a flag, which
+ * speaks of one.
  */
 export function layOver(things: ThingSize[], jobs: JobSize[], hand: HandSize[]): void {
   const thingOf = new Map(things.map((t) => [t.thing, t]));

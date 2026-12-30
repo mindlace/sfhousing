@@ -29,7 +29,7 @@
       "use": "unknown",
       "squareFeet": 742570,
       "low": 668313,
-      "high": 816827,
+      "high": 775650,
       "measure": "gross",
       "built": true,
       "documents": [
@@ -47,7 +47,7 @@
         }
       ],
       "page": null,
-      "why": "The tower's own gross floor, joined buildings left out by that list's rule: the floor added beside the nine-story building kept. The other two give 775,650 for the whole, the kept building in it. Hotel, homes, shops and a museum; no document found splits it by use, or says whether the garage is in it."
+      "why": "The tower's own gross floor, joined buildings left out by that list's rule: the floor added beside the nine-story building kept. The high is the 775,650 that the other two give the whole building, the kept one in it: the tower cannot be more. Hotel, homes, shops and a museum; no document found splits it by use, or says whether the garage is in it."
     },
     {
       "thing": "permit:200008309233",
@@ -99,9 +99,9 @@
       "thing": "permit:202512192297",
       "part": "added",
       "use": "industrial",
-      "squareFeet": 6362,
-      "low": 5744,
-      "high": 6998,
+      "squareFeet": 5744,
+      "low": 5170,
+      "high": 7902,
       "measure": "gross",
       "built": false,
       "documents": [
@@ -119,7 +119,7 @@
         }
       ],
       "page": null,
-      "why": "The mezzanine grows from 2,628 to 10,530 (SF YIMBY), 7,902 more, less the 1,540 of institutional floor; the case's columns agree, 23,911 of self-storage less the 17,549 moved. The low takes the 9,912 that the permit gives the mezzanine. A mechanical room is taken down, with no size given."
+      "why": "The mezzanine grows from 2,628 to 9,912 on this permit, 7,284 more, less the 1,540 of institutional floor. The case's earlier plan had it at 10,530 (SF YIMBY), and 7,902 more is the high, should the institutional floor be in rooms that stood. A mechanical room is taken down, with no size given."
     },
     {
       "thing": "permit:202512192297",
@@ -145,7 +145,7 @@
         }
       ],
       "page": null,
-      "why": "The case's column, from none. Its words do not explain it. It is part of the mezzanine's growth by the sums: 23,911 and 1,540 are the 17,549 moved and the 7,902 added."
+      "why": "The case's column, from none; no words explain it. By the case's sums it is part of the mezzanine's growth: 23,911 of self-storage and 1,540 are the 17,549 moved and the 7,902 added. The record does not say so outright."
     },
     {
       "thing": "permit:9925552S",
@@ -254,7 +254,7 @@
       "use": "housing",
       "squareFeet": 20177,
       "low": 18159,
-      "high": 22195,
+      "high": 24123,
       "measure": "gross",
       "built": false,
       "documents": [
@@ -264,7 +264,7 @@
         }
       ],
       "page": "p. 56, with p. 1",
-      "why": "The two new penthouse floors, 9,686 and 10,491, in place of a mechanical penthouse, whose size no document gives."
+      "why": "The two new penthouse floors, 9,686 and 10,491, in place of a mechanical penthouse, whose size no document gives. The high adds the mezzanine of the first level, 3,946, which the plans do not call new or old. The townhouses, 23,971, are not in it: three building permits of their own put them up and are counted there."
     },
     {
       "thing": "permit:201901039599",
@@ -316,17 +316,21 @@
       "use": "retail",
       "squareFeet": 13000,
       "low": 11700,
-      "high": 14300,
+      "high": 25300,
       "measure": "not said",
       "built": false,
       "documents": [
         {
           "title": "Planning Commission packet 2015-005848CUA",
           "url": "https://commissions.sfplanning.org/cpcpackets/2015-005848CUA.pdf"
+        },
+        {
+          "title": "San Francisco Planning Department, notice of preparation, 1629 Market Street",
+          "url": "https://sfmea.sfplanning.org/2015-005848_1629_Market%20NOP_FINAL_FINAL.pdf"
         }
       ],
-      "page": "pp. 3, 17 and 18",
-      "why": "The one-story shop building, most of it torn down behind 140 feet of its front."
+      "page": "packet pp. 3, 17 and 18; notice p. 4",
+      "why": "The one-story shop building, most of it torn down behind 140 feet of its front. The high is the earlier notice's figure for the same building. The part kept has no size."
     },
     {
       "thing": "permit:200907092309",
@@ -375,7 +379,7 @@
         }
       ],
       "page": null,
-      "why": "The two old buildings, kept and joined: 27,200 in the case and on the rolls to 2013, which file them as industrial. The permit has shops, storage, a day care and homes after, and no document says which stand here."
+      "why": "The two old buildings, kept and joined: 27,200 in the case and on the rolls to 2013, which file them as industrial; the case calls them empty, and the permit's form has offices and storage. The permit has shops, storage, a day care and homes after, and no document says which stand here."
     },
     {
       "thing": "permit:202204263027",
@@ -513,7 +517,7 @@
       "use": "industrial",
       "squareFeet": 8535,
       "low": 7682,
-      "high": 9410,
+      "high": 9000,
       "measure": "not said",
       "built": false,
       "documents": [
@@ -527,7 +531,7 @@
         }
       ],
       "page": null,
-      "why": "The case's words: the whole floor rises by 8,535. The station says 9,000. The high is the rise in the case's column of studios, filed as industrial, 80,726 to 90,136. An events room, a kitchen and a lunch room are in it, with no sizes given."
+      "why": "The case's words: the whole floor rises by 8,535. The high is the station's own figure. The case's column of studios, filed as industrial, rises by 9,410, 634 of it from offices. An events room, a kitchen and a lunch room are in it, with no sizes given."
     },
     {
       "thing": "permit:201809251300",
@@ -546,7 +550,7 @@
         }
       ],
       "page": null,
-      "why": "The case's columns: offices go from 40,916 to 40,282 while the studios grow."
+      "why": "The case's columns: offices go from 40,916 to 40,282 while the studios grow, so the difference is taken as moved; no words say so."
     },
     {
       "thing": "permit:200004106857",
@@ -907,7 +911,7 @@
         }
       ],
       "page": "motion p. 4",
-      "why": "The motion's rear addition: stairs, an elevator, the homes' lobby and lockers. With the wing it is 22,850, which NBC rounds to 23,000 for the whole addition."
+      "why": "The motion's rear addition: stairs, an elevator, the homes' lobby and lockers. The wing has an entry of its own: 22,850, or NBC's 23,000, is the two together and not this one."
     },
     {
       "thing": "permit:201211134051",
@@ -928,8 +932,8 @@
           "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2011.0202"
         }
       ],
-      "page": "p. 26, with p. 1",
-      "why": "A school grows from 54,540 to 74,000 on the plans' table; the text says about 19,000, of which 14,500 is dug out below ground. The high is the rise in the columns of case 2011.0202, to 79,000. It is of the whole project; this permit is the phase that holds the new floor."
+      "page": "pp. 26 and 27, with p. 1",
+      "why": "A school grows from 54,540 to 74,000 on the plans' table; the text says about 19,000, of which 14,500 is dug out below ground. The high is the rise in the columns of case 2011.0202, to 79,000. It is of the whole project, in three phases, and this permit is the second. The packet gives the others no new floor: the first is work inside, windows and a roof raised, the third is glazing."
     },
     {
       "thing": "permit:202007069619",
@@ -937,7 +941,7 @@
       "use": "institutional",
       "squareFeet": 8889,
       "low": 8000,
-      "high": 9716,
+      "high": 9778,
       "measure": "gross",
       "built": false,
       "documents": [
@@ -946,8 +950,8 @@
           "url": "https://commissions.sfplanning.org/cpcpackets/2018-004686CUA.pdf"
         }
       ],
-      "page": "pp. 26 and 34",
-      "why": "A school: the plans' net 4,354 and the 4,535 taken away. Nearly all is the new wing of the middle school. The high takes the net of another table of the same plans, 5,181."
+      "page": "p. 26",
+      "why": "A school: the plans' net 4,354 and the 4,535 taken away. Nearly all is the new wing of the middle school. The exemption, from a smaller size before, has 8,269 of new floor."
     },
     {
       "thing": "permit:202007069619",
@@ -965,7 +969,7 @@
         }
       ],
       "page": "p. 26",
-      "why": "The plans' column of floor taken away, over all four phases. The low is the middle school's 1,166 and the science room's 827 alone, as later permits may hold the other phases."
+      "why": "The plans' column of floor taken away, over all four phases. The exemption has 3,088. The low is the middle school's 1,166 and the science room's 827 alone, as later permits may hold the other phases."
     },
     {
       "thing": "permit:201706270435",
@@ -1018,7 +1022,7 @@
       "usedBefore": "institutional",
       "squareFeet": 11000,
       "low": 9900,
-      "high": 12100,
+      "high": 16832,
       "measure": "gross",
       "built": false,
       "documents": [
@@ -1027,8 +1031,8 @@
           "url": "https://commissions.sfplanning.org/cpcpackets/2016-015814CUA.pdf"
         }
       ],
-      "page": "pp. 57 and 141",
-      "why": "The theater, which becomes part of the swim centre."
+      "page": "pp. 57, 78, 79 and 141",
+      "why": "The theater, which becomes part of the swim and learning centres. The high adds its lobby, halls and stores, by the older plans' tables of the floors."
     },
     {
       "thing": "permit:201706270435",
@@ -1046,8 +1050,8 @@
           "url": "https://commissions.sfplanning.org/cpcpackets/2016-015814CUA.pdf"
         }
       ],
-      "page": "pp. 57 and 141",
-      "why": "The small office on Geary Boulevard, which the plans take out."
+      "page": "pp. 57, 71 and 141",
+      "why": "The small office on Geary Boulevard, which the plans take out. A lobby and a trash room for the centres stand there after; the new offices share them."
     },
     {
       "thing": "permit:201406249343",
