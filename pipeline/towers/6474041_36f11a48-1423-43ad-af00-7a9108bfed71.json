@@ -14,19 +14,35 @@
       "why": "the LiDAR sees no wall under the eave"
     },
     {
-      "what": "north-west stair",
-      "value": "solid to 5.0 m",
-      "why": "the points show its top and not all its sides"
+      "what": "thickness of the west gallery, the east bridge, their stairs and landings",
+      "value": "0.35 m for the decks, about 0.4 m for the flights",
+      "why": "the points show their tops and the ground under them, not their undersides"
+    },
+    {
+      "what": "posts under the west gallery, the bridge and the landings",
+      "value": "none drawn",
+      "why": "the points under them form no posts that can be placed"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48259.411,19602.224],"angle":23.3},
   "shape": {
     "solids": [
       {"name":"classrooms","box":[-22.7,-34.4,0,0.4,24.6,8.95]},
-      {"name":"south-west wing","box":[-29,-34.4,0,-22.7,-16.2,5.1]},
-      {"name":"north-west stair","box":[-25.3,16.6,0,-22.7,21.4,5]},
-      {"name":"link","box":[0.4,9.2,0,17.5,17.5,5]},
-      {"name":"link south arm","box":[6.3,2.6,0,11.2,9.2,5]},
+      {"name":"south-west wing","box":[-29,-34.4,0,-22.7,-17.2,5.1]},
+      {"name":"west gallery","box":[-25.2,-17.2,4.65,-22.6,19.2,5]},
+      {"name":"terrace under the gallery","box":[-25.2,8.5,0,-22.6,24.6,1]},
+      {"name":"north-west stair, upper flight","levels":[{"z":2.7,"outline":[[-24.95,21.7],[-23.8,21.7],[-23.8,22.3],[-24.95,22.3]]},{"z":5,"outline":[[-24.95,18.6],[-23.8,18.6],[-23.8,19.2],[-24.95,19.2]]}]},
+      {"name":"north-west stair, landing","box":[-25.3,21.8,2.65,-22.6,24.6,3]},
+      {"name":"north-west stair, lower flight","levels":[{"z":1,"outline":[[-23.65,18.95],[-22.6,18.95],[-22.6,19.55],[-23.65,19.55]]},{"z":3,"outline":[[-23.65,21.95],[-22.6,21.95],[-22.6,22.55],[-23.65,22.55]]}]},
+      {"name":"south-west stair, landing","box":[-30.1,-17.3,2.55,-28.4,-14.3,2.9]},
+      {"name":"south-west stair, upper flight","levels":[{"z":2.7,"outline":[[-28.9,-17.3],[-28.3,-17.3],[-28.3,-15.75],[-28.9,-15.75]]},{"z":5,"outline":[[-25.1,-17.3],[-24.5,-17.3],[-24.5,-15.75],[-25.1,-15.75]]}]},
+      {"name":"south-west stair, lower flight","levels":[{"z":1,"outline":[[-25.95,-15.5],[-25.35,-15.5],[-25.35,-14.3],[-25.95,-14.3]]},{"z":2.9,"outline":[[-29.1,-15.5],[-28.5,-15.5],[-28.5,-14.3],[-29.1,-14.3]]}]},
+      {"name":"east bridge","box":[0.3,0.8,4.65,6.95,4.2,5]},
+      {"name":"east stair, upper flight","levels":[{"z":2.8,"outline":[[9,0.8],[9.6,0.8],[9.6,2.15],[9,2.15]]},{"z":5,"outline":[[5.7,0.8],[6.3,0.8],[6.3,2.15],[5.7,2.15]]}]},
+      {"name":"east stair, landing","box":[9.2,0.8,2.75,10.55,3.2,3.1]},
+      {"name":"east stair, lower flight","levels":[{"z":1,"outline":[[5.95,2.35],[6.55,2.35],[6.55,3.2],[5.95,3.2]]},{"z":3.1,"outline":[[9.35,2.35],[9.95,2.35],[9.95,3.2],[9.35,3.2]]}]},
+      {"name":"link","box":[0.4,9.5,0,17.5,17.5,5]},
+      {"name":"link south arm","box":[6.85,3.3,0,11.15,9.6,5]},
       {"name":"east annex","box":[34,4.4,0,42.8,22.4,6.3]},
       {"name":"round hall","levels":[{"z":0,"outline":[[37.75,13.4],[36.316,18.75],[32.4,22.666],[27.05,24.1],[21.7,22.666],[17.784,18.75],[16.35,13.4],[17.784,8.05],[21.7,4.134],[27.05,2.7],[32.4,4.134],[36.316,8.05]]},{"z":7.5}]},
       {"name":"round hall low roof","levels":[{"z":0,"outline":[[15.604,16.467],[15.604,10.333],[18.671,5.021],[23.983,1.954],[30.117,1.954],[35.429,5.021]]},{"z":5}]},
@@ -34,37 +50,37 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The raised gallery along the west side of the main block is missing: a deck about 2.5 m wide and 5 m up, x -25.5 to -23, from the low wing at y -16 to the north-west stair at y 17 and on to the north end. The points show it whole at z 4.5 to 5 and the photo shows it with its stairs; the model leaves the stair block standing alone. The rest, with the folded round roof, is right.",
+    "date": "2026-12-30",
+    "why": "The long block, the low wing, the link and the round hall with its folded roof all match the points and the photo, and the gallery, bridge and stairs are drawn as open decks. The low west wing's wall stands about 0.5 m too far out and the gallery's posts and rail are left out, which hardly shows from across the street.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5b6058fd8efad1d46ce9703a8c21eb88634efad0c81c1918e31a3b649c5b297d",
+      "shape": "b7fbfb2d71f5a15d67a06960e8ffe674e01c7f4cbcd2cf0365a895838d34b5c7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3845330b3be9bf7530026b438fcbf7107016aaa77c52b878db90f47a49faf1e1"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "5b6058fd8efad1d46ce9703a8c21eb88634efad0c81c1918e31a3b649c5b297d",
+      "shape": "b7fbfb2d71f5a15d67a06960e8ffe674e01c7f4cbcd2cf0365a895838d34b5c7",
       "today": "23eb6b57781e68a768b751ac371033e1d5145fe3a8f400b8f6dda697f0f25933",
       "points": "3845330b3be9bf7530026b438fcbf7107016aaa77c52b878db90f47a49faf1e1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 235585,
+    "points": 250184,
     "trees": null,
     "today": {
-      "wallM": 0.66,
-      "roofM": 0.427,
+      "wallM": 0.864,
+      "roofM": 0.5,
       "triangles": 148
     },
     "model": {
-      "wallM": 0.28,
-      "roofM": 0.106,
-      "triangles": 352
+      "wallM": 0.233,
+      "roofM": 0.114,
+      "triangles": 568
     }
   }
 }

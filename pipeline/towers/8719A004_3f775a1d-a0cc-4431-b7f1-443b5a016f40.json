@@ -4,13 +4,19 @@
   "lots": ["8719A004","8719B003","8719C003"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
+    "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)",
+    "City and County of San Francisco aerial, 2025 (p2025_rgb8cm)"
   ],
   "guesses": [
     {
       "what": "mechanical bays and pipework on the roof",
       "value": "solid walls 0.4 m thick; one block 40.5 m high for the pipework",
       "why": "the points show frames, baffles and pipes from above, not what is between them"
+    },
+    {
+      "what": "back wall of the south recess",
+      "value": "1.35 m behind the south face, over the base's roof at 19.8 m",
+      "why": "the points show the gap and its side wall about 1.1 m in; the storeys above hide how far it goes on"
     },
     {
       "what": "underside of the overhang on the west side",
@@ -23,7 +29,7 @@
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-25.9,-34.2],[26.5,-36.9],[29.6,31.7],[-24.8,35],[-25.9,8]]},{"z":10.8},{"z":10.8,"outline":[[-25.9,-34.2],[26.5,-36.9],[26.8,-30.3],[22.3,-30.3],[22.3,-24],[27.08,-24],[27.74,-9.4],[23.6,-9.4],[23.6,-5.4],[27.92,-5.4],[28.72,12.3],[24.7,12.3],[24.7,17.8],[28.97,17.8],[29.6,31.7],[-24.8,35],[-25.9,8]]},{"z":15.3},{"z":15.3,"outline":[[-25.9,-34.2],[26.5,-36.9],[26.8,-30.3],[22.3,-30.3],[22.3,-24],[27.08,-24],[27.74,-9.4],[23.6,-9.4],[23.6,-5.4],[27.92,-5.4],[28.72,12.3],[24.7,12.3],[24.7,17.8],[28.97,17.8],[29.6,31.7],[-24.8,35],[-25.5,17.8],[-22.4,17.8],[-22.4,14.2],[-25.65,14.2],[-25.9,8],[-25.9,-13.9],[-22.4,-13.9],[-22.4,-17.2],[-25.9,-17.2]]},{"z":19.8}]},
       {"name":"east notch terrace","levels":[{"z":10,"outline":[[22,-27.1],[26.94,-27.1],[27.08,-24],[22,-24]]},{"z":15.2}]},
-      {"name":"middle","levels":[{"z":19,"outline":[[-27,-34.8],[17.3,-37],[18.07,-22],[16,-22],[16,-15.8],[18.38,-15.8],[20.9,33.4],[-6.4,34.86],[-6.4,31.3],[-12.3,31.3],[-12.3,35.17],[-25.9,35.9],[-26.72,17.8],[-22.4,17.8],[-22.4,11.6],[-27,11.6],[-27,-13.9],[-22.4,-13.9],[-22.4,-17.2],[-27,-17.2]]},{"z":28.8}]},
+      {"name":"middle","levels":[{"z":19,"outline":[[-27,-35.15],[-13.53,-35.82],[-13.47,-34.47],[-9.87,-34.65],[-9.94,-36],[17.28,-37.35],[18.07,-22],[16,-22],[16,-15.8],[18.38,-15.8],[20.9,33.4],[-6.4,34.86],[-6.4,31.3],[-12.3,31.3],[-12.3,35.17],[-25.9,35.9],[-26.72,17.8],[-22.4,17.8],[-22.4,11.6],[-27,11.6],[-27,-13.9],[-22.4,-13.9],[-22.4,-17.2],[-27,-17.2]]},{"z":28.8}]},
       {"name":"east balcony","levels":[{"z":19,"outline":[[15.5,-22],[18.07,-22],[18.38,-15.8],[15.5,-15.8]]},{"z":24.2}]},
       {"name":"north balcony","levels":[{"z":19,"outline":[[-12.3,31],[-9,31],[-9,35],[-12.3,35.17]]},{"z":24.2}]},
       {"name":"west balcony","levels":[{"z":19,"outline":[[-27,11.6],[-22,11.6],[-22,14.2],[-26.88,14.2]]},{"z":24.2}]},
@@ -50,48 +56,48 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The setbacks and the notches on the other three sides are right, but the south side is drawn flat where a notch is missing: both photos show the parapet of the 29 m terrace broken with rounded returns at about x -13 to -9, and the points show a gap in the wall there from about z 29 down to 19 or lower. Cut that recess, about 4 m wide, as on the north side; patch 1 is only roof plant.",
+    "date": "2026-12-30",
+    "why": "The stepped storeys, the notches in their edges, the roof terrace and the screened roof plant agree with the points and the photos; today's shape is one plain box. Patch 1 is an open bay with fans and pipes, drawn as a solid block 2.8 m too high, and it is hidden behind the roof's screen walls.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "extra",
-        "areaM2": 9.56,
+        "areaM2": 9.38,
         "bounds": [
           2.91,
-          1.01,
+          1.16,
           6.41,
-          4.01
+          4.16
         ]
       }
     ],
     "hashes": {
-      "shape": "faed5c6709e3441c209bd0dd9a9ff8e279f73fa5fed38ef634fed8f9a261805b",
+      "shape": "f00ed943edc0c375d2974fb24295b11392da42fb856b3e1c66425edf29eb58d1",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7604910a12733c842e09471877826092e09f024af0d4a588da5b18681f9061b1"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "faed5c6709e3441c209bd0dd9a9ff8e279f73fa5fed38ef634fed8f9a261805b",
+      "shape": "f00ed943edc0c375d2974fb24295b11392da42fb856b3e1c66425edf29eb58d1",
       "today": "a70f6dda25a8dd69811c255b89ed4900d87ba5df9bb6a0a334a284cf636d03e1",
       "points": "7604910a12733c842e09471877826092e09f024af0d4a588da5b18681f9061b1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 354264,
+    "points": 354905,
     "trees": null,
     "today": {
-      "wallM": 1.35,
-      "roofM": 1.131,
+      "wallM": 1.338,
+      "roofM": 1.123,
       "triangles": 1182
     },
     "model": {
-      "wallM": 0.185,
-      "roofM": 0.413,
-      "triangles": 644
+      "wallM": 0.181,
+      "roofM": 0.407,
+      "triangles": 676
     }
   }
 }
