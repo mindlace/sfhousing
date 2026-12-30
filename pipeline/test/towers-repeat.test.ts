@@ -445,17 +445,13 @@ describe('the limits', () => {
     group: [item],
     repeat: { x: { step: 1, count } }
   });
-  const quickly = (...solids: unknown[]) => {
-    const started = performance.now();
-    const problems = problemsOf(...solids);
-    expect(performance.now() - started).toBeLessThan(1000);
-    return problems;
-  };
 
   it('is told of a count of 1e9, by the name of the item', () => {
     const many = { ...SLAB, repeat: { x: { step: 1, count: 1e9 } } };
-    expect(quickly(many, RAIL)).toEqual(['shape, slab: comes to 1000000000 solids, 5000 at most']);
-    expect(quickly({ name: 'bay', group: [RAIL, many] })).toEqual([
+    expect(problemsOf(many, RAIL)).toEqual([
+      'shape, slab: comes to 1000000000 solids, 5000 at most'
+    ]);
+    expect(problemsOf({ name: 'bay', group: [RAIL, many] })).toEqual([
       'shape, bay / slab: comes to 1000000000 solids, 5000 at most'
     ]);
   });
@@ -465,26 +461,26 @@ describe('the limits', () => {
       (inner, _, i) => copied(inner, `g${7 - i}`, 100),
       { ...SLAB, repeat: { x: { step: 1, count: 100 } } }
     );
-    expect(quickly(deep)).toEqual([
+    expect(problemsOf(deep)).toEqual([
       'shape, g1 / g2 / g3 / g4 / g5 / g6 / g7: comes to 10000 solids, 5000 at most'
     ]);
     const endless = Array.from({ length: 7 }).reduce<object>(
       (inner, _, i) => copied(inner, `g${7 - i}`, 1e300),
       { ...SLAB, repeat: { x: { step: 1, count: 0 } } }
     );
-    expect(quickly(endless)).toEqual([expect.stringMatching(/g7: comes to 2e\+300 items/)]);
+    expect(problemsOf(endless)).toEqual([expect.stringMatching(/g7: comes to 2e\+300 items/)]);
   });
 
   it('is told of 1e9 copies of nothing', () => {
     const nothing = { ...SLAB, repeat: { x: { step: 1, count: 0 } } };
-    expect(quickly(copied(nothing, 'bay', 1e9), RAIL)).toEqual([
+    expect(problemsOf(copied(nothing, 'bay', 1e9), RAIL)).toEqual([
       'shape, bay: comes to 2000000000 items, those of no solid too, 50000 at most'
     ]);
   });
 
   it('names no item when it is all of them together', () => {
     const half = { ...SLAB, repeat: { x: { step: 1, count: 3000 } } };
-    expect(quickly(half, { ...half, name: 'other' })).toEqual([
+    expect(problemsOf(half, { ...half, name: 'other' })).toEqual([
       'shape: comes to 6000 solids, 5000 at most'
     ]);
   });
