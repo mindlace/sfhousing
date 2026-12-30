@@ -144,15 +144,24 @@ function judged(right: string, option: string | null): BarCase['right'] {
   return right === option ? 'yes' : 'no';
 }
 
-/**
- * The bars a question's hand-read set gives. The set is drawn list by list, and again near a bar,
- * so each case stands for the answered ones of its part (`partsOf`) over those read there.
- */
+/** A question's hand-read set against its answers, and the bars it gives. */
 export function readKnown<J extends SizesJob>(q: SizesQuestion<J>, at: At): Known<J> {
   const table = readSizesTable(at.repoRoot, q.table);
   const wanted = q.wanted(at.dataDir, table);
   const readings = readingsOf(q, wanted, at.dataDir);
   const hand = readHandSet(at.repoRoot, q);
+  return { table, wanted, readings, hand, ...barsOfSet(q, { table, readings }, hand) };
+}
+
+/**
+ * The bars that hand-read cases give. The set is drawn list by list, and again near a bar, so each
+ * case stands for the answered ones of its part (`partsOf`) over those read there.
+ */
+export function barsOfSet<J extends SizesJob>(
+  q: SizesQuestion<J>,
+  { table, readings }: Pick<Known<J>, 'table' | 'readings'>,
+  hand: HandReading[]
+): Pick<Known<J>, 'unmatched' | 'bars'> {
   const unmatched: string[] = [];
   const drawn: { right: BarCase['right']; reading: Reading<J> }[] = [];
   for (const r of hand) {
@@ -180,7 +189,7 @@ export function readKnown<J extends SizesJob>(q: SizesQuestion<J>, at: At): Know
     const unread = answered.filter((r) => decidedBy(rule, r) && !read.has(partOf(r))).length;
     return { name: rule.name, cases, ...rule.choose(cases), unread };
   });
-  return { table, wanted, readings, hand, unmatched, bars };
+  return { unmatched, bars };
 }
 
 function countBy(names: string[]): Map<string, number> {
