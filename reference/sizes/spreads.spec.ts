@@ -10,6 +10,7 @@ import { amountFrom } from './range';
 import {
   cleanBuildings,
   comparisonsOf,
+  footprintOf,
   heightFits,
   isBuildingMissing,
   isFarFromBoth,
@@ -312,6 +313,15 @@ describe('cleanBuildings', () => {
     expect(of({ stories: 5 })).toMatchObject({ volume: null, roll: 11_000 });
   });
 
+  it('makes no size of a strip: neither the shape nor its footprint times the stories', () => {
+    const of = (footprint: number) =>
+      cleanBuildings(
+        sources([building(), planning(OFFICES)], { shapes: [piece('0001001', { footprint })] })
+      )[0];
+    expect(of(20)).toMatchObject({ volume: 4_000, footprintStories: 20 * FOOT * 2 });
+    expect(of(19.9)).toMatchObject({ volume: null, footprintStories: null, roll: 11_000 });
+  });
+
   it('leaves out the shape of what stood there when the building came after 2022', () => {
     const late = building({ completed: '2024-05-01' });
     const rolls = [run('0001001', 11_000, { built: 2024 })];
@@ -385,6 +395,16 @@ describe('what the rolls and shapes say of a building', () => {
   });
 
   it('takes no strip of a mesh under 20 square metres for a building', () => {
+    expect([20, 19.9, 0, null].map(footprintOf)).toEqual([20, null, null, null]);
+    const of = (...footprints: number[]) =>
+      shapeOf(
+        byLot(footprints.map((footprint, i) => piece('0001001', { building: `w${i}`, footprint }))),
+        ['0001001'],
+        '2015'
+      ).footprint;
+    expect(of(19.9)).toBeNull();
+    // Two pieces of one building together.
+    expect(of(12, 8)).toBe(20);
     expect(heightFits({ volume: 200, footprint: 20 }, 2)).toBe(true);
     expect(heightFits({ volume: 200, footprint: 19.9 }, 2)).toBe(false);
   });
@@ -459,6 +479,9 @@ describe('comparisonsOf', () => {
       { source: 500 * FOOT, truth: columns['floorAreaAfter:retail'] }
     ]);
     expect(shops('housing,office,retail', { 'floorAreaAfter:office': 900 })).toEqual([]);
+    const strip = { shapes: [piece('0001001', { footprint: 19.9 })] };
+    const over = [building({ uses: 'housing,retail' }), planning(columns)];
+    expect(compare(sources(over, strip)).groundFloor).toEqual([]);
   });
 
   it("holds the City's office entry to Planning's offices, where there is one approval", () => {
@@ -490,7 +513,7 @@ describe('comparisonsOf', () => {
   });
 
   it("gives projects of several buildings with Planning's figure and each one's roll", () => {
-    const two = (o: { homes?: number; lots?: string; state?: string } = {}) =>
+    const two = (o: { homes?: number; lots?: string; state?: string; footprint?: number } = {}) =>
       compare(
         sources(
           [
@@ -511,7 +534,10 @@ describe('comparisonsOf', () => {
               'permit:201301010002': ['case:2012.0001']
             },
             rolls: [run('0001001', 11_000), run('0001002', 25_000)],
-            shapes: [piece('0001001'), piece('0001002', { volume: 1_000 })]
+            shapes: [
+              piece('0001001'),
+              piece('0001002', { volume: 1_000, footprint: o.footprint ?? 500 })
+            ]
           }
         )
       ).shared;
@@ -528,6 +554,8 @@ describe('comparisonsOf', () => {
     expect(two({ homes: 5 })).toEqual([]);
     expect(two({ lots: '0001001' })).toEqual([]);
     expect(two({ state: 'open' })).toEqual([]);
+    // A strip gives the second no part to share by.
+    expect(two({ footprint: 19.9 })).toEqual([]);
   });
 
   it("leaves out a project whose figure is far from its buildings' rolls and shapes", () => {
@@ -582,7 +610,8 @@ describe('comparisonsOf', () => {
     const more = (
       others: [MadeThing, string][] = [],
       cases = ['case:2012.0001'],
-      otherCases: Record<string, string[]> = {}
+      otherCases: Record<string, string[]> = {},
+      footprint = 500
     ) =>
       compare(
         sources([job, columns, ...others], {
@@ -591,7 +620,7 @@ describe('comparisonsOf', () => {
             run('0002001', 9_000, { last: 2011, built: 1920 }),
             run('0002001', 14_000, { first: 2012, built: 1920 })
           ],
-          shapes: [piece('0002001')]
+          shapes: [piece('0002001', { footprint })]
         })
       );
     expect(more()).toMatchObject({
@@ -600,6 +629,7 @@ describe('comparisonsOf', () => {
       rollChange: [{ source: 5_000, truth: 2_500 }]
     });
     expect(more([], []).words).toEqual([]);
+    expect(more([], undefined, {}, 19.9).stories).toEqual([]);
     // The case is of a demolition too: its change is not this work's alone.
     const demolition = building({ id: '201001010003', lots: '0003001', project: 'two' });
     demolition[0].values.kind = 'demolition';

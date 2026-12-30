@@ -212,6 +212,10 @@ export interface LotsShape {
   /** Square metres. */
   footprint: number | null;
 }
+/** A footprint in square metres; none where it is only a strip, whatever it would be used for. */
+export const footprintOf = (squareMetres: number | null): number | null =>
+  squareMetres !== null && squareMetres >= LEAST_FOOTPRINT ? squareMetres : null;
+
 /**
  * What the shapes say of a building on its lots. One finished by the end of 2022 was flown over;
  * of a later one, or one with no completion, only a piece built after the flight shows its
@@ -232,20 +236,19 @@ export function shapeOf(
   ];
   return {
     volume: flown && volume > 0 ? volume : null,
-    footprint: footprint > 0 ? footprint : null
+    footprint: footprintOf(footprint)
   };
 }
 
 /**
- * Whether a shape is this building's: 20 square metres of footprint or more, and high enough for
- * its stories. Not where no stories are given.
+ * Whether a shape is this building's: on a footprint, and high enough for its stories. Not where
+ * no stories are given.
  */
-export const heightFits = ({ volume, footprint }: LotsShape, stories: number | null): boolean =>
-  volume !== null &&
-  footprint !== null &&
-  stories !== null &&
-  footprint >= LEAST_FOOTPRINT &&
-  volume / footprint >= LEAST_HEIGHT * stories;
+export function heightFits(shape: LotsShape, stories: number | null): boolean {
+  const footprint = footprintOf(shape.footprint);
+  if (shape.volume === null || footprint === null || stories === null) return false;
+  return shape.volume / footprint >= LEAST_HEIGHT * stories;
+}
 
 /** The live buildings of each project and lot, and the live work that each case is of. */
 function holdersOf({ history, cases }: SizeSources) {
