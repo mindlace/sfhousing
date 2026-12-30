@@ -18,8 +18,8 @@ const levelsOf = (solid: ShapeSolid): ShapeLevel[] => {
  * The box or levels in its place, as levels. `placeSolid` leaves a box one at a quarter turn, and its
  * corner 0 is then another; the corners of an outline keep their order.
  */
-export const placedLevels = ({ name, ...solid }: ShapeSolid, at: Placement): ShapeSolid =>
-  placeSolid({ name, levels: levelsOf({ name, ...solid } as ShapeSolid) }, at);
+export const placedLevels = (solid: ShapeSolid, at: Placement): ShapeSolid =>
+  placeSolid({ name: solid.name, levels: levelsOf(solid) }, at);
 
 /**
  * The wall that starts at the corner of the outline at the height. Where the outline changes there

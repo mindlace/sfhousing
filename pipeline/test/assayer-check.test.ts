@@ -144,7 +144,7 @@ describe('check', () => {
       const asked = await answer(options, db, { kind: 'check', towersDir: cityDir, name, text });
       const { ok, lines } = asked.answer as Checked;
       expect(ok, lines.join('\n')).toBe(true);
-      return lines.filter((line) => line.includes('cuts nothing'));
+      return lines.filter((line) => /cuts nothing|more like the last/.test(line));
     };
     // the second is in what stands beside the body, which it does not cut
     const slot = { name: 'slot', box: [-1, -3.1, 5, 1, -2, 7], repeat: { y: [0, 4] } };
@@ -156,7 +156,8 @@ describe('check', () => {
     expect(await linesOf([{ ...slot, repeat: { z: [0, 4] } }])).toEqual([]);
     // the first few, and how many more there are
     const many = await linesOf([{ ...slot, repeat: { y: { step: 4, count: 9 } } }]);
-    expect(many).toHaveLength(4);
+    expect(many).toHaveLength(5);
+    expect(many.at(-1)).toBe('  note  4 more like the last');
   });
 
   it('says nothing new of a version 2 file', async () => {
