@@ -3,10 +3,11 @@
 import { booleanOpD, ClipType, FillRule } from 'clipper2-ts';
 import { fromPaths, ringArea, ringOps, toPaths } from '../../src/lib/solids/rings.js';
 import type { Duck } from '../lib/duck.js';
+import { everySolid } from '../lib/towers/items/place.js';
 import { toFrame, type Point2, type Shape, type ShapeFile } from '../lib/towers/shape.js';
 import type { TowerSite } from '../lib/towers/site.js';
 import { PLAN_Z_M, readShape, type FolderShapes } from './buildings.js';
-import { boundsOfRings, overlap, planAt, solidAt, toCity, type Bounds } from './plans.js';
+import { boundsOfRings, overlap, planAt, toCity, type Bounds } from './plans.js';
 
 /** Less than this is no place to settle. */
 const LEAST_M2 = 4;
@@ -62,9 +63,10 @@ function widthOf(rings: readonly Point2[][], m2: number): number {
 }
 
 /** The heights at which a solid begins, ends or has a level. */
-function heightsOf(solid: Shape['solids'][number]): number[] {
+export function heightsOf(solid: Shape['solids'][number]): number[] {
   if ('box' in solid) return [solid.box[2], solid.box[5]];
   if ('bar' in solid) return [solid.bar.from[2], solid.bar.to[2]];
+  if ('faces' in solid) return solid.faces.flatMap(({ ring }) => ring.map((corner) => corner[2]));
   return solid.levels.map((level) => level.z);
 }
 
@@ -73,14 +75,14 @@ function heightsOf(solid: Shape['solids'][number]): number[] {
  * gap, over its own ground. `place` puts the shape's points into the ground's frame.
  */
 function standsFromTo(
-  { solids }: Shape,
+  shape: Shape,
   place: (point: Point2) => Point2,
   ground: readonly Point2[][]
 ): [number, number] {
-  const heights = [...new Set(solids.flatMap(heightsOf))].sort((a, b) => a - b);
+  const heights = [...new Set(everySolid(shape).flatMap(heightsOf))].sort((a, b) => a - b);
   const m2 = areaOf(ground);
   const stands = (z: number) => {
-    const plan = solids.flatMap((solid) => solidAt(solid, z)).map((ring) => ring.map(place));
+    const plan = planAt(shape, z).map((ring) => ring.map(place));
     return areaOf(common(plan, ground)) >= m2 / 2;
   };
   const above = heights.findIndex((z) => z > PLAN_Z_M);

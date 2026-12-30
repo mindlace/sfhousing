@@ -104,7 +104,9 @@ function caseReader(id: string, source: CaseSource): ReaderEntry {
     }
     return { claims, rows, skipped };
   }
-  return { id, read };
+  return source.values.description
+    ? { id, contacts: 'contact-prose/v1', names: 'contact-names/v1', read }
+    : { id, read };
 }
 
 const lotLink = (row: Row): LinkClaim[] => {

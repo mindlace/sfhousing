@@ -163,6 +163,43 @@ describe('the prose contact rule', () => {
     ]);
   });
 
+  it('replaces a mistyped telephone after a label that says it is one', () => {
+    expect(redactProse('Inspector : Pat Example, Phone # 414. 555 01425  Drawings')).toEqual({
+      text: 'Inspector : Pat Example, Phone # [phone]  Drawings',
+      localPhone: 1,
+      name: 0
+    });
+    kept(['add 4 phone rooms, 555 sq ft', 'mobile phone 2 antennas', 'phone # 12']);
+  });
+
+  it('takes a given name that is also half of a place', () => {
+    expect(redactProse('contact francisco example for access').text).toBe(
+      'contact [name] for access'
+    );
+    kept(['contact San Francisco Recreation', 'san francisco port [phone]']);
+  });
+
+  it("leaves the words of the Planning cases' prose alone", () => {
+    kept([
+      'new accessible routes to all levels. This includes',
+      'extend this transit route to allow riders to travel',
+      'update routes to better meet current travel patterns',
+      'access routes to critical water and power',
+      'the 97 Route Permit to include up to 8,000 units',
+      'a Class III bike route to Class II and Class IV lanes',
+      'is moving forward to make minor improvements',
+      'the overhead contact wires powering the trains',
+      'bring up existing contact wire tension along 3rd St',
+      'the MUNI overhead contact system wires.',
+      'Overhead Contact System Pole Replacement',
+      'verify there is no contact. If there is contact, stop',
+      'an underground parking facility containing 800-1000 stall within or near',
+      'Project Manager, San Francisco Recreation and Park Department',
+      '(routed to redevelopment agecy 5/ 18)',
+      '(secondary contact: school operator- [phone])'
+    ]);
+  });
+
   it('leaves offices, things, firms and names in prose alone', () => {
     kept([
       'contact fire dept before work',

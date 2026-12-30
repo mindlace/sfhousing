@@ -11,6 +11,7 @@ import path from 'node:path';
 import {
   formatShapeFile,
   shapeFileName,
+  SHAPE_FORMAT_2,
   shapeHash,
   type Point2,
   type ShapeFile,
@@ -50,7 +51,7 @@ const db = await loadSolidsDb(mini);
 try {
   const site = await siteOf(db, 'b14');
   const file: ShapeFile = {
-    format: 'sfh-shape/2',
+    format: SHAPE_FORMAT_2,
     bid: 'b14',
     lots: ['3512014'],
     sources: ['made up for the fixture'],

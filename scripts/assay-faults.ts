@@ -16,6 +16,7 @@ import {
   heights,
   inCopy,
   moved,
+  withChange,
   without,
   type Change,
   type Side
@@ -157,11 +158,9 @@ function main(): Promise<number> {
       const path = join(tree, TOWERS, name);
       const text = readFileSync(path, 'utf8');
       const file = parseShapeFile(text, name);
+      const changed = formatShapeFile(withChange(file, change));
       const good = await tryIt(file.bid);
-      writeFileSync(
-        path,
-        formatShapeFile({ ...file, shape: { solids: change(file.shape.solids) } })
-      );
+      writeFileSync(path, changed);
       const answer = await tryIt(file.bid);
       writeFileSync(path, text);
       const why = notTold(answer, good, told);

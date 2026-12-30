@@ -24,7 +24,7 @@ import {
 import { evidenceInputs, handFiles, keyOf, retrievedDayOf } from './key';
 import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput } from './reader';
 import { redact } from './redact';
-import { readPrivateNames, redactListed } from './redact-names';
+import { ListedNames, readPrivateNames } from './redact-names';
 import { redactWithProse } from './redact-prose';
 import { prepare, writeJson, writePrepared, yearOf, type Prepared } from './store';
 
@@ -165,6 +165,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
   const held = new Set<string>();
   const named = new Set<string>();
   const extracts: readonly string[] = EXTRACT_SOURCES;
+  let privateNames: ListedNames | undefined;
   const done: { entry: Omit<SourceEntry, 'files'>; prepared: Prepared[] }[] = [];
   for (const reader of o.readers) {
     const spec = reading.find((s) => s.id === reader.id);
@@ -204,7 +205,8 @@ export async function buildEvidence(o: BuildOptions): Promise<{
     const { counts } = cleared;
     let { claims } = cleared;
     if (reader.names) {
-      const listed = redactListed(given, claims, readPrivateNames(o.repoRoot));
+      privateNames ??= new ListedNames(readPrivateNames(o.repoRoot));
+      const listed = privateNames.redact(given, claims);
       claims = listed.claims;
       counts.listedName = listed.count;
     }
@@ -247,6 +249,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
     }
     for (const id of citedPermitNumbers(claims).ids) named.add(id);
   }
+  privateNames?.end();
 
   // Second phase, only when every reader ran: each source's changed buckets, the folder of a
   // source no longer read removed, the manifest last.

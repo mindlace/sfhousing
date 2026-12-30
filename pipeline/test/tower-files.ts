@@ -12,7 +12,7 @@ import { fewestTriangles, joinSolids, shapeMesh } from '../lib/towers/join';
 import { modelFit, modelLngLat, snapModel } from '../lib/towers/pieces';
 import { readShapeFiles, shapeFileName, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape';
 import { replacedBy, siteOf } from '../lib/towers/site';
-import { solidMeshes, type LocalMesh } from '../lib/towers/solids';
+import { allMeshes, cutMeshes, solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { openEdges } from '../lib/towers/surface';
 import { TOWERS } from '../solids-config';
 import type { SolidsCommandOpts } from '../steps/solids';
@@ -82,14 +82,14 @@ export function describeTowerFiles(part: number, parts: number): void {
 
   describe.skipIf(!joined.length)('the joined files', () => {
     it.each(joined)('%s is cleaned, and nothing moved', async (_, file) => {
-      const solids = solidMeshes(file.shape);
-      const raw = await joinSolids(solids.map((s) => s.mesh));
+      const solids = solidMeshes(file.shape).map((s) => s.mesh);
+      const raw = await joinSolids(solids, cutMeshes(file.shape));
       const m = await meshOf(file);
       expect(openEdges(m)).toBe(0);
       const triangles = m.indices.length / 3;
       expect(triangles).toBeLessThanOrEqual(TOWERS.triangles);
       expect(triangles).toBeLessThanOrEqual(MOST_OVER_FEWEST * fewestTriangles(raw));
-      expect(await cleaningFaults(solids, raw, m)).toEqual([]);
+      expect(await cleaningFaults(allMeshes(file.shape), raw, m)).toEqual([]);
     });
   });
 
@@ -126,7 +126,7 @@ export function describeTowerFiles(part: number, parts: number): void {
 
     it.each(files)('%s is a closed piece a lot, its faces lit as they lie', async (_, file) => {
       const model = await modelled(db, file);
-      const solids = solidMeshes(file.shape);
+      const solids = allMeshes(file.shape);
       expect(pieceFaults(file.lots, solids, await meshOf(file), model)).toEqual([]);
       const { built: b } = model;
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);

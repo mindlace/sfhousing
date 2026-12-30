@@ -8,11 +8,13 @@ import { historyProjectsInputs, historyThingsInputs } from './history/key';
 import { readProjectsManifest, readThingsManifest } from './history/store';
 import { readGroupsManifest } from './group/run';
 import { loadInputs } from './lib/build';
+import { thingKey } from './lib/claim';
 import { allClaims, evidenceDir, readEvidenceManifest } from './lib/evidence';
 import { evidenceInputs, keyOf } from './lib/key';
 import { redactText } from './lib/redact';
-import { NAME_MARK, readPrivateNames } from './lib/redact-names';
+import { NAME_MARK, readPrivateNames, type NameEntry } from './lib/redact-names';
 import { redactProse } from './lib/redact-prose';
+import { READERS } from './lib/registry';
 import { dataDir, readJson, unpack, type FileEntry } from './lib/store';
 import { lotsInputs } from './lots/key';
 import { readLotsManifest } from './lots/run';
@@ -91,19 +93,56 @@ describe('the committed data', () => {
 
   it('holds the evidence and the lots this pass may not move', () => {
     // the permits' uses, the alterations since 2000, Planning's floor area and the office lists
-    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('a880cb4eacb5c718');
-    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('91bf2e538c8272e0');
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('80a94d8b8c0901be');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('ce0d5a784a0782c1');
+  });
+
+  it('keeps free text only where the contact and the names rules run, or where it was read', () => {
+    // Free text is known by its length: a value of six words or more, a word being two letters or
+    // more, that is no web address. The rules work on `description` alone.
+    const free = (v: string): boolean =>
+      (v.match(/[a-z]{2,}/gi)?.length ?? 0) >= 6 && !/^https?:/.test(v);
+    // Read by an agent, and holding no private person's name: the State's notes and names, the
+    // pipeline's names, addresses, a State law's label, and what was keyed by hand for this record.
+    const read = [
+      'datasf-dev-pipeline name',
+      'datasf-planning-projects address',
+      'hand-housing-inventory-2025-table2 column',
+      'hand-imagery note',
+      'hand-imagery siteElsewhere',
+      'hand-office-allocations dayFrom',
+      'hand-outside-permits documentTitle',
+      'hand-outside-permits permittedBy',
+      'hand-outside-permits quote',
+      'hand-partner-checks note',
+      'hand-site-documents quote',
+      'hand-site-documents title',
+      'hcd-apr-table-a notes',
+      'hcd-apr-table-a2 notes',
+      'hcd-apr-table-a2 projectName',
+      'hcd-apr-table-a2 sb35'
+    ];
+    const ruled = new Set(READERS.filter((r) => r.contacts && r.names).map((r) => r.id));
+    const keeping = new Set<string>();
+    for (const c of allClaims(dataDir(repoRoot)))
+      for (const [key, value] of Object.entries(c.values)) {
+        if (key === 'description' ? !ruled.has(c.row.source) : free(value))
+          keeping.add(`${c.row.source} ${key}`);
+      }
+    expect([...keeping].sort()).toEqual(read);
   });
 
   it('holds nothing but the mark at each listed place of a private name', () => {
+    const thing = (e: NameEntry): string =>
+      e.case === undefined ? `permit:${e.permit}` : `case:${e.case}`;
     const entries = readPrivateNames(repoRoot);
-    const listed = new Set(entries.map((e) => e.permit));
+    const listed = new Set(entries.map(thing));
     const texts = new Map<string, string[]>();
-    for (const c of allClaims(dataDir(repoRoot), { sources: ['datasf-permits-use'] })) {
+    const sources = READERS.filter((r) => r.names).map((r) => r.id);
+    for (const c of allClaims(dataDir(repoRoot), { sources })) {
       const d = c.values.description;
-      if (d !== undefined && listed.has(c.about.id)) {
-        texts.set(c.about.id, [...(texts.get(c.about.id) ?? []), d]);
-      }
+      const key = thingKey(c.about);
+      if (d !== undefined && listed.has(key)) texts.set(key, [...(texts.get(key) ?? []), d]);
     }
     // A place counts in the text before the replacements: each earlier one shifts it.
     const marked = (text: string, spans: [number, number][]): boolean => {
@@ -114,14 +153,14 @@ describe('the committed data', () => {
         return found;
       });
     };
-    const unmarked = entries.filter((e) => !texts.get(e.permit)?.some((t) => marked(t, e.spans)));
+    const unmarked = entries.filter((e) => !texts.get(thing(e))?.some((t) => marked(t, e.spans)));
     expect(entries.length).toBeGreaterThan(0);
-    expect(unmarked.map((e) => e.permit)).toEqual([]);
-    for (const [permit, ds] of texts) {
-      const own = entries.filter((e) => e.permit === permit);
+    expect(unmarked.map(thing)).toEqual([]);
+    for (const [key, ds] of texts) {
+      const own = entries.filter((e) => thing(e) === key);
       expect(
         ds.filter((t) => !own.some((e) => marked(t, e.spans))),
-        permit
+        key
       ).toEqual([]);
     }
   });
