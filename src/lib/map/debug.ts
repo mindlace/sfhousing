@@ -99,6 +99,8 @@ export interface SfhMapDebug {
    * plain shapes at every closer zoom.
    */
   setMeshFronts(on: boolean): void;
+  /** bench:map only: draws the bridges' made models (as it does by default) or not. */
+  setBridgeModels(on: boolean): void;
   /**
    * bench:map only: tallies the wanted tiles each frame is without from now on; `meshMissing` gives
    * the report and ends it.
@@ -353,6 +355,7 @@ export function installDebug(
     setMeshFog: (on) => get().mesh?.setFog(on),
     setMeshAhead: (on) => get().mesh?.setAhead(on),
     setMeshFronts: (on) => get().mesh?.setFronts(on),
+    setBridgeModels: (on) => get().mesh?.setStructures(on),
     watchMeshMissing: async () => {
       const { MissingTally } = await import('./mesh/test/missing-tally');
       const { map, mesh } = get();

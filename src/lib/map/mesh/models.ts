@@ -7,6 +7,7 @@ import { refPlace, unitsPerMetre } from './model-frame';
 export { MODEL_REF_TILE, unitsPerMetre } from './model-frame';
 export const INSTANCE_FLOATS = 6; // u, v, cos(bearing), sin(bearing), xyScale, zScale
 export const INSTANCE_BYTES = 36; // 6 × float32 + uint32 lot index + float32 base, foot (metres)
+export const INSTANCE_LOT_BYTE = 4 * INSTANCE_FLOATS;
 export const MODEL_TRIANGLE_WARN = 50_000;
 /**
  * The ground read under models in one frame: a footprint counts one, and one more for each

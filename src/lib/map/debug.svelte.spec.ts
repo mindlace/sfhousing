@@ -313,6 +313,20 @@ describe('installDebug models (the dev hook for trying a glb)', () => {
     }
   });
 
+  it('setBridgeModels hands the switch to the mesh layer', () => {
+    vi.stubEnv('VITE_E2E', '1');
+    const setStructures = vi.fn<(on: boolean) => void>();
+    const mesh = { setStructures } as unknown as MeshLotsLayer;
+    const off = installDebug(getWith(null, mesh), fns(), () => null);
+    try {
+      window.__sfhMap!.setBridgeModels(false);
+      window.__sfhMap!.setBridgeModels(true);
+      expect(setStructures.mock.calls).toEqual([[false], [true]]);
+    } finally {
+      off();
+    }
+  });
+
   it('loadSyntheticModel registers a model of at least the triangles asked for', async () => {
     vi.stubEnv('VITE_E2E', '1');
     const runtime = createLotRuntime();

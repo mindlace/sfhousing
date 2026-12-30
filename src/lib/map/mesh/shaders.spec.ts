@@ -5,7 +5,7 @@ import { WALL_LIGHT_FLOOR } from '$lib/solids/wall-light';
 import { buildStyle } from '../style';
 import { FRONT_DETAIL_GLSL } from './front-shader';
 import { lightUniform } from './look';
-import { FILL_EXTRUSION_LIGHT_GLSL, FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
+import { ATTR, FILL_EXTRUSION_LIGHT_GLSL, FRAGMENT_SHADER, VERTEX_SHADER } from './shaders';
 
 /**
  * The lines a program compiled with `defines` keeps: `#ifdef`, `#ifndef`, `#else` and `#endif`
@@ -68,6 +68,32 @@ describe('the mesh shaders', () => {
       expect(activeSource(VERTEX_SHADER, defines)).not.toMatch(/a_wall/);
       expect(activeSource(FRAGMENT_SHADER, defines)).not.toMatch(/frontColor|v_wall/);
     }
+  });
+
+  it('a model with no thin parts reads no thin attribute', () => {
+    for (const defines of [
+      ['MODEL'],
+      ['MODEL', 'PICK'],
+      ['MODEL', 'GHOST'],
+      ['MODEL', 'GHOST', 'PICK']
+    ]) {
+      expect(activeSource(VERTEX_SHADER, defines)).not.toMatch(/a_thin|a_leastPx|u_pixelAtW1/);
+      for (const source of [VERTEX_SHADER, FRAGMENT_SHADER])
+        expect(activeSource(source, defines)).not.toMatch(/v_share/);
+    }
+    for (const defines of [
+      ['MODEL', 'THIN'],
+      ['MODEL', 'THIN', 'PICK'],
+      ['MODEL', 'THIN', 'FAINT']
+    ])
+      expect(activeSource(VERTEX_SHADER, defines)).toMatch(/in vec4 a_thin;/);
+  });
+
+  it("its thin attributes share no location with a model's others", () => {
+    const { pos, normal, instPlace, instScale, instLot, instStand, thin, leastPx } = ATTR;
+    const all = [pos, normal, instPlace, instScale, instLot, instStand, thin, leastPx];
+    expect(all.every(Number.isInteger)).toBe(true);
+    expect(new Set(all).size).toBe(all.length);
   });
 
   it('draws the front before any fragment is discarded, and discards none for it', () => {

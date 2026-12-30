@@ -1,0 +1,847 @@
+<article>
+  <header>
+    <h1>The Golden Gate Bridge: Implementation Plan (step 1 of 3)</h1>
+    <p>A model of the Golden Gate built in the browser from a table of sizes, with thin parts that stay steady from far away.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task, one implementer at a time. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> the Golden Gate stands on the map at true size and place, from the last south viaduct leg to the last north one, joined to the road decks the map already draws.</p>
+    <p><strong>Architecture:</strong> <code>src/lib/map/bridges/</code> holds a table of sizes, a small set of shared closed shapes, and one pure builder that returns a mesh in metres from the bridge's own origin. The mesh carries extra numbers for its thin parts; the mesh layer draws such a mesh with shader programs of its own, solid parts with the other models and faint parts in a blended pass after the decks. <code>structures.ts</code> places it, only when the dataset has decks of that structure. A script outside the app runs the same builder against the laser scan.</p>
+    <p><strong>Tech stack:</strong> TypeScript, WebGL2 in a MapLibre custom layer, Vitest (server and browser projects), Playwright bench, Python through the pinned uv project for the scan. No new dependency.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2026-12-29-bridge-models-design.html">docs/superpowers/specs/2026-12-29-bridge-models-design.html</a>. Measurements: <code>docs/superpowers/design/2026-12-29-bridge-models/</code>, called <strong>the measurements</strong> below: <code>golden-gate.md</code> (GG), <code>published.md</code> (PUB) and <code>scripts/sketch/mesh.js</code> (SK, function <code>goldenGate</code>; throwaway code, read it for geometry only).</p>
+    <table id="tbl-tasks">
+      <caption>Tasks, what each needs, and the kind of work</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Needs</th><th scope="col">Kind</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. The viaducts, from the scan</th><td>none</td><td>judgment</td></tr>
+        <tr><th scope="row">2. Shared shapes</th><td>none</td><td>mechanical</td></tr>
+        <tr><th scope="row">3. Drawing thin parts</th><td>2</td><td>judgment</td></tr>
+        <tr><th scope="row">4. Size table; towers, piers, fender</th><td>2</td><td>mechanical</td></tr>
+        <tr><th scope="row">5. Cables, ropes, truss</th><td>4</td><td>mechanical</td></tr>
+        <tr><th scope="row">6. The two ends</th><td>1, 5</td><td>mechanical, with a few forms to choose</td></tr>
+        <tr><th scope="row">7. Placing and the guard</th><td>3, 6</td><td>mechanical</td></tr>
+        <tr><th scope="row">8. Steady cables</th><td>7</td><td>judgment</td></tr>
+        <tr><th scope="row">9. Close to the scan</th><td>6</td><td>judgment</td></tr>
+        <tr><th scope="row">10. Pictures, build time, speed cases</th><td>7, 9</td><td>judgment</td></tr>
+        <tr><th scope="row">11. Docs</th><td>all</td><td>mechanical</td></tr>
+      </tbody>
+    </table>
+    <p>In the test blocks a comment that stands in for a body states its exact assertions; write them as code.</p>
+    <p>Not in this step: the Bay Bridge, the three repairs of the map data, any change to the dataset, and the speed test on a quiet machine (the cases are written here, in Task 10).</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li><strong>No change to the dataset.</strong> Edit nothing under <code>pipeline/</code>, nor <code>src/lib/data/decks-codec.ts</code> or <code>src/lib/solids/</code>: <code>pipeline/lib/version.ts</code> hashes them. That covers <code>pipeline/structures.ts</code> and <code>pipeline/lidar-raster/{pyproject.toml,uv.lock,sfh_lidar}</code>. Importing from them is fine. <code>npm run pipeline -- version</code> prints the same version before and after every task.</li>
+      <li>The scan decides over the drawings. A drawing is used only for what the scan cannot show: cable width 0.924 m, a rope 0.068 m, and the towers' bracing below the road at 72.2, 47.7 and 23.2 m.</li>
+      <li>Every size sits in <code>src/lib/map/bridges/golden-gate-sizes.ts</code> with its source. No measured number appears in the builder.</li>
+      <li>At most 40,000 triangles.</li>
+      <li>Least widths, in the screen's own (device) pixels: main cables 1.5, solid; tower braces, bent legs and the arch 1, solid; hanging ropes 1, trusses and small bent members 1, fainter by real width over drawn width. No part appears or disappears at a set zoom.</li>
+      <li>Left out: lamps, railings, hand ropes, signs, vehicles, work platforms, scaffolds, safety nets, and ledges under 0.5 m.</li>
+      <li>The model takes the buildings' plain colour, light and dark. No colour of its own.</li>
+      <li>A model that cannot be built or drawn warns once in the console and leaves the decks alone. No feature flag.</li>
+      <li>Node 24: <code>export PATH=/Users/mindlace/.nvm/versions/node/v24.2.0/bin:$PATH</code>. Tests run only as <code>npm run test:unit -- &lt;files&gt;</code>; other heavy commands as <code>npx chreode run -- &lt;command&gt;</code>. No full suite before signoff. A test that is retried files a public flake issue: a throwaway probe is a script in the scratchpad, never a spec file.</li>
+      <li>Port 4173 is shared: never stop what holds it; wait.</li>
+      <li>Implementers dispatch no subagents and run everything in the foreground.</li>
+      <li>Conventional Commits with <code>-m</code> flags, no heredocs. No Claude attribution anywhere. Never a bare <code>git stash</code>. Add paths by name; <code>package-lock.json</code> is not ours to commit.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns. Descriptive names, never Greek letters. Every test calls <code>expect</code>. Plain, short wording in comments and docs.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>What the spec implies and does not say, most likely first. Each has its test in the task named.</p>
+    <ul>
+      <li>A phone or a sharp screen (pixel ratio 2 or 3): least widths count its own pixels, so a cable is no thicker there than on a plain screen. Task 3, <code>counts the least width in device pixels</code>.</li>
+      <li>The camera beside a cable, pitched, with part of it behind the camera: the part keeps its own width and throws no sheet across the screen. Task 3, <code>a bar that passes the camera stays narrow</code>.</li>
+      <li>The graphics context is lost and comes back: the whole bridge is there again, faint parts too. Task 3, <code>draws the thin parts again after a lost context</code>.</li>
+      <li>The theme is switched with the bridge on the map: faint parts change colour with the solid ones. Task 3, <code>faint parts take the new theme</code>.</li>
+      <li>A dataset with no deck of the bridge (the small test one, an older one): no builder is fetched, nothing is drawn and nothing is warned of. Task 7, <code>asks for no model the dataset has no deck of</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-frame">
+    <h2>The frame, once</h2>
+    <ul>
+      <li>GG gives places as <code>u</code> along the bridge (north positive), <code>v</code> to the west, <code>z</code> NAVD88. The builder uses them as they are: model x = u, y = v, z = z.</li>
+      <li>A model's x is east and y north before its bearing, and the bearing turns it clockwise (<code>modelToRef</code>, <code>src/lib/map/mesh/models.ts:58</code>). x must point to 354.7053, so <strong><code>bearingDeg</code> is 354.7053 − 90 = 264.7053</strong>. <code>at</code> is <code>[-122.4785486, 37.8197541]</code>, <code>baseM</code> 0, <code>scale</code> 1.</li>
+      <li>Worked out with PROJ from the frame, for the test in Task 7: (−640.21, 0) is −122.4778777, 37.8140107; (640.21, 0) is −122.4792196, 37.8254975; (0, 13.71) is −122.4787036, 37.8197427; (−1262, −33.1), on the south viaduct's curve, is −122.4768519, 37.8084600. The last two catch a mirrored model.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files made or changed</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">What it is for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>src/lib/map/bridges/parts.ts</code>, <code>truss.ts</code></th><td>Shared closed shapes with outward faces and thin data; the truss</td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/golden-gate-sizes.ts</code></th><td>Every size and its source</td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/golden-gate.ts</code></th><td>The builder: <code>goldenGate()</code>; it calls the three files below</td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/golden-gate-{towers,spans,ends}.ts</code></th><td>Towers, piers and fender; cables, ropes and truss; the two ends</td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/test/surface.ts</code></th><td>Test only: volume, inside, one part of a mesh</td></tr>
+        <tr><th scope="row"><code>src/lib/map/mesh/{lot-control,shaders,layer}.ts</code></th><td>Thin data on a <code>ModelMesh</code>; the thin programs; the faint pass</td></tr>
+        <tr><th scope="row"><code>src/lib/map/structures.ts</code>, <code>SimMap.svelte</code>, <code>decks/build.ts</code></th><td>The table's first row, the guard, the ids of the decks' structures</td></tr>
+        <tr><th scope="row"><code>src/lib/map/test/steadiness.ts</code></th><td>Test only: breaks, drawn width and shimmer, from pixels</td></tr>
+        <tr><th scope="row"><code>scripts/bridge-fit/</code></th><td>The closeness script: <code>points.py</code>, <code>fit.ts</code>, <code>golden-gate.ts</code> (boxes and masks), <code>cli.ts</code></td></tr>
+        <tr><th scope="row"><code>e2e/bench/bridge-models.bench.ts</code></th><td>Pictures, build time and speed cases</td></tr>
+        <tr><th scope="row"><code>docs/dev/{decks,mesh-lots,map-perf}.md</code>, <code>CLAUDE.md</code>, GG</th><td>Docs and measurements</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Decisions the spec left open</h2>
+    <p>Builder's calls, each with its reason. Change one before its task starts.</p>
+    <ul>
+      <li><strong>Thin meshes get shader programs of their own</strong>, compiled when the first one comes. Ordinary models then run the same source as today, and a program that fails to compile costs the bridge alone.</li>
+      <li><strong>The least width is stored per vertex</strong> beside the offset and half width: cables and ropes differ, and one draw covers all solid parts.</li>
+      <li><strong>The faint pass comes after the decks and after the simulation's solid buildings</strong>, before its ghosts. It writes depth, so anything solid drawn later behind it would vanish.</li>
+      <li><strong>A press uses the drawn width</strong>, faint parts included, so what is seen is what hides the ground behind.</li>
+      <li><strong>Road heights are 28 points read off the drawn decks</strong> (Task 4), used for the truss and rope feet everywhere. GG's parabola agrees within 0.05 m but holds between the towers only.</li>
+      <li><strong>Parts on land run 5 m under their measured ground</strong>, since the drawn ground is coarser than the scan far out. Piers and fender run to z −11, 12 m under the map's sea (<code>seaM</code> 1, <code>docs/dev/ground.md:46</code>).</li>
+      <li><strong>The walk round each tower leg is not modelled.</strong> The decks draw it already (<code>v</code> to 22), and a box at the same height would flicker.</li>
+      <li><strong>The arch has the two outer ribs.</strong> PUB has four; the scan shows the outer two and hides the rest.</li>
+      <li><strong>The west top chord's outer face is at 14.62, not 14.35, from u 91.2 to 228.2.</strong> The drawn west walk reaches 14.32 over u 104 to 154 and 14.30 over 158 to 224: the spec's two places. One run of whole panels covers both. No other drawn edge comes within 0.3 m of a face between the pylons.</li>
+    </ul>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>Shimmer seen square on</strong> The spec asks for at most 18% for cables and 20% for ropes and trusses at zooms 11 to 16. The sketch's figures came from one slanting view (map bearing 300). Measured again for this plan with the sketch, looking straight at the bridge from the east (bearing 265) on a plain screen: cables 23 to 27% at zoom 11 and 19 to 22% at zoom 12, trusses 29 to 32% and 23 to 25%; from zoom 13 all are within the limits. The bridge is then 170 to 440 changed pixels in all. Recommendation: hold the spec's limits in the slanting view at every zoom and square on from zoom 13, and hold zooms 11 and 12 square on to 30% and 35%. Task 8 is written so. The other way is a wider least width far out, which makes the bridge heavier there.</aside>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The viaducts, from the scan</h2>
+    <p>Settles the spec's "Still to measure" for this bridge before anything is built from it: the truss that carries the road on both viaducts, the upper parts of the south legs A and B, and the third south leg (GG sections 5 and 5b).</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>docs/superpowers/design/2026-12-29-bridge-models/scripts/golden-gate/viaducts.py</code></li>
+      <li>Modify: <code>docs/superpowers/design/2026-12-29-bridge-models/golden-gate.md</code> (new section "5c. The viaducts", and the lines of 5, 5b and "What the scan does not show" that it replaces)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the scan through <code>pipeline/lidar-raster/sfh_lidar/ept.py</code> and the shared cache <code>~/.cache/sfhousing/ept</code>, as <code>scripts/golden-gate/extract.py</code> does; the drawn decks (<code>decks.json</code>, the locked <code>bridge-decks</code> artifact in <code>~/.cache/sfhousing/raw/</code>; its hash is in <code>pipeline/sources.lock.json</code>).</li>
+      <li>Produces: GG section 5c with the four tables of step 3. Task 6 copies them.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write <code>viaducts.py &lt;outDir&gt;</code>, self-contained: read the points within 75 m of the line for u −1310 to −1080 and 1070 to 1310, all classes, turn them into GG's frame, and take each point's place as distance along and offset across the <strong>drawn deck's centre line</strong>, with z less the drawn road. Run it.
+        <pre><code data-lang="sh">UV_PROJECT_ENVIRONMENT=$PWD/pipeline/.cache/lidar-venv PYTHONDONTWRITEBYTECODE=1 \
+  uv run --project pipeline/lidar-raster --frozen --with matplotlib \
+  python -I docs/superpowers/design/2026-12-29-bridge-models/scripts/golden-gate/viaducts.py &lt;scratchpad&gt;/viaducts</code></pre>
+        <p>Check of the frame, printed first: the class 17 points within 5 m of the centre line stand a median of under 0.1 m from the drawn road, on both viaducts.</p>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Draw and look at, for each viaduct: the side view of each edge (along against z less road, |offset| 8 to 18), and cross sections 4 m thick at every leg and midway between. For the south legs: plan slices 1 m thick every 3 m from z 27 to the road. Mask what GG section 6 lists; the east walkway at |v| 16 to 24 runs beside both viaducts.</li>
+      <li id="t1-s3"><input type="checkbox"> Write section 5c. Each row gives the number of points behind it and one of measured, weak or guess.
+        <p><strong>Truss, one table a viaduct:</strong> offset of the west and east truss (inner and outer face), top and bottom chord against the road (top and underside), the along-places of its panel points, and where one span ends and the next begins. Cross-checks from PUB: south, trusses of 38.10, 38.10 and 53.34 and then girders of 3 × 21.64; north, five trusses of 53.34. In the north the legs stand at v −8.5 to 14.4 and the drawn east edge comes in to v −9.3 there, so look for a truss that is off centre too; do not assume one.</p>
+        <p><strong>Legs, one table:</strong> for A, B and the third, the four corners in plan at the foot and at the top, where the top meets the truss, the ground at the foot, the heights of the cross-members, and whether the legs lean. The third is near u −1262 to −1240, ground 41.</p>
+        <p><strong>Centre line of the drawn deck,</strong> (u, v) every 20 m from −1300 to −1100 and 1100 to 1300, to 0.05 m.</p>
+      </li>
+      <li id="t1-s4"><input type="checkbox"> Where neither the scan nor a drawing shows a thing, take the simplest form that joins up and mark it <code>guess</code>. For the south legs that is: A's and B's feet carried straight up to the bottom chord with cross-members at the spacing seen below; the third leg with B's plan turned to the centre line there. For a truss: GG section 4's section and panel length, its bottom chord at the depth read.</li>
+      <li id="t1-s5"><input type="checkbox"> Check that a second reader could repeat it: run the script again and see the same numbers as the section's.</li>
+      <li id="t1-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add docs/superpowers/design/2026-12-29-bridge-models
+git commit -m "docs: measure the Golden Gate viaducts from the scan"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Shared shapes</h2>
+    <p>Every shape is closed and faces outward, so a part made of them is too. Shapes of one part may overlap: what is inside is never seen, and two faces on one plane have one colour.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/parts.ts</code>, <code>src/lib/map/bridges/truss.ts</code>, <code>src/lib/map/bridges/test/surface.ts</code></li>
+      <li>Modify: <code>src/lib/map/mesh/lot-control.ts:41</code> (<code>ModelMesh</code>)</li>
+      <li>Test: <code>src/lib/map/bridges/parts.spec.ts</code>, <code>src/lib/map/bridges/truss.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>unmatchedEdges(mesh)</code> from <code>massing/test/mesh-checks.ts</code> (0 for a mesh with no gap, also where solids touch), imported by relative path in specs only.</li>
+      <li>Produces: these, used by every later task.
+        <pre><code data-lang="ts">// lot-control.ts
+/** What lets a mesh's thin parts be drawn wider than they are. */
+export interface ThinParts {
+  /** Four a vertex: its offset from the part's axis, and the part's half width; 0 for no thin part. */
+  axis: Float32Array;
+  /** One a vertex: the least width on the screen, device pixels. */
+  leastPx: Float32Array;
+  /** Indices from here on are the parts that also grow fainter. */
+  faintFrom: number;
+}
+export interface ModelMesh { /* as today */ thin?: ThinParts }
+
+// parts.ts
+export type Point = readonly [x: number, y: number, z: number];
+export type Pair = readonly [a: number, b: number];
+export type PartKind = 'solid' | 'cable' | 'brace' | 'rope' | 'truss';
+export const LEAST_PX = { cable: 1.5, brace: 1, rope: 1, truss: 1 } as const;
+export const FAINT: readonly PartKind[] = ['rope', 'truss'];
+export interface BridgePart { name: string; kind: PartKind; from: number; count: number }
+export interface BridgeMesh extends ModelMesh { thin: ThinParts; parts: readonly BridgePart[] }
+export class BridgeBuilder {
+  /** What follows belongs to this part; a name comes once. */
+  part(name: string, kind: PartKind): this;
+  /** Two outlines of as many points, one over the other; either way round. */
+  loft(bottom: readonly Point[], top: readonly Point[]): void;
+  prism(outline: readonly Pair[], z0: number, z1: number): void;
+  box(x: Pair, y: Pair, z: Pair): void;
+  taper(foot: { x: Pair; y: Pair }, z0: number, head: { x: Pair; y: Pair }, z1: number): void;
+  /** A (y, z) outline, hollows allowed, from x0 to x1. */
+  extrude(profile: readonly Pair[], x0: number, x1: number): void;
+  /** A wall between two outlines of as many points. */
+  ring(outer: readonly Pair[], inner: readonly Pair[], z0: number, z1: number): void;
+  /** One bar along a path: `acrossM` level, `deepM` the other way; mitred at the bends. */
+  bar(path: readonly Point[], acrossM: number, deepM: number, up?: Point): void;
+  /** Smooth normals round it, flat ends. */
+  tube(path: readonly Point[], radiusM: number, sides?: number): void;
+  /** The parts in order, faint ones last. */
+  finish(): BridgeMesh;
+}
+
+// truss.ts: two sides are two calls
+export interface TrussSection {
+  chordAcrossM: number; topDeepM: number; bottomDeepM: number;
+  webAcrossM: number; postM: number; diagonalM: number;
+}
+export function truss(b: BridgeBuilder, o: {
+  /** Panel points in order; `top`: its diagonals meet the top chord. */
+  nodes: readonly { u: number; top: boolean }[];
+  topAt(u: number): Point; // chord centres
+  bottomAt(u: number): Point;
+  section: TrussSection;
+}): void;
+
+// test/surface.ts
+export function volume(mesh: ModelMesh): number; // positive when its faces look outward
+export function onlyParts(mesh: BridgeMesh, names: readonly string[]): BridgeMesh; // keeps the rest's data
+export function isInside(mesh: ModelMesh, at: Point): boolean; // a ray's crossings</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>parts.spec.ts</code>.
+        <pre><code data-lang="ts">const made = (kind: PartKind, draw: (b: BridgeBuilder) =&gt; void) =&gt; {
+  const b = new BridgeBuilder().part('one', kind);
+  draw(b);
+  return b.finish();
+};
+it.each([
+  ['box', 24, (b) =&gt; b.box([0, 2], [0, 3], [0, 4])],
+  ['box, given backwards', 24, (b) =&gt; b.box([2, 0], [-3, 0], [4, 0])],
+  ['prism, clockwise', 6, (b) =&gt; b.prism([[0, 0], [0, 2], [2, 0]], 0, 3)],
+  ['taper', 28 / 3, (b) =&gt; b.taper({ x: [0, 2], y: [0, 2] }, 0, { x: [0, 1], y: [0, 1] }, 4)],
+  ['extrude with a hollow', 10, (b) =&gt; b.extrude([[0, 0], [3, 0], [3, 2], [2, 2], [2, 1], [0, 1]], 0, 2.5)],
+  ['ring', 32, (b) =&gt; b.ring([[0, 0], [6, 0], [6, 6], [0, 6]], [[1, 1], [5, 1], [5, 5], [1, 5]], 0, 1.6)],
+  ['bar, level', 6, (b) =&gt; b.bar([[0, 0, 0], [6, 0, 0]], 1, 1)],
+  ['bar, upright', 6, (b) =&gt; b.bar([[0, 0, 0], [0, 0, 6]], 1, 1)]
+])('%s is closed and faces outward', (_, cubicM, draw) =&gt; {
+  const mesh = made('solid', draw);
+  expect(unmatchedEdges(mesh)).toBe(0);
+  expect(volume(mesh)).toBeCloseTo(cubicM, 3);
+});
+it('a bent bar and a tube are closed', /* bar over (0,0,0) (5,0,1) (10,0,0); tube the same, radius 0.5:
+  unmatchedEdges 0; the 6-sided tube's volume within 1% of 2.598 * 0.25 * path length */);
+it('a thin vertex less its offset lies on the axis', /* tube radius 0.462 along x from 0 to 10, kind cable:
+  every vertex: |position - offset| has y 0 and z 0 within 1e-5, axis[3] 0.462, leastPx 1.5 */);
+it('a bar 0.9 by 0.6 has half width 0.3', /* kind truss: axis[3] 0.3, leastPx 1 */);
+it('a solid part has no thin data', /* box: every axis and leastPx value 0 */);
+it('faint parts come last', /* parts added rope, solid, truss, cable: finish().parts kinds
+  ['solid', 'cable', 'rope', 'truss'], thin.faintFrom = parts[2].from, and part ranges cover all indices */);
+it('a name comes once', /* part('one') twice throws 'bridge part one: twice' */);</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Write the failing tests in <code>truss.spec.ts</code>.
+        <pre><code data-lang="ts">it('has a chord above and below, a post at each node and a diagonal in each panel', () =&gt; {
+  // nodes u 0, 7.6, 15.2, top at 0 and 15.2; chords at z 0 and -7.7; section of Task 5
+  // unmatchedEdges 0; no vertex below -7.7 - 0.54 or above 0.575 (within 1e-3)
+  // triangles: 2 chords (path of 3 points, 2 * 8 + 4 each) + 3 posts * 12 + 2 diagonals * 12 = 100
+});</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges</code>. Expected: FAIL, the modules do not exist.</li>
+      <li id="t2-s4"><input type="checkbox"> Implement the three files and <code>ThinParts</code>. A chord is one bar over the whole path. Each flat face has its own vertices and normal. <code>Uint32Array</code> indices. An outline is turned the right way by its signed area; caps of outlines with hollows use <code>earcut</code> (already a dependency, <code>src/earcut.d.ts</code>). The half width of a bar is half its lesser side.</li>
+      <li id="t2-s5"><input type="checkbox"> Run the same command. Expected: PASS. Then <code>npm run check</code>.</li>
+      <li id="t2-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/bridges src/lib/map/mesh/lot-control.ts
+git commit -m "feat(map): closed shapes for bridge models"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Drawing thin parts</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/map/mesh/shaders.ts</code> (<code>ATTR</code>, <code>UNIFORMS</code>, the <code>MODEL_STRUCTURE_BIT</code> branch at 352, the fragment's colour at 556)</li>
+      <li>Modify: <code>src/lib/map/mesh/layer.ts</code> (<code>render</code> 965, <code>#drawModels</code> 1105, <code>#drawModelGhosts</code> 1127, <code>#setupGl</code> 1522, <code>#uploadModels</code> 1902, the pick 1355 to 1400)</li>
+      <li>Modify: <code>src/lib/map/structures.ts</code> (<code>laidOut</code>)</li>
+      <li>Modify: <code>src/lib/map/mesh/test/gpu-map.ts</code> (option <code>pixelRatio?: number</code>, default 1), <code>src/lib/map/decks/test/deck-map.ts</code> (<code>Scene</code> gains <code>antialias?: boolean</code>, <code>pixelRatio?: number</code>)</li>
+      <li>Test: <code>src/lib/map/mesh/thin.gpu.svelte.spec.ts</code> (new), <code>src/lib/map/mesh/shaders.spec.ts</code>, <code>src/lib/map/structures.spec.ts</code> (new, server project)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>BridgeBuilder</code>, <code>ThinParts</code>, <code>LEAST_PX</code> (Task 2).</li>
+      <li>Produces: for Tasks 7, 8 and 10.
+        <pre><code data-lang="ts">// shaders.ts: attributes 4 and 8 are a tile's only, so a model has them free
+ATTR.thin = 4; ATTR.leastPx = 8;
+// defines: THIN (with MODEL, and PICK for a press), FAINT (with MODEL and THIN); uniform u_pixelAtW1
+
+// layer.ts, MeshLotsLayer
+/** Compiles the programs thin parts need, once; throws when they fail. No GL yet: does nothing. */
+prepareThin(): void;
+/** bench:map only: draws the bridges' made models (as by default) or not. */
+setStructures(on: boolean): void;
+// MeshStats gains
+/** Bridges' made models drawn last frame. */
+structures: number;
+
+// structures.ts, exported for tests
+export function laidOut(mesh: ModelMesh, at: Place, instance: ModelInstance): ModelMesh;</code></pre>
+      </li>
+    </ul>
+    <p>The width rule, in the vertex shader. <code>vertex</code> and <code>axis</code> are <code>a_pos</code> and <code>a_pos − a_thin.xyz</code>, each through the instance's turn, scale and lift as today's <code>a_pos</code> is (<code>shaders.ts:322</code>):</p>
+    <pre><code data-lang="glsl">float axisW = (u_matrix * vec4(axis, 1.0)).w;
+float real = a_thin.w * i_scale.y;                           // metres, half
+float least = 0.5 * a_leastPx * u_pixelAtW1 * axisW;         // metres, half; under 0 behind the camera
+float grow = a_thin.w &gt; 0.0 ? max(1.0, least / real) : 1.0;
+gl_Position = u_matrix * vec4(axis + (vertex - axis) * grow, 1.0);
+v_share = a_thin.w &gt; 0.0 ? clamp(real / max(least, 1e-6), 0.0, 1.0) : 1.0;  // the faint pass's alpha</code></pre>
+    <p><code>u_pixelAtW1</code> is <code>metersPerPixel(zoom) / pixelRatio / centreW</code>, from the values <code>#deckFrame</code> reads (<code>layer.ts:1169</code>).</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing server tests.
+        <pre><code data-lang="ts">// shaders.spec.ts, with its activeSource(source, defines)
+it('a model with no thin parts reads no thin attribute', () =&gt; {
+  for (const defines of [['MODEL'], ['MODEL', 'PICK'], ['MODEL', 'GHOST']])
+    expect(activeSource(VERTEX_SHADER, defines)).not.toMatch(/a_thin|a_leastPx|u_pixelAtW1/);
+});
+it('its thin attributes share no location with a model\'s others', /* ATTR.thin and ATTR.leastPx are not in
+  pos, normal, instPlace, instScale, instLot, instStand */);
+
+// structures.spec.ts: a cable-kind tube 0.462 from (-1200, 0, 0) to (-1190, 0, 0), at and bearing of sec-frame
+it('laying a model out moves a part\'s axis with it', /* every laid-out vertex less its laid-out offset is
+  within 1 mm of the axis point laid out as a vertex of its own; half widths and leastPx unchanged */);
+it('a mesh with no thin parts comes back with none', /* result.thin undefined */);</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Write the failing browser tests in <code>thin.gpu.svelte.spec.ts</code>, on <code>mountDecks</code> at <code>AT</code> with <code>antialias: true</code>, registering a bar built with <code>BridgeBuilder</code> under <code>MODEL_STRUCTURE_BIT</code> after <code>prepareThin()</code>. <code>across(m)</code> is the sum down one pixel column of how far each pixel has gone from the ground's colour to the colour of the bar's top: the drawn width in pixels.
+        <pre><code data-lang="ts">// from above; bars lie east to west, 400 m long, at z 60
+it('a cable is 1.5 pixels wide from far away', /* 0.924 across, zoom 12: across within 0.4 of 1.5 */);
+it('and its own width from near', /* zoom 18: across within 0.5 of 0.924 / metersPerPixel(18) */);
+it('counts the least width in device pixels', /* pixelRatio 2, zoom 12: across within 0.4 of 1.5, device px */);
+it('a rope is as light as it is thin', /* rope 5 m across, zoom 12: across within 0.1 of
+  5 / metersPerPixel(12); its darkest pixel is over halfway to the ground's colour */);
+it('a faint part over a deck mixes with the deck', /* a truss bar 5 m across over the scene's deck at
+  topM 20: the pixel lies between the deck's own and the bar's colour, 3 levels or more from the mix with
+  the ground */);
+it('of two faint parts one over the other only the nearer shows', /* a second bar 1 m under the first:
+  pixels as with the first alone, within 2 levels */);
+it('draws nearer solid parts over faint ones', /* a box over a rope: the box's colour */);
+it('a bar that passes the camera stays narrow', /* cable at z 60, camera zoom 18, pitch 70, looking along
+  it with one end behind the camera: under 5% of the canvas differs from the frame without it */);
+it('leaves a model beside it as it was', /* two-boxes.glb with and without a thin model far off: equal pixels */);
+it('a press on the widened part finds the bridge', /* zoom 12, 0.6 px from the cable's axis: pick gives
+  { kind: 'deck' }; 3 px away: what it gave before the bar came */);
+it('faint parts take the new theme', /* setTheme('dark'): the rope's pixel is nearer the dark `existing` */);
+it('draws the thin parts again after a lost context', /* loseContext(m) and back: equal pixels, rope and cable */);
+it('draws none on a map gone flat', /* ground.fail('gone'): no pixel differs from the ground, stats().structures 0 */);
+it('a model with no row is not drawn for ghosts', /* spy gl.drawElementsInstanced for one frame: exactly 1 call
+  with the structure model's index count (a thin model: 2 calls, solid and faint, none over the whole) */);</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/mesh/thin.gpu.svelte.spec.ts src/lib/map/mesh/shaders.spec.ts src/lib/map/structures.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t3-s4"><input type="checkbox"> Implement the shader and the upload: buffers for <code>thin.axis</code> and <code>thin.leastPx</code> only when a mesh has them, freed and rebuilt with the others. <code>FAINT</code> writes <code>vec4(v_color, v_share)</code>.</li>
+      <li id="t3-s5"><input type="checkbox"> Implement the passes. <code>#drawModels</code> draws a mesh with no thin data as today, and of a thin one the indices before <code>faintFrom</code> with the <code>THIN</code> program; a pick draws all of them with <code>THIN</code> and <code>PICK</code>. A new <code>#drawFaint(gl, input)</code> draws the rest, called in <code>render</code> after <code>#drawSimSolids</code> and before <code>#drawSimGhosts</code> (and after the decks when there is no simulation): the ghosts' blend, depth test and depth writes on, back faces culled, only with the ground ready.</li>
+      <li id="t3-s6"><input type="checkbox"> Compile the thin programs in <code>prepareThin</code>, and again in <code>#setupGl</code> when a thin mesh is registered and they are gone. There, after a lost context, a failure warns once (<code>map structures: &lt;message&gt;; bridges are not drawn</code>) and thin meshes are skipped.</li>
+      <li id="t3-s7"><input type="checkbox"> In <code>#drawModelGhosts</code> and its pick, skip a mesh none of whose instances has <code>MODEL_ROW_BIT</code>: read the lot word (uint32 at byte 24 of each <code>INSTANCE_BYTES</code>) once at upload.</li>
+      <li id="t3-s8"><input type="checkbox"> In <code>laidOut</code>, move the axis point as the vertex is moved and store the difference. Reuse the last result when x and y repeat: many vertices share an axis point, and Task 10 times this.</li>
+      <li id="t3-s9"><input type="checkbox"> Run the command of step 3 and <code>npm run test:unit -- src/lib/map/structures.gpu.svelte.spec.ts src/lib/map/mesh/layer.gpu.svelte.spec.ts src/lib/map/mesh/sim-draw.gpu.svelte.spec.ts</code>. Expected: PASS, the last three with no change to them.</li>
+      <li id="t3-s10"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map
+git commit -m "feat(map): thin parts of a model keep a least width on the screen"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Size table; towers, piers, fender</h2>
+    <p>Parts and kinds, <code>south</code> and <code>north</code> each: <code>south tower legs</code>, <code>south tower top</code>, <code>south tower struts</code> (with the haunches), <code>south pier</code> (solid), <code>south tower bracing</code> (brace), <code>south platform</code> (solid); and <code>fender</code> (solid).</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/golden-gate-sizes.ts</code>, <code>golden-gate-towers.ts</code>, <code>golden-gate.ts</code></li>
+      <li>Test: <code>src/lib/map/bridges/golden-gate.spec.ts</code>, <code>golden-gate-sizes.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>BridgeBuilder</code> and the surface helpers (Task 2).</li>
+      <li>Produces: for Tasks 5, 6, 9.
+        <pre><code data-lang="ts">// golden-gate-sizes.ts
+export interface Sized { source: 'scan' | 'drawing' | 'decks' | 'fit' | 'guess'; from: string }
+export const SIZES: { road: Sized &amp; { line: readonly Pair[] }; /* one key a group */ };
+export function roadZ(u: number): number;
+/** Names of the groups that are guesses. */
+export function guesses(): string[];
+// golden-gate-towers.ts
+export function towers(b: BridgeBuilder): void;
+// golden-gate.ts
+export function goldenGate(): BridgeMesh;</code></pre>
+      </li>
+    </ul>
+    <p><strong>The table's form.</strong> <code>SIZES</code> is a plain object of groups. Each group has <code>source</code> (<code>scan</code>, <code>drawing</code>, <code>decks</code>, <code>fit</code> for a choice made to join the model to the map, or <code>guess</code>), <code>from</code> (the section, such as <code>GG 1</code> or <code>PUB P4</code>) and its numbers. Values are copied digit for digit. Where a group below names a table, copy every row of it.</p>
+    <table id="tbl-tower-sizes">
+      <caption>Groups of this task</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Values</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>road</code></th><td>(u, z): −1304 56.79, −1210 59.97, −1140 62.06, −1090 63.18, −994 66.07, −860 69.80, −776 71.97, −632 75.20, −592 75.69, −430 78.35, −336 79.65, −208 80.86, −90 81.46, 0 81.65, 106 81.61, 156 81.43, 226 80.95, 344 79.75, 444 78.44, 606 75.59, 632 75.27, 808 71.28, 982 66.47, 1012 65.90, 1040 66.03, 1086 66.80, 1344 72.25, 1406 73.79. Straight between them</td><td>decks: the mean of the two carriageways as drawn, within 0.1 m; the scan is 0.015 m off them (GG "Frame")</td></tr>
+        <tr><th scope="row"><code>towers</code></th><td>u ±640.21, v 0</td><td>scan, GG "Frame" (PUB's span is 0.24 m less)</td></tr>
+        <tr><th scope="row"><code>legs</code></th><td>the five rows of the leg table; setbacks slope over 20.4 to 21.3, 121.6 to 122.5, 161.4 to 162.2 and 193.8 to 194.6; the outer step of row 3 over 162.4 to 163.2, the middle one of row 4 over 194.6 to 195.4; above z 178 row 4's middle starts at |v| 12.07</td><td>scan, GG 1</td></tr>
+        <tr><th scope="row"><code>collars</code></th><td>0.5 proud, 126.5 to 127.9 and 166.5 to 168.0</td><td>scan, GG 1</td></tr>
+        <tr><th scope="row"><code>caps</code></th><td>block 223.7 to 225.1, |du| 4.4, |v| 11.5 to 16; cable housing from |du| 3.2, |v| 12.6 to 14.9 at 225.1 to |du| 1.2, |v| 13 to 14.5 at 227.4; light |du| 0.4, |v| 13.4 to 14.1, from 227 to 230.2</td><td>scan, GG 1; the housing's plan from SK</td></tr>
+        <tr><th scope="row"><code>struts</code></th><td>the four rows; web |du| 2.3 and flanges 2.55 (3rd and 4th 2.2 and 2.3), flanges 0.9 deep; tops step at |v| 5.5, 8, 9.5 (4th 7.5, 11) in equal rises; ends run to |v| 12.1</td><td>scan, GG 1; flange depth and ends from SK</td></tr>
+        <tr><th scope="row"><code>haunches</code></th><td>the points listed for each strut; |du| 1.6</td><td>scan, GG 1; width from SK</td></tr>
+        <tr><th scope="row"><code>bracing</code></th><td>struts centred at 72.2, 47.7 and 23.2 between |v| 10.6; an X from leg to leg (|v| 13.7) between each pair of struts, two in all</td><td>drawing, PUB P4</td></tr>
+        <tr><th scope="row"><code>bracingMembers</code></th><td>struts 3.4 across the bridge's length by 2.4 deep, X bars 3 by 1.9</td><td>guess, SK</td></tr>
+        <tr><th scope="row"><code>platform</code></th><td>|du| 11.5, |v| 18.5, 64.9 to 66.2</td><td>scan, GG 1; thickness from SK, guess</td></tr>
+        <tr><th scope="row"><code>piers</code></th><td>the 16 points of SK's <code>tower piers</code> outline at half sizes 9.9 by 20.4 at z 13.2, scaled to 10.8 by 21.2 at z 1, straight down to −11</td><td>scan, GG 1; foot: fit</td></tr>
+        <tr><th scope="row"><code>fender</code></th><td>the |v| table, tip outside 45.3; outer (6.3, 43); inner (2.5, 41.4) and tip 42.4; top 4.43, foot −11; hut du 19.8 to 23.3, v −1 to 3.5, top 17.1; footbridge du −22 to −8, |v| 1.5, z 3.6 to 4.4</td><td>scan, GG 1; inner tip and footbridge from SK, guess; foot: fit</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// golden-gate-sizes.spec.ts
+it('every group says where it comes from', /* source is one of the five, from is not empty */);
+it('the road is where the scan has it', () =&gt; {
+  // GG "Frame": u -1090 63.2, -985 66.3, -640 74.9, -320 79.8, 0 81.64, 320 80.1, 640 74.95, 985 66.4, 1090 66.9
+  // each within 0.3
+});
+// golden-gate.spec.ts
+const mesh = goldenGate();
+it('every part is closed and faces outward', () =&gt; {
+  for (const { name } of mesh.parts) {
+    const part = onlyParts(mesh, [name]);
+    expect([name, unmatchedEdges(part)]).toEqual([name, 0]);
+    expect(volume(part), name).toBeGreaterThan(0);
+  }
+});
+it('stays under 40,000 triangles', () =&gt; expect(mesh.indices.length / 3).toBeLessThan(40_000));
+it('the towers stand where they were measured', /* legs of each: x within ±8 of ±640.21 at z under 20.4,
+  z 13.3 to 223.7, |y| 9.3 to 18.5; tower top reaches 230.2 +- 0.001 */);
+it('the legs narrow at four heights', /* reach of |x - 640.21| of vertices at z 100, 150, 180, 200 sections
+  read through isInside at |y| 13.7: 6.92, 5.86, 4.79, 3.73, within 0.01 */);
+it('piers and fender go 12 m under the map\'s sea', /* lowest z of each: -11 */);
+it('the way through each tower is clear above the road', /* no point (640.21 +- 2, |y| &lt;= 9, z 76 to 93) inside */);</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges</code>. Expected: FAIL.</li>
+      <li id="t4-s3"><input type="checkbox"> Implement. A leg is one taper a rectangle a row, and one a setback from the rectangle below to the one above; where the row above has no such step it closes on to that row's middle. Shapes of a leg overlap.</li>
+      <li id="t4-s4"><input type="checkbox"> Run it again. Expected: PASS. Then <code>npm run check</code>.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/bridges
+git commit -m "feat(map): the Golden Gate's towers, piers and fender, from the table of sizes"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Cables, ropes, truss</h2>
+    <p>Parts: <code>west cable</code>, <code>east cable</code> (cable); <code>west ropes</code>, <code>east ropes</code> (rope); <code>truss</code> (truss). West is +v.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/golden-gate-spans.ts</code></li>
+      <li>Modify: <code>golden-gate-sizes.ts</code>, <code>golden-gate.ts</code></li>
+      <li>Test: <code>golden-gate.spec.ts</code>, <code>golden-gate-sizes.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>SIZES</code>, <code>roadZ</code>, <code>truss</code>, <code>BridgeBuilder.tube</code> and <code>.bar</code>.</li>
+      <li>Produces: for Tasks 6, 8, 9.
+        <pre><code data-lang="ts">export function spans(b: BridgeBuilder): void;
+/** The cable's centre line, south to north, side +1 west or -1 east. */
+export function cableLine(side: 1 | -1): Point[];
+export function cableCentreZ(u: number): number; // |u| &lt;= 981
+export function ropeLines(): { side: 1 | -1; foot: Point; head: Point }[];</code></pre>
+      </li>
+    </ul>
+    <table id="tbl-span-sizes">
+      <caption>Groups of this task</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Values</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>cableCurve</code></th><td>height of the cable's <strong>top</strong>, with t = u / 640.21: main 84.97 + 0.37t + 139.91t² − 0.29t³ + 2.91t⁴; south side 746.95 + 1.0363u + 3.520e−4u²; north side 744.90 − 1.0310u + 3.488e−4u². The centre is the top less the radius. Main at the tower axis</td><td>scan, GG 2 fits (used rather than its table: the same data, 0.02 to 0.06 m apart)</td></tr>
+        <tr><th scope="row"><code>cable</code></th><td>|v| 13.71; radius 0.462 (0.924 across), 6 sides</td><td>scan, GG 2; width: drawing, PUB STATS (the scan blurs it to 1.2)</td></tr>
+        <tr><th scope="row"><code>cableEnds</code></th><td>centres south (−992, 65.0) to (−1091, 33.5) and on in that line to u −1094, inside S1; north (992, 65.4) to (1010, 59.6) and on to u 1013, inside the housing</td><td>scan, GG 2; the last 3 m: fit</td></tr>
+        <tr><th scope="row"><code>cableStations</code></th><td>main ±640.21 and 15.217i for i −41 to 41; sides 22 equal steps from 640.21 to 981</td><td>fit: at the ropes</td></tr>
+        <tr><th scope="row"><code>ropes</code></th><td>main u = 15.217i − 0.10, i −41 to 41; sides ±(656.2 + 15.2i), i 0 to 19; one square bar 0.272 a group (4 × 0.068); foot at road − 0.5, head at the cable's centre</td><td>scan, GG 3; width: drawing, PUB SEIS</td></tr>
+        <tr><th scope="row"><code>truss</code></th><td>chord centres |v| 13.83, road − 1.03 and road − 8.76; chords 1.05 across, 1.15 and 1.08 deep; nodes main −629.2, 7.6085k − 0.1 for k −82 to 82 (top at even k), 629.2; sides 651.2, 656.2 + 7.6k for k 0 to 42 (top at even k), 981.5, and mirrored; end nodes at the bottom</td><td>scan, GG 4</td></tr>
+        <tr><th scope="row"><code>trussWeb</code></th><td>posts 0.5 along by 0.9 across, diagonals 0.75 deep by 0.9 across</td><td>scan, SK; the points lie on them (95% within 0.51 m)</td></tr>
+        <tr><th scope="row"><code>trussWestOut</code></th><td>west top chord's outer face at 14.62 from u 91.2 to 228.2, its inner face as elsewhere</td><td>fit, to the drawn west walk</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('the cables hang as the scan has them', () =&gt; {
+  // GG 2, tops: -980 69.39, -940 83.83, -900 99.42, -820 133.9, -740 172.8, -660 216.4,
+  // -600 210.0, -480 164.3, -360 129.3, -240 104.6, -120 89.8, 0 84.9
+  // cableCentreZ(u) + 0.462 within 0.15 of each
+});
+it('a rope group hangs at every measured place', () =&gt; {
+  expect(ropeLines()).toHaveLength(246); // 123 a side: 83 between the towers, 20 on each side span
+});
+it('every rope reaches from the truss to the cable', /* each foot is isInside onlyParts(mesh, ['truss']) after
+  moving it 0.3 down, and each head is within 0.05 of cableLine's height at that u */);
+it('the cables pass through the tower tops', /* the point of cableLine at each ±640.21 is isInside that tower's top or legs */);
+it('the truss follows the road', /* over |u| &lt; 620 its highest vertex at each top node is road - 0.45 and its lowest
+  road - 9.30, within 0.06; nothing of it within |u -+ 640.21| &lt; 10.7 */);
+it('the truss stands clear of the west walk', /* west top chord's outermost y from u 91.2 to 228.2 is 14.62; elsewhere
+  between the towers 14.355; east everywhere -14.355; within 0.01 */);</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges</code>. Expected: FAIL.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement. The west top chord is three bars, the middle one 1.32 across between nodes k 12 and 30.</li>
+      <li id="t5-s4"><input type="checkbox"> Run it again. Expected: PASS, the closed-parts and triangle tests of Task 4 too.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/bridges
+git commit -m "feat(map): the Golden Gate's cables, ropes and truss"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The two ends</h2>
+    <p>Parts: <code>arch</code> (brace), <code>arch truss</code> and <code>arch struts</code> (truss), <code>pylon S1</code>, <code>pylon S2</code>, <code>pylon N1</code>, <code>pylon N2</code>, <code>south housing</code>, <code>north housing</code> (solid), <code>south viaduct truss</code>, <code>north viaduct truss</code> (truss), <code>south legs</code>, <code>north legs</code> (brace), <code>south leg members</code>, <code>north leg members</code> (truss).</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/golden-gate-ends.ts</code></li>
+      <li>Modify: <code>golden-gate-sizes.ts</code>, <code>golden-gate.ts</code></li>
+      <li>Test: <code>golden-gate.spec.ts</code>, <code>golden-gate-sizes.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: GG 5c (Task 1); <code>SIZES</code>, <code>roadZ</code>, <code>truss</code>, <code>cableLine</code> (Tasks 4, 5).</li>
+      <li>Produces: for Task 9.
+        <pre><code data-lang="ts">export function ends(b: BridgeBuilder): void;
+/** The point `acrossM` west of the viaduct's line at u, square to it. */
+export function onLine(u: number, acrossM: number, z: number): Point;</code></pre>
+      </li>
+    </ul>
+    <table id="tbl-end-sizes">
+      <caption>Groups of this task</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Values</th><th scope="col">Source</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>arch</code></th><td>ribs centred |v| 15.65, 0.9 across; nodes u = −1090.05 + 7.5i, i 0 to 13; the lower and upper tops of GG's table for i 0 to 6, mirrored, less 0.5 for the centres; chords 1.0 deep, posts 0.6 and diagonals 0.7 along (from each upper node down to the next lower one towards the crown); posts on up to road − 8.9</td><td>scan, GG 5; member depths from SK</td></tr>
+        <tr><th scope="row"><code>archTruss</code></th><td>|v| 15.65, 0.9 across; top road − 1.35, bottom road − 8.95, chords 1.0 deep; the arch's nodes, top at odd i</td><td>scan, GG 5</td></tr>
+        <tr><th scope="row"><code>archStruts</code></th><td>0.7 square across the bridge at every node of both chords</td><td>guess, SK</td></tr>
+        <tr><th scope="row"><code>pylonS1</code>, <code>pylonS2</code></th><td>GG 5's table: shafts by u, tapering from the outer |v| at z 8 to that at z 62, then the three stepped tops (low |v| 14.5 to 17.4, middle 12.2 to 15.2, high 13.6 to 16.2). S1 is solid between its shafts below 61.6; S2 is open for |v| under 6 up to z 40 and closed from 40 to 64.6</td><td>scan, GG 5; S1's middle and S2's 40: guess, SK</td></tr>
+        <tr><th scope="row"><code>pylonN1</code>, <code>pylonN2</code></th><td>GG 5b. N1: |v| 11.8 to 16.3 above 57, out to 17.5 below, tops 72.2 and 74.1 (the second u 984 to 989, |v| 13 to 15.4). N2: |v| 18.3 to 23.4, tops 72.8 and 74.7 (the second u 1083.7 to 1088.7, |v| 19.4 to 22.4)</td><td>scan, GG 5b; the inner blocks from SK</td></tr>
+        <tr><th scope="row"><code>pylonN1Middle</code></th><td>N1 closed between |v| 4 up to 64.1</td><td>guess, SK</td></tr>
+        <tr><th scope="row"><code>southHousing</code></th><td>top 27.55, u −1200 to −1101; west wall 16.9, from u −1200 to −1159 21.4 at the top and 22.5 at the foot; east wall −17; against S1 a step to 31.5, u −1104 to −1101</td><td>scan, GG 5; the step's length: guess</td></tr>
+        <tr><th scope="row"><code>northHousing</code></th><td>|v| 19.24, u to 1082; its south face through (998.5, z 34) and (1011.6, z 63); top 64.1, 0.3 under the drawn slab; ledge u 1048 to 1082, |v| 22.9, top 50.7</td><td>scan, GG 5b; top: fit</td></tr>
+        <tr><th scope="row"><code>viaductTruss</code>, <code>southLegs</code>, <code>viaductLine</code></th><td>GG 5c (Task 1)</td><td>as its rows say</td></tr>
+        <tr><th scope="row"><code>northLegs</code></th><td>GG 5b: legs at v −8.5, 7.1 and 14.4 on both u of the first two, the four corners of the third; the cross-member heights listed</td><td>scan, GG 5b</td></tr>
+        <tr><th scope="row"><code>legMembers</code></th><td>legs 1.3 square, cross-members 0.8 square, X bars 0.6 square between them</td><td>scan where 5c has them, else guess, SK</td></tr>
+        <tr><th scope="row"><code>landFeet</code></th><td>5 m under the ground measured at each part: S1 8, S2 5, south housing 8, N1 24, N2 20, north housing 20, legs as GG 5 and 5b</td><td>fit</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('every cable ends inside the masonry', () =&gt; {
+  for (const side of [1, -1] as const) {
+    const line = cableLine(side);
+    expect(isInside(onlyParts(mesh, ['pylon S1']), line[0])).toBe(true);
+    expect(isInside(onlyParts(mesh, ['north housing']), line.at(-1)!)).toBe(true);
+  }
+});
+it('the viaducts bend as the road does', /* onLine(-1260, 0, 0)[1] is -33.1 +- 0.3 and onLine(1280, 0, 0)[1] is over 0 */);
+it('nothing of the ends comes through the road', /* no vertex of the housings or the viaduct trusses over
+  |offset| &lt; 12 is higher than roadZ - 1.79 */);
+it('the arch stands under its truss', /* highest vertex of the arch's chords 48.9 +- 0.05; its posts end within
+  0.6 of road - 8.95 */);
+it('reaches from the last south leg to the last north one', /* lowest and highest x of the mesh are those of
+  'south legs' and 'north legs' or their truss's end, within 2 m */);
+it('no foot floats', /* lowest z of each part of landFeet is 5 under its ground */);
+it('names its guesses', /* guesses() has bracingMembers, archStruts, pylonN1Middle and those of GG 5c */);</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges</code>. Expected: FAIL.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement. The corners and leg lines of GG are in (u, v) already; only the truss goes through <code>onLine</code>. X bars are left out where two cross-members stand under 2.5 m apart.</li>
+      <li id="t6-s4"><input type="checkbox"> Run it again. Expected: PASS, with every earlier test. If the triangle limit fails, take the caps off nothing: draw each run of chord as one bar, then drop the X bars of the legs, and say so in the report.</li>
+      <li id="t6-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/bridges
+git commit -m "feat(map): the Golden Gate's arch, pylons, housings and viaducts"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Placing and the guard</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/map/structures.ts</code>, <code>src/lib/map/decks/build.ts</code>, <code>src/lib/map/mesh/layer.ts:136,1665</code>, <code>src/lib/map/SimMap.svelte:90,960</code></li>
+      <li>Test: <code>src/lib/map/structures.spec.ts</code>, <code>structures.gpu.svelte.spec.ts</code>, <code>SimMap.errors.svelte.spec.ts:785-895</code>, <code>decks/test/deck-map.ts:94</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>goldenGate()</code> (Task 6), <code>prepareThin()</code> and <code>laidOut</code> (Task 3), <code>STRUCTURES</code> from <code>pipeline/structures.ts</code> (specs only).</li>
+      <li>Produces: for Tasks 8 and 10.
+        <pre><code data-lang="ts">export interface StructureModel {
+  structure: string;
+  load: () =&gt; Promise&lt;ModelMesh&gt;; // in place of `glb`
+  generatedDecks: 'keep' | 'replace';
+  at: Place; baseM: number; bearingDeg: number; scale: number;
+}
+export const STRUCTURE_MODELS: readonly StructureModel[]; // one row: 'golden-gate-bridge', 'keep', placed as in "The frame, once"
+export function placeStructures(o: {
+  models: readonly StructureModel[];
+  /** The structures the dataset has decks of; a model of another is not asked for. */
+  structures: ReadonlySet&lt;string&gt;;
+  runtime: LotRuntime;
+  layer: MeshLotsLayer;
+}): () =&gt; void;
+// decks/build.ts
+export function structuresOf(mesh: DeckMesh): Set&lt;string&gt;; // of paintRanges, which has one a deck
+// layer.ts option
+onDecks?: (structures: ReadonlySet&lt;string&gt;) =&gt; void;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing server tests in <code>structures.spec.ts</code>.
+        <pre><code data-lang="ts">it('every model is of a structure the pipeline knows', () =&gt; {
+  const known = STRUCTURES.map((s) =&gt; s.id);
+  expect(STRUCTURE_MODELS.map((m) =&gt; m.structure)).toEqual(['golden-gate-bridge']);
+  for (const m of STRUCTURE_MODELS) expect(known).toContain(m.structure);
+});
+it.each([
+  ['south tower', [-640.21, 0], [-122.4778777, 37.8140107]],
+  ['north tower', [640.21, 0], [-122.4792196, 37.8254975]],
+  ['west cable at mid-span', [0, 13.71], [-122.4787036, 37.8197427]],
+  ['the south viaduct\'s curve', [-1262, -33.1], [-122.4768519, 37.80846]]
+])('the Golden Gate\'s %s is where it stands', (_, [u, v], [lng, lat]) =&gt; {
+  // a mesh of one vertex (u, v, 0) through laidOut and modelToRef with the row's instance, against
+  // refPlace(lng, lat): within 0.05 m, through the instance's xyScale
+});</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Change the browser tests. In <code>structures.gpu.svelte.spec.ts</code> rows take <code>load: () =&gt; loadGlb(twoBoxesUrl)</code>, <code>stand</code> passes <code>structures: new Set(['test-bridge'])</code>, and <code>ships an empty table</code> goes. In <code>SimMap.errors.svelte.spec.ts</code> the worker's <code>message</code> listener (line 117) sets <code>structure = 'test-bridge'</code> on the first paint range of the fixture's decks, and <code>mesh: {} as DeckMesh</code> becomes one with empty ranges. Add:
+        <pre><code data-lang="ts">// structures.gpu.svelte.spec.ts
+it('asks for no model the dataset has no deck of', /* structures: new Set(['another']): load not called, no model
+  registered, console.warn not called */);
+it('a model whose programs fail leaves its decks and warns once', /* spy layer.prepareThin to throw
+  Error('link'), a thin mesh: warnings [['map structures: test-bridge: link; its decks stay']], decks 2 */);
+it('a builder that throws leaves its decks and warns once', /* load rejects Error('no size'): the same line */);
+// SimMap.errors.svelte.spec.ts
+it('none is asked for when no deck is of its structure', /* the listener leaves structures null: glb not fetched */);</code></pre>
+      </li>
+      <li id="t7-s3"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/structures.spec.ts src/lib/map/structures.gpu.svelte.spec.ts src/lib/map/SimMap.errors.svelte.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t7-s4"><input type="checkbox"> Implement. The row's <code>load</code> is a dynamic import of <code>./bridges/golden-gate</code>. <code>placeStructures</code> calls <code>layer.prepareThin()</code> inside its <code>try</code>, before registering, when the mesh has thin parts. Under the <code>MEASURE</code> condition of <code>generated-controller.ts:82</code>, <code>performance.measure</code> marks <code>sfh-bridge-build</code> (the call to <code>goldenGate()</code>, not the fetch of its chunk) and <code>sfh-bridge-place</code> (<code>laidOut</code> and registering).</li>
+      <li id="t7-s5"><input type="checkbox"> Run it again, with <code>src/lib/map/mesh/layer.gpu.svelte.spec.ts</code>. Expected: PASS. Then <code>npm run check</code> and <code>npx chreode run -- npm run build</code>: the builder is in a chunk of its own, not in the page's first load.</li>
+      <li id="t7-s6"><input type="checkbox"> Look at it once on the real map, then commit.
+        <pre><code data-lang="sh">npm run pipeline -- version     # the tree's dataset version
+npm run data:local -- &lt;version&gt; --from https://sfhousing-staging.mindlace.net
+PUBLIC_DATASET_VERSION=&lt;version&gt; npm run dev    # any free port; the towers stand in the drawn road's line</code></pre>
+        <pre><code data-lang="sh">git add src/lib/map
+git commit -m "feat(map): the Golden Gate stands with its decks"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Steady cables</h2>
+    <p>The spec's browser check, on the real model. The sketch's zoom z on its double-density canvas is the app's z + 1 on a plain one, so its figures for 10 to 15 are the app's 11 to 16 here.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/test/steadiness.ts</code></li>
+      <li>Test: <code>src/lib/map/test/steadiness.spec.ts</code>, <code>src/lib/map/bridges/golden-gate.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>placeStructures</code> and <code>STRUCTURE_MODELS</code> (Task 7), <code>onlyParts</code> (Task 2), <code>cableLine</code> (Task 5), <code>mountDecks</code> with <code>antialias</code> (Task 3).</li>
+      <li>Produces: test only.
+        <pre><code data-lang="ts">export type Frame = Uint8Array; // RGBA, bottom row first
+/** Pairs of thirds-of-a-pixel moves to compare, and the moves (scripts/sketch/page.html PANS, PAIRS). */
+export const MOVES: readonly Pair[]; export const PAIRS: readonly Pair[];
+/** Over 8 by 8 pixel blocks, the sum of green with the part less green without it, F; for each pair of moves
+ *  sum |Fi - Fj| over the mean of sum |Fi| and sum |Fj|; per cent. */
+export function shimmerPct(frames: readonly { with: Frame; without: Frame }[], width: number): number;
+/** Pixels the part changes by 3 levels or more, mean over the moves. */
+export function changedPx(frames: readonly { with: Frame; without: Frame }[]): number;
+/** Along a line on the screen, every half pixel: the share where nothing within 1 px is drawn, per cent. */
+export function breaksPct(f: { with: Frame; without: Frame }, line: readonly Pair[], width: number): number;
+/** The greatest width drawn across the line, px: coverage summed square to it. */
+export function widestPx(f: { with: Frame; without: Frame }, line: readonly Pair[], width: number, full: number): number;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the measures' own failing tests: they must tell a bad line from a good one.
+        <pre><code data-lang="ts">// steadiness.spec.ts, 64 by 64 frames painted by hand
+it('a line that does not change has no shimmer', /* shimmerPct 0 */);
+it('a line that comes and goes is far over the limit', /* only the first and last frame have it: over 60 */);
+it('finds a break of two pixels', /* breaksPct over 0; 0 for the whole line */);
+it('a line two pixels wide measures 2', /* widestPx 2 +- 0.05 */);</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Write the browser test. 1280 by 800, <code>antialias: true</code>, level ground from <code>hillGrid(() =&gt; 0, { at })</code>, no terrain, no fog, light theme, pitch 60. Two views: the sketch's, map bearing 300, with the bridge's point u −400, v 0, z 60 at the canvas's middle, and the same point square on, bearing 265. The map's centre is then 60·tan 60° = 103.9 m further on along the bearing. Each move shifts the centre by thirds of a pixel: along the screen by <code>metersPerPixel(zoom)</code>/3, up it by that over cos 60°.
+        <pre><code data-lang="ts">const LIMITS = { cable: 18, rope: 20, truss: 20 };          // the spec's
+const FAR_SQUARE_ON = { cable: 30, rope: 35, truss: 35 };    // zooms 11 and 12 at bearing 265 (sec-questions)
+describe.each([300, 265])('looking to %i', (bearing) =&gt; {
+  it.each([11, 12, 13, 14, 15, 16])('zoom %i: cables whole and narrow, all of it steady', async (zoom) =&gt; {
+    // the cables alone against an empty frame (nothing in their way), along cableLine on the screen:
+    // breaksPct 0 for both; widestPx at most 3 wherever 0.924 m is under 1.5 px
+    // the whole bridge with and without the cables, the ropes, the truss: shimmerPct within the limit
+    // wherever changedPx is 40 or more; a part that changes fewer pixels is out of sight and not judged
+  });
+});
+it('at true thickness the measure fails', /* leastPx 0 on the cables, zoom 13, bearing 300: over 18 */);</code></pre>
+      </li>
+      <li id="t8-s3"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/test/steadiness.spec.ts src/lib/map/bridges/golden-gate.gpu.svelte.spec.ts</code>. Expected: the measures FAIL first; the browser test then shows how the real renderer does. The sketch gave, bearing 300, zooms 11 to 16: cables 11, 12, 13, 11, 11, 13; trusses 19, 12, 10, 11, 11, 10; ropes 12 or less from zoom 12.</li>
+      <li id="t8-s4"><input type="checkbox"> Implement the measures and get the browser test to pass. A failure is the drawing's to mend (Task 3), not the limit's: check first that <code>antialias</code> reached the context (<code>gl.getParameter(gl.SAMPLES)</code> is 4). If a limit cannot be met, stop and report the table of figures.</li>
+      <li id="t8-s5"><input type="checkbox"> Put the twelve rows of figures in the task report for the docs. The whole file should take under 30 s; if it takes more, keep all zooms at bearing 300 and 11, 13 and 16 at 265.</li>
+      <li id="t8-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add src/lib/map/test src/lib/map/bridges
+git commit -m "test(map): the bridge's cables stay whole and steady"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Close to the scan</h2>
+    <p>Measures both ways and corrects the table where the model is off. Distances are to the nearest surface of the <strong>whole</strong> model, so a strut's points beside a leg do not count against the leg.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>scripts/bridge-fit/points.py</code>, <code>fit.ts</code>, <code>golden-gate.ts</code>, <code>cli.ts</code></li>
+      <li>Test: <code>scripts/bridge-fit/fit.spec.ts</code></li>
+      <li>Modify, where the measure says so: <code>src/lib/map/bridges/golden-gate-sizes.ts</code>; and GG, a new section "7. The model against the scan"</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>goldenGate()</code>, <code>SIZES</code>, <code>roadZ</code>, <code>guesses()</code>; <code>uvRun</code> (<code>pipeline/lib/lidar/python.ts:28</code>); <code>decodeDecks</code> and the manifest's <code>decks.file</code>.</li>
+      <li>Produces: the command below, for Task 11's docs.
+        <pre><code data-lang="ts">// npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset &lt;dir&gt;] [--json]
+// exit 0 within every limit, 1 past one, 2 when it cannot run
+export interface PartCheck {
+  name: string; parts: readonly string[]; limitM: number;
+  /** Fixed boxes, typed from GG and never worked out from the model: u, |v| or v, z. */
+  boxes: readonly { u: Pair; v: Pair; z: Pair; eachSide?: boolean }[];
+}
+export interface Mask { why: string; u: Pair; v: Pair; z?: Pair; overRoad?: Pair; eachSide?: boolean }
+export interface PartResult {
+  name: string; limitM: number;
+  /** Shares within the limit, by cells: points to model, model to points; and of the model's cells, those with a point within 2 m. */
+  toModel: number; toPoints: number; seen: number; cells: [number, number];
+}
+export function fit(mesh: BridgeMesh, points: Float32Array, checks: readonly PartCheck[], masks: readonly Mask[],
+  roadZ: (u: number) =&gt; number): PartResult[];
+export const passes = (r: PartResult): boolean; // toModel and toPoints &gt;= 0.95, seen &gt;= 0.5</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests: the measure must see a part that is missing and one that is made up.
+        <pre><code data-lang="ts">// fit.spec.ts: a 20 m box, points every 0.25 m on its faces with 0.05 m of noise from a fixed seed
+it('a model on its points passes', /* toModel and toPoints 1, seen 1 */);
+it('a face 0.5 m off fails at 0.3 m', /* toModel under 0.95 */);
+it('a missing part shows in the points', /* half the box built: toModel under 0.7 */);
+it('an invented part shows as not seen', /* a second box where no point is: seen under 0.5, passes false */);
+it('a masked point does not count', /* a cloud beside the box, masked: toModel 1 */);
+it('every guess is named as not checked', /* NOT_CHECKED of golden-gate.ts covers guesses() and 'south tower bracing',
+  'north tower bracing' and the third south leg */);</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:unit -- scripts/bridge-fit</code>. Expected: FAIL.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement <code>fit</code>. Cables are taken in 5 m of length, everything else in 1 m cubes; a cell's distance is the median of its points', and a cell of under 3 points is left out. Model cells are of its surface, sampled every 0.5 m, less what lies inside another part. Use a 1 m grid of the triangles: the corridor holds 32.9 M points and the run should stay under 5 minutes.</li>
+      <li id="t9-s4"><input type="checkbox"> Write <code>points.py</code> (u, v, z as float32 into <code>scratch/bridge-fit/golden-gate.f32</code>, kept between runs; reading as in <code>extract.py</code>, 75 m each side) and run it through <code>uvRun(['python', '-I', &lt;points.py&gt;, &lt;out&gt;])</code>.</li>
+      <li id="t9-s5"><input type="checkbox"> Write <code>golden-gate.ts</code>: the checks and masks.
+        <p><strong>0.3 m:</strong> both cables, each side span and the main span apart; tower legs, each tower and each of the five rows of the leg table apart; struts; tower tops; piers and fender above z 2; pylons; housings. <strong>0.5 m:</strong> truss (three spans), arch and its truss, both viaduct trusses, legs.</p>
+        <p><strong>Masks:</strong> all of GG section 6 by its numbers (nets, six work platforms, east walkway, the south tower's scaffold, vehicles up to 4.5 m over the road, lamps, Fort Point); the hand ropes, 0.7 to 1.9 m over a cable's centre; the walks round the towers; the decks (road − 0.4 to road + 1.7).</p>
+        <p><strong>Not checked,</strong> printed by name every run: the bracing below the road, the third south leg, and <code>guesses()</code>.</p>
+      </li>
+      <li id="t9-s6"><input type="checkbox"> Add the check of the decks: with <code>--dataset &lt;dir&gt;</code>, the mean of the two carriageways of <code>golden-gate-bridge</code> against <code>roadZ</code> every 10 m from −1300 to 1300, at most 0.2 m off; and each drawn slab edge at least 0.29 m from a truss face that looks the same way, over the height of the slab. Run both.
+        <pre><code data-lang="sh">npm run data:local -- &lt;version&gt; --from https://sfhousing-staging.mindlace.net --out scratch/bridge-fit/&lt;version&gt;
+npx chreode run -- npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset scratch/bridge-fit/&lt;version&gt;</code></pre>
+      </li>
+      <li id="t9-s7"><input type="checkbox"> Read the result and mend the table, not the limit. What a quick measure of the sketch's shapes gave, points to parts within 0.3 m: legs from z 21 to 63 97 to 99%; 78 to 121 93%; 122 to 161 82 to 88%; 162 to 194 70 to 75%; above that under 60%, with points of struts and scaffold not yet taken out; the truss 95% within 0.51 m; cables and ropes 89%, all of the rest being hand ropes. So expect work on the two upper rows of the legs, on their base (13 to 20: 67 to 76%), and perhaps none elsewhere.
+        <p>A corrected size keeps its source and gains a line in GG 7 with the old and new number. If a part still misses its limit after its shape has been looked at beside the points, stop and report it with a picture.</p>
+      </li>
+      <li id="t9-s8"><input type="checkbox"> Write GG 7: the result table, the version measured and the date. Run <code>npm run test:unit -- src/lib/map/bridges scripts/bridge-fit</code>. Expected: PASS.</li>
+      <li id="t9-s9"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add scripts/bridge-fit src/lib/map/bridges docs/superpowers/design/2026-12-29-bridge-models
+git commit -m "feat(map): hold the Golden Gate's model to the laser scan"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Pictures, build time, speed cases</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>e2e/bench/bridge-models.bench.ts</code></li>
+      <li>Modify: <code>src/lib/map/debug.ts</code> (hook <code>setBridgeModels(on: boolean)</code>, through the layer's <code>setStructures</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the measures <code>sfh-bridge-build</code> and <code>sfh-bridge-place</code> (Task 7), <code>setStructures</code> (Task 3), <code>pct</code>, <code>panFor</code> (<code>e2e/bench/bench-util.ts</code>), <code>meshSettled</code>, <code>newVisitor</code>; <code>decks-check.bench.ts</code> as the pattern.</li>
+      <li>Produces: pictures <code>&lt;view&gt;-z&lt;zoom&gt;-&lt;theme&gt;-&lt;size&gt;.png</code>, lines <code>bridge build: …</code> and <code>bridge speed &lt;case&gt;: …</code>, for Task 11.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the pictures: <code>test('pictures, &lt;theme&gt;, &lt;size&gt;')</code>, skipped without <code>SFH_BENCH_DATASET</code>. Zooms 11 to 18, light and dark, desktop 1280 by 800 at pixel ratio 2 and phone 390 by 844 at 3. Views at pitch 60: from the south-east (the bridge's middle, bearing 300), square on (265), along the road from the city (355), the south tower and arch (u −850, bearing 320), the north end (u 1100, bearing 230). Zooms 11 to 14 take the first three only. Each asserts one thing: <code>meshStats().structures</code> is 1.
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;version&gt; npm run bench:map -- 'bridge-models\.bench' --grep pictures</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Look at every picture, and mend what is wrong in the task that owns it. Look for: a road through a truss at zoom 16 and up (up to about 15 the drawn road is wider than the bridge, overhangs the truss and crosses the legs: accepted); flicker or stripes where a truss face meets a slab, above all the west side between u 90 and 230; the walk round the towers cut by the platform; a pylon or housing coming through the road; feet in the air or under a hill at both ends; Fort Point beside the arch; cables that stop short; the dark theme's braces.
+        <p>Save six of them, light and dark, in <code>docs/superpowers/design/2026-12-29-bridge-models/fig/</code> as <code>gg-app-&lt;view&gt;-z&lt;zoom&gt;-&lt;theme&gt;.png</code>.</p>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> Write and run the build time: <code>test('build time')</code> loads the page five times at full speed and five with the processor slowed six times (<code>Emulation.setCPUThrottlingRate</code>, rate 6), and prints the median and worst of both measures and their sum.
+        <p>At full speed the sum must be 50 ms or less. Over that, first take the cost out of <code>laidOut</code>; still over, stop and report: the spec then moves the build to the mesh worker or to a file, which is a task of its own.</p>
+      </li>
+      <li id="t10-s4"><input type="checkbox"> Write the speed cases: <code>test('speed, &lt;case&gt;')</code> with <code>--disable-gpu-vsync</code> and <code>--disable-frame-rate-limit</code>. Cases, each 6 s of steady movement: a pan along the bridge at zoom 13.5 and at 15.5 (pitch 60), a turn round the south tower at zoom 16 (pitch 65), a zoom from 11 to 16 over mid-span. Each runs with and without the models in the order with, without, without, with, twice, in one page. It prints p50 and p95 of each and the difference of the p95s, and <code>PASS</code> at 1 ms or less.
+        <p>Run them once to see that they work and note the machine's load. These figures are not the verdict: the speed test on a quiet machine is step 3 of the spec's order.</p>
+      </li>
+      <li id="t10-s5"><input type="checkbox"> Check that nothing on the page moved: <code>npm run test:unit -- src/lib/map/debug.svelte.spec.ts</code>, <code>npm run check</code>, and <code>npm run test:e2e -- e2e/dataset-forms.spec.ts</code>. Expected: PASS.</li>
+      <li id="t10-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add e2e/bench/bridge-models.bench.ts src/lib/map docs/superpowers/design/2026-12-29-bridge-models/fig
+git commit -m "test(map): pictures, build time and speed cases for the Golden Gate"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Docs</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/decks.md</code> ("Made models" and "What to run again")</li>
+      <li>Modify: <code>docs/dev/mesh-lots.md</code> ("Models", "Made bridge models")</li>
+      <li>Modify: <code>docs/dev/map-perf.md</code> ("Bridge checks", a new "Bridge models", "Bridge decks: speed")</li>
+      <li>Modify: <code>CLAUDE.md</code> (the command table and the "Mesh lots" line)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the figures reported by Tasks 8, 9 and 10.</li>
+      <li>Produces: nothing further.</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> <code>decks.md</code>. "Made models": the table has one row, <code>golden-gate-bridge</code>; how to add one (a row in <code>STRUCTURES</code>, a sizes file, a builder, a row in the table); that a spec holds the ids to <code>STRUCTURES</code>; the fit's result in one table (part, limit, share each way) and the parts not checked, by name; what is left out. "What to run again", two rows:
+        <p><code>decks</code> gave new heights or edges: <code>npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset &lt;dir&gt;</code>; the road line and the west chord in <code>golden-gate-sizes.ts</code> follow the decks.</p>
+        <p><code>src/lib/map/bridges/</code>: the same, and the pictures of <code>bridge-models.bench</code>.</p>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> <code>mesh-lots.md</code>. "Made bridge models": <code>load</code> in place of a glb; the guard and <code>onDecks(structures)</code>; the frame and why <code>bearingDeg</code> is 264.7053; thin parts (attributes 4 and 8, the least widths, the width rule in words, <code>THIN</code> and <code>FAINT</code>, <code>prepareThin</code>); the faint pass, its place in the frame and why; the steadiness test with its table of figures and the two zooms with wider limits; the known limits: a bridge far out under a wide road, a faint part hides a ghost behind it. "Models": a mesh none of whose instances is a row is skipped in the ghost pass.</li>
+      <li id="t11-s3"><input type="checkbox"> <code>map-perf.md</code>. "Bridge models": the commands, the views, the build time measured, the speed cases and their bar of 1 ms at p95, and "Not measured yet on a quiet machine"; that "Bridge decks: speed" is owed in the same run.</li>
+      <li id="t11-s4"><input type="checkbox"> <code>CLAUDE.md</code>, one row in the table: <code>npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset &lt;dir&gt;] [--json]</code>, holds the bridge's model to the laser scan both ways and to the drawn decks; exit 1 past a limit, 2 when it cannot run; needs the LiDAR cache and uv; see <code>docs/dev/decks.md</code>.</li>
+      <li id="t11-s5"><input type="checkbox"> Run <code>npx prettier --check docs/dev CLAUDE.md</code> and <code>npm run test:unit -- scripts/docs-index.spec.ts</code>. Expected: PASS. Then <code>npm run pipeline -- version</code> prints the version of <code>main</code>'s tree, and <code>git diff --stat main -- pipeline src/lib/data src/lib/solids</code> is empty.</li>
+      <li id="t11-s6"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add docs/dev CLAUDE.md
+git commit -m "docs: the Golden Gate model, its fit and its thin parts"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-acceptance">
+    <h2>Where the spec's checks are met</h2>
+    <table id="tbl-acceptance">
+      <caption>Each check of the spec that applies to this bridge</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">Number</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Close to the scan, both ways</th><td>cables, tower faces and tops 0.3 m, trusses 0.5 m, for 95%</td><td>9</td></tr>
+        <tr><th scope="row">Masks, and parts named as not checked</th><td>GG section 6; bracing, third south leg, every guess</td><td>9, docs in 11</td></tr>
+        <tr><th scope="row">Each part closed</th><td>0 unmatched edges</td><td>2, 4 to 6</td></tr>
+        <tr><th scope="row">Triangles</th><td>40,000 at most</td><td>4 to 6</td></tr>
+        <tr><th scope="row">Cable ends inside a tower or anchorage; ropes from cable to truss</th><td>4 ends, 246 ropes</td><td>5, 6</td></tr>
+        <tr><th scope="row">Steady cables, zooms 11 to 16</th><td>no break; under twice 1.5 px; shimmer 18% and 20%</td><td>8</td></tr>
+        <tr><th scope="row">Faces clear of the drawn edges</th><td>0.3 m</td><td>5, 9</td></tr>
+        <tr><th scope="row">Placed only with a deck of the structure; ids known</th><td></td><td>7</td></tr>
+        <tr><th scope="row">A failure warns once and leaves the decks; none on a flat map</th><td></td><td>3, 7</td></tr>
+        <tr><th scope="row">A press selects nothing and hides what is behind</th><td></td><td>3</td></tr>
+        <tr><th scope="row">By eye, zooms 11 to 18, light, dark, desktop, phone</th><td></td><td>10</td></tr>
+        <tr><th scope="row">Build time</th><td>50 ms at full speed; also at a sixth</td><td>10</td></tr>
+        <tr><th scope="row">Speed</th><td>p95 at most 1 ms more</td><td>cases in 10; the run is step 3</td></tr>
+      </tbody>
+    </table>
+  </section>
+</article>
