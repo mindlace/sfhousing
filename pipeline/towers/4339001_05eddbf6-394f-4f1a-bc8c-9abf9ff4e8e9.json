@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52190.754,23837.259],"angle":4.4},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-25.95,-17.6,26.85,17.95]},{"z":5.95},{"z":5.95,"rect":[-25.95,-17.6,26.85,17.95],"holes":[[[-25.5,-17.2],[26.5,-17.2],[26.5,17.6],[-25.5,17.6]]]},{"z":6.5}]},
@@ -30,13 +29,15 @@
       {"name":"awning, east","box":[10.8,-18.9,2.5,16.9,-17.5,2.9]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "5e003796f566053126d871aa480d7cb70adba39a22e76ab9817716aeac19372a",
+      "shape": "72f0c2fa6aa5f69907015fedc39ca62289c947a2eebc9a6808bb6fb195a5cc68",
       "today": "00784bb68186f8198a892bcf5ff2ff0a888a82cca6ff1bc9a8a758a8ca168ff1",
-      "points": "945b866a973532e2679c75aefdea75d9d2b0f2669f939535e0ca2663f8619ecb"
+      "points": "945b866a973532e2679c75aefdea75d9d2b0f2669f939535e0ca2663f8619ecb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 129335,
+    "trees": null,
     "today": {
       "wallM": 0.584,
       "roofM": 0.263,
@@ -46,9 +47,6 @@
       "wallM": 0.157,
       "roofM": 0.163,
       "triangles": 116
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

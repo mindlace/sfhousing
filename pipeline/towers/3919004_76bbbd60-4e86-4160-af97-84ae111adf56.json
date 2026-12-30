@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51756.387,25929.625],"angle":4.2},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"south bay","levels":[{"z":0,"rect":[-14.1,-14.1,13.4,1.2]},{"z":14.12},{"z":14.45,"rect":[13.3,-14.1,13.4,1.2]}]},
@@ -35,13 +34,15 @@
       {"name":"ridge between the bays","box":[-12,1,13.5,12.9,1.4,14.95]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "8cccc65246dcaf92ebd27ed41d12937c0cecc1adeb26c98a0fc3f800a6515d67",
+      "shape": "601558df52e43ce55ae6115db1bfe1f1ead7f684472682251beb966ee1edb70e",
       "today": "0159be553c160a76883df4490f534859296392b71b2b6715316793673285c00d",
-      "points": "b6da53989ac417b349ec818bb6913599ff4ce3201bd6f3a23f5143cf296a4ee6"
+      "points": "b6da53989ac417b349ec818bb6913599ff4ce3201bd6f3a23f5143cf296a4ee6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 71106,
+    "trees": null,
     "today": {
       "wallM": 0.765,
       "roofM": 0.371,
@@ -51,9 +52,6 @@
       "wallM": 0.187,
       "roofM": 0.114,
       "triangles": 112
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.197,
-    "pastSilentShare": 0.27
+    }
   }
 }

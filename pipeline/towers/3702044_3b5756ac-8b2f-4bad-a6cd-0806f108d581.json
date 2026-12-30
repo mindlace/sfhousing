@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51232.567,27272.851],"angle":44.9},
-  "pastFootprintM": 2.2,
   "replaces": [
     {
       "bid": "2bd573cb-342d-454d-ae8b-fee7ed11c7eb"
@@ -280,13 +279,29 @@
       {"name":"shop canopy","levels":[{"z":6,"outline":[[7.27,12],[9.87,12],[9.87,13.33],[9.593,13.563],[9.276,13.737],[8.93,13.844],[8.57,13.88],[8.21,13.844],[7.864,13.737],[7.547,13.563],[7.27,13.33]]},{"z":6.15},{"z":6.7,"outline":[[7.27,12],[9.87,12],[9.87,12.6],[9.593,12.6],[9.276,12.6],[8.93,12.6],[8.57,12.6],[8.21,12.6],[7.864,12.6],[7.547,12.6],[7.27,12.6]]}],"curved":[[2,10]]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The six terraces, the copper pyramid, the rear shaft with its windows and the low east strip all match the points and both photos. The dark points beside the terraces are the neighbour's party wall, and only the thin flagpole is left out; today's shape has none of the terraces.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a22cef6b67c5bfdcf812f23bc220e2ea884623df72ccd98280bd64e41d95e622",
-      "today": "85229352dded7ef50958d21d0ecfb943fc854bce76cd00fae708015559105ef6",
+      "shape": "f5c1716198179e1bd013f8eec91e4d40f118696a70dbf48b95aef2eafd0b20d3",
+      "outside": "4df59c99cc9969e5c8f40dd5316d870a05d29e9d37d5729700751b4651bcb8d1",
       "points": "ab4a5184b04c660ee4a2886ec944a0f2b6b061b4ed906f637790366dd2b8342d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f5c1716198179e1bd013f8eec91e4d40f118696a70dbf48b95aef2eafd0b20d3",
+      "today": "85229352dded7ef50958d21d0ecfb943fc854bce76cd00fae708015559105ef6",
+      "points": "ab4a5184b04c660ee4a2886ec944a0f2b6b061b4ed906f637790366dd2b8342d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 134354,
+    "trees": null,
     "today": {
       "wallM": 0.952,
       "roofM": 1.221,
@@ -296,9 +311,6 @@
       "wallM": 0.079,
       "roofM": 0.282,
       "triangles": 7414
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.284,
-    "pastSilentShare": 0.29
+    }
   }
 }

@@ -31,7 +31,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52449.892,28305.64],"angle":44.9},
-  "pastFootprintM": 7.3,
   "shape": {
     "solids": [
       {"name":"base glass","box":[-18.45,-28.25,9,24.25,26.45,30.65]},
@@ -393,13 +392,29 @@
       {"name":"plant L","box":[-3.7,-17.8,124.4,-2.1,-15.3,126.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The wider base, the two setbacks, the floor belts, the open crown and the roof plant all fit the points, and the street columns are plausible. Only pipes, small plant and the window-cleaning crane are missing from the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "bbb4306c43456575fa1262b29241d48516641809f364d264f536d64d5a2f7fac",
-      "today": "af4a2727e33e690752c3066048207afb0fd7ef98a3250dd074b0fffe51d24570",
+      "shape": "ba3bf09eb2bd525088d8257542a50507393d34fddb820edf004a7bb7333e9816",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d803b9cebcaa53c6e243d53c2b1398bb29a200efa53b71998348344999e65d87"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ba3bf09eb2bd525088d8257542a50507393d34fddb820edf004a7bb7333e9816",
+      "today": "af4a2727e33e690752c3066048207afb0fd7ef98a3250dd074b0fffe51d24570",
+      "points": "d803b9cebcaa53c6e243d53c2b1398bb29a200efa53b71998348344999e65d87",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 579154,
+    "trees": null,
     "today": {
       "wallM": 1.809,
       "roofM": 1.06,
@@ -409,9 +424,6 @@
       "wallM": 0.12,
       "roofM": 0.209,
       "triangles": 24986
-    },
-    "pastFootprintM": 7.3,
-    "pastSupportM": 0.145,
-    "pastSilentShare": 0.09
+    }
   }
 }

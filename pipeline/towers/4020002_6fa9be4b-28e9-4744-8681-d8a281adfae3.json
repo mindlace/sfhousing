@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51331.22,25187.395],"angle":4.4},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"south gable","levels":[{"z":0,"outline":[[-9.8,-27.4],[8.1,-27.4],[8.1,-20],[-9.8,-20]]},{"z":11.95},{"z":15.55,"outline":[[-1.65,-27.4],[-1.55,-27.4],[-1.55,-20],[-1.65,-20]]}]},
@@ -39,13 +38,15 @@
       {"name":"duct","box":[-6.9,-2,15,-5.4,14.6,17.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c9317046901d1602a1a65d0ba635c93bb6f17af4b990d3a18d4f24c842bca58a",
+      "shape": "26a916a150292d61e77f6a15477fa96c6f88832958afb7bb42c4dc261f00aacb",
       "today": "5572eae93989953e19bcf6997e777f547754aef3f961b48c183c2e0b800d6929",
-      "points": "52cf1b9d70a36bb44c86027732ad8db48d5eb2ce2d77fbee641f970bfd38227b"
+      "points": "52cf1b9d70a36bb44c86027732ad8db48d5eb2ce2d77fbee641f970bfd38227b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 71635,
+    "trees": null,
     "today": {
       "wallM": 0.591,
       "roofM": 1.166,
@@ -55,9 +56,6 @@
       "wallM": 0.231,
       "roofM": 0.269,
       "triangles": 274
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.16,
-    "pastSilentShare": 0.61
+    }
   }
 }

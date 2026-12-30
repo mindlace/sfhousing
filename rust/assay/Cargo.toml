@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 base64.workspace = true
+chrono.workspace = true
 png.workspace = true
 rustix.workspace = true
 serde.workspace = true

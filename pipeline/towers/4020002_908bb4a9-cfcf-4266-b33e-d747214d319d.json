@@ -19,20 +19,21 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51311.977,25185.923],"angle":4.6},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"gabled hall","levels":[{"z":0,"rect":[-10.7,-27.4,8.4,29]},{"z":12.25},{"z":16.8,"rect":[-1.2,-27.4,-1.1,29]}]},
       {"name":"east parapet","box":[8.35,-27.4,0,8.8,29,13.15]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "1b727694923474e27150dc0b225ebf67b2f96f81f0f637a23ecc612a29c666b8",
+      "shape": "05644fc5109acc173c31f7758398f45b9933bb1b2eb68942c4b8d04391443f63",
       "today": "c7f9ab8a39b31bec2a418c0dc14ead594ebde669f5228f325fea765da1d18539",
-      "points": "8eb0d0551258c7b6229cd4a2c50324c60fafab52bf07287c3c4bec8d775b3b4f"
+      "points": "8eb0d0551258c7b6229cd4a2c50324c60fafab52bf07287c3c4bec8d775b3b4f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 81961,
+    "trees": null,
     "today": {
       "wallM": 1.215,
       "roofM": 0.214,
@@ -42,9 +43,6 @@
       "wallM": 0.182,
       "roofM": 0.176,
       "triangles": 28
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.104,
-    "pastSilentShare": 0
+    }
   }
 }

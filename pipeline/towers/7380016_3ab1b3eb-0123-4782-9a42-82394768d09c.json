@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45075.582,20009.762],"angle":-2.5},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"skirt roof","levels":[{"z":0,"outline":[[-24.8,-19.1],[27.4,-19.1],[27.4,2.9],[27.05,6.41],[26.03,9.79],[24.37,12.9],[22.13,15.63],[19.4,17.87],[16.29,19.53],[12.91,20.55],[9.4,20.9],[-24.8,20.9]]},{"z":3.35},{"z":6.85,"outline":[[-24.8,-19.1],[17,-19.1],[17,2.9],[16.85,4.38],[16.42,5.81],[15.72,7.12],[14.77,8.27],[13.62,9.22],[12.31,9.92],[10.88,10.35],[9.4,10.5],[-24.8,10.5]]}]},
@@ -30,13 +29,44 @@
       {"name":"curved wing","levels":[{"z":0,"outline":[[8.7,-19.1],[17,-19.1],[17,2.9],[16.85,4.38],[16.42,5.81],[15.72,7.12],[14.77,8.27],[13.62,9.22],[12.31,9.92],[10.88,10.35],[9.4,10.5],[2.2,10.5],[2.2,5.4],[8.7,5.4]]},{"z":7.27},{"z":7.27,"outline":[[8.7,-19.1],[17,-19.1],[17,2.9],[16.85,4.38],[16.42,5.81],[15.72,7.12],[14.77,8.27],[13.62,9.22],[12.31,9.92],[10.88,10.35],[9.4,10.5],[2.2,10.5],[2.2,5.4],[8.7,5.4]],"holes":[[[9.3,-18.5],[16.4,-18.5],[16.4,2.9],[16.27,4.27],[15.87,5.58],[15.22,6.79],[14.35,7.85],[13.29,8.72],[12.08,9.37],[10.77,9.77],[9.4,9.9],[2.8,9.9],[2.8,6],[9.3,6]]]},{"z":9.4}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved sloping metal roof, the flat high roof and the sunk plant deck behind its curved screen all match the photo and the points; today's shape has a flat step instead. Patch 1 is a rooftop machine standing in the well behind the screen, hidden from the street; the curved wall stands about 0.7 m too far out under the eave, which is not noticeable.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.63,
+        "bounds": [
+          10.19,
+          -5.76,
+          13.94,
+          -2.69
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "fd2374bdfa87486850cec139c1e1f89bd6546c3e47548a93eeb4b169364bc781",
-      "today": "64169650e25ef1789ae9dfde6332adb6e31e02695a7863c8ed3f1fec244bc796",
+      "shape": "f1405e46313fc6175b79dacea5ca0caf7dcd8c13a37615c78285983978a90699",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "33443e89f7db73c0c190dc607338b7889b4bc72907564f4a3fa26b560a390e59"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f1405e46313fc6175b79dacea5ca0caf7dcd8c13a37615c78285983978a90699",
+      "today": "64169650e25ef1789ae9dfde6332adb6e31e02695a7863c8ed3f1fec244bc796",
+      "points": "33443e89f7db73c0c190dc607338b7889b4bc72907564f4a3fa26b560a390e59",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 229951,
+    "points": 229952,
+    "trees": null,
     "today": {
       "wallM": 0.541,
       "roofM": 0.49,
@@ -46,9 +76,6 @@
       "wallM": 0.107,
       "roofM": 0.139,
       "triangles": 186
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

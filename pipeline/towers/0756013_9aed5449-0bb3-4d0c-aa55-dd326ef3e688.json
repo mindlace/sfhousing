@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49695.785,27326.502],"angle":9.6},
-  "pastFootprintM": 3.4,
   "shape": {
     "solids": [
       {"name":"church","levels":[{"z":0,"outline":[[-15.7,-14.4],[20.8,-14.4],[20.8,3.3],[-15.7,3.3]]},{"z":5.6,"outline":[[-15.7,-14.4],[20.8,-14.4],[20.8,3.3],[-15.7,3.3]]},{"z":8.5,"outline":[[-15.7,-5.65],[20.8,-5.65],[20.8,-5.55],[-15.7,-5.55]]}]},
@@ -50,13 +49,15 @@
       {"name":"link","levels":[{"z":0,"outline":[[-11,3],[0.4,3],[0.4,5.6],[-11,5.6]]},{"z":2.9,"outline":[[-11,3],[0.4,3],[0.4,5.6],[-11,5.6]]},{"z":4.1,"outline":[[-11,3],[-3.5,3],[-3.5,5.6],[-11,5.6]]},{"z":4.2,"outline":[[-11,3],[-7.5,3],[-7.5,5.6],[-11,5.6]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "980bbfccc76398284e90d2f719253d7cb841221b847e8944326833b71ea7adeb",
+      "shape": "eeda4be52f2843facb4d40da510f6e33570a7938e6c07959df445a4b4deaeab9",
       "today": "f1ea7381279fb62c03cdac878bdf76e0ac3f5238ab0d7d2b2aa30981d7a1275d",
-      "points": "e5d496ec67fbb79ede13e74e60ad300c741b07666176eed913b1b1ee1c36865e"
+      "points": "e5d496ec67fbb79ede13e74e60ad300c741b07666176eed913b1b1ee1c36865e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 121198,
+    "trees": null,
     "today": {
       "wallM": 0.471,
       "roofM": 0.062,
@@ -66,9 +67,6 @@
       "wallM": 0.154,
       "roofM": 0.049,
       "triangles": 482
-    },
-    "pastFootprintM": 3.4,
-    "pastSupportM": 0.212,
-    "pastSilentShare": 0
+    }
   }
 }

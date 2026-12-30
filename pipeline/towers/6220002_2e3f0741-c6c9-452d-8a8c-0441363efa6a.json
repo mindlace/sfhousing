@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51012.07,19920.242],"angle":-19.6},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"hall, south bay","levels":[{"z":0,"rect":[-11.9,-27.7,9.75,-17.4]},{"z":10.32},{"z":12.95,"rect":[-11.9,-27.7,9.75,-27.6]}]},
@@ -40,13 +39,15 @@
       {"name":"north-west wing, west strip","levels":[{"z":0,"rect":[-12.9,11.8,-11.8,26.9]},{"z":4.5},{"z":8.32,"rect":[-12.9,26.8,-11.8,26.9]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ea77f93e3722a501d6f24a1af78633aca338846594434d91de476c8a78b60b35",
+      "shape": "4f2e16304ad60496794ddcbdef2ea9aa0ee5e1fb4e1395bf2adda9d6a795bb03",
       "today": "b07320fe49be62a6d8718e1786053e89ceaaf6117a098ac125b8028afa88c19d",
-      "points": "0c3de52d08d09a8a2911941a012967495742b1bb63c50fc2ca9262b31279fe21"
+      "points": "0c3de52d08d09a8a2911941a012967495742b1bb63c50fc2ca9262b31279fe21",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 105170,
+    "trees": null,
     "today": {
       "wallM": 0.46,
       "roofM": 0.109,
@@ -56,9 +57,6 @@
       "wallM": 0.135,
       "roofM": 0.1,
       "triangles": 180
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.199,
-    "pastSilentShare": 0
+    }
   }
 }

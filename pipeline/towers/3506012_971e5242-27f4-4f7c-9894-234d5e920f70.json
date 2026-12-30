@@ -50,7 +50,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50797.338,26656.658],"angle":45},
-  "pastFootprintM": 7.7,
   "outside": [
     {
       "part": "canopy",
@@ -441,25 +440,263 @@
       {"name":"door canopy, Mission Street","box":[-13.45,-26.9,4.7,-9.55,-23.4,5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tapering tower with its rounded corner, terraces and canopy, the pool wing and the garden podium are all there. Patch 1 is the pool, which gives no points; 10 is the window-washing crane on the roof, 11 garden planting in shade and 13 low roof plant; the rest are trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 35.94,
+        "bounds": [
+          -2.88,
+          4.63,
+          3.37,
+          10.38
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 26.44,
+        "bounds": [
+          -1.88,
+          14.13,
+          3.12,
+          20.88
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          -22.63,
+          8.88,
+          -19.63,
+          11.63
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 31.44,
+        "bounds": [
+          30.12,
+          -22.12,
+          36.37,
+          -17.12
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 37.44,
+        "bounds": [
+          19.62,
+          13.13,
+          30.37,
+          20.38
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.56,
+        "bounds": [
+          29.12,
+          19.38,
+          35.87,
+          23.63
+        ],
+        "named": {
+          "share": 0.75,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.19,
+        "bounds": [
+          -8.88,
+          23.13,
+          -3.13,
+          26.38
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.5,
+        "bounds": [
+          30.87,
+          14.63,
+          35.87,
+          18.13
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.13,
+        "bounds": [
+          5.87,
+          22.63,
+          10.67,
+          26.38
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.56,
+        "bounds": [
+          -17.88,
+          10.63,
+          -12.63,
+          13.63
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          3.02,
+          15.38,
+          6.12,
+          17.98
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.69,
+        "bounds": [
+          33.87,
+          9.57,
+          36.62,
+          12.63
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 28.44,
+        "bounds": [
+          16.12,
+          -20.37,
+          24.87,
+          -17.37
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.56,
+        "bounds": [
+          -31.38,
+          -11.37,
+          -28.88,
+          -7.12
+        ],
+        "named": {
+          "share": 0.49,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.5,
+        "bounds": [
+          31.6,
+          1.13,
+          37.9,
+          4.38
+        ],
+        "named": {
+          "share": 0.58,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.31,
+        "bounds": [
+          -17.13,
+          -21.12,
+          -11.13,
+          -17.37
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "2656b40f9546ac0f6191675348ffaf6c8a87033ba97ade8c78482e946f8a964f",
-      "today": "490dd69c52bc92b68881928e575e05ba7a309b23ebdff0d879c92dcedc95428c",
+      "shape": "d53eb13a76311ca94fa93a7d6832d443a25b66ab4766d3a804dac19a239cb553",
+      "outside": "4ccb4d01d47dbf229755b9fb553e10cfc431e7d3d47845d639dd58507566ce56",
       "points": "122f96bf48393a847d25bfc0cfcb5caa2ac5dd1e3cdc074f20d69cc23707eec6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d53eb13a76311ca94fa93a7d6832d443a25b66ab4766d3a804dac19a239cb553",
+      "today": "490dd69c52bc92b68881928e575e05ba7a309b23ebdff0d879c92dcedc95428c",
+      "points": "122f96bf48393a847d25bfc0cfcb5caa2ac5dd1e3cdc074f20d69cc23707eec6",
+      "trees": "003980fb5eca4876a2ccc87910af9dac19a487be0e20b4929192cf7c4adccdd8"
     },
-    "points": 675952,
+    "points": 640484,
+    "trees": {
+      "places": 12,
+      "points": 35277
+    },
     "today": {
-      "wallM": 1.264,
-      "roofM": 2.078,
+      "wallM": 1.224,
+      "roofM": 1.932,
       "triangles": 2066
     },
     "model": {
-      "wallM": 0.257,
-      "roofM": 0.828,
+      "wallM": 0.195,
+      "roofM": 0.66,
       "triangles": 24308
-    },
-    "pastFootprintM": 7.7,
-    "pastSupportM": 0.214,
-    "pastSilentShare": 0.03
+    }
   }
 }

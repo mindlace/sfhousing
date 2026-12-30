@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52034.949,26826.419],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-57.5,-35.5],[57.5,-35.5],[57.5,-14.3],[50.3,-14.3],[50.3,17],[7.9,17],[7.9,-3.9],[-57.5,-3.9]]},{"z":32.8}]},
@@ -55,13 +54,128 @@
       {"name":"outside stair","box":[0.8,15,0,5.3,20.2,10.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long block, the stepped rear with its low roof, stair towers, gallery and roof plant agree with the points on all sides, where today's shape has the rear at full height. Patches 1 to 7 are small roof sheds and units about 2 m high; the thin lattice mast on the penthouse is also left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 19.88,
+        "bounds": [
+          -2.07,
+          -8.08,
+          5.68,
+          -5.83
+        ],
+        "named": {
+          "share": 0.62,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.44,
+        "bounds": [
+          8.93,
+          22.17,
+          14.18,
+          25.17
+        ],
+        "named": {
+          "share": 0.53,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.75,
+        "bounds": [
+          49.93,
+          22.92,
+          55.43,
+          25.67
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.75,
+        "bounds": [
+          -62.57,
+          -30.83,
+          -59.82,
+          -26.77
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.81,
+        "bounds": [
+          50.18,
+          -34.33,
+          55.68,
+          -32.33
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.5,
+        "bounds": [
+          41.18,
+          3.92,
+          43.26,
+          7.92
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          -63.32,
+          -10.58,
+          -58.57,
+          -8.58
+        ],
+        "named": {
+          "share": 0.36,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "64deafc9ed755b8be704863acf747b7f41fd981603c8748b09619d94ef2bb343",
-      "today": "abee2bdf0df4d453e6be9e4d61aa392b49b088a4f9f4f882ce1b9a4bf7d9e4a0",
+      "shape": "dec1de182583bc591099f682cfe3ed58b18c2d931f81bec2be4bd36c289f14d6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "5cd1f199863380a99d1426c79ad1dd1c8fcb53607c9402923e1c3caf23b2da67"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dec1de182583bc591099f682cfe3ed58b18c2d931f81bec2be4bd36c289f14d6",
+      "today": "abee2bdf0df4d453e6be9e4d61aa392b49b088a4f9f4f882ce1b9a4bf7d9e4a0",
+      "points": "5cd1f199863380a99d1426c79ad1dd1c8fcb53607c9402923e1c3caf23b2da67",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 808037,
+    "trees": null,
     "today": {
       "wallM": 0.894,
       "roofM": 1.681,
@@ -71,9 +185,6 @@
       "wallM": 0.124,
       "roofM": 0.168,
       "triangles": 498
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.417,
-    "pastSilentShare": 0.03
+    }
   }
 }

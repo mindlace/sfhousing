@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49185.111,20877.255],"angle":-31.3},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"west hall roof","levels":[{"z":0,"rect":[-16.3,-15.2,6,15.1]},{"z":3.45},{"z":3.7,"rect":[-16.3,-14.4,6,9.2]},{"z":3.97,"rect":[-16.3,-12.2,6,4.4]},{"z":6.15,"rect":[-16.3,-6.1,9,-1.75]},{"z":6.25,"rect":[-16.3,-4.6,9,-3.6]}]},
@@ -33,13 +32,15 @@
       {"name":"front canopy","box":[-17.4,7.5,2.2,-16.2,12.3,2.47]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "5ef7f566a2ae9848f7dbe8362eaa040dec4845b2116ff6c3f8cefc903039513f",
+      "shape": "5b8f98fd92edc3d8fbf25a09ac4dcbbb663666ae4e8ad8c4723a553596a21768",
       "today": "c4bf38f600e8cbb7a6edfe1aad8fe6ec2c16f555e32f0a7bb37a3dabe5a2bb66",
-      "points": "599d92c12a6e59a4e09c3d6cee1108733a76838aa07b2901713b5eda188b8d4b"
+      "points": "599d92c12a6e59a4e09c3d6cee1108733a76838aa07b2901713b5eda188b8d4b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103725,
+    "points": 103726,
+    "trees": null,
     "today": {
       "wallM": 0.516,
       "roofM": 0.699,
@@ -49,9 +50,6 @@
       "wallM": 0.262,
       "roofM": 0.223,
       "triangles": 204
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.237,
-    "pastSilentShare": 0
+    }
   }
 }

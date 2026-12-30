@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46721.83,23249.723],"angle":-5.8},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"classrooms","box":[-15.9,-35.8,0,4.1,17.2,9.9]},
@@ -33,13 +32,15 @@
       {"name":"north link","box":[-3.7,17,0,3.5,30.3,6.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "67e12d419506666e79b2b937e130b990a5e23303d8e572f3e474f343bde6b974",
+      "shape": "f716abd6732efb3e83bc905e443a1e90a93ce803e44643757f2cc303dddbc311",
       "today": "137f06d46717c45edb9c65a2bc3b131ddbe1aaa207e343eeb192713a61da5c23",
-      "points": "8116820995d63188de9a6277db01a06b89cb316a20488e8cfeca33cb53409721"
+      "points": "8116820995d63188de9a6277db01a06b89cb316a20488e8cfeca33cb53409721",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 156619,
+    "trees": null,
     "today": {
       "wallM": 1.471,
       "roofM": 1.096,
@@ -49,9 +50,6 @@
       "wallM": 1.243,
       "roofM": 0.365,
       "triangles": 200
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.955,
-    "pastSilentShare": 0.54
+    }
   }
 }

@@ -192,7 +192,7 @@ impl<'a> WallsAndRoofs<'a> {
         let Spread { places, of } = spread(&sized, &areas, count, &mut chance);
         let samples = Places::of(&places);
         // the least over the triangles of the nearest samples, not the nearest triangle of all: that
-        // would give smaller numbers than the scores that are kept
+        // would give smaller numbers than the golden answers
         let few = NonZero::new(NEAREST_SAMPLES).expect("over 0");
         let from_model = |at: &[f64; 3]| {
             samples

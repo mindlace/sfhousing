@@ -56,7 +56,6 @@ const fileOf = async (bid: string, lots: string[], shape: Shape): Promise<ShapeF
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: (await siteOf(db, bid)).origin, angle: 12.3 },
-  pastFootprintM: 0,
   shape
 });
 
@@ -206,7 +205,7 @@ describe('check', () => {
 
   it('holds a landmark to the limit as it is, with no word on cleaning', async () => {
     const boxes = Array.from({ length: 2100 }, (_, i) => box(-3, -3, 0, 3, 3, 3 + 0.01 * i));
-    const landmark = { join: false, accepted: 'owner, 2026-12-22' } as const;
+    const landmark = { join: false } as const;
     const { ok, out } = await checked(boxes, landmark);
     expect(ok).toBe(false);
     expect(out).toMatch(/^closed, 25200 triangles of at most 25000$/m);
@@ -259,7 +258,7 @@ describe('check', () => {
     const past = await checked([box(-3, -3, 0, 3, 3, 20), box(0, 0, 0, 1, 40, 5)]);
     expect(past.ok).toBe(false);
     expect(past.out).toMatch(
-      /note.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0, z [05]\.0 \(the file says 0 m\)$/m
+      /note.*past the footprint, the furthest [\d.]+ m at x 1\.0, y 40\.0, z [05]\.0$/m
     );
     expect(past.out).toMatch(
       /FAULT box 0 0 0 1 40 5: 4 corner\(s\) outside the building's space, the furthest [\d.]+ m past its lots and footprint at x 1\.00, y 40\.00/

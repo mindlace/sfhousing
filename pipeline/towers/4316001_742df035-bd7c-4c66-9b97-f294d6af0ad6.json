@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53373.679,24053.779],"angle":4.4},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"hall","box":[-30.7,-16.2,0,30.3,18.7,6.15]},
@@ -51,13 +50,15 @@
       {"name":"support under the street canopy, east","box":[23.8,-16.2,0,30.3,-15.9,8.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ef753e2701b6a6103076bcfd0d119cd706007d293443a5e60270b467a8055096",
+      "shape": "a21b6b324dc7018ad102590b1f046d54bfa2beea5bfe2fae1d5411b04ff50fc8",
       "today": "87d7f6b910af27044c220199f0914a7de01516c4a6d917d49978de012918491a",
-      "points": "1b878f6932e66c8b75cf7cd507a34fbeed8149a0bd2bb7fc5eccc1838c856fa4"
+      "points": "1b878f6932e66c8b75cf7cd507a34fbeed8149a0bd2bb7fc5eccc1838c856fa4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 236097,
+    "trees": null,
     "today": {
       "wallM": 1.025,
       "roofM": 1.111,
@@ -67,9 +68,6 @@
       "wallM": 0.163,
       "roofM": 0.193,
       "triangles": 448
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

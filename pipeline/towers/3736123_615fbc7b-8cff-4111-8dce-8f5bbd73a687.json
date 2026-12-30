@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52663.4,28054.867],"angle":44.9},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-41.9,-9],[-32,-9],[-32,-25.2],[41.3,-25.2],[41.3,22.4],[-42.9,22.4],[-42.9,-1],[-41.9,-1]]},{"z":18.2},{"z":18.2,"outline":[[-41.9,-9],[-32,-9],[-32,-25.2],[41.3,-25.2],[41.3,22.4],[-42.9,22.4],[-42.9,-1],[-41.9,-1]],"holes":[[[-14.3,-6.8],[-8.8,-6.8],[-8.8,-8.2],[-3.7,-8.2],[-3.7,-6.8],[1.8,-6.8],[1.8,-2.3],[-3.7,-2.3],[-3.7,-0.9],[-8.8,-0.9],[-8.8,-2.3],[-14.3,-2.3]]]},{"z":22.2}]},
@@ -56,13 +55,44 @@
       {"name":"link duct","box":[-0.7,-0.3,26.2,6,1.8,28.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, its cut corner with the raised slab, the light well and the roof ducts match the points and the photos. Patch 1 is a small curved duct on the roof, not seen from the street; the walls stand where the points are.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          33.04,
+          4.5,
+          36.79,
+          7.3
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "f2241a598c0031cf5fb8c1d590eed891159d14ee861ab2af2d54b49904df0dbc",
-      "today": "349faa9e4ceec2c5ebd3374e10bc4c4f85f2d19de58b6807a928318c22bc1bae",
+      "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "07c5814b3d44792d9726ad60f3bb01838727623af98e1d48f4338758798f2063"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",
+      "today": "349faa9e4ceec2c5ebd3374e10bc4c4f85f2d19de58b6807a928318c22bc1bae",
+      "points": "07c5814b3d44792d9726ad60f3bb01838727623af98e1d48f4338758798f2063",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 607755,
+    "trees": null,
     "today": {
       "wallM": 0.836,
       "roofM": 0.799,
@@ -72,9 +102,6 @@
       "wallM": 0.213,
       "roofM": 0.247,
       "triangles": 566
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.137,
-    "pastSilentShare": 0.53
+    }
   }
 }

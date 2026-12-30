@@ -30,8 +30,6 @@ export const TOWERS = {
   pastFootprintM: 8,
   /** Metres a part may pass them without being named in the file's `outside`. */
   boundaryM: 2,
-  /** Metres the walls past the footprint may stand from the LiDAR's points (`pastSupportM`). */
-  pastSupportM: 1,
   /** Square metres of a neighbour a model may cover before a person has to look. */
   overlapLookM2: 5,
   /** The share by which the pieces' volumes may miss the whole model's. */

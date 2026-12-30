@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50590.234,25977.824],"angle":4.2},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"drill hall walls","box":[-42.3,-35.8,0,14.5,35.4,12.8]},
@@ -42,13 +41,15 @@
       {"name":"south stair house","box":[30.8,-33.4,16,33.2,-27.7,20]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "d9fed5741216a3af1a3598594fe1cb73179b1aa91464b14ea3810cff60638262",
+      "shape": "4ccba4243baa3a8713861936c12b4ddb4dfe7bda993cb390ee1bae0fd5983f47",
       "today": "5107b869698d177823d2161b0a4c0149daf1a1c93c4855fc059f9a48bcaf6097",
-      "points": "822f71aec06a7e0b06c2ab8e446aeefd752f3bb14837db44915f7f46bd5210d6"
+      "points": "822f71aec06a7e0b06c2ab8e446aeefd752f3bb14837db44915f7f46bd5210d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 496886,
+    "trees": null,
     "today": {
       "wallM": 0.457,
       "roofM": 0.934,
@@ -58,9 +59,6 @@
       "wallM": 0.194,
       "roofM": 0.125,
       "triangles": 748
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

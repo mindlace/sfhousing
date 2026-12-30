@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53196.926,28527.895],"angle":44.9},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"block, glass line","levels":[{"z":0,"outline":[[-36.7,-37.45],[-5.6,-37.45],[-5.6,-34.1],[10.2,-34.1],[10.2,-37.45],[41,-37.45],[41,-14.8],[40.05,-14.8],[40.05,-9.75],[41,-9.75],[41,-6.35],[40.5,-6.35],[40.5,6.35],[41,6.35],[41,9.75],[40.05,9.75],[40.05,14.7],[41,14.7],[41,37.5],[10.2,37.5],[10.2,34.15],[-5.6,34.15],[-5.6,37.5],[-36.2,37.5],[-36.2,33.15],[-41,33.15],[-41,-33.15],[-36.7,-33.15]]},{"z":27.5}]},
@@ -610,25 +609,141 @@
       {"name":"lantern cap","box":[4.9,-1.9,86.5,8.8,2,88]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The base, the set-back tower, the stepped lantern and the glazed grid roof over the entrance stand as in the points and the photo, far better than today's shape. The patches are hedges and planting of the roof garden; patch 6 is a clipped hedge or planter too.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 59.19,
+        "bounds": [
+          14.56,
+          12.52,
+          23.56,
+          20.52
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 58.94,
+        "bounds": [
+          14.56,
+          -20.98,
+          23.56,
+          -13.23
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.44,
+        "bounds": [
+          -6.44,
+          26.02,
+          -3.44,
+          31.27
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.06,
+        "bounds": [
+          2.81,
+          26.02,
+          5.56,
+          31.27
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14,
+        "bounds": [
+          -1.69,
+          26.02,
+          1.06,
+          31.27
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.69,
+        "bounds": [
+          7.81,
+          26.27,
+          10.06,
+          30.77
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.56,
+        "bounds": [
+          34.06,
+          -18.98,
+          36.31,
+          -13.23
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "f0aab63bbeef2b61c3846d00b20bb37747b905efa1a44d7dce145fed3eb476c6",
-      "today": "96dcbd03943b052873e3f6cb1077ad8514abd6552f15ada7d44e3dc3c438394c",
+      "shape": "9ad861d84bb5e25015f9556f738ac264f21ad8e0c9b0f44ca3b0641119c76c34",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "0caa6a844bde5a1c927574896b768020b5fc43313609264ea20a33c3abddd7f1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9ad861d84bb5e25015f9556f738ac264f21ad8e0c9b0f44ca3b0641119c76c34",
+      "today": "96dcbd03943b052873e3f6cb1077ad8514abd6552f15ada7d44e3dc3c438394c",
+      "points": "0caa6a844bde5a1c927574896b768020b5fc43313609264ea20a33c3abddd7f1",
+      "trees": "d110fff73cdeb2bddf9b3922bc6b16496f6f5803ae7bf46c72948adb1b7f8661"
     },
-    "points": 1505924,
+    "points": 1470532,
+    "trees": {
+      "places": 6,
+      "points": 35327
+    },
     "today": {
-      "wallM": 0.462,
-      "roofM": 0.629,
+      "wallM": 0.47,
+      "roofM": 0.575,
       "triangles": 6554
     },
     "model": {
-      "wallM": 0.104,
-      "roofM": 0.409,
+      "wallM": 0.101,
+      "roofM": 0.324,
       "triangles": 15490
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

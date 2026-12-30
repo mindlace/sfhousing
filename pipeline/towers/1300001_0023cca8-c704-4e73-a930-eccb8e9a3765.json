@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47409.401,29676.408],"angle":-31.1},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"rect":[-4.95,-15.7,5.1,21.5]},{"z":8.95},{"z":8.95,"rect":[-5.75,-15.9,5.1,21.8]},{"z":9.15},{"z":12.4,"rect":[-0.4,-15.9,-0.3,21.8]}]},
@@ -24,13 +23,29 @@
       {"name":"link roof room","box":[-3.4,-20.3,0,2.3,-16.8,11.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long gable, the lower lean-to slope on the street side, the side annex and the low link with its roof box all match the points and both photos. The gable edge over the link's end that the model lacks is the end of the neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "9e2887ca3b0e3e8756f1cf2ec8067e5d8c35472a68cc8b7b5a9429dd1bdf2e5e",
-      "today": "95392746453745e335e97896b43e0936caed25620791265c2c5f799af370087d",
+      "shape": "94eab07957e95d0e3c0b5ab1991517106c4d46b39a1432056636c5f8de739d2e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fdde6a6bc66a0b31d1a0a014fbd5b558274964065de2d5eb8415babf5f1ab71c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "94eab07957e95d0e3c0b5ab1991517106c4d46b39a1432056636c5f8de739d2e",
+      "today": "95392746453745e335e97896b43e0936caed25620791265c2c5f799af370087d",
+      "points": "fdde6a6bc66a0b31d1a0a014fbd5b558274964065de2d5eb8415babf5f1ab71c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 75167,
+    "trees": null,
     "today": {
       "wallM": 0.351,
       "roofM": 0.097,
@@ -40,9 +55,6 @@
       "wallM": 0.184,
       "roofM": 0.078,
       "triangles": 158
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

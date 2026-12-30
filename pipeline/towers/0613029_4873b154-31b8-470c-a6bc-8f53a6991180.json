@@ -40,7 +40,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49612.669,28515.163],"angle":9.1},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"north block","levels":[{"z":0,"rect":[-17.5,9.5,21.1,26.5]},{"z":28.36,"rect":[-17.5,9.5,21.1,26.5]},{"z":30.85,"rect":[-13.3,14,16.6,22.1]}]},
@@ -100,13 +99,15 @@
       {"name":"east escape stair flight 5","levels":[{"z":22.15,"outline":[[14.9,7.6],[15.35,7.6],[15.35,8.8],[14.9,8.8]]},{"z":25.25,"outline":[[11.8,7.6],[12.25,7.6],[12.25,8.8],[11.8,8.8]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ef576eeff75fc355c6ab96f7331570a0a2e38eca247be39d2c23057f6bd4d10e",
+      "shape": "db4e28f83bf6f58712da860e86b382be7a2ca04a1b15f726cef580731c35a766",
       "today": "f5fc225594a1b60a876b10a756bbfa6aa8fd6dde2f51f6987f0ecca6c8ee583a",
-      "points": "9ca4992d6b950a551c95e304bd789529e098bcbaa3a8427dea5273ef6dd1a99e"
+      "points": "9ca4992d6b950a551c95e304bd789529e098bcbaa3a8427dea5273ef6dd1a99e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 251000,
+    "points": 250998,
+    "trees": null,
     "today": {
       "wallM": 0.57,
       "roofM": 1.002,
@@ -116,9 +117,6 @@
       "wallM": 0.176,
       "roofM": 0.305,
       "triangles": 1110
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.168,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[54204.355,21355.892],"angle":-35.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-83.9,-31,84,30.1]},{"z":8,"rect":[-83.9,-31,84,30.1]},{"z":9.2,"rect":[-83.9,-0.6,84,-0.5]}]},
@@ -23,13 +22,29 @@
       {"name":"roof plant","box":[-70.5,10.5,7.5,-62.5,15.5,10.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low shed with its slight ridge and the two small end blocks agree with the points and the photo. The west end block's wall stands about 0.6 m too far out and the roof plant is one box, neither of which would be seen from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "7714d58b6ce4b74a78ac8e10b59f7d040ce2e698f0fc054e3ee1be8078f94a89",
-      "today": "79917acb0dd7e6e43593d44754b2be1f7aa05b0feb412752497f75f6205bc227",
+      "shape": "46ba380a8a29de6bb561cac23a16d3893a9d9298f28b25a85cb49c59eff7b07d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3a1c39a4e2ace12cbac8e4e3e3f2e5df492a76827be94232966b64e74f657b77"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "46ba380a8a29de6bb561cac23a16d3893a9d9298f28b25a85cb49c59eff7b07d",
+      "today": "79917acb0dd7e6e43593d44754b2be1f7aa05b0feb412752497f75f6205bc227",
+      "points": "3a1c39a4e2ace12cbac8e4e3e3f2e5df492a76827be94232966b64e74f657b77",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 951927,
+    "trees": null,
     "today": {
       "wallM": 0.238,
       "roofM": 0.362,
@@ -39,9 +54,6 @@
       "wallM": 0.178,
       "roofM": 0.139,
       "triangles": 68
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

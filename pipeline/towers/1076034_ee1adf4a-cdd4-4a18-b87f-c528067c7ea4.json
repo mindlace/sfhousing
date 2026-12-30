@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48877.368,27840.355],"angle":9.1},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"lower floors and terraces","levels":[{"z":0,"rect":[-12.8,-25.1,12.95,25.2]},{"z":13.3},{"z":13.3,"rect":[-12.8,-25.1,12.95,25.2],"holes":[[[-12.2,-24.5],[12.35,-24.5],[12.35,24.6],[-12.2,24.6]]]},{"z":14.5}]},
@@ -39,13 +38,15 @@
       {"name":"east roof post","box":[4.5,-1,19.8,5,-0.5,23.5]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "79e15cd107d2e3717a108893672b4b1e65d95f261b15f7b40d1ae7d1d6ca0b68",
+      "shape": "bb82b09cac7113fd47f05c3232240a7f03ec1ed290451ddf901f2c9ec75ba472",
       "today": "8d719e1406e5cd440a7b26b9706be5db381bb6ede34115f47923eb859596e2a3",
-      "points": "ae15408d9e8b757f37af93faa7ef343f90cc80eebb467f83b0608d94d1d2bf41"
+      "points": "ae15408d9e8b757f37af93faa7ef343f90cc80eebb467f83b0608d94d1d2bf41",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 166266,
+    "trees": null,
     "today": {
       "wallM": 0.356,
       "roofM": 0.614,
@@ -55,9 +56,6 @@
       "wallM": 0.227,
       "roofM": 0.171,
       "triangles": 234
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

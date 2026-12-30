@@ -14,8 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53785.21,21331.067],"angle":-35.3},
-  "pastFootprintM": 0.5,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"shell","levels":[{"z":0,"outline":[[-12.54,-21.4],[12.643,-21.4],[12.65,21.5],[-12.55,21.5]]},{"z":1.5,"outline":[[-12.371,-21.4],[12.517,-21.4],[12.557,21.5],[-12.411,21.5]]},{"z":3,"outline":[[-11.88,-21.4],[12.017,-21.4],[12.087,21.5],[-11.99,21.5]]},{"z":4,"outline":[[-11.295,-21.4],[11.402,-21.4],[11.554,21.5],[-11.455,21.5]]},{"z":4.8,"outline":[[-10.564,-21.4],[10.656,-21.4],[10.889,21.5],[-10.787,21.5]]},{"z":5.8,"outline":[[-9.115,-21.4],[9.278,-21.4],[9.636,21.5],[-9.515,21.5]]}]},
@@ -24,13 +22,29 @@
       {"name":"east vault","levels":[{"z":5.3,"outline":[[3.2,-21.4],[9.278,-21.4],[9.636,21.5],[3.2,21.5]]},{"z":5.8,"outline":[[3.2,-21.4],[9.278,-21.4],[9.636,21.5],[3.2,21.5]]},{"z":6.05,"outline":[[3.867,-21.4],[8.722,-21.4],[9.204,21.5],[3.2,21.5]]},{"z":6.25,"outline":[[4.472,-21.4],[8.1,-21.4],[8.75,21.5],[3.822,21.5]]},{"z":6.4,"outline":[[5.125,-21.4],[7.429,-21.4],[8.3,21.5],[4.306,21.5]]},{"z":6.5,"outline":[[6,-21.4],[6.56,-21.4],[7.955,21.5],[4.625,21.5]]},{"z":6.71,"outline":[[6.15,21.4],[6.45,21.4],[6.56,21.5],[6,21.5]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "d0e8f6f6794009651c7c38c8eb19606fce0c60d5c8b8b5080003ab208e5fd84d",
-      "today": "b56280b854b39a01ea61842aff86aa0f01c189d176fdd2c8d80ec3df865d91ab",
+      "shape": "cc221081c24f97f1ce5603f49009d883d56d157a7f2e80d160fa00fd93146f2e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e67cea6439ca1e2bee0459e5fe12bbe6b0d6ab04b27ca0bdfc0bc4fa2bfb66c8"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc221081c24f97f1ce5603f49009d883d56d157a7f2e80d160fa00fd93146f2e",
+      "today": "b56280b854b39a01ea61842aff86aa0f01c189d176fdd2c8d80ec3df865d91ab",
+      "points": "e67cea6439ca1e2bee0459e5fe12bbe6b0d6ab04b27ca0bdfc0bc4fa2bfb66c8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 114729,
+    "trees": null,
     "today": {
       "wallM": 0.244,
       "roofM": 0.162,
@@ -40,9 +54,6 @@
       "wallM": 0.306,
       "roofM": 0.147,
       "triangles": 162
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

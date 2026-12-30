@@ -24,7 +24,6 @@ const written = (solids: unknown, { floors, ...over }: Record<string, unknown> =
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
-  pastFootprintM: 0,
   shape: { solids, ...(floors !== undefined && { floors }) },
   ...over
 });
@@ -341,7 +340,12 @@ describe('what is wrong with a cut', () => {
   });
 
   it('refuses a cut in a join: false file, and an empty one', () => {
-    const apart = { join: false, accepted: 'owner, 2026-12-29' };
+    const HASH = '0'.repeat(64);
+    const review = {
+      ...{ verdict: 'draw', by: 'owner', date: '2026-12-29', why: 'made', evidence: 'lidar' },
+      hashes: { shape: HASH, outside: HASH, points: HASH }
+    };
+    const apart = { join: false, review };
     expect(shapeProblems(written([WALL], apart))).toEqual([]);
     expect(shapeProblems(written([WALL, { name: 'bay', group: [CUT_WALL] }], apart))).toEqual([
       'shape, bay / wall / slot: a cut, which a file with join: false cannot have'

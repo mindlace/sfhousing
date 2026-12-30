@@ -14,20 +14,21 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53632.764,25127.04],"angle":4.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"bay","levels":[{"z":0,"rect":[-30.65,-6.7,30.2,6.6]},{"z":8.2},{"z":8.2,"rect":[-30.65,-6.7,30.2,5.95]},{"z":8.28,"rect":[-30.65,-6.65,30.2,5.75]},{"z":10.47,"rect":[-30.65,-0.4,30.2,-0.3]}]},
       {"name":"north valley slope","levels":[{"z":7.9,"rect":[-30.65,5.75,30.2,6.6]},{"z":8.2,"rect":[-30.65,5.75,30.2,6.6]},{"z":8.62,"rect":[-30.65,6.5,30.2,6.6]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4b4aae468d34f700f089d7d365e8af9107efce3de177585ea127e2df4a957c20",
+      "shape": "4d408b3cab0a59111ab46e10c3ee0fbfdaa6b3004fd5d95c1639bc2a42bf19a3",
       "today": "8991730ce1c1d09deae9c71b3ee31e5acab5be5a4044cf948f0a0c520c6cb646",
-      "points": "92d2436a4b08c61592c553ca5aa29b76887655ba738a484078e0dca85e6c0032"
+      "points": "92d2436a4b08c61592c553ca5aa29b76887655ba738a484078e0dca85e6c0032",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 74688,
+    "trees": null,
     "today": {
       "wallM": 0.323,
       "roofM": 0.069,
@@ -37,9 +38,6 @@
       "wallM": 0.098,
       "roofM": 0.054,
       "triangles": 36
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

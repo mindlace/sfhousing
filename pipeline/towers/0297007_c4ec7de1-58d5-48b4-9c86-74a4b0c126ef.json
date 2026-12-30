@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51410.199,28285.317],"angle":9.2},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"hall, vaulted roof","levels":[{"z":0,"rect":[-10.5,-14,11.2,18.9]},{"z":28.9},{"z":29.5,"rect":[-7.65,-14,8.35,18.9]},{"z":30,"rect":[-5.15,-14,5.85,18.9]},{"z":30.3,"rect":[-2.65,-14,3.35,18.9]},{"z":30.42,"rect":[0.3,-14,0.4,18.9]}]},
@@ -43,13 +42,15 @@
       {"name":"cooling plant","box":[6.9,-16.8,32,10.3,-14.6,33.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "177916fa644df18e69febb1654d90e265fa1381c0896c6b75b7b5953b77b726a",
+      "shape": "30abc9da32c115d6e793a05bead3b48362ff6cb4d8a055b303434bdbd7053304",
       "today": "b33c01991e7e8666217d1f9422ff4200d19ab52c3ae4d7271e089b4473dd28f4",
-      "points": "007b0699e2885881dacfd17656fdc789befadd186a596b6891b894552013e541"
+      "points": "007b0699e2885881dacfd17656fdc789befadd186a596b6891b894552013e541",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 111561,
+    "points": 111562,
+    "trees": null,
     "today": {
       "wallM": 0.341,
       "roofM": 0.429,
@@ -59,9 +60,6 @@
       "wallM": 0.151,
       "roofM": 0.209,
       "triangles": 216
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

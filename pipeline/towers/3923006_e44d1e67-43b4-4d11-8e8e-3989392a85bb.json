@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51420.867,25948.801],"angle":4.3},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"northeast terrace","levels":[{"z":0,"outline":[[-4.6,-5],[31.25,-5],[31.25,18.48],[-4.6,18.38]]},{"z":19.1},{"z":19.1,"outline":[[-4.6,-5],[31.25,-5],[31.25,18.48],[-4.6,18.38]],"holes":[[[-4.25,-4.65],[30.9,-4.65],[30.9,18.13],[-4.25,18.03]]]},{"z":19.6}]},
@@ -50,13 +49,15 @@
       {"name":"cooling plant","box":[-13.7,7.3,30,-11.1,15,38.6]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "b2198a0c68d51e698cd60d14c3ec47b53c8c34a5dfff2fcd33e18d9708ea2b0a",
+      "shape": "d04257d57b059fb5b661309304a7e0c7816e555e207401ccdd871733dae7ce09",
       "today": "517b7e29ab42e060ba1f980d9bad1810a42af93bd73f45f8fc3cdcd958eb53d1",
-      "points": "35ea8af43d030ce0fd7d7240b7fdc636ac5348cb30e52d1013d59d04d604397e"
+      "points": "35ea8af43d030ce0fd7d7240b7fdc636ac5348cb30e52d1013d59d04d604397e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 239316,
+    "trees": null,
     "today": {
       "wallM": 0.873,
       "roofM": 0.735,
@@ -66,9 +67,6 @@
       "wallM": 0.141,
       "roofM": 0.249,
       "triangles": 454
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.202,
-    "pastSilentShare": 0.76
+    }
   }
 }

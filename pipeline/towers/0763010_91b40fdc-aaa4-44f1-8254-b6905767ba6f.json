@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50656.794,27533.582],"angle":9.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"school","levels":[{"z":0,"outline":[[-48.6,-20.7],[-23.6,-20.7],[-23.6,-7.4],[-1.1,-7.4],[-0.9,-4.8],[-0.3,-2.2],[0.8,0.7],[47.4,0.7],[47.4,15.4],[-15.5,15.4],[-15.5,0.6],[-48.6,0.6]]},{"z":11.7}]},
@@ -34,13 +33,29 @@
       {"name":"south bay 3","box":[27.2,-0.1,3.5,32.5,1,13.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The wings, the curved lower terrace, the stair boxes and the bays on both sides match the points and photo. What is left out is the thin fence and low parapet round the roof playgrounds; the band outside the west wall is street trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a3ad1de7db4de657d6c51b9fb4f569a68a9c11945738dfc72f3f2f2a28e5bc9d",
-      "today": "dad99a497d23e8fbf479798a409eb8eaf6f69ad481f02d663fc1080a67df3db3",
+      "shape": "b633219bd08182b17b2b131c75bb7a56fb6d87090e85c26343884a2d92dc1781",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a6e5367be9bb4023e3fbb62de2c2adae152aa2bfc57aa158296e67f09c858356"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b633219bd08182b17b2b131c75bb7a56fb6d87090e85c26343884a2d92dc1781",
+      "today": "dad99a497d23e8fbf479798a409eb8eaf6f69ad481f02d663fc1080a67df3db3",
+      "points": "a6e5367be9bb4023e3fbb62de2c2adae152aa2bfc57aa158296e67f09c858356",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 230395,
+    "trees": null,
     "today": {
       "wallM": 0.374,
       "roofM": 0.52,
@@ -50,9 +65,6 @@
       "wallM": 0.207,
       "roofM": 0.218,
       "triangles": 398
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44223.161,23857.556],"angle":3.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west wing","box":[-23.8,-64.1,0,-12.7,7.2,7]},
@@ -60,13 +59,15 @@
       {"name":"south building clerestory","box":[17.2,-48.7,0,37.3,-40.7,4.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f50cec821fa03c06d5030f46bc35ebd5fc46c17d57b325078a177c392dd9752c",
+      "shape": "c086cfbdb0d5277f2b0970c8605e8c41380a82649f9e661073409171c99d6bcc",
       "today": "c6e4a4b6c6d390560c2d9937f9c1c863de97b30e021c0022b729679b7292bb25",
-      "points": "7dd28884844d7abe09a3679067a352218f9b7de83fee38970bf0fbc0f6de2154"
+      "points": "7dd28884844d7abe09a3679067a352218f9b7de83fee38970bf0fbc0f6de2154",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 604217,
+    "trees": null,
     "today": {
       "wallM": 0.629,
       "roofM": 0.401,
@@ -76,9 +77,6 @@
       "wallM": 0.365,
       "roofM": 0.113,
       "triangles": 638
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.1,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51634.084,24582.276],"angle":4},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-19.65,-19.7],[-9.3,-19.7],[-9.3,-18.2],[8.5,-18.2],[8.5,-19.7],[18.8,-19.7],[18.8,6.3],[11.7,6.3],[11.7,10],[18.1,10],[18.1,19.4],[-19.1,19.4],[-19.1,0.8],[-12.7,0.8],[-12.7,-2.9],[-19.65,-2.9]]},{"z":9.07}]},
@@ -47,13 +46,29 @@
       {"name":"ducts","box":[1.3,-8.4,9,4.6,-4.2,10.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The square flat-roofed school with its two sloped stair roofs, window bays, recessed south front and roof units matches both photos and the points. No place is large enough to number, and the walls are within about 0.3 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "d786b17f23f6c9619ccfefe9cfe6ef0935427fc9921a6f9cf3c6021023febb45",
-      "today": "43f7e45d9d9ae0d0a076c521d5703877ab21e67d461a0fa56d373e4d841b5586",
+      "shape": "f3921717c827e1535249ecc17b7b78b670246f19bb5df620ed2068d8b73da50a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b7b65e577b5ea25dd7e8b03778a6b005e788b9a1187a911ed4c4707c5af30236"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3921717c827e1535249ecc17b7b78b670246f19bb5df620ed2068d8b73da50a",
+      "today": "43f7e45d9d9ae0d0a076c521d5703877ab21e67d461a0fa56d373e4d841b5586",
+      "points": "b7b65e577b5ea25dd7e8b03778a6b005e788b9a1187a911ed4c4707c5af30236",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 153621,
+    "trees": null,
     "today": {
       "wallM": 0.31,
       "roofM": 0.145,
@@ -63,9 +78,6 @@
       "wallM": 0.16,
       "roofM": 0.137,
       "triangles": 616
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.212,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -71,7 +71,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52131.484,28059.109],"angle":45},
-  "pastFootprintM": 3.9,
   "outside": [
     {
       "part": "canopy",
@@ -1059,13 +1058,15 @@
       {"name":"north penthouse","levels":[{"z":110.5,"outline":[[0.283,18.243],[3.394,21.355],[-0.99,25.739],[-4.101,22.627]]},{"z":113.9}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "781312ea2d9fb6a36231078037f5b81d53c020e144057757b58f6b27ca5fea3e",
+      "shape": "af4be6e2cc6bfee1a3505517b051e4e1ae8a53b9a8d3287a81a384203df9d3ee",
       "today": "a8f150213849a8e782d2390c3d6ac25916ba6ddd5ac51508168513e11159473f",
-      "points": "8588b17b142ac3ce5b42176c5572d70273d49a798fc5aae4b3a30cdede1a1f10"
+      "points": "8588b17b142ac3ce5b42176c5572d70273d49a798fc5aae4b3a30cdede1a1f10",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 563232,
+    "trees": null,
     "today": {
       "wallM": 0.445,
       "roofM": 1.186,
@@ -1075,9 +1076,6 @@
       "wallM": 0.075,
       "roofM": 0.152,
       "triangles": 24636
-    },
-    "pastFootprintM": 3.9,
-    "pastSupportM": 0.102,
-    "pastSilentShare": 0.09
+    }
   }
 }

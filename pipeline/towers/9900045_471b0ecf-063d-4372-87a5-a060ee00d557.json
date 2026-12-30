@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50830.817,30635.29],"angle":-39.8},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"west aisle","levels":[{"z":0,"outline":[[-88.9,-19.15],[64.28,-19.15],[81.84,-5.5],[-88.9,-5.5]]},{"z":7.2},{"z":7.95,"outline":[[-88.9,-5.6],[81.71,-5.6],[81.84,-5.5],[-88.9,-5.5]]}]},
@@ -25,13 +24,44 @@
       {"name":"front, gable","levels":[{"z":10,"outline":[[84.25,-3.12],[84.74,-3.76],[92.63,2.38],[92.14,3.01]]},{"z":10.4},{"z":11.3,"outline":[[88.15,-0.09],[88.65,-0.72],[88.72,-0.66],[88.23,-0.02]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long pier shed with its raised middle roof, slanted end and the front standing above the roof match points and photo; today's shape has only a flat slab. Patch 1 is a rooftop cooling unit with fans, 1.6 m high, a small omission that cannot be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.63,
+        "bounds": [
+          47.12,
+          6.86,
+          49.87,
+          9.99
+        ],
+        "named": {
+          "share": 0.54,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "3e5ade557db09a82773f0fc05e6fcbb7720e9f879b2c348ca4701515b7cf8736",
-      "today": "566b5b32d6b6a316add2083199923c4ce6e283aab497b00ca4bbec2c094b1169",
+      "shape": "f5da1f58820f0f1de9d2326d60d9fba1557530c3c153918eebea3cf6c55ca936",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9d2e92ce94364e9b514647a342755fd139f057a79b1e031346fd5689a812861c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f5da1f58820f0f1de9d2326d60d9fba1557530c3c153918eebea3cf6c55ca936",
+      "today": "566b5b32d6b6a316add2083199923c4ce6e283aab497b00ca4bbec2c094b1169",
+      "points": "9d2e92ce94364e9b514647a342755fd139f057a79b1e031346fd5689a812861c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 582417,
+    "trees": null,
     "today": {
       "wallM": 0.558,
       "roofM": 0.853,
@@ -41,9 +71,6 @@
       "wallM": 0.171,
       "roofM": 0.09,
       "triangles": 100
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.317,
-    "pastSilentShare": 0.04
+    }
   }
 }

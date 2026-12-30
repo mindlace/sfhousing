@@ -41,7 +41,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52232.99,28948.71],"angle":9.1},
-  "pastFootprintM": 2.6,
   "shape": {
     "solids": [
       {"name":"glass and core","levels":[{"z":0,"outline":[[-29.78,-15.88],[30.6,-15.88],[30.6,13.77],[26.37,13.77],[26.37,15.8],[-25.55,15.8],[-25.55,13.83],[-29.78,13.83]]},{"z":4.6},{"z":4.6,"outline":[[-29.78,-15.88],[30.6,-15.88],[30.6,13.77],[26.37,13.77],[26.37,16.58],[-25.55,16.58],[-25.55,13.83],[-29.78,13.83]]},{"z":71.5},{"z":71.5,"outline":[[-29.78,-15.88],[30.6,-15.88],[30.6,13.77],[26.37,13.77],[26.37,16.58],[-25.55,16.58],[-25.55,13.83],[-29.78,13.83]],"holes":[[[-18.9,-5.5],[-15.7,-5.5],[-15.7,-2.1],[-18.9,-2.1]]]},{"z":77.2},{"z":77.2,"outline":[[-29.78,-15.88],[30.6,-15.88],[30.6,13.77],[26.37,13.77],[26.37,16.58],[-25.55,16.58],[-25.55,13.83],[-29.78,13.83]],"holes":[[[-18.9,-5.5],[-15.7,-5.5],[-15.7,-2.1],[-18.9,-2.1]],[[0.7,-13.2],[16.6,-13.2],[16.6,-6.05],[0.7,-6.05]]]},{"z":82.1}]},
@@ -296,13 +295,29 @@
       {"name":"cooling tower","levels":[{"z":77,"rect":[10.1,-12.35,16.1,-7.9]},{"z":81.1},{"z":81.1,"rect":[10.1,-12.35,16.1,-8.6]},{"z":82.35}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline with its notched north corners, the window grid, base, roof house and cooling wells follow the points and photos closely. The red along the north foot is trees and street objects, and only a roof antenna frame and small units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "d83fa3f53f547e067752f14b8a7eac503fb5079e42ec0143302476a663daab8c",
-      "today": "763813bc564478c6d1f3ac73cb0d81d0447c168890aa07bcbbe65a441422e2e3",
+      "shape": "c341bbe0d17589c96bbcbe853d8e0d833c85e025175d57d5c0844c6452230465",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2ac695d5abce80902f3529ea1cae18d771fbb4bb299118a9f872b2a228d16542"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c341bbe0d17589c96bbcbe853d8e0d833c85e025175d57d5c0844c6452230465",
+      "today": "763813bc564478c6d1f3ac73cb0d81d0447c168890aa07bcbbe65a441422e2e3",
+      "points": "2ac695d5abce80902f3529ea1cae18d771fbb4bb299118a9f872b2a228d16542",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 521390,
+    "trees": null,
     "today": {
       "wallM": 0.293,
       "roofM": 0.328,
@@ -312,9 +327,6 @@
       "wallM": 0.085,
       "roofM": 0.188,
       "triangles": 15850
-    },
-    "pastFootprintM": 2.6,
-    "pastSupportM": 0.121,
-    "pastSilentShare": 0
+    }
   }
 }

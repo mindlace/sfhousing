@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51195.016,28556.673],"angle":9.2},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"podium","box":[-16.85,-24.3,0,24.24,5,6.25]},
@@ -702,13 +701,15 @@
       {"name":"pavilion roof light","levels":[{"z":9.2,"rect":[11.7,-23.7,21.75,-20.1]},{"z":10.1,"rect":[11.95,-23.45,21.5,-20.35]},{"z":10.3,"rect":[12.2,-22.05,21.25,-21.75]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ae64aa33f658435d24b1c9f25fe97659f7552b162ab428fea7ba634a7a1537e8",
+      "shape": "697e0aa50576e4c717433e53770c981bb2f4172017a167b9cedf3c3ce307762c",
       "today": "ed225c1f71b2dcc359a7a61b1997f5172c3c2117f94cf055accdbe00cbe2e314",
-      "points": "d9a4dfc20a703e7609f8e42d9797e7053bb503b69ae6c78f648b1e0e92c7c944"
+      "points": "d9a4dfc20a703e7609f8e42d9797e7053bb503b69ae6c78f648b1e0e92c7c944",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 196798,
+    "trees": null,
     "today": {
       "wallM": 0.367,
       "roofM": 0.837,
@@ -718,9 +719,6 @@
       "wallM": 0.111,
       "roofM": 0.266,
       "triangles": 9832
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.346,
-    "pastSilentShare": 0.4
+    }
   }
 }

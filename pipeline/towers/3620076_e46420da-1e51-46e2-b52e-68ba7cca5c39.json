@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49931.782,24584.165],"angle":3.7},
-  "pastFootprintM": 1.6,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls south","box":[-5.3,-23.7,0,5.3,-1.6,3.2]},
@@ -34,25 +32,70 @@
       {"name":"court canopy","levels":[{"z":2.3,"rect":[-6.3,3.6,-2.3,5.3]},{"z":2.5},{"z":3.2,"rect":[-6.3,5.2,-2.3,5.3]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 18.38,
+        "bounds": [
+          -7.1,
+          -25.01,
+          -1.56,
+          -21.76
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.25,
+        "bounds": [
+          4.65,
+          16.24,
+          6.9,
+          21.74
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "249f2039b3af35d4876e6d808ac9dad8b1a18d3c04438cbe80d4d651f60738d5",
-      "today": "51054ba85e64c937988c15775232886aa66336ae550c2f86ebc6b13308a21724",
+      "shape": "e63ddf8d61ec771c4645146025ae60a1053127d7e55dc7fda0a6201c957370e3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b7732667ad2bd6a9c7a53953fe389fa461f4b0d6ee9f3f883dce0babce5cab5d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e63ddf8d61ec771c4645146025ae60a1053127d7e55dc7fda0a6201c957370e3",
+      "today": "51054ba85e64c937988c15775232886aa66336ae550c2f86ebc6b13308a21724",
+      "points": "b7732667ad2bd6a9c7a53953fe389fa461f4b0d6ee9f3f883dce0babce5cab5d",
+      "trees": "9204096582fc44b9ee5886ba83cbdb585190373a8669bdbc8b8a22185210581e"
     },
-    "points": 49847,
+    "points": 46779,
+    "trees": {
+      "places": 2,
+      "points": 3154
+    },
     "today": {
-      "wallM": 1.125,
-      "roofM": 0.813,
+      "wallM": 0.751,
+      "roofM": 0.544,
       "triangles": 116
     },
     "model": {
-      "wallM": 3.316,
-      "roofM": 1.411,
+      "wallM": 4.003,
+      "roofM": 0.63,
       "triangles": 160
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53151.883,23483.01],"angle":-35.6},
-  "pastFootprintM": 1.7,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-18,-11.7],[14.9,-11.7],[14.9,12.1],[-18,12.1]]},{"z":8.9},{"z":8.9,"outline":[[-18,-11.7],[14.9,-11.7],[14.9,12.1],[-18,12.1]],"holes":[[[-17.5,-11.2],[14.4,-11.2],[14.4,11.6],[-17.5,11.6]]]},{"z":10}]},
@@ -46,13 +45,29 @@
       {"name":"rear canopy","box":[13.7,-14.2,6,19.9,-12.7,6.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Main hall with parapet, lower east wing, rear annex, roof box, porch front and the three curved garden walls all match. Only small roof ducts and the arched form of the porch opening (drawn flat at 4.8 m) are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "5fc0576df68056d25b7b69d14b5ec55c4b63c85c40eece860e60253b636be4ca",
-      "today": "5eb543a9686d383f514b284d2bbb736a3636afa738bb46e6c9e9116ef7191427",
+      "shape": "6946cbb22025f41fbe1b4fb443093e2e46c5ea319f2fca65ce73a4c88975a64c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7389917ecb5894fd149597aa2ebb07b86e5897cd447daee6eafbb55080ac8f38"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6946cbb22025f41fbe1b4fb443093e2e46c5ea319f2fca65ce73a4c88975a64c",
+      "today": "5eb543a9686d383f514b284d2bbb736a3636afa738bb46e6c9e9116ef7191427",
+      "points": "7389917ecb5894fd149597aa2ebb07b86e5897cd447daee6eafbb55080ac8f38",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 85610,
+    "trees": null,
     "today": {
       "wallM": 0.37,
       "roofM": 0.32,
@@ -62,9 +77,6 @@
       "wallM": 0.099,
       "roofM": 0.14,
       "triangles": 410
-    },
-    "pastFootprintM": 1.7,
-    "pastSupportM": 0.149,
-    "pastSilentShare": 0
+    }
   }
 }

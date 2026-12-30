@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51491.271,30712.481],"angle":24.5},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west-n","levels":[{"z":0,"outline":[[-11.7,13.9],[-3.47,13.9],[-3.47,20],[-11.7,20]]},{"z":9.08,"outline":[[-11.7,13.9],[-3.47,13.9],[-3.47,20],[-11.7,20]]},{"z":11.79,"outline":[[-3.57,13.9],[-3.47,13.9],[-3.47,20],[-3.57,20]]}]},
@@ -58,13 +57,15 @@
       {"name":"deck-room","levels":[{"z":0,"outline":[[-11.4,-21.7],[-10.1,-21.7],[-10.1,-19.1],[-11.4,-19.1]]},{"z":8.45}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "67b12a1157ab1aa2066b04657d26a724615074fcc7858dd76fedc5d778e5eeb8",
+      "shape": "1458e9c8aa799e6452918c7b0f2f8876ca3a8cbaf093b3f3439083ba62c45ab7",
       "today": "9e861290a4ba425c699b84a1265bade14ab83c79abf51b3cac28c8cea63c03e7",
-      "points": "373726b6ed8a8e897666a355e067a85f6dd0929870b0b16977623a737b1681bf"
+      "points": "373726b6ed8a8e897666a355e067a85f6dd0929870b0b16977623a737b1681bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 102279,
+    "trees": null,
     "today": {
       "wallM": 0.318,
       "roofM": 0.072,
@@ -74,9 +75,6 @@
       "wallM": 0.227,
       "roofM": 0.061,
       "triangles": 540
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

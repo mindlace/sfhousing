@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45910.352,19827.442],"angle":-19.4},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-39.8,-13.45],[-9.5,-13.45],[-9.5,16.65],[-39.8,16.65]]},{"z":9.6},{"z":9.92,"outline":[[-39.8,1.5],[-9.5,1.5],[-9.5,1.6],[-39.8,1.6]]}]},
@@ -27,13 +26,29 @@
       {"name":"east hall roof","levels":[{"z":8.7,"outline":[[12.3,-11],[48.95,-11],[48.95,9.25],[12.3,9.25]]},{"z":9},{"z":10.4,"outline":[[14.8,-8.2],[46.3,-8.2],[46.3,6.5],[14.8,6.5]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The west hall, lower middle part, low rooms at the north and east hall with its sloped roof edge all match the points and the photo, where today's shape is nearly one flat block. The red band on the slanted north wall is a narrow canopy, and the duct on the roof is small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "96af5fb4f9bdc7af54a131be3470aab34dd243c62d9b750660101ac18007a6fd",
-      "today": "692714d0541989e749ff34d6259177f7117b7197f40bc8d93a98633fa8669c93",
+      "shape": "dc5a11f6c67f7b161fcab2063f87f98d49d6772e4002eb07b7c4d19830056cba",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8c0735342216558a0fef7dc418e6eb83f62bfaedbfd9b163bd30dc2a586ba3af"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc5a11f6c67f7b161fcab2063f87f98d49d6772e4002eb07b7c4d19830056cba",
+      "today": "692714d0541989e749ff34d6259177f7117b7197f40bc8d93a98633fa8669c93",
+      "points": "8c0735342216558a0fef7dc418e6eb83f62bfaedbfd9b163bd30dc2a586ba3af",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 193132,
+    "trees": null,
     "today": {
       "wallM": 0.715,
       "roofM": 0.487,
@@ -43,9 +58,6 @@
       "wallM": 0.12,
       "roofM": 0.149,
       "triangles": 136
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51341.404,25869.764],"angle":4.3},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-29.7,-47.6,31.2,43.9]},{"z":13.6}]},
@@ -79,13 +78,15 @@
       {"name":"duct","box":[-6.5,-11.6,13,0.5,-10.3,16]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "364385b3b6901780497948c4d5581eac1d04b34abc9e2e58fb877fdecca3dc61",
+      "shape": "306d9370a8a4d79ac4d0a5ac293b3b10c9dfc05474c9acfb00399e78cf7ab3ac",
       "today": "16dc760006962966c5a441a74902244415dad7a0ce6d3a1b2adce58f2046fae2",
-      "points": "d5ec109a16e7a8f3b09f2a8c650cee7fa121a7e8c699139a544ea454ec7577bb"
+      "points": "d5ec109a16e7a8f3b09f2a8c650cee7fa121a7e8c699139a544ea454ec7577bb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 578017,
+    "trees": null,
     "today": {
       "wallM": 0.955,
       "roofM": 0.422,
@@ -95,9 +96,6 @@
       "wallM": 0.113,
       "roofM": 0.083,
       "triangles": 752
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.137,
-    "pastSilentShare": 0.09
+    }
   }
 }

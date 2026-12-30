@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45984.425,26911.311],"angle":3.3},
-  "pastFootprintM": 3.3,
   "shape": {
     "solids": [
       {"name":"school","levels":[{"z":0,"outline":[[-11,-23],[17.2,-23],[17.2,-4.8],[16.7,-4.8],[16.7,0.6],[17.2,0.6],[17.2,12.4],[5.3,12.4],[5.3,8.9],[2.8,8.9],[2.8,22.1],[-3.6,22.1],[-3.6,26.9],[-19.1,26.9],[-19.1,20.2],[-15.6,20.2],[-15.6,-3.1],[-9.9,-3.1],[-9.9,-5],[-11,-5]],"holes":[[[14.1,-4.8],[15.4,-4.8],[15.4,0.6],[14.1,0.6]]]},{"z":6.87}]},
@@ -29,13 +28,29 @@
       {"name":"low link","box":[2.7,8.8,0,5.4,11,3.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Outline, sloped roof screen, light well and rear walkway all match the points and photos. The only fault is the short screen wall before the east light well, drawn about 0.6 m too far out; roof units and the walkway's ramp are left out, which is minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "04ab036aae54137e43c1d3c1e0a9efa347306a98da18bf52d69649e145a22863",
-      "today": "9e6f12cb62cd86f483842eb08e51827de9c20b16958ea7ae6148c0f8688e578e",
+      "shape": "277ef2d1df6d68acef45cb0141700dc8b9e9f621e43fc339ddbc508a5da4d8df",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "301aee43cf96c8f7c2e8fe283761ef26b65ae1499ffc86cec11c46f508318aa3"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "277ef2d1df6d68acef45cb0141700dc8b9e9f621e43fc339ddbc508a5da4d8df",
+      "today": "9e6f12cb62cd86f483842eb08e51827de9c20b16958ea7ae6148c0f8688e578e",
+      "points": "301aee43cf96c8f7c2e8fe283761ef26b65ae1499ffc86cec11c46f508318aa3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 164174,
+    "trees": null,
     "today": {
       "wallM": 0.154,
       "roofM": 0.216,
@@ -45,9 +60,6 @@
       "wallM": 0.13,
       "roofM": 0.132,
       "triangles": 300
-    },
-    "pastFootprintM": 3.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

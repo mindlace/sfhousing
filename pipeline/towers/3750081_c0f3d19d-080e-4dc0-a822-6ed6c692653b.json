@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52582.918,27798.729],"angle":44.8},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-9,-15],[5,-15],[5,-11.4],[10.9,-11.4],[10.9,14.8],[-9,14.8]]},{"z":5.44},{"z":5.9,"outline":[[-9,14.7],[4.9,14.7],[5,14.7],[10.8,14.7],[10.9,14.8],[-9,14.8]]}]},
@@ -35,13 +34,29 @@
       {"name":"side wall","levels":[{"z":0,"rect":[10.75,-11.4,12.2,14.8]},{"z":9.5},{"z":9.87,"rect":[10.75,-11.4,10.85,14.8]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The deck at about 7 m is cut off at the mapped footprint: both photos show it running on about 4 m further west (x -10.7 to -15) and about 5 to 7 m further south (y -16.6 to about -23), with its skylights and edge wall, and the points are still at deck height where the model stops. Extend the deck to those edges; the hall roof itself is right, and the 9.7 m strip on the north-east looks like the edge of the building next door.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "76f88458c08c5a2eb1c45b7cfbcec6b4ec25ca0d9d44329cd1f1422f642a477d",
-      "today": "5ca857705c441c39d28c22c6b18bcc0f6f6e096a616312c29257a81037d5d4e4",
+      "shape": "4e59911d7589ea17902396f0dc2b52122c20a28a0ebae452dcf88a3fd885896c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7a647c0bd02e67691eb307a8a625510a0bb9509b962f9a27354b4db5dbf3f832"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4e59911d7589ea17902396f0dc2b52122c20a28a0ebae452dcf88a3fd885896c",
+      "today": "5ca857705c441c39d28c22c6b18bcc0f6f6e096a616312c29257a81037d5d4e4",
+      "points": "7a647c0bd02e67691eb307a8a625510a0bb9509b962f9a27354b4db5dbf3f832",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 80009,
+    "trees": null,
     "today": {
       "wallM": 0.337,
       "roofM": 0.16,
@@ -51,9 +66,6 @@
       "wallM": 0.278,
       "roofM": 0.15,
       "triangles": 86
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46315.129,30148.032],"angle":13.4},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"long wing","levels":[{"z":0,"outline":[[-9.25,-34.8],[9.05,-34.8],[9.05,5.7],[-9.25,5.7]]},{"z":6.07},{"z":6.07,"outline":[[-9.7,-35.15],[9.42,-35.15],[9.42,5.7],[-9.7,5.7]]},{"z":6.37},{"z":10.32,"outline":[[-0.15,-35.15],[-0.05,-35.15],[-0.05,5.7],[-0.15,5.7]]}]},
@@ -26,13 +25,29 @@
       {"name":"north wing","levels":[{"z":0,"outline":[[-9.25,25.700000000000003],[9.05,25.700000000000003],[9.05,35.6],[-9.25,35.6]]},{"z":4.12},{"z":4.12,"outline":[[-9.6,25.35],[9.4,25.35],[9.4,35.95],[-9.6,35.95]]},{"z":4.42},{"z":6.6,"outline":[[-9.6,30.57],[9.4,30.57],[9.4,30.67],[-9.6,30.67]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The T-shaped raised ridge, the main gables, the lower rear part with its small monitor and the west notch match the points almost everywhere and the photo's roof lines. Only a small lean-to in the notch and a skylight-sized opening at the east eave are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "894cb2e785e9ebf5b7dc123e63c56c994f83bafe9b08cced0af18a3363d4f0b7",
-      "today": "1df59dcaa1b60ab833493e534d895add4631e8dfbc5d46b2c38f90e32aac79ef",
+      "shape": "0e4925aeb72575d47aeafb2cdccc469cb88fc26d12c3c8f4c25e3055d2c26a0e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b8e68bcf95bb4103b56537d7fe0792545112795c2c6a739c85dc906d0a22f042"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0e4925aeb72575d47aeafb2cdccc469cb88fc26d12c3c8f4c25e3055d2c26a0e",
+      "today": "1df59dcaa1b60ab833493e534d895add4631e8dfbc5d46b2c38f90e32aac79ef",
+      "points": "b8e68bcf95bb4103b56537d7fe0792545112795c2c6a739c85dc906d0a22f042",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 148853,
+    "trees": null,
     "today": {
       "wallM": 0.343,
       "roofM": 0.041,
@@ -42,9 +57,6 @@
       "wallM": 0.104,
       "roofM": 0.025,
       "triangles": 312
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

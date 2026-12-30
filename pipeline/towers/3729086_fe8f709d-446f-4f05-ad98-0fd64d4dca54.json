@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51336.887,26815.965],"angle":-45},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"base","box":[-24.4,-17.5,0,24.6,17.4,4.87]},
@@ -34,15 +33,31 @@
       {"name":"front parapet, third step","box":[-24.4,13.6,0,-23.9,17.4,6.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three ridges, the raised flat strip at the street with its hipped ends and the stepped parapet follow the points and photo; today's is a flat box. The roof join near x -18, y 7 is slightly simplified and seen only from above.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f1f22b7033867578917065de4a1fdb3a4831caf26f13de41db4ea8b9194ccb2d",
-      "today": "4de345d7ec3fcbefcaf155e24e83d289ebec4c9a3b8c6d0c75e9f553d8b8038f",
+      "shape": "c087e7f8e7516c3339bccc0578c3328e82d5af01e274db5e7b6776762ef3e8ea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "546571ef8aa1c15b24aa4cdb8e4bc761f2c624e86e8ccbcb51eed58ef05759da"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c087e7f8e7516c3339bccc0578c3328e82d5af01e274db5e7b6776762ef3e8ea",
+      "today": "4de345d7ec3fcbefcaf155e24e83d289ebec4c9a3b8c6d0c75e9f553d8b8038f",
+      "points": "546571ef8aa1c15b24aa4cdb8e4bc761f2c624e86e8ccbcb51eed58ef05759da",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 110123,
+    "points": 110122,
+    "trees": null,
     "today": {
-      "wallM": 0.418,
+      "wallM": 0.419,
       "roofM": 0.772,
       "triangles": 36
     },
@@ -50,9 +65,6 @@
       "wallM": 0.181,
       "roofM": 0.129,
       "triangles": 122
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

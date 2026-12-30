@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51659.394,30301.898],"angle":9.1},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-57.5,-42.2],[49.2,-42.2],[49.2,-12.3],[60.9,-12.3],[60.9,10.4],[49.2,10.4],[49.2,40.3],[-57.5,40.3],[-57.5,3.7],[-52,3.7],[-52,-5.7],[-57.5,-5.7]],"holes":[[[-42.9,-5.7],[-33.2,-5.7],[-33.2,3.7],[-42.9,3.7]],[[-22.3,-5.7],[22.5,-5.7],[22.5,3.7],[-22.3,3.7]]]},{"z":4.2}]},
@@ -34,25 +33,99 @@
       {"name":"north-east annex","levels":[{"z":0,"rect":[49.2,27.5,69.1,40.1]},{"z":6.21}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low block with its two long raised roofs, the higher middle part, the two courts, the west notch and the north-east annex agree with the points and photos. Patches 1 to 3 are street trees; patch 4 is something about 2 m high on the roof where the photo shows only solar panels, probably material or panels stacked there during the works, not a part of the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.69,
+        "bounds": [
+          -28.7,
+          -43.42,
+          -20.45,
+          -39.92
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.19,
+        "bounds": [
+          -58.7,
+          -43.42,
+          -54.2,
+          -39.17
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.44,
+        "bounds": [
+          -58.7,
+          18.75,
+          -55.95,
+          21.83
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.44,
+        "bounds": [
+          -38.95,
+          20.58,
+          -35.95,
+          24.76
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "5c4b30e649910f5162e64add2d12542bde522e8b9afaf6cb22956ccd1eb18659",
-      "today": "1a0b9f9b7bbddd8932cf2f9f1b8db8157ca4e55d0a6919b6b083b90512055450",
+      "shape": "a1c9297a6aa4225e072148528a2178a502fd75b32d52fad4fad2ce1eadd6c303",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ebfcbe9095030b63361910a9b00b7c3b95a256faaac62ea31606b9c97bc85102"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a1c9297a6aa4225e072148528a2178a502fd75b32d52fad4fad2ce1eadd6c303",
+      "today": "1a0b9f9b7bbddd8932cf2f9f1b8db8157ca4e55d0a6919b6b083b90512055450",
+      "points": "ebfcbe9095030b63361910a9b00b7c3b95a256faaac62ea31606b9c97bc85102",
+      "trees": "e207c5f0c0dfd0954f416e572d93e9b66b226121b1a9f39167180c6c2df9208d"
     },
-    "points": 899206,
+    "points": 885465,
+    "trees": {
+      "places": 3,
+      "points": 13685
+    },
     "today": {
-      "wallM": 0.812,
-      "roofM": 0.369,
+      "wallM": 0.312,
+      "roofM": 0.345,
       "triangles": 1314
     },
     "model": {
-      "wallM": 0.655,
-      "roofM": 0.227,
+      "wallM": 0.202,
+      "roofM": 0.207,
       "triangles": 394
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51865.134,22562.654],"angle":4.3},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-22.9,-30.1],[22.9,-30.1],[22.9,31.1],[-22.9,31.1]]},{"z":6.45},{"z":6.95,"outline":[[-0.05,-30.1],[0.05,-30.1],[0.05,31.1],[-0.05,31.1]]}]},
@@ -23,13 +22,44 @@
       {"name":"loading canopy","levels":[{"z":3.6,"outline":[[-20.5,-34.7],[5.2,-34.7],[5.2,-30.1],[-20.5,-30.1]]},{"z":3.9},{"z":4.4,"outline":[[-20.5,-34.7],[5.2,-34.7],[5.2,-34.6],[-20.5,-34.6]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low warehouse, its north-east extension and the thin canopy on the south side, which today's shape draws as a solid block, agree with the points and the photo. Patch 1 is a rooftop air-conditioning unit 1.6 m high, like the few others left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          -13.88,
+          -18.76,
+          -11.38,
+          -15.51
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "0a4b2d81bc5495124ea9c679de01c64fd20d40d73d978ac37be0166bc625f5c3",
-      "today": "4d86d1c7e0e53a71dd5092a3da9fe0b074f508640c7cd36b45962487a2dd8fc3",
+      "shape": "2164b5dfe8bee0e25628018f7eec36e80deed034691af678d057297f6c54ea72",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3b949499ec1d76daaf77d1489db0386d9da1666d0ef8783e41bc76c04b15c835"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2164b5dfe8bee0e25628018f7eec36e80deed034691af678d057297f6c54ea72",
+      "today": "4d86d1c7e0e53a71dd5092a3da9fe0b074f508640c7cd36b45962487a2dd8fc3",
+      "points": "3b949499ec1d76daaf77d1489db0386d9da1666d0ef8783e41bc76c04b15c835",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 285679,
+    "trees": null,
     "today": {
       "wallM": 0.438,
       "roofM": 0.219,
@@ -39,9 +69,6 @@
       "wallM": 0.074,
       "roofM": 0.094,
       "triangles": 78
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

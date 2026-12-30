@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46738.618,26933.292],"angle":3.3},
-  "pastFootprintM": 6,
   "shape": {
     "solids": [
       {"name":"classroom block","box":[-20.8,-9.15,0,20.5,9.2,7.8]},
@@ -30,13 +29,15 @@
       {"name":"east stair roof, lower","box":[9.4,-14.95,5.9,13.2,-13.2,6.2]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "e7703ad5d1e2b7759271902ec8489fb2a7cc712650da751dfd541d4d5a7a389b",
+      "shape": "172d9a2e9008ca06dea81296d2a253079264a4c93002652d03d2349b0d9d07b4",
       "today": "2ed47ed09750a822792681fbf147694c553ce889bae13c10d925271aea7227e0",
-      "points": "753c766af5e3544e4bd93bdcb62e2b4895dcb07fbdb12a2352f348337b7e3612"
+      "points": "753c766af5e3544e4bd93bdcb62e2b4895dcb07fbdb12a2352f348337b7e3612",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 108193,
+    "trees": null,
     "today": {
       "wallM": 0.458,
       "roofM": 0.268,
@@ -46,9 +47,6 @@
       "wallM": 0.163,
       "roofM": 0.081,
       "triangles": 166
-    },
-    "pastFootprintM": 6,
-    "pastSupportM": 0.091,
-    "pastSilentShare": 0
+    }
   }
 }

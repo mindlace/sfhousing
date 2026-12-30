@@ -41,7 +41,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52860.66,28865.131],"angle":45},
-  "pastFootprintM": 3.7,
   "outside": [
     {
       "part": "cornice",
@@ -198,13 +197,44 @@
       {"name":"canopy, east door","box":[41.08,-28.13,4.72,43.55,-23.93,5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The cornice, the roof pavilion with its lantern, the hexagonal glass roof, the open court and the arched entrance all match the points and photos. Patch 1 is the face of the neighbouring tower, which stands along the -y side and is rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 48,
+        "bounds": [
+          -40.04,
+          -33.82,
+          -7.04,
+          -32.32
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "c407be4f21f12d716e79fa6b9fbeefe27a09b7b19502d576ace22dfb497ba37f",
-      "today": "d358f2b122d3b6ec0c4af48881f0edf552304d496f4cfe7039e38d04f41d0a57",
+      "shape": "651c1e1600609408bbd00f4da4696ae798f2f11e03ecf7e62418ea01aa3e1c13",
+      "outside": "472a3f3f4b1eb4c46b81552d9dbc9a389a5147ffc6796e971414944a7f3902cc",
       "points": "45f97d481ba187cc43cac847718cdf9cd2da0341ccb991f221ccce6ca0bfa283"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "651c1e1600609408bbd00f4da4696ae798f2f11e03ecf7e62418ea01aa3e1c13",
+      "today": "d358f2b122d3b6ec0c4af48881f0edf552304d496f4cfe7039e38d04f41d0a57",
+      "points": "45f97d481ba187cc43cac847718cdf9cd2da0341ccb991f221ccce6ca0bfa283",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1025590,
+    "trees": null,
     "today": {
       "wallM": 1.18,
       "roofM": 1.187,
@@ -214,9 +244,6 @@
       "wallM": 0.383,
       "roofM": 0.273,
       "triangles": 15584
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.225,
-    "pastSilentShare": 0.14
+    }
   }
 }

@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45272.202,28312.177],"angle":-3.8},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-31.9,-12.6,-16.2,21.8]},{"z":7.55},{"z":7.92,"rect":[-24.05,-12.6,-23.95,21.8]}]},
@@ -26,13 +25,15 @@
       {"name":"roof plant","box":[-8.4,4.8,6.5,-3.5,7.4,9]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "9c1576fa4701554c7bb5f941215c5e83f74155878ab5da22ed4e9c7940e18e67",
+      "shape": "d1370d63eb5350e796db4cc49ee889e0b2d0618a35f1dec2c99d454803d73c42",
       "today": "1e3033dbf1e1f617ec9388345662fa17bf2eb62c1f10db20cb35fb23e9fa3412",
-      "points": "1b673269485fa9407cf36a560ba36e8c7e97498180455d7a27ed3002967dace3"
+      "points": "1b673269485fa9407cf36a560ba36e8c7e97498180455d7a27ed3002967dace3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 219315,
+    "trees": null,
     "today": {
       "wallM": 0.318,
       "roofM": 0.424,
@@ -42,9 +43,6 @@
       "wallM": 0.311,
       "roofM": 0.142,
       "triangles": 114
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

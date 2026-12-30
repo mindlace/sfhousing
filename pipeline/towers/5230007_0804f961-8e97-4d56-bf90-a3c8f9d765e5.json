@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52419.789,23500.15],"angle":-35.7},
-  "pastFootprintM": 2.6,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-27.35,-21.03],[-11.71,-27.45],[-10.91,-25.5],[-0.18,-29.9],[-0.56,-30.83],[17.5,-38.24],[17.5,-12.08],[8.53,-8.4],[14.87,7.05],[-11.41,17.83]]},{"z":10.3},{"z":10.3,"outline":[[-27.35,-21.03],[-11.71,-27.45],[-10.91,-25.5],[-0.18,-29.9],[-0.56,-30.83],[17.5,-38.24],[17.5,-12.08],[8.53,-8.4],[14.87,7.05],[-11.41,17.83]],"holes":[[[-26.29,-20.82],[-12.04,-26.66],[-11.24,-24.72],[0.6,-29.58],[0.22,-30.5],[16.9,-37.34],[16.9,-12.48],[7.75,-8.73],[14.08,6.72],[-10.8,16.93]]]},{"z":11.7}]},
@@ -32,13 +31,29 @@
       {"name":"plant 4","levels":[{"z":5,"outline":[[5.41,21.95],[11.71,19.37],[12.46,21.22],[6.17,23.8]]},{"z":7.7}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall block, the low wedge behind it, the terrace notch, the entrance block and the south canopy all stand as in the points and photo. Only a strip about 1 m deep at the entrance block's corner is missing, and the overlap with the neighbour is 0.3 m wide.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "6ad1aacdfda45e0c304ee26596cf205d82c75b6b9fa2270fc3b5357ec51f2caf",
-      "today": "d24f9b39306c72ef051b629ae54a38cba0f2da4bf832d0b5873f848dba93df86",
+      "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "179248bb52634fbefa80dc024751ac037ef614459a829e77ff311e7f23e0c11f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",
+      "today": "d24f9b39306c72ef051b629ae54a38cba0f2da4bf832d0b5873f848dba93df86",
+      "points": "179248bb52634fbefa80dc024751ac037ef614459a829e77ff311e7f23e0c11f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 254351,
+    "trees": null,
     "today": {
       "wallM": 0.647,
       "roofM": 0.535,
@@ -48,9 +63,6 @@
       "wallM": 0.274,
       "roofM": 0.208,
       "triangles": 214
-    },
-    "pastFootprintM": 2.6,
-    "pastSupportM": 0.167,
-    "pastSilentShare": 0.06
+    }
   }
 }

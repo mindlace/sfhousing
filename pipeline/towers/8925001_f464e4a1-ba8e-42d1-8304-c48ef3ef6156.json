@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55146.102,32107.368],"angle":28.1},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-10.9,-36.7,13.8,39.6]},{"z":9.1},{"z":9.1,"rect":[-11.5,-37.9,15,40.6]},{"z":9.45}]},
@@ -32,13 +31,15 @@
       {"name":"north dock canopy","box":[-12.9,39.6,4.15,10.2,42.2,4.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "525be6338cbaee77fbd3cf4ee6f1b9b641a1fd15c5eca41f5f621c95b238f29e",
+      "shape": "d3f828fcecc1cc8e179c20b3982d09ba332820cc60648676df4d11b354d4bb3f",
       "today": "c1ed538ff71478b02bee17d685728d3790b31aa80795b5968d6015d5c9cee324",
-      "points": "628d7a775b7d2653a3db7b77232178e47aadf00c133d146da4d59d1eef3cc623"
+      "points": "628d7a775b7d2653a3db7b77232178e47aadf00c133d146da4d59d1eef3cc623",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 311146,
+    "trees": null,
     "today": {
       "wallM": 1.229,
       "roofM": 0.803,
@@ -48,9 +49,6 @@
       "wallM": 0.2,
       "roofM": 0.074,
       "triangles": 172
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.135,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -45,7 +45,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50755.402,26454.891],"angle":14.1},
-  "pastFootprintM": 4.9,
   "outside": [
     {
       "part": "entrance canopy",
@@ -89,15 +88,17 @@
       {"name":"sign north face","levels":[{"z":10.4,"outline":[[8.5,25.48],[14.74,26.3],[14.69,26.7],[8.45,25.87]]},{"z":11.5}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "fa51148b3008065910bbd67ed2f27b831203385af3ce6a09e12d6bb2d3332c5f",
+      "shape": "1b38da86466abe7bf65684ba0171f66867351553f5c6cccecedfb06259b4ee72",
       "today": "c521e30437f39d9d464d23fd5698470bcffdb1dd95201dbdc4c0fbf7dcf65e3d",
-      "points": "4cc1d9569f111cf09d97762580388626b50eb44cc2b36ab050a48a4faac0cebf"
+      "points": "4cc1d9569f111cf09d97762580388626b50eb44cc2b36ab050a48a4faac0cebf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 173384,
+    "points": 173385,
+    "trees": null,
     "today": {
-      "wallM": 1.357,
+      "wallM": 1.356,
       "roofM": 0.468,
       "triangles": 100
     },
@@ -105,9 +106,6 @@
       "wallM": 0.479,
       "roofM": 0.311,
       "triangles": 642
-    },
-    "pastFootprintM": 4.9,
-    "pastSupportM": 0.152,
-    "pastSilentShare": 0
+    }
   }
 }

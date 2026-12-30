@@ -1,6 +1,6 @@
 //! The numbers numpy draws from `np.random.default_rng(1)`, in its order.
 //!
-//! The scores in the shape files were measured on samples drawn so. With the same samples a model's
+//! The golden answers were measured on samples drawn so. With the same samples a model's
 //! errors are the same here, where others would move each by millimetres.
 
 /// PCG64 as numpy has it (XSL RR 128/64).

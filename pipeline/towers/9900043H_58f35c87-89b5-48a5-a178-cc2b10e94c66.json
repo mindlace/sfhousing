@@ -34,7 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51110.431,30559.572],"angle":0.1},
-  "pastFootprintM": 4,
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-22.6,-4.8],[-8.5,-7.7],[-2,-8.6],[13,-8.6],[13,-5.6],[22.8,-5.2],[22.8,5.1],[-1.2,8.6],[-22.6,7.2],[-24,4.5],[-24.1,-0.5]]},{"z":8.1}]},
@@ -56,13 +55,29 @@
       {"name":"roof screen north-east","levels":[{"z":8,"outline":[[22.87,3.22],[5.78,4.87],[5.73,4.38],[22.82,2.73]]},{"z":10.1}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Overhanging roof with its screens, the round entrance tower, the lower east end and both south canopies stand where the photo and points have them. Only small rooftop units and the awning's scalloped edge are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "05aee3735917f4ecbbd546cf66419e93cb097ea7fdbba83bf9a0db8fd0971714",
-      "today": "da6039ab845263f2556ecb4896b1a7d3b8c57bb3bd18f842b037c942a181b659",
+      "shape": "13325181fd027f9f96cd48cb563f3336f4df91444bd5012a14e70adbe38fadcb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ea29e4760ada247913696e8abe6e0d1fb232c406a43972bfcb50481156321e6d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "13325181fd027f9f96cd48cb563f3336f4df91444bd5012a14e70adbe38fadcb",
+      "today": "da6039ab845263f2556ecb4896b1a7d3b8c57bb3bd18f842b037c942a181b659",
+      "points": "ea29e4760ada247913696e8abe6e0d1fb232c406a43972bfcb50481156321e6d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 104946,
+    "points": 104955,
+    "trees": null,
     "today": {
       "wallM": 0.351,
       "roofM": 0.242,
@@ -72,9 +87,6 @@
       "wallM": 0.159,
       "roofM": 0.215,
       "triangles": 580
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

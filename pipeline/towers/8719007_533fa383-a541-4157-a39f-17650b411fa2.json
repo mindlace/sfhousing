@@ -35,7 +35,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53371.831,26502.915],"angle":4.3},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"ground floor southwest","box":[-19.8,-44.8,0,-7.4,-15.8,5.5]},
@@ -94,25 +93,71 @@
       {"name":"link stair","box":[-3,4.7,30.4,2.1,10.4,33]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Two bars with open roof frames, the link between them, the low wing and the terraces all match the points and the photo; today's shape fills the whole lot to full height. Patches 1 and 2 are one long hedge on the planted terrace.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 20.19,
+        "bounds": [
+          -10.22,
+          -35.03,
+          -7.97,
+          -26.78
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 50.5,
+        "bounds": [
+          -10.47,
+          -25.28,
+          -7.97,
+          -6.03
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "cb48fd9cbb9b74c0d41ef65c66245fed81d01fc4d7ba4759595a36388b2531a1",
-      "today": "d662318a1c583c05f59aa53738e8beca675b7c479a25a04c1ad935c20483be90",
+      "shape": "5836b5f7a00aabc656633b11f9975ca5626c2f334eef7859502f075e750b7f78",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "221223a3ff0be6f8afae914fef821187d63c916a86cac8aa54bbe04426414300"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5836b5f7a00aabc656633b11f9975ca5626c2f334eef7859502f075e750b7f78",
+      "today": "d662318a1c583c05f59aa53738e8beca675b7c479a25a04c1ad935c20483be90",
+      "points": "221223a3ff0be6f8afae914fef821187d63c916a86cac8aa54bbe04426414300",
+      "trees": "a91bffb5a0b5dbd2e6395ebad33022221b75c67db1b4b048255b8392a019ceb5"
     },
-    "points": 427670,
+    "points": 425915,
+    "trees": {
+      "places": 1,
+      "points": 1746
+    },
     "today": {
-      "wallM": 2.035,
-      "roofM": 2.125,
+      "wallM": 2.01,
+      "roofM": 2.115,
       "triangles": 794
     },
     "model": {
-      "wallM": 0.23,
-      "roofM": 0.29,
+      "wallM": 0.225,
+      "roofM": 0.274,
       "triangles": 1470
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

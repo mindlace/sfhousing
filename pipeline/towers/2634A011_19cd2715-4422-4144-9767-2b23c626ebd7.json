@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47384.256,25380.544],"angle":11.5},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-31.1,-22.75],[7.69,-17.04],[3.3,16.27],[-38.34,10.79],[-35.4,-11.52],[-32.62,-11.15]]},{"z":26.1},{"z":26.1,"outline":[[-31.1,-22.75],[7.69,-17.04],[3.3,16.27],[-38.34,10.79],[-35.4,-11.52],[-32.62,-11.15]],"holes":[[[-30.75,-22.3],[7.24,-16.7],[2.96,15.82],[-37.89,10.44],[-35.05,-11.07],[-32.28,-10.7]]]},{"z":27.3}]},
@@ -73,13 +72,86 @@
       {"name":"light plant","levels":[{"z":13,"outline":[[20.65,0.2],[27.1,1.05],[26.17,8.08],[19.72,7.24]]},{"z":16}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The high plant hall with its stair towers, the lower roof with cooling towers and stacks and the east block match the points and the photos, where today's shape is one tall block. Patch 1 is the neighbouring tower in white sheeting, 2 is steam and pipes by the cooling towers, 3 a pipe or parapet along the roof's south edge and 4 a small roof unit.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 32.5,
+        "bounds": [
+          -43.06,
+          -22.65,
+          -39.91,
+          -7.15
+        ],
+        "named": {
+          "share": 0.74,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 41.13,
+        "bounds": [
+          16.19,
+          9.85,
+          21.94,
+          17.85
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 13.13,
+        "bounds": [
+          34.19,
+          -12.61,
+          40.44,
+          -10.15
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          6.69,
+          -7.9,
+          8.73,
+          -3.65
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "30ab0a1ad140b387ffea79db65c729f32216e1f779aa390078316aaafdc95d54",
-      "today": "7f38363f0d8ee16a6e279799f028833d1c49b581c4d87befa06e564920d62cc0",
+      "shape": "d03ba2980a89605769527f6743129c6085d0b8c0cbbf2e006aaff4743e561630",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8d9d4fcd17775ccfb6f703f472b6c6495c509ac9e8c15cfd2fec6fd735f614f2"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d03ba2980a89605769527f6743129c6085d0b8c0cbbf2e006aaff4743e561630",
+      "today": "7f38363f0d8ee16a6e279799f028833d1c49b581c4d87befa06e564920d62cc0",
+      "points": "8d9d4fcd17775ccfb6f703f472b6c6495c509ac9e8c15cfd2fec6fd735f614f2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 402568,
+    "trees": null,
     "today": {
       "wallM": 1.905,
       "roofM": 1.737,
@@ -89,9 +161,6 @@
       "wallM": 0.522,
       "roofM": 0.557,
       "triangles": 1298
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.442,
-    "pastSilentShare": 0.01
+    }
   }
 }

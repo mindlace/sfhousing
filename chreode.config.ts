@@ -221,7 +221,7 @@ export default defineConfig({
     // massing/ is outside the dataset version too; its specs run in the server project.
     { match: ['massing/**'], triggers: ['lint', 'check', 'unit'] },
     // The assayer (rust/check.sh). pipeline/test/assayer-commands.test.ts runs it with its real
-    // worker, and alone tests `score --stale` and `--all`, so a change also runs test:pipeline.
+    // worker, so a change also runs test:pipeline.
     // rust/golden is prettier-ignored. Before the **/*.md rule: the first matching rule wins.
     { match: ['rust/**'], triggers: ['rust', 'pipeline'] },
     // replay/ is outside the dataset version too; its specs run in the server project, and

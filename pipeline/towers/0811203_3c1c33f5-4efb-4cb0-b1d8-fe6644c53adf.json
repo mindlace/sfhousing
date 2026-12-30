@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50699.697,27065.159],"angle":9},
-  "pastFootprintM": 2.4,
   "outside": [
     {
       "part": "body",
@@ -74,13 +73,44 @@
       {"name":"entrance canopy","box":[-17.2,-2.5,3.5,-14.7,6,3.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The sloped north-west roof, the folded corners, the north terrace, the east light well and the plant match the points and photos. Patch 1 is the arm of the window-cleaning crane.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.44,
+        "bounds": [
+          -4.72,
+          -8.47,
+          3.21,
+          -6.63
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "64e9dd6e791fe5a8b3b8854336a4953c333a8e56c969095aa33ec53e1afcfa35",
-      "today": "7d8fc9c75d6829f701fec3e4ccce72473f3d9254e754a40d31827b745b6c48ed",
+      "shape": "f4bfc4526eb30225dff568d59ed21f082e34efe509630ebf254a7f134fdcde4a",
+      "outside": "4d557c4e76a1a7cab66aabd99f75d26eb3e150fb929242e960dfdb354dc473dc",
       "points": "d7306a6be4f1f8d95e1f3ff05808ed51456760ce854e279a3d3eeb5e43685fec"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f4bfc4526eb30225dff568d59ed21f082e34efe509630ebf254a7f134fdcde4a",
+      "today": "7d8fc9c75d6829f701fec3e4ccce72473f3d9254e754a40d31827b745b6c48ed",
+      "points": "d7306a6be4f1f8d95e1f3ff05808ed51456760ce854e279a3d3eeb5e43685fec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 194070,
+    "trees": null,
     "today": {
       "wallM": 1.262,
       "roofM": 1.11,
@@ -90,9 +120,6 @@
       "wallM": 0.159,
       "roofM": 0.324,
       "triangles": 392
-    },
-    "pastFootprintM": 2.4,
-    "pastSupportM": 0.095,
-    "pastSilentShare": 0.13
+    }
   }
 }

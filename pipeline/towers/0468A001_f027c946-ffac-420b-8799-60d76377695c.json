@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49256.133,29814.685],"angle":9.3},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-49,-11.9],[-8.1,-11.9],[-8.1,13.3],[-49,13.3],[-49,8.6],[-49.6,8.6],[-49.6,-7],[-49,-7]]},{"z":12.9}]},
@@ -42,13 +41,15 @@
       {"name":"east entry","box":[40.5,-1.2,0,43.6,1,11.2]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "1131a40e6892a2e025b0bfde7fe849a95024ab27b9944586a9440e97fb1edbf3",
+      "shape": "c9087f23c0b120bf8012170343e67bc83d0291770c2c2086b746691c136741e9",
       "today": "a3f9f80fae672f003772805b4e9902cf47975bfdcd532788b4fe442fd6fe55d6",
-      "points": "4d1230beaff0a3b9806417ddb7c5041d6d9987c771959e51a0769b204f71bfc8"
+      "points": "4d1230beaff0a3b9806417ddb7c5041d6d9987c771959e51a0769b204f71bfc8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 253309,
+    "trees": null,
     "today": {
       "wallM": 0.607,
       "roofM": 1.38,
@@ -58,9 +59,6 @@
       "wallM": 0.133,
       "roofM": 0.137,
       "triangles": 272
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.162,
-    "pastSilentShare": 0.04
+    }
   }
 }

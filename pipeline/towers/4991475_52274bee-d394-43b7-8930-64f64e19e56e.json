@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53473.115,19714.667],"angle":32.7},
-  "pastFootprintM": 2.2,
   "shape": {
     "solids": [
       {"name":"west spine, north half","levels":[{"z":0,"rect":[-19.6,5.3,-6.9,21.6]},{"z":11.8},{"z":11.8,"rect":[-18.9,4.2,-6.9,21.6]},{"z":12.4},{"z":14.39,"rect":[-12.95,10.15,-12.85,15.65]}]},
@@ -71,25 +70,70 @@
       {"name":"southeast terrace","levels":[{"z":0,"outline":[[9,-23.7],[14.2,-23.7],[14.2,-22.3],[17.7,-22.3],[17.7,-19.2],[18.8,-19.2],[18.8,-16.6],[9,-16.6]]},{"z":12.4}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The hipped roofs, stepped outline, both courts, light wells, flat terraces and lift tower match the photo and points. Both patches are trees, and the low entrance walk is right where today's shape has a full-height slab.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 11.19,
+        "bounds": [
+          -30.81,
+          1.43,
+          -26.81,
+          4.18
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.5,
+        "bounds": [
+          -4.56,
+          -3.07,
+          -1.56,
+          -0.07
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "bd8c539dae98786e1cc98e555573bb69c78a45b42e6edcaf0975a4ed8b8dd457",
-      "today": "fb90cc9fc08038f01289f405ccfb298bbcfe3840f1c71aee8468151e1e6a9c0a",
+      "shape": "5765223222bcd58a2825894fe6c3adfc19bdb361e56d4a78fd6b4b4499c1d85f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ad0c09151cd8110538e7947fcc189a7c209b29fbd1d059b3139d9dc0cc21c6a9"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5765223222bcd58a2825894fe6c3adfc19bdb361e56d4a78fd6b4b4499c1d85f",
+      "today": "fb90cc9fc08038f01289f405ccfb298bbcfe3840f1c71aee8468151e1e6a9c0a",
+      "points": "ad0c09151cd8110538e7947fcc189a7c209b29fbd1d059b3139d9dc0cc21c6a9",
+      "trees": "1f063c97775ea9b463666623f8f124e192d6108408502a0dc7ff2534b6da2780"
     },
-    "points": 295237,
+    "points": 291343,
+    "trees": {
+      "places": 2,
+      "points": 3881
+    },
     "today": {
-      "wallM": 0.737,
+      "wallM": 0.747,
       "roofM": 0.479,
       "triangles": 368
     },
     "model": {
-      "wallM": 0.567,
-      "roofM": 0.146,
+      "wallM": 0.381,
+      "roofM": 0.133,
       "triangles": 1120
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.467,
-    "pastSilentShare": 0.29
+    }
   }
 }

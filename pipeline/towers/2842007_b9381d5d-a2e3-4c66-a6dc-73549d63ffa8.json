@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47557.059,23752.783],"angle":1.7},
-  "pastFootprintM": 3.7,
   "shape": {
     "solids": [
       {"name":"wings","levels":[{"z":0,"outline":[[2.2,-73.3],[2.2,-72],[5.3,-72],[5.3,-64.4],[2.9,-64.4],[2.9,-29],[4.55,-29],[4.55,29.9],[2.9,29.9],[2.9,65],[5.3,65],[5.3,73],[2.2,73],[2.2,73.85],[2.026,74.947],[1.522,75.937],[0.737,76.722],[-0.253,77.226],[-1.35,77.4],[-2.447,77.226],[-3.437,76.722],[-4.222,75.937],[-4.726,74.947],[-4.9,73.85],[-4.9,73],[-7.8,73],[-7.8,65],[-5.45,65],[-5.45,29.9],[-7.1,29.9],[-7.1,-29],[-5.45,-29],[-5.45,-64.4],[-7.8,-64.4],[-7.8,-72],[-4.7,-72],[-4.7,-73.3],[-4.531,-74.366],[-4.041,-75.328],[-3.278,-76.091],[-2.316,-76.581],[-1.25,-76.75],[-0.184,-76.581],[0.778,-76.091],[1.541,-75.328],[2.031,-74.366]]},{"z":15}]},
@@ -53,13 +52,29 @@
       {"name":"terrace","box":[-14.7,-21.9,0,-6.5,-7.3,0.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long bar with round ends, the hipped centre with its raised tower, the east wing and the two hipped side towers agree with the points and the photo. The red spots at the edges are trees; the only faults are the space under the west link and under the east wing's end drawn solid, and a strip 0.8 m wide shared with the west neighbour.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "e63609029dad25b4855a9a6252c517f7168f0641224fbe3117b160f5c85d6909",
-      "today": "7d5939b800e58b840be32ab6f0da8a9f002843014e7b90859838b23e106d08ee",
+      "shape": "5503687428f6f1d1b3e740d43ba85a18a61fd911b859ac1ae9e1155f203339a1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "29e9418af8d0977f26ad471af1996c44ad088f182cb9f9c88b35f7f1c383bf8f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5503687428f6f1d1b3e740d43ba85a18a61fd911b859ac1ae9e1155f203339a1",
+      "today": "7d5939b800e58b840be32ab6f0da8a9f002843014e7b90859838b23e106d08ee",
+      "points": "29e9418af8d0977f26ad471af1996c44ad088f182cb9f9c88b35f7f1c383bf8f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 347462,
+    "points": 347463,
+    "trees": null,
     "today": {
       "wallM": 0.826,
       "roofM": 0.623,
@@ -69,9 +84,6 @@
       "wallM": 0.279,
       "roofM": 0.158,
       "triangles": 954
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.173,
-    "pastSilentShare": 0.03
+    }
   }
 }

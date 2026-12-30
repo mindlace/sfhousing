@@ -270,7 +270,6 @@ describe('shapeMesh', () => {
     sources: ['LiDAR'],
     guesses: [],
     frame: { crs: 'EPSG:7131', origin: [0, 0], angle: 0 },
-    pastFootprintM: 0,
     shape: { solids: [box(0, 0, 0, 10, 10, 10), box(10, 0, 0, 20, 10, 10)] },
     ...over
   });

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[43488.264,21841.999],"angle":26.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"low wing walls","levels":[{"z":0,"outline":[[-19.3,-8],[0,-8],[0,8.5],[-19.3,8.5]]},{"z":4}]},
@@ -30,13 +29,15 @@
       {"name":"lantern roof","levels":[{"z":8.4,"outline":[[-2.65,-5.4],[2.5,-5.4],[2.5,1.5],[-2.65,1.5]]},{"z":8.65},{"z":9.95,"outline":[[-0.1,-3.1],[0,-3.1],[0,-0.8],[-0.1,-0.8]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "9baa115c9a930079c5d14af7d64ab538497786dcdbd8a90d24475ba987f39f53",
+      "shape": "31aa734a6ae4ac6888b4ab3f7efb23e69ac052a88335d8add09301adcfa5cedb",
       "today": "5dc47cf4687ae634191b36690249c3f17aefb22313119324a6d1de8a1445df34",
-      "points": "b030e30fe3b6a4fde205fa62d54b1c35bba406212fcec214789590cc013a5b93"
+      "points": "b030e30fe3b6a4fde205fa62d54b1c35bba406212fcec214789590cc013a5b93",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 66628,
+    "trees": null,
     "today": {
       "wallM": 2.323,
       "roofM": 0.198,
@@ -46,9 +47,6 @@
       "wallM": 2.292,
       "roofM": 0.189,
       "triangles": 164
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

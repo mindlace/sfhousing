@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52519.212,21687.199],"angle":-14},
-  "pastFootprintM": 3.1,
   "shape": {
     "solids": [
       {"name":"south gable roof","levels":[{"z":0,"outline":[[-31.8,-18.3],[31.41,-18.3],[37.99,-1.3],[-31.8,-1.3]]},{"z":6},{"z":9.35,"outline":[[-31.8,-9.8],[34.7,-9.8],[34.74,-9.7],[-31.8,-9.7]]}]},
@@ -36,13 +35,40 @@
       {"name":"north parapet","box":[-39.9,15.1,0,-31.8,15.5,6.35]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The double-gabled shed, its raised end walls, the roof box and the low two-level rear part all agree with the points and both photos. Patch 1 is this building's own roof: the photo shows it running on to the seam at y -18, so the mapped line is off there, not the model.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 70,
+        "bounds": [
+          -38.94,
+          -18.33,
+          -13.19,
+          -15.83
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "dc8e164f3bfd8ef6cea99af2fe67886803caeb7744ea756e03e9c9503f0ca3a8",
-      "today": "b1de4887e68057dee98246009682f3db8e5f18bde6d7d417fa9ba188c6896f1e",
+      "shape": "01084e5c61d0d310ed61266222e1a05f063b31dc08613d007fce7c5593e33b3a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "730ad521eda68ef87211d8f2512799cbc452e6fb7c51bb62f1e71369a86177f8"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "01084e5c61d0d310ed61266222e1a05f063b31dc08613d007fce7c5593e33b3a",
+      "today": "b1de4887e68057dee98246009682f3db8e5f18bde6d7d417fa9ba188c6896f1e",
+      "points": "730ad521eda68ef87211d8f2512799cbc452e6fb7c51bb62f1e71369a86177f8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 171326,
+    "trees": null,
     "today": {
       "wallM": 0.603,
       "roofM": 0.875,
@@ -52,9 +78,6 @@
       "wallM": 0.107,
       "roofM": 0.066,
       "triangles": 192
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.266,
-    "pastSilentShare": 0.39
+    }
   }
 }

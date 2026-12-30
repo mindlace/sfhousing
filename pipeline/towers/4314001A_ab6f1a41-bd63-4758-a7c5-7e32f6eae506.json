@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53539.978,24102.83],"angle":4.5},
-  "pastFootprintM": 3.9,
   "shape": {
     "solids": [
       {"name":"long hall","levels":[{"z":0,"rect":[-11.4,-44.5,19.4,65.7]},{"z":5.35},{"z":5.8,"rect":[-11.4,-44.5,5,65.7]}]},
@@ -30,13 +29,15 @@
       {"name":"east loading dock","levels":[{"z":0,"rect":[19,-44.2,22.1,65.5]},{"z":0.9}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3c926f8dc797e28b36691882584e49be842c54f4c385eaf97bcc1cd521d78252",
+      "shape": "5b9bd29626ec4707646134684263039fec8c1d237852a679816b674d0cf9a982",
       "today": "893b25ae57f7076bfeb590b719b0321481d776b821ee457955a24853196d7df8",
-      "points": "f36ed2d343f5e4b018d96a1c105d0a9af6d45ca262b98a567e92e2854f5a5937"
+      "points": "f36ed2d343f5e4b018d96a1c105d0a9af6d45ca262b98a567e92e2854f5a5937",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 333546,
+    "trees": null,
     "today": {
       "wallM": 1.149,
       "roofM": 0.371,
@@ -46,9 +47,6 @@
       "wallM": 0.101,
       "roofM": 0.158,
       "triangles": 124
-    },
-    "pastFootprintM": 3.9,
-    "pastSupportM": 0.452,
-    "pastSilentShare": 0
+    }
   }
 }

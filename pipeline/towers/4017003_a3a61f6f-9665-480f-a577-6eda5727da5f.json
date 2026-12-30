@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51483.446,25358.759],"angle":4.5},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-14.6],[15.1,-14.6],[15.1,13.2],[-15.4,13.2]]},{"z":5.95},{"z":9.05,"outline":[[-11.55,-11.85],[11.2,-11.85],[11.2,10.45],[-11.55,10.45]]},{"z":10.1,"outline":[[-10.2,-0.8],[9.9,-0.8],[9.9,-0.7],[-10.2,-0.7]]}]},
@@ -28,13 +27,15 @@
       {"name":"north stair head","box":[-15.3,13.05,0,-9.7,14.9,22.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4a749fbd1a8f209b18025035dc0682dfb192ded092bca8c5c274a143b5a70a11",
+      "shape": "cd92ab326c6b4b31998d13ec115658be56a96c8743521362dd12822bf06e9c66",
       "today": "30936c8fb39b3dfb5c27fd7ced1f33f79cb229647801bbbe8f5a454009092096",
-      "points": "ca594d70791858b84197212c6ed327619a9534ff5e1307438eb8026429a37329"
+      "points": "ca594d70791858b84197212c6ed327619a9534ff5e1307438eb8026429a37329",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 94979,
+    "points": 94950,
+    "trees": null,
     "today": {
       "wallM": 0.246,
       "roofM": 0.244,
@@ -44,9 +45,6 @@
       "wallM": 0.205,
       "roofM": 0.231,
       "triangles": 88
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

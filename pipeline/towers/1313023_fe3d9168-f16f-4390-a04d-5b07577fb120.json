@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[42980.064,27593.886],"angle":-3.7},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"garage","levels":[{"z":0,"outline":[[-34.3,-14.4],[-29.9,-14.4],[-29.9,-20.2],[33.2,-20.2],[33.2,20],[-29.9,20],[-29.9,14.2],[-34.3,14.2]]},{"z":11.2}]},
@@ -71,13 +70,15 @@
       {"name":"canopy post 27.7 14.1","box":[27.5,13.9,11,27.9,14.299999999999999,16.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4b9c7721adb4b3f8c0e03ff8c0ea0a35132a0f75915b90130a851c32903168a5",
+      "shape": "001dcbf724b03ef432b953124ecc57abc9f4ead2beb1e343dbee4f634804d86f",
       "today": "fd5a8ec1d99afed028780d18998e45e06d7083d7f611407c9b29b98d4299118d",
-      "points": "263ac9ceaed5b69bfd1c180864a6f8b3afcd12d7ff897106d2337669d8540479"
+      "points": "263ac9ceaed5b69bfd1c180864a6f8b3afcd12d7ff897106d2337669d8540479",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 331371,
+    "trees": null,
     "today": {
       "wallM": 0.759,
       "roofM": 0.609,
@@ -87,9 +88,6 @@
       "wallM": 0.244,
       "roofM": 0.145,
       "triangles": 1030
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

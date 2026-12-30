@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53595.117,26033.784],"angle":4.4},
-  "pastFootprintM": 7.5,
   "shape": {
     "solids": [
       {"name":"ground floors","box":[-6.4,-26.2,0,5.75,22.3,8.4]},
@@ -60,13 +59,15 @@
       {"name":"plant south","box":[1.4,-22.3,11.5,2.9,-18.5,14.3]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "5a0abef3ef5115cec96c40b5e4030262addaa9da61c9f299bf94303c2365f189",
+      "shape": "2a31e8f8b1924607e19afd75ec8190a8a91ddd8f7aa038a58dec9775544a5d53",
       "today": "b7170f3d12bfe42f34e34e7f179c921eda399feabac41bdb25e17950d1d22343",
-      "points": "2082c3c1d05f293b03cff30ea96f43cd9fe663728bccb7467dc7937d4d9b7503"
+      "points": "2082c3c1d05f293b03cff30ea96f43cd9fe663728bccb7467dc7937d4d9b7503",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 72884,
+    "trees": null,
     "today": {
       "wallM": 1.318,
       "roofM": 0.992,
@@ -76,9 +77,6 @@
       "wallM": 0.245,
       "roofM": 0.193,
       "triangles": 1114
-    },
-    "pastFootprintM": 7.5,
-    "pastSupportM": 0.426,
-    "pastSilentShare": 0.51
+    }
   }
 }

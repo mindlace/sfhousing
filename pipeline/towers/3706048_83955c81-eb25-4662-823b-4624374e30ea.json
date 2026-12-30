@@ -38,7 +38,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52012.499,27922.017],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"podium, low floors","levels":[{"z":0,"outline":[[-40.05,-56.6],[-32.5,-56.6],[-32.5,-63.85],[35.75,-63.85],[35.75,13.2],[34.2,13.2],[34.2,71],[28.2,71],[28.2,79.15],[22.2,79.15],[22.2,87.4],[16.1,87.4],[16.1,95.7],[4.3,95.7],[4.3,69.6],[14.8,69.6],[14.8,41.25],[-40.05,41.25]]},{"z":11}]},
@@ -967,25 +966,127 @@
       {"name":"west block, street glass","levels":[{"z":45,"outline":[[-39.15,4.45],[-40.15,4.45],[-40.57,2.75],[-40.82,1.05],[-40.9,-0.65],[-40.82,-2.35],[-40.57,-4.05],[-40.15,-5.75],[-39.15,-5.75]]},{"z":54.8,"outline":[[-39.15,4.45],[-40.15,4.45],[-40.57,2.75],[-40.82,1.05],[-40.9,-0.65],[-40.82,-2.35],[-40.57,-4.05],[-40.15,-5.75],[-39.15,-5.75]]}],"curved":[[1,7]]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower with its arched crown and glass fans, the lower Fourth Street block, the base and the stepped north tail are all there and right, where today's shape is a plain slab at full height. Patches 1 and 3 are low ledges or canopies about 4.5 m up along the east side, 2 is trees in the court, 4 is loose things on the terrace, 5 is the window-washing boom and 6 a roof machine.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 35.38,
+        "bounds": [
+          20.36,
+          -49.5,
+          23.61,
+          -36
+        ],
+        "named": {
+          "share": 0.86,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 48,
+        "bounds": [
+          33.61,
+          14,
+          36.11,
+          32.91
+        ],
+        "named": {
+          "share": 0.56,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.06,
+        "bounds": [
+          34.11,
+          36.11,
+          36.36,
+          43.39
+        ],
+        "named": {
+          "share": 0.35,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.63,
+        "bounds": [
+          -2.14,
+          21,
+          3.11,
+          24.25
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9,
+        "bounds": [
+          16.86,
+          -3.25,
+          21.61,
+          0.75
+        ],
+        "named": {
+          "share": 0.5,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.88,
+        "bounds": [
+          9.61,
+          -12.5,
+          12.11,
+          -8.25
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "c0cd7b3b17cff7fdb20683ff724ba0060b7c6a7bc45c5264d8c0697139ba693d",
-      "today": "390718943280c56a2693ae2ce273313ed15dc49cc60b2afcfbcd6e90753c521d",
+      "shape": "7add39e37d2b030e7d7c43467156a2ea544bc62a7771f8ac8565a2c2089709cd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "307658e232cfa33de51e6e8b4d62594e71b21e238a40246a826cdbc81510e8b7"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7add39e37d2b030e7d7c43467156a2ea544bc62a7771f8ac8565a2c2089709cd",
+      "today": "390718943280c56a2693ae2ce273313ed15dc49cc60b2afcfbcd6e90753c521d",
+      "points": "307658e232cfa33de51e6e8b4d62594e71b21e238a40246a826cdbc81510e8b7",
+      "trees": "f8bb5e06ab819b09bbd8b3dea8278734ab2520511eaaa8112b18fedca7c9a8ce"
     },
-    "points": 1450309,
+    "points": 1442593,
+    "trees": {
+      "places": 1,
+      "points": 7624
+    },
     "today": {
-      "wallM": 1.213,
-      "roofM": 1.795,
+      "wallM": 1.201,
+      "roofM": 1.805,
       "triangles": 6804
     },
     "model": {
-      "wallM": 0.178,
-      "roofM": 0.317,
+      "wallM": 0.165,
+      "roofM": 0.308,
       "triangles": 22884
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.207,
-    "pastSilentShare": 0.04
+    }
   }
 }

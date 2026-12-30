@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51231.765,25313.848],"angle":4.4},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"main","levels":[{"z":0,"rect":[-32.6,-15.4,33.7,14.8]},{"z":13.2}]},
@@ -30,13 +29,15 @@
       {"name":"east air handler","box":[11.6,-2.3,0,23.1,1.6,15.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "1d6372eed5329f63fc7b0ae74302bc7b288f5af79e1302596e7a9a021f055482",
+      "shape": "11d330531a080dc77041ea014cc3279f065dd2dcddcc07a9041a4178ff07c264",
       "today": "d7958904bf5d111eb68a8129a2cbd332c8c3ee68abc871ffa0be23af009cd931",
-      "points": "5fa2a179dbb685b0efc389946e88ac266f6003e5791d656446f83e65e41d864f"
+      "points": "5fa2a179dbb685b0efc389946e88ac266f6003e5791d656446f83e65e41d864f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 146260,
+    "trees": null,
     "today": {
       "wallM": 0.38,
       "roofM": 0.375,
@@ -46,9 +47,6 @@
       "wallM": 0.176,
       "roofM": 0.134,
       "triangles": 114
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.34,
-    "pastSilentShare": 0.05
+    }
   }
 }

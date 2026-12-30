@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52689.404,23065.766],"angle":-35.4},
-  "pastFootprintM": 2.2,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-85.2,-30.6,86.4,30.7]},{"z":4.5},{"z":4.5,"rect":[-85.2,-31.2,86.4,31.2]},{"z":4.7,"rect":[-85.2,-31.2,86.4,31.2]},{"z":9.7,"rect":[-85.2,-0.05,86.4,0.05]}]},
@@ -31,13 +30,15 @@
       {"name":"door canopy","box":[64.5,-32.9,2.8,67,-30.5,3.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "25e9b6ad4b19776e6bdd697baf751114e24cf7b7a1ede568ffa714422001ff9f",
+      "shape": "41d065e275399af52a69541d49f391c9f1d595bf9c33fbdfe965af63b17bff91",
       "today": "ea0165c2c99862de8e3aab8abf5ce4c5f99bb5fd7dd501c66d9bca9bf9588a62",
-      "points": "9e4b0e600eb18578dfbe432a5d40425520a4d7e41299da0daa93f9cfd492630d"
+      "points": "9e4b0e600eb18578dfbe432a5d40425520a4d7e41299da0daa93f9cfd492630d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 964122,
+    "trees": null,
     "today": {
       "wallM": 0.524,
       "roofM": 0.693,
@@ -47,9 +48,6 @@
       "wallM": 0.14,
       "roofM": 0.062,
       "triangles": 132
-    },
-    "pastFootprintM": 2.2,
-    "pastSupportM": 0.17,
-    "pastSilentShare": 0
+    }
   }
 }

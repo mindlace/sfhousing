@@ -22,7 +22,7 @@ const MOST_NAMED: usize = 4;
 /// The lines the plan areas are told in, near enough.
 const AREA_LINES: f64 = 12.0;
 
-/// What is kept of a score: `Measured` in pipeline/assayer/score-file.ts.
+/// What a score measures; the golden answers hold it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Measured {

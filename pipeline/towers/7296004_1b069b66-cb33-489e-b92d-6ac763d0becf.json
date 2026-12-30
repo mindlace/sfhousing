@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45406.262,21308.648],"angle":-23.3},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"garages 1","levels":[{"z":-0.7,"outline":[[-184.07,65.02],[-135.17,28.88],[-131.2,34.35],[-180.11,70.49]]},{"z":2.42}]},
@@ -39,25 +38,169 @@
       {"name":"garages 9","levels":[{"z":0,"outline":[[174.77,29.81],[194.49,37.59],[192.01,43.92],[172.29,36.15]]},{"z":5.49}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long bent row of low garages follows the points and the photo in line, width and roof height. Every patch, number 9 too, is the crowns of the trees that hang over the roof.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 510,
+        "bounds": [
+          30.72,
+          -36.94,
+          95.72,
+          2.81
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 260.06,
+        "bounds": [
+          98.97,
+          0.81,
+          137.97,
+          20.81
+        ],
+        "named": {
+          "share": 0.95,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 219.25,
+        "bounds": [
+          -4.78,
+          -55.69,
+          22.44,
+          -41.19
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 197.94,
+        "bounds": [
+          154.97,
+          22.39,
+          186.22,
+          36.31
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 71.06,
+        "bounds": [
+          140.72,
+          16.31,
+          151.47,
+          24.81
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 50.69,
+        "bounds": [
+          187.72,
+          35.31,
+          195.47,
+          43.31
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 37.31,
+        "bounds": [
+          -14.53,
+          -58.44,
+          -7.53,
+          -52.69
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 47.75,
+        "bounds": [
+          -183.78,
+          54.81,
+          -170.59,
+          64.56
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.75,
+        "bounds": [
+          183.66,
+          37.31,
+          186.47,
+          41.81
+        ],
+        "named": {
+          "share": 0.37,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "287399eb75d2ecc5ffcdcedf69d36124dc6e718a723a67e3eebb413c296b9cc1",
-      "today": "e681354abe7d3ecd1254f5ed0902c3fb326e4b75198153286a3126c6232588a1",
+      "shape": "fd79db471d62417a3464f6692bdda07793071a69950597fee41a21022665f2c4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "34aec78891b4c599c1ce38e4897a42470a28e889f864225e365ec9e2ad34759d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fd79db471d62417a3464f6692bdda07793071a69950597fee41a21022665f2c4",
+      "today": "e681354abe7d3ecd1254f5ed0902c3fb326e4b75198153286a3126c6232588a1",
+      "points": "34aec78891b4c599c1ce38e4897a42470a28e889f864225e365ec9e2ad34759d",
+      "trees": "7a7836367e6a86ef85ddbca3befa8dd80eece948d72c34faae920f2bf554e508"
     },
-    "points": 531563,
+    "points": 209219,
+    "trees": {
+      "places": 8,
+      "points": 322256
+    },
     "today": {
-      "wallM": 4.713,
-      "roofM": 4.577,
+      "wallM": 3.279,
+      "roofM": 3.552,
       "triangles": 108
     },
     "model": {
-      "wallM": 4.595,
-      "roofM": 4.552,
+      "wallM": 2.39,
+      "roofM": 3.281,
       "triangles": 152
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

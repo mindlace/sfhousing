@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51619.52,29049.796],"angle":9.2},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-14.4,-19.3,14.85,20.8]},{"z":27.5}]},
@@ -52,13 +51,29 @@
       {"name":"vaulted plant east","levels":[{"z":27.4,"outline":[[6.2,-16.4],[9.1,-16.4],[9.1,-11],[6.2,-11]]},{"z":29.3},{"z":29.9,"outline":[[6.39,-16.4],[8.91,-16.4],[8.91,-11],[6.39,-11]]},{"z":30.28,"outline":[[6.82,-16.4],[8.48,-16.4],[8.48,-11],[6.82,-11]]},{"z":30.46,"outline":[[7.27,-16.4],[8.03,-16.4],[8.03,-11],[7.27,-11]]},{"z":30.5,"outline":[[7.6,-16.4],[7.7,-16.4],[7.7,-11],[7.6,-11]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block, the taller south-west stair tower, the sloped north screen with its cut corners, the cornice and the large roof plant, with the two round tanks, match the points and photos. The high loose points over the east roof have no solid thing under them in the photo and look like steam; only small pipework is missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b99a0a0a764cc9522bff02276bff7a89a45e6e6173c882867fda1ba02967a461",
-      "today": "817874467aabfa21ba525380d1474478ddde903d2df07a0ef8ccee98bb2ec9cc",
+      "shape": "7e6d6e61dac74f2170117053eaa671dd6509e53b70a6bc8e74ec008d4f31afe1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "1ee7a2ef9ceea4a9d55b7184e392c9f7f97fff0be8a64d3da3633e8bb7a1e6d0"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7e6d6e61dac74f2170117053eaa671dd6509e53b70a6bc8e74ec008d4f31afe1",
+      "today": "817874467aabfa21ba525380d1474478ddde903d2df07a0ef8ccee98bb2ec9cc",
+      "points": "1ee7a2ef9ceea4a9d55b7184e392c9f7f97fff0be8a64d3da3633e8bb7a1e6d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 177345,
+    "trees": null,
     "today": {
       "wallM": 0.438,
       "roofM": 0.954,
@@ -68,9 +83,6 @@
       "wallM": 0.157,
       "roofM": 0.279,
       "triangles": 450
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.065,
-    "pastSilentShare": 0.66
+    }
   }
 }

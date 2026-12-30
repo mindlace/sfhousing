@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53117.946,21312.551],"angle":-35},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-30.3,-13.25],[30.5,-13.25],[30.5,13.3],[-30.3,13.75]],"holes":[[[-20.5,-4.6],[-8.6,-4.6],[-8.6,4.8],[-20.5,4.8]],[[9.3,-4.6],[21.2,-4.6],[21.2,4.8],[9.3,4.8]]]},{"z":4.4}]},
@@ -23,13 +22,15 @@
       {"name":"air handler","levels":[{"z":4,"rect":[-2.2,-2.4,0.6,3.8]},{"z":6.8},{"z":7.9,"rect":[-2.2,-2.4,0.6,2.8]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3a326c790f04ad977316e6d4c0f366544b25261a60782e2d4df55c64c0a398e4",
+      "shape": "082ebdba66c9b6e0d1e0a635cfed3a68aae4c5097171f8d732afd317e2123a92",
       "today": "e89472fc312da7c871ff1eaa89c6dc73538bf20242e5633e3d3e8dbadaa1bc32",
-      "points": "70e85b4e3fd2fe97de79f37753897f8f0d96534e32f88ba0e6025ff86353730d"
+      "points": "70e85b4e3fd2fe97de79f37753897f8f0d96534e32f88ba0e6025ff86353730d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 127041,
+    "trees": null,
     "today": {
       "wallM": 0.284,
       "roofM": 0.178,
@@ -39,9 +40,6 @@
       "wallM": 0.114,
       "roofM": 0.101,
       "triangles": 120
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

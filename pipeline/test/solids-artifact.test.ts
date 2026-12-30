@@ -76,7 +76,6 @@ describe('building-solids artifact', () => {
       triangles: 25_000,
       pastFootprintM: 8,
       boundaryM: 2,
-      pastSupportM: 1,
       overlapLookM2: 5,
       volumeShare: 0.001,
       regionStepM: 0.5
@@ -133,7 +132,7 @@ describe('building-solids artifact', () => {
     expect(solidsStaleWarnings(lockWith(everySource), survey, code)).toEqual([]);
   });
 
-  it('warns when the survey the scores were made on has moved', () => {
+  it('warns when the survey the reviews were made on has moved', () => {
     const inputs = solidsInputsOf(lockWith(everySource), survey, code);
     const locked = (upstreamVersion: string): Lock => ({
       sources: [

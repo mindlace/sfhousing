@@ -1,15 +1,14 @@
-// Where a hand-made tower stands and what is drawn there without it: the one reading of both that
-// `scripts/assay score` hashes and `solids` holds the hashes to. Neither the locked building-solids
-// artifact nor a shape file is read, so a tower the last run drew by hand changes nothing here.
+// Where a hand-made tower stands, which a review's hashes are made from, and what is drawn there
+// without it. Neither the locked building-solids artifact nor a shape file is read, so a tower the
+// last run drew by hand changes nothing here.
 import type { Duck } from '../duck.js';
-import { entryHash, readLock, type Lock } from '../lock.js';
+import { readLock, type Lock } from '../lock.js';
 import { roofFitsFileOf } from '../roofs/artifact.js';
 import { assemblePiecesCounting, type ArtifactPiece } from '../solids/assemble.js';
 import { createCutter, createFrontsUnion } from '../solids/cut.js';
 import type { FitRow } from '../solids/fitted.js';
 import { fitsOf, lotsOf, renderRows } from '../solids/read.js';
-import { LIDAR_ID, LIDAR_LOCK, readLidarLock } from '../../sources/lidar.js';
-import { pointsHash, todayHash } from './scores.js';
+import { LIDAR_LOCK, readLidarLock } from '../../sources/lidar.js';
 import type { Point2, ShapeFile } from './shape.js';
 
 /** Buildings this near the footprint are neighbours: as far out as the points are read. */
@@ -156,17 +155,3 @@ async function piecesOfOne(db: Duck, o: RawFiles, bid: string): Promise<Artifact
 /** The buildings the file's model stands in for. */
 export const replacedBy = (file: ShapeFile | undefined): string[] =>
   (file?.replaces ?? []).map((r) => r.bid);
-
-/** The hashes a tower's scores are held to, from today's data; the LiDAR's points are not read. */
-export function scoreHashes(
-  o: RawFiles,
-  site: TowerSite,
-  today: readonly ArtifactPiece[]
-): { today: string; points: string } {
-  const survey = surveyLock(o)?.sources.find((s) => s.id === LIDAR_ID);
-  if (!survey) throw new Error(`${surveyLockPath(o)} has no ${LIDAR_ID}`);
-  return {
-    today: todayHash(today),
-    points: pointsHash({ lidar: entryHash(survey), ...site })
-  };
-}

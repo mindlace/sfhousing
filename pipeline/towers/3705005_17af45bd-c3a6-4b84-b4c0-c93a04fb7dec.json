@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51965.457,27818.659],"angle":44.9},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"low wing","box":[-17.3,-23.8,0,-5.9,25.1,19.9]},
@@ -35,13 +34,29 @@
       {"name":"low wing plant","box":[-16.3,-1.8,19.7,-14.2,10.3,22.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall and the low part, the penthouses, parapets and main roof plant stand where the points and photo have them. The high sheet of points along the +x side is the taller neighbour's wall, rightly left out; only small ducts and units are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "e423693d5056de9921317cd7360a7ff04cdd2d3030830d28f96c35b423064d73",
-      "today": "71f4404052029d0ff2a1594277e354678b9cb6469c67ecba299ccdfcec99625a",
+      "shape": "297956854275475af6263caaa23b2cb6bf4f3184cf0ce7d6440c0535cd6e3bf7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "297956854275475af6263caaa23b2cb6bf4f3184cf0ce7d6440c0535cd6e3bf7",
+      "today": "71f4404052029d0ff2a1594277e354678b9cb6469c67ecba299ccdfcec99625a",
+      "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 264589,
+    "trees": null,
     "today": {
       "wallM": 0.389,
       "roofM": 0.681,
@@ -51,9 +66,6 @@
       "wallM": 0.153,
       "roofM": 0.397,
       "triangles": 196
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

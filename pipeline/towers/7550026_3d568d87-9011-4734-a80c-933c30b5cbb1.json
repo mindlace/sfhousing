@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49261.988,22877.306],"angle":3.2},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-18,0.52],[-11.29,-9.23],[-2.73,-9.48],[4.6,-0.1],[-2.14,9.7],[-10.65,9.96]]},{"z":4.72},{"z":11.455,"outline":[[-18,0.52],[-17.99,0.51],[4.55,-0.15],[4.6,-0.1],[4.56,-0.03],[-17.92,0.63]]}]},
@@ -30,13 +29,15 @@
       {"name":"rooflight","levels":[{"z":9.5,"outline":[[-17.95,0.57],[-16.47,-1.67],[-14.3,-1.74],[-13.2,0.43],[-14.3,2.66],[-16.27,2.72]]},{"z":10.2},{"z":11.78,"outline":[[-17.95,0.57],[-17.97,0.51],[-13.23,0.37],[-13.2,0.43],[-13.23,0.49],[-17.9,0.63]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "17b2f775becd70e74e8a345a9d116e77e46be9654c39165cacadacf71bca25bb",
+      "shape": "cc372dbc7309c49eb6535e0b8a5114a12fa63df101b882ad093dae1d252802de",
       "today": "3bf759912f9dfd42a7bea244b9b89c198e21ccb0f1beb93756ebb8382e9963c0",
-      "points": "af9315c01dfebb01e871139109580d9c8d18dbe59d0f12f3811fb74ae8913373"
+      "points": "af9315c01dfebb01e871139109580d9c8d18dbe59d0f12f3811fb74ae8913373",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 69674,
+    "points": 69675,
+    "trees": null,
     "today": {
       "wallM": 0.175,
       "roofM": 0.04,
@@ -46,9 +47,6 @@
       "wallM": 0.108,
       "roofM": 0.026,
       "triangles": 248
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

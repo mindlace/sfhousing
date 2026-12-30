@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50333.518,24192.245],"angle":4.3},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-30.4,-24.2],[-6.7,-24.2],[-6.7,-13.2],[-7.9,-13.2],[-7.9,0],[-12.8,0],[-12.8,9.4],[-15.1,9.4],[-15.1,13.1],[-30.4,13.1]]},{"z":10.85}]},
@@ -28,13 +27,29 @@
       {"name":"north corner tower","levels":[{"z":0,"rect":[40.5,8.6,46,13.3]},{"z":11.65},{"z":13.05,"rect":[43.2,10.9,43.3,11]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The west block with sloped roof ends, the tiled roof round the flat middle and the gabled east hall with its two small towers match the points and photos. The red bands at the west and north are street trees and eaves, and the 0.8 m overlap with the south neighbour is too small to see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "d872ac27bf7ea0a2259edd1f08b446e00f74b3fa43aeb71e9f4401f2c6067e3f",
-      "today": "67652dc5d487dab0e5103d8e4adbd07990bad22c83848c1fd206d4c28efb113f",
+      "shape": "361c9a0e41621ac93ca985af460ba6266d1a6e226336c09c476c659eeaa60dca",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "63d1aa958f91ce8a5950530d7202d505177313ed8f5cb6bef5d1fe610b0fa49f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "361c9a0e41621ac93ca985af460ba6266d1a6e226336c09c476c659eeaa60dca",
+      "today": "67652dc5d487dab0e5103d8e4adbd07990bad22c83848c1fd206d4c28efb113f",
+      "points": "63d1aa958f91ce8a5950530d7202d505177313ed8f5cb6bef5d1fe610b0fa49f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 187261,
+    "trees": null,
     "today": {
       "wallM": 0.49,
       "roofM": 0.543,
@@ -44,9 +59,6 @@
       "wallM": 0.258,
       "roofM": 0.191,
       "triangles": 236
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.176,
-    "pastSilentShare": 0.48
+    }
   }
 }

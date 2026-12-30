@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51459.994,25476.594],"angle":4.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-17,-22.3],[29.5,-22.3],[29.5,21.1],[-31.3,21.1],[-31.3,-6.8],[-30.1,-10.1],[-19.6,-20.9]]},{"z":13.2},{"z":13.2,"outline":[[-17,-22.3],[29.5,-22.3],[29.5,21.1],[-31.3,21.1],[-31.3,-6.8],[-30.1,-10.1],[-19.6,-20.9]],"holes":[[[-19.1,-20.2],[-29.4,-9.7],[-30.5,-6.6],[-30.5,20.3],[28.7,20.3],[28.7,-21.5],[-16.7,-21.5]]]},{"z":14.3}]},
@@ -30,13 +29,29 @@
       {"name":"north-east bay","box":[29,17.8,5.7,30.6,20.9,14.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The cut corner, the set-back top floor with its terraces, the two roof levels, sloped skylights and both stair heads match the points and photos. What is left out is roof walkways, railings and small plant.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f94bc7571f1fe6c9ff82266280d5a3a8931a611e5b0f74b8b470e9d281e28778",
-      "today": "e4b1b628430876ea488d858aa1a790bc696b5d8d08bfc6cd7d6256b6c487ab47",
+      "shape": "3878c711a5d36b77050f831c60b8c4d189c94e19bf5a0a777c011fc4857a76f7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3b6f224b0ebc999153cd48cb943008f5c3fb1cea0163256b232818c89bb30b00"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3878c711a5d36b77050f831c60b8c4d189c94e19bf5a0a777c011fc4857a76f7",
+      "today": "e4b1b628430876ea488d858aa1a790bc696b5d8d08bfc6cd7d6256b6c487ab47",
+      "points": "3b6f224b0ebc999153cd48cb943008f5c3fb1cea0163256b232818c89bb30b00",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 263535,
+    "trees": null,
     "today": {
       "wallM": 0.667,
       "roofM": 1.146,
@@ -46,9 +61,6 @@
       "wallM": 0.166,
       "roofM": 0.211,
       "triangles": 328
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

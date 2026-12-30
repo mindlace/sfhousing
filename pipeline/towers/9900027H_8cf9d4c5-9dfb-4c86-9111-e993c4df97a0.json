@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52148.963,30253.551],"angle":-42.3},
-  "pastFootprintM": 4.5,
   "shape": {
     "solids": [
       {"name":"west shed","levels":[{"z":0,"outline":[[-75,-88],[-40.84,-88],[-81.22,153.3],[-114.45,147.74]]},{"z":8.65},{"z":9.25,"outline":[[-57.92,-88],[-57.82,-88],[-97.74,150.53],[-97.83,150.52]]}]},
@@ -73,13 +72,29 @@
       {"name":"east entrance roof","levels":[{"z":10,"rect":[46.15,-98,62.55,-79]},{"z":12.35},{"z":13.5,"rect":[54.3,-98,54.4,-79]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both pier sheds, the link between them, the roof monitors, the folded roof of the east shed and the front with its two arched, gabled entrances match the points and photos. Only flagpoles and small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a554eb4549d9716171cec39e47a3de16210b58e19561ae7236e98078eff209ab",
-      "today": "f5c879824fd364812f1928ac8d16e76381336b64dc880b7d84d647eed82f640a",
+      "shape": "e5ad1f73e20d2564237d1beac7da84972b32ac66a9e151f21afcadb25d4f9bc7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e81694204e0db79ea495c32866893519c127a0f07b3f923f85fb63312168f8b2"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e5ad1f73e20d2564237d1beac7da84972b32ac66a9e151f21afcadb25d4f9bc7",
+      "today": "f5c879824fd364812f1928ac8d16e76381336b64dc880b7d84d647eed82f640a",
+      "points": "e81694204e0db79ea495c32866893519c127a0f07b3f923f85fb63312168f8b2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 2348829,
+    "points": 2348832,
+    "trees": null,
     "today": {
       "wallM": 0.448,
       "roofM": 0.821,
@@ -89,9 +104,6 @@
       "wallM": 0.274,
       "roofM": 0.106,
       "triangles": 1004
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.174,
-    "pastSilentShare": 0.07
+    }
   }
 }

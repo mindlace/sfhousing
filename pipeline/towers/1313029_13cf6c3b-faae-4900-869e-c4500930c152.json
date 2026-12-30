@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44172.871,27909.079],"angle":3.1},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"north low part","levels":[{"z":0,"outline":[[-13.3,81.6],[-10.8,79.2],[-10.8,75],[3,75],[3,82.7],[-4.3,90.8],[-13.3,90.8]]},{"z":5.6}]},
@@ -40,25 +39,56 @@
       {"name":"south hall","levels":[{"z":0,"rect":[2.1,-102.7,9.4,-87.2]},{"z":3.7},{"z":4.4,"rect":[5.55,-102.7,5.65,-87.2]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low school with its courts, the raised cross wing and the two taller halls stand as in the photo and the points. Patch 1 is the big tree over the link roof; the red strips on the west side are trees too, and the wall offsets are half a metre or less.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 133.75,
+        "bounds": [
+          -13.1,
+          6.67,
+          -4.1,
+          23.17
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "51db37b80ff880290715f3a0d79df67b70ced773cd71b9aa86c6dffcc82aa455",
-      "today": "b8f93d3514e62ab849cce1f117703417593b86ef796d12b2d34f7dd56b8e2bc6",
+      "shape": "256b239aa7204c3ed2e06661fda45112864d7eb7b8d461041da96e05c3e32f08",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "256b239aa7204c3ed2e06661fda45112864d7eb7b8d461041da96e05c3e32f08",
+      "today": "b8f93d3514e62ab849cce1f117703417593b86ef796d12b2d34f7dd56b8e2bc6",
+      "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675",
+      "trees": "f3af54e0329d7376f484605acb0d53b775718a0fbc327b8cc9d2d2122a325783"
     },
-    "points": 619281,
+    "points": 584908,
+    "trees": {
+      "places": 1,
+      "points": 34324
+    },
     "today": {
-      "wallM": 2.448,
-      "roofM": 1.015,
+      "wallM": 0.519,
+      "roofM": 0.815,
       "triangles": 734
     },
     "model": {
-      "wallM": 2.351,
-      "roofM": 0.617,
+      "wallM": 0.408,
+      "roofM": 0.396,
       "triangles": 514
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.515,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[56014.348,21541.829],"angle":16.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-100.2,-21.2,83.6,18.5]},{"z":20.8,"rect":[-100.2,-21.2,83.6,18.5]},{"z":21.6,"rect":[-100.2,-0.65,83.6,-0.5499999999999999]}]},
@@ -41,13 +40,40 @@
       {"name":"north-east stair tower","box":[75.1,17.4,0,83.6,24.7,29.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped roof bays, the three towers, the low side aisles and the narrower east end match the points and the photo. Patch 1 lies on a side roof that the photo shows whole; only two thin stacks at the north-east are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 14.5,
+        "bounds": [
+          -36.85,
+          20.4,
+          -32.6,
+          23.9
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "3a088201af5e2731c832bd23c873d7437de68018d00608e5fe5e1787f9a59872",
-      "today": "1aec7b02707c14ec868fb7eb2a3960b4fce0eb558d838f5f72cccbcde9db6fd9",
+      "shape": "5a88bf21322cc44804de6e27ca6a775e2c51b92bf7ceae933d0762632630b2e9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "38dd26b74335d9f075564b491d3d6127ffe23d8d898cfb3352b36d5f310f0af6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a88bf21322cc44804de6e27ca6a775e2c51b92bf7ceae933d0762632630b2e9",
+      "today": "1aec7b02707c14ec868fb7eb2a3960b4fce0eb558d838f5f72cccbcde9db6fd9",
+      "points": "38dd26b74335d9f075564b491d3d6127ffe23d8d898cfb3352b36d5f310f0af6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 967984,
+    "trees": null,
     "today": {
       "wallM": 2.181,
       "roofM": 1.062,
@@ -57,9 +83,6 @@
       "wallM": 0.125,
       "roofM": 0.129,
       "triangles": 514
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

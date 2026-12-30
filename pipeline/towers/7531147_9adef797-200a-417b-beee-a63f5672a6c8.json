@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49128.662,22969.71],"angle":2.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"south range","levels":[{"z":0,"outline":[[-15.5,-9.6],[14.8,-9.6],[14.8,-0.5],[-15.5,-0.5]]},{"z":9.866,"outline":[[-15.5,-9.6],[14.8,-9.6],[14.8,-0.5],[-15.5,-0.5]]},{"z":12.05,"outline":[[-15.5,-4.4],[14.8,-4.4],[14.8,-0.5],[-15.5,-0.5]]}]},
@@ -43,13 +42,15 @@
       {"name":"chimney north-east","box":[14.1,6,9,14.9,7.8,13.3]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "a7768f255461886d6c656d3fb032f2c64ee3f5b9aeeb23cd420bebe8d6d7bd67",
+      "shape": "147954ecf0ddcf950311052c8731e66ca14eaeef000ae6899ea9d321d40daf0d",
       "today": "190d2c2fbf7f36ca49491200e68e92868d1e5ec2a56a0f4b087f0f08acf88fc1",
-      "points": "8849ac620b1e1028f7d8f5683841367d387b6c3562565b9f467207c87589c5b4"
+      "points": "8849ac620b1e1028f7d8f5683841367d387b6c3562565b9f467207c87589c5b4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 87391,
+    "trees": null,
     "today": {
       "wallM": 0.296,
       "roofM": 0.156,
@@ -59,9 +60,6 @@
       "wallM": 0.2,
       "roofM": 0.062,
       "triangles": 362
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

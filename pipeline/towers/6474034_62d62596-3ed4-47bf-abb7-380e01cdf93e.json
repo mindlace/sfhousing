@@ -8,7 +8,6 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[48211.588,19591.202],"angle":23.8},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"front block","box":[-14.5,-0.4,0,-2.4,17.6,8.5]},
@@ -26,13 +25,29 @@
       {"name":"skylight","box":[8,-10.2,5,16.5,-7.6,6.05]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two tile-capped towers with the gabled parapet between, the higher hall, the curved-roof rear block and the low east wings match the points and photos. Missing are only the narrow tile skirts under the tower caps (well under 1 m wide) and a tiny lean-to at the back near x -2, y -11.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "2a113db983cfb2f9d140f7fa49a1b0579d979ce44d1d09815d5b004bad7a3961",
-      "today": "7351b5576e1da65a1195e997388aa5f4fd52e7e76c37fb361cbeb62c52faf75b",
+      "shape": "7f31f7570440e2bc68d21f8b56f5cc1b56f49ac6df60bfde37d6e117f7e9dfc9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c2c22e8ce6aa675525e551ad4f9db3c8bf051825833f409374492ea0b2868658"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7f31f7570440e2bc68d21f8b56f5cc1b56f49ac6df60bfde37d6e117f7e9dfc9",
+      "today": "7351b5576e1da65a1195e997388aa5f4fd52e7e76c37fb361cbeb62c52faf75b",
+      "points": "c2c22e8ce6aa675525e551ad4f9db3c8bf051825833f409374492ea0b2868658",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 111004,
+    "trees": null,
     "today": {
       "wallM": 0.333,
       "roofM": 0.242,
@@ -42,9 +57,6 @@
       "wallM": 0.249,
       "roofM": 0.237,
       "triangles": 260
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -24,8 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51286.49,23517.461],"angle":4.6},
-  "pastFootprintM": 1.2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-16.5,-13.5],[15.1,-13.5],[15.1,-9.5],[12.7,-9.5],[12.7,-0.3],[15.1,-0.3],[15.1,15.6],[3.3,15.6],[3.3,7.7],[-16.5,7.7]]},{"z":8.3}]},
@@ -53,25 +51,56 @@
       {"name":"skylights","box":[5.8,2,8,7.4,8.1,8.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.63,
+        "bounds": [
+          -17,
+          -16.26,
+          -6,
+          -13.76
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "10f228af3600e57fa34a22d7845fbc814ca1d90153f5c020c345d7433f5d9635",
-      "today": "af12dd7e1ea8c0f0e5e739d5ae1f5515322fb2519c1ea002a482ad222a209daa",
+      "shape": "6597a74fd6198bdbce64d9269be8a6944a8e3f1be2dd3722c7bef4fe7679a76c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fb123cf9ef55567e775ef767fc40cceddad58c7c394d1b8ca19f013f58d98bcf"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6597a74fd6198bdbce64d9269be8a6944a8e3f1be2dd3722c7bef4fe7679a76c",
+      "today": "af12dd7e1ea8c0f0e5e739d5ae1f5515322fb2519c1ea002a482ad222a209daa",
+      "points": "fb123cf9ef55567e775ef767fc40cceddad58c7c394d1b8ca19f013f58d98bcf",
+      "trees": "af51ea5a31d9146ecf8911425ece0634bcd90fbace1cc1542bbd25800bb88ed6"
     },
-    "points": 74243,
+    "points": 71688,
+    "trees": {
+      "places": 1,
+      "points": 2506
+    },
     "today": {
-      "wallM": 0.475,
-      "roofM": 0.187,
+      "wallM": 0.455,
+      "roofM": 0.167,
       "triangles": 288
     },
     "model": {
-      "wallM": 0.546,
-      "roofM": 0.182,
+      "wallM": 0.35,
+      "roofM": 0.137,
       "triangles": 310
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.181,
-    "pastSilentShare": 0
+    }
   }
 }

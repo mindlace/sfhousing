@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51226.383,20152.725],"angle":-18.8},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"curved hall","levels":[{"z":0,"outline":[[-41.5,-9.76],[-38.19,-7.41],[-34.58,-5.56],[-30.74,-4.24],[-26.75,-3.49],[-22.69,-3.31],[-18.65,-3.72],[-14.71,-4.7],[-10.95,-6.23],[-7.45,-8.29],[-4.28,-10.83],[-1.51,-13.79],[7,-6.9],[3.15,-2.79],[-1.24,0.73],[-6.1,3.58],[-11.31,5.71],[-16.78,7.07],[-22.38,7.63],[-28.01,7.39],[-33.54,6.34],[-38.86,4.52],[-43.88,1.95],[-48.47,-1.31]]},{"z":8.9},{"z":11.5,"outline":[[-45.16,-5.33],[-41.18,-2.5],[-36.83,-0.27],[-32.21,1.32],[-27.41,2.22],[-22.53,2.44],[-17.67,1.95],[-12.93,0.77],[-8.4,-1.08],[-4.19,-3.55],[-0.38,-6.61],[2.96,-10.17],[3.04,-10.11],[-0.31,-6.53],[-4.13,-3.47],[-8.36,-0.99],[-12.9,0.86],[-17.65,2.05],[-22.52,2.54],[-27.42,2.32],[-32.23,1.41],[-36.87,-0.18],[-41.23,-2.41],[-45.22,-5.25]]}]},
@@ -65,25 +64,84 @@
       {"name":"court passage","levels":[{"z":0,"outline":[[-16.5,6],[-15.3,6],[-13.2,14.6],[-16.4,15.5]]},{"z":3.6}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved gabled wing, the long gabled hall with its dormers, the low court roofs and the entrance canopies are all there, where today's shape is flat. The three patches are the trees on the east side, and the gable outline over the north end is the taller adjoining building; the curved wall standing about 0.6 m out under the eave is small.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 22.44,
+        "bounds": [
+          21.47,
+          -24.45,
+          27.93,
+          -18.95
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.75,
+        "bounds": [
+          20.72,
+          -19.7,
+          24.22,
+          -11.7
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          21.97,
+          -8.95,
+          25.47,
+          -5.2
+        ],
+        "named": {
+          "share": 0.77,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "feaf06f67615f246d4abbc1ddaf3c4556130afeb2da1ffa35a1dc81f6b79be8b",
-      "today": "94777d208a3667c9b405e23066446b69d0103f2ed079e4c69b7416634d23a051",
+      "shape": "ace952b939928e26fe5795618ee0bb16dfce95ae197523d54f140bf2fcfc76d0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "879d063d600a4883f89f3ee331fac3ccd8fa4befe0a33d4bcf817ce64de0309e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ace952b939928e26fe5795618ee0bb16dfce95ae197523d54f140bf2fcfc76d0",
+      "today": "94777d208a3667c9b405e23066446b69d0103f2ed079e4c69b7416634d23a051",
+      "points": "879d063d600a4883f89f3ee331fac3ccd8fa4befe0a33d4bcf817ce64de0309e",
+      "trees": "0a62fc0916559049e1574efd15ceb063fc9c4994ca5c0243c8d2a51efa2ef5e7"
     },
-    "points": 195684,
+    "points": 183380,
+    "trees": {
+      "places": 3,
+      "points": 12344
+    },
     "today": {
-      "wallM": 1.793,
-      "roofM": 0.972,
+      "wallM": 1.184,
+      "roofM": 0.823,
       "triangles": 276
     },
     "model": {
-      "wallM": 1.285,
-      "roofM": 0.405,
+      "wallM": 0.498,
+      "roofM": 0.234,
       "triangles": 734
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

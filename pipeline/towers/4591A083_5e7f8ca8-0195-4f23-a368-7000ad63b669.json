@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55314.573,20994.639],"angle":16.3},
-  "pastFootprintM": 2.9,
   "shape": {
     "solids": [
       {"name":"low hall","box":[-55,-79.3,0,37.4,19.8,14.6]},
@@ -49,13 +48,29 @@
       {"name":"annex house north","box":[46.4,42.4,0,53.1,46.2,10.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The sawtooth roofs at two heights, the flat strips, the low east wing with its gap and the small roof houses all match the points and photos, where today's shape is flat. Only the thin open steel frames beyond the south wall are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f63ece54da11f51e40335ad9874ff849dd37c37bf7fa3e6d8d4d26251b240911",
-      "today": "710236773c46e198b2a91b40c5390de9af8e44bebf6030492222e60aea6d88ef",
+      "shape": "1dd11c92ce8d6eeb89548f7060eb825af73c1481076227cedffebb612948175d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "103a28b15d0d67dc2ba6e99c3279ebec9e967d9d90ee6a0132cd372c5edaf0d8"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1dd11c92ce8d6eeb89548f7060eb825af73c1481076227cedffebb612948175d",
+      "today": "710236773c46e198b2a91b40c5390de9af8e44bebf6030492222e60aea6d88ef",
+      "points": "103a28b15d0d67dc2ba6e99c3279ebec9e967d9d90ee6a0132cd372c5edaf0d8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1226127,
+    "trees": null,
     "today": {
       "wallM": 2.285,
       "roofM": 1.147,
@@ -65,9 +80,6 @@
       "wallM": 0.247,
       "roofM": 0.117,
       "triangles": 354
-    },
-    "pastFootprintM": 2.9,
-    "pastSupportM": 0.254,
-    "pastSilentShare": 0.29
+    }
   }
 }

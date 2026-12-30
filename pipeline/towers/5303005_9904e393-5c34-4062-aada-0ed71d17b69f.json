@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52807.63,22818.817],"angle":-35.5},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-29.25,-13.45,29.35,14.1]},{"z":6.13}]},
@@ -40,13 +39,29 @@
       {"name":"east canopy","box":[29.3,-14.6,2.95,30.1,-5.4,3.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low flat-roofed box with its rows of skylights and the corner canopy, right in outline and height. The overlap with the northern neighbour is a 0.3 m strip where the two buildings meet, and only small roof fans and a small awning on the south wall are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "7ce2799f4a0b8259c7237e0ce7555bde59858c43aa45d0fa5199464fefc18703",
-      "today": "f740d012fd53ad66e599561b40cbd3aa8801bd8685beaaf94f0072fcbf99a395",
+      "shape": "4a6126c631c52d9d52c8753f683ac7f23aa9c78f40412c78fd14515a0eb7a308",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "1cfd628e9c88a129688ea05e4da0b16bcaa86b338d6b5c0c121294b4da992d5a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4a6126c631c52d9d52c8753f683ac7f23aa9c78f40412c78fd14515a0eb7a308",
+      "today": "f740d012fd53ad66e599561b40cbd3aa8801bd8685beaaf94f0072fcbf99a395",
+      "points": "1cfd628e9c88a129688ea05e4da0b16bcaa86b338d6b5c0c121294b4da992d5a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 102263,
+    "trees": null,
     "today": {
       "wallM": 0.221,
       "roofM": 0.125,
@@ -56,9 +71,6 @@
       "wallM": 0.103,
       "roofM": 0.093,
       "triangles": 344
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

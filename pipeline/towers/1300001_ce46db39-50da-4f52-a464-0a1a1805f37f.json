@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47825.08,29567.817],"angle":-26.8},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-30.8,-18.1],[-16.7,-18.1],[-16.7,13.9],[-30.8,13.9]]},{"z":7.5},{"z":7.5,"outline":[[-32.1,-19.4],[-15.4,-19.4],[-15.4,15.1],[-32.1,15.1]]},{"z":7.75},{"z":11.8,"outline":[[-23.8,-11.4],[-23.7,-11.4],[-23.7,7.1],[-23.8,7.1]]}]},
@@ -33,25 +32,56 @@
       {"name":"middle terrace","box":[-4.9,-24.7,0,9,-17,4.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three hipped wings, the cross ridge, the small raised hip roof, the two front terraces and the flat rear gallery all match the photo and the points. Patch 1 is the tree over the gallery's west end; the red along the courts is planting.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 57,
+        "bounds": [
+          -37.45,
+          13.03,
+          -26.95,
+          19.28
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "d033b92b01e4f8e543ea2cab147d0a57f04b3f95fe208958cacd4afb70c997a4",
-      "today": "994e49551f38c894bfb34c66edefd56e46964ba8d22ab22ac4b16f0a1b6f547d",
+      "shape": "685215071efc5c46fc6d7200e1d4df2fe5ac3a259fa797f816a74cd785d1550a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "bee2db713052bc31de7afb13058f4d15ef40f08b22c05544ad24337a3f25e9c5"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "685215071efc5c46fc6d7200e1d4df2fe5ac3a259fa797f816a74cd785d1550a",
+      "today": "994e49551f38c894bfb34c66edefd56e46964ba8d22ab22ac4b16f0a1b6f547d",
+      "points": "bee2db713052bc31de7afb13058f4d15ef40f08b22c05544ad24337a3f25e9c5",
+      "trees": "41233b6d28d2e447f44aadb6821a7b775aaabcc5ee9fa7cb386e1d57cc34edcc"
     },
-    "points": 282235,
+    "points": 274347,
+    "trees": {
+      "places": 1,
+      "points": 7856
+    },
     "today": {
-      "wallM": 1.719,
-      "roofM": 0.918,
+      "wallM": 1.415,
+      "roofM": 0.844,
       "triangles": 676
     },
     "model": {
-      "wallM": 1.019,
-      "roofM": 0.215,
+      "wallM": 0.345,
+      "roofM": 0.103,
       "triangles": 326
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

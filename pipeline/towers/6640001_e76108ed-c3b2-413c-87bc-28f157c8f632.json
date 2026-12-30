@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49641.134,23134.944],"angle":4.4},
-  "pastFootprintM": 1.8,
   "shape": {
     "solids": [
       {"name":"main block","box":[-11.7,-13.4,0,11.9,15.1,16.4]},
@@ -28,13 +27,15 @@
       {"name":"south skylight","box":[-1.3,-8.9,16,1.5,-6.2,17.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3a4e614ded0e6d854e172eac2b7da51ac5c2c0590efc211abe988495667b5796",
+      "shape": "3636e616dc1018d84609e4acb689212788520e0d71024c44f28e83cc1ff69f1c",
       "today": "88dbc4b9b834137f59f7b250336176e3db516513014c56491a1ea4d07ed23312",
-      "points": "670420e86a2c59e8108a574a05a513b5b3396fac0d3aaebb669d829543ad9806"
+      "points": "670420e86a2c59e8108a574a05a513b5b3396fac0d3aaebb669d829543ad9806",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 112760,
+    "trees": null,
     "today": {
       "wallM": 0.487,
       "roofM": 0.515,
@@ -44,9 +45,6 @@
       "wallM": 0.127,
       "roofM": 0.159,
       "triangles": 118
-    },
-    "pastFootprintM": 1.8,
-    "pastSupportM": 0.094,
-    "pastSilentShare": 0.1
+    }
   }
 }

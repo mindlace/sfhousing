@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53215.294,23841.617],"angle":4.3},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-25.1,-3.4],[11.5,-3.4],[11.5,49],[4.2,58.2],[-17.8,58.2],[-25.1,49]]},{"z":7.5,"outline":[[-25.1,-3.4],[11.5,-3.4],[11.5,49],[4.2,58.2],[-17.8,58.2],[-25.1,49]]},{"z":9.35,"outline":[[-17.9,-3.4],[4.3,-3.4],[4.3,58.07],[4.2,58.2],[-17.8,58.2],[-17.9,58.07]]},{"z":12.15,"outline":[[-6.85,-3.4],[-6.75,-3.4],[-6.75,58.1],[-6.76,58.2],[-6.84,58.2],[-6.85,58.1]]}]},
@@ -50,13 +49,44 @@
       {"name":"entrance block south","levels":[{"z":0,"outline":[[23.7,-51.7],[32,-51.7],[32,-47.4],[23.7,-47.4]]},{"z":10.95},{"z":10.95,"rect":[23.7,-51.7,32,-47.4],"holes":[[[24.2,-51.2],[31.5,-51.2],[31.5,-47.9],[24.2,-47.9]]]},{"z":12.05}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The saw-tooth roof of the long hall with its angled end, the ridged front block and the south wing match the photo and the points, where today's shape is nearly flat. Patch 1 is a bent air duct in the roof's plant well; the low south-west roof may be an open canopy but its place and height are right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.25,
+        "bounds": [
+          -14.74,
+          -11.01,
+          -8.24,
+          -6.76
+        ],
+        "named": {
+          "share": 0.61,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "d9b86a2ff2c3c6c069b0c6dcf2e33e90b5404ace21559c1f9b291eaca14b2fdf",
-      "today": "00424501a2ce1ee2f9b14cf70a746bf6f514c4da25153657a8bca640fd78a90d",
+      "shape": "4124bd7e7fe00f64956b306f0bbaec95bde12202dcff0fa971e832980bed9930",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "21330c5515aa1682d80f29360dae548c38ae95400c55efe7d901ae1b5df5bb8b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4124bd7e7fe00f64956b306f0bbaec95bde12202dcff0fa971e832980bed9930",
+      "today": "00424501a2ce1ee2f9b14cf70a746bf6f514c4da25153657a8bca640fd78a90d",
+      "points": "21330c5515aa1682d80f29360dae548c38ae95400c55efe7d901ae1b5df5bb8b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 339887,
+    "points": 339884,
+    "trees": null,
     "today": {
       "wallM": 0.61,
       "roofM": 0.9,
@@ -66,9 +96,6 @@
       "wallM": 0.177,
       "roofM": 0.14,
       "triangles": 772
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.191,
-    "pastSilentShare": 0.05
+    }
   }
 }

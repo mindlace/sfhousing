@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52047.121,23283.705],"angle":-29.8},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"west shed","levels":[{"z":0,"outline":[[-37.8,-1.7],[-22.9,-1.7],[-22.9,-2.3],[-10.7,-2.3],[-10.7,20.9],[-37.8,20.9]]},{"z":6.88},{"z":7.72,"outline":[[-37.8,9.35],[-22.9,9.35],[-22.9,9.299999999999999],[-10.7,9.3],[-10.7,9.45],[-37.8,9.45]]}]},
@@ -27,13 +26,29 @@
       {"name":"street parapet","box":[28.3,-25.3,0,28.7,-9.9,7.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Each of the joined sheds has its own right roof: the gables, the valley, the bowed roof with its parapets and the flat one with skylights, where today's shape is a flat slab. The north-west end wall is drawn about 0.9 m out, at the edge of the roof that overhangs it, which is hardly seen; the high line of points on the west side is a wire.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "9d8d0d72634550773ad10718506cfff98df75dc13cad01c706f98378aa24b7ab",
-      "today": "39ca66468ffe6795961d72376198f5ded41520986ce6cfa4c54ac97f0fb19186",
+      "shape": "00e90a83ceab708cee361cf447bfed0a534a8a34daa220333827013280843e5e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "56556161758b0c8f756aec5b9d244d235707cb1bc7dbd01fb7dafa5389a566e1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "00e90a83ceab708cee361cf447bfed0a534a8a34daa220333827013280843e5e",
+      "today": "39ca66468ffe6795961d72376198f5ded41520986ce6cfa4c54ac97f0fb19186",
+      "points": "56556161758b0c8f756aec5b9d244d235707cb1bc7dbd01fb7dafa5389a566e1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 213694,
+    "trees": null,
     "today": {
       "wallM": 0.468,
       "roofM": 0.648,
@@ -43,9 +58,6 @@
       "wallM": 0.204,
       "roofM": 0.139,
       "triangles": 202
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

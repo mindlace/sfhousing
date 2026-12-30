@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51949.734,27013.299],"angle":44.8},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-17.5,-11.8,18.9,12.5]},{"z":5},{"z":5,"rect":[-17.5,-11.8,18.9,12.2]},{"z":7.22,"rect":[-17.5,-9.9,18.9,9.9]},{"z":7.55,"rect":[-17.5,-0.05,18.9,0.05]}]},
@@ -25,13 +24,29 @@
       {"name":"east roof monitor","levels":[{"z":0,"rect":[2.4,-9.9,5,8.5]},{"z":7.3},{"z":8.12,"rect":[2.4,-9.9,2.5,8.5]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The roof with its sloped ends, the two street parapets, the raised block on the north side and the two roof monitors match the points and the photo. The side walls are within about a metre by the neighbours, where the street does not show them.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "2d11ef4457e927bcda0275d20814f6ee504830d07b8cac861442e9c0cf8ffbcd",
-      "today": "23aea4d08899eddb49eb08d742e0931ed221f744a52d58d244a441e5cb0c9bb8",
+      "shape": "c87ee84dc9d827cfc92695ff069324ddb596aa65c96af06669dc7f30fb68dec3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2f09c7256923a428495e10e00c787fe9f6ce32dc8f45f0318d2a75cfbd662598"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c87ee84dc9d827cfc92695ff069324ddb596aa65c96af06669dc7f30fb68dec3",
+      "today": "23aea4d08899eddb49eb08d742e0931ed221f744a52d58d244a441e5cb0c9bb8",
+      "points": "2f09c7256923a428495e10e00c787fe9f6ce32dc8f45f0318d2a75cfbd662598",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 60504,
+    "trees": null,
     "today": {
       "wallM": 0.828,
       "roofM": 0.21,
@@ -41,9 +56,6 @@
       "wallM": 0.265,
       "roofM": 0.101,
       "triangles": 156
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.139,
-    "pastSilentShare": 0.06
+    }
   }
 }

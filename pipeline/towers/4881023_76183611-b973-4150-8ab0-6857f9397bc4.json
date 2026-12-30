@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53039.833,21132.961],"angle":-35.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-98.8,-26.7],[82,-26.7],[82,33.8],[-98.8,33.8]]},{"z":7.8,"outline":[[-98.8,-26.7],[82,-26.7],[82,33.8],[-98.8,33.8]]},{"z":10.3,"outline":[[-93,-21.8],[76.3,-21.8],[76.3,29],[-93,29]]},{"z":10.9,"outline":[[-90,3.55],[73.3,3.55],[73.3,3.65],[-90,3.65]]}]},
@@ -29,13 +28,29 @@
       {"name":"plant","box":[83,11,6.1,87.2,15.5,11.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its sloped roof edges, the low strip on the south side and the lower annex with its cut corner match the photo and the points. Only an open equipment frame on the annex roof is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "ac84aec64f9fbff2d86356b83be162229865e7ac4ccc5e9e1dd6a67123b7da9d",
-      "today": "00286bc7aa0589f3aa0145379126152c2abc6bcba50c2ac710bfd2311942c717",
+      "shape": "44a38f2065c1579ceeca06531bb9c28c65bd19a26a00a825e63ab8243277829a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2cea1a9b4ff434f63460aa689a2b7e51831771ab995c58a6591297d312f47a7f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "44a38f2065c1579ceeca06531bb9c28c65bd19a26a00a825e63ab8243277829a",
+      "today": "00286bc7aa0589f3aa0145379126152c2abc6bcba50c2ac710bfd2311942c717",
+      "points": "2cea1a9b4ff434f63460aa689a2b7e51831771ab995c58a6591297d312f47a7f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1012517,
+    "trees": null,
     "today": {
       "wallM": 1.316,
       "roofM": 0.887,
@@ -45,9 +60,6 @@
       "wallM": 0.181,
       "roofM": 0.112,
       "triangles": 80
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -14,20 +14,35 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53382.929,21207.69],"angle":-35.6},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"low shed roof","levels":[{"z":0,"rect":[-4.55,-30.5,7.25,30.55]},{"z":6.58},{"z":7.58,"rect":[-4.55,-30.5,-4.45,30.55]}]},
       {"name":"high roof, west","levels":[{"z":0,"rect":[-7.4,-30.5,-4.4,30.55]},{"z":9.08},{"z":9.33,"rect":[-7.4,-30.5,-7.3,30.55]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain shed with a gently falling roof and a higher strip along its west side, as the points and photo show; only one small roof hood is left out. Today's shape adds end walls that the points do not show.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "c26c47387f9184d95804b816a2f1b9b738b39425777659397e8aa8b560653a53",
-      "today": "41243439248af40d5d36c6e4e36e1d5e961e46e9fd732e3b254ff899e341658b",
+      "shape": "76fd892f64abc2169dd7c11e5c7cc597de825dac0e21951663b6fb92b83c609d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8ab46a9b209a872e0d5d7a3c07cba78fea54d85e557ab761e1e7ab22aa966505"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "76fd892f64abc2169dd7c11e5c7cc597de825dac0e21951663b6fb92b83c609d",
+      "today": "41243439248af40d5d36c6e4e36e1d5e961e46e9fd732e3b254ff899e341658b",
+      "points": "8ab46a9b209a872e0d5d7a3c07cba78fea54d85e557ab761e1e7ab22aa966505",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 87964,
+    "trees": null,
     "today": {
       "wallM": 0.173,
       "roofM": 0.035,
@@ -37,9 +52,6 @@
       "wallM": 0.093,
       "roofM": 0.029,
       "triangles": 24
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

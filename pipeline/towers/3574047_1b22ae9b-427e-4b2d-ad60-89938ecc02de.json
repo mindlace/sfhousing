@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50933.229,25485.737],"angle":4.8},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"hall","box":[-11.2,-15.2,0,11.3,15.2,8.4]},
@@ -34,13 +33,15 @@
       {"name":"east curb","box":[10.4,-15.2,8,10.9,14.5,8.75]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "67662236b81a5dfc041dce2ed2f599e52a4fcc6ca99e985e48a0a09aedacc52c",
+      "shape": "ff5e5a3723e2fc72fdb06e7ffa2f2dec2052eac4edbd72e3d1bf1801917b5474",
       "today": "5c5a0c404dad5c1cd3a4511cf24e68eee8920c926475f9637b99994a8d06699c",
-      "points": "3635b3b7b8ebdbe8c0902cb22b2381eb2be08a3bfd4a1c47fe72e2bd3b498da2"
+      "points": "3635b3b7b8ebdbe8c0902cb22b2381eb2be08a3bfd4a1c47fe72e2bd3b498da2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 62290,
+    "trees": null,
     "today": {
       "wallM": 0.191,
       "roofM": 0.135,
@@ -50,9 +51,6 @@
       "wallM": 0.166,
       "roofM": 0.078,
       "triangles": 158
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.202,
-    "pastSilentShare": 0
+    }
   }
 }

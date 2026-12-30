@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50875.942,26475.428],"angle":-27.7},
-  "pastFootprintM": 1.7,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-9.9,-17.67],[8.17,-18.69],[10.29,19.16],[-7.79,20.17]]},{"z":5.9}]},
@@ -41,13 +40,29 @@
       {"name":"roof plant north west","levels":[{"z":5,"outline":[[-6.98,0.49],[-4.89,0.37],[-4.54,6.56],[-6.64,6.68]]},{"z":9.3}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved roof with its sloping ends, the sunken terrace, the sloping stair head, the plant boxes and the low front porch match the photo and points. The high red bands on the west side and at the north-east corner are the neighbours' walls; the side walls stand against neighbours and overlap them by well under a metre, and only pipes and ducts are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "c0815b0568e4d9a94b055f574907d1ff18b066c9a08f4e98cd75754091642918",
-      "today": "51198e942e25f4805e2f3365b9a0869e884271b2f40316561d4a59d56f8985b6",
+      "shape": "656c8aef8b0ce3bfb197bc9fc2a540d9155f6986b0c35692d586e6ce04ae9f55",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b5a30f595c855a786ddff77b1f5e74096074ded757d818565e0fec8888a27948"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "656c8aef8b0ce3bfb197bc9fc2a540d9155f6986b0c35692d586e6ce04ae9f55",
+      "today": "51198e942e25f4805e2f3365b9a0869e884271b2f40316561d4a59d56f8985b6",
+      "points": "b5a30f595c855a786ddff77b1f5e74096074ded757d818565e0fec8888a27948",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 65537,
+    "trees": null,
     "today": {
       "wallM": 0.705,
       "roofM": 1.129,
@@ -57,9 +72,6 @@
       "wallM": 0.334,
       "roofM": 0.688,
       "triangles": 346
-    },
-    "pastFootprintM": 1.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

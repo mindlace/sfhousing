@@ -1507,7 +1507,7 @@ describe('writeMeshTiles on the mini with towers', () => {
     await db.run(`
       COPY (SELECT * FROM read_parquet('${mini.fronts}') WHERE NOT ${isTower} AND bid <> 'b01')
       TO '${files.fronts}' (FORMAT parquet)`);
-    // the mini's own tower, b14, here as one whose scores have today's shape drawn
+    // the mini's own tower, b14, here as one whose review has today's shape drawn
     const method = `CASE WHEN ${isTower} THEN 'modelled' WHEN bid = 'b14' THEN 'parts' ELSE method END`;
     const isEmpty = `(bid = 'b01' OR (bid = 'b06' AND parcel_id IS NULL) OR parcel_id = '3512010')`;
     const kept = (column: string) => `CASE WHEN ${isEmpty} THEN ''::BLOB ELSE ${column} END`;
@@ -1522,7 +1522,7 @@ describe('writeMeshTiles on the mini with towers', () => {
     await db.run(`
       COPY (SELECT * REPLACE (
               ${method} AS method,
-              CASE WHEN bid = 'b14' THEN '${change.reason ?? 'score'}' END AS model_reason,
+              CASE WHEN bid = 'b14' THEN '${change.reason ?? 'worse'}' END AS model_reason,
               ${change.buildings ?? 'triangles'} AS triangles)
             FROM read_parquet('${mini.buildings}'))
       TO '${files.buildings}' (FORMAT parquet)`);
@@ -1609,10 +1609,10 @@ describe('writeMeshTiles on the mini with towers', () => {
     });
   });
 
-  it('names a tower that is not drawn, unless the points decided it', async () => {
+  it('names a tower that is not drawn, unless its review or its comparison decided it', async () => {
     const named = (counts: Record<string, number>) =>
       Object.keys(counts).filter((key) => key.startsWith('solids.modelled.not_drawn.'));
-    for (const reason of ['score', 'support'])
+    for (const reason of ['worse', 'score'])
       expect(named((await writeWith({ reason })).counts)).toEqual([]);
     const { counts, warnings } = await writeWith({ reason: 'failed: the solids do not join' });
     expect(named(counts)).toEqual(['solids.modelled.not_drawn.failed.3512014_b14.json']);

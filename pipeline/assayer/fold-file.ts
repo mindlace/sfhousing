@@ -18,7 +18,7 @@ import { replacedBy, siteOf } from '../lib/towers/site.js';
 import { movedDeeper } from '../lib/towers/surface.js';
 import { alsoDrawn, Refused, shapesIn } from './buildings.js';
 import { checkShape } from './check.js';
-import { replaceShape } from './score-file.js';
+import { replaceShape } from './review-file.js';
 
 /** Metres the surface may move, as far as cleaning may: the solids are joined in another order. */
 const MOST_MOVED_M = 0.005;
@@ -32,13 +32,27 @@ const numbersOf = ({ solids }: Shape): string =>
     .sort()
     .join('\n');
 
-/** The file's scores for the same solids as another file and mesh: old ones stay old. */
-function scoresFor(folded: ShapeFile, file: ShapeFile, triangles: number): ShapeFile['scores'] {
-  const { scores } = file;
-  if (!scores) return undefined;
-  const { hashes, model } = scores;
-  const shape = hashes.shape === shapeHash(file) ? shapeHash(folded) : hashes.shape;
-  return { ...scores, hashes: { ...hashes, shape }, model: { ...model, triangles } };
+/**
+ * What was found of the file, for the same solids as another file and mesh: a review and a
+ * comparison of what was there are of the folded file too, and old ones stay old.
+ */
+function foundOf(
+  folded: ShapeFile,
+  file: ShapeFile,
+  triangles: number
+): Pick<ShapeFile, 'review' | 'comparison'> {
+  const [was, is] = [shapeHash(file), shapeHash(folded)];
+  const renewed = <H extends { shape: string }>(hashes: H): H =>
+    hashes.shape === was ? { ...hashes, shape: is } : hashes;
+  const { review, comparison } = file;
+  return {
+    review: review && { ...review, hashes: renewed(review.hashes) },
+    comparison: comparison && {
+      ...comparison,
+      hashes: renewed(comparison.hashes),
+      model: { ...comparison.model, triangles }
+    }
+  };
 }
 
 /**
@@ -77,8 +91,8 @@ export async function foldFile(db: Duck, towersDir: string, file: ShapeFile): Pr
     }
   }
 
-  const scores = scoresFor(folded, file, mesh.indices.length / 3);
-  replaceShape(towersDir, file, { ...folded, scores }, 'folded');
+  const found = foundOf(folded, file, mesh.indices.length / 3);
+  replaceShape(towersDir, file, { ...folded, ...found }, 'folded');
   const entries = entriesOf(described);
   return entries < solids.length
     ? `${name}: ${solids.length} solids, now ${entries} entries`

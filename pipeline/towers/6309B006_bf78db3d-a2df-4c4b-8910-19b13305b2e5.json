@@ -15,7 +15,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51879.729,19394.275],"angle":-17.7},
-  "pastFootprintM": 7,
   "outside": [
     {
       "part": "loading bay",
@@ -40,13 +39,15 @@
       {"name":"south-west lean-to","levels":[{"z":0,"outline":[[-16,-28.26],[-10.9,-28.41],[-10.82,-25.71],[-15.92,-25.57]]},{"z":3.15}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "5505fc8e92f7f2ae6314720cb698f4b83df90e6d6a2f2e202819794c7494f391",
+      "shape": "9fdd72205c1a360c4ac1755b72ac0ba2d5ddeb48c153c1cd7cc2b0c3f897c63b",
       "today": "3da57791276fc814ee01bc968ee5ff69450c6eaed71df0bc25d09d46e3565ecd",
-      "points": "174cfad56a5f95e97af64476e2d8a5de2f627419201f5dd01406f0f796ad3acd"
+      "points": "174cfad56a5f95e97af64476e2d8a5de2f627419201f5dd01406f0f796ad3acd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 154813,
+    "trees": null,
     "today": {
       "wallM": 0.172,
       "roofM": 0.11,
@@ -56,9 +57,6 @@
       "wallM": 0.134,
       "roofM": 0.085,
       "triangles": 154
-    },
-    "pastFootprintM": 7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

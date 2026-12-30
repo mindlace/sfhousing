@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49637.366,27353.833],"angle":9.7},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"two-storey west wing","levels":[{"z":0,"outline":[[-15.3,-5.7],[-10.4,-5.7],[-10.4,-8.7],[-5,-8.7],[-5,3.7],[-10.1,3.7],[-10.1,7.9],[-15.3,7.9]]},{"z":6.25},{"z":6.25,"outline":[[-15.3,-5.7],[-10.4,-5.7],[-10.4,-8.7],[-5,-8.7],[-5,3.7],[-10.1,3.7],[-10.1,7.9],[-15.3,7.9]],"holes":[[[-14.95,-5.35],[-10.05,-5.35],[-10.05,-8.35],[-5.35,-8.35],[-5.35,3.35],[-10.45,3.35],[-10.45,7.55],[-14.95,7.55]]]},{"z":7.2}]},
@@ -38,13 +37,15 @@
       {"name":"entry stair","levels":[{"z":0,"rect":[-9.6,5.9,-8.2,9.9]},{"z":1},{"z":1,"rect":[-9.6,5.9,-8.2,8.6]},{"z":3.1,"rect":[-9.6,5.9,-8.2,6]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "13f6da2e60ef2e4dfc5afc3e9350569eb15e8ee2cb04e790c2a2bd89069fe7d8",
+      "shape": "7ff792b28424212fc2dd83f77eb17e9b3fbcd09c8bed36b6c37bcd2a032d01c0",
       "today": "dda1cae111edcb89ab0e5d7dc155239bad4c83819142104f3a40a58142046bbf",
-      "points": "951c177db53787c85161120932a5f4376c9a1461ed4173892127dcbcc95bcff2"
+      "points": "951c177db53787c85161120932a5f4376c9a1461ed4173892127dcbcc95bcff2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 53624,
+    "trees": null,
     "today": {
       "wallM": 0.452,
       "roofM": 0.486,
@@ -54,9 +55,6 @@
       "wallM": 0.118,
       "roofM": 0.382,
       "triangles": 244
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

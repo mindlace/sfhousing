@@ -35,7 +35,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51980.874,28779.45],"angle":9.2},
-  "pastFootprintM": 1.8,
   "shape": {
     "solids": [
       {"name":"core at street","levels":[{"z":0,"outline":[[-12.4,-32.2],[9.6,-32.2],[9.6,-23.15],[12.55,-23.15],[12.55,16.5],[-12.4,16.5]]},{"z":11.75}]},
@@ -725,13 +724,29 @@
       {"name":"cooling well ledge","box":[-4,-20.6,78.5,-3.1,-13.3,81]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower, its lower north wing, the bays, the roof house and the open ground storey at the corner agree with the points and the photo. No patch is numbered, and the red bands by the walls are sloping ground and what stands beside the building; the plain low walls are hidden by neighbours.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "665a4ce4ff43ac1470740953899ba6907dcf964cbf46d31c6812a262c3fae9e1",
-      "today": "d0888ec7c6fcfa92f74dd6a12c3d333067c210ca21d8b37c83afeb8e99935149",
+      "shape": "5a3e1c5f00cd6f450083c797bb1c163b1509de74c3fa458eb58ecd0ca8bdab9d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "767534f73b6f4e60adbe951ffef77f16c7389daf79ece898b67ec2c365486690"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a3e1c5f00cd6f450083c797bb1c163b1509de74c3fa458eb58ecd0ca8bdab9d",
+      "today": "d0888ec7c6fcfa92f74dd6a12c3d333067c210ca21d8b37c83afeb8e99935149",
+      "points": "767534f73b6f4e60adbe951ffef77f16c7389daf79ece898b67ec2c365486690",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 370315,
+    "trees": null,
     "today": {
       "wallM": 0.376,
       "roofM": 0.364,
@@ -741,9 +756,6 @@
       "wallM": 0.104,
       "roofM": 0.103,
       "triangles": 13848
-    },
-    "pastFootprintM": 1.8,
-    "pastSupportM": 0.096,
-    "pastSilentShare": 0.01
+    }
   }
 }

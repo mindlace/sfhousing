@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52403.489,27749.763],"angle":44.9},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-35.1,-51],[28.9,-51],[28.9,51.2],[-9.6,51.2],[-9.6,48.8],[-35.1,48.8]]},{"z":5.3}]},
@@ -161,13 +160,29 @@
       {"name":"west screen","levels":[{"z":14.4,"outline":[[-20.9,29],[-15.6,29],[-15.6,34.3],[-20.9,34.3]],"holes":[[[-20.5,29.4],[-16,29.4],[-16,33.9],[-20.5,33.9]]]},{"z":16.95}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Roof, side trusses and frames, stepped front with its bow, open roof braces and the low curved lobby all stand where the points and both photos show them. The walls told as off are short ones around the braced corner and would not be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "ed6988c25ca16ef0fabf6cb5bf8d72bc3c9c9eceed41febcc8d4b14bcd5ed510",
-      "today": "3efba7dcdad01255b6f94b9f74ac35ab4d7fab9425608d24c8e99eda9318fdd3",
+      "shape": "ca814d1a921746cc7fdb73ca507303cebcc2fe3a6fef92ef9a89284b64d8a514",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "793dfc2244f2ada3c9fdb5c8bea9c18809c3deb8e696af7cd8305e572d8fe1d3"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ca814d1a921746cc7fdb73ca507303cebcc2fe3a6fef92ef9a89284b64d8a514",
+      "today": "3efba7dcdad01255b6f94b9f74ac35ab4d7fab9425608d24c8e99eda9318fdd3",
+      "points": "793dfc2244f2ada3c9fdb5c8bea9c18809c3deb8e696af7cd8305e572d8fe1d3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 985480,
+    "points": 985482,
+    "trees": null,
     "today": {
       "wallM": 1.507,
       "roofM": 1.092,
@@ -177,9 +192,6 @@
       "wallM": 0.162,
       "roofM": 0.079,
       "triangles": 3020
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.15,
-    "pastSilentShare": 0
+    }
   }
 }

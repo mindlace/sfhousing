@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52773.855,22777.538],"angle":-34.6},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"store","levels":[{"z":0,"outline":[[-31.4,-14.9],[30.7,-15.9],[31.4,15.1],[-31,16]]},{"z":4.65}]},
@@ -22,13 +21,29 @@
       {"name":"yard unit","box":[-10.8,-16.4,0,-8.9,-15,3.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low flat-roofed shed, right in outline and height, with the small open service yard on the -y side drawn as walls as the photo shows. It rightly leaves out the box today's shape adds at the +y corner, where the photo shows only stored goods; the yard wall is at most about 0.9 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "8f38bb0c2e9999ca06f7ddf1c0e20c323c1f549dfc28eb844c06848202284289",
-      "today": "561b73c4ab161c8b22be28db50ae26f4fe7a659ad27f38909f5009fc6ffe5e79",
+      "shape": "22e21a14c2e38acb21746fcfbd38c05f85a4404ad285e7acc2174fc70456ac38",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "003eed645867ae1600fdb8fc1beb061981927e7022babb084271f7d6ef63400a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "22e21a14c2e38acb21746fcfbd38c05f85a4404ad285e7acc2174fc70456ac38",
+      "today": "561b73c4ab161c8b22be28db50ae26f4fe7a659ad27f38909f5009fc6ffe5e79",
+      "points": "003eed645867ae1600fdb8fc1beb061981927e7022babb084271f7d6ef63400a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 189998,
+    "trees": null,
     "today": {
       "wallM": 0.154,
       "roofM": 0.111,
@@ -38,9 +53,6 @@
       "wallM": 0.113,
       "roofM": 0.088,
       "triangles": 68
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

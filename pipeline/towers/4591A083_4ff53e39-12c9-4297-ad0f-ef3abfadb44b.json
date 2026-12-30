@@ -49,7 +49,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55134.062,21184.143],"angle":16.3},
-  "pastFootprintM": 7.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-38.4,-15.5],[38.5,-15.5],[38.5,15.5],[-38.4,15.5]]},{"z":10.35},{"z":10.35,"outline":[[-38.4,-16.4],[38.5,-16.4],[38.5,16.4],[-38.4,16.4]]},{"z":10.65},{"z":10.98,"outline":[[-38.4,-0.05],[38.5,-0.05],[38.5,0.05],[-38.4,0.05]]}]},
@@ -65,13 +64,29 @@
       {"name":"west shaft","box":[-41.6,-15.8,0,-38.3,-13,9.25]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Shed with its low ridge and eaves, the west shaft and the east and south canopies match the points and photo. Left out are a low dipping dock (about 1 m) and a small outside stair at the north wall, and the top of the tank on the shaft, all minor.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b3aac56b708b961bf63127dae5e744e0a7a5d0d6dcbd74abe28275245e24eeaa",
-      "today": "6a42483ab64e935be0c85cf05834d52defbbe24030d4edb1c1eafb997b654e78",
+      "shape": "8f4d1b00dce6628177768f1a264742deee7ca3203b79f5f26a6858bdf725c289",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "4a69aa057fc106298286774524a4f30a50d599de650f531dd50508ca772dd004"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8f4d1b00dce6628177768f1a264742deee7ca3203b79f5f26a6858bdf725c289",
+      "today": "6a42483ab64e935be0c85cf05834d52defbbe24030d4edb1c1eafb997b654e78",
+      "points": "4a69aa057fc106298286774524a4f30a50d599de650f531dd50508ca772dd004",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 273617,
+    "trees": null,
     "today": {
       "wallM": 0.501,
       "roofM": 0.197,
@@ -81,9 +96,6 @@
       "wallM": 0.133,
       "roofM": 0.045,
       "triangles": 232
-    },
-    "pastFootprintM": 7.5,
-    "pastSupportM": 0.102,
-    "pastSilentShare": 0.02
+    }
   }
 }

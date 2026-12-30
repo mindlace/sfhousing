@@ -14,19 +14,34 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52986.9,24393.889],"angle":4.4},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-15.4],[15.22,-15.4],[15.22,15.6],[-15.3,15.6]]},{"z":10.8},{"z":12.05,"outline":[[-0.05,-15.4],[0.05,-15.4],[0.05,15.6],[-0.05,15.6]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain hall with a low gable: ridge, eaves and the two open walls lie on the points. The red bands to the north and west are the hillside and its plants, and the south wall meets the next hall, as the photo shows.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "0d9a99701f005fcaf93efd2d963df8a2f15c88b68d07fb104915be6f03e78089",
-      "today": "df64b1f6db52bfffd0fa5a43e7cc68f86146949867e3f58f4d512bd97d0b5214",
+      "shape": "807e6ab63980686d4f9f5a30c8bd187150029b938b20c581e628d03af9133811",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "722be72d290baa1abfa3e43fd922ee58ba889211e39262f52ee9b81feb3510c3"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "807e6ab63980686d4f9f5a30c8bd187150029b938b20c581e628d03af9133811",
+      "today": "df64b1f6db52bfffd0fa5a43e7cc68f86146949867e3f58f4d512bd97d0b5214",
+      "points": "722be72d290baa1abfa3e43fd922ee58ba889211e39262f52ee9b81feb3510c3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 72094,
+    "trees": null,
     "today": {
       "wallM": 0.252,
       "roofM": 0.049,
@@ -36,9 +51,6 @@
       "wallM": 0.166,
       "roofM": 0.028,
       "triangles": 20
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }
