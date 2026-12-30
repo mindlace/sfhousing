@@ -7,6 +7,7 @@ import { readLargeJobs, type LargeJobReading } from '../history/large-jobs';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
 import { USES } from '../lib/uses';
+import { blindKnown, readBlind, type BlindKnown } from './blind';
 import type { Amount, ByUse, JobSize, SizeClass, SizeSource } from './form';
 import { keyOf } from './job-work';
 import type { Sizes } from './read';
@@ -259,6 +260,7 @@ export interface KnownReport {
   heldOut: ReturnType<typeof heldOut>;
   plan: PlanKnown[];
   energy: { thing: string; made: number; reports: number[]; far: boolean }[];
+  blind: BlindKnown[];
 }
 
 export function knownSizes(at: At): KnownReport {
@@ -285,7 +287,8 @@ export function knownSizes(at: At): KnownReport {
       if (reports.length === 0) return [];
       const far = t.flags.includes('energy-far');
       return [{ thing: t.thing, made: t.total!.squareFeet, reports, far }];
-    })
+    }),
+    blind: readBlind(at.repoRoot).map((r) => blindKnown(r, shown))
   };
 }
 
@@ -327,7 +330,32 @@ function linesOfJobs(jobs: JobKnown[]): string[] {
   ];
 }
 
-export function linesOfKnown({ buildings, jobs, heldOut, plan, energy }: KnownReport): string[] {
+/** The blind readings, and those that are not inside by name. */
+function linesOfBlind(blind: BlindKnown[]): string[] {
+  const line = (name: string, of: BlindKnown['of']): string => {
+    const own = blind.filter((b) => b.of === of);
+    const count = (result: BlindKnown['result']): number =>
+      own.filter((b) => b.result === result).length;
+    const [inside, both] = [count('inside'), count('inside') + count('outside')];
+    return (
+      `  ${name} ${own.length}: inside ${inside} of ${both} ${share(inside, both)} that both size; ` +
+      `no size here ${count('no-size')}, none read ${count('none-read')}, not told ${count('not-read')}`
+    );
+  };
+  const parts = (b: BlindKnown): string =>
+    b.parts.map((p) => ` ${p.name} ${rangeText(p.made)}, read ${feet(p.read)}`).join(';');
+  return [
+    `read blind ${blind.length}, held to the low and high:`,
+    line('buildings', 'building'),
+    line('jobs', 'job'),
+    ...blind
+      .filter((b) => b.result !== 'inside' && b.result !== 'not-read')
+      .map((b) => `  ${b.result} ${b.id}:${parts(b)}`)
+  ];
+}
+
+export function linesOfKnown(report: KnownReport): string[] {
+  const { buildings, jobs, heldOut, plan, energy, blind } = report;
   const count = <T>(of: T[], is: (x: T) => boolean): number => of.filter(is).length;
   const classes = ['homes-only', 'other'] as const;
   return [
@@ -372,6 +400,7 @@ export function linesOfKnown({ buildings, jobs, heldOut, plan, energy }: KnownRe
     ...energy
       .filter((e) => e.far)
       .sort((a, b) => b.made - a.made)
-      .map((e) => `  ${e.thing}: ${feet(e.made)}, reports ${e.reports.map(feet).join(', ')}`)
+      .map((e) => `  ${e.thing}: ${feet(e.made)}, reports ${e.reports.map(feet).join(', ')}`),
+    ...linesOfBlind(blind)
   ];
 }

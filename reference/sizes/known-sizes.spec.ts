@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LargeJobReading } from '../history/large-jobs';
 import { repoRoot } from '../test/fixture';
+import type { BlindKnown } from './blind';
 import {
   buildingKnown,
   heldOut,
@@ -141,7 +142,14 @@ describe('a job that was read', () => {
       jobKnown(job({ rank: 5, squareFeet: 'unsure' }), 0, shown)
     ];
     const none = { rows: [], unsized: { 'homes-only': 0, other: 0 } };
-    const lines = linesOfKnown({ buildings: [], jobs, heldOut: none, plan: [], energy: [] });
+    const lines = linesOfKnown({
+      buildings: [],
+      jobs,
+      heldOut: none,
+      plan: [],
+      energy: [],
+      blind: []
+    });
     const at = lines.findIndex((l) => l.startsWith('jobs read'));
     expect(lines.slice(at, at + 10)).toEqual([
       'jobs read 5: a number of square feet 2, no floor stated 1, in no job of the sizes 1, not settled 1',
@@ -195,7 +203,7 @@ describe('the outside lists', () => {
   it('says where the history has what was approved, not what was built', () => {
     const known = { rows: [], unsized: { 'homes-only': 0, other: 0 } };
     const lines = linesOfKnown({
-      ...{ buildings: [], jobs: [], heldOut: known, energy: [] },
+      ...{ buildings: [], jobs: [], heldOut: known, energy: [], blind: [] },
       plan: [{ ...plan, made: null, approved: true }]
     });
     expect(lines).toContain(
@@ -209,7 +217,8 @@ describe('the outside lists', () => {
       jobs: [],
       heldOut: { rows: [], unsized: { 'homes-only': 0, other: 0 } },
       plan: [plan],
-      energy: [{ thing: BUILDING, made: 10_000, reports: [60_000], far: true }]
+      energy: [{ thing: BUILDING, made: 10_000, reports: [60_000], far: true }],
+      blind: []
     });
     expect(lines).toContain(
       'large buildings 1: uses right, those its documents name and no other, 1; a size of the ' +
@@ -220,5 +229,34 @@ describe('the outside lists', () => {
     );
     expect(lines).toContain(`  ${BUILDING}: 10,000, reports 60,000`);
     expect(lines.some((l) => l.includes('A tower: plan 9,500; sizes 9,000'))).toBe(true);
+  });
+});
+
+describe('the blind readings', () => {
+  it('are counted by buildings and by jobs, with those that miss by name', () => {
+    const none = { rows: [], unsized: { 'homes-only': 0, other: 0 } };
+    const made = { squareFeet: 700, low: 500, high: 900 };
+    const row = (id: string, result: BlindKnown['result'], parts: BlindKnown['parts'] = []) => ({
+      ...{ id: `permit:${id}`, of: 'job' as const, result, parts }
+    });
+    const lines = linesOfKnown({
+      ...{ buildings: [], jobs: [], heldOut: none, plan: [], energy: [] },
+      blind: [
+        row('1', 'inside', [{ name: 'added', read: 750, made }]),
+        row('2', 'outside', [{ name: 'added', read: 2_000, made }]),
+        row('3', 'no-size', [{ name: 'moved', read: 300, made: null }]),
+        row('4', 'none-read'),
+        row('5', 'not-read')
+      ]
+    });
+    const at = lines.findIndex((l) => l.startsWith('read blind'));
+    expect(lines.slice(at)).toEqual([
+      'read blind 5, held to the low and high:',
+      '  buildings 0: inside 0 of 0 - that both size; no size here 0, none read 0, not told 0',
+      '  jobs 5: inside 1 of 2 50.0% that both size; no size here 1, none read 1, not told 1',
+      '  outside permit:2: added 700 (500 to 900), read 2,000',
+      '  no-size permit:3: moved none, read 300',
+      '  none-read permit:4: '.trimEnd()
+    ]);
   });
 });
