@@ -42,7 +42,7 @@ if (!hasPmtiles) console.warn('[tools] pmtiles not found: skipping pmtiles-based
 describe.skipIf(!hasTippecanoe || !hasPmtiles)('tiles [tools]', () => {
   it('writes buildings.pmtiles whose features carry typed parcelId/heightM/baseM/hs', async () => {
     const db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     const out = mkdtempSync(join(tmpdir(), 'sfh-tiles-'));
     await writeBuildingsTiles(db, out, out);
     const meta = JSON.parse(
@@ -165,7 +165,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
 
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     // Before writeRenderBoxes: the db of a lock without the artifact.
     plain = await writeBuildingsTiles(db, plainOut, plainOut, undefined, {
       run: (cmd, args, opts) => {

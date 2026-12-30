@@ -546,7 +546,7 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
     const norm = join(work, 'norm');
     await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
     await loadNormalised(db, norm, SOURCE_IDS);
-    await runSql(db, '50_clip.sql');
+    await runSql(db, '50_clip.sql', 'mapped');
     const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));
     if (o.probe) {
       for (const r of await probeBoxes({ db, lidar, bids: probeBids(o.probe), err }))

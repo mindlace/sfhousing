@@ -1,5 +1,7 @@
 -- 30_buildings: Overture buildings in EPSG:7131, minus underground and out-of-city. Spec §4.6.
--- Reads src_overture, nb7131. Writes b_base (temp) and buildings.input/underground_dropped/outside_nb_dropped counts.
+-- Reads src_overture, nb7131. Writes b_base (temp), buildings_mapped (the same outlines, to stay as
+-- they are: 35_outlines.sql puts the chosen ones in b_base) and the counts
+-- buildings.input/underground_dropped/outside_nb_dropped.
 -- Note: renderSource 'datasf' would swap in 30_buildings_datasf.sql; not built in M1 (runSql throws).
 
 CREATE OR REPLACE TEMP TABLE b_nb_union AS
@@ -22,6 +24,8 @@ CREATE OR REPLACE TEMP TABLE b_base AS
 SELECT bid, height, num_floors, min_height, datasets, geom
 FROM b_flagged WHERE inside_nb
 ORDER BY bid;
+
+CREATE OR REPLACE TABLE buildings_mapped AS SELECT bid, geom FROM b_base ORDER BY bid;
 
 INSERT INTO report_counts SELECT 'buildings.input', count(*) FROM src_overture;
 INSERT INTO report_counts

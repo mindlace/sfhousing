@@ -13,7 +13,7 @@ const localToLngLat = (v: [number, number], label: [number, number]): [number, n
 describe('local frame', () => {
   it('inverts to the source lng/lat within 0.05 m', async () => {
     const db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     const rows = await db.all<{
       id: string;
       label_lng: number;

@@ -153,7 +153,7 @@ describe('runScenarioSql on the mini fixture', () => {
   beforeAll(async () => {
     db = await miniDuck();
     await createQualityTables(db);
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     const records = await readParcelRecords(db);
     ({ parseFailures } = await runScenarioSql(db, records));
   });
@@ -466,7 +466,7 @@ describe('runScenarioSql on a copy with a far-away parcel and a bad height strin
   let parseFailures: string[];
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     await db.run(`ATTACH ':memory:' AS syn`);
     for (const t of ['parcels', 'parcel_out', 'src_height_bulk', 'src_parcel_attrs', 'src_roll']) {
       await db.run(`CREATE TABLE syn.${t} AS SELECT * FROM memory.${t}`);
@@ -560,7 +560,7 @@ describe('runScenarioSql units-spike rule on a copy (A12, sd.roll.units-spike)',
     );
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     await db.run(`ATTACH ':memory:' AS syn2`);
     for (const t of ['parcels', 'parcel_out', 'src_height_bulk', 'src_parcel_attrs', 'src_roll']) {
       await db.run(`CREATE TABLE syn2.${t} AS SELECT * FROM memory.${t}`);

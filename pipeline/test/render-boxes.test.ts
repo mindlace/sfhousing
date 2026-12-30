@@ -72,7 +72,7 @@ describe('render boxes', () => {
 
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     before = await modelPrints(db);
     result = await writeRenderBoxes({ db, files: files(), derivedDir });
     after = await modelPrints(db);
@@ -226,7 +226,7 @@ describe('render boxes', () => {
   it('deterministic', async () => {
     const other = await openMiniDuck();
     try {
-      await runSql(other);
+      await runSql(other, undefined, 'mapped');
       await writeRenderBoxes({ db: other, files: files(), derivedDir: tmp('sfh-render-d2-') });
       expect(await exportPrint(other)).toBe(await exportPrint(db));
       const [{ n }] = await db.all<{ n: number }>(
@@ -243,7 +243,7 @@ describe('render boxes without the artifact or with a parts fallback', () => {
   let db: Duck;
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
   });
   afterAll(() => db?.close());
 
@@ -288,7 +288,7 @@ describe('the render boxes on the SQL through 50_clip.sql', () => {
   let db: Duck;
   beforeAll(async () => {
     db = await openMiniDuck();
-    await runSql(db, '50_clip.sql');
+    await runSql(db, '50_clip.sql', 'mapped');
   });
   afterAll(() => db?.close());
 

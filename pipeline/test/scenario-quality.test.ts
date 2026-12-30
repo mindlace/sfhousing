@@ -75,7 +75,7 @@ let db: Duck;
 
 beforeAll(async () => {
   db = await miniDuck();
-  await runSql(db);
+  await runSql(db, undefined, 'mapped');
 });
 
 /**

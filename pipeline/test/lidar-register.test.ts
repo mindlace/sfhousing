@@ -288,7 +288,7 @@ describe('clusterBuildings', () => {
   it('clusters on the mini fixture', async () => {
     const db = await openMiniDuck();
     try {
-      await runSql(db);
+      await runSql(db, undefined, 'mapped');
       const bids = (await db.all<{ bid: string }>('SELECT bid FROM buildings ORDER BY bid')).map(
         (r) => r.bid
       );

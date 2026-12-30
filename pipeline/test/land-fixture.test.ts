@@ -43,7 +43,7 @@ describe('shoreline lots in the mini fixture', () => {
   beforeAll(async () => {
     db = await miniDuck();
     await createQualityTables(db);
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     await runScenarioSql(db, await readParcelRecords(db));
   });
 

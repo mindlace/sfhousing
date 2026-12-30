@@ -48,7 +48,7 @@ const readCounts = async () =>
 describe('55_road_lots on the mini fixture', () => {
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     counts = await readCounts();
   });
 
@@ -203,7 +203,7 @@ describe('55_road_lots on the mini fixture', () => {
         readFreewayLandSet(FREEWAY_LAND_JSON.fixture),
         readRoadLots(ROAD_LOTS_JSON.fixture)
       );
-      await runSql(db);
+      await runSql(db, undefined, 'mapped');
     });
 
     it('roadLotProblems names each bad override row', async () => {
@@ -224,7 +224,7 @@ describe('55_road_lots on the mini fixture', () => {
         ]
       };
       await loadRoadLotInputs(db, readFreewayLandSet(FREEWAY_LAND_JSON.fixture), bad);
-      await runSql(db);
+      await runSql(db, undefined, 'mapped');
       const problems = await roadLotProblems(db);
       expect(problems).toHaveLength(8);
       expect(problems).toEqual([...problems].sort());
@@ -260,7 +260,7 @@ describe('55_road_lots on the mini fixture', () => {
         keep: [{ block: '0026', reason: 'block 0026' }],
         road: []
       });
-      await runSql(db);
+      await runSql(db, undefined, 'mapped');
       // 3513001 is raw again (its block keep row is gone) and nothing keeps it.
       expect(await evalRow('3513001')).toMatchObject({ raw: true, kept_by: null });
       expect(await db.all('SELECT id FROM road_lot_eval WHERE kept_by IS NOT NULL')).toEqual([]);
@@ -272,7 +272,7 @@ describe('55_road_lots without loaded inputs', () => {
   it('runSql runs with no catalog and no overrides', async () => {
     const fresh = await openMiniDuck({ roadLotInputs: false });
     try {
-      await runSql(fresh);
+      await runSql(fresh, undefined, 'mapped');
       const rows = await fresh.all<{ id: string; reason: string }>(
         'SELECT id, reason FROM road_lots ORDER BY id'
       );

@@ -153,7 +153,7 @@ describe('20_landuse', () => {
 describe('30–70 buildings, clipping, attributes', () => {
   beforeAll(async () => {
     db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
   });
 
   it('applies height rules 0–3 with the expected hs', async () => {
@@ -258,7 +258,9 @@ describe('30–70 buildings, clipping, attributes', () => {
   it('refuses the unbuilt datasf fallback', async () => {
     config.renderSource = 'datasf';
     try {
-      await expect(runSql(db)).rejects.toThrow("renderSource 'datasf' fallback not implemented");
+      await expect(runSql(db, undefined, 'mapped')).rejects.toThrow(
+        "renderSource 'datasf' fallback not implemented"
+      );
     } finally {
       config.renderSource = 'overture';
     }
@@ -306,7 +308,7 @@ describe('40/50 edge cases on synthetic sources', () => {
       ['SFP1', '201006.0000002', 30],
       ['SFP1', '201006.0000001', 20]
     ]);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     expect(await d.all(`SELECT height_m, hs FROM buildings`)).toEqual([{ height_m: 20, hs: 1 }]);
   });
 
@@ -315,19 +317,19 @@ describe('40/50 edge cases on synthetic sources', () => {
       ['SFP1', '201006.0000001', 0],
       ['SFP1', '201006.0000002', -1]
     ]);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     expect(await d.all(`SELECT height_m, hs FROM buildings`)).toEqual([{ height_m: 7, hs: 3 }]);
   });
 
   it('rounds base_m to 0.1', async () => {
     const d = await synth(X0 + 1e-4, [], 3.14159);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     expect(await d.all(`SELECT base_m FROM buildings`)).toEqual([{ base_m: 3.1 }]);
   });
 
   it('counts a remainder under 2 m² and emits no NULL-parcel piece', async () => {
     const d = await synth(X0 + 1e-4 + 1e-6, []);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     const c = Object.fromEntries(
       (await d.all<{ key: string; value: number }>('SELECT key, value FROM report_counts')).map(
         (r) => [r.key, r.value]

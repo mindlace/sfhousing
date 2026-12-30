@@ -26,7 +26,7 @@ describe('assembleSite on real pipeline-quantised chunks', () => {
   let b: ParcelRecord;
   beforeAll(async () => {
     const db = await miniDuck();
-    await runSql(db);
+    await runSql(db, undefined, 'mapped');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sfh-assembly-'));
     const outs = await writeChunks(db, dir, new Report(), new Set());
     const byId = new Map<string, ParcelRecord>();

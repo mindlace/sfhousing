@@ -1461,7 +1461,7 @@ async function writeInput(db: Duck, dir: string, solidPieces?: string): Promise<
 async function miniWithFarBoxes(): Promise<Duck> {
   const lock = readLock(join(MINI, 'sources.lock.json'));
   const db = await openMiniDuck();
-  await runSql(db, '50_clip.sql');
+  await runSql(db, '50_clip.sql', 'mapped');
   await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
   // what 70_export.sql makes of the pieces, without the neighborhoods it also writes
   await db.run(`
@@ -2117,7 +2117,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
     const lock = readLock(join(MINI, 'sources.lock.json'));
     const db = await openMiniDuck();
     try {
-      await runSql(db, '50_clip.sql');
+      await runSql(db, '50_clip.sql', 'mapped');
       await loadRenderBoxes(db, boxesFilesOf(lock, join(MINI, 'raw'), true)!);
       const mini = solidsFilesOf(lock, join(MINI, 'raw'), true)!;
       // every piece collapsed and no tower: the artifact is the build's, with no mesh to draw

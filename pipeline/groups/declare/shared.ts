@@ -20,6 +20,7 @@ export const SHARED: Declaration = {
     'pipeline/sql/10_parcels.sql',
     'pipeline/sql/20_landuse.sql',
     'pipeline/sql/30_buildings.sql',
+    'pipeline/sql/35_outlines.sql',
     'pipeline/sql/40_heights.sql',
     'pipeline/sql/45_land.sql',
     'pipeline/sql/50_clip.sql',

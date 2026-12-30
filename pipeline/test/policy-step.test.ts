@@ -54,7 +54,7 @@ const optionsOf = (i: number) => optionsOfRow(tops, i);
 
 beforeAll(async () => {
   db = await miniDuck();
-  await runSql(db);
+  await runSql(db, undefined, 'mapped');
   const records = await readParcelRecords(db);
   const capDay = asOfFromLock(readLock(join(MINI, 'sources.lock.json')));
   const root = mkdtempSync(join(tmpdir(), 'sfh-policy-step-'));

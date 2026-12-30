@@ -376,7 +376,7 @@ export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
   try {
     await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
     await loadNormalised(db, norm, SOURCE_IDS);
-    await runSql(db, '50_clip.sql');
+    await runSql(db, '50_clip.sql', 'mapped');
     await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
     return db;
   } catch (error) {

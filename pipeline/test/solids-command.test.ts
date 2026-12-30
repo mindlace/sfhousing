@@ -156,7 +156,7 @@ async function pieceKeys(c: Copy, e: LockEntry): Promise<string[]> {
 async function renderPieceKeys(): Promise<string[]> {
   const mini = await openMiniDuck();
   try {
-    await runSql(mini, '50_clip.sql');
+    await runSql(mini, '50_clip.sql', 'mapped');
     await loadRenderBoxes(
       mini,
       boxesFilesOf(readLock(join(MINI, 'sources.lock.json')), join(MINI, 'raw'), true)!

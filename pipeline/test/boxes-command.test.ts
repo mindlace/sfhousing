@@ -89,7 +89,7 @@ async function footprintX(bid: string): Promise<[number, number]> {
 
 beforeAll(async () => {
   db = await openMiniDuck({ roadLotInputs: false });
-  await runSql(db, '50_clip.sql');
+  await runSql(db, '50_clip.sql', 'mapped');
   await deriveBuildingBoxes({ db, lidar: miniLidar(), workDir: work() });
   snap = { boxes: await readBoxes(), roofs: await readRoofs() };
 }, 120_000);

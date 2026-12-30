@@ -1,8 +1,10 @@
 -- 45_land: clip every lot to dry land (docs/dev/pipeline.md "Land mask"). Reads src_land, src_land_tiles, parcels,
--- buildings. Writes land_mask, parcel_land, parcels (rebuilt, plus geom_orig and underwater),
+-- buildings_mapped. Writes land_mask, parcel_land, parcels (rebuilt, plus geom_orig and
+-- underwater),
 -- land.* counts and the sd.parcels.land-clip / underwater / outside-tiles quality tallies.
--- Land = OSM earth ∪ OSM pier polygons (src_land, z15) ∪ existing buildings. A lot that loses less
--- than land_min_removed_m2 keeps its geometry exactly; one with no dry piece of min_piece_m2 or more
+-- Land = OSM earth ∪ OSM pier polygons (src_land, z15) ∪ existing buildings as
+-- Overture maps them (the chosen outlines do not move the land). A lot that loses less than
+-- land_min_removed_m2 keeps its geometry exactly; one with no dry piece of min_piece_m2 or more
 -- keeps its outline and is flagged underwater; any other lot becomes its dry part (every piece).
 -- Every aggregate over geometry or area is ordered, so the result does not depend on scan order.
 
@@ -85,7 +87,7 @@ SELECT id, src, cid, bid, geom FROM (
   FROM l_cand p JOIN l_cells c ON ST_Intersects(p.geom, c.geom)
   UNION ALL
   SELECT p.id, 1, NULL, b.bid, ST_CollectionExtract(ST_Intersection(p.geom, b.geom), 3)
-  FROM l_cand p JOIN buildings b ON ST_Intersects(p.geom, b.geom)
+  FROM l_cand p JOIN buildings_mapped b ON ST_Intersects(p.geom, b.geom)
 ) WHERE NOT ST_IsEmpty(geom);
 
 CREATE OR REPLACE TEMP TABLE l_union AS

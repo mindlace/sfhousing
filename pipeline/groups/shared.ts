@@ -36,7 +36,7 @@ export async function runShared(i: SharedInput): Promise<SharedPart> {
       readFreewayLandSet(FREEWAY_LAND_JSON[i.mode]),
       readRoadLots(ROAD_LOTS_JSON[i.mode])
     );
-    await report.time('sql', () => runSql(db));
+    await report.time('sql', () => runSql(db, undefined, 'mapped'));
     // The override file is checked against the raw rule's output of this build.
     const roadProblems = await roadLotProblems(db);
     if (roadProblems.length > 0) throw new BuildError(`road lots: ${roadProblems.join('; ')}`);
