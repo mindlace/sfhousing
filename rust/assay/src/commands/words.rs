@@ -61,9 +61,9 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  today's shape and the file's held to the same points: the errors of both, how many
                  points were left out as trees, by the places that a review in date excuses, and
                  which of the two is drawn and why. It is written into the shape file: solids stops
-                 on a file whose comparison is out of date. --stale: only the files whose comparison is out of
-                 date, each with what changed. --dry-run: writes nothing. Without a shape file it
-                 is today's shape alone. Exit 1 when one cannot be scored
+                 on a file whose comparison is out of date. --stale: only those files, each with
+                 what changed. --dry-run: writes nothing. Without a shape file it is today's shape
+                 alone. Exit 1 when one cannot be scored
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
                  wait for the City's photos, calls that are answered from memory and that wait for
