@@ -804,5 +804,25 @@
       {"name":"fire escape landing 12","box":[11.2,19.9,52.05,15.8,21.35,52.35]},
       {"name":"fire escape landing 13","box":[11.2,19.9,55.85,15.8,21.35,56.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d1f914c552c1a3063a3743a57ced1b39a5cd7c835e958d2eba6bec2dbbb89e10",
+      "today": "fcf9b5c9db9ad4921c61c035b8901311963a9a03ab2d8b5d242421da57db83a1",
+      "points": "9b962b73118dd53fab661a8157f358639b4a8fae3c03674e397ae77bf4fbaf4e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 343982,
+    "trees": null,
+    "today": {
+      "wallM": 0.713,
+      "roofM": 0.682,
+      "triangles": 2702
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.193,
+      "triangles": 9846
+    }
   }
 }

@@ -30,5 +30,25 @@
       {"name":"north neighbour's edge, east","box":[9.7,4.2,0,24.3,5.5,9.8]},
       {"name":"north party wall","box":[-24.6,4.1,5,9.7,4.5,9.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73c0b07b7f110072c3adf79dc27af1938b89acab56d4032e672a40b42dad3a01",
+      "today": "2233627663e728a4bdb058c7bd86c310db0ce561427091f29ba3180fc9aabb2b",
+      "points": "681e2bd8a6f4567f5d274c6cf3bd9e613e4cfecbb5373d0fb536105bc3e8e26e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 50234,
+    "trees": null,
+    "today": {
+      "wallM": 0.373,
+      "roofM": 0.228,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.209,
+      "triangles": 104
+    }
   }
 }

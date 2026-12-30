@@ -509,5 +509,25 @@
       {"name":"cooling tower","box":[-13.4,7.55,101,-7.3,13.65,105]},
       {"name":"roof plant","box":[-7.8,-14.3,101,-6.1,-10.2,104.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ff3e8b0fc7b68f881d6e25be497a6b40ecf2542a03421778203e6a3c71354b6d",
+      "today": "6e6b54b226b10bea9cc7b7708e666566e032e8658b8d3a95d71b5e8146f1b6e7",
+      "points": "20c7c6b80103401265b87901dc85b689835c5024a61b10eeec0ed49137ebb4fc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 424002,
+    "trees": null,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.935,
+      "triangles": 5820
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.373,
+      "triangles": 10528
+    }
   }
 }

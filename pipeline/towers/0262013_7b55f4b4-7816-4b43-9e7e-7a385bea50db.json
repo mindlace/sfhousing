@@ -108,5 +108,25 @@
       {"name":"cooling tower south","box":[1.1,-2.5,61.5,6.4,1.6,62.1]},
       {"name":"cooling tower north","box":[1.1,2.1,61.5,6.4,6.2,62.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e1dea44ac71b321778453a89ce54c3e5b7c6e84ce829f8bcdd5bdf94a9ef147",
+      "today": "e038e1adf5993397e5ec0413bd2a50dd0c7ddfea38ee6f89e19a4fe1fa08c050",
+      "points": "765333e93ce26f18b078e9a8d66c6aad3b9192a9ffe3fbd0afea931f31e075de",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 314065,
+    "trees": null,
+    "today": {
+      "wallM": 0.427,
+      "roofM": 1.151,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.321,
+      "triangles": 2464
+    }
   }
 }

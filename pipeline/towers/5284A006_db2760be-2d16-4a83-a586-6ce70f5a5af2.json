@@ -36,5 +36,25 @@
       {"name":"roof","levels":[{"z":4.4,"rect":[-63.9,-14.8,63.9,15.8]},{"z":6.05},{"z":8.65,"rect":[-63.9,15.7,63.9,15.8]}]},
       {"name":"canopy","box":[-63.9,15.5,4.5,63.9,17.3,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fcf0f50706ab597103be3baea562c40612059b815193bc62a86a67f0ab212fa3",
+      "today": "364d4fd7a5978406d1d1545aaf41fa044762d77acf3aab3c16b7c6501c14fce0",
+      "points": "d3100db9d48fd277060a306825eef761ea6fe45dfeb449d5ca1fb029497cd107",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 404995,
+    "trees": null,
+    "today": {
+      "wallM": 0.772,
+      "roofM": 0.605,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.036,
+      "triangles": 50
+    }
   }
 }

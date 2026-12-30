@@ -32,5 +32,25 @@
       {"name":"west bay link","box":[-26.6,-3,0,-23.5,1,10.2]},
       {"name":"west bay head","box":[-26.6,1,0,-23.5,3.5,12.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "67776de2c61146fb7aa00d8aaa89080f00c77caa7807dc69dd64fba72bd12b79",
+      "today": "57eee2824c3b81690b890ffe24b63abab03bf6587e138566a0a3c164da163c67",
+      "points": "f1005e0c3255a0331de674f0d776f3106feee9b01fc628f8ebc0e94393070686",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165702,
+    "trees": null,
+    "today": {
+      "wallM": 0.923,
+      "roofM": 0.691,
+      "triangles": 1180
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.591,
+      "triangles": 234
+    }
   }
 }

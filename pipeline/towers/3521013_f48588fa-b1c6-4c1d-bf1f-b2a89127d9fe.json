@@ -31,5 +31,25 @@
       {"name":"corner penthouse","levels":[{"z":10,"outline":[[11.6,-10.71],[15.85,-10.1],[15.8,-6.3],[11.6,-6.3]]},{"z":14.2}]},
       {"name":"roof light","box":[-12.5,7.1,10,-9.1,9.9,12.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "88075b1dd60295881fda0603d74ad1f602d741730080410ad1644bd3aec14bce",
+      "today": "a264a3e0679a6b9dc08f308ba15060f3e3ddd93d56ab18fbc7c9c9d2f3a2b728",
+      "points": "187b3f96845790fa0bdb6c826734fb3ad0a8d92ca48e13bbb9cb1e0a9e206533",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 79080,
+    "trees": null,
+    "today": {
+      "wallM": 0.253,
+      "roofM": 0.264,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.164,
+      "triangles": 66
+    }
   }
 }

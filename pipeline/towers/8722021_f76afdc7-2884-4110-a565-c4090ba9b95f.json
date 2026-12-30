@@ -48,5 +48,25 @@
       {"name":"west ribbon 156","levels":[{"z":0,"outline":[[-65.95,27.47],[-72.53,30.4],[-77.56,20.67],[-69.29,18.29]]},{"z":26}]},
       {"name":"west ribbon 164","levels":[{"z":0,"outline":[[-69.29,18.29],[-77.56,20.67],[-80.31,12.1],[-71.04,10.55]]},{"z":26.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a019b268ceb13ed4745bc7bc281618b83483954b77a9544615c9fff30e4b0034",
+      "today": "ce8cec6c7dd8964d7e83ab8a641236037186242221ec5f00e78bb8e62dd3a763",
+      "points": "65d09b933eadef70261b4f4405625664e4dd3436f20b050c24dbe02198ea2cc3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1918082,
+    "trees": null,
+    "today": {
+      "wallM": 1.816,
+      "roofM": 1.266,
+      "triangles": 2232
+    },
+    "model": {
+      "wallM": 0.517,
+      "roofM": 0.151,
+      "triangles": 1184
+    }
   }
 }

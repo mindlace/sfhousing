@@ -151,5 +151,25 @@
       {"name":"court floor","box":[-9.25,-19.6,6,9.7,-16,6.8]},
       {"name":"court wall front","box":[-15.45,-19.75,7.2,15.7,-19.1,10.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "901b78086c43c1d8eb406b3cc88cdd541bd064917bcba54b2bb45d46110344b5",
+      "today": "a4fcdeaa4637e1f42eeb0937dd370c5b626a9a5aa6b62990fe17d4a2a1daf67c",
+      "points": "ab36f5b5fbf72d1543b8c59622783934259ec1d0045b43cafb0a78ec6f643b8b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 633981,
+    "trees": null,
+    "today": {
+      "wallM": 0.504,
+      "roofM": 0.895,
+      "triangles": 780
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.255,
+      "triangles": 10340
+    }
   }
 }

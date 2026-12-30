@@ -40,5 +40,25 @@
       {"name":"wing's street parapet, north end","box":[26.4,-11.2,0,26.95,-6.4,7.55]},
       {"name":"wing's street parapet, south end","box":[26.4,-20,0,26.95,-15.3,7.55]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b0e6b94f162f77dd6b27a9498c18823d903720680156756fa3ecf4c69c7b9a5d",
+      "today": "c8e85827b3398a16805528c1bf350c7ca7e356f9b613bd4486c2585315c0c645",
+      "points": "5cd76bb504ae1dfcd83830da9636cc2674f030c3c0d213760f2a7ea9210abd8b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 134364,
+    "trees": null,
+    "today": {
+      "wallM": 0.958,
+      "roofM": 0.423,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 0.433,
+      "roofM": 0.278,
+      "triangles": 236
+    }
   }
 }

@@ -44,5 +44,25 @@
       {"name":"brace 2","bar":{"from":[4.5,20.4,77.9],"to":[2.6,17.8,77.9],"width":0.4}},
       {"name":"brace 3","bar":{"from":[-4.2,-4.3,77.9],"to":[-2.6,-0.3,77.9],"width":0.4}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7df1a84fc6a13e683eb95536880b4007fdf004db4997d582cd58d56a183f408",
+      "today": "d87a23d4dd472aa3e18f82226e0237912e3a464886ac0f603e80d7c0ef9c74e0",
+      "points": "341ba65204a112b9ff3c3060c05716e737bd27037010b3683eb2fa98b4784bef",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 497127,
+    "trees": null,
+    "today": {
+      "wallM": 0.37,
+      "roofM": 1.832,
+      "triangles": 680
+    },
+    "model": {
+      "wallM": 0.085,
+      "roofM": 0.185,
+      "triangles": 22962
+    }
   }
 }

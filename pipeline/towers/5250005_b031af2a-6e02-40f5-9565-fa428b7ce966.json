@@ -32,5 +32,25 @@
       {"name":"raised strip 4","levels":[{"z":5,"outline":[[-29.8,-19.77],[-21.4,-16.77],[-21.8,-15.63],[-30.2,-18.63]]},{"z":6.58}]},
       {"name":"raised strip 5","levels":[{"z":5,"outline":[[-29.38,-23.41],[-20.98,-20.41],[-21.42,-19.19],[-29.82,-22.19]]},{"z":6.58}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f89f13d152cc5eb384bee7689b391b531a15109ff47f287174743ceb0e2f3297",
+      "today": "a5a586ec81d6c6f2cd586b20e2b010c636f67182ff4de1cb2082ed1e1844bd41",
+      "points": "81b7095160cf2a451630591b7db1589db750b3afa7f6af87aad1c0de6f0ab6ae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 187202,
+    "trees": null,
+    "today": {
+      "wallM": 0.155,
+      "roofM": 0.194,
+      "triangles": 320
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.069,
+      "triangles": 326
+    }
   }
 }

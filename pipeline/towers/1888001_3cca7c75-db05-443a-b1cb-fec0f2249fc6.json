@@ -29,5 +29,25 @@
       {"name":"stair penthouse","levels":[{"z":9,"rect":[-2.2,-15.7,5.7,-11.2]},{"z":9.2},{"z":11.6,"rect":[-2.2,-15.7,0.6,-11.2]}]},
       {"name":"yard canopy","levels":[{"z":4.4,"outline":[[6.3,-5],[10.3,-5],[10.3,-1.5],[8.5,-1.5],[8.5,20.3],[10.3,20.3],[10.3,23.7],[6.3,23.7]]},{"z":4.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "76e702edeaee5da4c26a4fa5ea838b25575f87b7431331dfcb77a613f9ba867c",
+      "today": "1d1ed136ac5bc002d62ca7a4884ac9a51315ce01db46a92301559ef59b47e6e2",
+      "points": "c53ffb354c97fc1a2ef25e5302be0b5d17f4b4c714a1af8248d6d852b2c1daaf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 206224,
+    "trees": null,
+    "today": {
+      "wallM": 0.702,
+      "roofM": 0.526,
+      "triangles": 114
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.166,
+      "triangles": 240
+    }
   }
 }

@@ -28,5 +28,25 @@
       {"name":"east parapet","box":[14.85,-15.3,9,15.2,15.2,11]},
       {"name":"door canopy","box":[-16.3,-11.3,4.6,-15,-8.8,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "baf3276acf92fb0a138d9795583395fa50fbd1f4b74a79f18fc3c8dc39c86873",
+      "today": "53a9155ec50694b3e0ef8cced1e9c0691171af06e50f446b11332084528c4ca9",
+      "points": "0b16031a5d8d410a77c5bbea3b630131cb21a89fe67200151d57fa46bad9996b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89176,
+    "trees": null,
+    "today": {
+      "wallM": 0.215,
+      "roofM": 0.19,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.073,
+      "triangles": 196
+    }
   }
 }

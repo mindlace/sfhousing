@@ -99,5 +99,25 @@
       {"name":"north wall","box":[-18.6,18,0,12.2,19.7,5.6]},
       {"name":"north wall, west part","box":[-18.6,17.5,0,-10.5,18.6,6.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73e1f4dd0725ef78b050327d4d35e4ede450475514beb8e397796788ddc4ecbf",
+      "today": "29d0ff5d59736f52dec76dc483153fef4cf577e7bb6b1e621e180c3e503afc2b",
+      "points": "f0601f112cfdd46773fdcf88742da3a526b625c0a738dbea1bba54d5179dc9f9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 446264,
+    "trees": null,
+    "today": {
+      "wallM": 1.212,
+      "roofM": 1.08,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.222,
+      "triangles": 17496
+    }
   }
 }

@@ -48,5 +48,25 @@
       {"name":"lift house","levels":[{"z":21.5,"outline":[[1.6,-42],[4.3,-42],[4.3,-39.4],[7.2,-39.4],[7.2,-35.9],[1.6,-35.9]]},{"z":24.9}]},
       {"name":"plant","box":[8.5,0,21.5,12.8,8,24.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3bc9f6164b65466d80cd827401c8d630982da9d869fe553cd5904542d727eeee",
+      "today": "d22aba25f88aa4055ab976c958f5243db0ff22698484c4a3d07895ac88617461",
+      "points": "a7e3dea8ea53309839e307e4b50be1961ac4d5783e9bc3225e0cca654f016c4d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 408122,
+    "trees": null,
+    "today": {
+      "wallM": 1.08,
+      "roofM": 0.824,
+      "triangles": 500
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.444,
+      "triangles": 456
+    }
   }
 }

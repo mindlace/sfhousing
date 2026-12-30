@@ -179,5 +179,25 @@
       {"name":"penthouse plant 6","box":[12.1,-1.4,124.07,16,1.6,125.9]},
       {"name":"penthouse plant 7","box":[12.6,1.6,124.07,14.8,4.4,126.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "52f18fb0fcb655a45d0bb63ac18d80b224df543527a0a82f6829d141685c5cec",
+      "today": "45ee7c6ef3436ada83a502a43a266df04b600dc15cb1a20ab6e9c61bf7a54951",
+      "points": "86cdeeb0a8a2afd308b08ab42fa0c50dad746c54f718faa24e89dcda34aa7aeb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 309897,
+    "trees": null,
+    "today": {
+      "wallM": 0.766,
+      "roofM": 1.183,
+      "triangles": 1956
+    },
+    "model": {
+      "wallM": 0.231,
+      "roofM": 0.515,
+      "triangles": 3670
+    }
   }
 }

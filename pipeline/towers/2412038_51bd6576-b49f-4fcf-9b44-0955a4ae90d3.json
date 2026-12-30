@@ -28,5 +28,25 @@
       {"name":"entrance block","box":[13.7,2,0,17.2,7.1,6.79]},
       {"name":"entrance block front","box":[17,3,0,20.25,6.95,6.84]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0d48993c5c2689143ea7038f0707542089722d8fa4f61c14a2e017d9ff10ad8c",
+      "today": "d5a3408e0bd8317b9ce694daa07b899dfeaf1bb1a44aa63c4d1b199ff21e69b6",
+      "points": "cb61ca3a8f8317a742bc316ac8661229800c245d534d526b482f5af99dc0e512",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55837,
+    "trees": null,
+    "today": {
+      "wallM": 1.031,
+      "roofM": 0.304,
+      "triangles": 138
+    },
+    "model": {
+      "wallM": 0.084,
+      "roofM": 0.199,
+      "triangles": 154
+    }
   }
 }

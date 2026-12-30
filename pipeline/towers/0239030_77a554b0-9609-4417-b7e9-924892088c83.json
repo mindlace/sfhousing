@@ -112,5 +112,25 @@
       {"name":"belt south wing","box":[-40.6,-28.55,10.1,-19.6,-27.9,10.5]},
       {"name":"belt south","box":[-19.9,-28.6,10.75,18.25,-27.9,11.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dfae8b8be558f2f9b5003bf201fb13d8d2318da56280ebcdf9adbdc8efd0835b",
+      "today": "6c9b4e94e7ba90afc9c8a5ad913851f78bfa67bca228b979a6239564a8396ef0",
+      "points": "798cb0812fceee5e7864758153719ca799ea7f43453194440a2661c47be387ee",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 482169,
+    "trees": null,
+    "today": {
+      "wallM": 0.643,
+      "roofM": 0.322,
+      "triangles": 630
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.114,
+      "triangles": 11984
+    }
   }
 }

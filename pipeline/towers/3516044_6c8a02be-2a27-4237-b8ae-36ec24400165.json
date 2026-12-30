@@ -38,5 +38,25 @@
       {"name":"east wing, second gable, north slope","levels":[{"z":0,"outline":[[11.2,-22.7],[19.95,-22.7],[18.75,-12.9],[11.2,-12.9]]},{"z":6.4},{"z":8.82,"outline":[[11.2,-22.7],[19.95,-22.7],[19.94,-22.599999999999998],[11.2,-22.599999999999998]]}]},
       {"name":"east wing, second gable, south slope","levels":[{"z":0,"outline":[[11.2,-32.1],[21,-31.3],[19.95,-22.7],[11.2,-22.7]]},{"z":6.72},{"z":8.82,"outline":[[11.2,-22.8],[19.96,-22.8],[19.95,-22.7],[11.2,-22.7]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aeeb0ad7952836d9045151ae558f0375ca56aaffe8cc20b0d63dcaccbb74ece0",
+      "today": "fb4aff9bbcd81f6295525820e6265f32d58a0f11eaa2e176d6d897ba2cff5085",
+      "points": "555ab9c101a258a5594d4a2bdedd8f3fd8e56b991852254eddc6797366e31740",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 104805,
+    "trees": null,
+    "today": {
+      "wallM": 0.268,
+      "roofM": 0.092,
+      "triangles": 764
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.082,
+      "triangles": 340
+    }
   }
 }

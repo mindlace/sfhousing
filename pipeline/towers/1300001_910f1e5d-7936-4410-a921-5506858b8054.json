@@ -39,5 +39,25 @@
       {"name":"landing side north","box":[-14.1,1.8,0,-11.3,2.8,2.26]},
       {"name":"landing side south","box":[-14.1,-2.8,0,-11.3,-1.6,2.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b28a37a5fa0cd184cbd7499af8e7044a76e60e1babce6acbefe074b7046b8a36",
+      "today": "a9c62c3f9b470cb4006c7e9ebf44644f4363f42939542d443e7b2843f010a5e8",
+      "points": "8eee3a78a7754a8d820141c4d3527b6226880bbc5b541a3e5f0733c58a394023",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 72608,
+    "trees": null,
+    "today": {
+      "wallM": 0.718,
+      "roofM": 0.161,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.267,
+      "roofM": 0.15,
+      "triangles": 322
+    }
   }
 }

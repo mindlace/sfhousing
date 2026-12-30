@@ -147,5 +147,25 @@
       {"name":"screen post 81","box":[-7.492,22.3,101.35,-6.992,22.82,111.35]},
       {"name":"screen post 82","box":[-7.49,-24.75,101.35,-6.99,-24.23,111.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "825b54dba435eeb605375fa7fc7aa2fc239518bed4871e0640e85f99b64fdc1a",
+      "today": "79cec2561bb4feec2121dc08f1bb2bd262db6428e0b6510a795d7f2c2e77faa8",
+      "points": "044841fa9cbbde38f4cee096d47dd8e6683dcabd804749d5e1361048ada2b9f6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 226898,
+    "trees": null,
+    "today": {
+      "wallM": 0.726,
+      "roofM": 0.572,
+      "triangles": 1358
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.12,
+      "triangles": 24062
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"west front","box":[-37.8,-19.6,0,-37.1,19.5,6.4]},
       {"name":"east front","box":[36.2,-19.6,0,36.9,19.7,6.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "943700fe6f39f612e2723d71a1218d859526c11ea536812c1e3e9f5467639b28",
+      "today": "9a051f594cec603c5892c068032b1c22fd3560bd03939008f20b9c4d19a16f60",
+      "points": "0d1f9002755c70a1db12a42dba14fca1a03e73b9afe7143812bb7012719fd906",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 208298,
+    "trees": null,
+    "today": {
+      "wallM": 0.667,
+      "roofM": 0.685,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.147,
+      "triangles": 92
+    }
   }
 }

@@ -639,5 +639,25 @@
       {"name":"Lansing foot parapet -x","box":[-14.8,16,12.6,-13.3,23.4,13.9]},
       {"name":"Lansing foot parapet +x","box":[14.6,16,12.6,15.6,23.4,13.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1ddabadea7939d71d72249b53d6feaca4bd4278f9fb9ede8f53d42080420a605",
+      "today": "d75be206290034e29b5eb7bfbfb10cde889c899a384aed754398fc0dc05f5854",
+      "points": "f2e3a7d823fff405edf112f36db3ce84fac2b3fdfc26f0bc5cd39e6f5bd6a714",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 348857,
+    "trees": null,
+    "today": {
+      "wallM": 0.472,
+      "roofM": 1.214,
+      "triangles": 2014
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.579,
+      "triangles": 7810
+    }
   }
 }

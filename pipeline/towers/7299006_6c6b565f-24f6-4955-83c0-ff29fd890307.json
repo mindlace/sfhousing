@@ -46,5 +46,25 @@
       {"name":"beam 5","box":[8.1,-8.7,9.4,8.9,-4.8,9.9]},
       {"name":"beam 6","box":[12.7,-8.7,9.4,13.5,-4.8,9.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "82026438b06f68be8c28fc499ca0d96dd568649dec8a7a3a1760ef0ddd96627b",
+      "today": "017404ab6bab18c09ada1b81734e6a226d608be9a507f8ac20db4e1b4a797426",
+      "points": "c6f6e69304a588721824fe5a46fd3a9159ced6cc3b13546fe39f6e8c0901b661",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 78899,
+    "trees": null,
+    "today": {
+      "wallM": 0.723,
+      "roofM": 0.43,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.118,
+      "triangles": 326
+    }
   }
 }

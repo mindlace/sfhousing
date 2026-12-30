@@ -774,5 +774,25 @@
       {"name":"E stair NE parapet","levels":[{"z":21.9,"outline":[[43,-7.1],[46.42,-7.1],[46.42,2.9],[43,2.9]],"holes":[[[43.35,-6.75],[46.07,-6.75],[46.07,2.55],[43.35,2.55]]]},{"z":22.8}]},
       {"name":"E shaft NE","box":[40.6,-1.5,0,43.1,4.2,21.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f97517da5b2ad80b98ad8c880d31243ab722a5c2d5612ca3b88dd1c2b4f61c77",
+      "today": "3e47edf4df97723757870a9a4f9c5b0e1cb786a479ad4318e5feb19b8394335d",
+      "points": "d0fcda43c196960c88aa5b424e2ae129e2c77d7e624e1c282225b6bbf1805dd6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 699900,
+    "trees": null,
+    "today": {
+      "wallM": 0.624,
+      "roofM": 0.768,
+      "triangles": 7004
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.186,
+      "triangles": 10450
+    }
   }
 }

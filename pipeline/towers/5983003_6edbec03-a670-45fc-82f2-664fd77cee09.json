@@ -28,5 +28,25 @@
       {"name":"east walkway fascia","box":[6,3.7,2.95,37.7,4,4.05]},
       {"name":"entry canopy","levels":[{"z":2.95,"outline":[[4.3,0.3],[7.7,3.9],[4.7,7.3],[0.9,3.7]]},{"z":4.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "62f4494478b616b373017f0be206dc0cf62e8e3c12f079be085dec0fc4134d2e",
+      "today": "4d6d4e89b71b0951e7a5d184eb6f2fc8b4c512993d260ec0d5bbea972c5bdb60",
+      "points": "6529ecca151c419f9dda5725f0766f83174643972a62deccdd89c43adda552c2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 262876,
+    "trees": null,
+    "today": {
+      "wallM": 0.718,
+      "roofM": 0.279,
+      "triangles": 348
+    },
+    "model": {
+      "wallM": 0.223,
+      "roofM": 0.135,
+      "triangles": 460
+    }
   }
 }

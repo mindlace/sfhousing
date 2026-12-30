@@ -52,5 +52,25 @@
       {"name":"north room","box":[-17.4,11.9,0,-3.7,16.3,6.35]},
       {"name":"awning","levels":[{"z":1.9,"rect":[-18.7,-14.4,-3.8,17.6]},{"z":2.7,"rect":[-18.4,-14.4,-3.8,17.3]},{"z":3,"rect":[-17.5,-14.4,-3.8,16.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4c81b221b862d00d3540b8bfd716ddb8395d6c4c8906058a2cb0d92e30b23d28",
+      "today": "ee8dd61bb5123eef1db82d4fde496d24b44b8ac208ea30c5876b99247215b066",
+      "points": "89ba9cb7a9146e87ab8b8cecc4b9de260c112420a30468e3ea6b1020ced409e2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 134886,
+    "trees": null,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.226,
+      "triangles": 662
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.133,
+      "triangles": 306
+    }
   }
 }

@@ -27,5 +27,25 @@
       {"name":"north monitor","levels":[{"z":0,"rect":[-18.8,0.2,18.3,9.4]},{"z":3.9},{"z":7.65,"rect":[-18.8,9.3,18.3,9.4]}]},
       {"name":"street parapet","box":[-24.8,13.3,0,24.1,13.6,4.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2b25f8fabe1bd4901aeafce8cae5126aba5e4e677cb3adf100178e0e9b07a05d",
+      "today": "b8e30aacd37edaad1365cfda0b8fdfc3652a6b6bc48e8258f86e252041d30e9d",
+      "points": "c3977d0ee9d61e22f2030d410a57a6e9c0b8b445cb720d8dc63d2ce6d91adb88",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89751,
+    "trees": null,
+    "today": {
+      "wallM": 0.414,
+      "roofM": 0.889,
+      "triangles": 332
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.373,
+      "triangles": 88
+    }
   }
 }

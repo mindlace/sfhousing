@@ -103,5 +103,25 @@
       {"name":"step in the court","box":[15.95,-5.15,0,16.9,0.9,13.5]},
       {"name":"higher step in the court","box":[15.95,0.9,0,16.9,5.7,18.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e1b0ca62df1ebe540ff128ea5d3d999dd038f04309a074bccd11cd612e59d611",
+      "today": "1b7e82b053c65d6f196b29fb8454e1b6cdceebeae0545a6487f47b3199c43366",
+      "points": "e7e749a6748aa1cb776b218b4d8b63042e48b05849fd03aa0f98fbf0edbd9a5d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 265774,
+    "trees": null,
+    "today": {
+      "wallM": 0.657,
+      "roofM": 0.628,
+      "triangles": 260
+    },
+    "model": {
+      "wallM": 0.094,
+      "roofM": 0.187,
+      "triangles": 21294
+    }
   }
 }

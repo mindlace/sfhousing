@@ -53,5 +53,25 @@
       {"name":"north-east stair","box":[12,16.7,28,17.7,22.2,32.2]},
       {"name":"north-east lift","box":[13.2,16.8,28,17.6,20,35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "32c23213b90c562ed428bde75afca34747efc1e20eb873e7dc3c4a388b2fc02d",
+      "today": "e4ccf434492f5a624de8ddcabfe3fc5c939139aa648679cf8453d063d1d93829",
+      "points": "545257e3e694ba15c99807d2dad6d100ecd5fefc7123d49bd39394be4e7a664f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 298969,
+    "trees": null,
+    "today": {
+      "wallM": 0.734,
+      "roofM": 0.794,
+      "triangles": 2084
+    },
+    "model": {
+      "wallM": 0.447,
+      "roofM": 0.112,
+      "triangles": 590
+    }
   }
 }

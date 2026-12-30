@@ -36,5 +36,25 @@
       {"name":"south block","box":[3.3,-25.5,0,17.6,-15.5,4]},
       {"name":"south block shoulders","box":[0.3,-18.6,0,20.5,-15.5,3.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6f2d9ccff42a13b368ab99cd9f5ca789b0eaa2ffcb6f2774080a8c996f7a0f52",
+      "today": "820cb75d00f1c95b29d4e2ebd373d3903f819a2d19d768ea4bd1f6a292bb3a82",
+      "points": "a2066d936eb53c038771f572060d0913be8ffe7e8099045d85077eb10ae7e13e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 155409,
+    "trees": null,
+    "today": {
+      "wallM": 0.425,
+      "roofM": 0.755,
+      "triangles": 302
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.074,
+      "triangles": 272
+    }
   }
 }

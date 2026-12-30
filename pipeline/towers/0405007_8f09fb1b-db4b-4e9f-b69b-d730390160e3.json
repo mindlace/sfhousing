@@ -33,5 +33,25 @@
       {"name":"top room porch","levels":[{"z":12.5,"outline":[[-3.5,-6.2],[3.1,-6.2],[3.1,-4],[-3.5,-4]]},{"z":13.2},{"z":14.2,"outline":[[-3.5,-4.1],[3.1,-4.1],[3.1,-4],[-3.5,-4]]}]},
       {"name":"entrance canopy","box":[-6.6,-9.3,7.2,6.2,-8,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "079722b927803463f4ab95d3d44a0ce18f188107ced5b12f347470dc9b3d6d5b",
+      "today": "3e06aa5526da2f825470e31d9bfbe90d4407c70debbe4930e357c6da8b7cb4e4",
+      "points": "b1c40fdcc95dc07439a3a349ece52134c9083df0e9715630502fab39f2a5be34",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 153909,
+    "trees": null,
+    "today": {
+      "wallM": 0.211,
+      "roofM": 0.227,
+      "triangles": 492
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.163,
+      "triangles": 344
+    }
   }
 }

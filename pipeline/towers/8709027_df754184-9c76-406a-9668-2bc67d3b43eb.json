@@ -71,5 +71,25 @@
       {"name":"cooling tower","box":[-32,-39.9,11,-24.4,-33.5,15.8]},
       {"name":"pool screen","box":[-27.5,23.3,15,-12.5,25.4,16.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "60f16f364dfb980fc1446da47b2d7c7a2a66475b94370e3bb49b58d02da595bf",
+      "today": "feeefc3e530871a27bd189e0267f72f136190257084fa9aecfcb72708819ec05",
+      "points": "dede481106386936f1952dac490e665cd61a31734aa7eddd7895b1909dddd2f2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 487211,
+    "trees": null,
+    "today": {
+      "wallM": 0.48,
+      "roofM": 0.975,
+      "triangles": 1504
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.325,
+      "triangles": 1002
+    }
   }
 }

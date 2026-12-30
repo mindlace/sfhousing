@@ -63,5 +63,25 @@
       {"name":"seat wall 3","levels":[{"z":2.5,"outline":[[-17.39,-18.71],[-11.81,-24.29],[-11.25,-23.72],[-16.82,-18.15]]},{"z":5.1}]},
       {"name":"seat wall 4","levels":[{"z":2.5,"outline":[[-10.59,-24.29],[-5.01,-18.71],[-5.58,-18.15],[-11.15,-23.72]]},{"z":5.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "187dc2434232fcf2523f598599f1296cd7ec47afe5e9a42ab0d587ec84bccbd7",
+      "today": "76ea35db79349269ee794d15e55ba183d4e15ad5b5a5791d9eb304cf40ce72f2",
+      "points": "10581bc04fcacb6a03d2ccaccf3390d2f99a5d7de21e858af3b4073047f7acad",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 365914,
+    "trees": null,
+    "today": {
+      "wallM": 1.496,
+      "roofM": 0.907,
+      "triangles": 296
+    },
+    "model": {
+      "wallM": 1.225,
+      "roofM": 0.641,
+      "triangles": 996
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"roof hood north","levels":[{"z":8,"outline":[[-27.6,11],[-23.5,11],[-23.5,14],[-27.6,14]]},{"z":8.2},{"z":10.3,"outline":[[-23.6,11],[-23.5,11],[-23.5,14],[-23.6,14]]}]},
       {"name":"roof hood south","levels":[{"z":8,"outline":[[-27.6,-14.6],[-23.5,-14.6],[-23.5,-11.6],[-27.6,-11.6]]},{"z":8.2},{"z":10.3,"outline":[[-23.6,-14.6],[-23.5,-14.6],[-23.5,-11.6],[-23.6,-11.6]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "292bca5440e779198fa03d62ef678f63daa35ec192fb1e84505005bf177180db",
+      "today": "0242a385fc8dcec8215acdfd5037fa16eedbafcf6bfd38158a29eabc81320587",
+      "points": "ae2fd952195c51b4a8cb1789cdf8c7c5870d19dddc86b4fa04fa3fb26edb53e7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 218959,
+    "trees": null,
+    "today": {
+      "wallM": 0.734,
+      "roofM": 0.835,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.517,
+      "roofM": 0.299,
+      "triangles": 112
+    }
   }
 }

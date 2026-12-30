@@ -25,5 +25,25 @@
       {"name":"canopy high","levels":[{"z":5.2,"rect":[7.4,-1.3,9.7,6.4]},{"z":5.4},{"z":6.45,"rect":[7.4,-1.3,7.5,6.4]}]},
       {"name":"canopy low","levels":[{"z":4.45,"rect":[7.4,6.4,9.7,22.8]},{"z":4.65},{"z":5.65,"rect":[7.4,6.4,7.5,22.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "04d42922a87298879fbd1189b09e3daa40fcb1221ba06e7d865c64b18cb6881a",
+      "today": "5fbe3d6d87ad30a9a088dd1c849825bfe1dcd38fa307614c3a39eeae46048461",
+      "points": "098516ac2eeaa6fedf351ec65e00aeb7def5ece93db99a9b8716dea8bb1d1257",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82934,
+    "trees": null,
+    "today": {
+      "wallM": 0.468,
+      "roofM": 0.142,
+      "triangles": 66
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.049,
+      "triangles": 60
+    }
   }
 }

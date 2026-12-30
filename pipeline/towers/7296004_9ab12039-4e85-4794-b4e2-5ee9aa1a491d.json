@@ -31,5 +31,25 @@
       {"name":"south shaft","box":[-3.2,-14.9,30,-1.9,-12.3,34.9]},
       {"name":"south plant","box":[-4.5,-14.9,30,-3.2,-12.3,33.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a70d984e7006aefa07c3a6d674bd18414a175175ddbd1852061b584373cea4bf",
+      "today": "b874c2d31acd0df97c9dee8fd5bae5ea3b9b59df06d3fabb441cfabe3eeeed0d",
+      "points": "8917188959e1117bc975014b040879ce85e935b1fae998a8b61253236e64a22f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 121435,
+    "trees": null,
+    "today": {
+      "wallM": 1.156,
+      "roofM": 0.522,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.092,
+      "triangles": 378
+    }
   }
 }

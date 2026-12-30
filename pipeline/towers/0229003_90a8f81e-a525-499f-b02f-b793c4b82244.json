@@ -96,5 +96,25 @@
       {"name":"east roof","levels":[{"z":17.7,"rect":[28.1,-15.5,37.2,14],"holes":[[[31.7,12.4],[35.5,12.4],[35.5,-13.7],[31.7,-13.7]]]},{"z":18.5},{"z":18.5,"rect":[28.1,-16.2,37.9,14.9],"holes":[[[31.7,12.4],[35.5,12.4],[35.5,-13.7],[31.7,-13.7]]]},{"z":18.9}]},
       {"name":"loggia canopy","box":[31,-16,5.2,34.8,17.9,5.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc9aec3bb24fe9b19ff0797a555a2db0dc060184ebbc2d24508cddb817f7ac8e",
+      "today": "26b1eb4b6e7caad99e140812134482dab4b186657bf5bae29fb9eda84e6f9180",
+      "points": "17930eee9d2738703ac633125bed2e0da533e8146cb4481b500bec347da62fb2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 539799,
+    "trees": null,
+    "today": {
+      "wallM": 1.854,
+      "roofM": 1.756,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.243,
+      "triangles": 1538
+    }
   }
 }

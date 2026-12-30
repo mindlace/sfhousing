@@ -35,5 +35,25 @@
       {"name":"north court floor","levels":[{"z":0,"outline":[[-14,16.14],[1.4,13.75],[1.4,20.6],[-14,20.6]]},{"z":2.5}]},
       {"name":"south court floor","levels":[{"z":0,"outline":[[-14,-16.14],[-14,-21],[1.4,-21],[1.4,-13.75]]},{"z":2.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "86fdf5d3eefb506fdde21238149830d97b1a14335f82bda37fe8104ae8c7c3e2",
+      "today": "71fb378ff97bb45119600bac4ca4c4bccfc865c2e1f5f8f5a67e8a8b5e632c3c",
+      "points": "413c932bff42516df0b8da04f2f60aed89b4833b9bb0a02c2ef3d8e47cab54e0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 429542,
+    "trees": null,
+    "today": {
+      "wallM": 0.335,
+      "roofM": 0.306,
+      "triangles": 648
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.183,
+      "triangles": 400
+    }
   }
 }

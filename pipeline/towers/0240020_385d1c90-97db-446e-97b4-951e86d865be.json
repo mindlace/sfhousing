@@ -100,5 +100,25 @@
       {"name":"parapet brace 7.45","bar":{"from":[7.45,-26.6,53],"to":[7.45,-27.7,55.4],"width":0.3}},
       {"name":"parapet brace 9.75","bar":{"from":[9.75,-26.6,53],"to":[9.75,-27.7,55.4],"width":0.3}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c07d592bbe2ee07021681dca16466b6f3e8f0d04e005ec731ed629d096471e7c",
+      "today": "a07fa556cf10cf41372a1bc79780455261bb0168beb3ba0a7a39201c5b81d7dc",
+      "points": "c50aedd5866e467251d4447492c53e48e0653e6523253477770d1c9923f1a42b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 339144,
+    "trees": null,
+    "today": {
+      "wallM": 1.185,
+      "roofM": 2.312,
+      "triangles": 118
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.176,
+      "triangles": 6612
+    }
   }
 }

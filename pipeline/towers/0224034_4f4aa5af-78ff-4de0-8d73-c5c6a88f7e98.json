@@ -236,5 +236,25 @@
       {"name":"north penthouse, court end","box":[-8.7,7.95,49.2,-0.7,10.6,51.75]},
       {"name":"north penthouse","box":[-4.55,7.95,49.2,-0.7,15.55,51.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c9b43a5cc0a688b2ad52b359c502924a82e15ccd843a601bfcd0b8a8edac0232",
+      "today": "ccc53f9f6449198a712e61bb2cc8dc948287f5ab8c92ccab312c6a43f774385d",
+      "points": "f0e92a4084a7ead1906cc47c35b0eb37c1155e2eab6b8be358fc105547ed8bf4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 206921,
+    "trees": null,
+    "today": {
+      "wallM": 0.354,
+      "roofM": 1.207,
+      "triangles": 862
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.31,
+      "triangles": 5726
+    }
   }
 }

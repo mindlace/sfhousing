@@ -21,5 +21,25 @@
       {"name":"rear link","levels":[{"z":0,"rect":[-5.3,7,6.55,12.95]},{"z":6.8}]},
       {"name":"rear link side bay","levels":[{"z":0,"rect":[-7.6,7,-5.3,11]},{"z":8.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2d0d5bf96bff4d78175fa703eb57aaf83f522946d509e6266431fdc9e5b50f97",
+      "today": "c27209ed4cc42dc578d6688b41145f067d4a62a0f26c647018e9d643c37c920f",
+      "points": "bf0752b6b9c437bc9af2b343be093af57f38c09f63b44586bb9c30f8d8ac5f14",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 77583,
+    "trees": null,
+    "today": {
+      "wallM": 0.958,
+      "roofM": 0.177,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.083,
+      "triangles": 82
+    }
   }
 }

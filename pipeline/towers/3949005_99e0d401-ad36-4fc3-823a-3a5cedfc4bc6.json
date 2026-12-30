@@ -44,5 +44,25 @@
       {"name":"stair curb","levels":[{"z":6,"rect":[29.7,-28.4,34.1,-23.2],"holes":[[[30.2,-27.9],[30.2,-23.7],[33.6,-23.7],[33.6,-27.9]]]},{"z":8.3}]},
       {"name":"stair house","box":[-36.3,17,6,-32.8,23,10]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a43a9a1f60f8c266fccf0b04db93a85a2fbf0a3ea4aca9970dc714d769ed40f",
+      "today": "3a3c941b7b0d06a4a624f1445620ceacae9b6609103f00bbfec4935a77c699e8",
+      "points": "655b7bb01ac4e6be35015dd6cc9d54e06dd9c3a9aa88fe35a7784b66bb2448a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 331763,
+    "trees": null,
+    "today": {
+      "wallM": 1.008,
+      "roofM": 0.309,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.478,
+      "roofM": 0.177,
+      "triangles": 218
+    }
   }
 }

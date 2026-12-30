@@ -76,5 +76,25 @@
       {"name":"solar panels 9","levels":[{"z":8,"rect":[-6.7,-1.7,-5,4.3]},{"z":9.17},{"z":9.89,"rect":[-6.7,4.2,-5,4.3]}]},
       {"name":"solar panels 10","levels":[{"z":8,"rect":[13.6,0,17.2,4.3]},{"z":9.38},{"z":9.89,"rect":[13.6,4.2,17.2,4.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ef6074424a1f06d97c14afc8a84b2fef511c108604e1187fba4ad9782d18dea3",
+      "today": "8f3d5a8081618bcc67149f1c03e42e4fc82cabb5b7377f3aef6f4b2cad258adb",
+      "points": "555fcceae356000a18662082482d774250d7cac452575452230aa5655309ef7c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 78453,
+    "trees": null,
+    "today": {
+      "wallM": 0.345,
+      "roofM": 0.156,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.144,
+      "triangles": 736
+    }
   }
 }

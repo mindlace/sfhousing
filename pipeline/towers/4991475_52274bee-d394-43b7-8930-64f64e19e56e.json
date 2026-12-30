@@ -69,5 +69,25 @@
       {"name":"north court, north gallery, east","box":[1.2,18.1,0,6.5,19,10.3]},
       {"name":"southeast terrace","levels":[{"z":0,"outline":[[9,-23.7],[14.2,-23.7],[14.2,-22.3],[17.7,-22.3],[17.7,-19.2],[18.8,-19.2],[18.8,-16.6],[9,-16.6]]},{"z":12.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5765223222bcd58a2825894fe6c3adfc19bdb361e56d4a78fd6b4b4499c1d85f",
+      "today": "fb90cc9fc08038f01289f405ccfb298bbcfe3840f1c71aee8468151e1e6a9c0a",
+      "points": "ad0c09151cd8110538e7947fcc189a7c209b29fbd1d059b3139d9dc0cc21c6a9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 295237,
+    "trees": null,
+    "today": {
+      "wallM": 0.737,
+      "roofM": 0.479,
+      "triangles": 368
+    },
+    "model": {
+      "wallM": 0.567,
+      "roofM": 0.146,
+      "triangles": 1120
+    }
   }
 }

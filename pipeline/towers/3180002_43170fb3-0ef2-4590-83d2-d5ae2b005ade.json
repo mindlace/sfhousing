@@ -64,5 +64,25 @@
       {"name":"south bar west end","box":[-75.5,-62.1,0,-61.5,-59,6.8]},
       {"name":"south bar east end","box":[44.5,-62.2,0,56.4,-59,6.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b71d7f67ee244d702a655d34efd1d8d3ef6d4dc2563a6f211467b17e1ae3060e",
+      "today": "9e0a208a74adae5ab21cace5214298bf4f52ac9cc747c97d83373e6ea8ed43e1",
+      "points": "6f3cba2076bd0589d379acff0e1ba6b07de7c30b3504cc855eb758c36e1532d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1277956,
+    "trees": null,
+    "today": {
+      "wallM": 1.252,
+      "roofM": 0.623,
+      "triangles": 520
+    },
+    "model": {
+      "wallM": 0.856,
+      "roofM": 0.242,
+      "triangles": 928
+    }
   }
 }

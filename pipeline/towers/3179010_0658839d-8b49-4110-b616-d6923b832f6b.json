@@ -34,5 +34,25 @@
       {"name":"plant north","box":[1.1,-1.9,8,4,6.1,11.2]},
       {"name":"plant south","box":[0.2,-7.7,8,6.2,-5.1,10.55]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7b9f2a9eab93ab25ca2335ab39663a2d41923c99bf7ce90de74ceea17c717b29",
+      "today": "99ec16c7eb0a2aee5426aedb7aca07db86ab64d937a507cd129ac48884938c8e",
+      "points": "314940b7cdf8ebfeca4812b2f57c2eb4eebc515096af15ea9eabed6f31a6bc4c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 132629,
+    "trees": null,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.276,
+      "triangles": 262
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.206,
+      "triangles": 180
+    }
   }
 }

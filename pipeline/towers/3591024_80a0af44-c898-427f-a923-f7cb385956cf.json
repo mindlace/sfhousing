@@ -47,5 +47,25 @@
       {"name":"south balcony","box":[9,-19.2,19.6,11.399999999999999,-17,19.9]},
       {"name":"south balcony","box":[16.7,-19.2,19.6,19.099999999999998,-17,19.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aa7d87a0265d43e82c7875e4b09818361ea3d0a1e26178bec02aa6ecc97d374b",
+      "today": "7847821c2719c5180981886847ba90d4073dd2f9ddc21be3f00ffa2a12fb9395",
+      "points": "be8fa4be76f21d6a67a9215399dfec4d9ad4c3c1ec4ecb545079b24301297555",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 156502,
+    "trees": null,
+    "today": {
+      "wallM": 1.136,
+      "roofM": 0.587,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.418,
+      "triangles": 400
+    }
   }
 }

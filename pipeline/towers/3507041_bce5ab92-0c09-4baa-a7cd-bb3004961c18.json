@@ -112,5 +112,25 @@
       {"name":"pergola post","box":[8,29.05,30,8.35,29.400000000000002,32.7]},
       {"name":"awning","box":[-18.25,-26.75,4.45,-10.55,-24.05,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "88d4c3a410baae1d7048239163dcbb169a10010fb39a7ce00e1fdf2a03bd9fe5",
+      "today": "a62ea47c16adc28943636a3a32b87fe8cf8dba182a4958708b42f9ba271094d1",
+      "points": "d63593d336b371397c1f6c529cfa26ad5df9935cb111e81fc8c87ee248551ed1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 147056,
+    "trees": null,
+    "today": {
+      "wallM": 1.868,
+      "roofM": 1.502,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.499,
+      "roofM": 0.541,
+      "triangles": 8084
+    }
   }
 }

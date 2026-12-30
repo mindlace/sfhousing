@@ -81,5 +81,25 @@
       {"name":"dock canopy","box":[-15.5,38,6.1,9.5,42.4,6.4]},
       {"name":"street canopy","box":[-42,-47.3,4.1,41,-41.2,4.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e09adedbebc463b34f3285badc3fbe0d296af7882851d2248523ac839718292",
+      "today": "9e3b6dccc783555390f32f28760705690ae07e1ab335f9d5612f8d2711c67f0b",
+      "points": "cc19c2644ae43aadb0f36d291704d640e74c55e05354f43036836376b277d9d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 729269,
+    "trees": null,
+    "today": {
+      "wallM": 1.254,
+      "roofM": 1.162,
+      "triangles": 1576
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.261,
+      "triangles": 1254
+    }
   }
 }

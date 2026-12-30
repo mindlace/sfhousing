@@ -27,5 +27,25 @@
       {"name":"south parapet","box":[-13.5,-26.95,0,13.05,-26.35,5.8]},
       {"name":"sign parapet","levels":[{"z":0,"rect":[-4.8,-26.95,2.8,-26.35]},{"z":6.45},{"z":6.9,"rect":[-2.6,-26.95,0.9,-26.35]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "32d898ff76fc13cfba8ae23b3437d2943f9c31fbce91090071367fd642a3ee9d",
+      "today": "a7dc07e1ca5642725d8f171941ebaa48c6a55952c2e4ab2b348094ad4d8d7b01",
+      "points": "09571b6a675e181e5bc45919fa064eb7cf2a2bf7ab15a4c400cd66eabe1bf932",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 122886,
+    "trees": null,
+    "today": {
+      "wallM": 0.417,
+      "roofM": 0.139,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.117,
+      "triangles": 64
+    }
   }
 }

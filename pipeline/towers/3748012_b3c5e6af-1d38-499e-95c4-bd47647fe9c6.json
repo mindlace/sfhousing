@@ -848,5 +848,25 @@
       {"name":"ledge terrace -16.8 at 18.75","box":[-16.8,-2.85,18.45,-14.1,-2,18.75]},
       {"name":"street canopy","levels":[{"z":3.8,"outline":[[8.7,16.5],[16.4,16.5],[16.4,18.882],[8.7,18.928]]},{"z":4.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b11f46e23a255d3242f7efdbc4b0b1c8fa9930772f8e80fb0d9bcf1d71601ab2",
+      "today": "10117a71009f631f823762fcaa8c9856c0a0653cec891735819547ddd272f3f9",
+      "points": "69d903f15fb298758cf811870542fba3b8040e67e11626a32251d794cfd2d74d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 458890,
+    "trees": null,
+    "today": {
+      "wallM": 1.159,
+      "roofM": 1.722,
+      "triangles": 2078
+    },
+    "model": {
+      "wallM": 0.262,
+      "roofM": 0.791,
+      "triangles": 17200
+    }
   }
 }

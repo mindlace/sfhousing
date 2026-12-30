@@ -137,5 +137,25 @@
       {"name":"stair house","box":[-3.2,-5.9,72.5,-0.25,-0.95,75.65]},
       {"name":"small roof plant","box":[-3,-7.4,72.5,-1.45,-5.5,74.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "68e77cbc531452b8ae00c52a5966dadc949cb3f06858edf1bfa9d14b5a25b9c3",
+      "today": "ba24ab1bb300a083f110addba714319031fb95662134e8cacc00acf2de0e3667",
+      "points": "05cb5ef4263157fa64b52a8a8f39f950aa2e5eac0111a8756a2cd608f0179439",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 128651,
+    "trees": null,
+    "today": {
+      "wallM": 0.39,
+      "roofM": 0.975,
+      "triangles": 928
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.452,
+      "triangles": 4718
+    }
   }
 }

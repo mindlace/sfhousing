@@ -26,5 +26,25 @@
       {"name":"north skylight","box":[-1.3,8,16,1.3,10.7,17.8]},
       {"name":"south skylight","box":[-1.3,-8.9,16,1.5,-6.2,17.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3636e616dc1018d84609e4acb689212788520e0d71024c44f28e83cc1ff69f1c",
+      "today": "88dbc4b9b834137f59f7b250336176e3db516513014c56491a1ea4d07ed23312",
+      "points": "670420e86a2c59e8108a574a05a513b5b3396fac0d3aaebb669d829543ad9806",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 112760,
+    "trees": null,
+    "today": {
+      "wallM": 0.487,
+      "roofM": 0.515,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.159,
+      "triangles": 118
+    }
   }
 }

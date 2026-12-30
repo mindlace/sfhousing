@@ -555,5 +555,25 @@
       {"name":"courtyard balcony","levels":[{"z":15.75,"outline":[[42.7,16.55],[42.7,19.2],[39.6,19.2],[39.6,16.55]]},{"z":16.05}]},
       {"name":"courtyard balcony","levels":[{"z":18.7,"outline":[[42.7,16.55],[42.7,19.2],[39.6,19.2],[39.6,16.55]]},{"z":19}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9c36d5c1aaff074a5c57e4c13b16101c13160cb492b0ef56b33cadcbd6c024d4",
+      "today": "66fb5f73e672cb8a9a8497d95401d1784b5a0ee9661838be08404e1f5685b51c",
+      "points": "645e1f7cb2d360479f471dd65ec4e3d930465ecb6c6c0f2274397d9a2a155fd9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 996827,
+    "trees": null,
+    "today": {
+      "wallM": 0.803,
+      "roofM": 1.005,
+      "triangles": 13506
+    },
+    "model": {
+      "wallM": 0.633,
+      "roofM": 0.668,
+      "triangles": 13046
+    }
   }
 }

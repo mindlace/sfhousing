@@ -52,5 +52,25 @@
       {"name":"south awning","levels":[{"z":2.5,"rect":[1,-7.4,42,-5.7]},{"z":2.7},{"z":3.2,"rect":[1,-6.5,42,-5.7]}]},
       {"name":"roof sign","levels":[{"z":2.4,"outline":[[37.3,0.8],[40.9,4.3],[40.6,4.6],[37,1.1]]},{"z":5.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "67d51eda106b9bbe0c631b5b627c5c6ecec916882a7340c5f4970ab97a13b5cb",
+      "today": "833b232f96b17c44a0860684af58c74439f3ddbf7426ea6b2931887027972f2b",
+      "points": "12f2be984ae0ae4af4d20656f29929bd2c62399771620a97940881eba76751a7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 116283,
+    "trees": null,
+    "today": {
+      "wallM": 0.244,
+      "roofM": 0.189,
+      "triangles": 606
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.175,
+      "triangles": 464
+    }
   }
 }

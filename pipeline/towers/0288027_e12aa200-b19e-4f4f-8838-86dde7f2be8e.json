@@ -130,5 +130,25 @@
       {"name":"low link -y","box":[9,-27.5,0,12.8,-19.3,8.4]},
       {"name":"strip behind the wing","box":[12.55,-30.25,0,21.7,-28.8,20.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3800b9a9e05066b419b0d41d4831426e71c0875c4e0fbcc5ee4f00fccbef795",
+      "today": "172ed08da1f3e9cb6d970a82119a77748a4ba6e222f0349f8ed8f7e727dbe78f",
+      "points": "b0661ee022259685745f2ed5fb69d279c47e4e3f6189ba261f94081b7290c27c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 504620,
+    "trees": null,
+    "today": {
+      "wallM": 0.461,
+      "roofM": 1.79,
+      "triangles": 2522
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.236,
+      "triangles": 2022
+    }
   }
 }

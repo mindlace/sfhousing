@@ -27,5 +27,25 @@
       {"name":"side parapet","box":[14.5,-6.1,0,23.4,-5.6,8.75]},
       {"name":"rear canopy","box":[-26.2,-3,3.95,-24.4,3,4.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0d91260873596043ba188bc851bf20f49384ef8eebce76cf97b7d308e078b8dc",
+      "today": "0832c66fe4552607e4585e2b8c490d0a35d22b0ae71f7534a1434ede65a6ef11",
+      "points": "425accdfadf750c545bf96e7d6942b18d1be0706956368cdc5f7393389d1e95b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51867,
+    "trees": null,
+    "today": {
+      "wallM": 0.327,
+      "roofM": 0.191,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.273,
+      "roofM": 0.138,
+      "triangles": 122
+    }
   }
 }

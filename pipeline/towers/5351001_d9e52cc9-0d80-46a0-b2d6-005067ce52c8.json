@@ -36,5 +36,25 @@
       {"name":"yard wall west","box":[-14.6,17.6,0,-14.3,21.7,4.6]},
       {"name":"yard wall east","box":[16.9,17.6,0,17.2,21.7,4.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e54dcba0612c894c688538ff4a32b05ee0478bc6066f5a90481aa3d48ef0bd0",
+      "today": "49c0510f29397315b7293fa04baab4b478054e21b5ac3b887e7b7c58ca461b59",
+      "points": "db017e60897628e6a26745f47686e8bcb4a30c1978a46408d4f9a8c69eec3ada",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 141625,
+    "trees": null,
+    "today": {
+      "wallM": 0.384,
+      "roofM": 0.082,
+      "triangles": 528
+    },
+    "model": {
+      "wallM": 0.222,
+      "roofM": 0.077,
+      "triangles": 158
+    }
   }
 }

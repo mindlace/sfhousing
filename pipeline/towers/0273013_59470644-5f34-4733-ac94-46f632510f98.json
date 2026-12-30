@@ -126,5 +126,25 @@
       {"name":"roof screen 12","box":[-13,-4.15,56.94,-12.7,-2.05,58.45]},
       {"name":"roof screen 13","box":[-13,-2.35,56.94,-7.35,-2.05,58.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7a3620077fbf7ad394a931f8135dd4baba26c07493c8360afbb9b736f99e9553",
+      "today": "e33718df82d96b757f1111fbb2ddb4b31544d0bd9f70676cd644335c4e56ac90",
+      "points": "d8e453a70a5afba2eaf7b39071dfbdf4027ed44d8a9f56771aacbebb76496d4c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 120789,
+    "trees": null,
+    "today": {
+      "wallM": 0.258,
+      "roofM": 0.399,
+      "triangles": 194
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.128,
+      "triangles": 11944
+    }
   }
 }

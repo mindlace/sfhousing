@@ -26,5 +26,25 @@
       {"name":"door canopy","box":[26.2,-2,2.3,27.7,0.7,2.55]},
       {"name":"door canopy north","box":[26.2,14.1,2.3,27.7,16.4,2.55]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2b80b5767452561498a02f973f0f5420ca025098b840f237a9123df3a65f446e",
+      "today": "4ff644c17288fc3b9bdc1b778c55c8e2d5d0ce34b610ed886271b5e9aa20067c",
+      "points": "1c8aae7a48f9503a18c4a9973b20ebfe26b110e0e51d4798c63e2f2a5c360c68",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 242359,
+    "trees": null,
+    "today": {
+      "wallM": 3.719,
+      "roofM": 1.002,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 3.041,
+      "roofM": 0.313,
+      "triangles": 168
+    }
   }
 }

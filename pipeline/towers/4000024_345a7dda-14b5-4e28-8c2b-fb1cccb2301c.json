@@ -14,5 +14,25 @@
       {"name":"gabled wing, west slope","levels":[{"z":0,"rect":[-0.1,-0.1,5,22.8]},{"z":6.3},{"z":7.9,"rect":[4.2,-0.1,5,22.8]}]},
       {"name":"gabled wing, east slope","levels":[{"z":0,"rect":[4.2,-0.1,15,22.8]},{"z":4.45},{"z":5.95,"rect":[4.2,-0.1,10,22.8]},{"z":7.9,"rect":[4.2,-0.1,5,22.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bfc74d9f468f04439a3fc789c09e8a7c76b7f1360edb2ddf50915d2c8a871d0a",
+      "today": "f4a8fec62d1b52e5fd32083f91e483e2e9df93d113334454b8ec9f7d07439228",
+      "points": "2137d88977afc225dbb1af17e8d4bc649b70e9a7bc3b7ecd8bd909749858fa28",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 102244,
+    "trees": null,
+    "today": {
+      "wallM": 0.571,
+      "roofM": 0.246,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.457,
+      "roofM": 0.234,
+      "triangles": 36
+    }
   }
 }

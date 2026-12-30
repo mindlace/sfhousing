@@ -25,5 +25,25 @@
       {"name":"east party wall","box":[14.9,-39.3,0,15.4,40.2,8.3]},
       {"name":"street awning","box":[-15.5,-40.6,2.6,-3.3,-39.2,2.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "61db44dfa00ec989711b4c14ebe7a994c756ee574353a09375156a518ae899b4",
+      "today": "9e481e35aae200930401aef82996c855fb66454e107b75a2c14af2d0ec2289fb",
+      "points": "8124b661711038c270be6c169bd610fadaf4feba9c08a77047be5fadd4e785a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 241466,
+    "trees": null,
+    "today": {
+      "wallM": 0.311,
+      "roofM": 0.358,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.118,
+      "triangles": 44
+    }
   }
 }

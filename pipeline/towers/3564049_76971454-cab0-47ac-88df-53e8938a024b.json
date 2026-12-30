@@ -20,5 +20,25 @@
       {"name":"plant screen","levels":[{"z":8.3,"outline":[[-4.8,1.3],[3.3,1.3],[3.3,8.4],[-4.8,8.4]],"holes":[[[-4.4,1.7],[2.9,1.7],[2.9,8],[-4.4,8]]]},{"z":11.8}]},
       {"name":"cooling unit","box":[-2.8,3.6,8.3,0.8,6.2,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc26988cfea565b8ea6c8be0d56033fdb9a12072ac8855ae46c5dfa6a4a9fa05",
+      "today": "7638e45b8ee45376d8d789b99eb0721499e9bbcae99aa6d5ae6c052534adca12",
+      "points": "6aa08e4c173524e5512a29958c02bef1bbe524abb5b44444a404cd39b809143a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89839,
+    "trees": null,
+    "today": {
+      "wallM": 0.514,
+      "roofM": 0.357,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.394,
+      "roofM": 0.247,
+      "triangles": 76
+    }
   }
 }

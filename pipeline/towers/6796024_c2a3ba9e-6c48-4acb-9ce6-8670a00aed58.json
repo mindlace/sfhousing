@@ -27,5 +27,25 @@
       {"name":"tall roof","levels":[{"z":5.7,"outline":[[4.4,-13.9],[12.2,-13.9],[12.2,-11.9],[15.4,-11.9],[15.4,24.2],[9.5,24.2],[9.5,11.5],[3.1,11.5],[3.1,2.8],[9.5,2.8],[9.5,-5.4],[4.4,-5.4]]},{"z":6.5}]},
       {"name":"front parapet","box":[-2.4,-12.7,0,4.7,-12.3,4.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "10bb9f588084e88bebd812576d1416452a2741bbfd2c97a002973367e53d1a94",
+      "today": "ba7b90bf4eb079aed65f55b1cc00cec35b4c5f5e34e3ccec1adfbbbe412a29ac",
+      "points": "25623809aa1c095bfc013a1e6ebb77b8dd12063c23e71026b3b17798adcb5740",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97815,
+    "trees": null,
+    "today": {
+      "wallM": 3.522,
+      "roofM": 1.09,
+      "triangles": 454
+    },
+    "model": {
+      "wallM": 3.484,
+      "roofM": 1.068,
+      "triangles": 160
+    }
   }
 }

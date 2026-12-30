@@ -14,5 +14,25 @@
       {"name":"plant room","box":[-8.45,-9.65,0,2.85,-2.95,6.81]},
       {"name":"air unit","box":[-14,-6.5,0,-10.6,-3.95,6.77]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "97279e19229648b6ba55e1cd1da40fc9637f9bb28af24e3a747e6e07577ecda4",
+      "today": "8f6d5016397271f3cdb4326a10bdeb633a773f6c01ce58dcc0f5ddd28c531d94",
+      "points": "65ca59cc25984b29fbf278e18212178530fdea353135738aa6cff2be8f14fe3d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 151420,
+    "trees": null,
+    "today": {
+      "wallM": 0.174,
+      "roofM": 0.198,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.056,
+      "triangles": 60
+    }
   }
 }

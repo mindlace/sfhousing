@@ -37,5 +37,25 @@
       {"name":"west roof vent","levels":[{"z":8,"outline":[[2.6,7.6],[8.4,7.6],[8.4,11],[2.6,11]]},{"z":10.72,"outline":[[2.6,7.6],[8.4,7.6],[8.4,7.9],[2.6,7.9]]}]},
       {"name":"east roof vent","levels":[{"z":8,"outline":[[8.9,7.6],[14.6,7.6],[14.6,11],[8.9,11]]},{"z":10.72,"outline":[[8.9,7.6],[14.6,7.6],[14.6,7.9],[8.9,7.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "832e6e6cf776cdae14cffa6b8f74d79af010dff2a831b3a4123ce496172f8f8e",
+      "today": "cabeec4aa7e7b3e5d0ccc43f6f4b68cc05e0c8cf5d141b5ee68e73768e497ab5",
+      "points": "9bd55e106f607e906d77c8690e25f82239b7ff5872143702f271f6166f5d9f8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 132497,
+    "trees": null,
+    "today": {
+      "wallM": 0.261,
+      "roofM": 0.086,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.071,
+      "roofM": 0.042,
+      "triangles": 318
+    }
   }
 }

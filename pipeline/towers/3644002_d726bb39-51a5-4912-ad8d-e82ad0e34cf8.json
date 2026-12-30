@@ -32,5 +32,25 @@
       {"name":"east gable, north shoulder","levels":[{"z":9,"rect":[20.2,7.05,20.65,8.45]},{"z":10.25}]},
       {"name":"east tiled canopy","levels":[{"z":6.6,"rect":[20.6,-7.75,22,7.85]},{"z":6.85},{"z":9.4,"rect":[20.6,-7.75,20.7,7.85]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0ad5fe144771ec4a411b5ded8d39ea7e6b8494184685ba667c3ea1d3cb862a73",
+      "today": "64bddb6eb124ce26085dcf808baad85f575c43c27ca491d8ce75b52a6406cc05",
+      "points": "f280040a24b70d3235dbac134275300f98e31aa574003dd656c8dad2f85492df",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63575,
+    "trees": null,
+    "today": {
+      "wallM": 0.384,
+      "roofM": 0.196,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.16,
+      "triangles": 290
+    }
   }
 }

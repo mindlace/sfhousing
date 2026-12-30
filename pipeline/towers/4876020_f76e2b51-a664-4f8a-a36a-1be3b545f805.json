@@ -25,5 +25,25 @@
       {"name":"roof","levels":[{"z":8.3,"rect":[-11.2,-17.8,11.6,12.5]},{"z":8.6},{"z":9.27,"rect":[-0.05,-11,0.05,5.5]}]},
       {"name":"entrance canopy","box":[-2.2,-18.6,3.9,2.7,-17.8,4.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "855a34f957533046cab150fd5006669e6e682bc4e58d936a16548edf10979379",
+      "today": "6f57f2d18ed96b970fcbceeefd07865c27870326531b44967dd05d2cd2ed6759",
+      "points": "a392bd41daca9a8bfa100ea93c84a17d9c7b667d56fe9c78db2828e46f0f5d27",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 58412,
+    "trees": null,
+    "today": {
+      "wallM": 2.25,
+      "roofM": 0.728,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.085,
+      "triangles": 60
+    }
   }
 }

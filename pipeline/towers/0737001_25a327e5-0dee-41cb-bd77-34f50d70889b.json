@@ -24,5 +24,25 @@
       {"name":"south wing raised roof","box":[-12.6,-15.4,12,-6.9,-12.2,12.85]},
       {"name":"south wing plant","box":[-3,-14.4,12,0.4,-12.2,13.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b204ccdf97c140d11f809b11fa5d563df9d3c5194ef6e3ab6766ff9d77660dec",
+      "today": "a9ce145dd28b9315db4a491acf218b4dc88df9b07a8750424b018800b05ed530",
+      "points": "28f348ffefbdd557eebe5ce8088768b154bf3956dd41e47da4a0832379dad656",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82142,
+    "trees": null,
+    "today": {
+      "wallM": 0.254,
+      "roofM": 0.226,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.066,
+      "triangles": 122
+    }
   }
 }

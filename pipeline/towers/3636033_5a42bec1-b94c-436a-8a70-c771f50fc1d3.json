@@ -48,5 +48,25 @@
       {"name":"skylight east cap","box":[-0.4,1.7,21,4.5,7.1,22.7]},
       {"name":"stair head","levels":[{"z":17.5,"rect":[-15.3,-16.8,-7.2,-13.8]},{"z":18.4,"rect":[-15.3,-16.8,-7.2,-13.8]},{"z":21.4,"rect":[-10.4,-16.8,-7.2,-13.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "accafafce577945ee0fc2b3cc01cb55834548ccdb7cb088ecd5bc828a0938b02",
+      "today": "72d4b7caff17a2c3d5627870289f6db15c178ab77623ae4de59b015d69ee8deb",
+      "points": "910790fc6226ef86a3373c7aa2834f2e661e7961657620eda3852dc8b5e27470",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 227073,
+    "trees": null,
+    "today": {
+      "wallM": 1.132,
+      "roofM": 0.629,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.231,
+      "roofM": 0.153,
+      "triangles": 422
+    }
   }
 }

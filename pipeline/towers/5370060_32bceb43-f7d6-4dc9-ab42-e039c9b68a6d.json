@@ -41,5 +41,25 @@
       {"name":"office roof slope","levels":[{"z":0,"rect":[-5.1,-23.4,-1.7,-19.9]},{"z":5.75},{"z":6.9,"rect":[-5.1,-23.4,-5,-19.9]}]},
       {"name":"east strip","box":[13.2,-23.4,0,14.5,13,9.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9613ce3226bfd3d3ecfba8500e63ce53e7b7f281fdb1bb7bc665a30cbb65677a",
+      "today": "e9feee73a56ef3ab0b361cac9b672929ef3dc85cb6e0cd592a4f8b8ff3d4c0a1",
+      "points": "b3a060dd3155effba2d4d8223368cb886d1eb0f13464884f27ccabbea358fd02",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 127798,
+    "trees": null,
+    "today": {
+      "wallM": 0.167,
+      "roofM": 0.161,
+      "triangles": 412
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.136,
+      "triangles": 246
+    }
   }
 }

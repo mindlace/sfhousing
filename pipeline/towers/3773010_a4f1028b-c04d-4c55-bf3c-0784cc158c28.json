@@ -54,5 +54,25 @@
       {"name":"east bay","levels":[{"z":0,"outline":[[23.1,6.3],[23.3,6.3],[23.9,6.9],[23.9,8.1],[23.3,8.7],[23.1,8.7]]},{"z":11.1}]},
       {"name":"west bay","levels":[{"z":0,"outline":[[-22.9,-8.4],[-22.9,-6],[-23.1,-6],[-23.7,-6.6],[-23.7,-7.8],[-23.1,-8.4]]},{"z":11.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7834d68d72bd42cee2b19ae98a21dbe62236198df9c692ab49aa00744fc3bea9",
+      "today": "d38e794fc11553340e5d9aadb27e965381aa743a32561475e41abbbb3fc27ae7",
+      "points": "cbff3c92455756b2c8e34053d2b854956c08092e5cf73536918367d6412b946c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 159865,
+    "trees": null,
+    "today": {
+      "wallM": 0.467,
+      "roofM": 0.667,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.189,
+      "triangles": 676
+    }
   }
 }

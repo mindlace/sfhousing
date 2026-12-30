@@ -22,5 +22,25 @@
       {"name":"hall plant","box":[-6.2,13,10.5,-3.4,18.7,13.6]},
       {"name":"wing plant","box":[-18.3,11.8,5.5,-15.6,14.5,8.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "be95dabe9050c2ff9cceb7b9af03602bbddb105c05fbca6f03ba9ef6bec00f3d",
+      "today": "73aca81fdae57552a345436c288b1cc8821fc14f712fa82f62c29083d9f2a3cc",
+      "points": "5b97fa4b40572f19bcf552a3c97c4797744acf41bc2f0d48d6ecb194ff9f34cf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 203272,
+    "trees": null,
+    "today": {
+      "wallM": 0.862,
+      "roofM": 0.739,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.143,
+      "triangles": 98
+    }
   }
 }

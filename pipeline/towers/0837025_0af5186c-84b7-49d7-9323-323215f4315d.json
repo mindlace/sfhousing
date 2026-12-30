@@ -28,5 +28,25 @@
       {"name":"rear low","levels":[{"z":0,"outline":[[2.65,-21.7],[7.65,-21.7],[7.65,-14.5],[2.65,-14.5]]},{"z":3.92}]},
       {"name":"gate roof","levels":[{"z":0,"outline":[[-1.1,-21.7],[2.9,-21.7],[2.9,-17.7],[-1.1,-17.7]]},{"z":3.22}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3fbce49d4fc3d5352aede5e22152107a065edf83212fce9f940374b4bdc6554",
+      "today": "acc013926bf4c697c2b7f2cc4bc6f687bca310d225ecf4d9ae448c8bf5a2a22d",
+      "points": "fe549a318d0c825e406165a14db43e5b6c2968866a957654e735bde7d088baeb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 43722,
+    "trees": null,
+    "today": {
+      "wallM": 0.359,
+      "roofM": 0.176,
+      "triangles": 188
+    },
+    "model": {
+      "wallM": 0.069,
+      "roofM": 0.163,
+      "triangles": 90
+    }
   }
 }

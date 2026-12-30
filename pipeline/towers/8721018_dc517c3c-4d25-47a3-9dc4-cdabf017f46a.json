@@ -56,5 +56,25 @@
       {"name":"roof frame, cross beam 1","box":[14.5,4.8,53.3,15.4,14,53.8]},
       {"name":"roof frame, cross beam 2","box":[17.5,4.8,53.3,18.4,14,53.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c9ee5e7a8e447616619cc0e8cc776ee85e3f36c265169dcb04f27b3e728150c2",
+      "today": "f5767a4dccb8cf940ae6a3b9dd9fc6687a1ed946c15c9def2b7896b43fdfe37d",
+      "points": "2817a5941d362a507de446604d746c48e4b01c4927aeffff71eaf35d7f0a6c24",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 214361,
+    "trees": null,
+    "today": {
+      "wallM": 0.851,
+      "roofM": 0.862,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.419,
+      "triangles": 464
+    }
   }
 }

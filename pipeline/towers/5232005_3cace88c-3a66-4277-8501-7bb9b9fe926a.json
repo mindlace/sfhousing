@@ -21,5 +21,25 @@
       {"name":"north end","levels":[{"z":0,"rect":[-2.6,19.8,10.5,23.3]},{"z":7.05},{"z":7.7,"rect":[-2.6,19.8,3.1,23.3]},{"z":7.95,"rect":[0.15,19.8,0.25,23.3]}]},
       {"name":"north tab","box":[-2.6,23.2,0,1,24.2,7.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "44c1f1efeaf33a4bf6ccbfe2be0490164e5f007198ea01cef5ff35738e0f730d",
+      "today": "f4490180e2b122f66c18057df9ede1ca73f8c99da213ffd170cde6b531a4d206",
+      "points": "3e26bca2544f305f93e1d795ff735908081023e9a177b2510d28febb95d895e6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 90239,
+    "trees": null,
+    "today": {
+      "wallM": 0.552,
+      "roofM": 0.085,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.061,
+      "triangles": 72
+    }
   }
 }

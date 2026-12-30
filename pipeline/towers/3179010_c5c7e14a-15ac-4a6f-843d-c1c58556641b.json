@@ -31,5 +31,25 @@
       {"name":"duct west","levels":[{"z":0,"outline":[[43.89,33.61],[47.04,32.33],[49.02,37.25],[45.87,38.52]]},{"z":16.8}]},
       {"name":"duct east","levels":[{"z":0,"outline":[[50.1,31.1],[53.25,29.82],[55.24,34.74],[52.08,36.01]]},{"z":16.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a3a9cf9d4ea2dc959b478d1a211b1277257b6f352230e77ce28f7c0df6a995e9",
+      "today": "b763ccd09550ec60a956e4aeb4b137452d278166f3eba6a8479287ca8a7371ba",
+      "points": "d3b64550d0081ef41bb69890df8a19ba09fc81f624d3f1e9b2a4c0684f4201cd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 742264,
+    "trees": null,
+    "today": {
+      "wallM": 0.543,
+      "roofM": 0.669,
+      "triangles": 1830
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.137,
+      "triangles": 286
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"north vent 1","levels":[{"z":11,"outline":[[-2.2,11.4],[3.5,11.4],[3.5,14.1],[-2.2,14.1]]},{"z":11.6},{"z":12.45,"outline":[[-2.2,12.7],[3.5,12.7],[3.5,12.8],[-2.2,12.8]]}]},
       {"name":"north vent 2","levels":[{"z":11,"outline":[[16,11.4],[21.7,11.4],[21.7,14.1],[16,14.1]]},{"z":11.6},{"z":12.45,"outline":[[16,12.7],[21.7,12.7],[21.7,12.8],[16,12.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5385bcda831ea1a288870937bfa32a22870b6b5822172c0259b521818b921984",
+      "today": "337832ca9525f97fabe6a00b9a8bddb7a5dc494fdfcd687b6ff40edf2dbd7ff5",
+      "points": "027fcbf7db1feb44701c045acae24741e71eaa6d1d1839e3bdfcf1a012e94bb9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 271097,
+    "trees": null,
+    "today": {
+      "wallM": 0.73,
+      "roofM": 0.839,
+      "triangles": 1456
+    },
+    "model": {
+      "wallM": 0.276,
+      "roofM": 0.093,
+      "triangles": 288
+    }
   }
 }

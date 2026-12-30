@@ -45,5 +45,25 @@
       {"name":"east wing parapet, north","box":[2,13.1,4.5,7.1,13.5,5.95]},
       {"name":"east wing parapet, north recess","box":[6.7,11.3,4.5,7.1,13.5,5.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d2a4ac2d5718103ea01148fab29779bb48956d9f8ac4b39cd7989213d6e1aa9e",
+      "today": "cefd43c712a8ad1cbd767f4574e75108bee6b5b52df3e4eeb4350f800beebfc5",
+      "points": "f5e0df87fa476fcb9bc28728c3bb5e5b4c22f13d9bebbea5cf7b11dcced428ad",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 109081,
+    "trees": null,
+    "today": {
+      "wallM": 0.327,
+      "roofM": 0.171,
+      "triangles": 394
+    },
+    "model": {
+      "wallM": 0.254,
+      "roofM": 0.116,
+      "triangles": 286
+    }
   }
 }

@@ -20,5 +20,25 @@
       {"name":"lean-to","levels":[{"z":0,"rect":[-43.2,-16.4,45.4,-7]},{"z":6.9},{"z":6.9,"rect":[-43.2,-17,45.4,-7]},{"z":7.2,"rect":[-43.2,-17,45.4,-7]},{"z":8.1,"rect":[-43.2,-7.3,45.4,-7]}]},
       {"name":"monitor","levels":[{"z":13,"rect":[-32.1,1.6,34.3,6.5]},{"z":15.7},{"z":15.7,"rect":[-32.1,1.1,34.3,6.9]},{"z":15.9,"rect":[-32.1,1.1,34.3,6.9]},{"z":16.45,"rect":[-32.1,3.95,34.3,4.05]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3e28127fb0f1360b656ca280ed4566c8395f20275024716e383eafed6b372391",
+      "today": "d25b733f07acbbd94cce879581c3e39e6582ac7a38855598a3ef083f98ad3aed",
+      "points": "1b3b9558b8dad3e3745406d873beefbae1f470855ab9386953234821aea233f6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 242759,
+    "trees": null,
+    "today": {
+      "wallM": 0.974,
+      "roofM": 0.976,
+      "triangles": 1730
+    },
+    "model": {
+      "wallM": 0.074,
+      "roofM": 0.051,
+      "triangles": 100
+    }
   }
 }

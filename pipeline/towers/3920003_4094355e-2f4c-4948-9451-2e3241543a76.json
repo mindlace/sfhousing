@@ -22,5 +22,25 @@
       {"name":"front parapet","box":[30,-8.65,0,30.4,8.65,6.45]},
       {"name":"stair to the front roof","levels":[{"z":3,"outline":[[15.9,-1.8],[18.8,-1.8],[18.8,0.7],[15.9,0.7]]},{"z":4.2},{"z":5.45,"outline":[[18.2,-1.8],[18.8,-1.8],[18.8,0.7],[18.2,0.7]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cde3e738f873bcad8bca8d2bd634229abb921899958b3acd58043c89c82967ec",
+      "today": "fe914566a58e749d376d34003180e8cad8468655d0d6ed54220e29a961bf59ac",
+      "points": "b3ac9cc4dc8ac8b6c1f1d0f9efd39abd25438ce04386a32b06424156b3702560",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97066,
+    "trees": null,
+    "today": {
+      "wallM": 0.08,
+      "roofM": 0.159,
+      "triangles": 218
+    },
+    "model": {
+      "wallM": 0.071,
+      "roofM": 0.147,
+      "triangles": 56
+    }
   }
 }

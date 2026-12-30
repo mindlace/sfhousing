@@ -33,5 +33,25 @@
       {"name":"landing canopy","levels":[{"z":8.63,"rect":[19.5,15.2,20.7,25.2]},{"z":8.98}]},
       {"name":"stair","levels":[{"z":0,"rect":[19.1,8.5,20.7,25.2]},{"z":0.1},{"z":5.15,"rect":[19.1,16,20.7,25.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3076ea6660e1d43cb7bb9ca8a176f5b79bfa40cb9bbc5cab9fba6d13b336d64f",
+      "today": "a2ec6b6a04b9128e915c5e41fe0827c166e2069cf1190b9346f28c1bee58deff",
+      "points": "f9ef60c2235f3042286f7dfaa3063a61dd26184010d3ee85640081cfea1bc20b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 145785,
+    "trees": null,
+    "today": {
+      "wallM": 0.482,
+      "roofM": 0.422,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.123,
+      "roofM": 0.088,
+      "triangles": 104
+    }
   }
 }

@@ -159,5 +159,25 @@
       {"name":"low front on Third Street","levels":[{"z":0,"rect":[-37.2,-22.1,-35.65,19.5]},{"z":4},{"z":5.8,"rect":[-35.85,-22.1,-35.65,19.5]}]},
       {"name":"sign at the corner","box":[-37.6,19.3,11,-35.75,20.05,24.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0e281d4782ad7750b41377d7ed15014e6ef285da07e73e6799a874061875cc01",
+      "today": "0a53368e68e15272d8aeed4051482540165abc0229076f023f1d8fa2d72c1beb",
+      "points": "22eeb2819aa7bb120dc83dc80baf0ea9c922f23a40d210a67e6075789d845332",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 530038,
+    "trees": null,
+    "today": {
+      "wallM": 0.927,
+      "roofM": 0.606,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.195,
+      "roofM": 0.162,
+      "triangles": 1890
+    }
   }
 }

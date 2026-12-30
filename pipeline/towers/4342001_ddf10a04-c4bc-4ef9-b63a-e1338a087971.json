@@ -32,5 +32,25 @@
       {"name":"door canopy west","levels":[{"z":3.7,"outline":[[-23.7,-7.83],[-18.7,-8.18],[-18.7,-6.48],[-23.7,-6.13]]},{"z":4}]},
       {"name":"south entrance block","levels":[{"z":0,"outline":[[-9,-9.46],[-5,-9.74],[-5,-7.44],[-9,-7.16]]},{"z":2.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2892a0de5bb8cb0a1ee3fcfce4bf8a7ca945feb4d108d3851cba37b8e0fab898",
+      "today": "2a730297d80484c6caa5fa90dc17a2a2345e2316b32b36949af2bec6c2e71551",
+      "points": "883a6b7a2ca7c55a51379808914bdfa0e90929215f51a8c4e395ccd31f3f81bd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 118571,
+    "trees": null,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.217,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.207,
+      "triangles": 148
+    }
   }
 }

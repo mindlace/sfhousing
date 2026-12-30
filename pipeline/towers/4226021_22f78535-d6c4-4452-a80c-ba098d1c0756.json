@@ -30,5 +30,25 @@
       {"name":"north strip","box":[-15.12,10.6,0,15.5,12.1,8]},
       {"name":"north parapet","box":[-15.12,10.6,7,15.5,11.1,8.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b69cc9e558dffdb10ad08da0489a06b05a01052e5fb4ecb182145f3d9a5c7550",
+      "today": "b94f8f0f01c34bafcc5b1b6819ecf2a534859f14ead74f500e5a3805e5c5fca5",
+      "points": "ff0b86debcc9a0c17cb3540da60c065c07eaf5ae81f54c5cb003bc3ca4ae8b8c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51521,
+    "trees": null,
+    "today": {
+      "wallM": 0.163,
+      "roofM": 0.117,
+      "triangles": 300
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.053,
+      "triangles": 74
+    }
   }
 }

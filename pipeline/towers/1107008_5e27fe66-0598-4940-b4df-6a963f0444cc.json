@@ -42,5 +42,25 @@
       {"name":"corner tower","levels":[{"z":0,"rect":[-20.4,0.1,-12,8]},{"z":15.1},{"z":16.7,"rect":[-17.1,3.3,-15.3,4.8]}]},
       {"name":"link deck","box":[14.6,-8.4,5.8,18.7,2.4,6.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ae6e6f6f496befd71e302db401c4f0d12068056c43199b7be7d8450c80fc1bfb",
+      "today": "6cb0ae5c6b418ab2597c578b0a1f9270bfd1d24e65a1aa10c058dab09d65050d",
+      "points": "eb09fc7bfb3729e9af4e8cc4a08a25f175445d5861e06fd556298dee7e00bcb3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 335033,
+    "trees": null,
+    "today": {
+      "wallM": 0.934,
+      "roofM": 0.997,
+      "triangles": 466
+    },
+    "model": {
+      "wallM": 0.293,
+      "roofM": 0.124,
+      "triangles": 1122
+    }
   }
 }

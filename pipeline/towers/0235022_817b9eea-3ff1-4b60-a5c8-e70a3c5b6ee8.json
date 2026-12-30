@@ -203,5 +203,25 @@
       {"name":"roof unit","box":[-4.6,-10.6,148.5,-2.5,-8.4,150.1]},
       {"name":"roof unit","box":[-5.3,-8.4,148.5,-1.8,-4.9,150.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "424ef1e46a3fa24d0e3e69930b2dbb248737125c8437b5b79d753377ab287f91",
+      "today": "72fc707dfbd88c08d216b9c5ac600d631a72a79fae15cd113c8145565dd801d7",
+      "points": "c1e07e3e5bf3ca8df38b336e8f8de6d9c4471a9e2f4319ceac5a40da1fd72fe9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 556966,
+    "trees": null,
+    "today": {
+      "wallM": 0.51,
+      "roofM": 3.074,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.25,
+      "triangles": 2734
+    }
   }
 }

@@ -72,5 +72,25 @@
       {"name":"aerial frame brace west","bar":{"from":[-2.4,16.65,178.6],"to":[0.2,20.35,178.6],"width":0.3}},
       {"name":"aerial frame brace east","bar":{"from":[3.75,16.65,178.6],"to":[0.2,20.35,178.6],"width":0.3}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f15854255b17439c81bb53c0ad73680342e99627f249a2bf4145186ec2343060",
+      "today": "76ca614a34332ad37a6822cfa8541dfdebacd68a21083c028e38832b61f46607",
+      "points": "b1448adc99f53dbc1766072deea7a4d1f7d88943dd6223a315737c2651478735",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 624033,
+    "trees": null,
+    "today": {
+      "wallM": 0.777,
+      "roofM": 1.342,
+      "triangles": 244
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.396,
+      "triangles": 6548
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"entrance hood","box":[-16.2,2,4.6,-15.2,10,4.9]},
       {"name":"east porch","box":[15.4,4.4,3.3,16.4,10.3,3.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7ec6fb3b5fb58906114b0d092b7c71da41ce4f4c02dc6f00b28808d7bd569e6f",
+      "today": "2c0d6bfd4c2c5e3d791e1bfed468cd6e401e86f1b37a53d9267bf5572cc043e3",
+      "points": "38cf07a4d07130ff2160bc607b705f1ddeb94fa111f29146998433f4f998bb01",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 68692,
+    "trees": null,
+    "today": {
+      "wallM": 0.189,
+      "roofM": 0.231,
+      "triangles": 258
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.146,
+      "triangles": 118
+    }
   }
 }

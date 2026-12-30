@@ -21,5 +21,25 @@
       {"name":"penthouse","box":[4.7,-2.5,28,13,2.7,32.7]},
       {"name":"stair head","box":[17.1,-2.5,28,19.9,2.7,31.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "95ab49c08f5122dc8c5d2887a62338c194f7ea49d293287339d017937dedcd3f",
+      "today": "e1dc97e04d3a81d85dcd1b9add5ca88c38a46463f87e2c1c8fc6d4e50ae796d3",
+      "points": "d841d1519ccaffaafff4a8ccd762ff2c093c78556952dce0d1f19390fc09bc21",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 130323,
+    "trees": null,
+    "today": {
+      "wallM": 0.27,
+      "roofM": 0.15,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.073,
+      "triangles": 132
+    }
   }
 }

@@ -168,5 +168,25 @@
       {"name":"screen brace south 24.35","bar":{"from":[24.35,-4.3,88.5],"to":[24.35,-9.8,95.1],"width":0.4}},
       {"name":"roof fan northeast","box":[43.8,3.4,88.5,45.2,8.1,92.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "054c0c09123f0856b3784818577b4b403d513ad49bead293e82d0b7bc2ed4f34",
+      "today": "44313c37271bdd49aa491cdab2b4f2121bc6744a6d714d55bf4a5b262b563bdd",
+      "points": "8e576c216aa33e42bd803d56d8ddc6cedfb42192a30b4613adde47b01030523f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 581005,
+    "trees": null,
+    "today": {
+      "wallM": 0.841,
+      "roofM": 0.576,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.092,
+      "roofM": 0.236,
+      "triangles": 15252
+    }
   }
 }

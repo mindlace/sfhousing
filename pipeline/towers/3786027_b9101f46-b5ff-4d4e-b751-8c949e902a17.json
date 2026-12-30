@@ -29,5 +29,25 @@
       {"name":"roof plant","box":[-2.7,-3,15,-0.7,-0.2,17.6]},
       {"name":"low roof plant","box":[-2.7,-4.9,15,-0.7,-2.9,16.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5e0eec0e862eb7206f5a4a1bf997e089e61656d138469651879aa36d2bf679b3",
+      "today": "fd6b621d154ec75f51e267f700c4ce13a5edf6f94f5312d4de2686b59a0a153f",
+      "points": "5050d7d49e0ea5e6a35041ce5a807ef7f2d73fc4f7e9e855fd06a760ec0ac3de",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 36927,
+    "trees": null,
+    "today": {
+      "wallM": 0.269,
+      "roofM": 0.36,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.291,
+      "triangles": 84
+    }
   }
 }

@@ -95,5 +95,25 @@
       {"name":"west wing","box":[-84.1,-23.2,0,-56.1,-14.8,26.8]},
       {"name":"west wing plant","box":[-79.5,-20.4,26.5,-64,-17,28.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "768eece93ea7735bd5a7c85ff738cec5094b691670cff10ddccf0d91ca15a324",
+      "today": "ef00e52ad11a6225825983ec7dbcdcd85ef273da5ad168e73d36560b0e6355cc",
+      "points": "a875003f0f0c2bac49db3f564953ccf404868de1dd544f74a5ebdeeb7acf1505",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 489582,
+    "trees": null,
+    "today": {
+      "wallM": 1.452,
+      "roofM": 1.665,
+      "triangles": 2100
+    },
+    "model": {
+      "wallM": 1.045,
+      "roofM": 0.477,
+      "triangles": 1390
+    }
   }
 }

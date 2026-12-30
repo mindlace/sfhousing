@@ -37,5 +37,25 @@
       {"name":"stair porch","box":[8,-19.7,0,9.9,-17.8,4.4]},
       {"name":"stair","box":[8,-17.8,0,10.6,-15.1,2.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c5cc44cd5852b721ab0a5c916ebdc15e3a348126e22f2b9a282dc8ea0561afb6",
+      "today": "c1eccc477655b4fc7b9d02b7148acaffd408ef9803d3c3b9a1f178db26a39188",
+      "points": "571cbe03cef050f0b21a11a9144b6deb485f6d946aeb42d1ddf36be49e9346df",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 119977,
+    "trees": null,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.07,
+      "triangles": 296
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.064,
+      "triangles": 398
+    }
   }
 }

@@ -18,5 +18,25 @@
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-15.25,-30.45],[15.25,-30.45],[15.25,30.45],[-15.25,30.45]]},{"z":8.2},{"z":9.5,"outline":[[-0.05,-30.45],[0.05,-30.45],[0.05,30.45],[-0.05,30.45]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc4180b4514291bb2ba0ebd4a33a7425c61571c75ac36cd007bcdefd3bc01e1c",
+      "today": "110f1ebc9c938c442cd477818a9744829e2a0d0290e819323760bccbb476e4c6",
+      "points": "02d5f583e0af142625cc970955dced63d6978a89016ada9af8ddd5a7d5def643",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 190320,
+    "trees": null,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.304,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.053,
+      "triangles": 20
+    }
   }
 }

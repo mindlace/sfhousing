@@ -22,5 +22,25 @@
       {"name":"street parapet","box":[-22.6,14.7,5,22.6,15.1,7.2]},
       {"name":"roof duct","box":[-19.2,-14.2,5.5,-18,9.6,7.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c0b32218833fbedb8fbb73284271d799670852675561ebfe605c660bfe1cebf0",
+      "today": "c4c7d75410b1a1d97a2aa1036b6522f28f9f218bb2c49911a2d6ad9bc245537f",
+      "points": "8df98f39232e893fe2c3cf2e0f43d835bdbce0fede5db9f4cccc289506f7c4d1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 145052,
+    "trees": null,
+    "today": {
+      "wallM": 0.158,
+      "roofM": 0.124,
+      "triangles": 350
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.121,
+      "triangles": 56
+    }
   }
 }

@@ -27,5 +27,25 @@
       {"name":"east aisle roof","levels":[{"z":2.95,"rect":[8.3,-30.2,14,27.7]},{"z":3.18},{"z":3.45,"rect":[8.3,-30.2,8.4,27.7]}]},
       {"name":"hall roof","levels":[{"z":10.1,"rect":[-8,-30.2,9.2,27.7]},{"z":10.4},{"z":10.8,"rect":[0.35000000000000003,-30.2,0.45,27.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "afd5ce19a52abf51841cc2004654b247c129e35841c37514113b4d0c94a355b6",
+      "today": "ae2a5b74ae471699396ca901a376f77aba55d4d4d3816fa018d14205fb3e289c",
+      "points": "2fe8eacd36cbec96c21ad35892f5cac9f441d6de449fe20e7dd3d62d646c7b2c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 116587,
+    "trees": null,
+    "today": {
+      "wallM": 0.769,
+      "roofM": 0.194,
+      "triangles": 334
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.068,
+      "triangles": 112
+    }
   }
 }

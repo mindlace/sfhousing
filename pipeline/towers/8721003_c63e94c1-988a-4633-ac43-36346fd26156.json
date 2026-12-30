@@ -46,5 +46,25 @@
       {"name":"upper tier","levels":[{"z":11,"outline":[[2.8,-11.8],[18.8,-11.8],[18.8,1.8],[2.8,1.8]]},{"z":12.85},{"z":12.85,"outline":[[2.8,-11.8],[18.8,-11.8],[18.8,1.8],[2.8,1.8]],"holes":[[[3.1,-11.5],[18.5,-11.5],[18.5,1.5],[3.1,1.5]]]},{"z":14.7}]},
       {"name":"upper tier roof","box":[3,-11.7,12,18.6,-4.3,13.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f726e43b47460618ff2f3355238972e4ac6deee8bab3069ec7ff0d7ff88cf02f",
+      "today": "9ecd2f4f8acb85a0658519cadc1781455c98751d895db74f60ad805190769024",
+      "points": "2617b0c914dae8fa395830e1c4336b8dc388e9120989ca3fefb80ac60f47e905",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 90721,
+    "trees": null,
+    "today": {
+      "wallM": 0.506,
+      "roofM": 0.265,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.367,
+      "roofM": 0.138,
+      "triangles": 232
+    }
   }
 }

@@ -69,5 +69,25 @@
       {"name":"trellis post 2","box":[-13.2,28.4,0,-12.7,28.9,2.3]},
       {"name":"trellis post 3","box":[-13.2,32.9,0,-12.7,33.4,2.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d93fa50fae7e6e1a0dc266b02df85e17736fb302f2ca339306a3beedd995538d",
+      "today": "7e9ba1ca12aaaf2cea90f54e23acbf65180d06e5cbd3e7e0cfd1ba58cb4feca3",
+      "points": "39c76e244ef6f53820c105727c9982140741851f68e339b6066ee2d194ca00a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 599743,
+    "trees": null,
+    "today": {
+      "wallM": 1.609,
+      "roofM": 1.524,
+      "triangles": 200
+    },
+    "model": {
+      "wallM": 0.882,
+      "roofM": 0.31,
+      "triangles": 618
+    }
   }
 }

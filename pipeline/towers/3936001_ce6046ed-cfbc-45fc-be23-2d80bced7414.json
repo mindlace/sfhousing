@@ -36,5 +36,25 @@
       {"name":"roof canopy","box":[5.5,-19.4,14.3,12.5,-7.3,14.6]},
       {"name":"street canopy","box":[20.5,-19.4,4.5,22.8,16.3,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a402e116eff56c7174e7f409b2e95362683401ec06768b95b5011244ca8f2568",
+      "today": "2054c15344575caf4f4b607c3dcba2c43d9b65612b9ec31e9bd20874fb06e530",
+      "points": "43ecac196475bcb86f7d4d4a4c0995c80ffc3bffcf93343691fb50bb345ec0de",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 157668,
+    "trees": null,
+    "today": {
+      "wallM": 0.335,
+      "roofM": 0.404,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.177,
+      "triangles": 126
+    }
   }
 }

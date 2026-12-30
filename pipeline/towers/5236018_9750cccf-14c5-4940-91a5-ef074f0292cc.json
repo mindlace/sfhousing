@@ -19,5 +19,25 @@
       {"name":"south-east bar","levels":[{"z":0,"rect":[0.1,-28.4,24.4,20.3]},{"z":7.1},{"z":7.3,"rect":[2.8,-26,22,14]},{"z":7.55,"rect":[4.5,-18,20,6]},{"z":7.82,"rect":[6.5,-6,18.5,-5.9]}]},
       {"name":"north-west bar","levels":[{"z":0,"rect":[-30.4,-10.2,7,20.3]},{"z":7.1},{"z":7.3,"rect":[-27.5,-6,7,13.8]},{"z":7.5,"rect":[-24.5,-1.5,7,5.8]},{"z":7.6,"rect":[-24,1.5,7,2.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8511fd79712bbf69b06fc8983d1c4bd9fdfa3e1071ea0dd04ed6df9664b298b5",
+      "today": "86af51b9283115454edf42f86c3bc274b407cd7288200045f5b858570d234122",
+      "points": "96a440afaf501b43ad9d1d1033e65a0c82893652491e04f6ccbb828ae9f6287c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 202231,
+    "trees": null,
+    "today": {
+      "wallM": 0.126,
+      "roofM": 0.179,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.054,
+      "roofM": 0.095,
+      "triangles": 76
+    }
   }
 }

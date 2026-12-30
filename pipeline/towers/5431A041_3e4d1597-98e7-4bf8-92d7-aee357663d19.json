@@ -20,5 +20,25 @@
       {"name":"cross wall","box":[-4.9,25.6,18,-4,33.6,19.9]},
       {"name":"penthouse","levels":[{"z":18,"outline":[[-3.5,21.2],[-0.2,21.2],[-0.2,23.7],[6.6,23.7],[6.6,27.3],[-3.5,27.3]]},{"z":21.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "613ce6842c4fea7020b939a092752818c6a339a52c315f7a20899b08af69d4a0",
+      "today": "8a9bd33d3e8b2dd01d1b1215fd8ff875985ab51d3ac80fb8bd387d3800bb644b",
+      "points": "04f85f8ac742b0f8f7b2679f8dcb8f66a6b648a026a12c74939d665e0e22af25",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 194757,
+    "trees": null,
+    "today": {
+      "wallM": 0.458,
+      "roofM": 0.425,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.178,
+      "triangles": 308
+    }
   }
 }

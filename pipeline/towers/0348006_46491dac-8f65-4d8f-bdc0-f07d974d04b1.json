@@ -771,5 +771,25 @@
       {"name":"escape balcony","box":[2.1,-12.4,90.65,3.47,-8.85,90.87]},
       {"name":"stair flight","bar":{"from":[-5.4,-9.1,49.6],"to":[-2.6,-9.1,52.9],"width":0.75}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cccf8ba05429b2e442e357da0bee5e7f0d6f9a10d640b44c080f6bf7a85f27d4",
+      "today": "890dfa5748245f3f0fb2105038906f4adfb13b12535ab803a01e96cc69da0175",
+      "points": "291776e4048091397617f64373aaaae7c905f88836229f33687edb4e73a8c6c8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 243273,
+    "trees": null,
+    "today": {
+      "wallM": 0.929,
+      "roofM": 1.342,
+      "triangles": 1862
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.223,
+      "triangles": 17998
+    }
   }
 }

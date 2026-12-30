@@ -24,5 +24,25 @@
       {"name":"cross wall","levels":[{"z":5,"outline":[[-24.5,-9.8],[-24.1,-9.8],[-24.1,11.1],[-24.5,11.1]]},{"z":6.2}]},
       {"name":"east annex","levels":[{"z":0,"outline":[[36,-4.2],[41.5,-4.2],[41.5,3.5],[36,3.5]]},{"z":3.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ad607331fbe16a4c146e105aeec97d115e77afc3b415a7427ea23fa4c1df21a8",
+      "today": "92171470f413148640c8005fdc78c61708511afa5af231f451a6eccd112235e1",
+      "points": "fe79badb4b1402d3e9b71a7207b95d40320efd36edca36dc1665d7f452b62ef0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 153006,
+    "trees": null,
+    "today": {
+      "wallM": 0.314,
+      "roofM": 0.139,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.085,
+      "triangles": 126
+    }
   }
 }

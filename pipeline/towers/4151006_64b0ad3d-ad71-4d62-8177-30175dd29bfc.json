@@ -45,5 +45,25 @@
       {"name":"southeast plant","box":[0.3,-11.1,9,2.6,-8.3,10.8]},
       {"name":"ducts","box":[1.3,-8.4,9,4.6,-4.2,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3921717c827e1535249ecc17b7b78b670246f19bb5df620ed2068d8b73da50a",
+      "today": "43f7e45d9d9ae0d0a076c521d5703877ab21e67d461a0fa56d373e4d841b5586",
+      "points": "b7b65e577b5ea25dd7e8b03778a6b005e788b9a1187a911ed4c4707c5af30236",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 153621,
+    "trees": null,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.145,
+      "triangles": 464
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.137,
+      "triangles": 616
+    }
   }
 }

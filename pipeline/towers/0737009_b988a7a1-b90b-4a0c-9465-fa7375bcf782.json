@@ -51,5 +51,25 @@
       {"name":"chimney","box":[-1.45,7.6,0,1.45,8.75,20.4]},
       {"name":"west bay","box":[-9.1,1.7,0,-7.8,6.6,7.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dbc916a23d01b138e083db3c8acec2088cfaf266ddedf3613b27cc84af7b6309",
+      "today": "f11a68a72980d69f8cec0d5e9cf439c4798e39e44a4ac92afe8395ba611e8ec1",
+      "points": "80c6b8526b4f355f6b6bbf09a8f4802e65222abc3e4a1758beecfae54c81fbc6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55840,
+    "trees": null,
+    "today": {
+      "wallM": 0.434,
+      "roofM": 0.766,
+      "triangles": 226
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.098,
+      "triangles": 332
+    }
   }
 }

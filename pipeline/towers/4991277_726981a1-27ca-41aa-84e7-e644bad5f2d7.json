@@ -46,5 +46,25 @@
       {"name":"entry house","levels":[{"z":0,"rect":[6.2,10.6,9.2,16.7]},{"z":6.6}]},
       {"name":"entry house roof","levels":[{"z":6.4,"rect":[5.7,10.3,9.6,17]},{"z":6.6},{"z":7.25,"rect":[7.6,12.1,7.7,15.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f341b142bd26ff88462ad87a2aede9a76d43aae8f3bb223858c4b43cf405b10b",
+      "today": "5e7652aee57559eb542dbbd2be448ae0516b131736e4210497ed4e9a594ef184",
+      "points": "a62afa32bd8556f8198fd716822015d526a2a28fe8e37a783c8c2fa60fe0a5ac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 72260,
+    "trees": null,
+    "today": {
+      "wallM": 0.408,
+      "roofM": 0.404,
+      "triangles": 1280
+    },
+    "model": {
+      "wallM": 0.202,
+      "roofM": 0.193,
+      "triangles": 394
+    }
   }
 }

@@ -25,5 +25,25 @@
       {"name":"street parapet","levels":[{"z":0,"outline":[[10.4,-25.2],[11,-25.2],[11,25.5],[-11.4,25.5],[-11.4,24.9],[10.4,24.9]]},{"z":7.45}]},
       {"name":"plant screen","levels":[{"z":0,"outline":[[-7.4,17.5],[0.7,17.5],[0.7,21.2],[-7.4,21.2]]},{"z":7.9},{"z":7.9,"outline":[[-7.4,17.5],[0.7,17.5],[0.7,21.2],[-7.4,21.2]],"holes":[[[-6.9,18],[0.2,18],[0.2,20.7],[-6.9,20.7]]]},{"z":9.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3bf3a34c8e1cf2ac244ff6c90f12cc771ab7330bc98b6792cd42775f848eb66c",
+      "today": "2a0b714c75cbb39abf2a3ebe90c7b0ef2dd32079f772a9d7e871d53ccdc58f02",
+      "points": "bc895fe181c39d35949e50f7afb885972e6a25be2124a2eadf9f4af768be94c7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92627,
+    "trees": null,
+    "today": {
+      "wallM": 0.364,
+      "roofM": 0.339,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.24,
+      "roofM": 0.274,
+      "triangles": 72
+    }
   }
 }

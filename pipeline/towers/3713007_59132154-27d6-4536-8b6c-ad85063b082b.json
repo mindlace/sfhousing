@@ -71,5 +71,25 @@
       {"name":"Steuart Tower, cooling tower 2","box":[22.2,-37.4,107.5,28.6,-33.9,114.4]},
       {"name":"Steuart Tower, fan stack","curved":true,"levels":[{"z":114,"outline":[[27.27,-35.65],[27,-35],[26.5,-34.5],[25.85,-34.23],[25.15,-34.23],[24.5,-34.5],[24,-35],[23.73,-35.65],[23.73,-36.35],[24,-37],[24.5,-37.5],[25.15,-37.77],[25.85,-37.77],[26.5,-37.5],[27,-37],[27.27,-36.35]]},{"z":116.05}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1ca37822d2dc9adc6781ab17abe9f59192d98d484b97cac8a39de44f2f313b05",
+      "today": "016ac22fcc68ae5c654ebd6d6a59afcb789192aab8c0bad845892f48644542db",
+      "points": "89a1de29b577033f3c43918378d8f9117559f78436962fd40433ddc14acd358a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1364767,
+    "trees": null,
+    "today": {
+      "wallM": 0.678,
+      "roofM": 1.537,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.137,
+      "triangles": 21940
+    }
   }
 }

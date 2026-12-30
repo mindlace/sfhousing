@@ -25,5 +25,25 @@
       {"name":"monitor","levels":[{"z":0,"rect":[-25.2,-3.3,18.6,2.95]},{"z":9.9},{"z":11.15,"rect":[-25.2,-0.2,18.6,-0.1]}]},
       {"name":"front parapet","box":[24.8,-7.3,0,25.2,7.1,8.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2d45d3ce3cc979a9dc8c11b6aa718b2615bb8cd4b5fdc6e8c5423d014d9255cd",
+      "today": "9d614a5e2aac6d15ea39ac5194f7764fb9ee40ded275184f2750b0d70678dd41",
+      "points": "ad962d03dd9365a2ce5ce1b624aeb48af1718ec12db6ae479f5ffab397e64f87",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73566,
+    "trees": null,
+    "today": {
+      "wallM": 0.326,
+      "roofM": 0.363,
+      "triangles": 654
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.174,
+      "triangles": 60
+    }
   }
 }

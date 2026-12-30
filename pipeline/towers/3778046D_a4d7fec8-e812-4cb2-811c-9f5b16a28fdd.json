@@ -26,5 +26,25 @@
       {"name":"parapet between the bays, street block","box":[1.2,11.7,7,1.8,18.4,7.87]},
       {"name":"east parapet, street block","box":[10.4,11.7,7,10.9,18.4,7.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0c605560fa2b530841548fc5cbc4c205d2b2364e6e62a230d60920d6bdab6a61",
+      "today": "2004df379db059e96a65d91adb53c8baf0d13f6406f8c276e98988146f1b0452",
+      "points": "1abc1b88e7ea0ac5e5ce90e00816ff56f00fe02fed936cdeb57ef977822f73aa",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54044,
+    "trees": null,
+    "today": {
+      "wallM": 0.143,
+      "roofM": 0.308,
+      "triangles": 386
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.196,
+      "triangles": 192
+    }
   }
 }

@@ -32,5 +32,25 @@
       {"name":"east wing parapet north","box":[15.3,-4.7,4.4,19,-4.3,6]},
       {"name":"east wing parapet side","box":[18.6,-10.4,4.4,19,-4.3,6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "15a3126f53426d5477480a2f2c3545740cbbbecd1b3984ec8b99c06c2112844d",
+      "today": "924c60dfcbce3ccc04598abfc3fdce0dbe0e37a06d973546caf034e7925f788a",
+      "points": "12b8ea393921cc3fe7d01809257420e619a6ac356a856430905fafdccb08fd80",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 85526,
+    "trees": null,
+    "today": {
+      "wallM": 2.352,
+      "roofM": 0.696,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 2.303,
+      "roofM": 0.67,
+      "triangles": 110
+    }
   }
 }

@@ -26,5 +26,25 @@
       {"name":"east cornice","box":[10.45,-19.9,8.4,11,5,8.8]},
       {"name":"east cornice, north part","box":[10.45,4.9,8.8,11,19.35,9.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "12621319bee1673fd5fb73eb240b6b8777a813b344f5584dfbc54043642b5e97",
+      "today": "c702a9e8880e29b127b060e472bd4ee804fcce9cc8c7a7db6c752bda591c93af",
+      "points": "5ad52006b613cd052335f49a06bf5d23bf46caa0497ec2cb87aa5c8a942240ff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82914,
+    "trees": null,
+    "today": {
+      "wallM": 0.215,
+      "roofM": 0.209,
+      "triangles": 162
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.114,
+      "triangles": 102
+    }
   }
 }

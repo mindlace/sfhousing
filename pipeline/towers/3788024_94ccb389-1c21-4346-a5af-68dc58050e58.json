@@ -21,5 +21,25 @@
       {"name":"east parapet","box":[7.8,-20.9,9,8.2,20.9,10.7]},
       {"name":"street parapet","box":[-9,20.4,9,8.2,20.9,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ba892b700d4af57c11ca6c83a0395f6eae7734ede9dd13bbcc613ccbb2447275",
+      "today": "62748b93df39e594e67ae1263ca715756bf48872324c242d835ddb859ce635c5",
+      "points": "93948893a2bae7ca4b80ffb557fbcf91678f1c1aa9d487c0e76c0aa4ced4d6d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80104,
+    "trees": null,
+    "today": {
+      "wallM": 0.439,
+      "roofM": 0.217,
+      "triangles": 144
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.131,
+      "triangles": 38
+    }
   }
 }

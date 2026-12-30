@@ -179,5 +179,25 @@
       {"name":"mast arm x 94.9","bar":{"from":[-1.35,0.78,94.9],"to":[1.35,0.78,94.9],"width":0.25}},
       {"name":"mast arm y 94.9","bar":{"from":[0,-0.42,94.9],"to":[0,1.98,94.9],"width":0.25}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3940f3b234416dd618a2e22d7eb57f8d5779c927ca1f33e41c0cdd0dfc2b2f20",
+      "today": "8617a3f4abbbb69fce4962177e3d37f221af51a7a844bebcf851c4364d27dc49",
+      "points": "b5007f06b0071f2dc8a55b5f0c198be0e8774f242e517815192982d7146f3d2c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 64402,
+    "trees": null,
+    "today": {
+      "wallM": 0.578,
+      "roofM": 1.157,
+      "triangles": 520
+    },
+    "model": {
+      "wallM": 0.077,
+      "roofM": 0.407,
+      "triangles": 13268
+    }
   }
 }

@@ -47,5 +47,25 @@
       {"name":"middle roof house","box":[-2,-3.4,11,4.6,4.3,14]},
       {"name":"south roof house","box":[-3.5,-28,11,4.2,-21.5,14.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cfc1c1963ff3912bdee5e748c309cc8ad7566101c478e7c6156747beb102fcfe",
+      "today": "69b6b66b346728ebbf84f3ef4a6f08ed8addf15af72b64a3a7d22a64d05d3df9",
+      "points": "eaa91fc6de0a8ae38ea7b7e2bd6d9f41d088c487d44825f54b281286028a3847",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 377945,
+    "trees": null,
+    "today": {
+      "wallM": 1.03,
+      "roofM": 0.555,
+      "triangles": 496
+    },
+    "model": {
+      "wallM": 0.203,
+      "roofM": 0.193,
+      "triangles": 384
+    }
   }
 }

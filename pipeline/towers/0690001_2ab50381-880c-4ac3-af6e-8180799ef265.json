@@ -48,5 +48,25 @@
       {"name":"sign hood west","box":[0.5,8.7,3.3,6.3,10,3.6]},
       {"name":"sign hood east","box":[6.3,8.7,4.4,9.3,10,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf6a3c8e05d06bbb3b347f6bc42989e2e121357873ac271e0d8cdfce8f37a7a8",
+      "today": "73ecf7d99b8c35e33456d66d498b3570c0430a6f1be463c5eb98d67573fc8f8a",
+      "points": "ffdb626c21516c9a5dae3e91a8f67a8c8692a661662e44a79e6d4dcefd38daf0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 79294,
+    "trees": null,
+    "today": {
+      "wallM": 0.259,
+      "roofM": 0.215,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.172,
+      "triangles": 294
+    }
   }
 }

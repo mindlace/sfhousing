@@ -20,5 +20,25 @@
       {"name":"east bay","levels":[{"z":0,"rect":[-4.4,-23.25,10.95,17.45]},{"z":8.34},{"z":8.68,"rect":[3.05,-23.25,3.15,17.45]}]},
       {"name":"rear annex","levels":[{"z":0,"rect":[1.1,17.4,10.95,30.3]},{"z":3.27},{"z":3.66,"rect":[6.2,17.4,6.3,30.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "df17412183cd8efc1a3753ec77b4ef4b9f2357631d4996809f65fde6b2213689",
+      "today": "cdc918b22d1d78060ebb8d7c66017644c28377ba950306f3a3a135c6340a7aba",
+      "points": "1bdae23653150f1e4b5f3f7465703d8e8ffa5da8165a2c334b42810525ba8709",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 109902,
+    "trees": null,
+    "today": {
+      "wallM": 0.27,
+      "roofM": 0.135,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.058,
+      "triangles": 52
+    }
   }
 }

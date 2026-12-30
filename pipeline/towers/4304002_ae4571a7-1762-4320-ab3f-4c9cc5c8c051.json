@@ -13,5 +13,25 @@
       {"name":"shed, north slope","levels":[{"z":0,"rect":[-46,-4.6,46,20.3]},{"z":7.45},{"z":9.65,"rect":[-46,-4.6,46,-4.5]}]},
       {"name":"shed, south slope","levels":[{"z":0,"rect":[-46,-20.1,46,-4.5]},{"z":8.2},{"z":9.65,"rect":[-46,-4.6,46,-4.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9cf33d64263020dace5c516842f3d23ec4b52bca95b60ae15b56c0fc7ac5b053",
+      "today": "2b230665cac159f94a20960dfad8b189840dddd8e5fc32aeb80c386dbe43ea98",
+      "points": "9f100bc47eda0d98bd6f902a2fc91e89affe6a581fa080b6d65273e89043efce",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 270488,
+    "trees": null,
+    "today": {
+      "wallM": 0.311,
+      "roofM": 0.45,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.083,
+      "triangles": 20
+    }
   }
 }

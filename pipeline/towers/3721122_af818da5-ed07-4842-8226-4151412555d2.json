@@ -101,5 +101,25 @@
       {"name":"beam 3","bar":{"from":[3.4,-0.5,111.35],"to":[12.6,-2.7,110.85],"width":0.5}},
       {"name":"beam 4","bar":{"from":[3.4,-11,111.35],"to":[12.6,-9,110.85],"width":0.5}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "24621eb964686f343fa55f5fd0bd8e2521fbd17877e25495f3881e4903098fa7",
+      "today": "fbfe6b8ed5bb0ce6f93f8e1e613b16ffed01f3964141c5686440cb4de927a8c4",
+      "points": "86d1611d38ab4fa6ba9f532402d19c56a3703a9dad3558676e3dda021459bd19",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 323339,
+    "trees": null,
+    "today": {
+      "wallM": 0.888,
+      "roofM": 0.894,
+      "triangles": 420
+    },
+    "model": {
+      "wallM": 0.421,
+      "roofM": 0.25,
+      "triangles": 1346
+    }
   }
 }

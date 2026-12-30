@@ -41,5 +41,25 @@
       {"name":"west party parapet south","box":[-4.25,-14.9,0,-3.75,-5.1,13.9]},
       {"name":"west party parapet north","box":[-4.25,2.4,0,-3.75,12.5,13.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f2f9b4992762d019e4f45ee1ab7e6b35a2edd20bc612db37bfac2a693707026c",
+      "today": "c59b6136cf83f555d0ac59e77a8dc3c3a7603559567873ec2438dd6528f19c38",
+      "points": "2ac208985fa9ada1ebad06436c17c9df701a68c21073d940fdbbf73a2d4da596",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62789,
+    "trees": null,
+    "today": {
+      "wallM": 0.616,
+      "roofM": 0.832,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.39,
+      "triangles": 196
+    }
   }
 }

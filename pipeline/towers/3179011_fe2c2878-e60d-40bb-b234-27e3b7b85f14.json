@@ -30,5 +30,25 @@
       {"name":"frame 4","box":[-11.3,-15.95,0,11.3,-15.25,9.5]},
       {"name":"frame 5","box":[-11.3,-23.55,0,11.3,-22.849999999999998,9.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "00c1e54fd33670f2c139ab7aa6c9ec41406e2d59f56d64eb3d63cdc32b883d1f",
+      "today": "778fb71bf22f3604f6ad50ca873ea475cd7655e3ec2616e8ebab3146cc8f4d94",
+      "points": "b845201e40a8652125a6f241c3d49beb62f3b1300a6981754cb6ef3fe923740d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 156892,
+    "trees": null,
+    "today": {
+      "wallM": 0.222,
+      "roofM": 0.156,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.083,
+      "triangles": 212
+    }
   }
 }

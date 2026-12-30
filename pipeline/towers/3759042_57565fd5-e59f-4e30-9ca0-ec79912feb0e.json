@@ -76,5 +76,25 @@
       {"name":"west door canopy","box":[-50,-9.3,3.1,-43.5,-5.2,3.7]},
       {"name":"bridge to the Hall of Justice","box":[42.9,-8.9,4.8,46.3,-6.1,7.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "763a1d6543e3ee039f24b3053f0557368ac2f4ea8e6e92c0ff858354d4d9b18b",
+      "today": "ad787b6ad980ba11ea70118e84e5c7ee4da88ec84fbb051bb929ca60e8d26ffd",
+      "points": "a4e02b5e272c31e70e8ed977932de21291dd3b9378ccb774759065416744260e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 300944,
+    "trees": null,
+    "today": {
+      "wallM": 0.513,
+      "roofM": 1.254,
+      "triangles": 2934
+    },
+    "model": {
+      "wallM": 0.221,
+      "roofM": 0.441,
+      "triangles": 1296
+    }
   }
 }

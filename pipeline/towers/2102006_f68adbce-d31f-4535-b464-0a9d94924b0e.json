@@ -37,5 +37,25 @@
       {"name":"rear low wing","box":[-13.6,-16.6,0,-10.5,-4.2,4.8]},
       {"name":"rear court","box":[-13.6,-4.2,0,-10.5,0.8,2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "068d1773bba86759eaab7434b28e6478f5a7275e00de0df1763b7f8dc3f3e79a",
+      "today": "52465a22b86e99816e66c437dba0d05bb0a71b84c4b4e6aa25aa3ddc24a369cf",
+      "points": "bd04835765820992c7e91be389c7e84627925cb122bf67e4ce0047e5566849a5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 116637,
+    "trees": null,
+    "today": {
+      "wallM": 0.472,
+      "roofM": 0.219,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.169,
+      "triangles": 160
+    }
   }
 }

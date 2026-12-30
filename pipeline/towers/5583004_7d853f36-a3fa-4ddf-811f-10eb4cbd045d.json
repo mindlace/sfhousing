@@ -21,5 +21,25 @@
       {"name":"north cross wall","levels":[{"z":0,"outline":[[-15.4,25.5],[10.8,26],[10.8,26.4],[-15.4,25.9]]},{"z":7.6}]},
       {"name":"south cross wall","levels":[{"z":0,"outline":[[-15.7,-20.6],[13,-17.4],[13,-17],[-15.7,-20.2]]},{"z":7.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "637065f96a67af664892f93f3efecfbb562aeff224db68ef37f45098bf0c7c74",
+      "today": "ace99fe165bc46c290f84fcb882b97652ee55b47d318dccca929f850a336fd61",
+      "points": "b5de1459d02a7a76e2f0ee52904392d94b1dfb90e0390665f03b425227e24beb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 300668,
+    "trees": null,
+    "today": {
+      "wallM": 0.772,
+      "roofM": 0.246,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.136,
+      "triangles": 172
+    }
   }
 }

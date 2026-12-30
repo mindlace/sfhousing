@@ -52,5 +52,25 @@
       {"name":"link between the buildings","box":[6.9,-0.3,0,19.9,3.5,14.68]},
       {"name":"entrance canopy","box":[10.2,-37.9,3,17.3,-35.8,3.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87d7d15b61e61a7e80d8cc0085dfb4fb6fc8aaa494a003682090b0f9cbbd14d8",
+      "today": "2e51029914c1066383da2ccf656a86cf9122d891d813f2891d28f28237151855",
+      "points": "ac300d499738b3d9bcaa3e810a064b319960eb2b72af53d78f0b869cd4d9a96e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 643416,
+    "trees": null,
+    "today": {
+      "wallM": 0.731,
+      "roofM": 0.533,
+      "triangles": 1688
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.142,
+      "triangles": 552
+    }
   }
 }

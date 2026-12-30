@@ -24,5 +24,25 @@
       {"name":"deck parapet north","box":[-1,-5.75,9,7.75,-5.4,10]},
       {"name":"deck parapet east","box":[7.4,-7.65,9,7.75,-5.4,10]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "711dd90643d5a5a9e85ee269c3c685bb7ddb9a9c8d64b5110d54f60b1fd2b052",
+      "today": "ff6c04be1b9e2c1094ead1b8c2eb6bea8e2d2175a23417989974ffe3d4a44329",
+      "points": "77045635fd85aab2c51af87236cdfb233363332dfa7627d122afbb4399845906",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 32026,
+    "trees": null,
+    "today": {
+      "wallM": 0.245,
+      "roofM": 0.11,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.181,
+      "roofM": 0.109,
+      "triangles": 104
+    }
   }
 }

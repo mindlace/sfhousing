@@ -159,5 +159,25 @@
       {"name":"statue W6.1 raised arm","bar":{"from":[-19.2,-7.225,93.4],"to":[-19.1,-7.825,93.55],"width":0.36}},
       {"name":"statue W6.1 raised hand","bar":{"from":[-19.08,-7.675,93.5],"to":[-19.15,-8.375,93.83],"width":0.3}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3101fee56698186eca2573b3bdf5b2fc3a5d49058d1f473d2f5f2a01514a234b",
+      "today": "08ec2d0050e8ad113a04f7fd5c66268a74df4b3c72d2eda3d2619a6fa3481aff",
+      "points": "431d05d2d5407d0391d2d3eb0b1406887c5442c0a344328275086bdf05512530",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 338879,
+    "trees": null,
+    "today": {
+      "wallM": 0.499,
+      "roofM": 0.402,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.121,
+      "triangles": 11214
+    }
   }
 }

@@ -533,5 +533,25 @@
       {"name":"stairs up to the court from Main Street","levels":[{"z":0,"outline":[[-61,9],[-52.9,9],[-52.9,15],[-61,15]]},{"z":2.3},{"z":6.1,"outline":[[-53,9],[-52.9,9],[-52.9,15],[-53,15]]}]},
       {"name":"court steps","levels":[{"z":0,"outline":[[-22,-11.5],[-12,-11.5],[-12,-1.4],[-22,-1.4]]},{"z":1.4},{"z":5.5,"outline":[[-22,-1.6],[-12,-1.6],[-12,-1.4],[-22,-1.4]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bd75649cc1dd8d431fa565c7a82f9f24f3707e9197544a6bd2e1f13673ce230a",
+      "today": "e87f3d6c6465e6eb7d30bb7fdd8d6958ca6b9b81c07525f6d76ff38a86c86ad4",
+      "points": "702967c7d65a66369044aa11d53785b6f7b03237b104bc3fb5484d573f49e623",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 997581,
+    "trees": null,
+    "today": {
+      "wallM": 0.848,
+      "roofM": 1.638,
+      "triangles": 6320
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.413,
+      "triangles": 16982
+    }
   }
 }

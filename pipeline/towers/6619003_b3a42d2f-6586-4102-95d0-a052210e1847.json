@@ -34,5 +34,25 @@
       {"name":"entrance bow","levels":[{"z":4.5,"outline":[[-21.7,6.5],[-22.4,6.3],[-22.8,3.2],[-23,0],[-22.8,-3.2],[-22.4,-6.5],[-21.7,-6.7]]},{"z":7.7}]},
       {"name":"porch plant","box":[-21.6,-5,6,-20,4.8,7.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8924270b15d6091ccb34c0a9502bbb7deacc12cff6611815e5762a77a27a786c",
+      "today": "a351e86764f8cbfe1fee0176479eac37d3960c15b836d4a050b241da0065df14",
+      "points": "518a01b7e957efe308b9e0dd531e405aeb7274b5453c0fb6a4a6baa1e5a4a643",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 164973,
+    "trees": null,
+    "today": {
+      "wallM": 0.944,
+      "roofM": 0.134,
+      "triangles": 368
+    },
+    "model": {
+      "wallM": 0.172,
+      "roofM": 0.112,
+      "triangles": 288
+    }
   }
 }

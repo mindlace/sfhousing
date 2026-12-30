@@ -26,5 +26,25 @@
       {"name":"fire wall","box":[-11.4,-28.9,0,11.8,-28.5,6.85]},
       {"name":"north hall","levels":[{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.07},{"z":7.32,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81a86e6829fc68d5c890b628d09181be59b639cdab3089839115db003a674f2c",
+      "today": "23dbfcded1d3f61ac10a5c18e6e8abcf35629193096193bd4d7a9ca96602b9d0",
+      "points": "117bac5c961054ea60fcf80b9f869e502a386e832dbaf6d4c36d8f012dbe589f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 232426,
+    "trees": null,
+    "today": {
+      "wallM": 4.097,
+      "roofM": 1.191,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 4.067,
+      "roofM": 1.006,
+      "triangles": 118
+    }
   }
 }

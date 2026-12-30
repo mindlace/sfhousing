@@ -44,5 +44,25 @@
       {"name":"pergola post 6","box":[0.6,15.8,2,0.8999999999999999,16.1,5]},
       {"name":"garden vault","levels":[{"z":2,"outline":[[3.2,5.3],[10.9,5.3],[10.9,9.1],[3.2,9.1]]},{"z":3.4},{"z":4.05,"outline":[[3.2,6.4],[10.9,6.4],[10.9,8.6],[3.2,8.6]]},{"z":4.3,"outline":[[3.2,7.2],[10.9,7.2],[10.9,7.8],[3.2,7.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4eb0cc255cb23834664df115b16df37f8a6b6c5dd1e532fc01a668e23307b814",
+      "today": "086cbf2260d3f0063fb416f1603580db639b987db0f3e5ab68dee427a434bf2a",
+      "points": "1932fc1b8b552c00737af5cd0ea1926faa85ce92214185379bd4487b06741fe7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86635,
+    "trees": null,
+    "today": {
+      "wallM": 0.461,
+      "roofM": 0.485,
+      "triangles": 680
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.177,
+      "triangles": 336
+    }
   }
 }

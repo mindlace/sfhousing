@@ -20,5 +20,25 @@
       {"name":"south parapet","box":[-30.5,-10.6,4,30.3,-10,4.85]},
       {"name":"east stepped parapet","levels":[{"z":0,"rect":[30.3,-10.6,30.9,10]},{"z":4.85},{"z":4.85,"rect":[30.3,-7.4,30.9,7]},{"z":5.35},{"z":5.35,"rect":[30.3,-4.5,30.9,4.2]},{"z":5.95},{"z":5.95,"rect":[30.3,-1.5,30.9,1.2]},{"z":6.45}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "652307a8812cb4974338b312bf91480d738a0a575d36a97729dd838fcf025e1d",
+      "today": "694ec9039a12b6c838236c438c183c76a6473fa4c9cb0bd7d1f970d821588e6c",
+      "points": "e1681c9d16fc0674b6b77d0ae59d7df29d1a50b9ae9a521aef47144df5ad555b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 141196,
+    "trees": null,
+    "today": {
+      "wallM": 0.163,
+      "roofM": 0.129,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.053,
+      "triangles": 96
+    }
   }
 }

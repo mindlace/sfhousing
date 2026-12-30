@@ -36,5 +36,25 @@
       {"name":"south canopy","box":[-11,-23.1,4.8,20,-19.4,5.2]},
       {"name":"north canopy","box":[-6.4,21.1,4.8,20,24.2,5.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "baf1a059e7609c91c0136431415e30e0dec5706c22f8243a8a98382a1a5b9c2a",
+      "today": "24484bb9a4a96a64c59bbf2ce776c7b7d508775f66d594e97fc6609dd45c90b9",
+      "points": "1e5413c2144cd0e10d622c8cf456bb494b392dfb69f7a8cfc4afb5da6ff98850",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 166309,
+    "trees": null,
+    "today": {
+      "wallM": 1.223,
+      "roofM": 0.878,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.249,
+      "triangles": 146
+    }
   }
 }

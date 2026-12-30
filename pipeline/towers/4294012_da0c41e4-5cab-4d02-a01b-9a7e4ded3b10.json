@@ -30,5 +30,25 @@
       {"name":"duct east 2","box":[7.5,2.2,5.4,10,3.4,7.4]},
       {"name":"duct east 3","box":[7.5,-12.7,5.4,11.1,-11.6,7.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bfbf1981d109da70b503dd255606acfe0ec02d2d9ad44c01fb35794075fae7a5",
+      "today": "c3e8141e620ef93f7c813d4685df96f942ea8dbe1eb8d5ceadd56e5145ae25dc",
+      "points": "dea2248b8f6d779e740589027881a6703286870fee08486271e8bef73551ddbd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 99729,
+    "trees": null,
+    "today": {
+      "wallM": 0.271,
+      "roofM": 0.183,
+      "triangles": 450
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.093,
+      "triangles": 288
+    }
   }
 }

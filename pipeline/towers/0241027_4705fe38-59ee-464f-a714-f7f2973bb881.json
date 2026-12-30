@@ -723,5 +723,25 @@
       {"name":"cooling well ledge","box":[-12,-20.6,78.5,-10.4,-16.3,81]},
       {"name":"cooling well ledge","box":[-4,-20.6,78.5,-3.1,-13.3,81]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a3e1c5f00cd6f450083c797bb1c163b1509de74c3fa458eb58ecd0ca8bdab9d",
+      "today": "d0888ec7c6fcfa92f74dd6a12c3d333067c210ca21d8b37c83afeb8e99935149",
+      "points": "767534f73b6f4e60adbe951ffef77f16c7389daf79ece898b67ec2c365486690",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 370315,
+    "trees": null,
+    "today": {
+      "wallM": 0.376,
+      "roofM": 0.364,
+      "triangles": 1408
+    },
+    "model": {
+      "wallM": 0.104,
+      "roofM": 0.103,
+      "triangles": 13848
+    }
   }
 }

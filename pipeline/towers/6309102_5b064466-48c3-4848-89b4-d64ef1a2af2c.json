@@ -20,5 +20,25 @@
       {"name":"annex","levels":[{"z":0,"outline":[[17.3,-9.05],[23.6,-9.05],[23.6,-1.5],[17.3,-1.5]]},{"z":4.4},{"z":4.83,"outline":[[17.3,-9.05],[17.4,-9.05],[17.4,-1.5],[17.3,-1.5]]}]},
       {"name":"annex north part","levels":[{"z":0,"outline":[[17.3,-1.6],[20.6,-1.6],[20.6,1.5],[17.3,1.5]]},{"z":4.6},{"z":4.83,"outline":[[17.3,-1.6],[17.4,-1.6],[17.4,1.5],[17.3,1.5]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7ddf7edd2892321655c48df4766e279668424c0dd284198b1661e5fc85d190eb",
+      "today": "f5f3e5920a920aa6a0c5b86e57f40e582b2fd3c60602ac98f94cf0eed52724ae",
+      "points": "f3e333219e71e3dcf248ea906d295b2f665db30c9981e5f2d863171c2b202a3a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62638,
+    "trees": null,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.077,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.045,
+      "triangles": 42
+    }
   }
 }

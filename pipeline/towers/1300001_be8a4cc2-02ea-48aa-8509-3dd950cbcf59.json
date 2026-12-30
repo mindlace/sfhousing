@@ -43,5 +43,25 @@
       {"name":"chimney 3","box":[1.6,12.05,8,2.9000000000000004,12.850000000000001,12.4]},
       {"name":"chimney 4","box":[4.8,12.05,8,6.1,12.850000000000001,12.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf174de3a55282b6cbc60273fcbdd211f091bd98653714e75881e4598a191bbc",
+      "today": "b5b8e497306cda2599aff70d60df2884305f2982abd589ccb339706a5e3e3cbb",
+      "points": "de396668defaf7c76fcc128fe7848d402a7ac3217e965825219912f9f0ce35e7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54447,
+    "trees": null,
+    "today": {
+      "wallM": 0.393,
+      "roofM": 0.096,
+      "triangles": 162
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.068,
+      "triangles": 328
+    }
   }
 }

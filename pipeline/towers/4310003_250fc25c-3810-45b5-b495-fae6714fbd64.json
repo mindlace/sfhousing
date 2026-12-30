@@ -20,5 +20,25 @@
       {"name":"north hall","levels":[{"z":0,"rect":[-61.2,0,61.2,18]},{"z":6.22},{"z":8.87,"rect":[-61.2,8.75,61.2,8.850000000000001]}]},
       {"name":"entrance canopy","box":[-6.5,-20.5,4.65,6.5,-18,4.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4d232861a5d6cd779e4b88004e5f6d760818ba8b6bcece8bbcabd99bc9aafa24",
+      "today": "ab17eee1f0f0a09cd80cf5af083f193e9a4acd3273468118d446bf7ba49b9d68",
+      "points": "7037cf366ab5738ebd34312cfb42527f0f228d79a1c3ceb17e18076130c6604a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 424422,
+    "trees": null,
+    "today": {
+      "wallM": 0.217,
+      "roofM": 0.649,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.058,
+      "triangles": 48
+    }
   }
 }

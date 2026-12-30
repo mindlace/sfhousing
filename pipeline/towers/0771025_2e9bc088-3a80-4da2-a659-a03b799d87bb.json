@@ -42,5 +42,25 @@
       {"name":"stair roof, low part","box":[-0.6,6,8,1.4,7.9,9.5]},
       {"name":"roof monitor","levels":[{"z":8,"rect":[-2.6,0.4,0.4,4.3]},{"z":9.1},{"z":10.3,"rect":[0.3,0.4,0.4,4.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1b6f38f2f23e122a0e682b309c54f8affb63158621b37d6f65d959c3a64e95a8",
+      "today": "5234330cec2bcc84430e12e3fe4b70dc84ee746bc99ad66f59384cf74c934b20",
+      "points": "caa1504a5334a0c9a16ce23eaebf82dd273eb254a3f53440de85216171274860",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 75690,
+    "trees": null,
+    "today": {
+      "wallM": 0.261,
+      "roofM": 0.085,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.081,
+      "triangles": 316
+    }
   }
 }

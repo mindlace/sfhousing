@@ -45,5 +45,25 @@
       {"name":"plant 6","box":[2.3,4.5,7,4.3,8.8,9.2]},
       {"name":"plant 7","box":[5.4,5.1,7,9.3,7.9,9.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6ec23f28425ff78ca37ea7c8c5d90fa56fa23a36ccb7194f319ae1e797a53245",
+      "today": "094c0cf464a160f29a7fe524dc125a487ab385ea8d8932911410e3c942874561",
+      "points": "d0e66449d2a203ebe18d0ec30be6f7a25c9c6a16edec725f673db54849d538a1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 224621,
+    "trees": null,
+    "today": {
+      "wallM": 0.349,
+      "roofM": 0.558,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.203,
+      "triangles": 592
+    }
   }
 }

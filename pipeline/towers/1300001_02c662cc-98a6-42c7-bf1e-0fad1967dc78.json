@@ -33,5 +33,25 @@
       {"name":"north lean-to","levels":[{"z":0,"outline":[[-15.5,9.6],[19.3,9.6],[19.3,13.5],[-15.5,13.5]]},{"z":3.32},{"z":4.22,"outline":[[-15.5,9.6],[19.3,9.6],[19.3,9.7],[-15.5,9.7]]}]},
       {"name":"north block","box":[-21.7,9.6,0,-15.4,13.3,3.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a68b583fdcea8d57e84c68069b906d48828eedaf5ffebd663008081d5bd5eea",
+      "today": "a00080a35ab6cf8ffb21103301a3705ccc65589b57102d68ac2f01bdc48226e3",
+      "points": "be19a410f067bd39d747b29eb7810c6d01805b523e5749ea71de07c44082f338",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 156601,
+    "trees": null,
+    "today": {
+      "wallM": 1.027,
+      "roofM": 0.093,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.038,
+      "triangles": 144
+    }
   }
 }

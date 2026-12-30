@@ -33,5 +33,25 @@
       {"name":"plant","box":[-7,0.2,7,-4.9,1.6,8.65]},
       {"name":"roof light","box":[2,-5.9,5,4.45,-2.3,7.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "011cb1f0086d6a4bce1f87c15ef8eac90339d12e0cb9ca69d79788383dbb88b9",
+      "today": "e7196ac963fb83c3913359581a1ada506c2cd3db9f331f1c53b784ca771f83c4",
+      "points": "61583c47137eb7f84387b4cccd465d271c9b7ca1ef63f8d6385a0b445ba8f94e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 48209,
+    "trees": null,
+    "today": {
+      "wallM": 0.293,
+      "roofM": 0.156,
+      "triangles": 432
+    },
+    "model": {
+      "wallM": 0.247,
+      "roofM": 0.128,
+      "triangles": 300
+    }
   }
 }

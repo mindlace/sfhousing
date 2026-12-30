@@ -45,5 +45,25 @@
       {"name":"entrance bay","box":[-27,-18.2,0,-4.4,-16,6]},
       {"name":"entrance canopy","box":[-27.4,-18.8,5.7,-4.1,-16,6.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b1fad131c4f7f110a2c3ecf559c641f88e6c6bd92254a75e0bd0b09411ba501d",
+      "today": "44bab89efaaa1b621e74b59898d29b91e550261185d2839145e4cddb82912df9",
+      "points": "72c17a39a2a66d7e6f58071cdd34537fc46920c6ebdf0208a0db1c4b60665acd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 485218,
+    "trees": null,
+    "today": {
+      "wallM": 0.394,
+      "roofM": 0.349,
+      "triangles": 792
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.171,
+      "triangles": 272
+    }
   }
 }

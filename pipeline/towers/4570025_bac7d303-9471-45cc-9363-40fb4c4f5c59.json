@@ -79,5 +79,25 @@
       {"name":"edge beam -18.9","box":[-22.2,-19.05,3.35,22.1,-18.75,3.5]},
       {"name":"edge beam 18.9","box":[-22.2,18.75,3.35,22.1,19.05,3.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d8f57d385bad15ea1bd2b6375ec51fa013621a036b7504e0fc704b7942fef217",
+      "today": "226c3c4f3fa8baeb0e59f5124ed72f25dbccfcd26ecfaee1beed0bd9a148e662",
+      "points": "90d8f785cd13271236448352de89bb6d12740f1c8d434669a125f1ab41522a6e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 244650,
+    "trees": null,
+    "today": {
+      "wallM": 0.859,
+      "roofM": 0.315,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.756,
+      "roofM": 0.124,
+      "triangles": 744
+    }
   }
 }

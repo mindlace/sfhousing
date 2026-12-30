@@ -31,5 +31,25 @@
       {"name":"east skylight","box":[7.6,-18.5,9.5,9.2,23.3,10.4]},
       {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "492c58d53e3ee1f05137c93fde775f584bb1de7460339544532f2f24f1c48c06",
+      "today": "c7ff70d45e255638ae19f150216c1beeb2a13b069e14470909d422e007eaed13",
+      "points": "b49c1e6040b87f5f0516227ea05b4bb0a0482d3b9101bff34cbb6a58118e422e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 143300,
+    "trees": null,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.086,
+      "triangles": 106
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.071,
+      "triangles": 86
+    }
   }
 }

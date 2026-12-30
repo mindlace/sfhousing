@@ -25,5 +25,25 @@
       {"name":"south wing","box":[1.5,-52.3,0,7.8,-28,5.84]},
       {"name":"dock canopy","levels":[{"z":4,"rect":[-10.85,-28.3,-7.4,27.3]},{"z":4.6},{"z":5.65,"rect":[-7.5,-28.3,-7.4,27.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2110043f30aa18970f7de331c2d76bb64748a5c597b7adde27356ee123231de3",
+      "today": "b42f47a7102d0e72884b88d13dc1c96acc70a95e98d4e823602ecf056f6a937c",
+      "points": "5f3e543d60e9ce46d25099e59d7a8d363db2a2b6684427e57db162f7f7782d9a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 109101,
+    "trees": null,
+    "today": {
+      "wallM": 0.206,
+      "roofM": 0.133,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.123,
+      "triangles": 36
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"north hall","levels":[{"z":0,"outline":[[-30.45,0],[30.45,0],[30.45,31.4],[28.8,33.1],[-30.45,33.1]]},{"z":2.3}]},
       {"name":"north parapet","levels":[{"z":0,"outline":[[-30.45,0],[30.45,0],[30.45,31.4],[28.8,33.1],[-30.45,33.1]],"holes":[[[-29.95,0.4],[29.95,0.4],[29.95,31.2],[28.6,32.6],[-29.95,32.6]]]},{"z":2.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "030a1dfb2b453476d489b6979074826f6d6fad78d0d499fb1f8134f69139153f",
+      "today": "59e43a75aa9eaf10a68a391ea7acd08221f9c13829cb9edecae59d47a5ba4931",
+      "points": "ff84563204a98139f583aceb2618795bfe63b4015147097a539db50587b74a63",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 281731,
+    "trees": null,
+    "today": {
+      "wallM": 0.183,
+      "roofM": 0.077,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.05,
+      "triangles": 60
+    }
   }
 }

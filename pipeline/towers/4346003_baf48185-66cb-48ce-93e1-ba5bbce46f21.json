@@ -48,5 +48,25 @@
       {"name":"roof ducts 3, east arm","box":[39.6,-10.4,7.9,41.4,0.5,9.9]},
       {"name":"roof hut","box":[0,-7.5,7.9,3,-3.3,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4ecf0af10c340a16c251833d0f7dd007b8a73076f0a0a8cf4ec3f3d100037f7a",
+      "today": "7382916da7abfe6caf6f2f3e7597f333e1f8b58c84c881cfc20900c3bd939b0a",
+      "points": "a2b6735a59b5b4613e251805a0addaacf0c31e334860e7869594405a3f443dfc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 426296,
+    "trees": null,
+    "today": {
+      "wallM": 0.727,
+      "roofM": 0.708,
+      "triangles": 750
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.209,
+      "triangles": 520
+    }
   }
 }

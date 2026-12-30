@@ -21,5 +21,25 @@
       {"name":"roof deck","levels":[{"z":11,"outline":[[-8.7,-15.1],[7.25,-15.1],[7.25,15],[-8.7,15]]},{"z":11.73},{"z":12.03,"outline":[[-0.9,-9],[-0.6,-9],[-0.6,9],[-0.9,9]]}]},
       {"name":"north stair","box":[-3.7,16,0,1.5,20,11.28]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a7c0c76be1a14d190bc7d022e033331f3b14c85ac35fa10fc686a5a8b0492a79",
+      "today": "3004c9f1f579f7724837b1fd2e78e8d1d6e5b616bacbb804c541d526b193f122",
+      "points": "1284655f24860b3901b0462f3b99116e7d68d650dd9ef3f76464a4c666866856",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 56229,
+    "trees": null,
+    "today": {
+      "wallM": 0.87,
+      "roofM": 0.193,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.053,
+      "triangles": 76
+    }
   }
 }

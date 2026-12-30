@@ -39,5 +39,25 @@
       {"name":"east entrance","levels":[{"z":0,"outline":[[24.2,14],[30.3,14],[30.3,20.3],[24.2,20.3]]},{"z":4.8}]},
       {"name":"west entrance","levels":[{"z":0,"outline":[[-17.3,11.6],[-16,10.3],[-14,10.3],[-14,15],[-16,15],[-17.3,13.7]]},{"z":4.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9c903f694105c4295bd431352ba17956f7cdf37d34e3a1e95d676781cd43f267",
+      "today": "7f35331bc176741be7c2383e4aaa605fa8db2a85923e98d9fdb458f86ada778a",
+      "points": "97e4a2f4c4d4218c27b081fd953cca4740e63e561ea87b98234c962ca299dbf0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165728,
+    "trees": null,
+    "today": {
+      "wallM": 0.791,
+      "roofM": 1.207,
+      "triangles": 110
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.169,
+      "triangles": 478
+    }
   }
 }

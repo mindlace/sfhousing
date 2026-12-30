@@ -28,5 +28,25 @@
       {"name":"west entrance canopy","box":[-18.2,-2,3.95,-16.8,4.3,4.25]},
       {"name":"east terrace","box":[13.5,-8.1,0,17.4,7.2,0.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4e78732322cfe97db3a51635f9d3eb8f86205ddb2dc18dfbecfec050bf050d2b",
+      "today": "010698de6772dcce06fadca6a53dc047c1d58f9c59faa981432487caac91d1c1",
+      "points": "4af7038c68217e8b5c286617ebca830ded93ff940386741f4c15ad31dfd5510d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63996,
+    "trees": null,
+    "today": {
+      "wallM": 0.2,
+      "roofM": 0.103,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.085,
+      "triangles": 128
+    }
   }
 }

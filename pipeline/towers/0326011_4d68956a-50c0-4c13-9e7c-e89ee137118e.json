@@ -140,5 +140,25 @@
       {"name":"pool house slot","levels":[{"z":19,"rect":[-7.2,-45.2,-4.8,-8.9]},{"z":21.3,"rect":[-7.2,-45.2,-4.8,-8.9]},{"z":29.07,"rect":[-7.2,-36.01,-4.8,-18.27]}]},
       {"name":"passage to the pool","box":[-7.35,-13,19,-3.25,-3,23.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2ea8a35e9982239e24eb40274f6709a56c1ae4b5fd2726604b93b628cd58f426",
+      "today": "5a113244e47ef26e3f212fdbaeb4d99d46eab2b6cd068f2fd8d567fb77114402",
+      "points": "1be9f238ffe24dbb8f1f812baf6c6a48132e25ec651480775a3a540deae5f54e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 347080,
+    "trees": null,
+    "today": {
+      "wallM": 1.415,
+      "roofM": 2.907,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.162,
+      "triangles": 13282
+    }
   }
 }

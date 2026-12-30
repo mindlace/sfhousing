@@ -24,5 +24,25 @@
       {"name":"fire wall 1","box":[-19.3,-13,0,-18.8,15,8.05]},
       {"name":"fire wall 2","box":[-6.8,-13,0,-6.3,15,8.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "84e70015d3ebeada900f75b22629fb6c3f4f1a655e70d3869d9834b4194450a0",
+      "today": "c70b1ff1918297dff934ab72e681da1c61de356b531ddd8848f5ec7d5ceac0af",
+      "points": "2851fa97c498a5947ba73966db9c4d3eef918b6ab859591536d3a591cef72896",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 218766,
+    "trees": null,
+    "today": {
+      "wallM": 0.135,
+      "roofM": 0.313,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.191,
+      "triangles": 100
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"fire escape 3","box":[10,-6.2,12.55,11.3,8,12.75]},
       {"name":"fire escape 4","box":[10,-6.2,17.3,11.3,8,17.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f670358f70dc333f0c74658c6a6292176c1a5f21c0e0ab8ab7f9b1efa023d373",
+      "today": "b067c60d4bbfbed2ea6464b3a4cb193d5f8a9d684d12cf6dea0f1e56bdcf4849",
+      "points": "3f9f1e8f597aefebdc32f719eaf4f44be0725d05f092111d2fe3bb2873753524",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 64142,
+    "trees": null,
+    "today": {
+      "wallM": 0.352,
+      "roofM": 0.283,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.11,
+      "triangles": 176
+    }
   }
 }

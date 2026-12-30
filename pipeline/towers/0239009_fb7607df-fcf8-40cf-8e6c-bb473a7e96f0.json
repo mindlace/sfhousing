@@ -81,5 +81,25 @@
       {"name":"lift house","box":[0.6,-6.8,44,5.8,-0.35,51.61]},
       {"name":"its parapet","levels":[{"z":51,"rect":[0.6,-6.8,5.8,-0.35],"holes":[[[0.8999999999999999,-6.5],[0.8999999999999999,-0.6499999999999999],[5.5,-0.6499999999999999],[5.5,-6.5]]]},{"z":52.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d53b6b8f5d1b766b6245d185ce148b30806247bda95ab98081dbf8913014100c",
+      "today": "459bfca2a0dff7da1d379def6a485db9ca247f47ece8a2bea5e845445bd1e6b3",
+      "points": "11ab08d7f1c4c59464511fb46534acea210252dcf358b2b347d6fdf1e7fa2bf9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 200662,
+    "trees": null,
+    "today": {
+      "wallM": 0.496,
+      "roofM": 1.227,
+      "triangles": 1956
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.787,
+      "triangles": 7346
+    }
   }
 }

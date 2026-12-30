@@ -219,5 +219,25 @@
       {"name":"terrace parapet, south","box":[1,-21.2,4,8.75,-20.9,6.75]},
       {"name":"terrace parapet, east","box":[8.4,-21.2,4,8.75,-14.2,6.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "62b82133d434583fbc7b81056c38351def58c93cd4e98c8d0762503b970727f9",
+      "today": "7effff105cf062efb1520ad00d311f5a3a0a149da69dd3996a6f22f1d15521d9",
+      "points": "2d524d79d1da6fe40fffc78e5ae8d093f6c681a0c33ef3cf87d10dd85956a158",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66579,
+    "trees": null,
+    "today": {
+      "wallM": 0.483,
+      "roofM": 1.002,
+      "triangles": 1784
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.566,
+      "triangles": 4076
+    }
   }
 }

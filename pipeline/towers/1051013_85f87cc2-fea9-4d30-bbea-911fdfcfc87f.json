@@ -49,5 +49,25 @@
       {"name":"south duct branch","box":[-4.2,-30,19,3,-26.8,24.3]},
       {"name":"south sloped screen","levels":[{"z":19,"rect":[-3.7,-39.8,13.2,-34.4]},{"z":20.4,"rect":[-3.7,-39.8,13.2,-34.4]},{"z":23.6,"rect":[-3.7,-39.8,13.2,-39.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a7bd484a263035bf989ef37d30743ba9889311f0f0801de21a40fcd48c626f50",
+      "today": "da5c73863fdaf48126c8f593cba3f8de1e5f9eec0880ec153977a3cbf4545fd7",
+      "points": "0249d9948ae14d994416d0780e6072ae2d84cec79557f695a775cc68edad4acc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 312329,
+    "trees": null,
+    "today": {
+      "wallM": 0.783,
+      "roofM": 1.438,
+      "triangles": 1328
+    },
+    "model": {
+      "wallM": 0.277,
+      "roofM": 0.478,
+      "triangles": 690
+    }
   }
 }

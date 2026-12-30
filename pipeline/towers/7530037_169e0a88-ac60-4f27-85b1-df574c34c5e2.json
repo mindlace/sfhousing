@@ -46,5 +46,25 @@
       {"name":"landing block","box":[-9.7,-18.5,0,-7.6,-15.9,11.1]},
       {"name":"south block","levels":[{"z":0,"outline":[[-10.8,-24.1],[-5.2,-24.1],[-5.2,-19.6],[-10.8,-19.6]]},{"z":10.78},{"z":12.55,"outline":[[-10.8,-19.7],[-5.2,-19.7],[-5.2,-19.6],[-10.8,-19.6]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "69198cbda2e6ecb9941fa0144eefb960559d3b41bc76e5ab6b05d60f4131351d",
+      "today": "46f7c365e7c9da672504ae971ddceeffc08be438ff4bd07c3864dc0eb7d8b51c",
+      "points": "a062e6fc0fedaf79f8336629bb8c12ce822a99f24b1ccde11e86f895202d78f3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82027,
+    "trees": null,
+    "today": {
+      "wallM": 1.251,
+      "roofM": 0.732,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.379,
+      "roofM": 0.371,
+      "triangles": 302
+    }
   }
 }

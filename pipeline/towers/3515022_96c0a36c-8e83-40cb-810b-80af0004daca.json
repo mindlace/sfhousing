@@ -33,5 +33,25 @@
       {"name":"east shed","levels":[{"z":0,"outline":[[14,-15.9],[23.1,-14.9],[22.5,-9.8],[13.6,-10.6]]},{"z":3.1},{"z":4,"outline":[[13.6,-10.7],[22.5,-9.9],[22.5,-9.8],[13.6,-10.6]]}]},
       {"name":"entrance canopy","box":[-20.8,-14.4,3,-18.8,-10.2,3.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",
+      "today": "c20074a8362e3871a5413ccdd18bd858b18aada7e6df8d3663dcd0bc3be73b3c",
+      "points": "c1bdfe1b09d5cc712f3af09114a7b1343edddc379ae2d16a3399fe8d79738aed",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 166475,
+    "trees": null,
+    "today": {
+      "wallM": 0.476,
+      "roofM": 0.592,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.152,
+      "roofM": 0.246,
+      "triangles": 202
+    }
   }
 }

@@ -640,5 +640,25 @@
       {"name":"crown brace 7","bar":{"from":[3.6,-26.1,34.3],"to":[7,-23,34.3],"width":0.4}},
       {"name":"crown brace 8","bar":{"from":[7.4,-23,34.3],"to":[11.2,-26.1,34.3],"width":0.4}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0d2a14f82001250d3083beb405554983f4b762e45a0ba70d3d1a8debba5b4a96",
+      "today": "e255e4bf6feaea3eead59384228f02d9f77af57ae3c05c13d6130a64e2be9728",
+      "points": "9d975b029b9b92866731bdcb3f0602769e4daf263ea1cace2926768f2966e1e4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 983999,
+    "trees": null,
+    "today": {
+      "wallM": 1.472,
+      "roofM": 1.858,
+      "triangles": 2306
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.487,
+      "triangles": 12968
+    }
   }
 }

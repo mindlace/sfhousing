@@ -61,5 +61,25 @@
       {"name":"duct","box":[-20.6,-1.6,15,-19.2,5,21.3]},
       {"name":"stack house step","box":[-17.1,0,5,-16.1,5.3,9.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "39466759073cc81cdbfa90427ff1ca1d67bf7ee4878653875e631f53c963ecc6",
+      "today": "caaf863160b76669a2edd6e96272fccbdebdc75d728942fb7f673c2ddbf50495",
+      "points": "bbf6d927d7d5d5822fad21c2aee6749b00a07c8fce7b6ecd1262d6e4d5404213",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 350014,
+    "trees": null,
+    "today": {
+      "wallM": 1.003,
+      "roofM": 0.947,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.18,
+      "triangles": 740
+    }
   }
 }

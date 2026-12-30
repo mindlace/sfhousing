@@ -35,5 +35,25 @@
       {"name":"stair tower","box":[-15.6,-29.7,0,-10.2,-20.1,14.8]},
       {"name":"north-east annex","box":[10.5,32.8,0,18.4,42.4,2.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7d5526401f076c0024daaf35e35f9abae4ef4aa5fcef69b08c0d9b3f7ae6e8f7",
+      "today": "4d041eee5a64889494ff62564b746c540da2b15e8579dccfc3987eaac87aec74",
+      "points": "2f43d0c7612587e7a5d97ea19c4ae662f570b7e1a98d406fc32af44348508701",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 244428,
+    "trees": null,
+    "today": {
+      "wallM": 0.709,
+      "roofM": 0.411,
+      "triangles": 178
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.179,
+      "triangles": 124
+    }
   }
 }

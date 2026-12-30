@@ -21,5 +21,25 @@
       {"name":"roof plant","box":[-16.1,-5,5.2,-14.5,-0.9,10.7]},
       {"name":"roof plant arm","box":[-14.6,-5,5.2,-13.1,-4.1,10.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e3a6de08524b69ad8a167f1fde0bc8e31e9f8fa2c901e67909bde71903dedbd6",
+      "today": "c8d35b43a8771dc697717afbb4bf616cb33f299ea9ddc3f51b706fb4ad24dd71",
+      "points": "13c519efcc0aa93b11bdace2294b764403a87816608cc7edf91e1ecfa52b8e17",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 148640,
+    "trees": null,
+    "today": {
+      "wallM": 0.628,
+      "roofM": 0.147,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.064,
+      "triangles": 60
+    }
   }
 }

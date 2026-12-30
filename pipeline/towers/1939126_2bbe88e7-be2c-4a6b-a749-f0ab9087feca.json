@@ -46,5 +46,25 @@
       {"name":"north-west annex","box":[-22.6,35.5,0,-13.3,40.5,3.05]},
       {"name":"south-east annex","box":[23.1,-31.1,0,27.5,-25.9,3.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4d6644d5b784c7a0be5c7ce6cf59a37ef4e5307d5668bad088f923d3ba032fb5",
+      "today": "5516ff1b265d36b648e2e22ed1d34689c79487b58929c3535e82ae2d02990410",
+      "points": "76d1c6e2e4674dedcff968c73af865a77af52cc89cd7b61e2d12a5ec0a50c405",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 376050,
+    "trees": null,
+    "today": {
+      "wallM": 0.07,
+      "roofM": 0.165,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.045,
+      "roofM": 0.049,
+      "triangles": 174
+    }
   }
 }

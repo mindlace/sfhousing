@@ -27,5 +27,25 @@
       {"name":"gate pier","box":[-97.1,-20.9,0,-95,-17,10.4]},
       {"name":"south lean-to","box":[-11.2,-24,0,19.2,-17,7.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e191515bfe6e4089ba3bbc96ed96d465f1ebb76f9e867a0fb7e3f59116fdda08",
+      "today": "7600afc33ddb627083a200ab7a63a91c930d2a820433676802c275d8def1f87e",
+      "points": "f411cb32cafad4def53ced3163e3d6616938c8eee3ada36c356b1393c4b7a85d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 562537,
+    "trees": null,
+    "today": {
+      "wallM": 0.518,
+      "roofM": 0.659,
+      "triangles": 3034
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.085,
+      "triangles": 132
+    }
   }
 }

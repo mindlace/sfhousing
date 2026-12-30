@@ -112,5 +112,25 @@
       {"name":"fire escape, flight 6","bar":{"from":[7.8,-6,49.25],"to":[11.3,-6,45.4],"width":0.6}},
       {"name":"fire escape, flight 7","bar":{"from":[7.8,-6,53.05],"to":[11.3,-6,49.25],"width":0.6}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6967a761d70013c59b4c86439ca1041c4b47ec31eb74f73d79a47428d435e0c1",
+      "today": "3056dca61290f47b6646920238e19cc70f25580b21e93e53fe762ae4fc92c0f3",
+      "points": "390226b897822c43031c56994afa9fea95c6290d3dd0a0e3f5bc52c45ecc62db",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 359010,
+    "trees": null,
+    "today": {
+      "wallM": 0.547,
+      "roofM": 0.841,
+      "triangles": 1792
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.135,
+      "triangles": 15658
+    }
   }
 }

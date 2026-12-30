@@ -22,5 +22,25 @@
       {"name":"west gable","levels":[{"z":0,"rect":[-50.5,-15.1,-30.6,2.2]},{"z":6.15,"rect":[-50.5,-15.1,-30.6,2.2]},{"z":9.2,"rect":[-50.5,-6.8,-30.6,-6.7]}]},
       {"name":"west lean-to","levels":[{"z":0,"rect":[-50.5,2.1,-30.6,5.4]},{"z":3.8,"rect":[-50.5,2.1,-30.6,5.4]},{"z":4.2,"rect":[-50.5,2.1,-30.6,2.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1e0fd658e9b6959bf4e5b5b2817217d8fdc20d01067a6aba24095a56ca782670",
+      "today": "48cafb0b7735938d1387fb8c05adc109f7cc47d2fd5397e7f5a7b927292dce19",
+      "points": "3d063dd4dc131242d6c1e03a0b2f8e9332a7b12e91f46e1249ba2b83639bf733",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 235451,
+    "trees": null,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.915,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.066,
+      "triangles": 72
+    }
   }
 }

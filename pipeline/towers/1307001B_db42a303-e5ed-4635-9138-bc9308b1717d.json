@@ -47,5 +47,25 @@
       {"name":"north terrace","box":[4.9,7.7,0,12.1,14,3.7]},
       {"name":"terrace stair","levels":[{"z":0,"rect":[3.5,9.1,4.9,15.2]},{"z":2.2},{"z":4.3,"rect":[3.5,9.1,4.9,10.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cd9727651b5aab2ea314bd93a76d8d5f51d16a14be7ee9ff5798773be542d317",
+      "today": "6ab144b2407a65a2c40c2cb1ad6b3ca065ba90f4aa0960a122f5b25582309024",
+      "points": "124c734ba7bf4d46bff556c96b78ea10cbcd4e9e9b8d1b977eeb2e43eb95bbc4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55755,
+    "trees": null,
+    "today": {
+      "wallM": 0.41,
+      "roofM": 0.161,
+      "triangles": 428
+    },
+    "model": {
+      "wallM": 0.31,
+      "roofM": 0.158,
+      "triangles": 630
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"chimney","levels":[{"z":15,"rect":[-14,-5.6,-11.4,-4]},{"z":33.1},{"z":33.1,"rect":[-14.1,-5.9,-11.3,-3.9]},{"z":33.6,"rect":[-14.1,-4.95,-11.3,-4.85]}]},
       {"name":"roof shed","box":[-12.9,-6.8,14.5,-10.4,-4.3,17.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "867d4aa6aff317cea1dc71d04d9483064c433f7001c034374c5f2a1d5e41218d",
+      "today": "977c78a4e84f4f2ec7349bd09793efa73a4f9f4cfde7dbf6175b36cf4b54beb5",
+      "points": "4d248f676a066ecca69897ba2c417b9fb697326bf3cb26a2893412119698a7d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 188208,
+    "trees": null,
+    "today": {
+      "wallM": 0.354,
+      "roofM": 0.462,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.15,
+      "roofM": 0.092,
+      "triangles": 198
+    }
   }
 }

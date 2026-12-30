@@ -50,5 +50,25 @@
       {"name":"store","box":[9.9,-4.7,0,12.2,-0.6,2.6]},
       {"name":"shed","levels":[{"z":0,"outline":[[11.4,7.2],[15.3,7.2],[15.3,13.3],[11.4,13.3]]},{"z":4,"outline":[[11.4,7.2],[15.3,7.2],[15.3,13.3],[11.4,13.3]]},{"z":5.65,"outline":[[13.3,7.2],[13.4,7.2],[13.4,13.3],[13.3,13.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b05055fe21c26909115c78fae56d555a5f5318fa7aebd0fb0cc5a6e086e796b6",
+      "today": "aa0cddcad0c012d2f72a981b595ef36f16da709fce388755f8a207b986949098",
+      "points": "69555a68d7f71cf4d40cb9b9d25466082df978e8341b9be8ccc9f67f5ac3bfe4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94820,
+    "trees": null,
+    "today": {
+      "wallM": 0.458,
+      "roofM": 0.223,
+      "triangles": 852
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.126,
+      "triangles": 500
+    }
   }
 }

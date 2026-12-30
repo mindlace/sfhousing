@@ -33,5 +33,25 @@
       {"name":"entrance","box":[35.5,-2,0,37.4,1.5,3.3]},
       {"name":"side door hood","box":[-7.2,7.2,3.2,-2.2,8.7,4.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "374cc5b919109e4447def97eac588f6ad4d22461f21220996b17720328c885c3",
+      "today": "e971eec3383d37df0cb18a42a24d7440e39ce107d56a3355a83a909b892a9807",
+      "points": "4a5ec5f70d9fd054573e9a8072319924cf5b875eccb4140c931a1ca118a0165c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103665,
+    "trees": null,
+    "today": {
+      "wallM": 1.286,
+      "roofM": 0.181,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.028,
+      "triangles": 92
+    }
   }
 }

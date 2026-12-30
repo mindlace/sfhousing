@@ -78,5 +78,25 @@
       {"name":"pipes","box":[7.8,-2.7,152.7,9.6,3.8,154.15]},
       {"name":"east plant","box":[21.8,-2.2,152.7,24.6,3.2,155.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6d7ddd5aef572779f1776a9ad7a65864546fee354c301b83ebad529345cbcd34",
+      "today": "5403ba52cdc81188310f5aa6d5c308b15962eb5421b73af12de5c6e8245c5f40",
+      "points": "979b6d3cb4cd9760a1f435cd6e4de95ea6bffc3419869abfa8f360efb11af8d4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 465408,
+    "trees": null,
+    "today": {
+      "wallM": 0.749,
+      "roofM": 0.488,
+      "triangles": 710
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.215,
+      "triangles": 1258
+    }
   }
 }

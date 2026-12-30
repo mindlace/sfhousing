@@ -39,5 +39,25 @@
       {"name":"south balcony 2","box":[-0.9,-16.4,8.03,3.4,-14,8.33]},
       {"name":"south west balcony 2","box":[-10.6,-16,8.03,-9.1,-14,8.33]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e651967b44889d5877d358fa8a864b1da8bcbc45cc9367867269e1d5c0661bcc",
+      "today": "ce36038e34ee44a54b7d0ebe4c2104044fd5d5afad65648f00cb4e65d6a7099b",
+      "points": "d5519034c32b739d6d420ef197c3ad902b87d2673e20da195ec5ab9cd9f5f011",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82787,
+    "trees": null,
+    "today": {
+      "wallM": 0.524,
+      "roofM": 0.178,
+      "triangles": 464
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.135,
+      "triangles": 334
+    }
   }
 }

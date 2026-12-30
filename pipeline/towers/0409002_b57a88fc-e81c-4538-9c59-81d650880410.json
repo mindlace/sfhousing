@@ -38,5 +38,25 @@
       {"name":"north end wall","levels":[{"z":0,"rect":[-13.45,87.9,14.35,88.4]},{"z":9.9},{"z":14,"rect":[0.4,87.9,0.5,88.4]}]},
       {"name":"north end wall crest","levels":[{"z":0,"rect":[-2.5,87.9,3.4,88.4]},{"z":14.1},{"z":15.1,"rect":[0.4,87.9,0.5,88.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf9fe24c74f4f1058a2d25bf41b296986281fe222e8bcb8869d246dc892560f7",
+      "today": "1edf2e7cb575d14af6c97413bcf5868a76270585fbe34dc565e9f493a860aaaf",
+      "points": "f3f6f30e1cc0ae8cdb6f22921674a10d97df248e342b8e0b2d1307f8bfa60b11",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 380394,
+    "trees": null,
+    "today": {
+      "wallM": 0.675,
+      "roofM": 1.319,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.151,
+      "triangles": 212
+    }
   }
 }

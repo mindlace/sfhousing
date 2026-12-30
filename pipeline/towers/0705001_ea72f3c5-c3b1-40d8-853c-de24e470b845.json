@@ -56,5 +56,25 @@
       {"name":"bridge to the next building","box":[11.9,33.1,8.5,20.6,38.6,12.85]},
       {"name":"lift","box":[14.7,29,0,18.6,33.1,10.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3bb5a00fac725bae6f8133c726b2971aeff376c730ca4ef8746766950d7e82d",
+      "today": "4b7cbc3b1fc7c9e4a92a6932c494677262e5b956a76c9dc76b428fb7a8ce8d00",
+      "points": "b189f67a412c4771c5548ff5e0300fac4c09e9d4ec73e075804759b8380f5115",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 343846,
+    "trees": null,
+    "today": {
+      "wallM": 0.724,
+      "roofM": 0.627,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.25,
+      "roofM": 0.138,
+      "triangles": 456
+    }
   }
 }

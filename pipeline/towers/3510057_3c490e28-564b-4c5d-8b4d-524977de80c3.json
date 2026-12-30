@@ -40,5 +40,25 @@
       {"name":"roof plant","box":[-1.3,-18.4,21,1.1,-12.8,24.4]},
       {"name":"southwest stair","levels":[{"z":20.8,"rect":[-16.3,-25.3,-12.4,-20.9]},{"z":25.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4faeac840f7254d8d81b60ed74e0af8ee2e1bf1ba9d693aa366b075bde079eaf",
+      "today": "7a19c9902607f37c6b7ce571661cfe8686779010e468dfc2fe48d051780e99ea",
+      "points": "70544cb136922b08d17fbb9e8090b64c2be5e8767b30a3f710d70f540b2edd03",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 134628,
+    "trees": null,
+    "today": {
+      "wallM": 0.325,
+      "roofM": 0.733,
+      "triangles": 1510
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.179,
+      "triangles": 280
+    }
   }
 }

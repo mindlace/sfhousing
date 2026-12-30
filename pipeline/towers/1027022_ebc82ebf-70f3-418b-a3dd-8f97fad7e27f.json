@@ -23,5 +23,25 @@
       {"name":"low range south parapet","box":[1.5,18.8,4.7,24.5,19.1,5.5]},
       {"name":"low range east parapet","box":[24.1,18.8,4.7,24.5,23.2,5.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "521702bd95e3245e1530e921af71122de770371fb1c83d228e5421912323a638",
+      "today": "feea844ad86fd5f9a7f95a918bc14a5819ff2d1b3d82d2f7aff5372290beda93",
+      "points": "7f107e18df560ccb017b4c71eadd74290a7229b412f06909781d8f9a686da141",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 199247,
+    "trees": null,
+    "today": {
+      "wallM": 0.544,
+      "roofM": 0.265,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.079,
+      "triangles": 156
+    }
   }
 }

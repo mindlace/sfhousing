@@ -31,5 +31,25 @@
       {"name":"link","levels":[{"z":0,"rect":[-22.9,-6.4,-18.2,0.3]},{"z":7.8},{"z":7.8,"outline":[[-22.9,-6.4],[-18.2,-6.4],[-18.2,0.3],[-21.7,0.3],[-21.7,-2.9],[-22.9,-2.9]]},{"z":11.7}]},
       {"name":"entrance roof","levels":[{"z":6.9,"rect":[-22.9,-8.3,-18.2,-6.2]},{"z":7.2,"rect":[-22.9,-8.3,-18.2,-6.2]},{"z":8.2,"rect":[-22.9,-6.4,-18.2,-6.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8657f707ad1768c44380b4c3af20f02408a1b8967264e0bade62394ba7d83ede",
+      "today": "e6d4fa58de3e2926b9d664e5c9c06013a53f773fe9ff9ba918eb94c80afa7d24",
+      "points": "d13f18636adcb3ed2f02b5d3cbee93b70d9703613c99dd0c13065a9746cc3df2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 109337,
+    "trees": null,
+    "today": {
+      "wallM": 0.265,
+      "roofM": 0.17,
+      "triangles": 368
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.163,
+      "triangles": 174
+    }
   }
 }

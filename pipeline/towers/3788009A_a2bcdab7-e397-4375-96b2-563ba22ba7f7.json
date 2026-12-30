@@ -24,5 +24,25 @@
       {"name":"north parapet","box":[-13.4,38.2,8,6.6,38.6,9.9]},
       {"name":"stair head","levels":[{"z":8,"outline":[[11.3,-31],[13.3,-31],[13.3,-24.7],[11.3,-24.7]]},{"z":9.05},{"z":11.6,"outline":[[11.3,-27.2],[13.3,-27.2],[13.3,-24.7],[11.3,-24.7]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "19d1d2e7521130ab36c0e85593d7d55d9a28f867858bb9dc2cf83097f16afe6e",
+      "today": "b4c886154d291c6864fc0fb726e23fa3a373a4f629390440dfbe812af9ec632f",
+      "points": "cd2daaaa02e29486793c860c2b54688bd24ddd8615a8fde8678a54d993f22f05",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 157528,
+    "trees": null,
+    "today": {
+      "wallM": 0.846,
+      "roofM": 0.249,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.233,
+      "roofM": 0.149,
+      "triangles": 76
+    }
   }
 }

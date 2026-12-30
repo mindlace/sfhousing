@@ -50,5 +50,25 @@
       {"name":"penthouse annex","box":[-26,14.3,11.5,-23.4,21.9,14.55]},
       {"name":"plant platform","box":[-7.9,8.1,11.5,-1.75,19.3,12.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7c76ba53095bc2dd6cbc58048df81fb3116af79249196476aaf5a88aaa8d77f6",
+      "today": "f299a3da798e9f1df05d603da1a805502e51a94ecddcbb9ac79025f101074dc4",
+      "points": "1d2273811f0feb7ae183383bd68ec46a3351cbf7b66646bfb03c5df96bc652d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 502151,
+    "trees": null,
+    "today": {
+      "wallM": 0.256,
+      "roofM": 0.236,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.245,
+      "roofM": 0.146,
+      "triangles": 696
+    }
   }
 }

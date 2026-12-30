@@ -75,5 +75,25 @@
       {"name":"west passage","levels":[{"z":0,"rect":[-54.6,29.2,-42,32.8]},{"z":4.5}]},
       {"name":"west passage duct","box":[-54.6,30.7,4,-41.5,32.5,7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8970aa48a400648d5392b8da608ef215168f3a559650d2a70da1660a40c41a9b",
+      "today": "cb082ac0d53a7c84272a1e80d4fde252cf83b90a251b5515cead84a3feecdfe4",
+      "points": "ae3070a98bd168d7af4074a45a5647ba5a66e82b29075ffe2fdca2b23bfdd1a6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 570235,
+    "trees": null,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.421,
+      "triangles": 2202
+    },
+    "model": {
+      "wallM": 0.309,
+      "roofM": 0.279,
+      "triangles": 838
+    }
   }
 }

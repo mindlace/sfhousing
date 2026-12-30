@@ -29,5 +29,25 @@
       {"name":"lift head","box":[5,-3.2,26.65,7.7,3.1,28.8]},
       {"name":"entrance canopy","box":[-1.5,-10.3,2.3,2.2,-8.8,2.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a930ccbdb09ad44d017f56bd20f89ea4d60ea8c1b857fb4ec2cdf17f6c126fbe",
+      "today": "d2fed9d70a37cc2bdf60980902dee79b274c042da702212b4a90454f8ece80a5",
+      "points": "7b27dba48c5ad0d9d94f4ad53d289ca8fef288c961c364cf73c70ff371a90806",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97749,
+    "trees": null,
+    "today": {
+      "wallM": 0.29,
+      "roofM": 0.692,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.234,
+      "roofM": 0.177,
+      "triangles": 156
+    }
   }
 }

@@ -36,5 +36,25 @@
       {"name":"east skylight","levels":[{"z":6.3,"outline":[[27.2,3.2],[32.3,3.2],[32.3,8],[27.2,8]]},{"z":6.5},{"z":8.75,"outline":[[29.75,3.2],[29.85,3.2],[29.85,8],[29.75,8]]}]},
       {"name":"raised roof duct","levels":[{"z":6.3,"outline":[[-25.3,4.9],[23.2,4.9],[25.5,-1.9],[27.3,-1.9],[24.9,6.9],[-25.3,6.9]]},{"z":7.46}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9d496a3a9eb3af21549f325f6ae578c63c1f727f60f0d768288938653faf7534",
+      "today": "b7ef662dd85a733f4b1932289af3121e6affb13bd477d3ace981b0b77ae9fa96",
+      "points": "c7b55ea20bb8ec60d3a309513a65fcdfb26c2b6d9e86460daff8ece5e8e3353a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 142037,
+    "trees": null,
+    "today": {
+      "wallM": 1.419,
+      "roofM": 1.065,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 1.077,
+      "roofM": 0.661,
+      "triangles": 276
+    }
   }
 }

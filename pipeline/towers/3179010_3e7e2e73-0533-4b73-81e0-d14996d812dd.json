@@ -48,5 +48,25 @@
       {"name":"north terrace","box":[-13.9,59.7,0,-10,74.6,3]},
       {"name":"south terrace","box":[-13.9,-74.8,0,-10,-55.3,3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e28f8b71428e911592f2f9e74177cb0ea38bdd7e7655bf3f09901a1e1a61fbeb",
+      "today": "3b54251143fb632a21d5892aeccb503afb00f271e9dc61b8c5a429bc18126cd1",
+      "points": "cc4aad56283adbbe5a431e7899ff1deece06577c1f58de10ff9ef515b9022b30",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 509890,
+    "trees": null,
+    "today": {
+      "wallM": 0.254,
+      "roofM": 0.795,
+      "triangles": 264
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.236,
+      "triangles": 776
+    }
   }
 }

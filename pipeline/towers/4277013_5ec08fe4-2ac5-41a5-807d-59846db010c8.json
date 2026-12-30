@@ -21,5 +21,25 @@
       {"name":"roof stair house","box":[-23,-13.5,12,-18.9,-8.8,15.2]},
       {"name":"roof plant","box":[2.1,4.3,12,4.2,7.7,14.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ea1351f7bb00c39ea48b14899120c4bb8314bb3f042dd240548d453cd00d43e6",
+      "today": "3db7ded1f6ebd5ab55cdf1b60bee6e470dcdbc6d01a3a1d3c51c38872b8857b0",
+      "points": "23ab5c6db4600d942ff8545d1527890ba261c1a1ad9662be81b9b6649fb9a9c3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 178861,
+    "trees": null,
+    "today": {
+      "wallM": 0.256,
+      "roofM": 0.304,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.194,
+      "triangles": 60
+    }
   }
 }

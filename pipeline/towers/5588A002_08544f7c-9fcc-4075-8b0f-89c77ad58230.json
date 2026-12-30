@@ -19,5 +19,25 @@
       {"name":"warehouse","levels":[{"z":0,"outline":[[-11.8,-34.3],[10.9,-34.3],[11.3,33],[-11.8,33]]},{"z":8.12},{"z":8.79,"outline":[[-0.25,-34.3],[-0.15,-34.3],[-0.15,33],[-0.25,33]]}]},
       {"name":"side shed","box":[12.3,21.8,0,16.2,32.5,3.88]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "abb3992b4357b675111e3e8d795158e58760e96da0c17fcadb63a659a2320962",
+      "today": "720c7271a9ed2b9f86d56d02a71f01c4a65f17dcf39708ed3f9afe1e25c33546",
+      "points": "09c92a850b517771cc15ea7caeabc3a74d5d27f2b6fd8103fb5e90631bd37b75",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 125241,
+    "trees": null,
+    "today": {
+      "wallM": 0.205,
+      "roofM": 0.143,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.14,
+      "roofM": 0.036,
+      "triangles": 32
+    }
   }
 }

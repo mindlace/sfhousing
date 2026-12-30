@@ -21,5 +21,25 @@
       {"name":"ridge monitor south","box":[-0.9,-23.2,6.5,1.1,-19.9,8.17]},
       {"name":"front parapet","box":[0,29.7,6,12.5,30.1,7.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5746b68de6cb8e60220bf3dcd5a8efe48e3b160aa38840568091664012f9b740",
+      "today": "6308693fe1068f73f7fdce5f14e6ce03dc1c7f962e9a0e2618dbeb4e7e4e6b71",
+      "points": "21f04ace485a3be090601cd492607c512c182317aea1f26cef5575889880598a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 150177,
+    "trees": null,
+    "today": {
+      "wallM": 0.072,
+      "roofM": 0.263,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.038,
+      "roofM": 0.031,
+      "triangles": 100
+    }
   }
 }

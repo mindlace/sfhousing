@@ -108,5 +108,25 @@
       {"name":"trellis post","box":[5.5,-21.4,46.6,5.8,-21.099999999999998,49.5]},
       {"name":"trellis post","box":[5.5,-18.1,46.6,5.8,-17.8,49.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eeab800424509ad6e712cb362d1d10d31cd3cd0d61e7170bf897c80758cba700",
+      "today": "17b55f32e27c5892ca15e0ef5414dfa2b18302da148df79f71ce85c1cf40bb06",
+      "points": "20ece677b55f78cd5b41dde5370edbaa746902c57ce0bf559ee63708f0bc8799",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 203707,
+    "trees": null,
+    "today": {
+      "wallM": 0.615,
+      "roofM": 0.913,
+      "triangles": 1796
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.371,
+      "triangles": 1210
+    }
   }
 }

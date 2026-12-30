@@ -32,5 +32,25 @@
       {"name":"plant","box":[22,-3.9,4.3,25.2,1.3,7.8]},
       {"name":"corner tower","levels":[{"z":0,"rect":[26.4,-28,28.8,-25.4]},{"z":8.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "03e3ad33cb049d643fff65bfa1b3f9c933a603173fd76bced85809685656efe1",
+      "today": "a27840248de1d3ea4f8ddd5ba862bf67ff3299d041f72574d6eda0e4ce76eb0d",
+      "points": "0399537d81df7e82a4c6509e422670b9b26724be66e7a5192aefdbf230fe5f26",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 216090,
+    "trees": null,
+    "today": {
+      "wallM": 0.606,
+      "roofM": 0.31,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.24,
+      "roofM": 0.121,
+      "triangles": 96
+    }
   }
 }

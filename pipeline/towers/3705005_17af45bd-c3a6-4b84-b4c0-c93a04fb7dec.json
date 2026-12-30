@@ -33,5 +33,25 @@
       {"name":"low wing stair north","box":[-17.3,19.7,19.7,-13.3,25.1,23.6]},
       {"name":"low wing plant","box":[-16.3,-1.8,19.7,-14.2,10.3,22.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "297956854275475af6263caaa23b2cb6bf4f3184cf0ce7d6440c0535cd6e3bf7",
+      "today": "71f4404052029d0ff2a1594277e354678b9cb6469c67ecba299ccdfcec99625a",
+      "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 264589,
+    "trees": null,
+    "today": {
+      "wallM": 0.389,
+      "roofM": 0.681,
+      "triangles": 1738
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.397,
+      "triangles": 196
+    }
   }
 }

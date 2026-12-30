@@ -68,5 +68,25 @@
       {"name":"stage turret north","levels":[{"z":14,"outline":[[-5.9,13.5],[-6.6,14.2],[-7.6,14.2],[-8.3,13.5],[-8.3,12.5],[-7.6,11.8],[-6.6,11.8],[-5.9,12.5]]},{"z":23.6}]},
       {"name":"stage turret south","levels":[{"z":14,"outline":[[-5.9,-11.5],[-6.6,-10.8],[-7.6,-10.8],[-8.3,-11.5],[-8.3,-12.5],[-7.6,-13.2],[-6.6,-13.2],[-5.9,-12.5]]},{"z":23.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "89915dcd655a6d479f87b8952276ab88e24fa54667ecc4cb7aa0b9d238be8fb5",
+      "today": "e1b526b1581ccd33ed0425927c2097243cf2e054ffca3e08f4b5233b7238c2cd",
+      "points": "4cd958f690abc20b7a6300f99bff36570afa2e8c400ec44dafe9427680c557d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 628487,
+    "trees": null,
+    "today": {
+      "wallM": 0.898,
+      "roofM": 1.054,
+      "triangles": 674
+    },
+    "model": {
+      "wallM": 0.388,
+      "roofM": 0.172,
+      "triangles": 1016
+    }
   }
 }

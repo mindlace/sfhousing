@@ -22,5 +22,25 @@
       {"name":"north parapet","box":[-15.5,27.4,0,15.5,27.9,7.15]},
       {"name":"east strip","levels":[{"z":0,"rect":[13.95,-27.2,15.5,-1.9]},{"z":6.12},{"z":6.72,"rect":[15.4,-27.2,15.5,-1.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0a74146ac8af3e4d00f8288a658e0719c698d0cf4233c1aba3626c0f85942a6a",
+      "today": "81548f5c91e189b8ee98041219e2ecd310e5b9e7b408b268805bfa8c604287af",
+      "points": "b6cc0ae70ffa57ad3ec3ef4979898a651eb40e42ddbce456ce283a81fb6ac134",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 170317,
+    "trees": null,
+    "today": {
+      "wallM": 0.34,
+      "roofM": 0.632,
+      "triangles": 62
+    },
+    "model": {
+      "wallM": 0.234,
+      "roofM": 0.122,
+      "triangles": 64
+    }
   }
 }

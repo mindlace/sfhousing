@@ -19,5 +19,25 @@
       {"name":"hall","levels":[{"z":0,"rect":[-26.8,-15.6,26.1,15.6]},{"z":6.27},{"z":6.9,"outline":[[-26.8,0],[26.1,0],[26.1,0.1],[-26.8,0.1]]}]},
       {"name":"party wall","box":[-26.8,-15.6,0,26.1,-15.1,8.47]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9f801952191a424b2ea233068456743f57f00c592183eef02abc6e24f1d347cf",
+      "today": "b11bc7d05430f973168465f7e20a0af06acb74eaf73aaa796541324ae9f972f3",
+      "points": "fe677ca954cf1ad1eb8281cd3fea7ed3b2b1705f07d90ede5777bcea49bb34bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 168471,
+    "trees": null,
+    "today": {
+      "wallM": 0.63,
+      "roofM": 0.334,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.477,
+      "roofM": 0.162,
+      "triangles": 28
+    }
   }
 }

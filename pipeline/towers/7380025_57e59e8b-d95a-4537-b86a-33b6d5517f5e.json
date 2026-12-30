@@ -34,5 +34,25 @@
       {"name":"southwest room","levels":[{"z":0,"outline":[[-18.9,-19.9],[-13.4,-19.9],[-13.4,-17.2],[-18.9,-17.2]]},{"z":3.19},{"z":3.19,"outline":[[-18.9,-19.9],[-13.4,-19.9],[-13.4,-17.2],[-18.9,-17.2]],"holes":[[[-18.5,-19.5],[-13.6,-19.5],[-13.6,-17.4],[-18.5,-17.4]]]},{"z":4.45}]},
       {"name":"plant","box":[-18.4,-6.7,4.6,-15.5,-4.8,6.55]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c867432a416095a13b5c53d8cbc00cc6e766a9eb96c2da846b8fdbf5dcf81399",
+      "today": "f437de519b39f6aeb1c5fb43e4da038a98a2cc0d532f140eb6c3ce7b81d6aab8",
+      "points": "807a89b1ad85088534bb60fed1c0ca36606d1b57a4d13cbfddd231e4d963f21f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 151240,
+    "trees": null,
+    "today": {
+      "wallM": 0.251,
+      "roofM": 0.116,
+      "triangles": 476
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.071,
+      "triangles": 398
+    }
   }
 }

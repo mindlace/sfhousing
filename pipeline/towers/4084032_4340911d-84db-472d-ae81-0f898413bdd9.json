@@ -46,5 +46,25 @@
       {"name":"north strip 6","levels":[{"z":0,"outline":[[5.5,3.15],[8,3.15],[8,5.1],[5.5,5.1]]},{"z":15.7},{"z":16.6,"outline":[[5.5,3.15],[5.6,3.15],[5.6,5.1],[5.5,5.1]]}]},
       {"name":"north strip 7","levels":[{"z":0,"outline":[[8,3.15],[10.6,3.15],[10.6,5.1],[8,5.1]]},{"z":14.45},{"z":15.7,"outline":[[8,3.15],[8.1,3.15],[8.1,5.1],[8,5.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f2ca05bf451c6a6b1589d5a4e176dc9517856aa502664593ab19517b539732e2",
+      "today": "fc38ae8a1a3ff225305bd1ff9185b37d0104a6c65f2b83cbbc041853a4b5ba49",
+      "points": "60ffec02726410c594a027f1baf84ca4f6b4bd05dc068dbc89019f666a7121d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 23079,
+    "trees": null,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.566,
+      "triangles": 258
+    },
+    "model": {
+      "wallM": 0.245,
+      "roofM": 0.224,
+      "triangles": 148
+    }
   }
 }

@@ -40,5 +40,25 @@
       {"name":"stair head middle","box":[-23.2,6.3,17,-19.8,10.5,20.2]},
       {"name":"stair head east","box":[21.8,2.5,17,26.2,9.2,20.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9dd0000ecf11f14ed8b89bcddd754920108def192c505544fddef5d0ae559474",
+      "today": "438de4d2403f07457c80f74eeeefafbb3bb6f9d16a26690129f2c58c547b0340",
+      "points": "0a3b16bd9d27115834b93287e94de5635d5ddb0d03ace293075ccd5aebfe84f8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 522326,
+    "trees": null,
+    "today": {
+      "wallM": 0.308,
+      "roofM": 0.83,
+      "triangles": 1306
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.083,
+      "triangles": 320
+    }
   }
 }

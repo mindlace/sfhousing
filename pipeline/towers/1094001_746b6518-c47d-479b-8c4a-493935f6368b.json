@@ -61,5 +61,25 @@
       {"name":"upper lot edge","box":[-36.6,-2.4,0,-25.3,1.6,4.5]},
       {"name":"west deck south wall","box":[-78.4,-60.4,0,-40.2,-59.8,5.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73e82e36378e1e4e683e48418df547c0eec1dff93cc79c024c76c5bb48a3535a",
+      "today": "da16d7338fd5cbc68edf8b63a1a011483178a07a2827c28bf35787784941c25e",
+      "points": "b924c7f51f9ac68c8bcec36b352e9f14915d8f13d1d31883c476850dc25c9481",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1040217,
+    "trees": null,
+    "today": {
+      "wallM": 0.85,
+      "roofM": 0.955,
+      "triangles": 976
+    },
+    "model": {
+      "wallM": 0.306,
+      "roofM": 0.296,
+      "triangles": 642
+    }
   }
 }

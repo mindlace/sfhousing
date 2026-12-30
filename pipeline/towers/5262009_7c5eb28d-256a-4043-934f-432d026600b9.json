@@ -42,5 +42,25 @@
       {"name":"frame post","box":[41.2,14.4,3,41.5,14.700000000000001,9.8]},
       {"name":"frame post","box":[42.7,14.4,3,43,14.700000000000001,9.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c23ba2c0a27d700b38bb2650eef3fb93bc70a5d3a03b2ef0187c3dbc81919791",
+      "today": "9fc04646478d8d4cedea695db8fc8a690ff70b6731d026a6938046a6b9e9e20c",
+      "points": "4c411f9b9257c84e3c9a0ac6abbd35920605e006098e06d42a0f4f91ce5fe36e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 906946,
+    "trees": null,
+    "today": {
+      "wallM": 1.454,
+      "roofM": 1.736,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.888,
+      "roofM": 1.32,
+      "triangles": 440
+    }
   }
 }

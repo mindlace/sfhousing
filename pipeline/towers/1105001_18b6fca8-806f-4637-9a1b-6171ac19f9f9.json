@@ -39,5 +39,25 @@
       {"name":"west sunshade, lower","box":[-10,36.7,3.1,-8.5,53.3,3.4]},
       {"name":"north stair","box":[-1.1,56.9,0,1.7,60.5,8.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ce10cf037ab63b3f61f14373dcf62b11bb848f8df39f87d871227c00fefcd8cf",
+      "today": "af3294e690539fb4192b79aac1f9cc0d8ebd7a163966782108b80f7f28853b37",
+      "points": "bc5fb73144f227578d8a5b4b0c956cdc2c904521c88adbcf79dac03c791ab862",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 372207,
+    "trees": null,
+    "today": {
+      "wallM": 0.886,
+      "roofM": 0.389,
+      "triangles": 2790
+    },
+    "model": {
+      "wallM": 0.552,
+      "roofM": 0.218,
+      "triangles": 324
+    }
   }
 }

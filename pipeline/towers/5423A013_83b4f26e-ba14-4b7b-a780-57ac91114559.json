@@ -22,5 +22,25 @@
       {"name":"party wall","levels":[{"z":0,"outline":[[-25.3,13.9],[37.1,14],[37.2,14.35],[-25.3,14.25]]},{"z":8.6}]},
       {"name":"north west annex","box":[-34,13.8,0,-25.3,16.8,5.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "12c26e3f3a1959edf0cb20c009c6eaeb68a5fd1992c16cc05ad67c9f1b548689",
+      "today": "6c0ae6e6f92b882895244e78c3cadabe9c09a8ddeb8cf9c456d8d73d4c9d21ae",
+      "points": "c49b4faab3a14c4253b16e4ecda8c7ec9cbf7decc2419751a7e6ae3835b5e579",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 138568,
+    "trees": null,
+    "today": {
+      "wallM": 0.529,
+      "roofM": 0.905,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.146,
+      "triangles": 100
+    }
   }
 }

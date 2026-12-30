@@ -53,5 +53,25 @@
       {"name":"stair house, cross wing","box":[-17.6,-36.5,30.5,-15.1,-28.9,33.1]},
       {"name":"stair house, spine","box":[4,-17.6,30.5,7,-14.6,33.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "12840fb758143f419f430d628c6ea976b31fe1c52f73b38f387cfad154389447",
+      "today": "5440536f799001d6b9f666bc956c07e229c0c54e00a43c903d6ec165ad5564a0",
+      "points": "3d91fb956ccda1bb21a5d7d91937d79c5d0b2841cfe966eea600e5ac84529527",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 456139,
+    "trees": null,
+    "today": {
+      "wallM": 2.161,
+      "roofM": 0.984,
+      "triangles": 1468
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.272,
+      "triangles": 594
+    }
   }
 }

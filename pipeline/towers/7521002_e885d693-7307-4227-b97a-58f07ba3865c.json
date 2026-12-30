@@ -30,5 +30,25 @@
       {"name":"roof","levels":[{"z":5,"rect":[-23.9,-12.9,23.5,14]},{"z":5.3},{"z":8.6,"rect":[-11,0.5,10.4,0.6]}]},
       {"name":"covered walk","levels":[{"z":3.7,"outline":[[-25.6,-4.8],[-22.9,-4.8],[-22.9,13],[22.5,13],[22.5,-4.8],[25.1,-4.8],[25.1,15.7],[-25.6,15.7]]},{"z":4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54256067980480f87ef893a94e9445494cd03e08c251378aad3667b845423d1c",
+      "today": "dd5755dbf1b3990ffcffbd43562d468aba26fa49d6fce928af12b123e1d60c25",
+      "points": "21363f2b6fd8dd8405b1475adce8ffaf14dc6924a80d711b89ba43c1cf71c30d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 123286,
+    "trees": null,
+    "today": {
+      "wallM": 0.945,
+      "roofM": 0.76,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.049,
+      "roofM": 0.06,
+      "triangles": 68
+    }
   }
 }

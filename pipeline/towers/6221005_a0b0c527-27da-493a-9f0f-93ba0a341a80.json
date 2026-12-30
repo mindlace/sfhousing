@@ -38,5 +38,25 @@
       {"name":"gym roof beam 6","box":[19.9,16.3,14.6,45.8,17.1,15.9]},
       {"name":"plant","box":[10.5,3,11.6,14.5,5.4,13.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "07a34eab8d8241c7ffa577e2da0d92f2fb15d9b37b22e8edb2ba436ad0d3f1de",
+      "today": "d0470557b4022d558900ce184aa77cf405c937c8cb50bdd4b0c017e75e45d3a5",
+      "points": "857414094d42d5d83d54303e409d6b0fa23bbfd823404da2aad93ad9c2357492",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 432759,
+    "trees": null,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 0.399,
+      "triangles": 370
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.178,
+      "triangles": 442
+    }
   }
 }

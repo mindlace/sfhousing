@@ -50,5 +50,25 @@
       {"name":"far east greenhouse roof","levels":[{"z":2.5,"outline":[[19.5,6.4],[29.7,6.4],[29.7,11.1],[19.5,11.1]]},{"z":3.05,"outline":[[19.5,6.4],[29.7,6.4],[29.7,11.1],[19.5,11.1]]},{"z":4.15,"outline":[[19.5,8.7],[29.7,8.7],[29.7,8.8],[19.5,8.8]]}]},
       {"name":"far east greenhouse roof end","levels":[{"z":2.5,"outline":[[29,6.4],[35.1,6.4],[35.1,9.9],[29,9.9]]},{"z":3.05,"outline":[[29,6.4],[35.1,6.4],[35.1,9.9],[29,9.9]]},{"z":4.15,"outline":[[29,8.7],[35.1,8.7],[35.1,8.8],[29,8.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "37b0410a87a99871e49725540c03f1a8dcab7f0c3fb9b04128ccff7b91b828d9",
+      "today": "6d235533ace6259f239f982275b00efd68258eb700eb58d717c2859a953b1cf9",
+      "points": "a0f9905ffa66b0e146b7da57b80798bc9ce1d66d2877b2e8d76a655ce294ee0b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 220025,
+    "trees": null,
+    "today": {
+      "wallM": 0.666,
+      "roofM": 1.031,
+      "triangles": 570
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.214,
+      "triangles": 976
+    }
   }
 }

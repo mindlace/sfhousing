@@ -274,5 +274,25 @@
       {"name":"pergola rafter, east","bar":{"from":[29.7,16.65,14.5],"to":[29.7,19.6,13.1],"width":0.6}},
       {"name":"pergola post, east","box":[29.5,19.4,10,29.9,19.8,13.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0354b7d79d9a243f3579c397adcc44494a936ed29d53697c72cdd381ee63ec83",
+      "today": "5868a37c9e543af83d8eb5136da62ad1080aa1c3ba44d0b1d3bca195a49a477c",
+      "points": "17c201d82a88665f93609683101710c4a60edc2ef374f2ad77dec0cccf4477ff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 525641,
+    "trees": null,
+    "today": {
+      "wallM": 0.872,
+      "roofM": 1.894,
+      "triangles": 2218
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.55,
+      "triangles": 6962
+    }
   }
 }

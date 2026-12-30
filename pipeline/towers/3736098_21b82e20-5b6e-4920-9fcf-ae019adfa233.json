@@ -23,5 +23,25 @@
       {"name":"street cornice","box":[-5.1,12.5,21,4.4,13.7,21.6]},
       {"name":"roof stair","levels":[{"z":19,"rect":[-4.4,1.2,-1.7,4.4]},{"z":22.1},{"z":22.9,"rect":[-3.2,1.2,-3.1,4.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1d9fdcc41c243d9fdc269bbb3fc9a23fb623feb47a164b14c15c1eeb1d8ae2f9",
+      "today": "0dc025a6ab9ebd80467ce67fbfe34894c0078e71666cd15a7a2c1093bedea5d7",
+      "points": "73c66926393d407f09750cb0f75e75728af8cb5cf2b007171056e53553c1bdcb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 44587,
+    "trees": null,
+    "today": {
+      "wallM": 0.243,
+      "roofM": 0.359,
+      "triangles": 238
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.284,
+      "triangles": 76
+    }
   }
 }

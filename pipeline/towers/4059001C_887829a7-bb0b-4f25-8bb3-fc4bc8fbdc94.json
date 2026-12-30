@@ -34,5 +34,25 @@
       {"name":"west wing parapet, west","box":[-10.2,-15.6,0,-9.85,-6.7,6.85]},
       {"name":"west wing parapet, north","box":[-10.2,-7.05,0,-5.7,-6.7,6.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4bc1aa1ca8c5fa82e1856fc550b31acc1e3f7edcaa77e1ac44614b9c57c2adb8",
+      "today": "3d3c615364abdc1f7c4e12e0b830cca35e7154f8659267c9c2f4ddaa0b6cdaf1",
+      "points": "b8a153a77ae1622bafb9e519dac5fcbd84a94c6b77856c09c9d2cbefeb8dc87b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 53797,
+    "trees": null,
+    "today": {
+      "wallM": 0.262,
+      "roofM": 0.228,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.128,
+      "triangles": 136
+    }
   }
 }

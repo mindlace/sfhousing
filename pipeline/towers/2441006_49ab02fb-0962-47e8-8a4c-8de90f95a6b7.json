@@ -32,5 +32,25 @@
       {"name":"belfry roof","levels":[{"z":12,"rect":[14.5,2.95,18.85,7.45]},{"z":12.25},{"z":13.3,"rect":[16.65,5.15,16.75,5.25]}]},
       {"name":"south-east bay","levels":[{"z":0,"outline":[[14.7,-7.1],[17.8,-7.1],[18.9,-6],[18.9,-4.1],[14.7,-4.1]]},{"z":4.95},{"z":6.05,"outline":[[14.7,-4.3],[16.2,-4.3],[16.4,-4.2],[16.4,-4.1],[14.7,-4.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8e8675f782ce0f66532b16504351cdf927fec5c992ef7eb11d94634eb92c19cc",
+      "today": "e1a2248577108fc0c3c032cbb39e351de7ef2158ba0f9b955ae88a0459bcb3ac",
+      "points": "62c9d5ccbe404c214a2f3235efac62c24584adb6423237bdc7aa188ad9ff7524",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66074,
+    "trees": null,
+    "today": {
+      "wallM": 0.232,
+      "roofM": 0.066,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.046,
+      "triangles": 236
+    }
   }
 }

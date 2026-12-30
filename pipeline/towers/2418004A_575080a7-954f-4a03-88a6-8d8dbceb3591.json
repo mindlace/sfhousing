@@ -33,5 +33,25 @@
       {"name":"north wing deck","box":[1,5.6,6,7.5,13.4,7.12]},
       {"name":"link to the south","levels":[{"z":0,"outline":[[-3.85,-16.05],[-1.75,-16.05],[-1.75,-14],[1,-14],[1,-10.15],[-3.85,-10.15]]},{"z":5.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d30f4e3b523ba3497cc8026c8f5ee38604ea28f66347ac2cf5110d10355b1cb6",
+      "today": "27d24c3e3c9e52ef8c510aa563d4a6307d98854d1861617d660d51427a7c9079",
+      "points": "a9cea6ad3cfc34b2f9b34b5c0a653c65354233325be4ecfd9c75ad30df26882b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 48809,
+    "trees": null,
+    "today": {
+      "wallM": 0.598,
+      "roofM": 0.158,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.363,
+      "roofM": 0.091,
+      "triangles": 252
+    }
   }
 }

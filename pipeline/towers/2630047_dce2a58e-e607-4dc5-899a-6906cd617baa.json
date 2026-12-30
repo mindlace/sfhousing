@@ -33,5 +33,25 @@
       {"name":"south ledge","box":[-7.3,-13.1,0,2,-11.1,3.5]},
       {"name":"corner entrance","box":[9.9,-8.5,0,12.8,-5.6,3.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3c6dff6699d54a131089ea797c5cd1e81581973f0b213e9285dac8c6c1b17c5a",
+      "today": "dd531955bf1a0a0e279bb738045a0844eca355d330f5d7139c99c8ed30abef74",
+      "points": "5e67bd5caa1cb2fe745b2726b7523841010bc53e07852a7ee44f80aca7993e3e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87924,
+    "trees": null,
+    "today": {
+      "wallM": 1.196,
+      "roofM": 0.411,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 1.113,
+      "roofM": 0.332,
+      "triangles": 166
+    }
   }
 }

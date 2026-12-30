@@ -37,5 +37,25 @@
       {"name":"north-west entry gable","levels":[{"z":0,"rect":[-25.4,26.9,-21.1,32.2]},{"z":7.9},{"z":8.9,"rect":[-23.3,26.9,-23.2,32.2]}]},
       {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5363c5ce8a3bd23d3b39be685801edb66bfcda70fcad7446efe3456a5b210226",
+      "today": "7ed663bc84c3814df79e70b41fdf16c4b3c780f8a9318d7ab84269e27fa234ba",
+      "points": "36259593d9f27c846bf033a12887a0928c78d70f0606b8e9fb68dc1ee63b2f03",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 248168,
+    "trees": null,
+    "today": {
+      "wallM": 0.525,
+      "roofM": 0.765,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.3,
+      "roofM": 0.108,
+      "triangles": 352
+    }
   }
 }

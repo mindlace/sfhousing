@@ -47,5 +47,25 @@
       {"name":"cooling tower","box":[7.35,-4.3,83.3,12.75,1.2,88.2]},
       {"name":"lift house","box":[-10.9,-3.7,87,-4,-0.95,90.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d42e7a4443edc854bad6f034363fed9b3a01e20e28e72dc10991ae6adf2e740d",
+      "today": "15d794d2d33a135269dd0763a3f69a7a3ceee9a0beb60bb1e3613ab098212149",
+      "points": "707be126f70133b3ce40349603810bb2ccc928b83ffee21925210e2c92038c76",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 266039,
+    "trees": null,
+    "today": {
+      "wallM": 0.655,
+      "roofM": 1.088,
+      "triangles": 5762
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.235,
+      "triangles": 11028
+    }
   }
 }

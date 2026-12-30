@@ -25,5 +25,25 @@
       {"name":"raised roof middle","box":[5,-10.6,4,10.8,8.2,5.58]},
       {"name":"entrance canopy","levels":[{"z":2.65,"rect":[27.7,4.05,38.4,14.5]},{"z":2.95},{"z":4.1,"rect":[27.7,4.05,33.4,9.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "edf00dadf7779fbf250b721a28555f296d2046cab14ef6a4a18b6ee6cc58422c",
+      "today": "2a438cc8b5fc0dfff6e55b05838563bb87a182d4bc4a4ae12df691783381d85c",
+      "points": "dcfc81345e0d78d5f18864549b304e01083f7b0e684432e3441626e4f23b328b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 201734,
+    "trees": null,
+    "today": {
+      "wallM": 0.272,
+      "roofM": 0.673,
+      "triangles": 922
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.154,
+      "triangles": 330
+    }
   }
 }

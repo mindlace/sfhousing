@@ -46,5 +46,25 @@
       {"name":"east hall","box":[28.4,5.6,0,46.1,30.5,8.5]},
       {"name":"east parapet","levels":[{"z":8.2,"rect":[28.4,5.6,46.1,30.5],"holes":[[[28.799999999999997,6],[45.7,6],[45.7,30.1],[28.799999999999997,30.1]]]},{"z":9.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "969b5928d512ac4434b462c575e0db353211a84408baf644d906011616506a60",
+      "today": "50accaef1edb4a85cae185c18b0bd890e3b34d03e64825dfbe489461d1e918db",
+      "points": "4e3b1afc254b0da1736590dd3eddcab74b2d2da5021fff5c3b12078f8875c136",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 304957,
+    "trees": null,
+    "today": {
+      "wallM": 0.437,
+      "roofM": 0.331,
+      "triangles": 710
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.14,
+      "triangles": 248
+    }
   }
 }

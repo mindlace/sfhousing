@@ -25,5 +25,25 @@
       {"name":"southwest wing","levels":[{"z":0,"rect":[-9.9,-32.9,-3.2,-23.2]},{"z":3.5,"rect":[-9.9,-32.9,-3.2,-23.2]},{"z":4.8,"rect":[-6.6,-32.9,-6.5,-23.2]}]},
       {"name":"southeast wing","levels":[{"z":0,"rect":[14.2,-32.9,20.8,-23.2]},{"z":2.5,"rect":[14.2,-32.9,20.8,-23.2]},{"z":3.85,"rect":[17.6,-32.9,17.7,-23.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "55505285e29c10d1eab0bb4f1048f2dcf303e81d56432dfa1b904590751837c8",
+      "today": "d2c8d30620cb04a3afd82712287bc1299e1ec8a6fdd9c8803cfd0b723b627b3a",
+      "points": "618751931aed477366f15679156362557c8a8d7ad05feb1273d1eab7d0f03cac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 182407,
+    "trees": null,
+    "today": {
+      "wallM": 0.394,
+      "roofM": 0.468,
+      "triangles": 392
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.131,
+      "triangles": 140
+    }
   }
 }

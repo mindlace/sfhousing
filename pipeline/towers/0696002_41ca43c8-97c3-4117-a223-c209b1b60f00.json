@@ -27,5 +27,25 @@
       {"name":"tower","levels":[{"z":0,"outline":[[-0.6,0.9],[4.6,0.9],[4.6,6.3],[-0.6,6.3]]},{"z":15.9},{"z":17.3,"outline":[[2,3.55],[2.1,3.55],[2.1,3.65],[2,3.65]]}]},
       {"name":"stair turret","levels":[{"z":0,"outline":[[-0.6,0.9],[1.4,0.9],[1.4,3.1],[-0.6,3.1]]},{"z":21.3},{"z":21.8,"outline":[[0.4,1.95],[0.5,1.95],[0.5,2.05],[0.4,2.05]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "57436d27eebcba54bba0a75d1a7cc2beced8567d7407293ce2b466696075acb4",
+      "today": "9bb85563f66566010386b3e25f2a7823acb4c2374b2ff35626b976c9a648532f",
+      "points": "27d6931b9e7b9517cb0a268a0e7093b30caa79861ca287f10f650a8e011e4ce2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86646,
+    "trees": null,
+    "today": {
+      "wallM": 0.526,
+      "roofM": 0.789,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.064,
+      "triangles": 232
+    }
   }
 }

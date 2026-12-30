@@ -38,5 +38,25 @@
       {"name":"classroom wing west","levels":[{"z":0,"outline":[[-9.6,-106.3],[-3.4,-106.3],[2.2,-101],[2.2,-95],[0.4,-95],[0.4,-88],[-1.4,-87],[-1.4,-5.5],[-10.2,-5.5],[-10.2,-31],[-11.5,-31],[-11.5,-94.6],[-9.6,-94.6]]},{"z":3.6}]},
       {"name":"south hall","levels":[{"z":0,"rect":[2.1,-102.7,9.4,-87.2]},{"z":3.7},{"z":4.4,"rect":[5.55,-102.7,5.65,-87.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "256b239aa7204c3ed2e06661fda45112864d7eb7b8d461041da96e05c3e32f08",
+      "today": "b8f93d3514e62ab849cce1f117703417593b86ef796d12b2d34f7dd56b8e2bc6",
+      "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 619277,
+    "trees": null,
+    "today": {
+      "wallM": 2.448,
+      "roofM": 1.015,
+      "triangles": 734
+    },
+    "model": {
+      "wallM": 2.351,
+      "roofM": 0.617,
+      "triangles": 514
+    }
   }
 }

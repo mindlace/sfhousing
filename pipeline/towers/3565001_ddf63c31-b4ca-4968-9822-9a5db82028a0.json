@@ -53,5 +53,25 @@
       {"name":"parapet north-east","box":[19.8,48.9,7.1,23.4,49.4,8.1]},
       {"name":"south-east stair","levels":[{"z":0,"rect":[7.4,-62.3,9.1,-53]},{"z":1.7,"rect":[7.4,-62.3,9.1,-53]},{"z":4.9,"rect":[7.4,-62.3,9.1,-59.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "95fc0379c776cffc1ae23ecaae515406cf60cb01fca1b0283a74637c28bf4a09",
+      "today": "b98c3f05a7bd5b92cc652c3591058acf29bb4d488cefd9c042973fddbd5ab6da",
+      "points": "1ca1fc902e1964b5d0539fbf78f64dea4917aa3e734251e6c00a9eed28932de6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 303458,
+    "trees": null,
+    "today": {
+      "wallM": 0.706,
+      "roofM": 0.794,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.07,
+      "triangles": 464
+    }
   }
 }

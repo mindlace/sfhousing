@@ -230,5 +230,25 @@
       {"name":"cooling tower beam 3","levels":[{"z":133.4,"outline":[[-7.13,27.6],[-3.23,18.9],[-2.77,19.1],[-6.67,27.8]]},{"z":135.2}]},
       {"name":"cooling tower beam 4","levels":[{"z":133.4,"outline":[[-4.83,27.6],[-0.93,18.9],[-0.47,19.1],[-4.37,27.8]]},{"z":135.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dcbcd049efaf4e98400a4879a4ddb84861307872b3502f6571415f0155ba5b35",
+      "today": "982ed96956a9a0a12880668f8b5299bb99c1d9120f088c7a02e15d74e2d3c241",
+      "points": "e9fba6389094fc867bde21e63f376ad59e3a534b64017a29a0f512928ce90c84",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 956232,
+    "trees": null,
+    "today": {
+      "wallM": 1.142,
+      "roofM": 2.114,
+      "triangles": 2250
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.396,
+      "triangles": 24716
+    }
   }
 }

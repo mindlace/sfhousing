@@ -23,5 +23,25 @@
       {"name":"east roof","levels":[{"z":0,"outline":[[-0.5,-9.2],[12.7,-9.2],[12.7,21.43],[-0.5,13.24]]},{"z":6.2},{"z":7.65,"outline":[[0.5,-9.2],[11.7,-9.2],[11.7,22.3],[0.5,13.98]]},{"z":8.2,"outline":[[6.25,-9.2],[6.35,-9.2],[6.35,18.33],[6.25,18.25]]}]},
       {"name":"east parapet","box":[13.6,-14,0,14,20.3,7.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c43ad1fe6ac808d307605e58ebc29b385628ae60e26a7a1384e30767b6c52c10",
+      "today": "6574ed4b86a90d00641136be863eba7c6b36016aba57f637dd298073e7e8dc0c",
+      "points": "7ca7546f2ca8419e3666ca6ddc7c5b39ab9cb211f8b411741ab5467189bdafb9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 58342,
+    "trees": null,
+    "today": {
+      "wallM": 0.242,
+      "roofM": 0.181,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.111,
+      "triangles": 120
+    }
   }
 }

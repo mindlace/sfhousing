@@ -32,5 +32,25 @@
       {"name":"rear court","levels":[{"z":0,"rect":[8.5,-0.6,10.4,5.5]},{"z":7.9}]},
       {"name":"rear low roof","levels":[{"z":0,"rect":[10.4,-2.4,13.5,5.5]},{"z":4.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf98502432937370d817487b3d7be9b3e1bc6bd60a95fd62843935877ce61b78",
+      "today": "41deb98da49c40ffcd094a9d869b8bd034bc7387ffbf7bb22e445d6cdab81e86",
+      "points": "09a3235aaefb57091dc99f952c31a0bc1ea68ddef448faaddbd64440ad6010b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 30629,
+    "trees": null,
+    "today": {
+      "wallM": 2.137,
+      "roofM": 2.507,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 1.753,
+      "roofM": 1.772,
+      "triangles": 122
+    }
   }
 }

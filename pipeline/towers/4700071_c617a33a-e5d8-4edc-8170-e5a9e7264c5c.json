@@ -36,5 +36,25 @@
       {"name":"south block","levels":[{"z":0,"rect":[-10.7,-52.2,10.5,-37.3]},{"z":5.4}]},
       {"name":"south-east hall","levels":[{"z":0,"rect":[10.4,-53.1,23.3,-28]},{"z":6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e12fd8a18035c2d7bb4ad11fe2c5130c4971a1ab8700eecd3565074e266cb2cf",
+      "today": "b1d318c5685d7af9b89d24eae192fd4f7f9e4c4a6a2595ea54104ef30b44fe87",
+      "points": "d96b02e0865151138eec1b31892809015f5dc82349ae563ba140a5cfa01bead3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 260604,
+    "trees": null,
+    "today": {
+      "wallM": 0.596,
+      "roofM": 0.439,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.394,
+      "roofM": 0.071,
+      "triangles": 246
+    }
   }
 }

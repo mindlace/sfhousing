@@ -901,5 +901,25 @@
       {"name":"roof box of the inner wing, east","levels":[{"z":73,"outline":[[14.6,-13.9],[8.8,-13.9],[8.8,-18.9],[14.6,-18.9]]},{"z":74.36}]},
       {"name":"rear door hood","levels":[{"z":9.35,"outline":[[-3.7,1.2],[4.1,1.2],[4.1,2.05],[-3.7,2.05]]},{"z":9.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "20d5e0eca9c84f684adcd91e7b082082ef5e0199553b9bae47d6ce0c9ba528a3",
+      "today": "de9efc9bf5e201ece22b2cde1b66b6c8d57a8a8db5d16bd4c3e0282140d26c62",
+      "points": "3e63e352cbe34bf7a78cf451e17c6560f418bba3bde0ca45ea754d2c008c6736",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1107696,
+    "trees": null,
+    "today": {
+      "wallM": 1.154,
+      "roofM": 1.876,
+      "triangles": 836
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.181,
+      "triangles": 23306
+    }
   }
 }

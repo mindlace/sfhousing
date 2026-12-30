@@ -264,5 +264,25 @@
       {"name":"plaza screen east 2","box":[17.9,-34,1,18.75,-28.6,9]},
       {"name":"planter tree","levels":[{"z":1,"outline":[[1.9,-18.4],[4.1,-20.6],[6.3,-18.4],[4.1,-16.2]]},{"z":7.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8edc40e6e0fc9f4d5cad32ab29c93b3b48e3e9bd74150e332f2551bf9d7bb660",
+      "today": "a94b305cbfda3d55218e2480a53b5a3fe07a374d05f22ef870b8bb943ae316a5",
+      "points": "497f99220aefcbc1d91898eafd1d17c07246b18c0b66edf0b8807e44a427f789",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 673672,
+    "trees": null,
+    "today": {
+      "wallM": 0.996,
+      "roofM": 1.747,
+      "triangles": 4260
+    },
+    "model": {
+      "wallM": 0.48,
+      "roofM": 1.321,
+      "triangles": 24940
+    }
   }
 }

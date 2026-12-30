@@ -42,5 +42,25 @@
       {"name":"stair, southwest","box":[-40.1,-19.4,0,-35.2,-14.6,8.5]},
       {"name":"stair and lift","levels":[{"z":0,"rect":[30.1,13.9,40.2,19.5]},{"z":15.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "77becf0b5fa41a3e9a9d949353ed91f57f70358d8104514b11102fd070373835",
+      "today": "6a10557ee95087bb9658f0bb996ff7b7d7f11d99ec23b316b8979ec0a36dbdf4",
+      "points": "64ca9e1bf1d9a13ca44d9a379cb6450d44cf5059f9aa6dbddb6ffa36b18212df",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 301062,
+    "trees": null,
+    "today": {
+      "wallM": 0.384,
+      "roofM": 0.46,
+      "triangles": 110
+    },
+    "model": {
+      "wallM": 0.186,
+      "roofM": 0.105,
+      "triangles": 544
+    }
   }
 }

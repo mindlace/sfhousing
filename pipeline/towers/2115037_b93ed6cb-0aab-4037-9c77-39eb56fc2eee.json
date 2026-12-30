@@ -56,5 +56,25 @@
       {"name":"south range east slope","levels":[{"z":0,"rect":[24.5,-11.5,29.2,-4.2]},{"z":5.9},{"z":5.9,"rect":[24.5,-11.5,29.7,-4.2]},{"z":9.5,"rect":[24.5,-11.5,24.6,-4.2]}]},
       {"name":"gym","levels":[{"z":0,"rect":[1.4,-30.9,29.2,-11.5]},{"z":6.8},{"z":6.8,"rect":[1.2,-30.9,29.8,-11.5]},{"z":7.3,"rect":[1.3,-30.9,29.1,-11.5]},{"z":10.05,"rect":[4.9,-30.9,25.3,-11.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a3dd81245f06f7a646e48b62a749d111355934aa1123279111c01134b86dc2e5",
+      "today": "33c0957b54df11dd178198367cd5b9ab11b511392a6b35c76ac6eb9c93ce147d",
+      "points": "aa04a51c0dc4f75a1b2fe8de7f0e5089286faa62e8dd7afef3aa96266be0e05a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 222843,
+    "trees": null,
+    "today": {
+      "wallM": 0.782,
+      "roofM": 0.764,
+      "triangles": 366
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.147,
+      "triangles": 908
+    }
   }
 }

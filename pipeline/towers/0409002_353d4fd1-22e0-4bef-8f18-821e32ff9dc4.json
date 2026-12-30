@@ -28,5 +28,25 @@
       {"name":"west entrance roof","levels":[{"z":0,"rect":[-17.4,-14.5,-6,-7.9]},{"z":9.2},{"z":9.95,"rect":[-17.4,-11.25,-6,-11.15]}]},
       {"name":"west entrance front","levels":[{"z":0,"rect":[-17.4,-14.5,-16.6,-7.9]},{"z":12.2},{"z":13,"rect":[-17.4,-14.5,-17,-7.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "515e67a0a042c32bedff8f0e442d404a1fcc167a0e83dd37c5201cb8bdd68e01",
+      "today": "5dd6b47686b208154eaa397667cb2b46998af5e4714f1ee800b5f46073a5b256",
+      "points": "5c05990538ef77432f5acaa2060c939c52c0f2b84f2b2c39bb0ab2ec7504e193",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 642830,
+    "trees": null,
+    "today": {
+      "wallM": 0.552,
+      "roofM": 1.594,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.225,
+      "triangles": 134
+    }
   }
 }

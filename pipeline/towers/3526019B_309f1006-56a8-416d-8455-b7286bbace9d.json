@@ -34,5 +34,25 @@
       {"name":"sign letter","box":[15.2,1.5,9,16.1,2.4,12.1]},
       {"name":"sign letter","box":[15.2,2.7,9,16.1,3.6,12.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b24a14e87e4980c7e62334d0673adaf3c5539e73af0b7693a6a4dd42af6cb432",
+      "today": "9da94607607c005d280265df4eb40da60e8124cef7ecc5bf25be646eb9378ac1",
+      "points": "2cbb4fee6c7c0e499c45af48d5021d656174658d37a5c3e054d54636bf852d7f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91894,
+    "trees": null,
+    "today": {
+      "wallM": 0.573,
+      "roofM": 0.311,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.189,
+      "triangles": 368
+    }
   }
 }

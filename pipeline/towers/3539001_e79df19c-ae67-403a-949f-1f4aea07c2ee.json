@@ -34,5 +34,25 @@
       {"name":"penthouse","box":[-16.5,9.2,18,22.4,14.6,22.2]},
       {"name":"roof plant","box":[-9.6,17.4,18,0.4,22.7,21.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aed2477dc8316d7553cbd67c58c112b78fc84859ffb0bb6f789506244b8838af",
+      "today": "2ecd7af625466a143c6621efb5f726ecebed14be6cbe387da9c212b9a41d2062",
+      "points": "baa17f738732f9f9ff2bc29506466462498baea8755302151c50121d4a807a92",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 294113,
+    "trees": null,
+    "today": {
+      "wallM": 1.67,
+      "roofM": 0.9,
+      "triangles": 1434
+    },
+    "model": {
+      "wallM": 1.588,
+      "roofM": 0.879,
+      "triangles": 126
+    }
   }
 }

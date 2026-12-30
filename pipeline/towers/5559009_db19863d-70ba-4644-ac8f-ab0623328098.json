@@ -20,5 +20,25 @@
       {"name":"front block","levels":[{"z":0,"outline":[[-35.5,-9.2],[-27.4,-9.2],[-27.4,8.9],[-35.5,8.9]]},{"z":9.1},{"z":9.75,"outline":[[-35.5,-9.2],[-35.4,-9.2],[-35.4,8.9],[-35.5,8.9]]}]},
       {"name":"front parapet","levels":[{"z":0,"outline":[[-35.5,-9.2],[-35,-9.2],[-35,8.9],[-35.5,8.9]]},{"z":10.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "74619dc8c64d40616ba40a5c221a4d3393b2aa489106a2875e30c737908b4cbc",
+      "today": "6d13fe695de121be26f5ef792fb2a5030d7b304d58c9f72aa8a59169e70f0287",
+      "points": "75a03226ac57962f8ca9d7233523ce51f56b23441bc3cfa6c2b38ebd68f8db6e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 127251,
+    "trees": null,
+    "today": {
+      "wallM": 0.188,
+      "roofM": 0.122,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.093,
+      "triangles": 36
+    }
   }
 }

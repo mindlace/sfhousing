@@ -125,5 +125,25 @@
       {"name":"court roof","levels":[{"z":0,"outline":[[-12.824,-7.704],[-9.421,-5.821],[-1.367,0.106],[2.2,1.6],[2.2,7.6],[-5.2,7.6],[-5.45,-0.1],[-13.2,-0.1],[-13.2,-7.6]]},{"z":6.6}]},
       {"name":"rear low roof","levels":[{"z":0,"outline":[[-5.5,19],[9.86,19],[9.8,28.5],[-5.6,28.5]]},{"z":6.15}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bcfaa6e640329daf4d8e4e382fb3929a2569884b24c234ece026dfeda4fb1828",
+      "today": "e5e54fc9d8caf74b71e8ce708b28dc6b0aa71bb26a00369d34ed1fa0315081c8",
+      "points": "739ca07149ee999673dc0d7ceed5885c2a76ae16abf5b5caa25396930a8895c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 198269,
+    "trees": null,
+    "today": {
+      "wallM": 0.484,
+      "roofM": 1.101,
+      "triangles": 822
+    },
+    "model": {
+      "wallM": 0.104,
+      "roofM": 0.353,
+      "triangles": 14880
+    }
   }
 }

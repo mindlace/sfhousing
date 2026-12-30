@@ -20,5 +20,25 @@
       {"name":"east roof edge","levels":[{"z":5.5,"rect":[12.8,-31.3,15.45,29.7]},{"z":6.4},{"z":6.88,"rect":[15.35,-22,15.45,22]}]},
       {"name":"dock house","box":[-15.2,29.7,0,-7.4,35.3,3.23]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4f567a9d64cc1274d914672461e4665388cc33e3be11198bb69ff27b9461e77a",
+      "today": "75c9168bd42eb42ac6cb09b2f59d746505fb2fbe0a9059b787f02a8179685fa1",
+      "points": "720aa9e9f2aacee6b5e9ff1116a2d6cedb43043fde1e9fe33e2466e0b9e150f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 127233,
+    "trees": null,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.118,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.072,
+      "triangles": 66
+    }
   }
 }

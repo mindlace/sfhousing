@@ -528,5 +528,25 @@
       {"name":"yard parapet, east","box":[9.25,8.6,0,9.65,20.05,3.08]},
       {"name":"rear porch","levels":[{"z":2,"outline":[[-1.5,8.6],[2.65,8.6],[2.65,9.7],[2.3,10.4],[1.75,10.9],[1.1,11.15],[0.05,11.15],[-0.6,10.9],[-1.15,10.4],[-1.5,9.7]]},{"z":6.15}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a009927171eb53e0ee4fac047cb4821ff7ff12f03bbcf8056361683b57898746",
+      "today": "f17eeeddf57c38177878fb0556bfaa3cae047290ec7e498a091af21db9fa145d",
+      "points": "98e28deaa16bbd1526954a570114c5a1302f1f742e761c617ff5176905111e15",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 122321,
+    "trees": null,
+    "today": {
+      "wallM": 0.368,
+      "roofM": 1.052,
+      "triangles": 1096
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.161,
+      "triangles": 6652
+    }
   }
 }

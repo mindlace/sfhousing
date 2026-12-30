@@ -19,5 +19,25 @@
       {"name":"warehouse","levels":[{"z":0,"rect":[-30.6,-12.9,30.4,13]},{"z":6.05},{"z":6.8,"outline":[[-24,-0.4],[24.5,-0.4],[24.5,1.1],[-24,1.1]]}]},
       {"name":"party wall","levels":[{"z":0,"rect":[-30.6,12.65,30.4,13.1]},{"z":8.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6d50b15133254dd91e9905baab32ca4b38da334f6e6c4933746347b898be1414",
+      "today": "583482bd10ed4dfe68e1b02c030446c455ce93ed1adcbb9f73cf8abfe113a938",
+      "points": "4b5444d6ec5feeab0ecc5add4e935084ed505583f2424997b23290c83475262d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 144214,
+    "trees": null,
+    "today": {
+      "wallM": 0.256,
+      "roofM": 0.294,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.179,
+      "roofM": 0.127,
+      "triangles": 32
+    }
   }
 }

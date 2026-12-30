@@ -35,5 +35,25 @@
       {"name":"ridge skylight 4","levels":[{"z":9,"rect":[10.6,4.7,14.6,8.4]},{"z":11.25},{"z":11.95,"rect":[10.6,6.5,14.6,6.6]}]},
       {"name":"ridge skylight 5","levels":[{"z":9,"rect":[18,4.7,21.7,8.4]},{"z":11.25},{"z":11.95,"rect":[18,6.5,21.7,6.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f73acdc55a7a23f0bf9ea35f7f1023e418036e690c72ec568d9eeab08f1ca5f0",
+      "today": "7de6c170331c57fff94fecbd242f8102afdef0055c56eab749c18b3fc2e6530f",
+      "points": "7bc0d10ec114daabfa03cb068665dd5f4bb9dc320922509e9699019d3c1909a1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 102488,
+    "trees": null,
+    "today": {
+      "wallM": 0.467,
+      "roofM": 0.244,
+      "triangles": 538
+    },
+    "model": {
+      "wallM": 0.172,
+      "roofM": 0.157,
+      "triangles": 348
+    }
   }
 }

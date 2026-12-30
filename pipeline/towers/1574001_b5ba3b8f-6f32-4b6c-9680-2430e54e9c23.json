@@ -78,5 +78,25 @@
       {"name":"bridge parapet east","box":[-37.2,84.8,5,-36.8,100.8,6.5]},
       {"name":"terrace at the west wing","levels":[{"z":0,"outline":[[-52.3,-63.5],[-36.8,-63.5],[-36.8,-61],[-49,-61],[-49,-22.3],[-52.3,-22.3]]},{"z":0.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1c7bc83502b65b1697cf72bf8c686793788ede2f0cd65a48df4076fe0fd8ac9e",
+      "today": "d0758b1ca1754d2302f7f2987c25a005194e25a350d246a20b209e4a072fb270",
+      "points": "9d4258b114f1cbcb7e10dff8a92e11c3ba843c0b2decd5d194014ce89609af5b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1258383,
+    "trees": null,
+    "today": {
+      "wallM": 0.617,
+      "roofM": 0.833,
+      "triangles": 1066
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.126,
+      "triangles": 1234
+    }
   }
 }

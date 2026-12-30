@@ -55,5 +55,25 @@
       {"name":"cross roof north rim","levels":[{"z":15.1,"rect":[20,19.4,33,20.5]},{"z":16.2},{"z":16.5,"rect":[20,19.4,33,19.5]}]},
       {"name":"cross roof south rim","levels":[{"z":15.1,"rect":[20,10.9,33,12.4]},{"z":16.2},{"z":16.6,"rect":[20,12.3,33,12.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ddadef591dec77cb2e482dc1ae120bab90405662228c43878ce0564d10617c1b",
+      "today": "6bbfc7dc6e369d4e362d5fed893469b7cb482a07bd64daf26d169a7c7a4d91a8",
+      "points": "46a74c385fd9afd9832a47daff88027d7a3d5a18197c9c72e82e1dae0a174bb3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 430227,
+    "trees": null,
+    "today": {
+      "wallM": 0.676,
+      "roofM": 0.643,
+      "triangles": 434
+    },
+    "model": {
+      "wallM": 0.286,
+      "roofM": 0.096,
+      "triangles": 598
+    }
   }
 }

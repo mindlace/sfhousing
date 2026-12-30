@@ -54,5 +54,25 @@
       {"name":"arbour south post 3","box":[11.6,-14.8,14.3,11.9,-14.5,17.4]},
       {"name":"arbour south post 4","box":[14.7,-14.8,14.3,15,-14.5,17.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e1bb332ea189ee198db27e2fe0c611cc1115c3abf6d707d8aabf56e67937c858",
+      "today": "cc45cb72e8df17edf5ffa60af8c57f6d6b2c1243a1d11722c76b42338a7f4bd4",
+      "points": "5f9a2e1fb9c228d6d92fa83ab8285295781c59d73778fda6e504a25c7687fb15",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 172639,
+    "trees": null,
+    "today": {
+      "wallM": 0.43,
+      "roofM": 0.911,
+      "triangles": 1262
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.305,
+      "triangles": 430
+    }
   }
 }

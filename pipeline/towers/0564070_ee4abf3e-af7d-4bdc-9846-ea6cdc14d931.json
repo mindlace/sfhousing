@@ -43,5 +43,25 @@
       {"name":"terrace front wall","box":[-1.3,-16.2,6.9,7.2,-15.9,8]},
       {"name":"front balcony","box":[-1.3,-16.2,6.7,4.7,-15.3,7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "962547fefdc9a884fe9464ec3b3100afe6bf15b14bb36e4f26e7d526c5162b15",
+      "today": "435089a5df785727956f0ea4e1922975d5882d7a8c18c40a754dd57321588164",
+      "points": "bf7ebc8aa26135fdcebe10e239e2ba93134045fe7b5f795e3272403d5759fe63",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 41005,
+    "trees": null,
+    "today": {
+      "wallM": 0.336,
+      "roofM": 0.213,
+      "triangles": 298
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.131,
+      "triangles": 550
+    }
   }
 }

@@ -22,5 +22,25 @@
       {"name":"north west sign wall","box":[-12.6,18.5,7,-7.7,19.05,9.25]},
       {"name":"north east sign wall","box":[7.5,18.5,7,12.75,19.05,9.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a55d3b7e43b5cb73075348f2625d4f9d032fe04cd44d8eb5e9a649fddc485fa5",
+      "today": "bd7756b781e212577f2e3f1e85a1075a292773d2a8ad9dd9dfa1f1f9bbf3cc19",
+      "points": "6ccab4d9b755b3903347473ca3f11d5c1fa0f7f7dd2aaa75dbc495c3ad38f026",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108668,
+    "trees": null,
+    "today": {
+      "wallM": 0.213,
+      "roofM": 0.204,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.193,
+      "roofM": 0.164,
+      "triangles": 80
+    }
   }
 }

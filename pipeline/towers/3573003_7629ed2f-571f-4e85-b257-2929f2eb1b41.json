@@ -42,5 +42,25 @@
       {"name":"tower skirt","levels":[{"z":0,"outline":[[14.16,-3.45],[15.86,-4.05],[17.87,1.6],[16.18,2.2]]},{"z":5.8}]},
       {"name":"tower link","levels":[{"z":0,"outline":[[2,0.9],[5.28,-0.08],[7.23,5.39],[2,6.8]]},{"z":15.03}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f9710e18ccaa1ac49f42cb63498d69ba930a7b5a5c1abb81790ad2d3820e7112",
+      "today": "ae9ef0a52f153d5b1a79bf024c20ca5ab77693724991f3dd1a555a5179bb103c",
+      "points": "225bed2b8a0717cfbb745e3e7c79fab349ba356c9b790f3b9ba5cf44831d42bc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 174347,
+    "trees": null,
+    "today": {
+      "wallM": 1.055,
+      "roofM": 0.411,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.109,
+      "triangles": 460
+    }
   }
 }

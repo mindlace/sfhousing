@@ -25,5 +25,25 @@
       {"name":"gable roof","levels":[{"z":6.3,"rect":[-18.4,-12.85,18.7,12.55]},{"z":6.5},{"z":7.12,"rect":[-18.4,-0.15,18.7,-0.05]}]},
       {"name":"awning","levels":[{"z":2.7,"rect":[-20.2,-12.3,-18.1,-6]},{"z":2.8},{"z":4.55,"rect":[-18.4,-12.3,-18.1,-6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "15cb323474b87f2e35a4fac82f1a3c65d7fd2546663cf214f54cbf1011a6ad7d",
+      "today": "354c6cdbf2e9f5cf6d01393b6955fb5fdf4fa8656067a08bb34f905fd0e363dd",
+      "points": "ef7b8df535cad952e7f3de689d47f6fdeebf60e7b21b17c96e46f30b43663805",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 65449,
+    "trees": null,
+    "today": {
+      "wallM": 0.289,
+      "roofM": 0.169,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.249,
+      "roofM": 0.056,
+      "triangles": 56
+    }
   }
 }

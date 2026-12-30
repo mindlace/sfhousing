@@ -29,5 +29,25 @@
       {"name":"unit north-east","box":[7,3.2,23.8,8.8,7.8,25.9]},
       {"name":"cornice","box":[-8,-18.9,24.2,8,-17.8,24.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cce0d384c22eb25fc8e540fc15a0f5aca0840ca12319c2f9df8e46b53fd15114",
+      "today": "bc1ffd74bd38a4735837325a148c99ca3bcd8b303b4d54cf3038d6b2d5149af8",
+      "points": "11eb085f83c0c814cca96acaed92169666d18ce74f9712c5d3e40c23feb4e48a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62526,
+    "trees": null,
+    "today": {
+      "wallM": 0.362,
+      "roofM": 0.256,
+      "triangles": 496
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.178,
+      "triangles": 230
+    }
   }
 }

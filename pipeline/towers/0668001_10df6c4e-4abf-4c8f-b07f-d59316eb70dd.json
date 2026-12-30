@@ -27,5 +27,25 @@
       {"name":"north-west stair head","levels":[{"z":13.5,"outline":[[-27.3,9.4],[-23.7,5.8],[-20.4,9],[-24.1,12.6]]},{"z":14.1},{"z":17.4,"outline":[[-24.7,6.8],[-23.7,5.8],[-20.4,9],[-21.4,10]]}]},
       {"name":"north-east stair head","levels":[{"z":13.5,"outline":[[20.7,9.3],[28,9.3],[28,13.9],[20.7,13.9]]},{"z":14.1},{"z":17,"outline":[[20.7,9.3],[22.8,9.3],[22.8,13.9],[20.7,13.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5d402a10257eaec290056fb32542a2d42ff3d505c56a60b0a2cac629c55c4703",
+      "today": "2126e274a809119e2fd3b97a0785f8516db8468f8950c96ab28318fa50898ecf",
+      "points": "8849eeac12cece3ea2e5a764bb89fa0154a1b78ecc620a8ba4693c96e723af16",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 134695,
+    "trees": null,
+    "today": {
+      "wallM": 0.303,
+      "roofM": 0.243,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.115,
+      "triangles": 118
+    }
   }
 }

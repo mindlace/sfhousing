@@ -27,5 +27,25 @@
       {"name":"stair tower hip roof","levels":[{"z":27.5,"rect":[-16.1,-11.2,-9.5,-1.9]},{"z":27.8},{"z":29.2,"rect":[-12.85,-8,-12.75,-5.1]}]},
       {"name":"corner room","box":[11.6,-24.1,22,15,-18.5,25.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5e1c037a87b34f48c4e54085c03fc352ceadd138d70b8f89008cd68d7c6c1b6e",
+      "today": "81c50414ec3d378824fcb12673795142bd1426bf1d0457424894fd990837db7d",
+      "points": "f6a7950be1565c6b8f4ba0bf1c5e10e8613a7ba30c7389b50f1613d9357f7158",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 166952,
+    "trees": null,
+    "today": {
+      "wallM": 0.353,
+      "roofM": 0.274,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.097,
+      "triangles": 96
+    }
   }
 }

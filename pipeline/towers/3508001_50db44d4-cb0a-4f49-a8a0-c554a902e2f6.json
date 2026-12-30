@@ -43,5 +43,25 @@
       {"name":"plant north","box":[34.3,10.7,37,42.8,13.4,39.8]},
       {"name":"bridge","levels":[{"z":30.7,"outline":[[4.1,18],[7.6,18],[8.2,27],[3.5,27]]},{"z":37.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3acecbacefafe35b4cd3f13c13224074e446e0890887c0b4c2191d0cea2da286",
+      "today": "da4a088155af783e3ec64d4aa17a375ec20c3e179e0b09c4db14a60495025f48",
+      "points": "12b0fc1c3151db40c608226ce41182d4d960a0680008b08dbf7f4e0326653a3d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 305359,
+    "trees": null,
+    "today": {
+      "wallM": 0.781,
+      "roofM": 0.682,
+      "triangles": 646
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.237,
+      "triangles": 450
+    }
   }
 }

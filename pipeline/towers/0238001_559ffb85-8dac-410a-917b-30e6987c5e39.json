@@ -647,5 +647,25 @@
       {"name":"rib east","levels":[{"z":7.1,"outline":[[20.17,-17.27],[20.42,-17.27],[20.76,-16.85],[20.42,-16.43],[20.17,-16.43]]},{"z":102.35}]},
       {"name":"rib east","levels":[{"z":7.1,"outline":[[20.17,17.53],[20.42,17.53],[20.76,17.95],[20.42,18.37],[20.17,18.37]]},{"z":102.35}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "da09c69aee726728cbae67db85b9b618c2c79cd749e7a80d3005624ce9964ce9",
+      "today": "3118bccf20692502cc19e01f66740270341ff741d1f4314c71729eafb43b1e10",
+      "points": "04bc136b045b760f3ff9f228979644b2172eec45df643cb8cb20ad0265d33010",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 396464,
+    "trees": null,
+    "today": {
+      "wallM": 0.529,
+      "roofM": 1.202,
+      "triangles": 944
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.211,
+      "triangles": 15488
+    }
   }
 }

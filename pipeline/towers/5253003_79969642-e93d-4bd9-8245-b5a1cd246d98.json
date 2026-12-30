@@ -20,5 +20,25 @@
       {"name":"raised roof","box":[-9,-13.7,4,16.7,2.9,7.45]},
       {"name":"annex","levels":[{"z":0,"outline":[[-20.39,9],[-1.3,9],[-1.3,24.7],[-26.36,24.4]]},{"z":4.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "faa98cc21763cfba4b5b1332f971408f5d72cc765ac5a6a29b0216c5dda2e83f",
+      "today": "1262a9d5f5ee7c517170e258401b4ab1b0de4cf4bd612d71d7ffb5e81b18e7bf",
+      "points": "84430a879478ba5a53b428d8793ce5abdf386acd90b5e9d4821cb160a4cceeb2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 115526,
+    "trees": null,
+    "today": {
+      "wallM": 0.304,
+      "roofM": 0.942,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.225,
+      "roofM": 0.363,
+      "triangles": 44
+    }
   }
 }

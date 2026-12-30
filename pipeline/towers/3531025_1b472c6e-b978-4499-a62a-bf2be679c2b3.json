@@ -50,5 +50,25 @@
       {"name":"south leg 7","levels":[{"z":6.4,"outline":[[14.8,-17.3],[15.2,-17.3],[15.2,-16.8],[14.8,-16.8]]},{"z":9.5,"outline":[[14.8,-14.2],[15.2,-14.2],[15.2,-13.7],[14.8,-13.7]]}]},
       {"name":"north leg 7","levels":[{"z":6.4,"outline":[[14.8,16.6],[15.2,16.6],[15.2,17.1],[14.8,17.1]]},{"z":9.5,"outline":[[14.8,13.6],[15.2,13.6],[15.2,14.1],[14.8,14.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6fc83791b4fe2b61c77ed7f85f55dc51939a67390082165e55a0498bb38bbae6",
+      "today": "888d8d782a7eafaa5a78f0764292e1258760ab3d8ba4dac91affdbec8c12a02e",
+      "points": "8d1567506c78b17b23ea54a1bddbff4ed99e31a03aed84436e528973b5cb4cc1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 123324,
+    "trees": null,
+    "today": {
+      "wallM": 1.407,
+      "roofM": 0.418,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.941,
+      "roofM": 0.313,
+      "triangles": 1116
+    }
   }
 }

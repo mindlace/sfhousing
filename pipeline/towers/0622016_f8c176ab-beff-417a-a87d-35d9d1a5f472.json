@@ -27,5 +27,25 @@
       {"name":"east front parapet","box":[9.95,13.3,8,10.4,19.3,9.1]},
       {"name":"cornice","box":[-10.4,19,8.7,10.4,19.9,9.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "849acd7d71d967832a175af2413b69d3afa4c048c7fb7973036b7e9058e306a2",
+      "today": "1dca65f88872578e7d2845dec0b6fc58a8faeb2cc24dfbe9af9d69cee59bf00e",
+      "points": "f8e1e3f2861cae3e04c02f4b1625a8ffca5bf643f0774cf7f4c68360f0f20331",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94077,
+    "trees": null,
+    "today": {
+      "wallM": 0.167,
+      "roofM": 0.22,
+      "triangles": 264
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.149,
+      "triangles": 128
+    }
   }
 }

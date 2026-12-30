@@ -26,5 +26,25 @@
       {"name":"north east wing","levels":[{"z":0,"outline":[[10,9.6],[13.6,9.6],[13.6,22.6],[3,22.6],[1.3,20.9],[1.3,19],[10,19]]},{"z":3.45}]},
       {"name":"east annex","levels":[{"z":0,"rect":[10,-12,13.1,-4.4]},{"z":2.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "07a2e703045b91fbd9a06055e657a660a37f392b5ccccea064327e83ccaf557b",
+      "today": "9ad1551bf6ba99be5839004bb011cdd974f4f624cb988a6f32364932d81f1835",
+      "points": "58aaee04d93c5662c50cde7373106be88727d6e6c5f05cfcee037d26f56e1a11",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 119001,
+    "trees": null,
+    "today": {
+      "wallM": 0.239,
+      "roofM": 0.078,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.075,
+      "triangles": 68
+    }
   }
 }

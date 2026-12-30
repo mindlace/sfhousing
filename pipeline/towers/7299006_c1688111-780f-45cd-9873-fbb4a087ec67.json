@@ -92,5 +92,25 @@
       {"name":"south link outer","levels":[{"z":0,"outline":[[-28.6,-26.5],[-19.5,-26.5],[-19.5,-22],[-27.1,-22]]},{"z":7.42},{"z":8.29,"outline":[[-28.8,-27.2],[-19.5,-27.2],[-19.5,-27.16],[-28.79,-27.16]]}]},
       {"name":"south link entrance","levels":[{"z":0,"outline":[[-19.6,-26.4],[-15.9,-26.4],[-15.9,-21.9],[-19.6,-21.9]]},{"z":6.63},{"z":7.36,"outline":[[-19.6,-21.94],[-15.9,-21.94],[-15.9,-21.9],[-19.6,-21.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a170b1a3b7e192c925ac40a6b27d484c11b7ff78e161a0a4589b4372a5db1840",
+      "today": "76a004bf77a6b5bab085dd5415f8029ba70ff378b92a63d2d8f649e1919ac039",
+      "points": "1780c0b0c34a340838c15ffe2d695e81219d50b1ff44a2feae7a04eb9fea2ebf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 802990,
+    "trees": null,
+    "today": {
+      "wallM": 0.885,
+      "roofM": 1.06,
+      "triangles": 990
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.122,
+      "triangles": 1472
+    }
   }
 }

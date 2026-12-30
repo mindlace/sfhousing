@@ -57,5 +57,25 @@
       {"name":"eight-sided roof house","levels":[{"z":48,"outline":[[26.6,8.5],[28.3,6.4],[31.6,6.6],[33.2,8.7],[32.3,12.4],[30.2,13.8],[28,13.1],[26.8,11.1]]},{"z":52.6}]},
       {"name":"lift house stair","box":[16.3,10.4,48,17.9,13.8,53.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81475a1ba8bc51a7f0657959be9dbce70481cd246cfbfa92a7c142c7bd11dc66",
+      "today": "4904520719b0e411707aac79206b64bf9d3855ecfac6e59d0c3a426e87d68e0c",
+      "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 745706,
+    "trees": null,
+    "today": {
+      "wallM": 1.334,
+      "roofM": 1.017,
+      "triangles": 474
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.289,
+      "triangles": 536
+    }
   }
 }

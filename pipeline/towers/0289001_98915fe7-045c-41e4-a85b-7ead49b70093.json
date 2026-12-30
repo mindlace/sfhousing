@@ -156,5 +156,25 @@
       {"name":"bank skylight south","levels":[{"z":12.1,"rect":[11,-15.9,31.7,-6.3]},{"z":12.3},{"z":14.1,"rect":[13,-13.8,29.7,-8.4]},{"z":14.9,"rect":[16,-11.15,26.7,-11.05]}]},
       {"name":"bank skylight north","levels":[{"z":12.1,"rect":[11,12.8,31.7,22.4]},{"z":12.3},{"z":14.1,"rect":[13,14.9,29.7,20.3]},{"z":14.9,"rect":[16,17.55,26.7,17.65]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9721f05e96790a5809c8fd9773a48c42948439b92c3ea31343a98e5257479c8d",
+      "today": "472d14435bc01e80b6d5f2e0fb416eff313d83fc1804f2195f89076657658ec2",
+      "points": "1660e4c753658f7dd8e04e780686978ee3a9174a8ad0ff8df4b22896c637c74f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 709879,
+    "trees": null,
+    "today": {
+      "wallM": 1.695,
+      "roofM": 1.873,
+      "triangles": 278
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.233,
+      "triangles": 2558
+    }
   }
 }

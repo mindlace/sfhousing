@@ -51,5 +51,25 @@
       {"name":"cupola","levels":[{"z":10,"outline":[[-28.6,9.1],[-27.1,9.1],[-27.1,10.7],[-28.6,10.7]]},{"z":15.4},{"z":17.5,"outline":[[-27.95,9.8],[-27.75,9.8],[-27.75,10],[-27.95,10]]}]},
       {"name":"east corner","box":[25.5,8.2,0,28.2,11,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ac37c0d14ac78ce1d176e4247d4e633475b6f660149f3eefd9d592ca931a2036",
+      "today": "4d6145aa76f82d30ab4f559b9daac7f72bb603833e8fadd185b171174e701b66",
+      "points": "3d4493cb7af727807ff26f2c75e82a19e232c48905490d4f60f55ef7bdf6892b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 157052,
+    "trees": null,
+    "today": {
+      "wallM": 0.443,
+      "roofM": 0.207,
+      "triangles": 948
+    },
+    "model": {
+      "wallM": 0.342,
+      "roofM": 0.183,
+      "triangles": 638
+    }
   }
 }

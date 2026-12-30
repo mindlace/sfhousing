@@ -41,5 +41,25 @@
       {"name":"roof","levels":[{"z":6.5,"rect":[-6.45,-30.1,7.1,30.1]},{"z":6.8},{"z":8.42,"rect":[0.45,-30.1,0.55,30.1]}]},
       {"name":"lean-to glasshouse","levels":[{"z":0,"rect":[-11.1,-7.5,-5.8,8.3]},{"z":3.4},{"z":4.3,"rect":[-5.9,-7.5,-5.8,8.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e2129620648748656fabff467bcc70e661b27fa35393691f384dec32a88df2e0",
+      "today": "a0dd8490d21c5f2a7ae25f875730871c6a82ec83495a0702506f1fd696cf13e2",
+      "points": "6abb87d7a48ae33b513536a01fb4421856a3c74166a7340fdd4caee53ea42156",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81115,
+    "trees": null,
+    "today": {
+      "wallM": 0.549,
+      "roofM": 0.118,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.404,
+      "roofM": 0.072,
+      "triangles": 68
+    }
   }
 }

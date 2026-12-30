@@ -19,5 +19,25 @@
       {"name":"shed","levels":[{"z":0,"outline":[[-6.9,-21.8],[6.85,-21.8],[6.85,17.15],[-6.9,17.15]]},{"z":9.38},{"z":10.23,"outline":[[-0.15,-21.8],[-0.05,-21.8],[0.5,17.15],[0.4,17.15]]}]},
       {"name":"rear bay","levels":[{"z":0,"outline":[[-6.9,16.7],[6.65,16.7],[6.65,21.55],[-6.9,21.55]]},{"z":7.93},{"z":8.12,"outline":[[-6.9,16.7],[6.65,16.7],[6.65,16.8],[-6.9,16.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54caa250a6fd32999efd75e31ad8c8631e684b8503d35ed501f926b5c964be11",
+      "today": "f67c997319a5b1aba1f8b843e311f669c4ec034b9ab97672f9a3d1a814041c8b",
+      "points": "d8a623840bbc85efdd88deb14e06f37bc902e114538c6dbe57dd7dbf7a7c7c4e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 38281,
+    "trees": null,
+    "today": {
+      "wallM": 0.056,
+      "roofM": 0.065,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.044,
+      "roofM": 0.043,
+      "triangles": 32
+    }
   }
 }

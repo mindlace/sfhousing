@@ -45,5 +45,25 @@
       {"name":"east balcony 4","box":[49,-3.7,10,50.8,-0.2,10.9]},
       {"name":"west balcony 5","box":[-46.8,-3.7,3.4,-45,-0.2,4.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fff04f37758030028f628342167dcc87aea326f9c32bf11702b556c0c5ddae3b",
+      "today": "76a8400e96abc9befb077d4911f287ef81f5babd131dfc3109e2b30fdc703c0a",
+      "points": "b9ac290053d982c06af32ef73dacbf184954cd775f338d92bdd7d37745ce402a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 219400,
+    "trees": null,
+    "today": {
+      "wallM": 1.276,
+      "roofM": 1.241,
+      "triangles": 138
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.198,
+      "triangles": 322
+    }
   }
 }

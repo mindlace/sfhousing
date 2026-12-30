@@ -42,5 +42,25 @@
       {"name":"stair and lift head","box":[3.2,7.4,17,10.65,11.4,20.2]},
       {"name":"roof plant","box":[2.4,13.2,17,8.8,16.5,19.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a7901b35fed4efc492dbefd19001cc227ea15120f06893e5f7db77f1f64ff183",
+      "today": "bd0433f7c41671398e3508cbe02bfa2aba33f4030562a571fa832cd46697b48f",
+      "points": "913a5a5b80ddcfe2f1b840900effd935e25c38172f0223c4ffe916227aa0d840",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 107235,
+    "trees": null,
+    "today": {
+      "wallM": 0.251,
+      "roofM": 0.337,
+      "triangles": 332
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.188,
+      "triangles": 412
+    }
   }
 }

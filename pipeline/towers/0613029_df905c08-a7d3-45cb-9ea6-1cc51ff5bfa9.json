@@ -136,5 +136,25 @@
       {"name":"air handler, duct","box":[17,13.5,40,21.2,15.2,42.6]},
       {"name":"air handler, duct","box":[17,-8.55,40,19,-6.9,42.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4fd34752c2fde9b235945fd5b290b4a664b9c13c632cf3d9d2c63ae6312ed88c",
+      "today": "6fc23a272a9f6cbd675ab2535fc818d31a6a514e886bd0ed8b3441a3acaf4a22",
+      "points": "d632b526318bb3b53df4cc08a9969165192ad7282edfe40ea8311baeea02fd2c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 514611,
+    "trees": null,
+    "today": {
+      "wallM": 0.35,
+      "roofM": 0.575,
+      "triangles": 7154
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.166,
+      "triangles": 5088
+    }
   }
 }

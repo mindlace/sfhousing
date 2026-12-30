@@ -527,5 +527,25 @@
       {"name":"E awning","levels":[{"z":15.4,"outline":[[20.46,1.65],[20.6,1.83],[20.46,1.83]]},{"z":16.42,"outline":[[17.7,1.65],[20.6,5.3],[17.7,5.3]]}]},
       {"name":"E awning","levels":[{"z":15.4,"outline":[[20.46,5.6],[20.6,5.78],[20.46,5.78]]},{"z":16.42,"outline":[[17.7,5.6],[20.6,9.25],[17.7,9.25]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "285a93952de9ec78fd30048999bfebe057d655e4507b6dbd0ddd40ab04384124",
+      "today": "ddde6675507edf2b308a3b07f9851b5ec8f684d9e6e71c9e6031d7af1a01851c",
+      "points": "96152992f29937de6fd44a916974b55b9b223e235fa1f6014de8beefbce95e6a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 400391,
+    "trees": null,
+    "today": {
+      "wallM": 0.761,
+      "roofM": 1.528,
+      "triangles": 1004
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.367,
+      "triangles": 8446
+    }
   }
 }

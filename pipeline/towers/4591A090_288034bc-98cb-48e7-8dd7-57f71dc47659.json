@@ -47,5 +47,25 @@
       {"name":"hood on the north face","box":[-3.5,19,3.5,0,21.3,5]},
       {"name":"hood on the south end of the east wing","levels":[{"z":4.55,"outline":[[20.1,-31.4],[23.1,-31.2],[23,-29.7],[20,-29.9]]},{"z":5.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "150c1c3980b4c56501dd17f22add9e65a932016e1bdd6e9b64f7138ef832d540",
+      "today": "8626631ed10acc9b0305b4f38b632cc82cd6a220c035a119389dd4e1d23853ed",
+      "points": "2277429012bb9958b9233b6884dad2357eafb6fd94d0487a3781f35850ef5e43",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 192501,
+    "trees": null,
+    "today": {
+      "wallM": 0.507,
+      "roofM": 0.314,
+      "triangles": 546
+    },
+    "model": {
+      "wallM": 0.483,
+      "roofM": 0.065,
+      "triangles": 488
+    }
   }
 }

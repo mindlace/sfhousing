@@ -54,5 +54,25 @@
       {"name":"east balcony wall, north","box":[8.7,6,9,10.9,6.3,10.45]},
       {"name":"east balcony wall, south","box":[8.7,-16.3,9,10.9,-16,10.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f32864d3a15010f7614777c2c83acb3b0fb81b4e864a8b014c0d6b827368d895",
+      "today": "f7a8857c4c5cb3421fdeed2c2073642e0ab49a1a9824956a647d6a0646465567",
+      "points": "62e03342a0793f10444e18048f15f82f09c2c220caba85513c8b78fd326fba32",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 101360,
+    "trees": null,
+    "today": {
+      "wallM": 0.385,
+      "roofM": 0.37,
+      "triangles": 1116
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.2,
+      "triangles": 302
+    }
   }
 }

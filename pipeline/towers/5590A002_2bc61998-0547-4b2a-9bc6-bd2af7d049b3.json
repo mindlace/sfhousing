@@ -21,5 +21,25 @@
       {"name":"south parapet","levels":[{"z":7.5,"rect":[-12.1,-33.7,11.9,12.7],"holes":[[[-11.7,-33.300000000000004],[-11.7,12.299999999999999],[11.5,12.299999999999999],[11.5,-33.300000000000004]]]},{"z":9.5}]},
       {"name":"north parapet","levels":[{"z":7.5,"rect":[-11.8,12.3,11.9,32.9],"holes":[[[-11.4,12.700000000000001],[-11.4,32.5],[11.5,32.5],[11.5,12.700000000000001]]]},{"z":9.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b53e4c639b287a8ab3628ca1934fe060a2039510654a6af458a4fe66ac63681a",
+      "today": "c20fb1ed49f999fcad3f89a4a93842991cda9c54068869aa10b11e97e6d8694c",
+      "points": "5dbd02c77f1f0601f6065cccb6df5133cadc6c7761b06177e4e2aa4fe2c7957d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 107436,
+    "trees": null,
+    "today": {
+      "wallM": 0.308,
+      "roofM": 0.365,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.073,
+      "roofM": 0.124,
+      "triangles": 60
+    }
   }
 }

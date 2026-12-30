@@ -132,5 +132,25 @@
       {"name":"fire escape landing 15","box":[-1.54,21.95,52.22,0.12,25.2,52.52]},
       {"name":"fire escape head","box":[-1.54,22,57.5,0.12,25.2,58.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "10349e0a765e4165d8d73c14e615d86b993e8a130e9e260dd04bedc1b7b5573a",
+      "today": "27dba298957d1d9ef7aeff308d4693e79c710f4e99b97801ea5ad318dc0315a9",
+      "points": "50a3c69c4dbd774b45f5198f82559fdc50398652a9626a179b6754ee8b3c2601",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 159541,
+    "trees": null,
+    "today": {
+      "wallM": 0.613,
+      "roofM": 0.118,
+      "triangles": 540
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.07,
+      "triangles": 14918
+    }
   }
 }

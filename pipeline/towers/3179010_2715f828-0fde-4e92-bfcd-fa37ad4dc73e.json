@@ -40,5 +40,25 @@
       {"name":"duct","box":[-7.95,-7.9,7.9,-5.1,4.4,10]},
       {"name":"return duct","box":[-4.7,-7.2,7.9,-3.4,3.4,9.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8b46de3bb6140168f48e00bbf74b0c82066cd825bcaa91c419770fa17058713e",
+      "today": "d932d803126daef928c961c1f716f67eb46e3bb0eacfdfe8151daa34719bde3f",
+      "points": "0077cafc285ce647d33518b53ac7fc4867498b381ddb0ecf7e3663b9a431fa69",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 133534,
+    "trees": null,
+    "today": {
+      "wallM": 2.609,
+      "roofM": 0.821,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 2.478,
+      "roofM": 0.575,
+      "triangles": 250
+    }
   }
 }

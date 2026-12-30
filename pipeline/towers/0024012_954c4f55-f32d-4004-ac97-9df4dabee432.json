@@ -25,5 +25,25 @@
       {"name":"court bay 2","box":[1.9,13.5,1,4.6,14.3,10.3]},
       {"name":"court bay 3","box":[6,13.5,1,8.7,14.3,10.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "971ffbd373ca5c925ad3a09ce2e11138a769c517b5a08a3847eacae3e0d9ee0b",
+      "today": "e98d6352329e43f395895c375c67cf87ac4451f5aa7f5586cfc8330b6005350e",
+      "points": "93790d39955e26051cd53a9cf7b9dde3302395f7c1ac2a5a5997f62961b20018",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 61834,
+    "trees": null,
+    "today": {
+      "wallM": 0.288,
+      "roofM": 0.267,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.166,
+      "triangles": 146
+    }
   }
 }

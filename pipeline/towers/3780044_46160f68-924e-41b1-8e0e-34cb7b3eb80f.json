@@ -34,5 +34,25 @@
       {"name":"stair house, middle","levels":[{"z":15,"outline":[[-4.4,-7.7],[2,-7.7],[2,0.4],[-2.3,0.4],[-2.3,-2.7],[-4.4,-2.7]]},{"z":21.3}]},
       {"name":"terrace canopy","levels":[{"z":18.8,"outline":[[8.8,23.6],[11.7,23.6],[11.7,28],[14.4,30.7],[11.2,34.1],[8.8,31.6]]},{"z":19.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3f8a6f32dc343eb8125d1f7cfd257ab38569b54ffd36a481a9441d41d3d4a206",
+      "today": "627c3eb3bac937ac76eef68507682b8b2243ffc58b5bc9fd7fb0ce0f306a47aa",
+      "points": "c45d036e004375668392b5ebeb7939a9ef50a188ffb7f0fa4c1e323db66f2fe2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 279532,
+    "trees": null,
+    "today": {
+      "wallM": 0.264,
+      "roofM": 0.619,
+      "triangles": 850
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.399,
+      "triangles": 704
+    }
   }
 }

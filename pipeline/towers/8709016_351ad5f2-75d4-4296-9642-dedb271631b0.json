@@ -33,5 +33,25 @@
       {"name":"penthouse, low part","levels":[{"z":33,"outline":[[0,-6.8],[20,-4.2],[19.8,0.3],[11,3],[0,5]]},{"z":36.8}]},
       {"name":"lift head","box":[-3,-4.6,37,0.5,-0.2,39.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1dfc5080468b072af353bc2296e471eca7de1114091f28d89f300c2bfb2365fe",
+      "today": "52dbe9909ecc3c7c4d4e1f7f644699594147d8cdb066e816e5ea6923c9558304",
+      "points": "2f3c0624b71daf67521951487700982aa5ed1a1348c1c100c27e8d0390b1b518",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 332471,
+    "trees": null,
+    "today": {
+      "wallM": 1.024,
+      "roofM": 0.835,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.905,
+      "roofM": 0.348,
+      "triangles": 158
+    }
   }
 }

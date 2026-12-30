@@ -29,5 +29,25 @@
       {"name":"low annex","levels":[{"z":0,"outline":[[23.3,19],[33,20.5],[32.7,26],[31.2,32.3],[25.6,31.6],[25.6,28.9],[24,28.7],[24,26]]},{"z":2.2}]},
       {"name":"south awning","levels":[{"z":3.9,"rect":[-11.2,-21,7.8,-18.9]},{"z":4.1},{"z":5,"rect":[-11.2,-19,7.8,-18.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eec4ea81e85dda24160d77250b3d302feff1c759528e5a42b822a671f7eedd3f",
+      "today": "29747790beb97afe5c3b3deaec2f42334f353ea3053df4a30c723b183e78a253",
+      "points": "272173dbd4feab51a06cb11440c1d9855dd0b95a83821ea0df4903b5a1e78e9f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 255486,
+    "trees": null,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.497,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.186,
+      "triangles": 152
+    }
   }
 }

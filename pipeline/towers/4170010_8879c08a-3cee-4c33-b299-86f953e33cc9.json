@@ -55,5 +55,25 @@
       {"name":"stack 58.6 3.25","levels":[{"z":5.6,"rect":[56.7,1.35,60.5,5.15]},{"z":6.95,"rect":[56.7,1.35,60.5,5.15]},{"z":7.85,"rect":[57.15,1.8,60.05,4.7]},{"z":8.3,"rect":[57.6,2.25,59.6,4.25]}]},
       {"name":"flue 58.6 3.25","curved":true,"levels":[{"z":5.7,"outline":[[59.8,3.25],[59.45,4.1],[58.6,4.45],[57.75,4.1],[57.4,3.25],[57.75,2.4],[58.6,2.05],[59.45,2.4]]},{"z":11.95}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9c9c2b315da303459a717ad25be6c3fcc8ed7b2ab88c361d0250a187ddd9cc20",
+      "today": "1dd1e48f4485ed95677c93ed49f695a0920468676d9ef3e041923d02742f02da",
+      "points": "45cfac9811e8ca1fcc0330e0aa7773f0f36095538c3b8c7283daa58ebe3248ea",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 733471,
+    "trees": null,
+    "today": {
+      "wallM": 0.573,
+      "roofM": 0.333,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.086,
+      "triangles": 1094
+    }
   }
 }

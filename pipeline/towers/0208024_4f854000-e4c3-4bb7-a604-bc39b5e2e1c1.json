@@ -472,5 +472,25 @@
       {"name":"entrance floor edge","box":[-21.8,-7.61,12.35,-20.5,8.61,12.95]},
       {"name":"entrance floor edge","box":[-21.8,-9.35,8.7,-20.5,10.35,9.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf515852ed634d2143dbe4bf0b04040268628c26feac67aa7e2619423c0c57ac",
+      "today": "b7cb234bc73debfa4070df80c465e7df33e84a9ce5a370fce30bd27f5483cd21",
+      "points": "1732bc8ff00a84daf98498c319ed648a049e8eeb2ebcaaf050dc62f831501753",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 308320,
+    "trees": null,
+    "today": {
+      "wallM": 2.047,
+      "roofM": 3.105,
+      "triangles": 394
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 1.065,
+      "triangles": 10258
+    }
   }
 }

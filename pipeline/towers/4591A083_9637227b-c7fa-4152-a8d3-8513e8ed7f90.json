@@ -19,5 +19,25 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-30.7,-22.1],[30.7,-22.1],[30.7,25.2],[-30.7,25.2]]},{"z":10.4},{"z":10.6,"outline":[[-30.7,-22.1],[30.7,-22.1],[30.7,12.7],[-30.7,12.7]]},{"z":10.96,"outline":[[-30.7,-5.1],[30.7,-5.1],[30.7,-5],[-30.7,-5]]}]},
       {"name":"south dock","levels":[{"z":0,"outline":[[-30.7,-26.2],[30.7,-26.2],[30.7,-22],[-30.7,-22]]},{"z":2.95}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "59a1ba588e00c017c3efc03923883d4ce92bc301cb83e2881ca269c4d5911073",
+      "today": "e31ea02d004a1d1db195b2cd218c5dc4cacd73b071dc4d0feafb7091f6909477",
+      "points": "77cb933580d461f1beb630d10c7dc3eda88eb96a7abd5ad46cdcf990fa330129",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 230773,
+    "trees": null,
+    "today": {
+      "wallM": 0.222,
+      "roofM": 0.161,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.051,
+      "roofM": 0.053,
+      "triangles": 32
+    }
   }
 }

@@ -193,5 +193,25 @@
       {"name":"crown bar","box":[-10.25,-0.55,84.8,10.1,4.15,88.72]},
       {"name":"crown bar parapet","levels":[{"z":88.5,"outline":[[-10.25,-0.55],[10.1,-0.55],[10.1,4.15],[-10.25,4.15]],"holes":[[[-9.95,-0.25],[-9.95,3.85],[9.8,3.85],[9.8,-0.25]]]},{"z":89.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "17bef0321ee02e19029af81fa20e211b93cd6660ea7cab960418e24bb5b522a5",
+      "today": "85b7678846265aed14473916a146efbc19fb0165b9a99bb98fa692ec8958cdc0",
+      "points": "24b5aad4bcbb7303feeb21b0e96465c94a31afe6183132caaf63c55dc754b367",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 171387,
+    "trees": null,
+    "today": {
+      "wallM": 0.372,
+      "roofM": 0.538,
+      "triangles": 868
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.247,
+      "triangles": 8100
+    }
   }
 }

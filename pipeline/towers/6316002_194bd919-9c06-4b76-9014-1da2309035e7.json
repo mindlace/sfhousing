@@ -31,5 +31,25 @@
       {"name":"south canopy","levels":[{"z":2.3,"outline":[[4.5,-72.7],[14.6,-72.7],[14.6,-70],[6.7,-70],[6.7,-58],[5.6,-58],[5.6,-64.4],[4.5,-64.4]]},{"z":2.6}]},
       {"name":"chimney","box":[-20.9,14.1,0,-19.8,15.3,10.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cbb2a6cb90b93bb1d15d1adf29217dee260254657fe88f7176024be1d53884ea",
+      "today": "000c29c21bd35feeba50ed12436bdd479f486157884b2a60bb95354c2259a101",
+      "points": "7749ee63754559b75254029e3e4b3490523b06b568ba9d36b9ecf0c9cd5812e5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 300791,
+    "trees": null,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.442,
+      "triangles": 1356
+    },
+    "model": {
+      "wallM": 0.596,
+      "roofM": 0.127,
+      "triangles": 206
+    }
   }
 }

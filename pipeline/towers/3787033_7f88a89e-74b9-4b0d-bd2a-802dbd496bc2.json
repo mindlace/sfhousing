@@ -26,5 +26,25 @@
       {"name":"west parapet","box":[-11.8,-6,0,-11,1.4,10.3]},
       {"name":"raised corner","box":[6.4,-19.4,0,11.4,-16.2,10.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "855e81f764537d4b05d453cef4c03d6924bf1f64606f3dd5c09a9b13474289ed",
+      "today": "46a2b58760963fd7b7d07060bd702b8ab746304234089a23cc6619f3796e130c",
+      "points": "786cc27758f940a75d4ca90f6be3e9cd955da1c06dac1a337d6cee7deaccbe02",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84371,
+    "trees": null,
+    "today": {
+      "wallM": 0.593,
+      "roofM": 0.247,
+      "triangles": 276
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.198,
+      "triangles": 110
+    }
   }
 }

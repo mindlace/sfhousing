@@ -48,5 +48,25 @@
       {"name":"cornice north-east","levels":[{"z":23.2,"outline":[[41,15.6],[43.6,15.6],[43.6,29],[30,29],[30,27],[41,27]]},{"z":23.8}]},
       {"name":"cornice south-west","box":[-53.9,-29.7,23.2,-40.5,-16.5,23.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "44c1aded948439d98590bbf7084e0041bb29597f76398fdc21281fcc088ae732",
+      "today": "45d0de7fc4896975e30fe52381eab7d7eefc2f282dc4100f965f22f0668dd7fa",
+      "points": "46bd7459942cd606ed3b038473f334210506b3959d6f9237bd8a2dd21887869a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 523732,
+    "trees": null,
+    "today": {
+      "wallM": 1.295,
+      "roofM": 0.734,
+      "triangles": 2082
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.173,
+      "triangles": 816
+    }
   }
 }

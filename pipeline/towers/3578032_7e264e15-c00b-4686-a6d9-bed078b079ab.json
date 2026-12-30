@@ -30,5 +30,25 @@
       {"name":"rear low part","box":[12,-9.05,0,15.25,0.5,3.5]},
       {"name":"entrance canopy","box":[-15.95,-4.1,2.8,-14.9,4.5,3.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d7aa6c13c79d3ed50c7c682811e188a9e3f3c81d2c4ddde3e9e7fada9e013cfa",
+      "today": "34e778f0693f602f33e71eb5e456ee62229552eced46b7f26871d3c10ff9f342",
+      "points": "3288e3a33b6805ab82854aa30cb69d302e50b0c04336ac03b5f2c12d37bc227a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63761,
+    "trees": null,
+    "today": {
+      "wallM": 0.276,
+      "roofM": 0.208,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.126,
+      "triangles": 196
+    }
   }
 }

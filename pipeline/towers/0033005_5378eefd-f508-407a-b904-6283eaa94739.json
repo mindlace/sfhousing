@@ -32,5 +32,25 @@
       {"name":"north-east annex parapet","levels":[{"z":0,"outline":[[49,27.3],[69.3,27.3],[69.3,40.3],[49,40.3]],"holes":[[[49.35,27.65],[68.95,27.65],[68.95,39.95],[49.35,39.95]]]},{"z":7.25}]},
       {"name":"north-east annex","levels":[{"z":0,"rect":[49.2,27.5,69.1,40.1]},{"z":6.21}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a1c9297a6aa4225e072148528a2178a502fd75b32d52fad4fad2ce1eadd6c303",
+      "today": "1a0b9f9b7bbddd8932cf2f9f1b8db8157ca4e55d0a6919b6b083b90512055450",
+      "points": "ebfcbe9095030b63361910a9b00b7c3b95a256faaac62ea31606b9c97bc85102",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 899206,
+    "trees": null,
+    "today": {
+      "wallM": 0.812,
+      "roofM": 0.369,
+      "triangles": 1314
+    },
+    "model": {
+      "wallM": 0.655,
+      "roofM": 0.227,
+      "triangles": 394
+    }
   }
 }

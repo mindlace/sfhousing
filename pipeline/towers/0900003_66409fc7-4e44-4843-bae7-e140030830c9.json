@@ -57,5 +57,25 @@
       {"name":"chimney pavilion north","levels":[{"z":0,"outline":[[32.83,6.8],[34.52,6.87],[34.44,8.77],[32.74,8.69]]},{"z":10.4}]},
       {"name":"chimney pavilion south","levels":[{"z":0,"outline":[[37.65,-6.8],[40.24,-6.68],[40.17,-5.08],[37.57,-5.2]]},{"z":10.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dfbf62ca755796522576e7c6513b4ed5ed99594b2f89423de5409304b5c274b1",
+      "today": "f026bbeb8b038a12918bd276506c65cce5454da9b55fa77426f350af520d07b4",
+      "points": "b83f7c3303d2113be7177c5a3dc357603932b10e3aaa2a1fd14ec02b2ff204c2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 420235,
+    "trees": null,
+    "today": {
+      "wallM": 0.489,
+      "roofM": 0.784,
+      "triangles": 1366
+    },
+    "model": {
+      "wallM": 0.456,
+      "roofM": 0.166,
+      "triangles": 638
+    }
   }
 }

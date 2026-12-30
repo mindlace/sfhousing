@@ -42,5 +42,25 @@
       {"name":"entrance sign wall","levels":[{"z":4,"outline":[[-8.6,-1.6],[-3.8,-7],[-3.5,-6.7],[-8.3,-1.3]]},{"z":9.2},{"z":11,"outline":[[-6.8,-3.625],[-5.6,-4.975],[-5.3,-4.675],[-6.5,-3.325]]}]},
       {"name":"party wall","box":[0.9,-26.6,8,1.4,-18.9,11.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b6b7ac4dc0c94b618cb115509418775ba4f29399912d95e632ae526fb8574528",
+      "today": "09d1b43b0184beebeacfcaf9f51a0a022a5dfc2af922de1f378fbedb0df16091",
+      "points": "22ea5bb1c3231ae1174404b80bf1eb4fbfcb6e43865f67429cb91738db71409a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 217579,
+    "trees": null,
+    "today": {
+      "wallM": 0.509,
+      "roofM": 0.84,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.283,
+      "roofM": 0.198,
+      "triangles": 424
+    }
   }
 }

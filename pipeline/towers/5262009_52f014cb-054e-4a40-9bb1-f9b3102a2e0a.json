@@ -34,5 +34,25 @@
       {"name":"east tower parapet","levels":[{"z":19.9,"rect":[31.2,-17.5,56.7,-4.8],"holes":[[[31.599999999999998,-17.1],[31.599999999999998,-5.2],[56.300000000000004,-5.2],[56.300000000000004,-17.1]]]},{"z":21}]},
       {"name":"east stair","box":[53,-5,0,56.7,-1,21]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3312cb8992c68b99f70499099dd43a6517b5305e3b7275d256fbaca268e7cc75",
+      "today": "d65a1a485e934e69cc76ad7050fa3ad9e736a86b99a7b157ef4090efba40560c",
+      "points": "c17e373827861b6d43a1767187173460e21d1ba4bd2b7354ee3640e778fa4a00",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 254145,
+    "trees": null,
+    "today": {
+      "wallM": 1.484,
+      "roofM": 1.475,
+      "triangles": 856
+    },
+    "model": {
+      "wallM": 0.818,
+      "roofM": 1.182,
+      "triangles": 260
+    }
   }
 }

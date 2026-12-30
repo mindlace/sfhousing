@@ -179,5 +179,25 @@
       {"name":"low block, step","box":[-2,-1.7,20,18.9,0.8,23.5]},
       {"name":"low block, duct","bar":{"from":[12,-15.1,25.2],"to":[18.3,-21.1,25.6],"width":1.6}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bbc8faf938aabc0a84709166fa61439d8e160db85f6de5801693463da39967d4",
+      "today": "5d605815b960a0663a065eef0eb234d9d74927d5be4da5b0e5116cfdba167631",
+      "points": "23864e736226cc710aef69f761ce33e6240de719830a2f4be23d3ca9543d29f3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 345147,
+    "trees": null,
+    "today": {
+      "wallM": 0.794,
+      "roofM": 1.824,
+      "triangles": 2740
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.217,
+      "triangles": 12926
+    }
   }
 }

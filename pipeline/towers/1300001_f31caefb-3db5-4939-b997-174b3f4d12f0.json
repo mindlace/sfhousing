@@ -27,5 +27,25 @@
       {"name":"north porch roof","levels":[{"z":3.45,"outline":[[-15.63,9.43],[-11.73,9.39],[-11.71,11.39],[-15.61,11.43]]},{"z":3.7},{"z":4,"outline":[[-15.63,9.43],[-11.73,9.39],[-11.72,10.39],[-15.62,10.43]]}]},
       {"name":"west door canopy","levels":[{"z":2.95,"outline":[[-32.12,-1.69],[-30.42,-1.71],[-30.39,2.09],[-32.09,2.11]]},{"z":3.15},{"z":3.9,"outline":[[-30.52,-1.71],[-30.42,-1.71],[-30.39,2.09],[-30.49,2.09]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1383ce2471436b68ac05e3008d22b15a4d67711679be4114594b3419e74d4d6f",
+      "today": "1ea3d09a57edbb6aebf15bbd67470df4d240bc49dc0b9811d202e9824e58d4c5",
+      "points": "2913454bd9ecdd86de466233d7c7eea890d0dbc2bd1b2c8fc3c4c0fa67f62cfa",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 123128,
+    "trees": null,
+    "today": {
+      "wallM": 0.273,
+      "roofM": 0.037,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.03,
+      "triangles": 136
+    }
   }
 }

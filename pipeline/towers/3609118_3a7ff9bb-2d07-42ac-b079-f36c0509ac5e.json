@@ -51,5 +51,25 @@
       {"name":"north unit","box":[3,8.5,9,5,10.5,11.1]},
       {"name":"unit step","box":[5,-2.7,9,7.9,-1.9,11.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4ba5ac377ba8c7769d2b39b9b81bdcae87d08a6c4254851f6482ce2dceaf9055",
+      "today": "9617ef16c58185dd7e36bdfd1a6d00070223c76aed065db0f713a03f87254dbc",
+      "points": "854dac1afdecf40e144fb6735b61320cc78835da129496c83f9bd11343a0fe3d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 116942,
+    "trees": null,
+    "today": {
+      "wallM": 0.205,
+      "roofM": 0.167,
+      "triangles": 588
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.154,
+      "triangles": 394
+    }
   }
 }

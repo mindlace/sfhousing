@@ -33,5 +33,25 @@
       {"name":"skylight 4 middle","levels":[{"z":9.8,"rect":[-3.4,-11.45,1.05,-9.35]},{"z":10.700000000000001,"rect":[-3.4,-11.45,1.05,-9.35]},{"z":12.55,"rect":[-3.4,-9.95,1.05,-9.35]}]},
       {"name":"skylight 4 east","levels":[{"z":9.8,"rect":[2.1,-11.45,4.75,-9.35]},{"z":10.450000000000001,"rect":[2.1,-11.45,4.75,-9.35]},{"z":12.3,"rect":[2.1,-9.95,4.75,-9.35]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d23a5c33178f9e979a5eb6e32e1e014468857fa33f42d29f10861f1077abe264",
+      "today": "d60169090c257ef3d2f09453b93d4132fff78150b50e687e9ee4dbd301dc8aa1",
+      "points": "48a313e78657e68270e2c4f126ee0836b1798a2786bd2f78915066ac03308822",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 50208,
+    "trees": null,
+    "today": {
+      "wallM": 0.209,
+      "roofM": 0.159,
+      "triangles": 586
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.115,
+      "triangles": 334
+    }
   }
 }

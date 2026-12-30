@@ -52,5 +52,25 @@
       {"name":"stair","box":[16.6,6.6,20.2,20.7,10.2,23.7]},
       {"name":"canopy","box":[14.7,29.7,2.5,36,32.5,2.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "744c6f8c6924f5c845b66a8fcbafe895806c6855cf60bb8df9cdef94994b9731",
+      "today": "d01fc4fe365a521116868f394dfd9b3cd3ab3f2c4a4d4f2e9f7c92061cc87b53",
+      "points": "60e142c68daac62041cb025cd6ac3d314376377729fa5db32ca04aec93c81454",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 613956,
+    "trees": null,
+    "today": {
+      "wallM": 0.409,
+      "roofM": 0.64,
+      "triangles": 458
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.353,
+      "triangles": 780
+    }
   }
 }

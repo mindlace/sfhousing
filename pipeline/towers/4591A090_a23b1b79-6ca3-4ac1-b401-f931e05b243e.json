@@ -27,5 +27,25 @@
       {"name":"low hall south of the opening","levels":[{"z":0,"rect":[-27.3,-21.3,-21.9,-15.5]},{"z":3.2},{"z":3.63,"rect":[-27.3,-15.6,-21.9,-15.5]}]},
       {"name":"north side","levels":[{"z":0,"rect":[-36.8,14.6,36.6,21.3]},{"z":3.75},{"z":4.2,"rect":[-36.8,14.6,36.6,14.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c6972741526282185ddf83881fd7ad98fbce77836506087ad9f495e38e807390",
+      "today": "782058c896b21385345d77fba87306f65436af45d97ec151950b42c9b4ea09ea",
+      "points": "d43b79d042ea78b002f35b65bdeda4cd0203292e717fecbd78ef3b5aaeb45606",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 312690,
+    "trees": null,
+    "today": {
+      "wallM": 0.303,
+      "roofM": 0.243,
+      "triangles": 902
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.116,
+      "triangles": 78
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"ducts","box":[3.6,5.6,13,7.7,10.9,14.4]},
       {"name":"gabled canopy","levels":[{"z":3.2,"rect":[-11.3,11.85,11.8,16.7]},{"z":3.4,"rect":[-11.3,11.85,11.8,16.7]},{"z":4.35,"rect":[-11.3,14.05,11.8,14.15]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e4ff2c5713e657d552000c70a789c705aaedfc536095f1cdd993e3d5b3d2856",
+      "today": "a06c3c7c514e1d35ff6a8b9c7d64f3533fced7490836774f6e0d67ef6ad923c5",
+      "points": "1c9792809abc8135b3cea27eccebd6bed0124ecffdc754c6ef39912e1570e776",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54069,
+    "trees": null,
+    "today": {
+      "wallM": 0.354,
+      "roofM": 0.312,
+      "triangles": 356
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.093,
+      "triangles": 214
+    }
   }
 }

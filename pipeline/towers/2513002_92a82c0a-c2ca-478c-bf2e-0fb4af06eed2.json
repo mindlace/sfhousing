@@ -26,5 +26,25 @@
       {"name":"court awning","levels":[{"z":3.7,"rect":[-6.9,-2.4,-3,-1.3]},{"z":3.95},{"z":4.45,"outline":[[-6.9,-2.4],[-3,-2.4],[-3,-2.2],[-6.9,-2.2]]}]},
       {"name":"court parapet","box":[-19.83,-2.65,7,-1.9,-2.3,8.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d6b7d470634c4dcb802a1cb34be3f5f4f7e198ed47e2df0aa98fbc3b8a4310f7",
+      "today": "29d6dcc1a77a870cbd4c8bcfb99142f50f2b711a59d8b6a562cd6797697259dc",
+      "points": "b21603e1ab15960f952a199e77966eef83f12918e39e83bcae180ef84cde5800",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63970,
+    "trees": null,
+    "today": {
+      "wallM": 0.148,
+      "roofM": 0.171,
+      "triangles": 492
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.107,
+      "triangles": 250
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"west stack","curved":true,"levels":[{"z":0,"outline":[[-7.05,12],[-7.21,12.5],[-7.64,12.81],[-8.16,12.81],[-8.59,12.5],[-8.75,12],[-8.59,11.5],[-8.16,11.19],[-7.64,11.19],[-7.21,11.5]]},{"z":13.3}]},
       {"name":"east stack","curved":true,"levels":[{"z":0,"outline":[[7.65,12],[7.49,12.5],[7.06,12.81],[6.54,12.81],[6.11,12.5],[5.95,12],[6.11,11.5],[6.54,11.19],[7.06,11.19],[7.49,11.5]]},{"z":13.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0fdf8f8e5129cccb78c615293cfe6745644c50fd2abad86c8be1ea11bd5c0602",
+      "today": "a981e5a00d3a1b776c046969ee57f4bce96ec4f004421ae83143afab6f36b710",
+      "points": "b840a93f87b298c6d1d78b1381fc8d95afea8be7f4eee80d05e6ae62bb9467f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 43410,
+    "trees": null,
+    "today": {
+      "wallM": 0.569,
+      "roofM": 0.65,
+      "triangles": 216
+    },
+    "model": {
+      "wallM": 0.304,
+      "roofM": 0.408,
+      "triangles": 260
+    }
   }
 }

@@ -36,5 +36,25 @@
       {"name":"low rear parapet","box":[11.4,7.2,0,15.1,7.5,5]},
       {"name":"entrance canopy","box":[-17.3,-5,3.3,-15.7,-1,3.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af1943d1e4dcafb0d0fb50cb7c4d6b39a3260152db7829ebdfa8871021eebfd3",
+      "today": "fb16749fcd19c365eaf6ab3ecc7634a687b70ab2e8eee32c5ac4215276bb6855",
+      "points": "dfc274f44b8c8b4445f5f54d4e44ad29a0ee415b89541ead5e940bdb16b14321",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55227,
+    "trees": null,
+    "today": {
+      "wallM": 0.329,
+      "roofM": 0.253,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.097,
+      "triangles": 214
+    }
   }
 }

@@ -54,5 +54,25 @@
       {"name":"awning 3","levels":[{"z":2.7,"outline":[[49.714,-120.19],[56.887,-120.818],[57.043,-119.025],[49.871,-118.397]]},{"z":3}]},
       {"name":"rear canopy","levels":[{"z":4.7,"outline":[[-29.923,-101.077],[-7.509,-103.038],[-7.195,-99.451],[-29.61,-97.49]]},{"z":5.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4bff79236c09e34ce29156ca78a12ad2175dc2456f1876e40cd27711f7c5bb96",
+      "today": "9ab884277253f8dab708a0fc25339ca6cdd367490cf2e4622e8b833643dfddcc",
+      "points": "76ae03bae18bd1a9f65201f01cda93f420c7a5bc922ce6ed587339fa2247bf7e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 925558,
+    "trees": null,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.566,
+      "triangles": 942
+    },
+    "model": {
+      "wallM": 0.193,
+      "roofM": 0.09,
+      "triangles": 660
+    }
   }
 }

@@ -36,5 +36,25 @@
       {"name":"bay west","levels":[{"z":4,"rect":[-9.8,19.4,-4.8,21.1]},{"z":8.9}]},
       {"name":"bay east","levels":[{"z":4,"rect":[4.8,19.4,9.9,21.1]},{"z":8.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "407a0d8264cf325c719b7917e62e9a0452dddf2ecfbadb1a52b03e3325389d85",
+      "today": "1eddfa20577ed5ab69740bbafac8256ce9b1b690426bb13b94fd8de6be79f133",
+      "points": "56e4f9b5ad6bbbea58f0ac878671eccd5cbf69e91e6ea91f7ee695d7e8205ae5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 231001,
+    "trees": null,
+    "today": {
+      "wallM": 0.654,
+      "roofM": 0.518,
+      "triangles": 526
+    },
+    "model": {
+      "wallM": 0.413,
+      "roofM": 0.318,
+      "triangles": 310
+    }
   }
 }

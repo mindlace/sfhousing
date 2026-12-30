@@ -41,5 +41,25 @@
       {"name":"rail side parapet","levels":[{"z":0,"outline":[[-15.35,72.7],[-14.95,72.7],[-5.55,102],[-5.95,102]]},{"z":6.9}]},
       {"name":"rail side parapet","levels":[{"z":0,"outline":[[-5.95,102],[-5.55,102],[11.05,153.6],[10.65,153.6]]},{"z":7.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2b6ca8b7c6adfd3721f266619158aa9dce88a5a962a75a4078bbca9a6dc403a6",
+      "today": "b92e84a6e725c7eee3a6e6540c3d893548115cf034ed9237fe9364ad38a0012d",
+      "points": "8e99ca94e140bc0f090eaa9df3eee7bff7d454d3e4cbbff0b866589214920f56",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 868081,
+    "trees": null,
+    "today": {
+      "wallM": 0.193,
+      "roofM": 0.364,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.086,
+      "triangles": 516
+    }
   }
 }

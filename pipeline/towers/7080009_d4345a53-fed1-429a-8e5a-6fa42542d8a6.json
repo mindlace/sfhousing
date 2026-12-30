@@ -25,5 +25,25 @@
       {"name":"prow","levels":[{"z":0,"outline":[[-6.3,-17.6],[9.6,-39.5],[10.7,-39.4],[12.7,-37],[12.7,-10],[-1.9,-10]]},{"z":4}]},
       {"name":"east ramp","levels":[{"z":0,"rect":[12,2.2,13.8,17.3]},{"z":2.85},{"z":3.9,"rect":[12,2.2,13.8,2.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b3cbae2b28c880b85d5b6c886659c0fbabfef0272f0d27ec23044fb24d8043d6",
+      "today": "c7b2ab39976faf25ee3dc43b8995dc1f88e907c9161f05f5d4aad7146aa589b3",
+      "points": "b57b504aeeeb99f003f60b33d2038e79c61c09e56a4a64d5a4a9d950623cd8a6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 175397,
+    "trees": null,
+    "today": {
+      "wallM": 0.282,
+      "roofM": 0.183,
+      "triangles": 492
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.17,
+      "triangles": 112
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"roof hatch","box":[0.4,-1.7,10.4,3.4,1.4,12.3]},
       {"name":"roof plant north","box":[-3.5,9.2,10.4,-1.1,11.8,12.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6843303ba1d0dca06e8684c567e10c5763b9c4d87369fb46026625b362f57708",
+      "today": "76b59a2a715e4af51aaa7c9ae523d93cdbd094bd2624589b873cafa639fd63ef",
+      "points": "463c081ca3a76e8a844f92398acd5aad2f8b37afae42ffdf7671aa51d1b1e9d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92464,
+    "trees": null,
+    "today": {
+      "wallM": 0.246,
+      "roofM": 0.293,
+      "triangles": 346
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.285,
+      "triangles": 156
+    }
   }
 }

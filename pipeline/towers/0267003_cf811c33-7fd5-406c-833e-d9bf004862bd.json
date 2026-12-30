@@ -349,5 +349,25 @@
       {"name":"strip of the building to the west","levels":[{"z":0,"outline":[[-18.437864,3.519651],[-16.037949,3.499545],[-15.895531,20.498948],[-18.295447,20.519054]]},{"z":17.35}]},
       {"name":"strip of the narrow building to the west","levels":[{"z":0,"outline":[[-18.689341,-20.529087],[-17.139395,-20.542072],[-16.962212,0.607186],[-18.512157,0.620171]]},{"z":38.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6a700729a1b468c3cbe1b6ff67d5fd93c9fe776f74a9125e356233daac79afb0",
+      "today": "2b44723bbe3341990c71759e6be053650879c046a97ab1ecf174e49a9a438647",
+      "points": "621a2b527cce191905875fd94f77cc5dd22e63d90f24eb3ee1be701b9e5385ed",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 336413,
+    "trees": null,
+    "today": {
+      "wallM": 0.579,
+      "roofM": 0.678,
+      "triangles": 760
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.197,
+      "triangles": 24816
+    }
   }
 }

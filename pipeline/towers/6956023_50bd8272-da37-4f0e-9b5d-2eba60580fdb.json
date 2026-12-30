@@ -26,5 +26,25 @@
       {"name":"chiller west","box":[-9,24.6,16,-5.9,28.8,19.4]},
       {"name":"chiller east","box":[-3.6,24.6,16,-0.8,28.8,19.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ca7b3ab69ba10c1b423abcba40c12bd5d05e92db863463028d4cc89fddd551e6",
+      "today": "ba6eac2156d9734aee80428476365316032e93b445e9b645de5fec189db92cb0",
+      "points": "269317f50dd9eacad2e4341a4ac54c5fabd81a08f2cf1f615ba4ee8da82f8c35",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 272216,
+    "trees": null,
+    "today": {
+      "wallM": 0.175,
+      "roofM": 0.4,
+      "triangles": 222
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.198,
+      "triangles": 154
+    }
   }
 }

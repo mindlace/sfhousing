@@ -30,5 +30,25 @@
       {"name":"plant north","levels":[{"z":7.2,"outline":[[-1.83,5.56],[-0.42,4.44],[1.02,6.23],[-0.39,7.36]]},{"z":9.65}]},
       {"name":"plant shed","levels":[{"z":7.4,"outline":[[-0.38,-1.11],[2.05,-3.05],[6.92,3.05],[4.5,4.98]]},{"z":8.95,"outline":[[-0.38,-1.11],[2.05,-3.05],[6.92,3.05],[4.5,4.98]]},{"z":9.85,"outline":[[-0.38,-1.11],[-0.3,-1.17],[4.58,4.92],[4.5,4.98]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e15ee0e86d2ba53d3609b83a1f82a955831ce1292e14b30937c082b373543772",
+      "today": "213f3f817a1d9ef97d83ecaa26770f05878b5238534f550fc3a73b201e4a5c5b",
+      "points": "e1cf34df808076987fd4e0d3dfb4e2bb23428e9e4dd73021f02fbe2022b28b89",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81477,
+    "trees": null,
+    "today": {
+      "wallM": 0.447,
+      "roofM": 0.299,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.327,
+      "roofM": 0.213,
+      "triangles": 162
+    }
   }
 }

@@ -159,5 +159,25 @@
       {"name":"street door canopy","levels":[{"z":4.45,"outline":[[9.3,43.3],[18.5,43.5],[18.5,45.8],[9.3,45.7]]},{"z":4.8}]},
       {"name":"corner canopy","levels":[{"z":8.7,"outline":[[-33,27],[-30.5,26.8],[-28.7,26.8],[-28.7,32.5],[-16.6,35.2],[-16.6,38.9],[-17.8,38.8],[-32.5,35.6]]},{"z":9.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2c57d8323f4a5ef23962c9144b8871978b58f725687e70be73b6e03441209f1c",
+      "today": "850f26b1e998f46c366d8e37100768f03263e044a6ef20f19ef70d6d51a30618",
+      "points": "2490c107af8c919a222284ea927244e89d0503feda2693811271f7e9a0a3705e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1045518,
+    "trees": null,
+    "today": {
+      "wallM": 1.234,
+      "roofM": 2.202,
+      "triangles": 356
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.176,
+      "triangles": 15182
+    }
   }
 }

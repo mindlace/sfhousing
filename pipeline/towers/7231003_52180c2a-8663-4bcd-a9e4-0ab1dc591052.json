@@ -27,5 +27,25 @@
       {"name":"hall curved end 2","levels":[{"z":0,"outline":[[-17.6,17],[-3,17],[-6.9,18.1],[-13.9,18.1]]},{"z":5.91},{"z":6,"outline":[[-17.6,17],[-3,17],[-3,17.1],[-17.6,17.1]]}]},
       {"name":"hall bay","levels":[{"z":0,"outline":[[-13.9,18.1],[-6.9,18.1],[-7.4,19.5],[-13.4,19.5]]},{"z":5.79},{"z":5.91,"outline":[[-13.9,18.1],[-6.9,18.1],[-6.9,18.200000000000003],[-13.9,18.200000000000003]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0c55d23fe6fa4d026ae1e864159f46f869819f570167121feadb4c9723ae0b79",
+      "today": "1bceb841599163df18e32821718b987295495064851b428eb6f9ce4926e21d9f",
+      "points": "0e16fbaf7e3aabb62ea6fcbcc76864324ae049e25aa43fb963db17cde222f0fb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 224357,
+    "trees": null,
+    "today": {
+      "wallM": 0.239,
+      "roofM": 0.581,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.068,
+      "triangles": 176
+    }
   }
 }

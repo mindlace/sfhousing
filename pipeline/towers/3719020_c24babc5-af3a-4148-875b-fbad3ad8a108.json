@@ -126,5 +126,25 @@
       {"name":"garden stairs guard","levels":[{"z":5,"rect":[-9.7,-18.2,-2,-17.9]},{"z":6.5,"rect":[-9.7,-18.2,-2,-17.9]},{"z":11,"rect":[-9.7,-18.2,-9.6,-17.9]}]},
       {"name":"screen wall by the transit centre","levels":[{"z":0,"outline":[[-28,-28.95],[24.6,-28.95],[24.6,-28.1],[22.9,-26.65],[-24.6,-26.65],[-28,-27.4]]},{"z":9.76}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "397847f755a81d1c187653d2acb927639f623022312b09ffb70b68661fe95c5c",
+      "today": "a8e259e1d3d50da2c5d29d05379a9310ea8b38e3b1a7187cf1ed5c9f4d43ea58",
+      "points": "c462848ead2bce97bc0283b24a42b8eee4df6abdb5def7f86e951e2c811db422",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 474973,
+    "trees": null,
+    "today": {
+      "wallM": 1.213,
+      "roofM": 1.256,
+      "triangles": 6540
+    },
+    "model": {
+      "wallM": 0.434,
+      "roofM": 0.738,
+      "triangles": 2094
+    }
   }
 }

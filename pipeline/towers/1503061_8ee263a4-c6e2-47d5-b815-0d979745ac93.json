@@ -28,5 +28,25 @@
       {"name":"canted eaves, court","levels":[{"z":4.6,"rect":[6.5,1.4,19.3,2.6]},{"z":4.8},{"z":5.9,"rect":[6.5,2.2,19.3,2.6]}]},
       {"name":"entrance gable","levels":[{"z":4.6,"rect":[-3.4,11,1.3,13]},{"z":4.8},{"z":6.1,"rect":[-1.1,11,-1,13]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a22f87b0a282e9af5e158e1a19dee1aa7f917524ad516fee99cf866e005d5f40",
+      "today": "c3854bdeb7f0cd2030bffbe0106d827ed76079378750256c2074b7fb0f2aa044",
+      "points": "7741290c4aa898f2961a99fbd867f62fc9c13e1d17aae459ca9f4d207948516f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 127986,
+    "trees": null,
+    "today": {
+      "wallM": 0.436,
+      "roofM": 0.167,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.106,
+      "triangles": 224
+    }
   }
 }

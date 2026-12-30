@@ -38,5 +38,25 @@
       {"name":"north stair","levels":[{"z":0,"outline":[[39.8,-5.5],[44.5,0.9],[42.2,2.3],[37.4,-3.7]]},{"z":14.4}]},
       {"name":"lift tower","levels":[{"z":0,"outline":[[-6.7,15.4],[-2.3,14.3],[-1.3,18],[-5.7,19]]},{"z":16.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87821c2b8637cbc0f64aee2118ef61c6f968cf6b1c9b8d1d6e3f3431a7670226",
+      "today": "17fbd6bcaa99d372be0582802492ea8b331433ff2e875de908e9779319c1bc15",
+      "points": "1449bb528befa3417b6eab3d3eae8827da6e48c850c06c5dbab6e2fb715621ab",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 199300,
+    "trees": null,
+    "today": {
+      "wallM": 0.702,
+      "roofM": 0.77,
+      "triangles": 214
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.377,
+      "triangles": 358
+    }
   }
 }

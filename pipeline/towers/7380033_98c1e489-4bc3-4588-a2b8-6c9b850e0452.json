@@ -46,5 +46,25 @@
       {"name":"west dormer 6","levels":[{"z":0,"outline":[[-0.3,29.15],[2,29.15],[2,32.95],[-0.3,32.95],[-1.1,31.05]]},{"z":1.85},{"z":3.8,"outline":[[-1,31],[2,31],[2,31.1],[-1,31.1],[-1.1,31.05]]}]},
       {"name":"east dormer 6","levels":[{"z":0,"outline":[[17.7,29.15],[20,29.15],[20.8,31.05],[20,32.95],[17.7,32.95]]},{"z":1.85},{"z":3.8,"outline":[[17.7,31],[20.7,31],[20.8,31.05],[20.7,31.1],[17.7,31.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "042bb7ed241a12226e5c11fd399bdedb58291885cdbaae32dc717536c6095b76",
+      "today": "bce2a85ada4814cf42f312b635a11710ec4e11b49a1a878f98a4d70779c4de07",
+      "points": "bfc8420ab8f2bb13b15122e621f9dcac9ffce6d7d213e78a7b89830ed8786c5b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 230626,
+    "trees": null,
+    "today": {
+      "wallM": 0.713,
+      "roofM": 0.742,
+      "triangles": 866
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.18,
+      "triangles": 536
+    }
   }
 }

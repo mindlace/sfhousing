@@ -72,5 +72,25 @@
       {"name":"plant west","box":[-14.2,-16.8,36.5,-11.8,-11,40]},
       {"name":"entrance canopy","box":[-17.2,-2.5,3.5,-14.7,6,3.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f4bfc4526eb30225dff568d59ed21f082e34efe509630ebf254a7f134fdcde4a",
+      "today": "7d8fc9c75d6829f701fec3e4ccce72473f3d9254e754a40d31827b745b6c48ed",
+      "points": "d7306a6be4f1f8d95e1f3ff05808ed51456760ce854e279a3d3eeb5e43685fec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 194070,
+    "trees": null,
+    "today": {
+      "wallM": 1.262,
+      "roofM": 1.11,
+      "triangles": 892
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.324,
+      "triangles": 392
+    }
   }
 }

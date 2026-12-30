@@ -77,5 +77,25 @@
       {"name":"bed","box":[-27.9,-12,25,-15.5,-6.2,26.05]},
       {"name":"bed","box":[-27.5,-4.6,25,-15.5,-2.8,26.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26c381adf2563e240c6531cc986ae9669399bfb8c88ba8c7ea448d95f8bfa4c2",
+      "today": "0ecdd5f3acae295e066603a563b307936c2ec4f469a9d088b6cdcfdc693036e0",
+      "points": "06fd76f0ee3e490785e354ceb1a1dc38e670ccf984708964d12abcea3859a3c5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 651215,
+    "trees": null,
+    "today": {
+      "wallM": 0.84,
+      "roofM": 1.119,
+      "triangles": 1196
+    },
+    "model": {
+      "wallM": 0.152,
+      "roofM": 0.437,
+      "triangles": 12852
+    }
   }
 }

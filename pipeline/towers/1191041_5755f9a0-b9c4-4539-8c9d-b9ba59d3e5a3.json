@@ -250,5 +250,25 @@
       {"name":"garden step west","levels":[{"z":6.5,"outline":[[-57.6,0.4],[-53.2,0.4],[-53.2,4.8],[-57.6,4.8]]},{"z":7.55}]},
       {"name":"garden step east","levels":[{"z":6.5,"outline":[[41.1,0.4],[45.4,0.4],[45.4,4.8],[41.1,4.8]]},{"z":7.55}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "07519ab2244813787bbe919147d391a6ff117a99632de28ae82fc7f6743b633b",
+      "today": "eec111b22319c64914cc291c187a5da6cb50dfd2b0546a48988ad58649de8ccb",
+      "points": "ecd50b5a80eda33bc3326447e3db11ae040d1f3066b80797fc940631db1f163a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 633663,
+    "trees": null,
+    "today": {
+      "wallM": 0.622,
+      "roofM": 0.924,
+      "triangles": 6158
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.315,
+      "triangles": 6972
+    }
   }
 }

@@ -28,5 +28,25 @@
       {"name":"west ridge monitor","levels":[{"z":16,"rect":[-68,-3.1,-17.9,1.9]},{"z":17.4,"rect":[-68,-3.1,-17.9,1.9]},{"z":18.4,"rect":[-68,-0.65,-17.9,-0.5499999999999999]}]},
       {"name":"east ridge monitor","levels":[{"z":16,"rect":[17.8,-3.1,67,1.9]},{"z":17.5,"rect":[17.8,-3.1,67,1.9]},{"z":18.6,"rect":[17.8,-0.65,67,-0.5499999999999999]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cac7d1d7410f3bbd5543643ed5b4afddbd094d5bfdc62ae4eddbd35d1d4bac4c",
+      "today": "5543a179c2fd4ffbb70f6d05b95bb5fbf5bf0e606723857317837112b8dbfc98",
+      "points": "ee361abaacf9405aa9ac640e365d10d6ae21a3704d3f64662b3a79cb7ae66972",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 586083,
+    "trees": null,
+    "today": {
+      "wallM": 1.07,
+      "roofM": 1.704,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.145,
+      "triangles": 144
+    }
   }
 }

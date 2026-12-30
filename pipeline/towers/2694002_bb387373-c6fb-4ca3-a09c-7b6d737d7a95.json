@@ -30,5 +30,25 @@
       {"name":"east wing","levels":[{"z":0,"outline":[[11.4,4.8],[21.9,4.8],[21.9,25.3],[13.5,25.3],[13.5,14.5],[11.4,14.5]]},{"z":3.8}]},
       {"name":"south wing","box":[-1.7,-38.1,0,8.1,-27.4,3.72]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7e8b157249fa9a3d92287d1f497c1ee12435739b0b2e827dbef80c06ac397e6",
+      "today": "a5fb5792ecd7e32905a278553a22001fa62b0dda9527b107853aee65e30c9404",
+      "points": "ba9d0360f8245c81934650b285b16f29c8a2a2be499acad8ab1df16a0bff8486",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 193147,
+    "trees": null,
+    "today": {
+      "wallM": 1.426,
+      "roofM": 0.557,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 1.148,
+      "roofM": 0.265,
+      "triangles": 210
+    }
   }
 }

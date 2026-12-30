@@ -40,5 +40,25 @@
       {"name":"screen east","box":[17.8,-1.8,31,18.5,4,35.1]},
       {"name":"entrance canopy","box":[-26.4,-0.1,2.8,-22.2,2.6,3.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b09c2444a207022cb0ddca6516b4af807dac713dc894957cef953a5788a15ba1",
+      "today": "47ffe5c3a415160a392fca8cee447c4c67e07b8ab0b5d26ccade31d1c0ebb3d0",
+      "points": "81801af719c3d58b7d1855762ecac726c6d70caafd069130b3aa7e0846c47435",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 71266,
+    "trees": null,
+    "today": {
+      "wallM": 0.644,
+      "roofM": 1.082,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.212,
+      "triangles": 290
+    }
   }
 }

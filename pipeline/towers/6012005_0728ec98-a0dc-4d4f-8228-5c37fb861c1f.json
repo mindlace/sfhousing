@@ -51,5 +51,25 @@
       {"name":"roof room","box":[1.6,-7.9,10,5,-5,12.75]},
       {"name":"south canopy","box":[-5.1,-20.8,3.3,8.9,-19,3.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f9fe8185ca05634a97c75724b214eee896e846b8c2d745c7fddd78cabe70c0c5",
+      "today": "fe295ae5021b9ea90acf0347aa96f626da33b839575c55af0efb9aa72ee6abd8",
+      "points": "845f99047658f843324d8484825f26df92df580b973c8a57e2a89f41655f0dfc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 140519,
+    "trees": null,
+    "today": {
+      "wallM": 1.266,
+      "roofM": 0.539,
+      "triangles": 644
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.212,
+      "triangles": 406
+    }
   }
 }

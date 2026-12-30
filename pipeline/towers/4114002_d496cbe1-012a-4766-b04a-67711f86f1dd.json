@@ -34,5 +34,25 @@
       {"name":"plant, north units","box":[-2.9,7.2,15,4.8,10.9,18.2]},
       {"name":"canopy, east","box":[38,-5.5,3.4,39.1,5.7,3.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5e415c15d31f0644be7eb786f596531e38678ae2c83fc4d06287fdcbb9b16cf2",
+      "today": "852968639033eae42f58485f126e73608eac35260cfd14b395c324c57df80b61",
+      "points": "b017257ed66de5d07120857822e8e4b6f8c26ed2042eeba93ed27ce8fc8c8cbf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 511627,
+    "trees": null,
+    "today": {
+      "wallM": 1.145,
+      "roofM": 0.836,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.078,
+      "triangles": 286
+    }
   }
 }

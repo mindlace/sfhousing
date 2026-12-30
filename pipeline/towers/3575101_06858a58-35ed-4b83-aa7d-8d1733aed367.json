@@ -21,5 +21,25 @@
       {"name":"stair head","box":[-18.4,-8.2,0,-15.3,-4.1,13.4]},
       {"name":"north return of the parapet","box":[-18.4,6.6,0,-15.3,7.2,13.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "112cdac848823b39615251f5d601eddef43706e1ef846dbb9ddabfc4625e7d99",
+      "today": "32e208b1bff5f9e50de9c7fa32055e974b037b8566ad753a37640c07c477c5f4",
+      "points": "cc67340ff4f2c5f19f4c47cfd07685573652d05ffe7b1d079f9be71eb8c56cb5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 61910,
+    "trees": null,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.076,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.26,
+      "roofM": 0.061,
+      "triangles": 52
+    }
   }
 }

@@ -44,5 +44,25 @@
       {"name":"south porch","levels":[{"z":0,"rect":[-3.1,-50.8,4.3,-47]},{"z":3.5},{"z":4,"rect":[-1.92,-50.8,3.12,-47]},{"z":4.3,"rect":[-0.73,-50.8,1.93,-47]},{"z":4.42,"rect":[0.49,-50.8,0.71,-47]}]},
       {"name":"east porch","levels":[{"z":0,"rect":[9.5,-3.4,14.5,3.8]},{"z":3.5},{"z":4,"rect":[9.5,-2.25,14.5,2.65]},{"z":4.3,"rect":[9.5,-1.1,14.5,1.5]},{"z":4.42,"rect":[9.5,0.09,14.5,0.31]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f408332fb6b6a85e8aefe6333b450317fa25977d752db77aafe9ad4bfb8b3c4f",
+      "today": "ce44484615dca27e9f6c696675807919ac53429ae96b82338ba9b78c6b238ab6",
+      "points": "8ad4e4cc827003b645b0aee381fd8263d7a8604ac269acde49a5de3956622235",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 231831,
+    "trees": null,
+    "today": {
+      "wallM": 1.569,
+      "roofM": 0.601,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.731,
+      "roofM": 0.324,
+      "triangles": 348
+    }
   }
 }

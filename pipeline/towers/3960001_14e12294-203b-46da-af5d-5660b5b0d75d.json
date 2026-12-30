@@ -49,5 +49,25 @@
       {"name":"east dock","box":[14.7,-24.7,12.5,16.3,1.9,15.7]},
       {"name":"east sign box","box":[30.4,25.5,13.7,31.5,31.5,16.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4b22d7e543542907aa5a687b163c35ec4eef1ffcd0443ce0794fc6f307d032bc",
+      "today": "074a1e5c006d9214727d4a4025480083cc3549fbc554a3988146f61abd5830cd",
+      "points": "fbe7bff5fc30617e552bf71f83a7ed81a1173d95f3a6019de51cfd64d73f308b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 495591,
+    "trees": null,
+    "today": {
+      "wallM": 0.277,
+      "roofM": 0.399,
+      "triangles": 1282
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.394,
+      "triangles": 230
+    }
   }
 }

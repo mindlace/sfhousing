@@ -45,5 +45,25 @@
       {"name":"wing hip 2","levels":[{"z":7,"rect":[6.2,-34.8,17.6,-23.4]},{"z":8},{"z":10.9,"rect":[10.3,-30.7,13.5,-27.5]}]},
       {"name":"wing hip 3","levels":[{"z":7,"rect":[17.8,-34.8,29.2,-23.4]},{"z":8},{"z":10.9,"rect":[21.9,-30.7,25.1,-27.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "58899106545336cf1abae1cf551157448193d82efd47b982d3ac7087b331a5a0",
+      "today": "2ff5a66f258be076edfb5fda3ff492c22eb36b007360f65f4c483f178cd7f085",
+      "points": "78b71eb2f11353032ae8be2dd29bbfb90e3863e81e1346fabfc9cc1d0ee97bc1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 724956,
+    "trees": null,
+    "today": {
+      "wallM": 1.116,
+      "roofM": 0.787,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 1.068,
+      "roofM": 0.26,
+      "triangles": 1124
+    }
   }
 }

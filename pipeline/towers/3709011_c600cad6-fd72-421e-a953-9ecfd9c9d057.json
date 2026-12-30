@@ -1031,5 +1031,25 @@
       {"name":"canopy 2","box":[-16.2,-29,4.6,-14.2,-20.9,4.95]},
       {"name":"south strip 1","box":[-13.7,-38.1,0,21.9,-36,5.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0a417cbc0a3f01c073ae4bdb96bb458d7d40ec653a5b1444d2976f63171a8edb",
+      "today": "11d0d80c3f8560ead483d1782e6310d280c16e990c1c5951c2f7e03cbe787e53",
+      "points": "59ac2c15a3c9f3f4c7c68df8e3c37ab744f172aaf452914bd71769dea76ad608",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 431953,
+    "trees": null,
+    "today": {
+      "wallM": 1.522,
+      "roofM": 2.315,
+      "triangles": 1592
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.224,
+      "triangles": 21758
+    }
   }
 }

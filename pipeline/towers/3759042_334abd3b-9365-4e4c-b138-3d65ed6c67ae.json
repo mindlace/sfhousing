@@ -53,5 +53,25 @@
       {"name":"rear gallery parapet","box":[0.8,59.4,9.5,50.3,59.9,11.2]},
       {"name":"outside stair","box":[0.8,15,0,5.3,20.2,10.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dec1de182583bc591099f682cfe3ed58b18c2d931f81bec2be4bd36c289f14d6",
+      "today": "abee2bdf0df4d453e6be9e4d61aa392b49b088a4f9f4f882ce1b9a4bf7d9e4a0",
+      "points": "5cd1f199863380a99d1426c79ad1dd1c8fcb53607c9402923e1c3caf23b2da67",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 808037,
+    "trees": null,
+    "today": {
+      "wallM": 0.894,
+      "roofM": 1.681,
+      "triangles": 958
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.168,
+      "triangles": 498
+    }
   }
 }

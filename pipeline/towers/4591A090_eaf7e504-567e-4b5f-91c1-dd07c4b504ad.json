@@ -30,5 +30,25 @@
       {"name":"lean-to","box":[-11.5,4.5,0,-2.3,11,3.95]},
       {"name":"lean-to roof room","box":[-11.5,4.5,0,-3,9,4.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "710c788a04f9903884a20ad5b31e88fc4992bdcecb4d027e590bb3959b0175e0",
+      "today": "5206388a727c215377483f227a85630cf4395ff075195485f9e20492013c30c5",
+      "points": "2be83ca799a1756a612cd5e107a671eac7b581682d66902efb67bb0b4131182b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 121184,
+    "trees": null,
+    "today": {
+      "wallM": 0.478,
+      "roofM": 0.098,
+      "triangles": 78
+    },
+    "model": {
+      "wallM": 0.34,
+      "roofM": 0.081,
+      "triangles": 228
+    }
   }
 }

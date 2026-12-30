@@ -30,5 +30,25 @@
       {"name":"aisle roof","levels":[{"z":4.4,"outline":[[-18.8,7],[20.1,7],[20.1,15.3],[-18.8,15.3]]},{"z":4.85},{"z":5.75,"outline":[[-12,7],[15.2,7],[15.2,9.5],[-12,9.5]]}]},
       {"name":"west end roof","levels":[{"z":4.3,"outline":[[-25.6,8.1],[-23.9,8.1],[-23.9,6.9],[-17,6.9],[-17,15.2],[-25.6,15.2]]},{"z":4.65}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ac0ae954ee01ceb3407de13a7756e61a68296ec6ea9db88915b9aff1dc34339b",
+      "today": "5b74c125b1f8a77c0cd94347185979f6a64c90075ed76f385fecd8d5960daeac",
+      "points": "5b9397213ccf34e88a85131344bfd5e9caf1565a337af56ad21c064408bc1c2e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 136250,
+    "trees": null,
+    "today": {
+      "wallM": 0.209,
+      "roofM": 0.113,
+      "triangles": 292
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.095,
+      "triangles": 204
+    }
   }
 }

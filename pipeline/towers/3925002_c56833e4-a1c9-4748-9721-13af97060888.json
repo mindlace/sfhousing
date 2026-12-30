@@ -59,5 +59,25 @@
       {"name":"awning south 2.1","levels":[{"z":6.05,"outline":[[2.1,-26.7],[4.5,-26.7],[4.5,-25.3],[2.1,-25.3]]},{"z":7.4,"outline":[[2.1,-25.7],[4.5,-25.7],[4.5,-25.3],[2.1,-25.3]]}]},
       {"name":"entrance canopy","levels":[{"z":2.95,"outline":[[-7.2,-27.9],[-1,-27.9],[-1,-25.3],[-7.2,-25.3]]},{"z":4.1,"outline":[[-7.2,-26.4],[-1,-26.4],[-1,-25.3],[-7.2,-25.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "428890e18d3fd09a2e6b477c1d0974d6e20cce9255882d9cf3abf8a2fc32fde2",
+      "today": "44132ce40e7a23118cff7674c61273357ae3298548eea113a9d0579f2faa8f82",
+      "points": "8ffaeccbdd007994f2acfc68842bf871ef3db06a233dd622a35df7f4e877a0d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 153661,
+    "trees": null,
+    "today": {
+      "wallM": 0.656,
+      "roofM": 0.32,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.403,
+      "roofM": 0.217,
+      "triangles": 618
+    }
   }
 }

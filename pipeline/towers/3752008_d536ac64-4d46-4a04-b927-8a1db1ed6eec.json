@@ -29,5 +29,25 @@
       {"name":"front porch","levels":[{"z":0,"outline":[[-4,-22.6],[4,-22.6],[4,-19.8],[-4,-19.8]]},{"z":3.6},{"z":4.65,"outline":[[-0.05,-21.6],[0.05,-21.6],[0.05,-19.8],[-0.05,-19.8]]}]},
       {"name":"court wall","box":[-11.5,-11.5,0,-11.1,-7,2.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "090e791d754b04164a31b73171f197f7d398dc20d52f510ee38df67c841b0fc3",
+      "today": "203c5827f9f6733bcbb7097c38bb97f6fee3cfb9c16d572b51927bbe527f5437",
+      "points": "477cdfcb74ea2e14289d792970bb884fd5a65492bbc50ee3b2099878218c8607",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 106658,
+    "trees": null,
+    "today": {
+      "wallM": 0.971,
+      "roofM": 0.277,
+      "triangles": 392
+    },
+    "model": {
+      "wallM": 0.824,
+      "roofM": 0.268,
+      "triangles": 156
+    }
   }
 }

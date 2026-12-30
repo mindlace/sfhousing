@@ -43,5 +43,25 @@
       {"name":"planter","levels":[{"z":3,"outline":[[0.9,-13.6],[5.6,-13.6],[5.6,-12.6],[1.9,-12.6],[1.9,-9.6],[0.9,-9.6]]},{"z":4.5}]},
       {"name":"outside stair","levels":[{"z":3.5,"rect":[-9.4,-8.9,0.7,-7.5]},{"z":4},{"z":6.55,"rect":[-6,-8.9,0.7,-7.5]},{"z":6.55,"rect":[-4.7,-8.9,0.7,-7.5]},{"z":8.8,"rect":[-1.4,-8.9,0.7,-7.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "146e7f254f95f02fd77b5d8840afc730020b8df8aba2fdfaa48df36bfa0d1672",
+      "today": "5ae5171c2680540d92280c7fe0a64d58b66247e627f5ac07aa7d908e922cff02",
+      "points": "fb72d7dc4eb827bb7afa7a9f94fecab43e5ed50ccde4e3da9e966da8efbc4dac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 48019,
+    "trees": null,
+    "today": {
+      "wallM": 0.45,
+      "roofM": 0.166,
+      "triangles": 410
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.152,
+      "triangles": 286
+    }
   }
 }

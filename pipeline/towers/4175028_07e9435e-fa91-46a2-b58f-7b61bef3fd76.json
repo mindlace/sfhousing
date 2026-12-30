@@ -50,5 +50,25 @@
       {"name":"duct frame, east hanger","bar":{"from":[3.5,2.35,15.75],"to":[4.44,5.25,12.55],"width":0.45}},
       {"name":"duct frame, east brace","bar":{"from":[3.65,2.83,4.4],"to":[4.44,5.25,6.6],"width":0.35}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1f4a7cb21163bd334d6eb700aa707f341340d854bba04a7fb809f34cd545f496",
+      "today": "30e757016e6bf0bb875f40ae1e7dd2946a47dd47a07e99db6bb99d1687c4f2b0",
+      "points": "4958ffad78c3212a2aea504cef3ba2c1182cc25cd21cff5ddca290836cd1a10d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 19417,
+    "trees": null,
+    "today": {
+      "wallM": 0.862,
+      "roofM": 2.581,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.057,
+      "roofM": 0.206,
+      "triangles": 1484
+    }
   }
 }

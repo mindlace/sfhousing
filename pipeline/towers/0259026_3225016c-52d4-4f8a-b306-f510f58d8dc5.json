@@ -46,5 +46,25 @@
       {"name":"street canopy east","levels":[{"z":2.65,"rect":[29.3,-6.1,32.8,18.4]},{"z":2.87},{"z":3.75,"rect":[31.04,-4.4,31.16,16.9]}]},
       {"name":"street canopy, corner","box":[29.3,18,2.65,32.9,19.8,2.87]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "09fbc1d37446e7f6dc99f66c0b27b2bf9d3a78eb2316824855ba98907ae15223",
+      "today": "36af3dcb0239d39ab472834336145862569396d7fc99851ad1e7ada0afd66186",
+      "points": "aa0b461150f08ef2883a92f913775b4b5e86b9430d856b6ed35273d9519d8d8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 771988,
+    "trees": null,
+    "today": {
+      "wallM": 0.713,
+      "roofM": 1.111,
+      "triangles": 2358
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.544,
+      "triangles": 2174
+    }
   }
 }

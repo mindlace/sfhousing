@@ -548,5 +548,25 @@
       {"name":"tower-corner floor 46","levels":[{"z":45.7,"outline":[[-24.3,23.85],[-22.35,23.85],[-22.35,27.6],[-26.55,27.6],[-26.55,24.9],[-24.3,24.9]]},{"z":46}]},
       {"name":"tower-corner rail 46","levels":[{"z":45.7,"outline":[[-23.3,23.85],[-22.35,23.85],[-22.35,27.6],[-26.55,27.6],[-26.55,26],[-26.25,26],[-26.25,27.3],[-22.65,27.3],[-22.65,24.15],[-23.3,24.15]]},{"z":47.05}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "96582e61ae5acfd7f03bd615444f5ee171cfd2305e95222c8d9a9e55429cfaa6",
+      "today": "f91dc2c2b1848446a5aa873c0ef60985a0ace30c9df2f17f434de61a6ebaaa75",
+      "points": "189be8770c97c0416e2e299668a1ed7114eb1e1f09342a7e5789711ed6b5680e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 728744,
+    "trees": null,
+    "today": {
+      "wallM": 0.674,
+      "roofM": 1.132,
+      "triangles": 32262
+    },
+    "model": {
+      "wallM": 0.433,
+      "roofM": 0.493,
+      "triangles": 12556
+    }
   }
 }

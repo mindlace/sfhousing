@@ -244,5 +244,25 @@
       {"name":"podium parapet N","box":[-23.1,27.85,4.4,13.4,28.2,5.9]},
       {"name":"awning on the podium","box":[-8.4,26,4.4,6.3,27.55,5.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f0f81d428a59b4bbe8237c6caf5b9d1d5d37097bb4605bc730124dd6eafd2781",
+      "today": "b75ab0b566702a2e097258de40157989a0796b6acaeef58945e7c1e13d178ba0",
+      "points": "7f11db408f19780256e5f5f6c428f933facaa8c50c9162f9f4c00502a84fc728",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 502860,
+    "trees": null,
+    "today": {
+      "wallM": 0.552,
+      "roofM": 0.839,
+      "triangles": 4100
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.191,
+      "triangles": 17048
+    }
   }
 }

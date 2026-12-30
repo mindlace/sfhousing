@@ -38,5 +38,25 @@
       {"name":"north stair","box":[-1.7,15.4,0,1.1,21.7,20.3]},
       {"name":"south stair","levels":[{"z":0,"outline":[[-3.8,-20.4],[1.3,-20.4],[1.3,-16.3],[-0.6,-16.3],[-0.6,-17.5],[-3.8,-17.5]]},{"z":20.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eb9915dcdb1aae39a27453a6a1618e54e3864e394cbe66f87b1fd80c55583670",
+      "today": "a43151619bd0c7d9f8401f2eb24bef698ce7ab730a1cdf70e3b6139450aae9a1",
+      "points": "34eaf0d9b31edf44c66edee4eebf6fb7d1bd952ea6ee906f8f4ca9d4da1bce06",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 222967,
+    "trees": null,
+    "today": {
+      "wallM": 1.32,
+      "roofM": 1.586,
+      "triangles": 986
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.291,
+      "triangles": 336
+    }
   }
 }

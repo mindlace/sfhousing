@@ -54,5 +54,25 @@
       {"name":"roof screen east","levels":[{"z":8,"outline":[[22.02,-4.68],[22.88,3.22],[22.38,3.28],[21.52,-4.62]]},{"z":10.1}]},
       {"name":"roof screen north-east","levels":[{"z":8,"outline":[[22.87,3.22],[5.78,4.87],[5.73,4.38],[22.82,2.73]]},{"z":10.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "13325181fd027f9f96cd48cb563f3336f4df91444bd5012a14e70adbe38fadcb",
+      "today": "da6039ab845263f2556ecb4896b1a7d3b8c57bb3bd18f842b037c942a181b659",
+      "points": "ea29e4760ada247913696e8abe6e0d1fb232c406a43972bfcb50481156321e6d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 104955,
+    "trees": null,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.242,
+      "triangles": 672
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.215,
+      "triangles": 580
+    }
   }
 }

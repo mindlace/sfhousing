@@ -38,5 +38,25 @@
       {"name":"stair monitor","levels":[{"z":11.8,"outline":[[21,0.8],[16.8,0.6],[17.3,-8.5],[21.5,-8.3]]},{"z":12.2,"outline":[[21,0.8],[16.8,0.6],[17.3,-8.5],[21.5,-8.3]]},{"z":15.3,"outline":[[21,0.8],[16.8,0.6],[16.805,0.5],[21.005,0.7]]}]},
       {"name":"stair head","levels":[{"z":11.8,"outline":[[-18.7,4.7],[-15.9,5.2],[-16.4,7.8],[-19.2,7.3]]},{"z":15.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b2b03699c72d244f4ba4b31d7cb9b3be5c7c9089342606c9d9d50124dca54cda",
+      "today": "0b3e8d12e06cdf009ea8b45700d4b697dc2a37786ddc3265df940a68faaeda5c",
+      "points": "941894b2f614ea9f2e1af398d03667402bf97338fa451fa257b7d9e4318addda",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 134981,
+    "trees": null,
+    "today": {
+      "wallM": 0.493,
+      "roofM": 0.165,
+      "triangles": 400
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.086,
+      "triangles": 542
+    }
   }
 }

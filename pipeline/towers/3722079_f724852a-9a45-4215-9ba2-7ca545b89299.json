@@ -190,5 +190,25 @@
       {"name":"court frame, rafter","levels":[{"z":2.4,"rect":[-8.88,-25.38,-7.8,-25.02]},{"z":3.55,"rect":[-6.2,-25.38,-5.1,-25.02]}]},
       {"name":"court frame, street bar","box":[-9.1,-27.2,2.5,-1.2,-26.2,2.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "269edbf7f6310f84543d23448e16264e52ca6b2d848fe4e830bb050c041c061f",
+      "today": "91d3f3759bfcc77db72097dfb7bdacfbfd10e158abc9b93992fdcad538168eb3",
+      "points": "1980c087593de98ab0e9e8e1afa24fa7abf7918050472eb6f6f5a4978338a12c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 551048,
+    "trees": null,
+    "today": {
+      "wallM": 0.47,
+      "roofM": 2.108,
+      "triangles": 2292
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.274,
+      "triangles": 5460
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"roof unit","box":[-4,-3.2,9.5,3.4,-1,12.45]},
       {"name":"roof fans","box":[-9,-2.3,9.5,-4,-1.1,12.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d86a9cf02e6ed8106cf57d8357e01c74e9c9553320b89bb47d285ee837f0e17d",
+      "today": "64f854c0d7854dbde90f19762cd8d9066ee5c98c967639c2bba2e4b4504dace7",
+      "points": "ceda00f0901d5ea085d3228ed870740ef309dcfb000da2fefc68df4950b3ea7a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 53931,
+    "trees": null,
+    "today": {
+      "wallM": 0.737,
+      "roofM": 0.366,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.112,
+      "triangles": 124
+    }
   }
 }

@@ -33,5 +33,25 @@
       {"name":"terrace trellis","levels":[{"z":9.7,"rect":[14,-7.9,14.3,10.8]},{"z":10.8,"rect":[13.7,-7.9,14,10.8]},{"z":11.5,"rect":[13,-7.9,13.3,10.8]},{"z":11.7,"rect":[12.3,-7.9,12.7,10.8]}]},
       {"name":"entrance canopy","levels":[{"z":3.6,"outline":[[14,-10.6],[15.3,-10.6],[16.1,-9.9],[16.4,-8.4],[16.1,-7],[15.3,-6.3],[14,-6.3]]},{"z":3.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "32d05e8c2afd8b5de609f2101a9caa089b902b2ed7eb3b244a006035204993af",
+      "today": "86554f8086641d21fa239a2bdb937602cfa66d261f57dc1eb41076d782863816",
+      "points": "dcd2f919237b2c11e045995206926a3b9c20de73d58758064382e381675f416b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63041,
+    "trees": null,
+    "today": {
+      "wallM": 0.254,
+      "roofM": 0.457,
+      "triangles": 200
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.405,
+      "triangles": 158
+    }
   }
 }

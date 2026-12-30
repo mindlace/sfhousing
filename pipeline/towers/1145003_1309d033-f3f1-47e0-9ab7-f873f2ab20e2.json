@@ -51,5 +51,25 @@
       {"name":"canopy fold 3","levels":[{"z":3.4,"outline":[[0,27],[5.5,27],[5.5,31],[0,31]]},{"z":3.5},{"z":4.15,"outline":[[2.7,27],[2.8,27],[2.8,31],[2.7,31]]}]},
       {"name":"canopy fold 4","levels":[{"z":3.4,"outline":[[5.5,27],[11,27],[11,31],[5.5,31]]},{"z":3.5},{"z":4.15,"outline":[[8.2,27],[8.3,27],[8.3,31],[8.2,31]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "31a9a74c6723659c1f70f814143e709e88d9e6dcf28e01fed3e833256ed223d2",
+      "today": "6f50dbe8d9a6fdedb194725010075413bec00d11c1590438ea855c4fed5715d0",
+      "points": "78ff0c5f0d10499fa42a4e62b6d8a4ccff7fa85bff9972b2887f0a42e24fe70c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 332990,
+    "trees": null,
+    "today": {
+      "wallM": 1.591,
+      "roofM": 0.862,
+      "triangles": 752
+    },
+    "model": {
+      "wallM": 0.437,
+      "roofM": 0.165,
+      "triangles": 564
+    }
   }
 }

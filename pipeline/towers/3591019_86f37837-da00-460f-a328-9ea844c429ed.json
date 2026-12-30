@@ -34,5 +34,25 @@
       {"name":"plant","box":[-12.5,-8.6,9.5,-10.3,-4.9,13.2]},
       {"name":"roof monitor","levels":[{"z":4.5,"outline":[[0,0],[4.2,0],[4.2,3.9],[0,3.9]]},{"z":6},{"z":7.3,"outline":[[0,3.8],[4.2,3.8],[4.2,3.9],[0,3.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fef38b623ad66b189dcdd4bb16a650ac0f001d80abc2be718f4b0558e6c56980",
+      "today": "28cc6808dd287ef99d1468a0da255c5fb6017240866cd16e0efbe36f76335e6f",
+      "points": "94020778c9b8a6ef53a62f83b933b8d8dc0747b4ca2971a2c5248820b3480193",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 308666,
+    "trees": null,
+    "today": {
+      "wallM": 0.422,
+      "roofM": 0.589,
+      "triangles": 1004
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.175,
+      "triangles": 302
+    }
   }
 }

@@ -46,5 +46,25 @@
       {"name":"north-west stair","levels":[{"z":0,"outline":[[-18.3,10],[-16.8,10],[-16.8,16],[-18.3,16]]},{"z":0.5},{"z":3,"outline":[[-18.3,13.4],[-16.8,13.4],[-16.8,16],[-18.3,16]]}]},
       {"name":"south stair","levels":[{"z":0,"outline":[[-16.8,-18.4],[-9.5,-18.4],[-9.5,-17.4],[-16.8,-17.4]]},{"z":3,"outline":[[-16.8,-18.4],[-14.3,-18.4],[-14.3,-17.4],[-16.8,-17.4]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "929128eed0569d9ef21b5790a41a13512e2b67205dd4aff3c9d37972b1e79cf6",
+      "today": "cfab1a94ce516068cd28b29c207a9470e5603feae11a79f19a821f518e39b730",
+      "points": "cc1406bcae75eded50c9ab1e9c61f245c8a4506fa71eef9142c74f2d3191b68a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 123230,
+    "trees": null,
+    "today": {
+      "wallM": 0.711,
+      "roofM": 0.458,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.426,
+      "roofM": 0.287,
+      "triangles": 180
+    }
   }
 }

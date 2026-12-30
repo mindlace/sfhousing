@@ -285,5 +285,25 @@
       {"name":"street moulding W5 right","levels":[{"z":4.2,"rect":[-10.33,10.44,-9.67,10.64]},{"z":4.45,"rect":[-10.33,10.214,-9.67,10.64]},{"z":4.534,"rect":[-10.33,9.997,-9.67,10.618]},{"z":4.619,"rect":[-10.33,9.593,-9.67,10.55]}]},
       {"name":"street moulding W5 crown","levels":[{"z":4.619,"rect":[-10.33,7.65,-9.67,10.55]},{"z":4.784,"rect":[-10.33,7.955,-9.67,10.245]},{"z":4.935,"rect":[-10.33,8.726,-9.67,9.474]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ca4091fd5312a04b59752412c50c72d4e8539a2880a1777a1eb67ef4f66be50d",
+      "today": "b416beded9e0cb4dc535d1c130d585d5d05b5b638b62294aa1f6bc90015265ff",
+      "points": "5ed18c92b5effa79e7386f91b02de8c3e3c64bb9ede41e03e10a7cd1dd130c6d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 117338,
+    "trees": null,
+    "today": {
+      "wallM": 1.592,
+      "roofM": 0.989,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 1.11,
+      "roofM": 0.577,
+      "triangles": 10824
+    }
   }
 }

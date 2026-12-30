@@ -143,5 +143,25 @@
       {"name":"terrace screen","box":[29,20.4,23.6,34.6,21.3,24.9]},
       {"name":"terrace screen","box":[29,11.4,23.6,36.3,12.2,24.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d28573c61e919fda278e5a5160d2704a53229c7829e3b5a1aceaca7c0cc3dc27",
+      "today": "3f0529a9f48391d23755b12e38ace07292a5d4308f647cc4ae91a071a9d0cc94",
+      "points": "e066a6ea9280a63419d478171c2d60bc7027a328d15a55d5a4880ab588de667b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 405510,
+    "trees": null,
+    "today": {
+      "wallM": 1.624,
+      "roofM": 2.287,
+      "triangles": 732
+    },
+    "model": {
+      "wallM": 0.175,
+      "roofM": 0.425,
+      "triangles": 2762
+    }
   }
 }

@@ -56,5 +56,25 @@
       {"name":"vent house, south","levels":[{"z":18,"outline":[[-3.47,-17.66],[-1.69,-16.06],[-3.3,-14.27],[-5.08,-15.88]]},{"z":21.9}]},
       {"name":"vent house, court","levels":[{"z":18,"outline":[[3.1,-12.41],[5.33,-10.4],[3.32,-8.18],[1.09,-10.18]]},{"z":20.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4c9cae13ac3ab567c7d6953f77b185f9a5e063089609d88d5976b0f1b28ed9c4",
+      "today": "f69b1833d978ba2d5dee21be21f78fbf15617e996307d6c8923a47b9a6b03405",
+      "points": "f674f81f116aea19c1d05249e4a76ae76018c31b0d5fe132bde8a43aa6a42334",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 257897,
+    "trees": null,
+    "today": {
+      "wallM": 0.623,
+      "roofM": 0.686,
+      "triangles": 1234
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.177,
+      "triangles": 958
+    }
   }
 }

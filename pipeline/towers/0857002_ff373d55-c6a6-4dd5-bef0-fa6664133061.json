@@ -56,5 +56,25 @@
       {"name":"footbridge side","box":[10,-15.1,13.7,14.5,-14.8,15.4]},
       {"name":"footbridge side","box":[10,-12.9,13.7,14.5,-12.6,15.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7e20485b9aa2cbe4b4af1a77dfe74b7650f64e72dc7d2687223ddb336dcc56a7",
+      "today": "f44d6007a12fe12b48fa82123658afbca6f4aa8d39971966280dd48848daedf2",
+      "points": "c5eb7f9c140e2e3813ec57eba0540a574b9943ffc05221dc406c72adf338a8d3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105227,
+    "trees": null,
+    "today": {
+      "wallM": 0.33,
+      "roofM": 0.386,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.15,
+      "roofM": 0.225,
+      "triangles": 748
+    }
   }
 }

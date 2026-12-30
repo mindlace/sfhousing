@@ -29,5 +29,25 @@
       {"name":"raised roof","box":[2.4,-3.8,8.6,12.7,2.2,10.35]},
       {"name":"north canopy","box":[-3.4,12.1,3.75,11.6,13.7,4.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6bcfca9b50bba994ade170a3a36af15df9e168a571cac8b5ffc82724a4a58a78",
+      "today": "c7fba5d9713718a00a5962ad3d77756257c35b51ba3b7d7c412d2dd2eedd509d",
+      "points": "83f0e4eb28f8e9da386d3e719d7e80c016717b00436cf380cfab01a243644dd0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84321,
+    "trees": null,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.185,
+      "triangles": 128
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.171,
+      "triangles": 176
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"link, middle","levels":[{"z":0,"outline":[[-24.2,-4.6],[-24.2,-3.7],[-22.5,-1.8],[-25.8,3.6],[-29.5,-2],[-29.6,-2.8]]},{"z":4}]},
       {"name":"link, low end","levels":[{"z":0,"outline":[[-30.1,-7.9],[-24.7,-8.4],[-24.2,-4.6],[-29.6,-2.8]]},{"z":3.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "38685aa60d2ff2e5cae31b616a305845d45e7ff32f991c3cb1dec5e8e3da726d",
+      "today": "5acedcf98b6e3965170a3616eb2c6aa9b960e75be16d55af8465f86252115fde",
+      "points": "718187bf36705317ee83b65275bfdac58fc4ed6a0ab562663c1beb63915af495",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86707,
+    "trees": null,
+    "today": {
+      "wallM": 0.71,
+      "roofM": 0.147,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.599,
+      "roofM": 0.142,
+      "triangles": 146
+    }
   }
 }

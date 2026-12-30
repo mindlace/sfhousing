@@ -26,5 +26,25 @@
       {"name":"north low wing","levels":[{"z":0,"outline":[[4,1.5],[27,2.6],[27,9.1],[4,8.2]]},{"z":4.9}]},
       {"name":"entry strip","levels":[{"z":0,"outline":[[-0.5,1],[4.4,1],[4.4,17.2],[2.9,18.7],[-0.5,18.5]]},{"z":5.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1e08d076e00cc4c590e13009be237768165b233f236b27b2847269f4bcb997b5",
+      "today": "9940556636879d6f577dc430271b015a414b129d53a459b266e13b01f52272c1",
+      "points": "ad975b2ab22d9055d45fe91a0435ab94f0095fd7a533d79db6b47cee04a3b5fc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87748,
+    "trees": null,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 0.297,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.15,
+      "triangles": 104
+    }
   }
 }

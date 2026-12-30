@@ -27,5 +27,25 @@
       {"name":"south bay","levels":[{"z":0,"rect":[3,-45.7,9.15,-40.2]},{"z":16.8},{"z":17.72,"rect":[3,-43,6.6,-42.900000000000006]}]},
       {"name":"roof house","levels":[{"z":0,"rect":[-6.2,-5.6,-1.6,-0.8]},{"z":20.3},{"z":20.95,"rect":[-4.45,-5.6,-1.6,-0.8]},{"z":21.35,"rect":[-2.85,-5.6,-2.75,-0.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a29bc0533cba79531783577315eacc8fec3efee99c087b4c2e76598dc7fd19a9",
+      "today": "accd0d84c232e15d019a5186b8d333bbf2d959ba95eb919736a4e79fcf5f5525",
+      "points": "ad892b4b84f8546b684b2542844c7078e916ddc61bd7e18ef06a980b01f0ae35",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 237927,
+    "trees": null,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.34,
+      "triangles": 462
+    },
+    "model": {
+      "wallM": 0.156,
+      "roofM": 0.1,
+      "triangles": 540
+    }
   }
 }

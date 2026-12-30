@@ -34,5 +34,25 @@
       {"name":"stair cover","levels":[{"z":16.5,"rect":[-13.5,-8.3,-8.3,-6.5]},{"z":17.1},{"z":19.5,"rect":[-10.8,-8.3,-8.3,-6.5]}]},
       {"name":"roof box","box":[-15,7,16.5,-12.3,10,17.72]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",
+      "today": "0e8eb6592b691c5d2b960d87818ce15419224fc22ca0093edf10962129222b7a",
+      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 130878,
+    "trees": null,
+    "today": {
+      "wallM": 1.25,
+      "roofM": 0.505,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.175,
+      "triangles": 126
+    }
   }
 }

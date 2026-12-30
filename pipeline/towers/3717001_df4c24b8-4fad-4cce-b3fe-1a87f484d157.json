@@ -100,5 +100,25 @@
       {"name":"chiller","box":[4,4,89,7.05,5.1,91.45]},
       {"name":"duct","levels":[{"z":89,"outline":[[1.3,-7.5],[2.75,-7.5],[2.75,-3.7],[3.5,-2.95],[9.6,-2.95],[9.6,-1.5],[3,-1.5],[1.3,-3.2]]},{"z":91.15}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73bc605ea698237f9fb0c2e66948b35aa3d6f152b160a042e948fa581155dbdc",
+      "today": "8af366822bcbe0c023a57b72f3bb82902c3b44db6fe8a7cde1f9f68b0f4d4664",
+      "points": "e5761eed72749c6cfaa9a903c5ba47b84eae02368abdedc9263f7feb650ac745",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 246088,
+    "trees": null,
+    "today": {
+      "wallM": 0.544,
+      "roofM": 0.733,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.248,
+      "triangles": 1612
+    }
   }
 }

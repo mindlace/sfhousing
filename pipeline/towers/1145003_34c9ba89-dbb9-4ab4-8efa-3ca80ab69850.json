@@ -50,5 +50,25 @@
       {"name":"outside stair upper flight","levels":[{"z":0,"rect":[14.2,26,17.2,28.1]},{"z":4.1},{"z":5.9,"rect":[14.2,26,14.5,28.1]}]},
       {"name":"outside stair lower flight","levels":[{"z":0,"rect":[14.2,23.5,17.2,25.8]},{"z":2},{"z":4.1,"rect":[17.1,23.5,17.2,25.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "be7b74af5affba8c675ae5f723f54b438e9036232f0eea5d3217d40d4f43134d",
+      "today": "fd8a61d69af86088048791eec91d50b2d4ca660b502e5d3b35fa4bee0a8cdc80",
+      "points": "55fc72031913925532b97ca29dcaf899ca909d478a4898f6e413c72698c9ab7a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 306885,
+    "trees": null,
+    "today": {
+      "wallM": 1.454,
+      "roofM": 0.642,
+      "triangles": 704
+    },
+    "model": {
+      "wallM": 1.095,
+      "roofM": 0.291,
+      "triangles": 708
+    }
   }
 }

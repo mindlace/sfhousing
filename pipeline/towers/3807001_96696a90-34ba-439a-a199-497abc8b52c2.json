@@ -37,5 +37,25 @@
       {"name":"east entrance beam","box":[18.7,-23.3,4,22.3,-22.900000000000002,4.5]},
       {"name":"east entrance beam","box":[18.7,-24.5,4,22.3,-24.1,4.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "06fd5d01c73411a996c83a338a3f6a97fcdf610bd833ffb3f9d9b16cb742b522",
+      "today": "5c8c93b2a84d40237edc0dfcca62567ac16f8244b509f8e92f7d124a4a7c57e6",
+      "points": "8fabbe3004bab2ae9886adb9bd06034e60121d3accf4a61228dc1985b7876cf1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 139629,
+    "trees": null,
+    "today": {
+      "wallM": 0.51,
+      "roofM": 0.566,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.375,
+      "roofM": 0.248,
+      "triangles": 370
+    }
   }
 }

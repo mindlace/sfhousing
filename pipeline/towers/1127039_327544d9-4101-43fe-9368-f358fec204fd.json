@@ -26,5 +26,25 @@
       {"name":"middle rear bay","levels":[{"z":0,"outline":[[8.2,-4.2],[9.4,-4.2],[9.4,4.4],[8.2,4.4]]},{"z":7.5},{"z":8.7,"outline":[[8.2,-4.2],[8.7,-4.2],[8.7,4.4],[8.2,4.4]]}]},
       {"name":"north rear bay","levels":[{"z":0,"outline":[[8.2,9.3],[9.4,9.3],[9.4,15.1],[8.2,15.1]]},{"z":7.5},{"z":8.7,"outline":[[8.2,9.3],[8.7,9.3],[8.7,15.1],[8.2,15.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c70f22fc4d21de6c609ce5e66de3ffef8754b91099260454466bf5e3b6721e9e",
+      "today": "eedb5084dc570a229f6528f816f86007d56245ba3268b7aad5ecbec11e2ed3f8",
+      "points": "b222f01200392ed9a6139f2dad224ffc71a48070776d0254e0a8d09659af0830",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82498,
+    "trees": null,
+    "today": {
+      "wallM": 0.323,
+      "roofM": 0.309,
+      "triangles": 400
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.204,
+      "triangles": 218
+    }
   }
 }

@@ -91,5 +91,25 @@
       {"name":"brace cross beam","box":[-18.7,-11.9,16.6,-18.099999999999998,-0.9,17.3]},
       {"name":"brace cross beam","box":[-18.7,-11.9,21.900000000000002,-18.099999999999998,-0.9,22.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9ee92b887d87f86d10e5e9b228c7474eeff7e4c45f1e48120e80d2f695edb78f",
+      "today": "dade651ce8580add364951ff748eacf761dc371fe5c34249997b62cfb0f08cd5",
+      "points": "5291919b50670c45902bc72eddc2c553b883b7397bf286ce8a99b4dbe0e0df1a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 174057,
+    "trees": null,
+    "today": {
+      "wallM": 0.657,
+      "roofM": 0.612,
+      "triangles": 636
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.243,
+      "triangles": 1500
+    }
   }
 }

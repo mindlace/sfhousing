@@ -31,5 +31,25 @@
       {"name":"west roof units","box":[-8,0.5,11,-6.7,5.8,13.5]},
       {"name":"east roof units","box":[6.6,-8.2,11,7.9,-3.3,13.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3334f8a456f852b96d35d06c53c7142bad4437210acc4be3ea5cc98681d160db",
+      "today": "80bfec69012f95dc01e3a968c5a8917c6004862e87536e3b77ef07535f4cb97a",
+      "points": "1b13a71c675bc35b541f917980f29317fe9029d800db1b05cb9f4789bff0362d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55739,
+    "trees": null,
+    "today": {
+      "wallM": 0.157,
+      "roofM": 0.186,
+      "triangles": 384
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.124,
+      "triangles": 212
+    }
   }
 }

@@ -36,5 +36,25 @@
       {"name":"east parapet","box":[16.9,-6,8.5,17.2,0.6,10.05]},
       {"name":"front canopy","levels":[{"z":7.3,"rect":[-19.1,-2.9,-18,3.1]},{"z":7.55},{"z":7.75,"rect":[-18.1,-2.9,-18,3.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "740bd189ad51d667e5727c597972a12cb649be96a0112a26e89399e94003199a",
+      "today": "ecd13fb92b67569c96089959c52d34b2c2a59db1cd8cf77803d5654697c4593d",
+      "points": "f58ffc577ebc6afbbe3800d9891b2591a9f185d752ed084ba9fe0a7243135322",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 35869,
+    "trees": null,
+    "today": {
+      "wallM": 0.33,
+      "roofM": 0.395,
+      "triangles": 532
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.309,
+      "triangles": 220
+    }
   }
 }

@@ -84,5 +84,25 @@
       {"name":"middle porch post 3","box":[17.1,3.4,1.3,17.5,3.8000000000000003,5.4]},
       {"name":"courtyard dormer","levels":[{"z":10.5,"rect":[1.7,2.5,7,7.7]},{"z":12.7},{"z":14.5,"rect":[1.7,5.05,7,5.15]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26f8631e2d1895aedb859883d5960fe6c0bf33ea167b2d37222f37a3df1b9cb4",
+      "today": "46056d6b46336250ef2ea14a912add51581ed2232ee2c113272a06f5bdd5e1b8",
+      "points": "1cc429c9f14aaa5b8bad48ee25a3a299fe81cb7b9b7e864864723a7a8e46ac70",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 181005,
+    "trees": null,
+    "today": {
+      "wallM": 0.729,
+      "roofM": 0.673,
+      "triangles": 1672
+    },
+    "model": {
+      "wallM": 0.186,
+      "roofM": 0.145,
+      "triangles": 1092
+    }
   }
 }

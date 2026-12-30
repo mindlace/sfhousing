@@ -395,5 +395,25 @@
       {"name":"patio wall","box":[47.2,-12.1,0,54.12,-11.8,4.45]},
       {"name":"patio wall","box":[53.82,-12,0,54.12,-7.5,4.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "97821c2960d9ee1120098a471c9c804358e042386ed8def13a8a90a04eeb62fd",
+      "today": "2767ee78de5e954d4392faace9916247669a19cc1ff46ac7ca21921cd2814445",
+      "points": "9535a75e24511838ea2c74f93dae385211a9786dd0202a6fb98a78466dabc436",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 296567,
+    "trees": null,
+    "today": {
+      "wallM": 0.571,
+      "roofM": 1.024,
+      "triangles": 1140
+    },
+    "model": {
+      "wallM": 0.304,
+      "roofM": 0.459,
+      "triangles": 15188
+    }
   }
 }

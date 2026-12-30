@@ -14,5 +14,25 @@
       {"name":"east slope","levels":[{"z":0,"outline":[[-2.8,-19.6],[10.9,-19.6],[10.9,19.6],[-2.8,19.6]]},{"z":10.3},{"z":11.4,"outline":[[-2.8,-19.6],[-2.6,-19.6],[-2.6,19.6],[-2.8,19.6]]}]},
       {"name":"east parapet","box":[10.5,-19.6,0,10.9,19.6,11.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8ad19b44ccb1b5f8c6a39aef9066e79c951684ee09c599ef8e8ffb909191ad17",
+      "today": "87cdd2c6246e40fa19393761c31948fbb09c99db4a3ede5fdc2254b277d961d6",
+      "points": "e9751004877ab01d44f18fbebda21745759d1a3f787354f5d741f6640ddd9a53",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81714,
+    "trees": null,
+    "today": {
+      "wallM": 0.243,
+      "roofM": 0.088,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.047,
+      "triangles": 28
+    }
   }
 }

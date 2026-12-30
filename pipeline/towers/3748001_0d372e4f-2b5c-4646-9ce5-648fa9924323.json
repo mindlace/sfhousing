@@ -48,5 +48,25 @@
       {"name":"stair","box":[4,27.9,33.6,7.7,32.9,38.3]},
       {"name":"plant","box":[-8.5,-17,33.6,-1.9,-13,36.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cce747222b5812576051e7ea249f2f112cdb3db25a7b7bd036d2e16f7ce630d9",
+      "today": "ffd4cfba4cc87fa52fe9c06a7592ae7f8fe42dff96f22a77569d067de73c0c7c",
+      "points": "a67aef20258e7fbf630122b6c6d04a835a55a203d85629b0deb55907044e93c9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 396951,
+    "trees": null,
+    "today": {
+      "wallM": 0.73,
+      "roofM": 0.607,
+      "triangles": 928
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.108,
+      "triangles": 628
+    }
   }
 }

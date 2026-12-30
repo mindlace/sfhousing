@@ -37,5 +37,25 @@
       {"name":"trellis south","box":[-6.5,-7.6,11.2,-3.6,-4,11.45]},
       {"name":"stair house","box":[-6.9,-4,11.75,-3.1,3,12.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f3ca265839a2beb7c07c7e81a5147c5bdb6ce2cbea585d20a2599d75846a83d9",
+      "today": "fb75588cdb05b8e27aee36981227d94c03900a600c65ea4e93226cbb21de5e3e",
+      "points": "58531858910afc250a668649ae69d2086a264b5d282cc9533c1686397fe1f43b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 58452,
+    "trees": null,
+    "today": {
+      "wallM": 0.7,
+      "roofM": 0.191,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.134,
+      "triangles": 268
+    }
   }
 }

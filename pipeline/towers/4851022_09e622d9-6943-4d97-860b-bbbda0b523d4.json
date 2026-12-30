@@ -25,5 +25,25 @@
       {"name":"east bay","levels":[{"z":0,"rect":[-1.9,0.3,29.7,12.4]},{"z":5.36},{"z":6.68,"rect":[-1.9,0.3,-1.8,12.4]}]},
       {"name":"side canopy","box":[-24.7,-14.1,3.5,5.1,-11.95,3.82]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b30f67542ab1da280f66b8d5882a9c01ae49985ea620d17cc689c7e631756606",
+      "today": "44abca40729e9075e595515117053ece88bd889acfda8f6b5a4226cbd3b9c47c",
+      "points": "4dea54b54eb0e819f3e5ecf75f5538bd2b7a84518bc5944e3428b48c39b9999f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 135183,
+    "trees": null,
+    "today": {
+      "wallM": 0.187,
+      "roofM": 0.121,
+      "triangles": 190
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.106,
+      "triangles": 62
+    }
   }
 }

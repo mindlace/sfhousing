@@ -790,5 +790,25 @@
       {"name":"terrace wall","box":[35.1,-36,11.5,35.7,-32,13.6]},
       {"name":"terrace wall","box":[39.3,-36,11.5,39.9,-32,13.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d972afffca3056c98a0b0b0cdb93c089df272a06be56c44b542182eef39e24d5",
+      "today": "2022853a265c8fc3f7cddf911132af47549d91a30ba095b177ce188ad4b2ba56",
+      "points": "585e443c3b73dec5c3a5eb8aabf750533e4d855a359160c0a4be4018e51057fb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 936619,
+    "trees": null,
+    "today": {
+      "wallM": 1.265,
+      "roofM": 1.585,
+      "triangles": 3256
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.362,
+      "triangles": 12542
+    }
   }
 }

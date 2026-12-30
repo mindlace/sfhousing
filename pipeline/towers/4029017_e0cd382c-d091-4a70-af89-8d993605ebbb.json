@@ -25,5 +25,25 @@
       {"name":"cross block parapet","levels":[{"z":11,"outline":[[-17.3,-19],[4.1,-19],[4.1,-11.7],[-17.3,-11.7]],"holes":[[[-16.9,-18.6],[3.7,-18.6],[3.7,-12.1],[-16.9,-12.1]]]},{"z":13.25}]},
       {"name":"round bay","levels":[{"z":0,"outline":[[-3.7,-52.5],[-3.7,-53.3],[-3.46,-54.49],[-2.79,-55.49],[-1.79,-56.16],[-0.6,-56.4],[0.59,-56.16],[1.59,-55.49],[2.26,-54.49],[2.5,-53.3],[2.5,-52.5]]},{"z":9.95}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d17c6d8bfcf2c1aac5066610b59a68b9a8f39bbd07045e3b4f1695698d9d50a4",
+      "today": "b03e615441f7c59cfd10d4805acd52ff8bb2f1fbd04bdceb3704760bf744bce4",
+      "points": "6772b2a50cfb644a4409d14fb5cb3ea5c0326cafbcf975b2c2e667006cf9cbff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 190440,
+    "trees": null,
+    "today": {
+      "wallM": 0.296,
+      "roofM": 0.258,
+      "triangles": 564
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.108,
+      "triangles": 216
+    }
   }
 }

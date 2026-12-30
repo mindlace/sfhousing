@@ -41,5 +41,25 @@
       {"name":"chimney north","levels":[{"z":0,"outline":[[3.02,12.65],[3.96,14.31],[2.57,15.09],[1.63,13.44]]},{"z":10.5}]},
       {"name":"chimney east","levels":[{"z":0,"outline":[[0.69,5.6],[1.73,6.2],[1.18,7.15],[0.14,6.55]]},{"z":10.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5193bda00c86ec2d609928f30058e8711dea4a021a0b675497091da708fe6d07",
+      "today": "a21eee3ccd6bbb32d85b60ba06a5add87290f0dfb8d8af22ee5ff9099f5ac568",
+      "points": "45514c880e51351b146c58acc84b357952502625a68c437cfc274e37df1c2deb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66262,
+    "trees": null,
+    "today": {
+      "wallM": 1.133,
+      "roofM": 0.777,
+      "triangles": 392
+    },
+    "model": {
+      "wallM": 1.092,
+      "roofM": 0.342,
+      "triangles": 550
+    }
   }
 }

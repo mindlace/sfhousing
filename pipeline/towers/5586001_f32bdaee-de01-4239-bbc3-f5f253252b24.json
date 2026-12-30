@@ -26,5 +26,25 @@
       {"name":"east parapet, north bay","box":[79.7,10.5,0,80,15.8,7.6]},
       {"name":"fire wall","box":[3.7,-14.8,0,4.1,15.8,6.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c83530041f278139d3620bc833fd09ed5420250fa22883500279e1259c11e029",
+      "today": "46f9284ad3a263bc7699362508fbe7ba867c6a79a3cae0b6558bfd2f881759e1",
+      "points": "65ae144a1b1e67730697d876218f65e76536659ee2a2b82c35d75c3db95413b4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 443172,
+    "trees": null,
+    "today": {
+      "wallM": 0.377,
+      "roofM": 0.323,
+      "triangles": 34
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.105,
+      "triangles": 84
+    }
   }
 }

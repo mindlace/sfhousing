@@ -34,5 +34,25 @@
       {"name":"roof upstand","levels":[{"z":6,"rect":[-14.2,-0.1,-13.6,6.9]},{"z":8.05},{"z":10.5,"rect":[-14.2,6.8,-13.6,6.9]}]},
       {"name":"roof upstand low","levels":[{"z":6,"rect":[-28.5,-0.6,-13.6,-0.1]},{"z":7.2},{"z":8.05,"rect":[-13.7,-0.6,-13.6,-0.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "392ed022ed599b7970d75316d352e99ed01cbafb77b105a60fe9c5b9c3886856",
+      "today": "b2d7ad4f55a437abeb105edde6f889af799b44eee3e24f0cc80ab4385d0266aa",
+      "points": "546d008b585d690e979d92688ae147d48d3211de4c0310395bc8cd7d33f13619",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89425,
+    "trees": null,
+    "today": {
+      "wallM": 0.174,
+      "roofM": 0.103,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.058,
+      "triangles": 190
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"chimney","box":[4.6,13.6,0,5.8,14.6,13.1]},
       {"name":"east link","box":[11.5,-14.3,0,17.2,-8.3,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e7dfa4b5c1bfb3d3bd59541b4522f9286a72c1d4f9cb285cb79e569cc5039a3a",
+      "today": "615b1722b70c6dc8e52abad74586146aafb733d57f9ce3e11459e9e1aa3538dd",
+      "points": "b4e62ebffb67b179838c96aaf40fbf77656ce2a69e2a298168f92534fa42d6bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86847,
+    "trees": null,
+    "today": {
+      "wallM": 1.097,
+      "roofM": 0.239,
+      "triangles": 128
+    },
+    "model": {
+      "wallM": 0.52,
+      "roofM": 0.071,
+      "triangles": 184
+    }
   }
 }

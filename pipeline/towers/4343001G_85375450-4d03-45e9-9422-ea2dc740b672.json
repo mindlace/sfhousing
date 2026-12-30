@@ -20,5 +20,25 @@
       {"name":"north-east roof","levels":[{"z":0,"outline":[[13,3.7],[31.5,3.7],[32,4.2],[32,11.3],[13,11.3]]},{"z":3.6},{"z":4.1,"outline":[[13,3.75],[20,3.75],[32,8.8],[32,11.3],[13,11.3]]},{"z":4.3,"outline":[[13,9.5],[20,11],[32,11.1],[32,11.3],[13,11.3]]}]},
       {"name":"low corner","levels":[{"z":0,"outline":[[-29,7.3],[-25.2,4.4],[-21.8,11.4],[-23,11.2],[-27.5,9]]},{"z":2.85}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81cc1ccc544685759775fdb352a97d98de35c996319d565f82987130b34b6e41",
+      "today": "571c9b4cd868fb776385643f9d78527c44c00bdfb93c7d81d8891733f8a63f2c",
+      "points": "e4950dd993ac848835b01ae9febb1772b9fe7d191cd55ac1b692e2c74b9ee7af",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98956,
+    "trees": null,
+    "today": {
+      "wallM": 0.156,
+      "roofM": 0.188,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.165,
+      "triangles": 152
+    }
   }
 }

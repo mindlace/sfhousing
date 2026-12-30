@@ -25,5 +25,25 @@
       {"name":"roof","levels":[{"z":7.9,"rect":[-29.3,-6.8,29.7,6.7]},{"z":8.2},{"z":8.8,"rect":[-29.3,-0.05,29.7,0.05]}]},
       {"name":"porch","levels":[{"z":0,"rect":[-4.6,5,5,7.4]},{"z":4.65},{"z":5.5,"rect":[0.15,5,0.25,7.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7f1c07420fad2e6440f7a9d86f27244433b722b8fa2f32e4ae6534c59fb8e3e4",
+      "today": "9cd884173a44168f346248794a63418833bee8047ec99a4fb16d2470c117099e",
+      "points": "e6f7b73da951d38f55dadecfbaafd5426b78de35f3107a033e824a9dbe1e8432",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66032,
+    "trees": null,
+    "today": {
+      "wallM": 0.67,
+      "roofM": 0.121,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.031,
+      "triangles": 60
+    }
   }
 }

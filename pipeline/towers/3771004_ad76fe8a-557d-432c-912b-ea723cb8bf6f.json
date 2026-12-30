@@ -255,5 +255,25 @@
       {"name":"plant room","box":[-10.15,-2.85,66.5,-1.8,-0.1,70.05]},
       {"name":"coolers","box":[-15,4.85,66.5,-12.2,9.65,71.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "65da594281c068dd956239cc101aa5c6802e193e5ea91653d044d94e5bd1fc45",
+      "today": "a24faba38dee285e1adf2e59c9b8e157a1ee8b7582dbc2f1e56f9215672bdfc2",
+      "points": "194eab0b2f6eaa0d97ef56fec6d418b64278c8aa72e37f7ecbde215cd45109d3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 458509,
+    "trees": null,
+    "today": {
+      "wallM": 0.506,
+      "roofM": 0.806,
+      "triangles": 3958
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.339,
+      "triangles": 4390
+    }
   }
 }

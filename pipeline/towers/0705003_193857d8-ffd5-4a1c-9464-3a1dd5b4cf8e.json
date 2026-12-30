@@ -38,5 +38,25 @@
       {"name":"roof light 3","levels":[{"z":4.5,"rect":[7.75,3.6,19.55,8.3]},{"z":4.95},{"z":6.5,"rect":[7.75,3.6,19.55,4]}]},
       {"name":"roof light 4","levels":[{"z":4.5,"rect":[7.75,8.4,19.55,13.100000000000001]},{"z":4.95},{"z":6.5,"rect":[7.75,8.4,19.55,8.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0dc1f7b53bf21548486c63d1b89d3158b0d1a702b040182b0ab0201a3f08ece5",
+      "today": "23c3321addefad57c5a0a89ec569949a9f605732c9cb3d8d7fb07b588d97686b",
+      "points": "c0d96b4b5382bca72382449ac62fdddaeb082f7d2fc2d225fa55cfc2371a665f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 126323,
+    "trees": null,
+    "today": {
+      "wallM": 0.778,
+      "roofM": 0.272,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.585,
+      "roofM": 0.141,
+      "triangles": 232
+    }
   }
 }

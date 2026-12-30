@@ -17,5 +17,25 @@
       {"name":"front parapet","levels":[{"z":14,"outline":[[-12.4,-19],[12.5,-19],[12.5,-10.1],[10.7,-10.1],[10.7,-10.5],[12,-10.5],[12,-18.6],[-12,-18.6],[-12,-10.5],[-10.65,-10.5],[-10.65,-10.1],[-12.4,-10.1]]},{"z":16.05}]},
       {"name":"east stair","levels":[{"z":0,"outline":[[10.5,6.2],[14.95,6.2],[14.95,9.6],[10.5,9.6]]},{"z":15.45}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e18218d649401fe98d9de109cdc154957ac0591262af47cf8435a149bf4ea66b",
+      "today": "8080b6738d172d94af4892b9ca59be4936d26d25c7a84162f3ce39ed72360346",
+      "points": "d77ef6bf1b63a58a01e5c5f374caf99c2cd9e942bee4342fe9ebc09e5acf31f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 149513,
+    "trees": null,
+    "today": {
+      "wallM": 0.366,
+      "roofM": 0.271,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.121,
+      "triangles": 168
+    }
   }
 }

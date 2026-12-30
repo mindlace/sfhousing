@@ -44,5 +44,25 @@
       {"name":"south plant","box":[-4.8,-6.5,11,1.6,-4.4,14]},
       {"name":"roof unit","box":[3,-0.6,11,6.9,1,15.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5831674141d0b016aac8aff10ad54409efc96771a8173661d7a01849e344887a",
+      "today": "3aa913330aae8b4ce618e8f2455b49d2e8458dc9050750f48a11bd0baa4c3dee",
+      "points": "aa880e96d357ff0a750c791bcaa40e24dc71ef2bb06d5db731f2a03f5fbbfe7a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 114641,
+    "trees": null,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.339,
+      "triangles": 438
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.159,
+      "triangles": 256
+    }
   }
 }

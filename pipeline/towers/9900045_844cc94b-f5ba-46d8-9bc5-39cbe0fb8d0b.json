@@ -29,5 +29,25 @@
       {"name":"penthouse","box":[-102.9,-17.15,5,-93.5,-1.6,11.1]},
       {"name":"plant","box":[15.1,-7,7,17.8,-0.25,9.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "12c12762c3a514135e7c4fc719593a3cc2273965dd9aafa1c8b565c4b2ab6f2e",
+      "today": "9ccaf711d200f9dff9d0dc69f686e37055585b08055d6ad9db594ed2801111af",
+      "points": "027fbcea2ecf4d5fa87a35eceaf008525723305890721dffa8df6fbc3800c372",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 611317,
+    "trees": null,
+    "today": {
+      "wallM": 0.969,
+      "roofM": 0.579,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.081,
+      "triangles": 122
+    }
   }
 }

@@ -24,5 +24,25 @@
       {"name":"gabled hall","levels":[{"z":0,"rect":[-10.7,-27.4,8.4,29]},{"z":12.25},{"z":16.8,"rect":[-1.2,-27.4,-1.1,29]}]},
       {"name":"east parapet","box":[8.35,-27.4,0,8.8,29,13.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "05644fc5109acc173c31f7758398f45b9933bb1b2eb68942c4b8d04391443f63",
+      "today": "c7f9ab8a39b31bec2a418c0dc14ead594ebde669f5228f325fea765da1d18539",
+      "points": "8eb0d0551258c7b6229cd4a2c50324c60fafab52bf07287c3c4bec8d775b3b4f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81961,
+    "trees": null,
+    "today": {
+      "wallM": 1.215,
+      "roofM": 0.214,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.176,
+      "triangles": 28
+    }
   }
 }

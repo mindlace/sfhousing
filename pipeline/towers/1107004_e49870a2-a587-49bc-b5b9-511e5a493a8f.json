@@ -49,5 +49,25 @@
       {"name":"portico pier 4","box":[11.9,3.3,0,12.7,4.1,8.6]},
       {"name":"parapet cap 4","box":[11.9,3.3,10,12.7,4.1,10.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "82cf312ce0f82b28dfe410671d2e04c8e9cc09af8bf4be5504e9f9e495e8f367",
+      "today": "945eb3df896148f8b9998866f4e3d2d5aca46678bcb6de5a7481173d9694c663",
+      "points": "9c68f55d0769bd39c367754cec5c11a4a32f6f0f084e797b51957190e0a5f239",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 125604,
+    "trees": null,
+    "today": {
+      "wallM": 0.611,
+      "roofM": 0.106,
+      "triangles": 406
+    },
+    "model": {
+      "wallM": 0.238,
+      "roofM": 0.065,
+      "triangles": 522
+    }
   }
 }

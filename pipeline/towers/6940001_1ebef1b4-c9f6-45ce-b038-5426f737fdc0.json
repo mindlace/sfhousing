@@ -26,5 +26,25 @@
       {"name":"annex","levels":[{"z":0,"outline":[[0.9,-25.6],[8.6,-25.6],[8.6,-14.5],[-2.4,-14.5],[-2.4,-24.7],[0.9,-24.7]]},{"z":5.65}]},
       {"name":"annex canopy","box":[-2.4,-25.9,3.5,0.9,-24.6,3.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d5ad8b9364fe12007d95e82f56dc166c9cf4740368b39e2634cb28dae9f3e495",
+      "today": "916f4b56a0d4dfde29f3ab0163ee3f596fc7f0760e1cee7579a726531bd2766f",
+      "points": "80c9a7321e65c2ee334cab738095abb290a9c7025b3d3b32c3006152e47ecdc4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84144,
+    "trees": null,
+    "today": {
+      "wallM": 0.33,
+      "roofM": 0.168,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.059,
+      "triangles": 128
+    }
   }
 }

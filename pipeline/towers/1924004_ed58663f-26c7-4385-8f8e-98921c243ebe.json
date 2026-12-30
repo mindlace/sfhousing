@@ -36,5 +36,25 @@
       {"name":"south chimney","box":[-7.1,-13.149999999999999,0,-4,-10.25,15.3]},
       {"name":"south chimney cap","box":[-7.4,-13.45,15.3,-3.7,-9.95,15.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cdcb06e3b7a3007ca4f3c778877bbfb3eeee690f7d2d39da8fc4a5e19b8b6e76",
+      "today": "ed662dbc8debb568d925eec85a3b3e05c86ffe2303c68551120949f0a7fd970a",
+      "points": "ca18a2894829b423ff4bc99fc1cc356ebe12fbcb8913381500a837e89a2db8bb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 57009,
+    "trees": null,
+    "today": {
+      "wallM": 0.586,
+      "roofM": 0.13,
+      "triangles": 126
+    },
+    "model": {
+      "wallM": 0.454,
+      "roofM": 0.073,
+      "triangles": 252
+    }
   }
 }

@@ -34,5 +34,25 @@
       {"name":"ducts","box":[18.3,2.4,6,26.3,5.6,8.3]},
       {"name":"air unit","box":[20.4,-1.8,6,23.8,0.6,8.55]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7ac3c174d370ad28dda045444a1a5db0f52a6e8c8b69cec322a8c140f1c4ab10",
+      "today": "b519646bc43e766e8550524c42d4566babc20cfc59042e688577db891e83d133",
+      "points": "54f4677d8fbeb9f6369fc6f4f1caef6b4d534ff76ef3dbd222a04888328f1287",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 311788,
+    "trees": null,
+    "today": {
+      "wallM": 0.426,
+      "roofM": 0.248,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.127,
+      "triangles": 134
+    }
   }
 }

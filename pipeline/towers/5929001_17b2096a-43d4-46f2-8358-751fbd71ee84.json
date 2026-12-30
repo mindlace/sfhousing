@@ -47,5 +47,25 @@
       {"name":"west canopy","levels":[{"z":2.85,"outline":[[-21.6,-29.5],[-17.1,-29.5],[-17.1,-16.2],[-19.2,-16.2],[-19.2,17.9],[-21.6,17.9]]},{"z":3.15}]},
       {"name":"chimney","box":[7.9,-22.2,9,9.6,-20,13.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7fd5451d3d38c596d2b3de7803e502f7c3834bd17f005a7a3cf87fdda93fbeb",
+      "today": "ad4f5cfe746c4009ee30f74c3d832abb511b810ffc968e2778de82438a9a1f7e",
+      "points": "c982b1b583405e209eb094e10615ccf568260edafc269c38f94cbd14cbfbe771",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 162549,
+    "trees": null,
+    "today": {
+      "wallM": 0.331,
+      "roofM": 0.548,
+      "triangles": 554
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.069,
+      "triangles": 478
+    }
   }
 }

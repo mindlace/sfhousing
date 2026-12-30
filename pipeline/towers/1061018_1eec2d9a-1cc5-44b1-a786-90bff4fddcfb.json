@@ -42,5 +42,25 @@
       {"name":"sign fin","box":[-4.1,-16.8,3.9,-3.4,-9.6,11.6]},
       {"name":"west plant","box":[-17.7,-10.3,4,-16,-5.3,7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "22c6c02aa81c23f996d5e06ad4f2fe4d8314e9bebc44969af084ea71cf13eb18",
+      "today": "44dadf37ed070d670cc6055cfc7aa4cde82f72dc668db7a9de57e959f43b70ee",
+      "points": "a652b6cdd17af08b749251775cc25575f34e1634dc7c165200785a640aee846d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 154292,
+    "trees": null,
+    "today": {
+      "wallM": 0.347,
+      "roofM": 0.261,
+      "triangles": 758
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.217,
+      "triangles": 250
+    }
   }
 }

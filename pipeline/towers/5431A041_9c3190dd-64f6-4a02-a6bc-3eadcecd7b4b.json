@@ -24,5 +24,25 @@
       {"name":"penthouse","levels":[{"z":17,"outline":[[1.1,19.5],[4.4,19.5],[4.4,24.7],[-5.8,24.7],[-5.8,21],[1.1,21]]},{"z":20.5}]},
       {"name":"roof screen","box":[5.2,23.2,17,6.1,29.8,19.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "59ffcd5e098320a977aef4f76a808c3b59d40474b3aaf8a4609cffd3d91ea1da",
+      "today": "6776f0cdf536a0c88acabea25394198600755b6df58c1e408536a7efa1353ac6",
+      "points": "8c2384c6efc0e5cfdd313c1ec9c4213333e0eede9a5b00fad661d5cfb1ca4781",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 156857,
+    "trees": null,
+    "today": {
+      "wallM": 0.633,
+      "roofM": 0.406,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.097,
+      "triangles": 380
+    }
   }
 }

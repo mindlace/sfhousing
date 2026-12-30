@@ -42,5 +42,25 @@
       {"name":"low plant room","box":[3.1,-13.8,17,7.3,-9.7,18.65]},
       {"name":"canopy","levels":[{"z":5.3,"outline":[[3.976,14.694],[19.335,-14.141],[24.19,-11.555],[8.831,17.28]]},{"z":5.52}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "668419b8f41a8bfd744b7e6ac7baa0722dc2afacb32c06bc5d28978ac0e97208",
+      "today": "a71ded7d078392f9e281c20b8e8d86f5f1ea1e745562f7487fd50587dc090014",
+      "points": "3e8b676b36d62ac42bf11df73a0fd664f27aa66003cb448bea3348df3ab34569",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70132,
+    "trees": null,
+    "today": {
+      "wallM": 0.591,
+      "roofM": 1.02,
+      "triangles": 246
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.117,
+      "triangles": 166
+    }
   }
 }

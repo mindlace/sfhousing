@@ -404,5 +404,25 @@
       {"name":"stair cover west","levels":[{"z":0,"outline":[[-21.011,11.747],[-16.175,11.374],[-15.864,15.413],[-20.7,15.785]]},{"z":2.4},{"z":4.75,"outline":[[-16.674,11.413],[-16.175,11.374],[-15.864,15.413],[-16.363,15.451]]}]},
       {"name":"stair cover north","levels":[{"z":0,"outline":[[10.454,17.249],[14.642,16.927],[15.025,21.912],[10.838,22.234]]},{"z":2.65},{"z":4.85,"outline":[[10.454,17.249],[14.642,16.927],[14.688,17.525],[10.5,17.847]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "01a88edba86bb4ef0f079b4e17818ed56ad304bbef53efa4b8bbcb8f6756bd73",
+      "today": "83a166243f3b89ce8abdc741c430eeb71daa2b65541a131eb6bd8cd09fc4631b",
+      "points": "9e13398d1876633fdcfc4ff2d8d8f0d84760b1250a4af11b199c45e07b349225",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 238221,
+    "trees": null,
+    "today": {
+      "wallM": 0.697,
+      "roofM": 0.991,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.239,
+      "triangles": 8236
+    }
   }
 }

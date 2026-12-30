@@ -34,5 +34,25 @@
       {"name":"low hall north-east corner","box":[4.3,8,0,9.8,10.3,4.05]},
       {"name":"north terrace","box":[-20.8,23.3,0,13.2,26.5,3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "27d0b4eb392baeb58721e82336ec7f549bd970d3090cf2da3340d9446c97a44c",
+      "today": "587bd4c8011a108786164486aed322f12ef4af7f904c1b55f19e9686553181b8",
+      "points": "9dbb6983779aa3bc279f47f90b66a272cd8b72a31dfca9f97603f36ebf62904f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 162922,
+    "trees": null,
+    "today": {
+      "wallM": 0.246,
+      "roofM": 0.469,
+      "triangles": 494
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.27,
+      "triangles": 202
+    }
   }
 }

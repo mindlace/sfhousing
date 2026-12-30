@@ -43,5 +43,25 @@
       {"name":"parapet bay east","levels":[{"z":13,"outline":[[16.85,-33.43],[18.13,-33.66],[19.95,-23.32],[18.67,-23.09]]},{"z":14.8}]},
       {"name":"parapet bay north-east","levels":[{"z":13,"outline":[[20.45,-23.41],[22.42,-23.75],[24.19,-13.71],[22.22,-13.36]]},{"z":14.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "515799839eddff6bffbc05965e23018aba5968b37bb61836e8fe68bf85600013",
+      "today": "8e0f9bdd4deddaf2a88be64ad967d5d986678ef9c3c126c6d8ec3f09f9af6e54",
+      "points": "3435e5c2c30bd28e465a4c34ab79000bcfea155e0cc97c04bdb33cfe4158bd9c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 393765,
+    "trees": null,
+    "today": {
+      "wallM": 0.975,
+      "roofM": 1.121,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.402,
+      "roofM": 0.22,
+      "triangles": 542
+    }
   }
 }

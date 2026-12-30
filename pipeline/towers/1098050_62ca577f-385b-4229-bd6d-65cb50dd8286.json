@@ -52,5 +52,25 @@
       {"name":"south bay 2","box":[0.4,-21,3,5.1,-20,22.5]},
       {"name":"south bay 3","box":[11.4,-21,3,16.1,-20,22.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "82b87aec24b40b4e970ce6508c33f6108d2bec98646a2121dbe840cae3d3e1c3",
+      "today": "b0650b59a1d27013006176bb8ddc9fed4aad2f5af977de273425c9e2e8fe8d8b",
+      "points": "3a6e914c155cfc562682d2fa8626243028d006a230da6307b5875d492bea21e8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 211297,
+    "trees": null,
+    "today": {
+      "wallM": 0.516,
+      "roofM": 0.95,
+      "triangles": 98
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.097,
+      "triangles": 334
+    }
   }
 }

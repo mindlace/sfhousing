@@ -22,5 +22,25 @@
       {"name":"chimney","box":[-8.8,-1.2,0,-5.6,1,10.8]},
       {"name":"canopy","levels":[{"z":3,"outline":[[-11.1,-14.5],[-3.5,-14.5],[-3.5,-13.5],[-9.5,-13.5],[-9.5,-0.9],[-16.8,-0.9],[-16.8,-1.9],[-11.1,-1.9]]},{"z":3.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "838cfc85b1315cd129624b290341dd7198f99942da0a6c5434df9348b8876660",
+      "today": "e36b30ee85b084ec89c8d622de66576ec9063b3f8768f7e4a21d9b192c8c4f59",
+      "points": "7ce1517aab5f723b12533e1c9ab981ce54d09dd2615f29efd9d922777781382d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92696,
+    "trees": null,
+    "today": {
+      "wallM": 0.295,
+      "roofM": 0.151,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.217,
+      "roofM": 0.126,
+      "triangles": 108
+    }
   }
 }

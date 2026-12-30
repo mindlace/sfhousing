@@ -44,5 +44,25 @@
       {"name":"north-east wing","box":[17,9.05,0,21.4,15.3,7.7]},
       {"name":"screen wall of the east yard","box":[17,-16,0,21.7,-15.1,7.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26562af6898093f9987bb37532df1639d9923c263aeb3b45087b8cabba83f626",
+      "today": "5fd37d21a836cd3ab7190fd6a89c281d6aa3f6439e47f6b24009c221af84991c",
+      "points": "66b36023b5beddf0a9dd0f8350c2b420245b7995c12b0952ca413f5c6e2fd2d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 181390,
+    "trees": null,
+    "today": {
+      "wallM": 1.314,
+      "roofM": 1.12,
+      "triangles": 442
+    },
+    "model": {
+      "wallM": 0.476,
+      "roofM": 0.286,
+      "triangles": 378
+    }
   }
 }

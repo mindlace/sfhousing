@@ -795,5 +795,25 @@
       {"name":"drive N wall","box":[-20.95,22.4,0,-8.4,22.75,5]},
       {"name":"terrace","box":[-8.55,-19.1,0,-1.6,16.85,5.22]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c58a767ef876481305fc4805ebd3551a02f0a73961ea0d33b44222883cc360af",
+      "today": "18ca818c8f072c7e5f4988e71a325a57220d4a351ece5b2849b1af8c0e7a192d",
+      "points": "22e180fad896d77e4b43c84c9b94cf1d57066e5bd149a2abfbb0a74b05295f68",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 180730,
+    "trees": null,
+    "today": {
+      "wallM": 2.097,
+      "roofM": 3.211,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.472,
+      "triangles": 16356
+    }
   }
 }

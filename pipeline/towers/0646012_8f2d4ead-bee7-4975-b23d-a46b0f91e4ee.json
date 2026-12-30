@@ -99,5 +99,25 @@
       {"name":"low roof east of the podium","box":[20.5,-30.66,0,22.85,10.75,8.45]},
       {"name":"cooling unit","box":[18,22.4,20.15,21,23.95,23.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5bb7d300c052d8e71f1c24123213e20db18f2ea74cf5248d230f2db2accf5ee9",
+      "today": "9d1644dfcb15e9ed97c82bb7d978379a10d9fa221ea876b26bd189a63d2f90fb",
+      "points": "6c605018f9529d4a0172b3cb3cca04a24fb25856e03cc8f8d14380aeb3c2f1b5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 350735,
+    "trees": null,
+    "today": {
+      "wallM": 0.576,
+      "roofM": 1.71,
+      "triangles": 1014
+    },
+    "model": {
+      "wallM": 0.067,
+      "roofM": 0.21,
+      "triangles": 9588
+    }
   }
 }

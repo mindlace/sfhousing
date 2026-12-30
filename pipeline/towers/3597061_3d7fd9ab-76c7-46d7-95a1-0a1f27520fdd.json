@@ -33,5 +33,25 @@
       {"name":"north shed east parapet","levels":[{"z":0,"outline":[[0.3,17.7],[1,17.7],[1,22.2],[0.3,22.2]]},{"z":5.7},{"z":7.8,"outline":[[0.3,17.7],[1,17.7],[1,17.8],[0.3,17.8]]}]},
       {"name":"north cross gable","levels":[{"z":3,"outline":[[-9.6,17.7],[-1.4,17.7],[-1.4,21.8],[-9.6,21.8]]},{"z":6.45},{"z":8,"outline":[[-5.55,17.7],[-5.45,17.7],[-5.45,21.8],[-5.55,21.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "df1b6107286c5bd9672e9fe3eff4fff81a1cf60c8fbc23698cc5685fe7876fb3",
+      "today": "92ff77486fc37e1f07826dad078135f323b8686f60e22608fef7af751cb80961",
+      "points": "8a624bbec4d09842e4911b6a86bb224fff021d4370ac74a120dd4b8246769ed5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98029,
+    "trees": null,
+    "today": {
+      "wallM": 3.248,
+      "roofM": 1.339,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 2.972,
+      "roofM": 0.932,
+      "triangles": 208
+    }
   }
 }

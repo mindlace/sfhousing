@@ -63,5 +63,25 @@
       {"name":"entrance canopy","levels":[{"z":2.3,"outline":[[-25.4,-9.8],[-21.8,-9.8],[-21.8,-5.1],[-25.4,-5.1]]},{"z":2.6},{"z":3.2,"outline":[[-24.3,-9.8],[-22.9,-9.8],[-22.9,-5.1],[-24.3,-5.1]]}]},
       {"name":"court passage","levels":[{"z":0,"outline":[[-16.5,6],[-15.3,6],[-13.2,14.6],[-16.4,15.5]]},{"z":3.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ace952b939928e26fe5795618ee0bb16dfce95ae197523d54f140bf2fcfc76d0",
+      "today": "94777d208a3667c9b405e23066446b69d0103f2ed079e4c69b7416634d23a051",
+      "points": "879d063d600a4883f89f3ee331fac3ccd8fa4befe0a33d4bcf817ce64de0309e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 195685,
+    "trees": null,
+    "today": {
+      "wallM": 1.792,
+      "roofM": 0.973,
+      "triangles": 276
+    },
+    "model": {
+      "wallM": 1.285,
+      "roofM": 0.406,
+      "triangles": 734
+    }
   }
 }

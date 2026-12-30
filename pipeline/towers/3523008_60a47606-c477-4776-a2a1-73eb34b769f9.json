@@ -15,5 +15,25 @@
       {"name":"street parapet","box":[-21.45,-9.05,0,-20.75,8.9,7.6]},
       {"name":"street front","box":[-21.85,-7,0,-21.3,7.3,6.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "45deaad512b4a6f1a3f8185ae76c22099e8f47ca1e8c281fe5cbe5333f87576d",
+      "today": "a2bbf70c9719defe6d89d378a7af25df3a5c85486277453624716b360816d1a2",
+      "points": "94cbc2b45b6a571a044dc6e5962eb894aa6c8b20044d104ca57bd1587d9d5647",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 83675,
+    "trees": null,
+    "today": {
+      "wallM": 0.207,
+      "roofM": 0.119,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.093,
+      "triangles": 72
+    }
   }
 }

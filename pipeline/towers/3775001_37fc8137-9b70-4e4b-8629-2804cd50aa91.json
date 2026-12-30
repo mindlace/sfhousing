@@ -22,5 +22,25 @@
       {"name":"cornice and parapet, street","box":[-6,12.9,18.9,5.9,13.7,21.15]},
       {"name":"rear parapet","box":[-6,-13.9,18.9,5.1,-13.4,20.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02ce895b0655a7a4159edc7a3483ad7cb29d630d30a5c1ddc43ce2abd0394684",
+      "today": "fec2660de6def623d64af4ae8172006a6d844cad0ae3a595a756a101dda35ec9",
+      "points": "b0a54e4ff491af6e52763e3cde2b46a0ffcd311c77ba0ea2043dccaa8c33a903",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 53418,
+    "trees": null,
+    "today": {
+      "wallM": 0.428,
+      "roofM": 0.217,
+      "triangles": 218
+    },
+    "model": {
+      "wallM": 0.241,
+      "roofM": 0.171,
+      "triangles": 68
+    }
   }
 }

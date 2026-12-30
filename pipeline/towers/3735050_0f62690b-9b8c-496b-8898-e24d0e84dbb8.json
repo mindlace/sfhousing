@@ -189,5 +189,25 @@
       {"name":"terrace","box":[14,-22.1,0,22.4,-7.8,4.6]},
       {"name":"its north wall","box":[14.5,-8.3,0,22.4,-7.8,5.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4a9d6d64a5a40fbe9e5b3e4f5ce7dbfe35aad6e59c9bc940a513832bc3a9a8c0",
+      "today": "e7acaae091e208a5e8dbcffb0323ac0e600872b8ddf062320239f46e526f4e0f",
+      "points": "3a910df9b8d2001fafbd1bdf70e7fade3ceb76653783cd86db06e44fa87c0ae5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 306135,
+    "trees": null,
+    "today": {
+      "wallM": 0.452,
+      "roofM": 0.927,
+      "triangles": 1748
+    },
+    "model": {
+      "wallM": 0.139,
+      "roofM": 0.576,
+      "triangles": 7972
+    }
   }
 }

@@ -45,5 +45,25 @@
       {"name":"link","box":[-2.7,20.1,0,1.6,24.5,11.2]},
       {"name":"stair tower","box":[-3.2,29.2,0,1.6,34.2,14.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "95bdbd05c3d5c90614e3d3486bd71a8d755ba0a269fdf307a68f6f9b2d1f38fb",
+      "today": "9620cc7fe9887e798ec7bc8311fcf652e33b756b5250c174b5c81fd82e6c82ea",
+      "points": "dad574dc645101df62a7c6e4adf4eb9980454cbadfb06bdb17aa797f77aa1285",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 453817,
+    "trees": null,
+    "today": {
+      "wallM": 0.435,
+      "roofM": 0.849,
+      "triangles": 1876
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.174,
+      "triangles": 464
+    }
   }
 }

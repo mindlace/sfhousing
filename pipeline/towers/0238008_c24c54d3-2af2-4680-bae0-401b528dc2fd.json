@@ -116,5 +116,25 @@
       {"name":"well end north","box":[18.1,6.7,102.5,18.45,8.2,104.05]},
       {"name":"stair head north","box":[21.95,6.55,102.5,23.6,8.1,104.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "189b1ec28136081edcbfbf0d2a7a4e73253e446c11137831277461e106794aca",
+      "today": "e07bb3cfc5c5f51e413d9d860f5177250d4233ad5069744be2ea0a33686ce0ea",
+      "points": "4bfe7ed705fcc067bef8e092ac5030cda077278290c144cde1a854015bb348b9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 450386,
+    "trees": null,
+    "today": {
+      "wallM": 0.374,
+      "roofM": 0.498,
+      "triangles": 488
+    },
+    "model": {
+      "wallM": 0.075,
+      "roofM": 0.077,
+      "triangles": 13270
+    }
   }
 }

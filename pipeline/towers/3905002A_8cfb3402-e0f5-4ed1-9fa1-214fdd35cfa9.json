@@ -20,5 +20,25 @@
       {"name":"north roof housing","box":[-1.1,9.5,9,1.1,11.1,11.15]},
       {"name":"south roof housing","box":[-1.1,-12.6,9,1.1,-10.9,11.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d601fec8f341080c6e9acf91031fd39c555f429df205783c91a62359262437b8",
+      "today": "20a797e91e9a9b3c418a79d67b51217e20e09dce124d5a80d4902e71cae3b486",
+      "points": "f849cd6836b90700d1285c92ad01becadc15230c44c21383b14e611089eb40c2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55186,
+    "trees": null,
+    "today": {
+      "wallM": 0.116,
+      "roofM": 0.343,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.075,
+      "roofM": 0.321,
+      "triangles": 52
+    }
   }
 }

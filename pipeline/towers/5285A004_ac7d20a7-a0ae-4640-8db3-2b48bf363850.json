@@ -22,5 +22,25 @@
       {"name":"fire wall","box":[-15.1,29.8,6,15.3,30.15,7.65]},
       {"name":"west shed","box":[-24.7,9.6,0,-15,14.7,3.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4200c78ee12fc2e6fb8fa5caf18cdacbdf63009f6eb5ca9791a5d63ff6bfc4d2",
+      "today": "fe83ff212bc715611bcde0084e5a8752760fcdd1b757d6af308c07ef29252470",
+      "points": "04a8c70d531e853c3d0b0432b9520bfbe061e82d644504c09610a873b0368690",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 196018,
+    "trees": null,
+    "today": {
+      "wallM": 0.257,
+      "roofM": 0.183,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.098,
+      "triangles": 76
+    }
   }
 }

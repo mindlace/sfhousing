@@ -16,5 +16,25 @@
       {"name":"stair head","box":[-8.4,3.5,6,-6.5,6.3,8.5]},
       {"name":"sign or duct","box":[-16.5,-11.5,6,-12.2,-10.2,8.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a9d4c2f2c2e6c6fef9910c1f12a96e70cba6dd5978f7f30636b4a5fd851b76aa",
+      "today": "230e15bcc1a7795869df05b4c0274522c72efc0e4678482009984cdffa2244f9",
+      "points": "dc1a427499ab9111d046b778740f436a173c658a282c5f408a06b320c7c57dec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91409,
+    "trees": null,
+    "today": {
+      "wallM": 0.24,
+      "roofM": 0.2,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.121,
+      "triangles": 98
+    }
   }
 }

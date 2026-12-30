@@ -25,5 +25,25 @@
       {"name":"roof duct","box":[-17.3,3.5,12,-12.7,4.6,13.6]},
       {"name":"roof house","box":[-15.7,0.3,12,-12.2,2.9,14.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26c8c7ef67b5c843a62265d0f5d502d3baf3962d6d245201589f2f83fecf6ca2",
+      "today": "cdd30d4482d1d71f879fcb33f0ed52927c03aa70fbdd9d26e96a05ce3086c661",
+      "points": "6ab9a483599237544c65278598cfee401a4960cb5dd9a1b04f6743ea86061112",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 52673,
+    "trees": null,
+    "today": {
+      "wallM": 0.34,
+      "roofM": 0.104,
+      "triangles": 186
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.081,
+      "triangles": 156
+    }
   }
 }

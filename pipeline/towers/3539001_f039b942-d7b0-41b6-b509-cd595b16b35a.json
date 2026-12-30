@@ -33,5 +33,25 @@
       {"name":"cooling fan","levels":[{"z":14.3,"outline":[[1.2,-10.7],[0.97,-9.85],[0.35,-9.23],[-0.5,-9],[-1.35,-9.23],[-1.97,-9.85],[-2.2,-10.7],[-1.97,-11.55],[-1.35,-12.17],[-0.5,-12.4],[0.35,-12.17],[0.97,-11.55]]},{"z":17.2}],"curved":true},
       {"name":"entrance canopy","box":[10,-7.2,2.8,13.5,-0.4,3.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "45faf3b2c0cd884b99d6e837be4cdcdbd7d7016255558136c8a8b673c3649ac1",
+      "today": "8e8f264660028d6b0a92ac11718064c01bb8be1088d30bc6ef287deedefb9449",
+      "points": "3dc2b9adadd48b7bce17cae7ee42a1b21e283ef2a8da6b556bf876c54ac29e3c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 166021,
+    "trees": null,
+    "today": {
+      "wallM": 0.382,
+      "roofM": 0.266,
+      "triangles": 230
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.185,
+      "triangles": 286
+    }
   }
 }

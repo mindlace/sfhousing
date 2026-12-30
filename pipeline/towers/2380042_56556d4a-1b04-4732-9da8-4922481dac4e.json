@@ -29,5 +29,25 @@
       {"name":"south room","levels":[{"z":0,"outline":[[-1.1,-16.4],[10,-16.4],[10,-10],[1.9,-10],[1.9,-12],[-1.1,-12]]},{"z":3.2}]},
       {"name":"east lean-to","levels":[{"z":0,"outline":[[9.5,-12.5],[15,-12.5],[15,5.7],[12.5,5.7],[12.5,-10],[9.5,-10]]},{"z":2.85}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1f067a3bbb618645f7422c7b713207f813844e26384620524be1197d953e3382",
+      "today": "545675cc640087f605609f0b46787cac0f126dd0d009a8397ab7592f8a446e07",
+      "points": "1288b4e1bdcde569c3b7509d0ff77e40a2d86935af7a2828d9661264ffe0f4cb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70785,
+    "trees": null,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.242,
+      "triangles": 450
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.134,
+      "triangles": 256
+    }
   }
 }

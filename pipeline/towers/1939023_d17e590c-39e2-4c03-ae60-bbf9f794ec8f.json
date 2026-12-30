@@ -22,5 +22,25 @@
       {"name":"parapet east","box":[15,-7.4,9,15.6,7.2,11.1]},
       {"name":"penthouse","box":[-0.3,-3.7,9,5.5,2.1,14.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "60ccf2d3ae2789555bd78b1af6737f013a3075f77b3a34a8fadf8ba60b562f30",
+      "today": "185f5683879f0370d793d30a2eed6b131a50d6ee213c0863945e80a524d013b8",
+      "points": "a5f552a962e070424f7b4b45207528f825b2a36c8e8c1dd529297d68a394de17",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74485,
+    "trees": null,
+    "today": {
+      "wallM": 0.294,
+      "roofM": 0.247,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.203,
+      "roofM": 0.118,
+      "triangles": 48
+    }
   }
 }

@@ -19,5 +19,25 @@
       {"name":"hall","levels":[{"z":0,"rect":[-10.7,-25.5,8.8,25.2]},{"z":11.85,"rect":[-10.7,-25.5,8.8,25.2]},{"z":16.4,"rect":[-1.15,-25.5,-1.05,25.2]}]},
       {"name":"east gutter","box":[8,-25.5,0,9.5,3.4,12.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3c15e538312b14899171ac273f74f39fe10aaa1d5df3dad39cc5da606bba9576",
+      "today": "bc9136e052aabdc728bda0df381af4d9d0bd0896d76ab14a45a6528d899c1d0b",
+      "points": "c0e2d0fbb5a1ad034bd43d0cfb5d7933f4a18733a5b16d8af0ac2665b5bd1d50",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 71510,
+    "trees": null,
+    "today": {
+      "wallM": 1.019,
+      "roofM": 0.118,
+      "triangles": 62
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.07,
+      "triangles": 32
+    }
   }
 }

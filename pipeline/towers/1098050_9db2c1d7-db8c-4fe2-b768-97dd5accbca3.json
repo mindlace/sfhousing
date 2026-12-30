@@ -34,5 +34,25 @@
       {"name":"annex plant","box":[16,-14.2,4,18.5,-12.3,7.4]},
       {"name":"entrance canopy","levels":[{"z":5.6,"outline":[[0.6,-10.5],[6,-15.95],[12.1,-15.95],[12.1,-10.5]]},{"z":5.96}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d6e9afada2310c5721a5ed3d365e911897514111717115de589051accf9bc119",
+      "today": "23a3323d02d2c2cf096fd92fb49a2d93b5822644d8ed79355599914008fd74db",
+      "points": "ae1c7726d597a317dccb611703fdb4e114e8f44fefa3925fc571c24e3abc96b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 180079,
+    "trees": null,
+    "today": {
+      "wallM": 1.166,
+      "roofM": 0.995,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 1.082,
+      "roofM": 0.46,
+      "triangles": 272
+    }
   }
 }

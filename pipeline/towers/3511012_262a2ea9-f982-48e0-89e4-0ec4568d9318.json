@@ -33,5 +33,25 @@
       {"name":"south-east room","levels":[{"z":0,"outline":[[8.4,-22.3],[11.3,-25],[16.6,-25],[16.6,-20.9],[8.4,-20.9]]},{"z":4.9}]},
       {"name":"three-cornered wing","levels":[{"z":0,"outline":[[-9.5,-24.3],[-7.8,-24.3],[-5.8,-22.4],[-5.8,-20.8],[-9.5,-20.8]]},{"z":4.1},{"z":4.1,"outline":[[-9.5,-25],[-8.2,-25],[-5.35,-22.2],[-5.35,-20.8],[-9.5,-20.8]]},{"z":4.4},{"z":5.8,"outline":[[-9.5,-20.95],[-9.4,-20.95],[-9.35,-20.9],[-9.35,-20.8],[-9.5,-20.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b89fe19bae562050e3927799be5312c7bdfee3717894a88a7dea054e6a24b63f",
+      "today": "c1c995728509c98975e3a1123d8a464576fff9a0f28bdab7d2f051f3bf5074b0",
+      "points": "5b60cfb90aadd547e2a87b8b7f6ad0fb76939676efdb981a121ee4c55a9d6573",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 117739,
+    "trees": null,
+    "today": {
+      "wallM": 0.53,
+      "roofM": 1.053,
+      "triangles": 346
+    },
+    "model": {
+      "wallM": 0.292,
+      "roofM": 0.239,
+      "triangles": 184
+    }
   }
 }

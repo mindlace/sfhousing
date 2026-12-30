@@ -49,5 +49,25 @@
       {"name":"balcony 13.8","box":[-20.1,-21,13.5,-18.2,-12.8,13.8]},
       {"name":"north porch","box":[-2.3,33.3,4.2,8.1,36.1,4.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3d8e7c0454efe0b81b6d787f3bf975fbe773626e7b5966dc218fc1b695c089dc",
+      "today": "f9fb0a6032a6eba96f7081e624daf68f4298be4afb8a86b19d0a15058a50f78a",
+      "points": "48ec700625fe4d9b606a72f47aa4790f4b46727986aa5fc24a89c7227080c36a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 212512,
+    "trees": null,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.406,
+      "triangles": 488
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.107,
+      "triangles": 542
+    }
   }
 }

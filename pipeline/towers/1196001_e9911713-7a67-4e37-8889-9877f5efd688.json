@@ -20,5 +20,25 @@
       {"name":"walls and parapet","levels":[{"z":0,"outline":[[-13.6,-11.1],[14.7,-11.1],[14.7,10.7],[-13.6,10.7]],"holes":[[[-13.2,-10.7],[14.3,-10.7],[14.3,10.3],[-13.2,10.3]]]},{"z":14.8}]},
       {"name":"raised parapet","box":[-13.6,-4.5,13,-13.2,4.5,15.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "db33c1973bda171a279f893f8b33841a98f3dc02daa13fa33cd2bf0d994a8b76",
+      "today": "2aec44c4ee803f5808b82dd3a589e7b4d16505ccae3079fc7fa8358501fbd2fb",
+      "points": "0dab665ce44bfc1c4890938ec093d484b590ddb06ec6d24d2458e920b9ecdd46",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81750,
+    "trees": null,
+    "today": {
+      "wallM": 0.441,
+      "roofM": 0.221,
+      "triangles": 82
+    },
+    "model": {
+      "wallM": 0.179,
+      "roofM": 0.093,
+      "triangles": 56
+    }
   }
 }

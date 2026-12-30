@@ -27,5 +27,25 @@
       {"name":"south skirt roof","levels":[{"z":0,"outline":[[-10.5,-27.8],[13.2,-27.8],[13.2,-21.95],[-10.5,-21.95]]},{"z":3.3},{"z":4.2,"outline":[[-10.5,-25.71],[13.2,-25.71],[13.2,-21.95],[-10.5,-21.95]]},{"z":5.77,"outline":[[-10.5,-22.05],[8.2,-22.05],[8.2,-21.95],[-10.5,-21.95]]}]},
       {"name":"east skirt roof","levels":[{"z":0,"outline":[[8.1,-21.95],[13.2,-21.95],[13.2,-14.9],[8.1,-14.9]]},{"z":4.2},{"z":5.77,"outline":[[8.1,-21.95],[8.2,-21.95],[8.2,-14.9],[8.1,-14.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e551883c1567955ef51fc6f68734deecfad3e605c9e0a4bd224c42efe145b083",
+      "today": "2f2a3ec42976751cf060c19e69f069f23711330ce972ae43fcead0c688d66c14",
+      "points": "272acadb0644cfbad4a5fc8531020e0096e91ccbfcdf0d5e1866ff3bc5fc9a7e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 171381,
+    "trees": null,
+    "today": {
+      "wallM": 0.853,
+      "roofM": 0.438,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.789,
+      "roofM": 0.195,
+      "triangles": 140
+    }
   }
 }

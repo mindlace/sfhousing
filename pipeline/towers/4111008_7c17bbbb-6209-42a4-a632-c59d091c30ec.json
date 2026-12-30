@@ -21,5 +21,25 @@
       {"name":"east ridge monitor","levels":[{"z":8,"rect":[26,-3.3,29.3,2.9]},{"z":10.12,"rect":[26,-3.3,29.3,2.9]},{"z":11.22,"rect":[26,-0.25,29.3,-0.15]}]},
       {"name":"south slope vent","levels":[{"z":8,"rect":[2.5,-5.4,21,-2.5]},{"z":8.4,"rect":[2.5,-5.4,21,-2.5]},{"z":9.6,"rect":[2.5,-4.9,21,-2.5]},{"z":10.2,"rect":[2.5,-4.75,21,-3.3]},{"z":10.95,"rect":[2.5,-4.65,21,-3.4]},{"z":11.15,"rect":[2.5,-4.05,21,-3.95]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "34ad551e86816bea9262b3b4559eb40452157851ab3119861f47c6d8dc642089",
+      "today": "2b6cc491da70e22af9dfcfcaf30c4134c200300ef2c80ce1f801d5edce0efdb0",
+      "points": "9d494256528062f5cbdb5b50b593485c821a7a170d6524c062b97ea65947588a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 65506,
+    "trees": null,
+    "today": {
+      "wallM": 0.22,
+      "roofM": 0.094,
+      "triangles": 140
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.074,
+      "triangles": 128
+    }
   }
 }

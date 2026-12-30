@@ -96,5 +96,25 @@
       {"name":"curb round the shaft","levels":[{"z":163.5,"rect":[-5.45,0.95,-2.55,5.4],"holes":[[[-5.1,1.3],[-2.9,1.3],[-2.9,5.05],[-5.1,5.05]]]},{"z":164.95}]},
       {"name":"east penthouse","box":[0.35,-0.75,161,9.75,5.85,163.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bc7583f53aa555e4845b729b69890b0c4d56580c63274755b6a994fcb08b6cf4",
+      "today": "799ffd371527f8f13d134ce66f241123dfefafbd151df9d1cd0c278ab1ed5db1",
+      "points": "50168bf7c08d8b7b470ea0114cf5355e3ec6034e6c494f39027dec45107da9ea",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 315867,
+    "trees": null,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 0.396,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.183,
+      "triangles": 24572
+    }
   }
 }

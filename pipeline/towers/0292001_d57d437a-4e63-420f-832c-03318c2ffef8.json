@@ -166,5 +166,25 @@
       {"name":"dormer roof","levels":[{"z":84.1,"outline":[[13.81,-2.85],[13.81,0.25],[8.93,0.25],[8.93,-2.85]]},{"z":84.4},{"z":86.95,"outline":[[13.81,-1.36],[13.81,-1.24],[10.03,-1.24],[10.03,-1.36]]}]},
       {"name":"finial","levels":[{"z":86.45,"outline":[[10.11,-1.47],[10.45,-1.47],[10.45,-1.13],[10.11,-1.13]]},{"z":86.9},{"z":87.9,"outline":[[10.13,-1.45],[10.43,-1.45],[10.43,-1.15],[10.13,-1.15]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ce5bb466c6e2c908a031cc39f461203f1f104a4f3ae8535121cd425d2007d9f2",
+      "today": "e77f5a90e1cdacc16d343cf2ea79085e43f91a771f848b693893f5dbd328c9c1",
+      "points": "a92776bb6c42e89e308f12a68fe650c9ce778b6dcdbf72edec3b67d802c2b5dd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 373207,
+    "trees": null,
+    "today": {
+      "wallM": 1.654,
+      "roofM": 1.153,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.188,
+      "triangles": 24728
+    }
   }
 }

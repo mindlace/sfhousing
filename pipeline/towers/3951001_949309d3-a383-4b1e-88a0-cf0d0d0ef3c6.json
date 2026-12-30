@@ -22,5 +22,25 @@
       {"name":"north hall","levels":[{"z":0,"rect":[-7.5,12,7.7,30]},{"z":5},{"z":5.3,"rect":[-7.5,12,-7.4,30]}]},
       {"name":"north strip","box":[-7.5,29.8,0,7.7,31.2,5.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d10f671e7657932f9efcb3a5e5a27222b5a16ea4657a24bdc99849e545722a68",
+      "today": "4d0cbc2f65d53e3f7b5b71e81eefb745e00bbff22c0f54fb78fdefda07d11959",
+      "points": "99f249733d7d39820783a42d85cd2cb9a5bd541b8f77d14585be685dbed06c19",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 88550,
+    "trees": null,
+    "today": {
+      "wallM": 0.653,
+      "roofM": 0.232,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.422,
+      "roofM": 0.216,
+      "triangles": 54
+    }
   }
 }

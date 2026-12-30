@@ -80,5 +80,25 @@
       {"name":"west wing, middle","box":[-20.75,-8.45,0,-18.45,7.95,10.25]},
       {"name":"west wing, north","box":[-20.75,7.95,0,-18.45,15.4,7.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a64f023adb7884ef403dd265ffe49103a98df3be38f2832dc3e1e10742ff4518",
+      "today": "096cc495b9e14d9cf243c8cf90d483034e0a31afe9c10d55dc77a0ba2105f148",
+      "points": "651e80048b864f13945c0b7e6e1280c48d242a4819bc928965807996ed86fb86",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 240454,
+    "trees": null,
+    "today": {
+      "wallM": 1.558,
+      "roofM": 3.249,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.215,
+      "triangles": 634
+    }
   }
 }

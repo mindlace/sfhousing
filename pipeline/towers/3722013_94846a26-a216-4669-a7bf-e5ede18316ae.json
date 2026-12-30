@@ -26,5 +26,25 @@
       {"name":"south wall","levels":[{"z":0,"outline":[[-5.1,-11.2],[-1.7,-11.08],[-1.7,-10.68],[-5.1,-10.8]]},{"z":18.9}]},
       {"name":"south-west wall","levels":[{"z":0,"rect":[-5.1,-11.1,-4.6,-9.2]},{"z":18.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d75384ce27b47f65064854667037baa8287fc2df5b408f2642e397f2adf2465c",
+      "today": "2b3bd25af745e9b55ffeb6471f473c2aa52a334a33371e084817ce49525751ed",
+      "points": "abb42ea426ef328232524d5bacbb3e07e460459594d7754dfa7db6a4227e5179",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 43133,
+    "trees": null,
+    "today": {
+      "wallM": 0.35,
+      "roofM": 0.151,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.261,
+      "roofM": 0.132,
+      "triangles": 150
+    }
   }
 }

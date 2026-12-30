@@ -38,5 +38,25 @@
       {"name":"court south parapet","box":[-25.8,-14.8,0,-13.6,-14.4,12.5]},
       {"name":"roof plant room","levels":[{"z":14,"outline":[[-1.45,-8.8],[4.85,-8.8],[4.85,8.3],[2.6,8.3],[2.6,5.4],[-1.45,5.4]]},{"z":16.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4f442a3b9fe87e306a903ce14b8658eb748f32e3ab0a16a76581de1cff6a6c49",
+      "today": "8993b4d940f2ba6cf7b72ece1cd8bc3d32c8a1baef741495cb1b3ce74b3b5295",
+      "points": "56a61b3f93de2c5a8dfbc89a68c242685b6066c09a065af5732989c60e900a30",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 180481,
+    "trees": null,
+    "today": {
+      "wallM": 0.611,
+      "roofM": 1.017,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.477,
+      "triangles": 234
+    }
   }
 }

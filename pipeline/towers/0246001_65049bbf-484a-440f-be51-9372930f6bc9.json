@@ -42,5 +42,25 @@
       {"name":"stair wall, north","box":[-20.9,-0.8,5,-16.6,-0.4,6.65]},
       {"name":"stair wall, east","box":[-17,-5.3,5,-16.6,-0.4,6.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0df9d21a80e982a35cfd58c58537ef64ebf2e58a75ab37b06e03ab6dc4543cda",
+      "today": "35edfdb93fd594bf1cff7d328177babacee0fd0f23f4884d5802d8aceb6a9018",
+      "points": "9628cbe1196e384c3d9b52b4644b1fc0d1b9bf7b8f34d90f13443d16d50c45e2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87488,
+    "trees": null,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.438,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.357,
+      "triangles": 188
+    }
   }
 }

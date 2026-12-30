@@ -36,5 +36,25 @@
       {"name":"south-west bay","box":[-9.5,-21,0,-8,-17.15,9.3]},
       {"name":"north-west porch","box":[-9.5,14.8,0,-8,17.3,4.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "185e542a8f3b2ded710d945e81ab9b64719fccee314f54418c0774eef274d796",
+      "today": "4ab74a7b79127f8c96ab35e9e7877292ced5d6fd48c52c9547a6664cc13c13cb",
+      "points": "61fa27d71d4f2d759be1e63afad0365cdb09834bc56798f9ae796084472bd2d5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 79218,
+    "trees": null,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.117,
+      "triangles": 316
+    },
+    "model": {
+      "wallM": 0.195,
+      "roofM": 0.116,
+      "triangles": 294
+    }
   }
 }

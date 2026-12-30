@@ -50,5 +50,25 @@
       {"name":"west bay","box":[-23.6,22.8,5,-21.8,34.2,16.5]},
       {"name":"west canopy","box":[-26.4,-9.5,4.9,-21.8,22,5.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0ddcced001c18baf243d6a6797ff2b201ff5629ebfa78af49bef1df5791f3e9a",
+      "today": "747ee6ee35eb13ac29072a774d1f4dac20f64b4d8ec898c96b49427bb67199f2",
+      "points": "e6bf2415585b5c5b9054264f470135196af0b54c8a5f2e8b5b2366b75b73916c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 808439,
+    "trees": null,
+    "today": {
+      "wallM": 0.76,
+      "roofM": 0.941,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.217,
+      "roofM": 0.152,
+      "triangles": 520
+    }
   }
 }

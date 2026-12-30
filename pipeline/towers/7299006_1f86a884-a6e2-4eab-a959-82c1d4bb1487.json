@@ -34,5 +34,25 @@
       {"name":"air unit north","box":[5.5,10.1,2.8,9,12.9,5.1]},
       {"name":"air unit east","box":[14,-2.2,3,16.8,0.5,5.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ddb2d995fd7d3a4380e1fb0a5a62c321d6833a5cc6e7f4b0e5a08ed7cff8521c",
+      "today": "86c3c2540835c8768b9e8abf93deda0b25a8aed1edf605511c9ff6f6afebe73d",
+      "points": "34519bf3f31d36919c03f6ea09b859962e042ae4ed30e09e312a1303e3a426b5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108011,
+    "trees": null,
+    "today": {
+      "wallM": 3.185,
+      "roofM": 1.607,
+      "triangles": 560
+    },
+    "model": {
+      "wallM": 2.97,
+      "roofM": 1.215,
+      "triangles": 226
+    }
   }
 }

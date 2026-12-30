@@ -63,5 +63,25 @@
       {"name":"ridge disc east","curved":true,"levels":[{"z":72.5,"outline":[[7.52,-0.94],[7.424,-0.58],[7.16,-0.316],[6.8,-0.22],[6.44,-0.316],[6.176,-0.58],[6.08,-0.94],[6.176,-1.3],[6.44,-1.564],[6.8,-1.66],[7.16,-1.564],[7.424,-1.3]]},{"z":72.9}]},
       {"name":"ridge post east","box":[6.55,-1.19,70.5,7.05,-0.69,72.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54caebd1abb8a357dc13cc6ddc172c0650f940acc72f015cbe57ca3fbbc64b7d",
+      "today": "033d474e111ec027b168f28cb27e747ce5b6600f137abb2c0450194c77fcce59",
+      "points": "33bce42af27c8bf9a7af1ec8ed1d3ad995092ec01663d4cdc3cec06ff76f3d9e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 252094,
+    "trees": null,
+    "today": {
+      "wallM": 0.493,
+      "roofM": 0.128,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.066,
+      "roofM": 0.07,
+      "triangles": 5382
+    }
   }
 }

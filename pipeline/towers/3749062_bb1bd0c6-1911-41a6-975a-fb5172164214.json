@@ -63,5 +63,25 @@
       {"name":"garden canopy","levels":[{"z":3.2,"outline":[[-19.2,24.8],[-22.45,21.55],[1.35,-2.25],[-16.2,-19.8],[-13.15,-22.85],[7.65,-2.05]]},{"z":3.6}]},
       {"name":"garden canopy, upper ledge","levels":[{"z":7.3,"outline":[[-19.2,24.8],[-20.55,23.45],[5.4,-2.5],[-14.05,-21.95],[-13.15,-22.85],[7.65,-2.05]]},{"z":7.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "74b151fecad9815663b279a29dfb9578c964879a096f5a2af5eaa7e659cae976",
+      "today": "b5dcb1ce219fe5f759acce5b45cdf6ba10fe7c8327cdfacad09d43bc8d7e8062",
+      "points": "dd919e6eb91b873757a0bd65db91070f1f0662c67410c0b25f9fc9e927d0fe55",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1444152,
+    "trees": null,
+    "today": {
+      "wallM": 0.529,
+      "roofM": 0.968,
+      "triangles": 542
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.223,
+      "triangles": 1076
+    }
   }
 }

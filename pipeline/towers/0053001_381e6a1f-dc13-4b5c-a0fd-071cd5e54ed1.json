@@ -31,5 +31,25 @@
       {"name":"lower landing","box":[4.3,-44.5,0,6.3,-40,4.1]},
       {"name":"lower flight","levels":[{"z":0,"outline":[[-1.8,-44.5],[4.4,-44.5],[4.4,-42.9],[-1.8,-42.9]]},{"z":1.4},{"z":4.1,"outline":[[4.3,-44.5],[4.4,-44.5],[4.4,-42.9],[4.3,-42.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "904092e225f55a67a24f613dde7053272381daaa9e2a4cd927fe1ef195e0b18a",
+      "today": "862477e2cb8aad87055565d7a16c8deb1fa9e8c9719f80fe1379a8d8df204435",
+      "points": "82a9ab929ec795f36035500b6a2fea50d62651c1fcdff408647476af55da9a6e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 144215,
+    "trees": null,
+    "today": {
+      "wallM": 0.44,
+      "roofM": 0.553,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.11,
+      "triangles": 232
+    }
   }
 }

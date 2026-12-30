@@ -119,5 +119,25 @@
       {"name":"raised roof","box":[-10.4,12.9,181.85,-6.45,17.1,183]},
       {"name":"roof plant","box":[6.85,2.5,181.85,8.95,4.7,185.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b55fbdc696c8394f1369c508eabd77f89263f9650c7bc71a6990b78475655cc6",
+      "today": "76c408176e0c518b4ef9eee6ed1e82361401dc5af1e1a5e7d2048d6a1b9663f6",
+      "points": "424c1c6e5f8b5371396d1bc257f7a3d78f10951254f32d3fa815a64cb1146aef",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 507017,
+    "trees": null,
+    "today": {
+      "wallM": 0.39,
+      "roofM": 0.58,
+      "triangles": 1548
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.23,
+      "triangles": 2554
+    }
   }
 }

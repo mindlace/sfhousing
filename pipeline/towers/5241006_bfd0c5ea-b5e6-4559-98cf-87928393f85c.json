@@ -37,5 +37,25 @@
       {"name":"south parapet","box":[-21.9,0,0,-14.2,0.3,6.4]},
       {"name":"street parapet","box":[-21.9,30.3,0,1.3,30.6,7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "66af7779bfb2a1e7809612c7fd059016812ff47e7b001beb0406c603b2a46403",
+      "today": "de7dfb14bcaba3417ca99045ab44a919b0f87c6485eb5ad4d974be57fb388afc",
+      "points": "a6e400a2d90aa6c2c51b7225a710b8d631bac78c396ee20a1d13f67ccdc9628c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 261585,
+    "trees": null,
+    "today": {
+      "wallM": 0.594,
+      "roofM": 0.962,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.087,
+      "triangles": 274
+    }
   }
 }

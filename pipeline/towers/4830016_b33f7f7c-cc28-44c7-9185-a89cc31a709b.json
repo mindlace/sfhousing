@@ -43,5 +43,25 @@
       {"name":"west parapet","box":[-72.1,-23.7,5,-71.69999999999999,23.7,7.7]},
       {"name":"roof plant","box":[38.7,20.3,7,41.7,23.3,9.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "42e3b823643858ebf6e1f536d8934a6f4989c0f7ba4dc72b847402a18e5d8edb",
+      "today": "89e2fecb0027fd65e75415391df8dddf9aa85269df1912e8fa7913454c7369af",
+      "points": "7b8d31d075fc14cd929d6be70db2b85a2dc4a9e6f25d1426a23c1adae6b55255",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 876413,
+    "trees": null,
+    "today": {
+      "wallM": 0.474,
+      "roofM": 0.999,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.1,
+      "triangles": 918
+    }
   }
 }

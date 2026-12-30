@@ -24,5 +24,25 @@
       {"name":"entrance parapet west","box":[-16.1,-16.1,7,-15.7,-10.3,9]},
       {"name":"entrance parapet south","box":[-16.1,-16.1,7,-10.2,-15.7,9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5edd72c1fadaa991f9dc09e3f65540921fa1988e8d6ce1801c9cbc92eed707a5",
+      "today": "3afa35e0f1bbc1f5ffdd7fed809b2e07dc95b2b86a2d75d1877dd9b65eabbd2a",
+      "points": "8f4dfc549aeaf3c21e14b9211db93e5669564964045e01bb5587978d27006b60",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 191796,
+    "trees": null,
+    "today": {
+      "wallM": 0.195,
+      "roofM": 0.643,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.261,
+      "triangles": 94
+    }
   }
 }

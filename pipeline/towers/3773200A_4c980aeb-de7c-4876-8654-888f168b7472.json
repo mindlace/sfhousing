@@ -56,5 +56,25 @@
       {"name":"roof hatch house","box":[0,-2.2,11,2.55,1,12.9]},
       {"name":"entrance porch","levels":[{"z":0,"rect":[-5.8,22.5,-1.9,24.3]},{"z":5.3},{"z":6.2,"rect":[-5.8,22.5,-1.9,22.95]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0457ac70015fadb6f7261ab5914b2a825bc4c382c04827cb7db576cfc3431081",
+      "today": "5034aecf1958d0309054e53bfe0785825e728cda9ce527fa2c68ec1f35fec6ce",
+      "points": "e4951cf5d1cfe7370c7adbfdac9fadcbcf3ae75fa8955c707a22976ff34a8d88",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 155579,
+    "trees": null,
+    "today": {
+      "wallM": 0.519,
+      "roofM": 0.279,
+      "triangles": 700
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.131,
+      "triangles": 820
+    }
   }
 }

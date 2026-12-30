@@ -26,5 +26,25 @@
       {"name":"party wall parapet","box":[-18.9,6.8,0,21.9,7.1,7.3]},
       {"name":"east parapet","box":[21.6,-11.4,0,21.9,7,7.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "156d88a8b8f07952caaf117d645bd03b23fa29e13aee8e734fb5e0ee0c7a5f72",
+      "today": "78bd2a0b443b4ffababb20bc34c32316e4cf4bcf4bb8c5e83584f3212e616fdb",
+      "points": "ca408c5ea36d1f7c3d04094f027be76eedf88643aeb42c6b9c9283a7ccba93a6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91440,
+    "trees": null,
+    "today": {
+      "wallM": 0.162,
+      "roofM": 0.135,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.128,
+      "triangles": 80
+    }
   }
 }

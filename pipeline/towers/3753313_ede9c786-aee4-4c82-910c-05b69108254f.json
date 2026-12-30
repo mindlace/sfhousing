@@ -27,5 +27,25 @@
       {"name":"back ledge 4","box":[-4,-11.6,8.299999999999999,11.8,-10.5,8.6]},
       {"name":"plant screen","levels":[{"z":9.5,"rect":[-2.8,-3.4,10.4,4.4],"holes":[[[-2.5,-3.1],[10.1,-3.1],[10.1,4.1],[-2.5,4.1]]]},{"z":12.15}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6c7a9457fae26e34b51add812b7221c87b74cea0d6f6d61c739f72575a362ae1",
+      "today": "c1a2761a0fc53688c3927e67b1775dbea925a3c7f38e7390d8d7b7331e39df23",
+      "points": "9eb8560629c79b04de52baed223b51dbc4175dd7ae8cdb5b5da29991987d7b12",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 68112,
+    "trees": null,
+    "today": {
+      "wallM": 0.361,
+      "roofM": 0.66,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.387,
+      "triangles": 170
+    }
   }
 }

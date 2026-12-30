@@ -32,5 +32,25 @@
       {"name":"duct, west run","box":[-3,3.8,9,1,5.3,11.05]},
       {"name":"duct, bend","levels":[{"z":9,"outline":[[1,3.8],[3.2,5.7],[7.8,5.1],[7.8,6.1],[4.6,7.1],[2.5,7],[1,5.3]]},{"z":11}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b6c2e20b1c77701e42250360e5f2fbd888cc754424b5acd340d4a92ea12557c8",
+      "today": "f38b9f6f35ce70afe5c295f9f351e203065def305b575b490efb57c86d4561a4",
+      "points": "c70fb8b4d573157a8571a81ad03a97e87754cc3237ccebc496c9137d0b37a577",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 29335,
+    "trees": null,
+    "today": {
+      "wallM": 0.375,
+      "roofM": 0.245,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.131,
+      "triangles": 188
+    }
   }
 }

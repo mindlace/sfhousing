@@ -39,5 +39,25 @@
       {"name":"chimney","box":[-3.6,48.7,8,-0.8,51.5,13.3]},
       {"name":"east gym plant","box":[74.5,2.8,12,78.7,6,15.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fa3eda39b70e0f4d61babe07be980abdfe4ab0d1fde1e51c2b2ecf591a339c90",
+      "today": "1b9a527d205e2d453e4d37d9cf1d53fd3d3936b68aecbaaaeda8573bab31ca13",
+      "points": "feb3abff72bd7e276b895724e4a1e8a3040434227f1f6dc12c4b2f6f78dd34bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1212267,
+    "trees": null,
+    "today": {
+      "wallM": 0.735,
+      "roofM": 0.589,
+      "triangles": 948
+    },
+    "model": {
+      "wallM": 0.522,
+      "roofM": 0.132,
+      "triangles": 410
+    }
   }
 }

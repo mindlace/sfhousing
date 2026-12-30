@@ -31,5 +31,25 @@
       {"name":"north strip east","box":[-5,17,3,16.5,20.5,3.5]},
       {"name":"raised roof","levels":[{"z":3.9,"rect":[-17.5,-9.8,7.4,2.2]},{"z":5.1,"rect":[-17.5,-9.8,7.4,2.2]},{"z":5.1,"rect":[-17.9,-10.25,7.85,2.6]},{"z":5.3,"rect":[-17.9,-10.25,7.85,2.6]},{"z":5.7,"rect":[-17.9,-3.85,7.85,-3.75]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "57533f458c65d35fbc44e50ff51e1c5298d422cf222d7953db38ec883bb951a9",
+      "today": "ad8b39d11b54e2724ef1c43da2405ada0fb9cce85c10ba0e7629303df70dcb21",
+      "points": "455421869ae1e4a85e393a5e977fc583e496f40f30a99e58b6da8c2af42b156e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 258049,
+    "trees": null,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.414,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.197,
+      "roofM": 0.105,
+      "triangles": 272
+    }
   }
 }

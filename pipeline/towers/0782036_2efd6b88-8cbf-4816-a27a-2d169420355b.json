@@ -53,5 +53,25 @@
       {"name":"terrace front","box":[7.3,-17.05,2.3,7.6,8.6,3.5]},
       {"name":"terrace beam","box":[7.3,-17.05,4.3,7.6,8.6,4.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9b60dcc18a4584a797224c6858bc2c94d380f37b31dcca174c183cc71cde320c",
+      "today": "e8e6054a741e01188fb08921c4cab3f969c8d044787a6c7b36c9e41abb744b91",
+      "points": "daeee8e55f5083daaec500b6e29cf9728b3418a8b40e08dc6f52ebc959fc7c92",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86316,
+    "trees": null,
+    "today": {
+      "wallM": 0.423,
+      "roofM": 0.282,
+      "triangles": 126
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.095,
+      "triangles": 592
+    }
   }
 }

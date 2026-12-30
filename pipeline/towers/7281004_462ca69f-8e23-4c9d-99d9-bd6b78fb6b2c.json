@@ -26,5 +26,25 @@
       {"name":"west door porch","levels":[{"z":0,"rect":[-31.9,-11.4,-28.4,-8]},{"z":2.6}]},
       {"name":"middle door porch","levels":[{"z":0,"rect":[-15.2,-11.4,-11.7,-8]},{"z":2.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54acff0b7edeca5df064a94ae16fdf4be97bb31e89e19de6270c60eb5d47da89",
+      "today": "f7010f2b3a06cce76ce5fbb5e29559345671fdf660765200a0f78a40689f823c",
+      "points": "20c0ad3b76e43d2c236c9de06b753f3fb7f9a3af6dc1f7dcab4df66ba70291a2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 121788,
+    "trees": null,
+    "today": {
+      "wallM": 0.102,
+      "roofM": 0.04,
+      "triangles": 20
+    },
+    "model": {
+      "wallM": 0.097,
+      "roofM": 0.032,
+      "triangles": 68
+    }
   }
 }

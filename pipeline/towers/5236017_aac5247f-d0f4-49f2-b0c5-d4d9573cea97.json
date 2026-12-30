@@ -24,5 +24,25 @@
       {"name":"hall","levels":[{"z":0,"rect":[-19,-23.7,19.4,25.2]},{"z":7.6}]},
       {"name":"canopy","box":[-15,-25.4,2.6,-0.9,-23.5,2.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1133e07e6af346b656541c32a4bac3515fe375cf38e4176913b4dfaaea933eb1",
+      "today": "b01e7dcd7316810d592123c458f59524b3f61792a925732fba82ab0f5a1e05e4",
+      "points": "735549fd8a4afb2bfb35dba6898e9bb2e5eb28f6bf33b82d717372114bc49b96",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 140469,
+    "trees": null,
+    "today": {
+      "wallM": 0.578,
+      "roofM": 0.171,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.155,
+      "triangles": 28
+    }
   }
 }

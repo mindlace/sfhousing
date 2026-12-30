@@ -26,5 +26,25 @@
       {"name":"north light well parapet","levels":[{"z":0,"outline":[[-10,5.1],[7.3,5.1],[7.3,5.5],[-10,5.5]]},{"z":9.6}]},
       {"name":"rear street parapet","levels":[{"z":0,"outline":[[9.1,10],[9.4,10],[9.4,17.8],[16.6,17.8],[16.6,18.2],[9.1,18.2]]},{"z":10.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6dfd4439d3249fc55ef0b66eeb4bc44819706eab63e8eefae8cd42bc2eb2ce66",
+      "today": "e43e6cff95b081d31ee41fef10aca7462de469dce31addca5dbdcce44a675f8e",
+      "points": "5e16d930b3ccbc8323b25df8654528b06d449b060f33f4c1a57ee41685e0060b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 61726,
+    "trees": null,
+    "today": {
+      "wallM": 0.425,
+      "roofM": 0.222,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.215,
+      "triangles": 144
+    }
   }
 }

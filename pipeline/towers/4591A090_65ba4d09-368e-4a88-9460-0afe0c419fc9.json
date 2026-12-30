@@ -39,5 +39,25 @@
       {"name":"north end stair lower flight","levels":[{"z":0,"rect":[-31.35,-0.5,-30.15,3]},{"z":0.2},{"z":2.4,"rect":[-31.35,2.9,-30.15,3]}]},
       {"name":"north end door canopy","box":[-30.15,-0.5,7.1,-28.8,1,7.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8d9bfc802f42bfd67f9b280fe33c7070e03697649cac0128cf58ee6ff173ba91",
+      "today": "884a8f4c6f1b566eb2c31caca320b2c0fe1558389d2c6c2c5c071020c2ebadc8",
+      "points": "e148f18cb1120ec5f5206a474374b7b065724ab3108610f8f3b0fb2504021ef5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 68573,
+    "trees": null,
+    "today": {
+      "wallM": 0.641,
+      "roofM": 0.184,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.206,
+      "roofM": 0.051,
+      "triangles": 182
+    }
   }
 }

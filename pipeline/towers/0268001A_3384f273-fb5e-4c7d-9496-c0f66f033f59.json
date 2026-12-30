@@ -768,5 +768,25 @@
       {"name":"string course over floor 2 east","box":[5.2,-23.42,12.1,6.08,-15.7,12.5]},
       {"name":"flagpole","box":[-2.26,-2.52,93.1,-1.86,-2.12,108.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "23399749e81c56c527491d91c0d61595e7e703acf73b7388f9df0824cc0fbdf8",
+      "today": "359904fd8ea442c9bae79ee92a128533933ff655bfa2d955a82e0923aa843dba",
+      "points": "c8883b7e0196fa8167f3e72b6fa5bafac6f95a3339755b7edb3beadaf28c4072",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 167983,
+    "trees": null,
+    "today": {
+      "wallM": 0.962,
+      "roofM": 0.707,
+      "triangles": 314
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.379,
+      "triangles": 11498
+    }
   }
 }

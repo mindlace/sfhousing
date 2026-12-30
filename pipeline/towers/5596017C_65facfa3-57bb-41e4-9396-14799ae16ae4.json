@@ -30,5 +30,25 @@
       {"name":"office","levels":[{"z":0,"rect":[-8.1,-51,-0.2,-32.5]},{"z":3.95},{"z":3.95,"rect":[-8.1,-51,-0.2,-32.5],"holes":[[[-7.8,-50.7],[-0.5,-50.7],[-0.5,-32.8],[-7.8,-32.8]]]},{"z":4.4}]},
       {"name":"office lean-to","box":[-10.4,-46,0,-8,-32.4,2.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d8ded7fa024b9237605ab0499fe495758b1e7fc3df411dfea34c4a60a899a8b4",
+      "today": "38df8b6d651299618b4bda61c202d4a50b91e695252219f8ea014c9a633e7bc6",
+      "points": "8b46d276bf4523760e044363675eb93635ee336bbf7cf233af423ab565ec9d2a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 180009,
+    "trees": null,
+    "today": {
+      "wallM": 0.258,
+      "roofM": 0.163,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.165,
+      "roofM": 0.108,
+      "triangles": 108
+    }
   }
 }

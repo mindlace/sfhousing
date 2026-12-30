@@ -54,5 +54,25 @@
       {"name":"riser duct","box":[-7.4,1.2,15,-5.8,15.5,19.9]},
       {"name":"riser duct, west","box":[-11.2,12,15,-9.5,19.1,19.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "76340468e7b35d4a18b8c21a2fe74d4efedd3b1b5734150f4547bc58653d4e10",
+      "today": "f9c60a1f827c1c9542a9d9991c2e8360f35c81637c6e1203c79e438809ee92e9",
+      "points": "416bf98f8a636362e064077c793a319548a5b67bd15d600d3e48e2457adbac54",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 462241,
+    "trees": null,
+    "today": {
+      "wallM": 0.474,
+      "roofM": 0.642,
+      "triangles": 2316
+    },
+    "model": {
+      "wallM": 0.323,
+      "roofM": 0.361,
+      "triangles": 608
+    }
   }
 }

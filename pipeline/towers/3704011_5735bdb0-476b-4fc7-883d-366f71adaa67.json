@@ -64,5 +64,25 @@
       {"name":"north chimney","box":[-21.4,3.8,15,-17.6,7.4,30]},
       {"name":"north chimney cap","box":[-21.8,3.4,29.9,-17.2,7.8,31.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2ba1d43e14bf8428ab0054e88613bd965e13d38f2ac5a332e0b6458ecfd76660",
+      "today": "f3f41461f4fcea0b60e60dbc25eac67bdaf1995adb535d9f6c02888755f150b4",
+      "points": "b226b6d681ca731ea4ff28f639b7234bc6398def49f7c365c2fdbbd62da9520f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 390531,
+    "trees": null,
+    "today": {
+      "wallM": 2.103,
+      "roofM": 0.631,
+      "triangles": 928
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.147,
+      "triangles": 1066
+    }
   }
 }

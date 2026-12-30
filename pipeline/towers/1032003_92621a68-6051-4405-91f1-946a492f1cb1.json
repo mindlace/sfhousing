@@ -64,5 +64,25 @@
       {"name":"garden wall 4","levels":[{"z":0,"outline":[[22.99,-119.87],[10.61,-110.54],[10.43,-110.78],[22.81,-120.11]]},{"z":4.8}]},
       {"name":"garden wall 5","levels":[{"z":0,"outline":[[51.97,-79.42],[40.55,-70.81],[40.37,-71.05],[51.79,-79.66]]},{"z":5.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9a52868bf69c3d0e81a6a3505a546dcecaa44fc5a5108724d54f99f0d201d0de",
+      "today": "490bf4395621ce5204eb6ecee4fa20e4d4973a2c3b92f0cc942f6c9009445f92",
+      "points": "aab4b36d4a21846b97e8106e271f97f39fc9dcc9fbdbd0fb4edb88570ed99937",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1261715,
+    "trees": null,
+    "today": {
+      "wallM": 0.672,
+      "roofM": 0.375,
+      "triangles": 2604
+    },
+    "model": {
+      "wallM": 0.646,
+      "roofM": 0.253,
+      "triangles": 1126
+    }
   }
 }

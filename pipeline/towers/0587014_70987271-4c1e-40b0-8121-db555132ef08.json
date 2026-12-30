@@ -94,5 +94,25 @@
       {"name":"fire escape 9","box":[2.8,-9.95,40.48,4.25,-6.05,40.78]},
       {"name":"fire escape 10","box":[2.8,-9.95,45.6,4.25,-6.05,45.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "817e1d369e4aedb1c8daf5aae8b33eacbdc6f531a0e988e61a5c2d4334de66d7",
+      "today": "cdff10fe029a2e76143a530a9ae2f27f0e380506959ad2aedd62973711041d45",
+      "points": "ec19a6f69fc1cba52657fa1a341a2fdba793f958e456b0e158c218682b1c6375",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 127904,
+    "trees": null,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.921,
+      "triangles": 1536
+    },
+    "model": {
+      "wallM": 0.098,
+      "roofM": 0.31,
+      "triangles": 2070
+    }
   }
 }

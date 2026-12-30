@@ -30,5 +30,25 @@
       {"name":"rear parapet","box":[-11.6,9.4,0,-4.8,9.9,12.2]},
       {"name":"roof plant","box":[-4,8,8,-2.1,13.9,10]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e029ca8d86ab2e11242bafd38c0ecfa6c883e65525859294c27cdbcc39c0153d",
+      "today": "05f65a09b2a088238580915aa8ad81b0bd5516a3481a31d3349f248549a21b91",
+      "points": "d1a213028c46c4e66c5c387538883bf36060569feffc3cbd835ce2b2d483416c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62445,
+    "trees": null,
+    "today": {
+      "wallM": 0.388,
+      "roofM": 0.161,
+      "triangles": 366
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.081,
+      "triangles": 120
+    }
   }
 }

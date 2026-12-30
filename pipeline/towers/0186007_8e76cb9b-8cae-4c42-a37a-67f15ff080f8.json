@@ -24,5 +24,25 @@
       {"name":"east parapet","levels":[{"z":13.5,"rect":[9.95,-12.1,10.55,11.9]},{"z":14.65},{"z":14.65,"rect":[9.95,-11.5,10.55,11.9]},{"z":15.1},{"z":15.1,"rect":[9.95,-10.2,10.55,11.9]},{"z":16.3,"rect":[9.95,-7.9,10.55,11.9]}]},
       {"name":"skirt roof","levels":[{"z":4.4,"rect":[-12.2,-13.9,12.5,11.9]},{"z":4.65},{"z":5.6,"rect":[-10.1,-12.1,10.55,11.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1d899a0a47628289578d836620bd3f74a336236cd86f967b474108d26d5c7b9a",
+      "today": "80be4737c0524a0f31dbeb521829556c10714c238cc99bef01ab194c36154441",
+      "points": "d808e0404db7501e9eccdb5d881f40eed04348d8ac8d34f90f06cec8d44c439c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54516,
+    "trees": null,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.312,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.113,
+      "triangles": 104
+    }
   }
 }

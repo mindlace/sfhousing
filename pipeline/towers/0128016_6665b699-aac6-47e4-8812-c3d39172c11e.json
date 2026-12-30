@@ -786,5 +786,25 @@
       {"name":"shaft E","box":[8.55,1.85,93,11.85,3.72,98.7]},
       {"name":"roof plant E","box":[5.6,14.95,93.5,8.35,17.3,95.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3bb3c74815c3415ce5ee0be98b5601a905be34421d78428202c5bcad99bda677",
+      "today": "ffac270a3749999a41642bb3747a5977ce79c10bb0dfb4f2e42667aeb308c59e",
+      "points": "1276a8d3e7cae6eab0069993aca7af2f098a5723548a4f3067927a2b1a7e52a6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 331423,
+    "trees": null,
+    "today": {
+      "wallM": 1.004,
+      "roofM": 1.472,
+      "triangles": 1014
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.185,
+      "triangles": 14276
+    }
   }
 }

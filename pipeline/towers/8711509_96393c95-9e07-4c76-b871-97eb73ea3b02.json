@@ -40,5 +40,25 @@
       {"name":"east side low roof","box":[-5,-37.5,0,1.2,-26,7.4]},
       {"name":"south-east low roof","levels":[{"z":0,"rect":[27.6,-24.6,42.6,-11]},{"z":3.1,"rect":[27.6,-24.6,42.6,-11]},{"z":4.9,"rect":[27.6,-24.6,42.6,-24.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e9a34540d0556144c3aa53abb612967da558d5353c9c3a86e2ba6b7ec81e8bed",
+      "today": "a54cba5f260391cd1beb51bdcd0970ea34afeb403895764b31fc57022c57d690",
+      "points": "cad1013f9be2bb1560f7f320336e1baf88e9654324b597b12e07e76c9da16d9f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 420420,
+    "trees": null,
+    "today": {
+      "wallM": 0.625,
+      "roofM": 0.505,
+      "triangles": 886
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.182,
+      "triangles": 356
+    }
   }
 }

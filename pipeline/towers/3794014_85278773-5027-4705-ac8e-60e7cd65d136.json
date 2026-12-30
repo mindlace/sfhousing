@@ -28,5 +28,25 @@
       {"name":"skylight","levels":[{"z":13.3,"rect":[-2.1,-6.7,0.4,-4.2]},{"z":13.7},{"z":14.55,"rect":[-1.2,-5.8,-0.5,-5.1000000000000005]}]},
       {"name":"skylight","levels":[{"z":13.3,"rect":[-2.1,4.6,0.4,7.1]},{"z":13.7},{"z":14.55,"rect":[-1.2,5.5,-0.5,6.199999999999999]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b8b4bdc977cdafebfd238391b70d7076222f5feaac4f20e1d3349b10f10f9bd0",
+      "today": "d841f660a7aff87dc36008fec9ec0381d95350ef2988a8a3e2ee3fbfd8ecb5f2",
+      "points": "e40214c151d69a917a198504985ba9d29285d315079554b35f3945c3ccb359ce",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 33390,
+    "trees": null,
+    "today": {
+      "wallM": 0.196,
+      "roofM": 0.225,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.223,
+      "triangles": 112
+    }
   }
 }

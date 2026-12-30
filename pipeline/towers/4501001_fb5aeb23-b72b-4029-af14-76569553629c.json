@@ -37,5 +37,25 @@
       {"name":"ducts","box":[-4,-4,8.6,1.1,-0.8,10.5]},
       {"name":"duct elbow","box":[-0.2,-1,8.6,1.1,1.7,10.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "83776c02052b7b35423b00978f65e71003f0ccc85a80ab5f4df6130e161b71b3",
+      "today": "e10bb690da83c427c445d123480deac173a6c065483330ba6150d88da37aff64",
+      "points": "fbefae09f8931d751e1a8865ddfb736c7ed2721b8138a3aa158a82efea667b2c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80044,
+    "trees": null,
+    "today": {
+      "wallM": 0.627,
+      "roofM": 1.103,
+      "triangles": 788
+    },
+    "model": {
+      "wallM": 0.435,
+      "roofM": 0.84,
+      "triangles": 164
+    }
   }
 }

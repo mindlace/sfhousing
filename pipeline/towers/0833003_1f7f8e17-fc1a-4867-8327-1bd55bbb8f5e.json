@@ -60,5 +60,25 @@
       {"name":"solar array 13","levels":[{"z":19.8,"outline":[[16.2,-10.8],[59.4,-10.8],[59.4,-6],[16.2,-6]]},{"z":20.9},{"z":22,"outline":[[16.2,-6.1],[59.4,-6.1],[59.4,-6],[16.2,-6]]}]},
       {"name":"solar array 14","levels":[{"z":19.8,"outline":[[29,-4.8],[59.4,-4.8],[59.4,-0.3],[29,-0.3]]},{"z":22},{"z":22.8,"outline":[[29,-0.4],[59.4,-0.4],[59.4,-0.3],[29,-0.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "51732a353586c43a18a5be5f87716f2a33d5acc685093314a94e153c1f23ff17",
+      "today": "07590327c44d52cddcbe7e76951e1421ff19386c4e0c19b6e87f33cdca27ed55",
+      "points": "b17c2b3995202fec5f67439a231c385b0cea030d08845f3c170ac8a8f943efc9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 289597,
+    "trees": null,
+    "today": {
+      "wallM": 0.482,
+      "roofM": 0.687,
+      "triangles": 1630
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.123,
+      "triangles": 576
+    }
   }
 }

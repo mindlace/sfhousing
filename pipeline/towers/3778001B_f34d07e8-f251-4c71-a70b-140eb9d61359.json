@@ -26,5 +26,25 @@
       {"name":"north hipped roof","levels":[{"z":0,"rect":[-57.2,7.1,46.6,19.4]},{"z":4.4},{"z":7.5,"rect":[-51.2,13.25,40.8,13.35]}]},
       {"name":"front","levels":[{"z":0,"outline":[[46.6,-17.8],[56.8,-17.8],[56.8,13.2],[47.4,19.4],[46.6,19.4]]},{"z":8},{"z":8,"outline":[[46.6,-17.8],[56.8,-17.8],[56.8,13.2],[47.4,19.4],[46.6,19.4]],"holes":[[[47,19],[47.28,19],[56.4,12.98],[56.4,-17.4],[47,-17.4]]]},{"z":8.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e5dd4a34bf9a3d19d5801f089b7cd0a744d5879c6f7fb8195486b7429a8b311",
+      "today": "03088cbbff5a410df1804c15bb31dce9a6861877658bb48ba376b96da98ec04e",
+      "points": "158d68c793d14155c295218f56a7eccb3c2eb4758560bd04fe2b14090fdec37a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 301250,
+    "trees": null,
+    "today": {
+      "wallM": 0.532,
+      "roofM": 0.811,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.139,
+      "triangles": 76
+    }
   }
 }

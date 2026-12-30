@@ -49,5 +49,25 @@
       {"name":"curb of the roof well","levels":[{"z":97.3,"outline":[[-3.45,11.8],[2.45,11.8],[2.45,13.945],[0.845,15.55],[-1.899,15.55],[-3.45,13.941]],"holes":[[[-3.1,12.15],[2.1,12.15],[2.1,13.8],[0.7,15.2],[-1.75,15.2],[-3.1,13.8]]]},{"z":98.7}]},
       {"name":"platform in the roof well","box":[-2.4,13.15,95.3,1.35,15.5,95.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2cfae1f4cae9a23ef0a1b60523fa482c2b5f4722a8c79f91e737e92fc3dabc9a",
+      "today": "11a5957adfac561d5f9afb3bb8900092d88562018ff2632a96344ffc48fdc376",
+      "points": "4677a8b2e4de35761ed88766dcc6ad56e2783ee5bb6e255aff46e71148dc5114",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 232927,
+    "trees": null,
+    "today": {
+      "wallM": 0.309,
+      "roofM": 0.617,
+      "triangles": 1368
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.232,
+      "triangles": 18850
+    }
   }
 }

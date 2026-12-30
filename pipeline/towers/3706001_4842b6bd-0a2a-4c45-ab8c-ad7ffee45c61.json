@@ -128,5 +128,25 @@
       {"name":"fire escape Third stair 2","bar":{"from":[11.8,-6.75,12.2],"to":[11.8,-7.75,16.55],"width":0.35}},
       {"name":"fire escape Third stair 3","bar":{"from":[11.8,-6.75,16.7],"to":[11.8,-7.75,20.2],"width":0.35}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "352d3011e40838c432e765e980a64582d59a436c8b041576cf406a9090c936a0",
+      "today": "293f1f76edd4fdd28afcc61a9abd179c021a23c05c76cf80747345a6f823cea5",
+      "points": "3223b12e3d090670ac09726cb61c4be7aab20514d31b0f4f9fa05e601a29f2c1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 140943,
+    "trees": null,
+    "today": {
+      "wallM": 0.582,
+      "roofM": 0.797,
+      "triangles": 228
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.19,
+      "triangles": 8950
+    }
   }
 }

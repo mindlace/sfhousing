@@ -196,5 +196,25 @@
       {"name":"canopy, west door","box":[-43.1,-21.85,4.72,-40.53,-17.25,5]},
       {"name":"canopy, east door","box":[41.08,-28.13,4.72,43.55,-23.93,5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "651c1e1600609408bbd00f4da4696ae798f2f11e03ecf7e62418ea01aa3e1c13",
+      "today": "d358f2b122d3b6ec0c4af48881f0edf552304d496f4cfe7039e38d04f41d0a57",
+      "points": "45f97d481ba187cc43cac847718cdf9cd2da0341ccb991f221ccce6ca0bfa283",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1025590,
+    "trees": null,
+    "today": {
+      "wallM": 1.18,
+      "roofM": 1.187,
+      "triangles": 2246
+    },
+    "model": {
+      "wallM": 0.383,
+      "roofM": 0.273,
+      "triangles": 15584
+    }
   }
 }

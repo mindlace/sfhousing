@@ -162,5 +162,25 @@
       {"name":"garage roof","box":[0.5,-8.3,0,6.7,7.95,0.35]},
       {"name":"garage roof, high part","levels":[{"z":0,"outline":[[6.7,-0.35],[15.5,-0.35],[15.5,2.45],[17.4,2.45],[17.4,7.95],[6.7,7.95]]},{"z":1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c676ac08ba22bec88a19427db9b84727e30e7b9550f900bdc4e9143b8b5c0b42",
+      "today": "a7bac55b3641a824b99cbfcecd2ed6f71bb1b72fbb1fef5cf248c40ac8f48f41",
+      "points": "ad11a58c1c7da6ee58eaa6b79b68bf083c1e5f9dd5803fe0a991bfb4d3afce42",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55111,
+    "trees": null,
+    "today": {
+      "wallM": 0.293,
+      "roofM": 0.639,
+      "triangles": 788
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.18,
+      "triangles": 2758
+    }
   }
 }

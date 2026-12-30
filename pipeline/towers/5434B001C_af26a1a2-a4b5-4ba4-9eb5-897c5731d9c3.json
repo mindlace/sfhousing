@@ -21,5 +21,25 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-15.1,-19.4],[15,-19.4],[15,18.8],[-15.1,18.8]]},{"z":6.9},{"z":6.9,"outline":[[-14.95,-19.2],[14.85,-19.2],[14.85,18.6],[-14.95,18.6]]},{"z":7.6,"outline":[[-10,-3],[2,-3],[2,11],[-10,11]]}]},
       {"name":"roof hatch","box":[-9.4,14.1,7,-6.7,16,9.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b9f24a12d772d00c7957e8b9fc056896f9f95db07a5b731026ddccb83a2a3d5a",
+      "today": "6eee7aea40e9cdf2746346eca718747cfeabaecfbddffda57f3369452604e43d",
+      "points": "8964938994d47203a165f216adf6559371f40006836d9684fcb1387feaa792f1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 112871,
+    "trees": null,
+    "today": {
+      "wallM": 0.135,
+      "roofM": 0.216,
+      "triangles": 110
+    },
+    "model": {
+      "wallM": 0.066,
+      "roofM": 0.101,
+      "triangles": 60
+    }
   }
 }

@@ -24,5 +24,25 @@
       {"name":"west cornice","box":[-16.1,-12.1,8.9,-15.4,11.4,9.52]},
       {"name":"north parapet","box":[-15.5,11.4,8.5,-5.7,12.1,10.06]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0e65f4f47e6625795f86a790ff738ddcfa4df18b1a775df38d78fa6e7711e551",
+      "today": "ad9e085562d90608e2706925471785c6fddfe1f473db112ead08af9d5dd27eb6",
+      "points": "4b1d88e07b17deba5a72cffa710c03c01c13d01f01302ade3e2fc6422b2c799a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74554,
+    "trees": null,
+    "today": {
+      "wallM": 0.323,
+      "roofM": 0.116,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.068,
+      "triangles": 154
+    }
   }
 }

@@ -34,5 +34,25 @@
       {"name":"west bay eave","box":[-2.6,-22.1,8.9,3,-20,9.15]},
       {"name":"east bay eave","box":[18.4,-22.1,8.9,23.9,-20,9.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d990f70f55e91bb22023d8d54eb68f0b67f9e0a9dd273cdc0d1dee991a8be7eb",
+      "today": "00140e5506e7ac3785217adcb1c26abf7698040e13266258b96e9e72cb80a2e5",
+      "points": "85110ad0a4aa4901e5b89bf6f75cd09e727e00247051f9c9ec54507f31a9d9ab",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 95876,
+    "trees": null,
+    "today": {
+      "wallM": 1.442,
+      "roofM": 0.188,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 1.09,
+      "roofM": 0.165,
+      "triangles": 176
+    }
   }
 }

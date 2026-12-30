@@ -27,5 +27,25 @@
       {"name":"southwest wing","box":[-15.5,-14.7,0,-9.4,-11.6,4.1]},
       {"name":"east party wall","box":[14.4,-17.2,0,15.1,13.5,8.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2887cc49f25fc8c6dfc9bc1af8dec47331a7818d65bd02da4329a564ad876e37",
+      "today": "c0984a1129126f8795c0ebb3f787469106e635ecb2c4da32e4548e87e03d9e65",
+      "points": "dbdc50c7cc4486c0bb3feb80a75f4e2bf7bf896507f8795db914eb7dd177e287",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82508,
+    "trees": null,
+    "today": {
+      "wallM": 0.192,
+      "roofM": 0.163,
+      "triangles": 272
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.11,
+      "triangles": 90
+    }
   }
 }

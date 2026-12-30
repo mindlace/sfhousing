@@ -37,5 +37,25 @@
       {"name":"deck parapet east","levels":[{"z":3,"outline":[[16.7,0.3],[18.6,0.3],[18.6,-8.7],[18.9,-8.7],[18.9,0.6],[17,0.6],[17,20.6],[16.7,20.6]]},{"z":4.6}]},
       {"name":"deck parapet north","levels":[{"z":3,"outline":[[-10.6,16.1],[-10.3,16.1],[-10.3,26.1],[6,26.1],[6,26.4],[-10.6,26.4]]},{"z":4.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9f9bf9b10b6e3b2fb81e4920669a51fff8ebc8914480b97fd70f8a4b83722c27",
+      "today": "0336363adb3a39cea7dd59790caf29191629b8f072750d40f3e1237e9b716d53",
+      "points": "451f7363141d3ee676037dca0034fe325bcc4e5de274788f47b01340b60bae1f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 226047,
+    "trees": null,
+    "today": {
+      "wallM": 0.805,
+      "roofM": 0.492,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.323,
+      "roofM": 0.257,
+      "triangles": 226
+    }
   }
 }

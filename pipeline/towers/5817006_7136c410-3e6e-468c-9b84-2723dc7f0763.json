@@ -21,5 +21,25 @@
       {"name":"skylight","levels":[{"z":6.3,"outline":[[6.6,-2.4],[13,-11.4],[15,-9.8],[8.4,-1.4]]},{"z":7.15}]},
       {"name":"door canopy","levels":[{"z":2.8,"outline":[[17.6,5],[21.6,0.2],[22.4,1.2],[19,5.7]]},{"z":3.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "be241bedb16cbcf3395e025e2cc8db9602b97edf50bfe7c6793f6e810a761898",
+      "today": "2c2e42a995251fa2238b369b6e7c825ec2f8900186bf7d50f866b505ada1a828",
+      "points": "c43cd19d7b5c4d1be615009a7ff16ccefe647442abec45999f3b74cc8cfbbe35",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 110532,
+    "trees": null,
+    "today": {
+      "wallM": 0.215,
+      "roofM": 0.155,
+      "triangles": 114
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.109,
+      "triangles": 98
+    }
   }
 }

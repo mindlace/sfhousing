@@ -25,5 +25,25 @@
       {"name":"entry","box":[43,-28.5,0,47,-20,5.2]},
       {"name":"corner","box":[42.2,-34,0,47,-28.3,4.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2bb8b7e5bed2b60b0f17a8c9108c167f0c515c52ef8037c12ab370a612a2f964",
+      "today": "ace29e13550ff1759774adc83ba326d1c9c4622227dbb6eda46fa037bb3fd2d7",
+      "points": "0c856ac62a8bc71286bb1f04d165a995587efd79e4f35b9016ea54345070c5b6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 405513,
+    "trees": null,
+    "today": {
+      "wallM": 0.361,
+      "roofM": 0.616,
+      "triangles": 794
+    },
+    "model": {
+      "wallM": 0.25,
+      "roofM": 0.154,
+      "triangles": 132
+    }
   }
 }

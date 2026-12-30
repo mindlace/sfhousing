@@ -38,5 +38,25 @@
       {"name":"north wing walls","levels":[{"z":0,"outline":[[-23.7,-5.19],[-16.58,-1.76],[-25.97,17.7],[-33.08,14.27]]},{"z":6.25}]},
       {"name":"north wing roof","levels":[{"z":5.9,"outline":[[-24.01,-5.34],[-16.31,-1.63],[-25.81,18.07],[-33.52,14.36]]},{"z":6.13},{"z":7.9,"outline":[[-20.19,-3.49],[-20.1,-3.45],[-29.6,16.25],[-29.69,16.2]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5549d9535c4938f909dd4c6fcd45ab9d773986bfdd794c26bd55d3aa1e77c42d",
+      "today": "4199f280b29d5673cb1953f2d7a1d6ac2a7aa2062bd939765dfb843d0527188b",
+      "points": "e4ad5b49f932e87cdeecfa7a275f5569279829fba27e4f755ca5cbb579339fda",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 138020,
+    "trees": null,
+    "today": {
+      "wallM": 0.634,
+      "roofM": 0.063,
+      "triangles": 490
+    },
+    "model": {
+      "wallM": 0.271,
+      "roofM": 0.048,
+      "triangles": 566
+    }
   }
 }

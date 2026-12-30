@@ -20,5 +20,25 @@
       {"name":"south vent","levels":[{"z":8,"outline":[[-2.98,-8.58],[-3.58,-7.98],[-4.42,-7.98],[-5.02,-8.58],[-5.02,-9.42],[-4.42,-10.02],[-3.58,-10.02],[-2.98,-9.42]]},{"z":11.3}]},
       {"name":"east wing vent","box":[8.6,-8.5,5.8,9.8,1,6.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e62ab164f1105aa6f4a189ebede407471e8d33a199df72a4dfea289505ed0341",
+      "today": "c257fbfbfe0d75963edbd808b05877a4e0e1584b9d774fb6c78dc17b68bf585d",
+      "points": "bdeed5bcfcdb8640a1f6872513566129be26545c48fbd35ac72b8493c8c33477",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 76229,
+    "trees": null,
+    "today": {
+      "wallM": 0.767,
+      "roofM": 0.719,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.09,
+      "triangles": 170
+    }
   }
 }

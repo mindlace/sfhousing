@@ -61,5 +61,25 @@
       {"name":"sky bridges","levels":[{"z":152.9,"outline":[[-4.2,-0.4],[4.2,-0.4],[4.2,2.9],[-4.2,2.9]]},{"z":183.25}]},
       {"name":"entrance canopy west","levels":[{"z":3.6,"outline":[[-38.5,0.2],[-40.6,-0.9],[-41.4,-2],[-41.4,-4.3],[-39.4,-7],[-36.6,-7.5],[-34.2,-5],[-34,-3],[-35.6,-1.2],[-37,0.1]]},{"z":3.95}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bbac87094e372a2d64e6e0a546b20055dcb5e6b15bc0519dc404c05888f3f0fc",
+      "today": "6d0780f0596625666bb612dff7188dd04ad771924a3c502e13f5452a02196df5",
+      "points": "9e6c4f79afd158e8eb53ed4dcf6237a46deb604653536ef8c3b36f6d98872a99",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 782625,
+    "trees": null,
+    "today": {
+      "wallM": 0.426,
+      "roofM": 1.039,
+      "triangles": 3494
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.263,
+      "triangles": 616
+    }
   }
 }

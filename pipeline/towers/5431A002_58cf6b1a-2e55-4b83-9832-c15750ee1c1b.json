@@ -24,5 +24,25 @@
       {"name":"side wing","levels":[{"z":0,"outline":[[-14.65,-3.7],[-10.8,-3.7],[-10.8,11.9],[-14.65,11.9]]},{"z":5.1},{"z":5.72,"outline":[[-10.9,-3.7],[-10.8,-3.7],[-10.8,11.9],[-10.9,11.9]]}]},
       {"name":"side wing end","box":[-15.8,-7.45,0,-10.8,-3.6,5.02]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5424eec77ca060a489aebc0e28799967b71dc544603a1f44093a03f0fabc9ecd",
+      "today": "e64c4aaff2b62ea17d9019c9bd50f7821aa059a280c907f7a36bcc3cf420ef8c",
+      "points": "03d2a891a93a37e753b1fa0601d6ea3507e2fe3823b7f6f7c72e18c675ab5834",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98344,
+    "trees": null,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.163,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.093,
+      "triangles": 98
+    }
   }
 }

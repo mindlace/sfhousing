@@ -53,5 +53,25 @@
       {"name":"east link","box":[12.5,-3.5,0,20.7,-1,8.03]},
       {"name":"east porch","box":[16,-6.5,0,17.2,-3,4.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "851dcf2fece8c14461b4ae9f24df4c59ecef20001e6975bc2400710892580425",
+      "today": "ebefa9bc58d6225a2e9664e0ce975b17d15d48d456e844188b9af49dbaf5f306",
+      "points": "087dd863750c0fbe7548d9196c1dfe4c08e49d399e828950e711b20e53b40dd6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82802,
+    "trees": null,
+    "today": {
+      "wallM": 0.533,
+      "roofM": 0.188,
+      "triangles": 310
+    },
+    "model": {
+      "wallM": 0.237,
+      "roofM": 0.102,
+      "triangles": 430
+    }
   }
 }

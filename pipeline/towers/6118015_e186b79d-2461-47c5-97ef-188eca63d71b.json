@@ -34,5 +34,25 @@
       {"name":"nave gutter north","box":[5,6.4,4.7,33.5,6.9,5]},
       {"name":"nave roof north","levels":[{"z":5,"rect":[5,6.2,33.5,6.6]},{"z":13.9,"rect":[5,0.25,33.5,0.35]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7890d14efb9e73d97110eb2f0ad39ac440959829544164e1c34ba44764fe59fe",
+      "today": "5d8747ee23c669d0a4091bf92f0afffb9c0c8ffadca11a576f311d1ad61dfeef",
+      "points": "eeb4a3b1885c02e592c25d7427dcff3dd71e73a0176258dbaf25e76a67b12e64",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98358,
+    "trees": null,
+    "today": {
+      "wallM": 0.114,
+      "roofM": 0.082,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.037,
+      "roofM": 0.078,
+      "triangles": 222
+    }
   }
 }

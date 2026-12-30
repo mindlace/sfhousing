@@ -31,5 +31,25 @@
       {"name":"north ledge","box":[4,17.6,6,12.9,18.9,6.35]},
       {"name":"south ledge","box":[-12.7,-20,6,12.9,-18.8,6.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9188c44f07d61ec3aefc32f21ff0b8dd82e658269cea2a02acc4ab191620c031",
+      "today": "4942d094411f918fc12c4c91c9d8f661c856610567b0940ca947ba391a95d896",
+      "points": "fab84769fc4e8598ca0cc054a5fd52c5a2031a2eb0957758aea8bf4886a98d5d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 106902,
+    "trees": null,
+    "today": {
+      "wallM": 0.492,
+      "roofM": 0.246,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.139,
+      "roofM": 0.178,
+      "triangles": 128
+    }
   }
 }

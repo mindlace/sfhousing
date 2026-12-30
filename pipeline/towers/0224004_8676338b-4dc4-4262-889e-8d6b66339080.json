@@ -36,5 +36,25 @@
       {"name":"balcony wall","box":[11.5,-6.2,6,11.9,7.1,7.4]},
       {"name":"south landing","box":[1.4,-9.7,7.1,5.2,-8.3,7.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "95a94cb41bf0c2ea1a5a13c4e44410429bcf6decf5f516026337bf276ca42dd7",
+      "today": "7af37662892f8fb3fd0fce5762dd8486b14bc7ac18c30075962253e17703739c",
+      "points": "d596bcdb7a0142ff4b1e69304cd0f8bd5198abd7d35967ab58e98dd59110eda8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94416,
+    "trees": null,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.238,
+      "triangles": 180
+    },
+    "model": {
+      "wallM": 0.217,
+      "roofM": 0.16,
+      "triangles": 150
+    }
   }
 }

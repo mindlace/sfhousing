@@ -29,5 +29,25 @@
       {"name":"rear plant north","box":[-6.2,28.9,23.5,0,32.1,26.6]},
       {"name":"rear plant south","box":[-5.2,-7.3,23.5,-1.5,-1.7,26.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8c85e9c4c221dcb0880db2195c7c09a3d1953f43e67c806a3a3a8b07b167efeb",
+      "today": "35af5555bc41e642063f1ca4f55d95e438f129d60797d16729347358063a5f04",
+      "points": "b753d265b40843a626d1800d1e6cfe9bb47cfedb7559501d84e83615095afc02",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 415021,
+    "trees": null,
+    "today": {
+      "wallM": 0.576,
+      "roofM": 0.518,
+      "triangles": 956
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.156,
+      "triangles": 428
+    }
   }
 }

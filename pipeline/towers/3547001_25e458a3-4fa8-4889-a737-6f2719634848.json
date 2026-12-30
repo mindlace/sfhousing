@@ -40,5 +40,25 @@
       {"name":"skylight house","box":[22.2,-0.6,16,25.8,2.6,19.7]},
       {"name":"south stair house","box":[30.8,-33.4,16,33.2,-27.7,20]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4ccba4243baa3a8713861936c12b4ddb4dfe7bda993cb390ee1bae0fd5983f47",
+      "today": "5107b869698d177823d2161b0a4c0149daf1a1c93c4855fc059f9a48bcaf6097",
+      "points": "822f71aec06a7e0b06c2ab8e446aeefd752f3bb14837db44915f7f46bd5210d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 496886,
+    "trees": null,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.934,
+      "triangles": 692
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.125,
+      "triangles": 748
+    }
   }
 }

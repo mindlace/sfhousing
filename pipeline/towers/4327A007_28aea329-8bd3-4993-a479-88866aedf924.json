@@ -22,5 +22,25 @@
       {"name":"south bay","levels":[{"z":0,"rect":[-8,-22.9,25.2,-15.5]},{"z":5.3}]},
       {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d85983f0c07a8e1161020b0ba6164e4bfcae7ef166c7ecf3343938d5e4d4da01",
+      "today": "3f865a23cad6a6e525deb6216c31039181890e049265d320882c4679d9d8bdbb",
+      "points": "01cc7062f8be9814cd067e6072a44ed83ceb97a48c139bc830243092cd2f3c31",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 290473,
+    "trees": null,
+    "today": {
+      "wallM": 0.322,
+      "roofM": 0.567,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.255,
+      "roofM": 0.23,
+      "triangles": 68
+    }
   }
 }

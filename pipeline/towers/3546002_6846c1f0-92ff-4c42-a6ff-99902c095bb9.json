@@ -58,5 +58,25 @@
       {"name":"east panels north","levels":[{"z":8,"outline":[[14.4,2.7],[16.2,2.7],[16.2,4.7],[14.4,4.7]]},{"z":9.62},{"z":9.85,"outline":[[14.4,4.6],[16.2,4.6],[16.2,4.7],[14.4,4.7]]}]},
       {"name":"east panels north","levels":[{"z":8,"outline":[[20.2,2.7],[22.1,2.7],[22.1,4.7],[20.2,4.7]]},{"z":9.62},{"z":9.85,"outline":[[20.2,4.6],[22.1,4.6],[22.1,4.7],[20.2,4.7]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af5d2895e761ff56dd56b2ec6b668c827c00222e75fb996218c7caa7a15d954b",
+      "today": "ba9ba31ddbddfdf2fc55947e46862e624808cba6119909df8ccd8a5099e0f99d",
+      "points": "3ec368f8346d627a0192642b9c2aa8371797e30c7bee838599f5c6f47992e7c9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 69973,
+    "trees": null,
+    "today": {
+      "wallM": 0.261,
+      "roofM": 0.127,
+      "triangles": 408
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.059,
+      "triangles": 580
+    }
   }
 }

@@ -30,5 +30,25 @@
       {"name":"south shed","levels":[{"z":0,"outline":[[-4,-23.4],[3.9,-23.3],[3.8,-13.9],[-3.5,-14.6]]},{"z":3.2},{"z":4.7,"outline":[[3.8,-23.3],[3.9,-23.3],[3.8,-13.9],[3.7,-13.9]]}]},
       {"name":"middle roof","levels":[{"z":0,"outline":[[6.8,4.8],[10,0.3],[13.2,0.5],[14.2,9.5],[10.5,9.2],[10.2,5.2]]},{"z":4.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9a5eb201a868cceb0b1f76134ff756ffb8ba6f138bc3a6894d9a8b5acfb683e",
+      "today": "22def7283719041cb3b475d84364c9942e1c2e90d23f780f66e28594ad37ab2e",
+      "points": "562e90ed8ff76c6637eb33900501ebad2345fe3bc9323f4dff84e3d5bc929cd9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 296830,
+    "trees": null,
+    "today": {
+      "wallM": 0.428,
+      "roofM": 0.889,
+      "triangles": 524
+    },
+    "model": {
+      "wallM": 0.342,
+      "roofM": 0.259,
+      "triangles": 486
+    }
   }
 }

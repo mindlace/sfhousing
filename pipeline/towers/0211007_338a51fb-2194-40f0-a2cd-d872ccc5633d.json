@@ -46,5 +46,25 @@
       {"name":"north hall, north half","box":[-3.9,25,0,17.3,39.2,13.3]},
       {"name":"north hall parapet","levels":[{"z":13,"outline":[[-3.9,11],[17.3,11],[17.3,39.2],[-3.9,39.2]],"holes":[[[-3.5,11.4],[16.9,11.4],[16.9,38.8],[-3.5,38.8]]]},{"z":14.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c40754233f944df9f8134123d2c72216a6a84f61f2a766bc5a7f5be45595379f",
+      "today": "8e7d0fe5a973f27821e91b4f3bf3408cef64736b11e6d8362f9598b5bfc5e219",
+      "points": "224942539628f25016b3c18cbc50251cad5d24826adb2313f6b6e316d36b4920",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 383778,
+    "trees": null,
+    "today": {
+      "wallM": 0.812,
+      "roofM": 0.968,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.377,
+      "roofM": 0.263,
+      "triangles": 340
+    }
   }
 }

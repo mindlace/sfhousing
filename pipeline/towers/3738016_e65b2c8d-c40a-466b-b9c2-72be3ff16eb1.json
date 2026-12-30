@@ -317,5 +317,25 @@
       {"name":"low wing parapet","box":[-20.9,3.7,5.5,-6,4.2,7.22]},
       {"name":"low wing parapet west","box":[-20.9,1,5.5,-20.4,4.2,7.22]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b42e2633e2d74c0bc3a17f244efe2a03877f28b5aeccb08c4f91caf5ccf49f24",
+      "today": "9d167ee856b2e456de780f652f8bff1a361ad379dd7a6fce35f77b4b1cba5cc4",
+      "points": "740ee6839deab4bc52fb7b4b3b1b99f67bdf19fc0941f1a5d37f5dc06ef5bbc6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 460991,
+    "trees": null,
+    "today": {
+      "wallM": 1.506,
+      "roofM": 2.738,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.202,
+      "roofM": 0.385,
+      "triangles": 4744
+    }
   }
 }

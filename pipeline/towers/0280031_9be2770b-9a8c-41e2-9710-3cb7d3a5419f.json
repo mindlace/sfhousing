@@ -36,5 +36,25 @@
       {"name":"plant screen south","box":[5.6,-4.7,25,9.5,-4.3,29.8]},
       {"name":"plant","box":[7.9,-3.6,25,9.5,0.5,28.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "111c7a69e8171eb53dbf2201b07fb47c4b85c6a7ac6b46a3a133eafd2dc1bbe4",
+      "today": "16db05acc08e85409a3f328a1b15333b5ca29fee91efa8460cddc0e658142873",
+      "points": "8f2ad46bb7e131a50632c9a370ccc5fa8296fcccb55717bcd38ffe20f0b4313a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 115540,
+    "trees": null,
+    "today": {
+      "wallM": 0.434,
+      "roofM": 0.416,
+      "triangles": 356
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.187,
+      "triangles": 408
+    }
   }
 }

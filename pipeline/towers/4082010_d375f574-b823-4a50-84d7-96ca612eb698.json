@@ -24,5 +24,25 @@
       {"name":"stair penthouse","box":[-1.75,-5.35,11,1.1,-0.9,14.56]},
       {"name":"penthouse side","box":[1,-5.35,11,2.3,-3.9,14.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0482633db9e57931a487dbe39e15d4eb7f3dc7d470e344650e3be804891de716",
+      "today": "059eca8c207be4c395d7c855958e871d098ee26589017f470366c1b72722a1c3",
+      "points": "dcb14a8c6346fdbcafcdb18d0c16cf2dd58aa8bcd9e0a5a014fd391b6ed52bed",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 57223,
+    "trees": null,
+    "today": {
+      "wallM": 1.071,
+      "roofM": 0.879,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 1.061,
+      "roofM": 0.664,
+      "triangles": 102
+    }
   }
 }

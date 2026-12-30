@@ -26,5 +26,25 @@
       {"name":"north parapet","box":[-15.4,21.7,4,15.1,22.1,5.8]},
       {"name":"plant","box":[-9.2,18.1,5,-5.8,19.7,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "add45408c1c252615a65ca96c2dabe3cef02221da99afaf119c33eecfea587e4",
+      "today": "5a1e868114679fff2570b4a175b18df021a8e2a670a9312a5a88daa12f055e69",
+      "points": "07f412bbdbd27bb5f945bda320a45ea8d73d38208b47a3772843e9c23e98169b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94120,
+    "trees": null,
+    "today": {
+      "wallM": 0.397,
+      "roofM": 0.272,
+      "triangles": 386
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.206,
+      "triangles": 160
+    }
   }
 }

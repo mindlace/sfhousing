@@ -21,5 +21,25 @@
       {"name":"east bay","levels":[{"z":0,"outline":[[10.2,-15.05],[26.4,-15.05],[26.15,1.8],[34.5,1.8],[34.5,14],[10.2,14]]},{"z":10.51}]},
       {"name":"stair house","box":[-18.2,1.3,10,-14.1,5.7,11.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0b88c84509653c26db968ddf2c6ca0c0790c9fba5a2f6361d1a8a32e830bcbce",
+      "today": "1123a988285f6b085fcadbe6ef9c507ff7aee6c19c9990406f0ca966f0c71ece",
+      "points": "d38c7032b7eedfd94023d948b16e445cef96f5cd3414adc05b6c0de6c80abada",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98798,
+    "trees": null,
+    "today": {
+      "wallM": 0.201,
+      "roofM": 0.095,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.061,
+      "triangles": 90
+    }
   }
 }

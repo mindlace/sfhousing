@@ -44,5 +44,25 @@
       {"name":"stair landing","box":[-9.3,-17.4,8.1,-5.7,-15,8.4]},
       {"name":"door canopy","box":[-2.1,15,3.3,1,16.6,3.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cddac01814402db1d864c96e3deead792b54942953e77f404ec944e0d801c85c",
+      "today": "ee9bc7be9a57893b9615e7264b4dcc9c1e809ef90515e961dab5b44e7ad5bf27",
+      "points": "c4d47aa33c0bc05041aa4d25464762f76eaed43f747f3515004a95b18eed47ef",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 113216,
+    "trees": null,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.289,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.164,
+      "triangles": 346
+    }
   }
 }

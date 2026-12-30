@@ -21,5 +21,25 @@
       {"name":"south hipped roof","levels":[{"z":6,"rect":[-9.9,-14,11,-2.7]},{"z":6.6},{"z":8.95,"outline":[[-6.9,-8.200000000000001],[7.8,-8.200000000000001],[7.8,-8.1],[-6.9,-8.1]]}]},
       {"name":"parapets","levels":[{"z":6.2,"outline":[[-10.9,-15.1],[-10.55,-15.1],[-10.55,12.4],[11.5,12.4],[11.5,-15.1],[11.9,-15.1],[11.9,12.8],[-10.9,12.8]]},{"z":7.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5b9d831bf78866debb268c8590b863ee71922b25f24e035099dc1b1bb15355a5",
+      "today": "18eef0a26835d960ebc95ea028d19b670453faa91aaf841ae1e56a5edff4fe64",
+      "points": "8b85dd5d4561fec0c2579c9838e90015a1f0e1bb666b3e233711ae00cc430967",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62253,
+    "trees": null,
+    "today": {
+      "wallM": 1.063,
+      "roofM": 0.885,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.28,
+      "roofM": 0.59,
+      "triangles": 60
+    }
   }
 }

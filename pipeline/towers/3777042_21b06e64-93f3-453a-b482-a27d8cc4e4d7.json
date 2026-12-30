@@ -30,5 +30,25 @@
       {"name":"roof unit","box":[-8.7,-7.3,0.5,-5.8,-5.1,8.65]},
       {"name":"duct","box":[-8.7,-11.8,0.5,-6.8,-7.3,8.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0e4c1fbef8bcb90078f3206c47cf522fe2cce7d341c70a98496508670376e716",
+      "today": "43dbc9794a1057566444122626338622600ff7c12829026afc601a7863b193ce",
+      "points": "4e4f4a7c33e2d338d8d45fb8ef3d5ce758adf19128299eb8a83b1103881a7df9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 115182,
+    "trees": null,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.267,
+      "triangles": 412
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.22,
+      "triangles": 116
+    }
   }
 }

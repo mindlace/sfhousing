@@ -43,5 +43,25 @@
       {"name":"equipment platform","box":[9.05,-11.45,5,11.2,-8.6,7.1]},
       {"name":"front canopy","box":[-6.6,-16.35,2.75,6.9,-13,3.08]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d7e380fd0b46a1d555123e85cf675df4d86a16e1dec68164d32f299e3a06fc34",
+      "today": "588a366957120cb2e683e34cb1e08c3452892320a5f048558ee9fdb500300c20",
+      "points": "eeb66c619da10e3c84953a3135c87bca092998bd1d007fb0835d808309c9c711",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70235,
+    "trees": null,
+    "today": {
+      "wallM": 0.467,
+      "roofM": 0.215,
+      "triangles": 254
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.205,
+      "triangles": 224
+    }
   }
 }

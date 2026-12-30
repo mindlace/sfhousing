@@ -29,5 +29,25 @@
       {"name":"south shed roof, low east bay","levels":[{"z":3,"outline":[[24.8,-33],[37.5,-33],[37.5,-21.3],[24.8,-21.3]]},{"z":3.3,"outline":[[24.8,-33],[37.5,-33],[37.5,-21.3],[24.8,-21.3]]},{"z":3.8,"outline":[[24.8,-21.4],[37.5,-21.4],[37.5,-21.3],[24.8,-21.3]]}]},
       {"name":"shed east wall","box":[37.2,-33,0,37.5,-21.3,3.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f0138710d832933e359ead171416c194fc960ffba0fe5d5720185bc3d3e26f63",
+      "today": "84097d712be20679d6303d924353e02fb0d8102c59700d8de8d0153b6f72d804",
+      "points": "03496c137301496ff6a1bf1bff22aef83c98fbad853209bbf5b3b3f8df4462d4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 475958,
+    "trees": null,
+    "today": {
+      "wallM": 0.349,
+      "roofM": 0.631,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.082,
+      "triangles": 96
+    }
   }
 }

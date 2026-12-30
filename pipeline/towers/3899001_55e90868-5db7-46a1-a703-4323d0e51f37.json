@@ -21,5 +21,25 @@
       {"name":"monitor","levels":[{"z":0,"rect":[-81.4,-8.2,80.5,8.1]},{"z":9.9},{"z":10.5,"rect":[-81.4,-0.05,80.5,0.05]}]},
       {"name":"canopy","box":[11.8,-27.6,4.9,92.6,-23,5.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "94a4a8227d2f9520233307aeb1ffef386f1e1f67a0ac10146d68c071808e845a",
+      "today": "7cd2d46cc554f0e73fa98bcfecf63c2387e8835aa1c2428f2a14d46cd4a0728d",
+      "points": "96ab977ce423634f5417c4a8f11649e54412445ceb25478708ba9ba6d1ecdcc1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 744411,
+    "trees": null,
+    "today": {
+      "wallM": 0.35,
+      "roofM": 0.665,
+      "triangles": 6204
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.105,
+      "triangles": 168
+    }
   }
 }

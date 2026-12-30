@@ -59,5 +59,25 @@
       {"name":"east ledge 13.4","box":[22.8,-7,13.1,24.4,29.7,13.4]},
       {"name":"east ledge 16.9","box":[22.8,-7,16.6,24.4,29.7,16.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "50dbf98e21a58afb5bbcb6a05bdd7518f4136d088a24960e3fcb795a1f28ff8d",
+      "today": "4d5824ec93d22b2a6a03ebc6bc4a7783ca2209972ea34f3ee186e600d5715482",
+      "points": "9c3073224d5dac382e9c7a52c0bb2d5e03ddc1e69efb7dbf4c4aa615c4554bf8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 199280,
+    "trees": null,
+    "today": {
+      "wallM": 1.093,
+      "roofM": 0.42,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.109,
+      "triangles": 418
+    }
   }
 }

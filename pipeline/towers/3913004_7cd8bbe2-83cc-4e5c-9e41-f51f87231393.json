@@ -20,5 +20,25 @@
       {"name":"east bay","levels":[{"z":0,"rect":[5.1,-15.5,15.7,15.4]},{"z":6.65},{"z":8.65,"rect":[10.25,-15.5,10.350000000000001,15.4]}]},
       {"name":"east fire wall","box":[15.6,-15.5,0,16,15.4,9.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6f3cbe0a85dbf6874bf358db76b62f1e9e6bd568291df4c922bd85fade9d1e96",
+      "today": "445a97ad25158d47ce57575ece3a289b6847f9720f96fca25201635faf452b06",
+      "points": "63d564e78f4a09ab06af770d459df96d49ecdb35f079a0047afaf0fc537db1e6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97435,
+    "trees": null,
+    "today": {
+      "wallM": 0.855,
+      "roofM": 0.233,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.79,
+      "roofM": 0.133,
+      "triangles": 40
+    }
   }
 }

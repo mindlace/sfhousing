@@ -246,5 +246,25 @@
       {"name":"awning 16","levels":[{"z":9.4,"rect":[-34.933,-15.7,-32.8,-13.5]},{"z":9.72},{"z":10.25,"rect":[-33.917,-14.65,-33.817,-14.55]}]},
       {"name":"awning 17","levels":[{"z":9.4,"rect":[-34.933,-13.5,-32.8,-11.3]},{"z":9.72},{"z":10.25,"rect":[-33.917,-12.45,-33.817,-12.35]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f0f55bd4072d4c9ee38b0e8e99917bdc02a2b90ac1730ce305af1f869f3c9bfc",
+      "today": "5c0b866239287309f65213e026c8b2a1e5dc105e1cdf5b3075f661aa22b3c422",
+      "points": "bb0840b90a67bddf25ed22b828a19b9481da193539a889020ed588950dcb6887",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 665661,
+    "trees": null,
+    "today": {
+      "wallM": 0.545,
+      "roofM": 1.584,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.099,
+      "roofM": 0.142,
+      "triangles": 11634
+    }
   }
 }

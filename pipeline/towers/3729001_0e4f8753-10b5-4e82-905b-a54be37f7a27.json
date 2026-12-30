@@ -31,5 +31,25 @@
       {"name":"skylight 8","levels":[{"z":4.8,"rect":[-8.3,-11.2,-5.9,-6.9]},{"z":5.85,"rect":[-7.15,-11.2,-7.05,-6.9]}]},
       {"name":"south parapet","box":[1.2,-13,0,12.3,-12.7,5.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "85df4dd37855c387aba048fc3862a9a4ecb5f1033afe650b4a2f385950cb2bde",
+      "today": "a3f56d1ef22643dd4c7ddb0fe1f0478987861223ba45a323c69c2c3a7eb1a0ed",
+      "points": "3b7faa04ba2d7076d5cce353cdf6d3e6a9bccfc36b3e9e666f8c432a50eae5b4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 49184,
+    "trees": null,
+    "today": {
+      "wallM": 0.369,
+      "roofM": 0.645,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.505,
+      "triangles": 212
+    }
   }
 }

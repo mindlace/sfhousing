@@ -13,5 +13,25 @@
       {"name":"hall with curved roof","levels":[{"z":0,"rect":[-7.7,-30.6,7.8,30.42]},{"z":4.9},{"z":4.9,"rect":[-7.7,-30.3,7.7,30.1]},{"z":5.7,"rect":[-6,-27.9,6,27.9]},{"z":6.35,"rect":[-4,-26,4,26]},{"z":6.73,"rect":[-2,-24.9,2.1,24.9]},{"z":6.88,"rect":[-0.4,-24.5,0.5,24.5]}]},
       {"name":"north parapet","box":[-7.7,30.1,4,7.8,30.42,5.72]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e5e65fd13d7d56206273b4dbcb65a9b9ced935cfd3aa03c61f6535971ecb9057",
+      "today": "8e5415bcb2a94a54ed94c944ab4abb727fb8c4c7b0f5609e54552e6e56daf399",
+      "points": "68a975af76c5ad85a228a909642c98101055d8151a7fdc9321da8a90ff300818",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 88617,
+    "trees": null,
+    "today": {
+      "wallM": 0.091,
+      "roofM": 0.129,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.063,
+      "roofM": 0.072,
+      "triangles": 58
+    }
   }
 }

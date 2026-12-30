@@ -20,5 +20,25 @@
       {"name":"south wing","levels":[{"z":0,"rect":[-10,-26.9,27.3,-16.5]},{"z":9},{"z":9,"outline":[[-10,-27.7],[27.9,-27.7],[27.9,-15.8],[-10,-15.8]]},{"z":9.3},{"z":10.4,"outline":[[-10,-24.7],[24.8,-24.7],[24.8,-18.8],[-10,-18.8]]}]},
       {"name":"rear hall","levels":[{"z":0,"rect":[-6,-18,18.2,23.6]},{"z":6.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54bb0ca05aee3e860580327e360513d186e8c4e326b91bf596d6ff5b00b7be76",
+      "today": "0acabab5332f436a99e4d48888c6051870b3447d3056c0881008ac723b39fd3f",
+      "points": "78682984a9c9dad52de15379d20febe7551467c996239027c54fdfc07597fc1b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 395793,
+    "trees": null,
+    "today": {
+      "wallM": 0.943,
+      "roofM": 0.59,
+      "triangles": 618
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.159,
+      "triangles": 92
+    }
   }
 }

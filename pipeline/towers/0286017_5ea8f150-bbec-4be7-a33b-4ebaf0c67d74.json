@@ -92,5 +92,25 @@
       {"name":"west trellis post","box":[-17.5,15.1,27.5,-17.1,15.5,33.7]},
       {"name":"west trellis post","box":[-17.5,25.8,27.5,-17.1,26.2,33.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7949cee61403f8c268f8ba7804aaa13cad27e126bafe402dbe28d173c2b47198",
+      "today": "eb5e31cbfcfcf449fadd3297b02a4f1aab14e33fb10075fde6150bd55246ea38",
+      "points": "60a59084a81d5dde3e20772dc0905fe1114177bc0c6047d19969c2a8516e01a0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1418681,
+    "trees": null,
+    "today": {
+      "wallM": 0.462,
+      "roofM": 0.834,
+      "triangles": 1988
+    },
+    "model": {
+      "wallM": 0.299,
+      "roofM": 0.196,
+      "triangles": 870
+    }
   }
 }

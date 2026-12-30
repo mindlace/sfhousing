@@ -28,5 +28,25 @@
       {"name":"front gable","levels":[{"z":20.9,"rect":[-10.3,11.9,-5.4,12.6]},{"z":21.7},{"z":22.7,"rect":[-9.2,11.9,-6.6,12.6]},{"z":23.1,"rect":[-8.3,11.9,-7.5,12.6]}]},
       {"name":"penthouse","box":[-5.9,-4.3,20.9,-2.3,0.8,24.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9e219687b523ae619071aa2f42a73f612f0823ec873147a72b909e7ab0f89ad5",
+      "today": "c067fddb849bdf1f647b949980dd8c45fe7a42cba9b54ccadd95a3cc9b34e2b3",
+      "points": "34139728941eba8da7aa80822854133a23554e01bac3d40d9f99557facc6f67e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55675,
+    "trees": null,
+    "today": {
+      "wallM": 0.489,
+      "roofM": 0.807,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.27,
+      "roofM": 0.639,
+      "triangles": 132
+    }
   }
 }

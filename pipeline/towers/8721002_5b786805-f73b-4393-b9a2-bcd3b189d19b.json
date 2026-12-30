@@ -139,5 +139,25 @@
       {"name":"pergola S2, post 0","box":[-14.8,-18.2,26.25,-14.4,-17.8,29.4]},
       {"name":"pergola S2, post 2","box":[-9.1,-20.3,26.25,-8.7,-19.9,29.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6cf57282412cc61b27882cf994c0ca9f23ec21a365078d3fa4bbaaee5242c4c3",
+      "today": "7decd07d8d00ecdb4a5cc1a5200606419778c021e257c62e61ecb92f251eebc2",
+      "points": "2dd0cfc650e268b65f051fcc43d2a4a882aa1b5ee58161fec19de070c2ba3f23",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 437254,
+    "trees": null,
+    "today": {
+      "wallM": 0.671,
+      "roofM": 0.727,
+      "triangles": 11350
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.191,
+      "triangles": 3166
+    }
   }
 }

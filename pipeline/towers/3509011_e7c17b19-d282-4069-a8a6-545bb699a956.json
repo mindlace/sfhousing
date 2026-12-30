@@ -36,5 +36,25 @@
       {"name":"stair house step","box":[-4.7,-8.3,0,1.4,-6,19.9]},
       {"name":"tank","curved":true,"levels":[{"z":0,"outline":[[10,11.8],[9.79,12.6],[9.2,13.19],[8.4,13.4],[7.6,13.19],[7.01,12.6],[6.8,11.8],[7.01,11],[7.6,10.41],[8.4,10.2],[9.2,10.41],[9.79,11]]},{"z":19.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "44d88d312d918d2258049f6d34f03377ff11d01775f4d4c25be7ef56e6e235a9",
+      "today": "237d65e73dbcc84e6e4b657894fe0f0f8e1a022dbd0041f78721d9a528b0ac68",
+      "points": "164a51dc92bfc6aa43290d2817f694b3750d542c864ceb32e2aa0987bd1f833c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 158411,
+    "trees": null,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.385,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.25,
+      "triangles": 244
+    }
   }
 }

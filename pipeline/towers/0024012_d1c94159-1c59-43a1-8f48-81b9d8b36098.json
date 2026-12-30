@@ -29,5 +29,25 @@
       {"name":"stair head","box":[19,-6.4,11.2,20.5,-2.2,13.3]},
       {"name":"terrace room","box":[-8.3,-5.4,11.2,-5.5,-1.3,12]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "becdc030cdbad9c1ed555536ae8597094dc10b0cb234661a97513c42af5703fc",
+      "today": "dc1c8b3f36db165f30923d891d8c960d262a3092489c849e04ab9cd395849b95",
+      "points": "9c9eee9501bb4d6b458606b7755602cd99a19111da2b80e6107f096547f9a89b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 57449,
+    "trees": null,
+    "today": {
+      "wallM": 0.303,
+      "roofM": 0.614,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.315,
+      "triangles": 160
+    }
   }
 }

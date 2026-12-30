@@ -37,5 +37,25 @@
       {"name":"skylight 11","box":[4.8,9.3,4.6,9.4,12.8,5.5]},
       {"name":"station house roof deck","box":[-6.5,-16.1,4.3,17.1,26.7,4.72]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fa0dcd7c88c476ec3a579365f6fbdf47e6d9520ca51b73eff0a97c96ab5cd390",
+      "today": "80a07d9762b3e4acfe35d00d4b669405efb64081937b52c49e0f1a6819536b43",
+      "points": "0b6be8a1f3b8b0aeff035a5a096dea42c7267ff3b4b252100de490690571f7d9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 120777,
+    "trees": null,
+    "today": {
+      "wallM": 0.416,
+      "roofM": 0.765,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.407,
+      "roofM": 0.068,
+      "triangles": 162
+    }
   }
 }

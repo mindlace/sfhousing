@@ -52,5 +52,25 @@
       {"name":"west annex north","box":[-33.1,25.7,0,-23,44.2,4.85]},
       {"name":"east terrace","box":[22.5,48.5,0,28.2,67.1,0.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2f47e2a4ce482775bcc840630058e743f39f6aa91d3d22fa5e8432d83fc0e061",
+      "today": "72ded824c5a6dd2ce5e8bd29505291e952ae93a47fb2db3209489dac865234f4",
+      "points": "d184dec07f43dfeb27cf506406d5f3a654cc371fad1a3699da62a822212187fd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 809335,
+    "trees": null,
+    "today": {
+      "wallM": 0.762,
+      "roofM": 0.953,
+      "triangles": 1908
+    },
+    "model": {
+      "wallM": 0.292,
+      "roofM": 0.105,
+      "triangles": 534
+    }
   }
 }

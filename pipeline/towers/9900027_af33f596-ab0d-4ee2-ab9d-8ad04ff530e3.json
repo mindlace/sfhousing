@@ -58,5 +58,25 @@
       {"name":"yard canopy under gangway","box":[13.7,93.6,4.1,15,102,4.5]},
       {"name":"yard canopy east","levels":[{"z":2.7,"outline":[[7.6,78.7],[16.8,78.7],[16.8,97.8],[12.4,97.8],[12.4,103.1],[7.6,103.1]]},{"z":3.05}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e12146cb5f98f0eb0971615cbd5350c03700ba9156e478e7f15877ab30d551fc",
+      "today": "ccbdc04cb84f91912a4bdb10db23d342e65dc6664042e5ee8a753290f874fb0a",
+      "points": "4430a03ae516ffe8f5a37adb836c1589a6b0ffc92011695b88ab05241375db91",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 535546,
+    "trees": null,
+    "today": {
+      "wallM": 1.636,
+      "roofM": 0.769,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.128,
+      "triangles": 444
+    }
   }
 }

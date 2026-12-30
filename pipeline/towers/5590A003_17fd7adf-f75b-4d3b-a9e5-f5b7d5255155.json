@@ -20,5 +20,25 @@
       {"name":"rear wing","levels":[{"z":0,"rect":[-7.2,-33.7,7.8,-28]},{"z":5.75},{"z":6.05,"rect":[-7.2,-28.1,7.8,-28]}]},
       {"name":"lean-to","box":[-8.9,-27,0,-7.5,-20.2,2.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "47d3a253cd44c0707290680d1a98a54abd2ac5eab0aec5192125da499c4ffb91",
+      "today": "1e9e031a1e1d498715b0ffdb10efe34e4ad11ba26845c2719e22a3270e537697",
+      "points": "0a6a684fafc755c116d9601ab5c491c614349cde26a55a2422d969fe53b4e311",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73189,
+    "trees": null,
+    "today": {
+      "wallM": 0.241,
+      "roofM": 0.126,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.058,
+      "triangles": 68
+    }
   }
 }

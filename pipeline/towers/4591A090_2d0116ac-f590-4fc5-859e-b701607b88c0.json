@@ -34,5 +34,25 @@
       {"name":"west canopy","box":[-18.7,-9.1,3.9,-8.1,-7.7,4.2]},
       {"name":"west stair","levels":[{"z":0,"rect":[30.1,-9,39.2,-7.7]},{"z":3.5},{"z":3.5,"rect":[30.1,-9,35.8,-7.7]},{"z":6.3,"rect":[30.1,-9,33.1,-7.7]},{"z":7.45}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02edf6e69d11b84ea375dd1c50d06abb4bbdf97e3b5ba7a7c018d2861c6bf3b1",
+      "today": "b26ba212466670cbb4162671d1ede1d28bea8983e13139570e4db403c7f036b0",
+      "points": "f7ae571eed84033c8bb0a433f441c5239d73e6937473c1f70f428e0932bea881",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 113232,
+    "trees": null,
+    "today": {
+      "wallM": 0.257,
+      "roofM": 0.208,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.115,
+      "triangles": 174
+    }
   }
 }

@@ -455,5 +455,25 @@
       {"name":"northwest block parapet","levels":[{"z":14.62,"outline":[[-14.85,39.2],[-10.9,39.2],[-10.9,45.05],[-14.85,45.05]],"holes":[[[-14.5,39.55],[-11.25,39.55],[-11.25,44.7],[-14.5,44.7]]]},{"z":15.1}]},
       {"name":"northwest top","levels":[{"z":9.8,"outline":[[-13.1,42.3],[-9.45,42.3],[-6.95,44.8],[-6.95,45.05],[-13.1,45.05]]},{"z":17.72}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "90d02acc48fec7e0ab478d0976e0a590558a6681af141014fa806d751dea0f28",
+      "today": "5c745e04f062e777a9237fc03994eaeed7a7d01adfe13c6034f41600cadc039b",
+      "points": "4146bfebcda0eedbeb36c13dcd69df9ae69066408960e597dd625f6b0744c2ff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 576913,
+    "trees": null,
+    "today": {
+      "wallM": 1.348,
+      "roofM": 2.7,
+      "triangles": 246
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.51,
+      "triangles": 20742
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"canopy 2","box":[-1.1,-43.3,3.75,13.1,-42.5,4.05]},
       {"name":"rooftop unit","box":[7.6,42,6.5,12.7,44.3,9.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e882cd16fd91e7fc3b1d953a3159817a24b662b1a9f40420f77dc4e6469c3aa1",
+      "today": "7ff72a4cab36bd05884e3d133a7b2ff145d19c9fca613cd703839f393c9f6b6b",
+      "points": "4960f148168931ddc2540800c939153bb79e24bfa3f8365f7991d5413a6f30dc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 215797,
+    "trees": null,
+    "today": {
+      "wallM": 0.543,
+      "roofM": 0.735,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.099,
+      "triangles": 240
+    }
   }
 }

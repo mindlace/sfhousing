@@ -56,5 +56,25 @@
       {"name":"corner annex","box":[-12.4,-23,0,-5.2,-19.2,4]},
       {"name":"loading canopy","box":[0.9,-25.35,4.5,24.8,-22.2,4.86]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c169cfbad08049d957af295109cdb3e746ecefc50d61a6f2d487b31cc63bfad4",
+      "today": "d9d5428b80723bd286bb26fa864d4624ebf99ba6fdb6d39c3d0f168ce86cb857",
+      "points": "d931c3c07325769f431c2a816dd1da5e8b09a670906365f704844b6a387ca201",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 183252,
+    "trees": null,
+    "today": {
+      "wallM": 0.838,
+      "roofM": 0.806,
+      "triangles": 358
+    },
+    "model": {
+      "wallM": 0.417,
+      "roofM": 0.204,
+      "triangles": 394
+    }
   }
 }

@@ -44,5 +44,25 @@
       {"name":"duct shaft","box":[11.1,-5.55,4.5,13.3,-1.5,9.6]},
       {"name":"canopy over the south-west room","box":[-20,-3.2,4.5,-15,-1.8,7.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6859ea4290eb7fb9cba56387f859f034ac271dc7d19a277ac2f87746341d9b08",
+      "today": "3ef72eda54f9df4a8148c76fe5fb526425cfb074fa27d25c85ca203ee82cb8bb",
+      "points": "fb9d59d9dfe1390fab833448cc468cddc24fcdf23705d68a472a0b5e61174056",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 171111,
+    "trees": null,
+    "today": {
+      "wallM": 1.299,
+      "roofM": 0.539,
+      "triangles": 440
+    },
+    "model": {
+      "wallM": 1.093,
+      "roofM": 0.427,
+      "triangles": 244
+    }
   }
 }

@@ -33,5 +33,25 @@
       {"name":"north roof vent","box":[2.9,8.1,4.5,4.7,9.9,7.7]},
       {"name":"south roof vent","box":[2.9,2.3,4.5,4.7,4.1,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7abfa62ba672452f51d381ddb7cbe1faabd905055252b27abae4c5336b3f27e9",
+      "today": "efaa0febb1a9132e482356b90a724cceb627312a1ca20f9365ddfb9823251604",
+      "points": "b2e9feb9d14c6fe937e9e8fb3c58dfc1bc2fec24a7a2b63c914e6c3f063533bb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 88869,
+    "trees": null,
+    "today": {
+      "wallM": 0.081,
+      "roofM": 0.086,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.078,
+      "roofM": 0.076,
+      "triangles": 242
+    }
   }
 }

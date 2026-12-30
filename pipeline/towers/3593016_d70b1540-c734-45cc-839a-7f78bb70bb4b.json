@@ -26,5 +26,25 @@
       {"name":"roof vent","box":[-16.2,-2.2,8,-13.5,0.3,11.6]},
       {"name":"roof duct","box":[-3.8,7.2,8,5.5,7.9,9.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d69bf363d0a1de58b833646cd1eefdc613509ad68159473168db74c1b5560caa",
+      "today": "dd3cf4d5f80bd9bc0925486529820e1ecb901153806a735b9d58bfe4537297a1",
+      "points": "8f4aa96846459d926c42a3f77075a5309447f50e0a2b07d234833ce2b4d89a5c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55946,
+    "trees": null,
+    "today": {
+      "wallM": 0.433,
+      "roofM": 0.104,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.292,
+      "roofM": 0.092,
+      "triangles": 76
+    }
   }
 }

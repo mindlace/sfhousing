@@ -20,5 +20,25 @@
       {"name":"roof","levels":[{"z":0,"outline":[[-24.88,-14.45],[31.76,-14.45],[22.72,12.04],[-24.88,18.03]]},{"z":6.4},{"z":6.7,"outline":[[-24.88,-14.45],[31.76,-14.45],[22.72,12],[-24.88,12]]},{"z":7.25,"outline":[[-24.88,-1.6],[27.37,-1.6],[27.34,-1.5],[-24.88,-1.5]]}]},
       {"name":"roof house","box":[-22.4,5.3,6,-19.4,8.8,8.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ab35a25d6448c6115b2614b0c528d2ca97d664a4c27fa03b949e9d3ad07f551b",
+      "today": "0c178f6d0f64172b398493f8c0d2a0a13874f0faceda09d3033fae477238806d",
+      "points": "89893d93e7b7496aeab54e530fbb2150dcaac7c243852c08bc70c08b85e9ccc9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 144950,
+    "trees": null,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.221,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.106,
+      "triangles": 58
+    }
   }
 }

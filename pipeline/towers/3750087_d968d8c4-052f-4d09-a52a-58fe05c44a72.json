@@ -701,5 +701,25 @@
       {"name":"car deck wall W","box":[26.4,5.9,3.5,26.8,14.05,6.3]},
       {"name":"car deck planter","box":[29.3,14.7,3.5,38.6,15.5,5.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "878d56807308bb9e6b523d9c48542571291f937facd77763265da5a8f0ea8a76",
+      "today": "259b347c44bcc4a072408b1385598636ce62f5de4e188491eea8fff642ae1c6d",
+      "points": "a7448b1f197ee3dd0df9ce7038ba81963f9b039fd6a52b340ee437db9b93611e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 316772,
+    "trees": null,
+    "today": {
+      "wallM": 2.212,
+      "roofM": 3.032,
+      "triangles": 420
+    },
+    "model": {
+      "wallM": 0.692,
+      "roofM": 1.081,
+      "triangles": 16204
+    }
   }
 }

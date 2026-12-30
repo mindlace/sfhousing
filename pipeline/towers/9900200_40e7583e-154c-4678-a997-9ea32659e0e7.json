@@ -33,5 +33,25 @@
       {"name":"east side","box":[25,-5,0,27.8,7.3,2.75]},
       {"name":"west side","box":[-30,-1.9,0,-28,7.3,2.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2732d784e68140b58ead9e252a64c5f00d379b71f3947d7370de7c63bf388a81",
+      "today": "360b671cc13ef004b342934c11ef04eb54c99d04bbf229a3ca2287acb8995fae",
+      "points": "dafa6d00ef55898096d85b18d44991f8ed73fe8676aeb313cf9cbc6ef96c6eae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 208840,
+    "trees": null,
+    "today": {
+      "wallM": 0.55,
+      "roofM": 0.101,
+      "triangles": 116
+    },
+    "model": {
+      "wallM": 0.531,
+      "roofM": 0.082,
+      "triangles": 88
+    }
   }
 }

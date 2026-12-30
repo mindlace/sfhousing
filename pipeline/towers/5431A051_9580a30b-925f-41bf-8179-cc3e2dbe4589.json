@@ -34,5 +34,25 @@
       {"name":"stair head","box":[5.1,72.1,12,10.3,77.9,18]},
       {"name":"entrance canopy","levels":[{"z":5.7,"outline":[[19,66.5],[22.9,66.5],[22.9,79.3],[11.4,79.3],[11.4,77.5],[19,77.5]]},{"z":6.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f6e2ac69db8089ee4d721e97cdb3e585614bdc9acebab5cabef39faee43e1b89",
+      "today": "d780a7380019cab646d7455f3c8654191247b22beea255cbcf6cc2d73226ba7b",
+      "points": "652603e3a5dae1f365484a42c36ce839404e4c712acab84ae41d941abd10e630",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 816590,
+    "trees": null,
+    "today": {
+      "wallM": 0.237,
+      "roofM": 0.409,
+      "triangles": 162
+    },
+    "model": {
+      "wallM": 0.05,
+      "roofM": 0.036,
+      "triangles": 170
+    }
   }
 }

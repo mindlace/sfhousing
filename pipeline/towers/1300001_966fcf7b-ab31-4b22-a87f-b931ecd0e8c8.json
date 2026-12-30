@@ -38,5 +38,25 @@
       {"name":"fire wall step 4","box":[-4.8,-0.25,0,3.3,0.1,7.3]},
       {"name":"fire wall step 5","box":[-3,-0.25,0,1.5,0.1,7.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2ac97139b0c72341471b189197528b9180109faac2ce0b1de5941b057db9a75c",
+      "today": "4191043478d23b217e90bea9f60c583b72042e45e339e3787028332af0bc0403",
+      "points": "b30c44d26478adf145f5706dcb49b5c24d7d6e7f0728f44a6a8af8c7f0f4f4ce",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 262334,
+    "trees": null,
+    "today": {
+      "wallM": 4.418,
+      "roofM": 1.823,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 4.324,
+      "roofM": 1.236,
+      "triangles": 212
+    }
   }
 }

@@ -43,5 +43,25 @@
       {"name":"cross wall 4","box":[-14.7,11.2,0,-10,11.55,12.7]},
       {"name":"cross wall 5","box":[-14.7,17.65,0,-10,18.05,10.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9584bb5eccf0197a10a6b7d6687103904b39778e6efa1174fa6b1a39709a5655",
+      "today": "65ef88dd6ff0439fb2e0bc0881a81bca68a7d024a7fcceff39a5bd55ae7d62bb",
+      "points": "e5771ee658a374393bf31b12439cc73d64b8177f77e4236af02f7a346d5a8041",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 506287,
+    "trees": null,
+    "today": {
+      "wallM": 0.564,
+      "roofM": 1.361,
+      "triangles": 726
+    },
+    "model": {
+      "wallM": 0.071,
+      "roofM": 0.236,
+      "triangles": 596
+    }
   }
 }

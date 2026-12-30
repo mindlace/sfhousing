@@ -21,5 +21,25 @@
       {"name":"south awning","levels":[{"z":2.75,"rect":[-22.3,-19.9,-21,-13.6]},{"z":2.95},{"z":3.45,"rect":[-21.2,-19.9,-21,-13.6]}]},
       {"name":"north awning","levels":[{"z":4.05,"rect":[-22.3,-13.2,-21,-7]},{"z":4.25},{"z":4.9,"rect":[-21.2,-13.2,-21,-7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a9be5c4a0e14c2ff5f73dd15da7256c6733cb1e8d88563b937057d35b0e99c8f",
+      "today": "829c8a48ff7708d9c7644cf971a9e9530e73688efc96d5f516556f23f594e3de",
+      "points": "a82ba62231ae7972a69e4e70ed3cd772047954eee70958980c14c0e26b5e8c6f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 163475,
+    "trees": null,
+    "today": {
+      "wallM": 0.253,
+      "roofM": 0.205,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.131,
+      "triangles": 96
+    }
   }
 }

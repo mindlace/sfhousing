@@ -37,5 +37,25 @@
       {"name":"canopy north edge","box":[46.3,7.9,3.9,50.4,8.3,4.85]},
       {"name":"roof units","box":[-24.4,-1,4,-21.6,9,6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4e01ec17886d24a7774523a190279a34093e9b2c2776f5b7d236d121ef04e2b3",
+      "today": "4258a08d1557614139235b091a1dca093b95ba7f451b6ddff43b7ab1865960c9",
+      "points": "7aa5a69e4dc030e841fbb8853035f40f61f1a3495bb92a50824ab3e4a92905e8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 283922,
+    "trees": null,
+    "today": {
+      "wallM": 1.198,
+      "roofM": 0.395,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.723,
+      "roofM": 0.207,
+      "triangles": 100
+    }
   }
 }

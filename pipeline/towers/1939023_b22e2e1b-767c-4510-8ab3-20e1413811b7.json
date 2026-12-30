@@ -37,5 +37,25 @@
       {"name":"south block east roof","levels":[{"z":0,"rect":[4.6,-27.6,13,-16.1]},{"z":3.05},{"z":5.5,"rect":[4.6,-27.6,4.7,-16.1]}]},
       {"name":"south block flat roof","box":[3.7,-27.6,0,4.6,-17.7,3.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5f9883d9b760e0cb837526c67322cc0262168be5c177f5b27aa4c69c4f8486f9",
+      "today": "a28428cee77b5d77f79ed09f7fc62ee3f6980e8b7f2d7b1fd17f3f80d55613a7",
+      "points": "f380f247fd024be97d998ccb729a6e0275284a2e831dbce05d519e7e4edfe482",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 126082,
+    "trees": null,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.106,
+      "triangles": 358
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.069,
+      "triangles": 240
+    }
   }
 }

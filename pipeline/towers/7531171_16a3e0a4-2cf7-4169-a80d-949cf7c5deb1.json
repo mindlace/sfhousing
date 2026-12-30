@@ -39,5 +39,25 @@
       {"name":"east bay 2","levels":[{"z":0,"rect":[9.5,-5.5,10.3,4]},{"z":9},{"z":9.28,"rect":[9.5,-5.5,9.6,4]}]},
       {"name":"east bay 3","levels":[{"z":0,"rect":[9.5,11,10.3,15.2]},{"z":9},{"z":9.28,"rect":[9.5,11,9.6,15.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3657256881a2fdfd855319fb1814ebdc7ce4c608835373102c11fb01de11b90c",
+      "today": "429ef21c6470bb8f309772913538c7c8a7b094a7041ae16046ded7a20b855eeb",
+      "points": "3945d5a66b03aba9192203b3d79965afe8a2cc011bea67c4f29f69dbea0826c1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 100694,
+    "trees": null,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.14,
+      "triangles": 808
+    },
+    "model": {
+      "wallM": 0.269,
+      "roofM": 0.096,
+      "triangles": 360
+    }
   }
 }

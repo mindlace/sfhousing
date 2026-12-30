@@ -24,5 +24,25 @@
       {"name":"monitor north roof","levels":[{"z":7.45,"rect":[-28.4,3.8,29.2,4.5]},{"z":8.46,"rect":[-28.4,0.8,29.2,1.5]},{"z":8.7,"rect":[-28.4,0.75,29.2,0.85]}]},
       {"name":"south annex","levels":[{"z":0,"rect":[-11.6,-16.1,1.1,-9.6]},{"z":2.83},{"z":3.04,"rect":[-11.6,-16.1,1.1,-16]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "19bf4b39c1197d920cfd607436b8506914062eab55d90cde3502033493d92ad6",
+      "today": "c16f768a5eefce960f43fb7101cdebe7741297b96ad68859dc36d28425443eff",
+      "points": "34c9d5efe734966ae6de8aa58c96c17b5ae7b7b6bf912b0afc6ce206662b8d1f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165877,
+    "trees": null,
+    "today": {
+      "wallM": 0.395,
+      "roofM": 0.09,
+      "triangles": 74
+    },
+    "model": {
+      "wallM": 0.284,
+      "roofM": 0.089,
+      "triangles": 152
+    }
   }
 }

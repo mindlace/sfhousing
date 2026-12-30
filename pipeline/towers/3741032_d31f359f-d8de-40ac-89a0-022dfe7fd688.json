@@ -608,5 +608,25 @@
       {"name":"upper lantern rim","levels":[{"z":86.3,"outline":[[3.4,-3.4],[10.2,-3.4],[10.2,3.45],[3.4,3.45]],"holes":[[[4,2.85],[9.6,2.85],[9.6,-2.8],[4,-2.8]]]},{"z":87.05}]},
       {"name":"lantern cap","box":[4.9,-1.9,86.5,8.8,2,88]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9ad861d84bb5e25015f9556f738ac264f21ad8e0c9b0f44ca3b0641119c76c34",
+      "today": "96dcbd03943b052873e3f6cb1077ad8514abd6552f15ada7d44e3dc3c438394c",
+      "points": "0caa6a844bde5a1c927574896b768020b5fc43313609264ea20a33c3abddd7f1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1505924,
+    "trees": null,
+    "today": {
+      "wallM": 0.462,
+      "roofM": 0.629,
+      "triangles": 6554
+    },
+    "model": {
+      "wallM": 0.104,
+      "roofM": 0.409,
+      "triangles": 15490
+    }
   }
 }

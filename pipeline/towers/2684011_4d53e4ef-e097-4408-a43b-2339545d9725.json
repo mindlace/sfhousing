@@ -42,5 +42,25 @@
       {"name":"link","levels":[{"z":0,"rect":[2.4,23.5,7.3,29.2]},{"z":4.91},{"z":4.91,"rect":[2.4,23.5,7.3,29.2],"holes":[[[2.9,24.3],[2.9,28],[6.7,28],[6.7,24.3]]]},{"z":5.35}]},
       {"name":"east classroom","levels":[{"z":0,"outline":[[6.1,16.8],[19.7,17.9],[18.7,30.05],[6.6,30.05]]},{"z":4.2},{"z":4.73,"outline":[[6.1,16.8],[6.2,16.8],[6.7,30.05],[6.6,30.05]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81e4c23d707186ad2d987c066b3e204883044b250aa84970c19facc0401c4726",
+      "today": "319e7da1e389ac4079ab715c62b0ab0943cf4ed5a900c658a6a2a731bf8844ba",
+      "points": "39d7a047c8566cf35c2012769a285fe2199a063b06ce40fcf9cfca55a7589736",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 167904,
+    "trees": null,
+    "today": {
+      "wallM": 4.088,
+      "roofM": 0.47,
+      "triangles": 118
+    },
+    "model": {
+      "wallM": 4.087,
+      "roofM": 0.456,
+      "triangles": 198
+    }
   }
 }

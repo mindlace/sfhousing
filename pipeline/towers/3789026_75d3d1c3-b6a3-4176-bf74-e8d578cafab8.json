@@ -43,5 +43,25 @@
       {"name":"garden bay 3","levels":[{"z":4,"outline":[[14,8.6],[17.5,8.6],[16.8,9.4],[14.7,9.4]]},{"z":12.25}]},
       {"name":"side bay","levels":[{"z":4,"outline":[[20.6,5.1],[21.35,5.8],[21.35,7.8],[20.6,8.5]]},{"z":12.25}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "497f762c410dee94fb8189499d52909f5a3e482629b9e4c66dd1330ab9c00d7d",
+      "today": "181a0b0a20388c675469e248507da62ea4704cc49994d238e9f7d1447afd0327",
+      "points": "4cab0447753c5fb6fd893072b7d384c9d76238b3546c30522c176f0162f51dbb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108124,
+    "trees": null,
+    "today": {
+      "wallM": 0.416,
+      "roofM": 0.256,
+      "triangles": 1112
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.189,
+      "triangles": 772
+    }
   }
 }

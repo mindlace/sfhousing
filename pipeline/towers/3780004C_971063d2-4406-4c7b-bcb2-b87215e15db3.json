@@ -31,5 +31,25 @@
       {"name":"duct east","box":[9.2,-6.7,13.7,10.4,-0.8,15.1]},
       {"name":"unit","box":[10.2,-4.4,13.7,11.8,-1.7,16.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "58618773bc66c1857a0b22f0039ad6539d0aa4deeb846ec1048db786f1973c54",
+      "today": "3d2e17d2655c4193b67bffe174fbf42707fc84bf72d40d97fbf60b92abe896da",
+      "points": "980186e3d546b01a31de181a5c6b20b74282aa17a8f7d54db3b11ee088bac667",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 60811,
+    "trees": null,
+    "today": {
+      "wallM": 0.231,
+      "roofM": 0.239,
+      "triangles": 244
+    },
+    "model": {
+      "wallM": 0.104,
+      "roofM": 0.094,
+      "triangles": 182
+    }
   }
 }

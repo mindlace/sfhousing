@@ -29,5 +29,25 @@
       {"name":"north west raised corner of the parapet","levels":[{"z":14,"outline":[[-15.2,12.9],[-14.8,12.9],[-14.8,14.5],[-13.2,14.5],[-13.2,14.9],[-15.2,14.9]]},{"z":15.55}]},
       {"name":"long skylight","box":[-0.7,-5.3,13,0.9,5.2,14.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "94a5d014f47d20c3bc8d95ca63cccce28ae14facae31bb6abeaa9890033e7c7e",
+      "today": "8f0a29c65c24354581d1cf90f65e058a6149e0f23ad21392ec616d0c6ab6d945",
+      "points": "fd23841f63aded5fba42387b1f97f171f223254f0eda9f7eedadd3bf5af63911",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 106573,
+    "trees": null,
+    "today": {
+      "wallM": 0.194,
+      "roofM": 0.172,
+      "triangles": 392
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.163,
+      "triangles": 264
+    }
   }
 }

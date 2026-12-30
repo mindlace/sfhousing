@@ -29,5 +29,25 @@
       {"name":"court room upper part","levels":[{"z":4.5,"outline":[[-5.8,8.4],[3.4,8.4],[3.4,16.3],[1,16.3],[1,10.8],[-5.8,10.8]]},{"z":7.4}]},
       {"name":"court canopy","box":[-5.8,-4,3.5,12,-0.4,3.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b4a1695cee9020b5b64b9c6a73ded963b07d5bcdcdb544f739fa6cdbd0d0012b",
+      "today": "1dd9cb156c6e6227acb999b2839b491144336ff5ce5d9094679d8c8ccf8f3f8d",
+      "points": "208d7573d285b7388a9fcf31eb27decd6d8b546891890198dd7531ea2cd2cd40",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 182364,
+    "trees": null,
+    "today": {
+      "wallM": 0.402,
+      "roofM": 0.384,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.15,
+      "roofM": 0.155,
+      "triangles": 354
+    }
   }
 }

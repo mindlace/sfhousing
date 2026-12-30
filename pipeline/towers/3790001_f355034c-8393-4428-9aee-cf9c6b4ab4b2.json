@@ -52,5 +52,25 @@
       {"name":"roof plant","box":[-5.3,-3.3,11.5,-0.9,-0.2,14.8]},
       {"name":"roof parapet","levels":[{"z":11.5,"outline":[[-4.9,20.2],[-4.5,20.2],[-4.5,28.4],[0.2,28.4],[0.2,28.8],[-4.9,28.8]]},{"z":13.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf6ac7099d805c5f6e4eee94dbbeee5872e5de0055ea59088c286324e911400d",
+      "today": "34c9152e7c48b870ac0d2534c8eb724b9a95913de3f7b8dfeebf94526b22efb9",
+      "points": "6fef94c77433acb6ca31678c1bfc97efcfe602aa71df431e93ce629db7bf8a49",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 176210,
+    "trees": null,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.181,
+      "triangles": 1152
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.163,
+      "triangles": 772
+    }
   }
 }

@@ -48,5 +48,25 @@
       {"name":"unit east","levels":[{"z":38,"outline":[[-0.39,-3.58],[8.69,-4.08],[8.93,0.32],[-0.16,0.81]]},{"z":42.9}]},
       {"name":"pipework","levels":[{"z":38,"outline":[[-0.37,0.62],[9.22,0.1],[9.5,5.29],[-0.09,5.81]]},{"z":40.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "faed5c6709e3441c209bd0dd9a9ff8e279f73fa5fed38ef634fed8f9a261805b",
+      "today": "a70f6dda25a8dd69811c255b89ed4900d87ba5df9bb6a0a334a284cf636d03e1",
+      "points": "7604910a12733c842e09471877826092e09f024af0d4a588da5b18681f9061b1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 354264,
+    "trees": null,
+    "today": {
+      "wallM": 1.35,
+      "roofM": 1.131,
+      "triangles": 1182
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.413,
+      "triangles": 644
+    }
   }
 }

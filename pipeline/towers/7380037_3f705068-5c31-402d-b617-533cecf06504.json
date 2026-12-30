@@ -31,5 +31,25 @@
       {"name":"south roof light, south-east fold","levels":[{"z":7,"outline":[[-9.2,-18],[0.9,-18],[-2,-9.3]]},{"z":8.5},{"z":9.35,"outline":[[0.8,-18],[0.9,-18],[0.87,-17.9]]}]},
       {"name":"entrance porch","levels":[{"z":5.9,"outline":[[4.7,-24.6],[5.7,-26.6],[8.6,-25.3],[8.2,-23.2]]},{"z":6.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f65ee7c390e4e6f2e10f59a78b5b06039d1de94d9e0e69c53b9ab5b205a0c553",
+      "today": "398dc257598457558db05058c4161eb04a10b1f5a195f01d0ab048b915877e47",
+      "points": "c129fc88e0497a1986e805b2279cbb3a07aecce7635b96031bf11c98555c3b38",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 182317,
+    "trees": null,
+    "today": {
+      "wallM": 0.749,
+      "roofM": 0.54,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.131,
+      "triangles": 300
+    }
   }
 }

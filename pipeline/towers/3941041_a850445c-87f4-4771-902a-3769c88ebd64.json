@@ -26,5 +26,25 @@
       {"name":"side aisle","levels":[{"z":0,"rect":[-33.9,-14.55,34,-5]},{"z":6.85},{"z":6.85,"rect":[-33.9,-14.9,34,-5]},{"z":7.1},{"z":9.75,"rect":[-33.9,-5.1,34,-5]}]},
       {"name":"aisle monitor","levels":[{"z":6.5,"rect":[-27.7,-10.7,27.8,-8.2]},{"z":9.65},{"z":9.65,"rect":[-27.7,-11.1,27.8,-7.8]},{"z":9.9},{"z":10.7,"rect":[-27.7,-9.5,27.8,-9.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "907a0cf49bd32b69da798419a92c1b1338bca68591ab25d166ac4f4d78a34b65",
+      "today": "81f5974ddfcf7890ace38cd49e2d82eb71a838ec1671c9ddffcad7dea531de23",
+      "points": "5c03d0f13730a8f7a97866c31525d0c294641f05d7b79b42b21a3e326d616360",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 212553,
+    "trees": null,
+    "today": {
+      "wallM": 1.614,
+      "roofM": 2.363,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.028,
+      "triangles": 124
+    }
   }
 }

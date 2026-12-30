@@ -42,5 +42,25 @@
       {"name":"stair landing 1","box":[6,20.3,1.75,8.8,22.7,1.95]},
       {"name":"stair flight to the ground","levels":[{"z":0,"rect":[7.4,22.6,8.8,25.5]},{"z":1.95,"rect":[7.4,22.6,8.8,22.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e6b1d51a88e3ae3180bcceb338c4e56f6ce2b543e671b603c2dfcf3364548c78",
+      "today": "6fcbd82ccaab8000b31db39915ce3b15d05b25a1180a9356ba1579cc47891d19",
+      "points": "b733b8e8217a77e0e2a0983b2768cadff4c72ec5f9a4fa840da4abceed596d19",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 115595,
+    "trees": null,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.238,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.087,
+      "triangles": 300
+    }
   }
 }

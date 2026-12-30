@@ -39,5 +39,25 @@
       {"name":"stair cap a","box":[6.4,-8.3,12.2,9.6,-5.2,13.8]},
       {"name":"stair cap b","box":[10.9,-3.9,12.2,13.9,-0.9,13.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7e23358a7d12f20a5395d05bc38bc62a1c241d04a91786d38bee8b46f838d6a",
+      "today": "567e94b987b9da61281c301ab398ade415fc0440e329f9832ce083dbff9f1d91",
+      "points": "6fc4690e5d012ee32664ab2e59d45facc9647a1983d7d4331da218e37b3bfb7e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 318181,
+    "trees": null,
+    "today": {
+      "wallM": 0.423,
+      "roofM": 0.744,
+      "triangles": 608
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.219,
+      "triangles": 1226
+    }
   }
 }

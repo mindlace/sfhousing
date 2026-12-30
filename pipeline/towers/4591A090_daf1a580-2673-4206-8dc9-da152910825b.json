@@ -50,5 +50,25 @@
       {"name":"roof plant","box":[-4.3,-8.6,25,1,-6.6,28.8]},
       {"name":"low annex","box":[33,-7,0,38.6,-1.1,4.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "471c330e3d22447ac620e2b34fc891b49d2a136644d99568069cdda9645c4c66",
+      "today": "b07cd004dd372da630ef87273ebfdbf4c48248408e1f0674c558a665b12cd5b1",
+      "points": "9b920ca0a6268df8c425007cbeb51c2a0d9db36dfddfa4716bd43872546651cf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 443372,
+    "trees": null,
+    "today": {
+      "wallM": 0.567,
+      "roofM": 0.55,
+      "triangles": 1928
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.144,
+      "triangles": 446
+    }
   }
 }

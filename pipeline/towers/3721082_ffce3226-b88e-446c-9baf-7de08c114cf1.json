@@ -130,5 +130,25 @@
       {"name":"low roof, north, penthouse","box":[20.6,0,22.6,22.3,3.9,26.45]},
       {"name":"court floor","box":[17.5,-2.2,0,20.6,13.2,5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "64a5f3a21753bbc847ad070598883d2027294703fba993fd02e03c531c142351",
+      "today": "be2872465445af70b60d963edcbf513b1eb199205a3801adafef8827a474adab",
+      "points": "16c5efa387bf6434b7510a0d4ab065437cd68de879e5f14b9f1dd76137897e35",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 412935,
+    "trees": null,
+    "today": {
+      "wallM": 0.664,
+      "roofM": 1.001,
+      "triangles": 5390
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.299,
+      "triangles": 1344
+    }
   }
 }

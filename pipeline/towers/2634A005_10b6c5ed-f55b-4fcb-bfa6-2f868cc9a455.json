@@ -255,5 +255,25 @@
       {"name":"podium plant, west","levels":[{"z":15.75,"outline":[[-21.6122,-35.4871],[-14.1506,-38.639],[-13.0611,-36.0596],[-20.5227,-32.9077]]},{"z":18.1}]},
       {"name":"podium plant, east","levels":[{"z":15.75,"outline":[[14.3839,-48.9555],[22.3982,-52.3409],[23.2543,-50.3143],[15.24,-46.9289]]},{"z":18.55}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ed275418d6f0f3620aa5133fb8ec65bc4625729f4be2ca633169af3c3c8ba292",
+      "today": "05329706ee8838e9e347de877f48a93c03805d99b51b5c2992151c24af684c83",
+      "points": "1d2798f831c1b55a5873493f0083d9c697d928b9651e78c4472c9d7e67e22407",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 881205,
+    "trees": null,
+    "today": {
+      "wallM": 0.265,
+      "roofM": 0.803,
+      "triangles": 15524
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.315,
+      "triangles": 3826
+    }
   }
 }

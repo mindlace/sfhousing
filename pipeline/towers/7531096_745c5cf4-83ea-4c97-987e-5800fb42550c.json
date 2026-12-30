@@ -50,5 +50,25 @@
       {"name":"chimney","box":[-8.85,-18.45,9,-6.5,-17.3,12.38]},
       {"name":"chimney","box":[3.75,-18.45,9,6.3,-17.3,12.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2f56fde289f428e41152e7e9c52a060322390b30bd0ad5f90619ce5fd2fe8db3",
+      "today": "cb2d509038e30db2a88dbb7eaab554e19cd056e416b4359fed7194ca44ef90e7",
+      "points": "47838b4a4bcf23d90607debab4824c327a5ca1e2bb93ba61c9e960baaac5a159",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 104991,
+    "trees": null,
+    "today": {
+      "wallM": 1.558,
+      "roofM": 0.598,
+      "triangles": 548
+    },
+    "model": {
+      "wallM": 0.456,
+      "roofM": 0.205,
+      "triangles": 388
+    }
   }
 }

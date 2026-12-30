@@ -39,5 +39,25 @@
       {"name":"stair house","box":[-3.6,6,20.5,-0.5,10.1,25.6]},
       {"name":"lift house","box":[-1,0.6,20.5,2.2,6.2,25.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "42cdab10a1f18c52e8315daf06678674fad4f8c18f427568674ca9da0c9505fa",
+      "today": "7fbe7aaf3f7593f5cecf6868ee67b3e7023d4f273258b8cbc02eda5198ac9ff6",
+      "points": "0d0f0deee4dc0d3ee2d66dd7d7f434a42a559b0173488c67b4a02827ec2e2748",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 135787,
+    "trees": null,
+    "today": {
+      "wallM": 0.357,
+      "roofM": 0.219,
+      "triangles": 200
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.12,
+      "triangles": 214
+    }
   }
 }

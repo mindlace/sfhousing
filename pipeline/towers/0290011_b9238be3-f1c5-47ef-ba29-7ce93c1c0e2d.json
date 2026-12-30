@@ -209,5 +209,25 @@
       {"name":"link roof tank","box":[4.6,-12.05,87,6.55,-8.2,90.6]},
       {"name":"roof screen","box":[19.45,9.8,87,23.4,10.55,88.76]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9d5c4d5481c374f0c9c40088051a870397fc0f648dd8523b2c49025409a9c5fa",
+      "today": "b33f1ce3824733290d732683c42bdc05b76c9ba16c317e2607a80cfa125ef8b1",
+      "points": "772cbf232121b4002d07a34d59a8be5ce0d5e18da2fdad54f8023bbd8a3f9f09",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 433704,
+    "trees": null,
+    "today": {
+      "wallM": 1.603,
+      "roofM": 0.539,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.104,
+      "triangles": 3910
+    }
   }
 }

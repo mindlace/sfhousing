@@ -21,5 +21,25 @@
       {"name":"south penthouse","box":[-2.4,-26.5,14.8,0.4,-21.4,18.1]},
       {"name":"east penthouse","box":[4.4,-21.3,14.8,7,-17.7,18]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bad6ec351b2f201f94b8dc212c1304d2b6bf3f63aa2b8930f574e9a0bbeba21c",
+      "today": "af725a15cafbcbb044a286ba81cbb6c70ac5c9215e4cf2cd0aaa537c129d3daf",
+      "points": "b59f7505a372dda38c6acd5d859827552994a494cd06cb68a1298104301e8e3d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66965,
+    "trees": null,
+    "today": {
+      "wallM": 0.309,
+      "roofM": 0.299,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.191,
+      "roofM": 0.201,
+      "triangles": 124
+    }
   }
 }

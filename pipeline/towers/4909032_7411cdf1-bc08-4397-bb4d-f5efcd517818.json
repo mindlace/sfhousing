@@ -22,5 +22,25 @@
       {"name":"front parapet","box":[-15.4,-15.05,6,15.4,-14.6,8.05]},
       {"name":"rear parapet","box":[-15.4,14.8,6,15.4,15.1,7.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a514c99c648e1b5ce772ac2abc79922984d7c6c3972233c5647cb6eec8517e7e",
+      "today": "c9862f4868581a89ce99748c14744b4f314ecb176993e8bab47c41c2b2b6db43",
+      "points": "18d92d565d0e080642ee70ad9bc20d62294e7c0140033258792c481d487bf49d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98957,
+    "trees": null,
+    "today": {
+      "wallM": 0.087,
+      "roofM": 0.164,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.126,
+      "triangles": 52
+    }
   }
 }

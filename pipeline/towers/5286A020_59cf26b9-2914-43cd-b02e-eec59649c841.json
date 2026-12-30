@@ -21,5 +21,25 @@
       {"name":"dock canopy east","box":[-8.2,40,0,25.4,41.8,4.9]},
       {"name":"roof unit","box":[-21.1,-18.3,8,-18.9,-14,12.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eea9c1fb63a7f0b7e29f3267f125ce83caa39564d222a961bc254269bc9b0665",
+      "today": "3cc662f14c21cc62875c457d9b975bd54987269be30e8772395fa99e1076066f",
+      "points": "12c0743bae7b38e8ea66e4778fbe49b8b798cd182c82647696e46e80c94be12a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 291201,
+    "trees": null,
+    "today": {
+      "wallM": 0.327,
+      "roofM": 0.34,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.141,
+      "triangles": 60
+    }
   }
 }

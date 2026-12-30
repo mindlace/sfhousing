@@ -48,5 +48,25 @@
       {"name":"entrance balcony wall, north","box":[-19.3,3.4,7,-18.2,3.7,8.3]},
       {"name":"stair wall","levels":[{"z":0,"outline":[[-16.2,-9.4],[-7.6,-8.6],[-7.6,-8.3],[-16.2,-9.1]]},{"z":5.6},{"z":8.3,"outline":[[-11.6,-8.972],[-7.6,-8.6],[-7.6,-8.3],[-11.6,-8.672]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "19f804aa44e4dc59740c9d55be7a832e7c81f7a346e3212ab0277264029860ba",
+      "today": "ba4ddaa79b010163d4d0406531be739ca6e552e1caed1835e6ebdb870638bf55",
+      "points": "89c7e51eb36a7f029de8033699174a60d7dcf400c55d3dc8545687a382604e7f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 75670,
+    "trees": null,
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.116,
+      "triangles": 430
+    },
+    "model": {
+      "wallM": 0.357,
+      "roofM": 0.11,
+      "triangles": 432
+    }
   }
 }

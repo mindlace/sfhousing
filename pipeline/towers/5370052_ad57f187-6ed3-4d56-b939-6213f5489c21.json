@@ -25,5 +25,25 @@
       {"name":"north bay","levels":[{"z":0,"rect":[-18.4,1.89,12.3,17.4]},{"z":5.45},{"z":5.63,"rect":[-18.4,1.89,12.3,16.86]},{"z":8.13,"rect":[-18.4,9.31,12.3,9.41]}]},
       {"name":"open shed roof","levels":[{"z":4.1,"rect":[12.2,-13.5,36.3,-7.9]},{"z":4.4},{"z":4.73,"rect":[12.2,-8,36.3,-7.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "96e118cf3b40a79735ceb736f3c825488f02ba8820cf52d5c6963fd24d84b5e7",
+      "today": "8b28fd51b85da6b29851eafb9ce70ced54c7cb1b7a77650f83101b4d7f628fe5",
+      "points": "d8853a5508d8f4e810018af27f90c71c0d865d261ae6a39d2a6a695a798c7f3e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105634,
+    "trees": null,
+    "today": {
+      "wallM": 0.287,
+      "roofM": 0.075,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.066,
+      "triangles": 60
+    }
   }
 }

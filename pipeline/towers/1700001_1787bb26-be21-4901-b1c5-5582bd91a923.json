@@ -52,5 +52,25 @@
       {"name":"tail post","levels":[{"z":22.8,"outline":[[6.08,2.57],[6.64,2.79],[6.45,3.25],[5.89,3.03]]},{"z":25}]},
       {"name":"tail wheel","levels":[{"z":23.8,"outline":[[5.58,2.47],[7.06,3.07],[6.95,3.35],[5.47,2.75]]},{"z":24.9,"outline":[[4.61,2.08],[8.04,3.46],[7.93,3.74],[4.49,2.36]]},{"z":26.6,"outline":[[4.61,2.08],[8.04,3.46],[7.93,3.74],[4.49,2.36]]},{"z":27.7,"outline":[[5.58,2.47],[7.06,3.07],[6.95,3.35],[5.47,2.75]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cec4aee4d62a8122a8d09700a9c7c6761db4af71b6b8bbf581e0abb3ed761b35",
+      "today": "d14b428d96a1e56c16fe41faede396714a44a5e9d124dae2f41cb90c5ae1dd57",
+      "points": "934b52d3f10646f5a27ad754590ddf1cbb452162172594b791f5dc8ef12783de",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 27888,
+    "trees": null,
+    "today": {
+      "wallM": 1.269,
+      "roofM": 1.258,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.166,
+      "triangles": 684
+    }
   }
 }

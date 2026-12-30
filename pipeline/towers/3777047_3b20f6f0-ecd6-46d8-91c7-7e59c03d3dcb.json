@@ -30,5 +30,25 @@
       {"name":"upper north awning","levels":[{"z":8.5,"outline":[[-12.6,23.6],[11.6,23.6],[11.6,25],[-12.6,25]]},{"z":9.7,"outline":[[-12.6,23.6],[11.6,23.6],[11.6,23.85],[-12.6,23.85]]}]},
       {"name":"upper west awning","levels":[{"z":9,"outline":[[-13.4,3.6],[-12.5,3.6],[-12.5,23.75],[-13.4,23.75]]},{"z":9.75,"outline":[[-12.7,3.6],[-12.5,3.6],[-12.5,23.75],[-12.7,23.75]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e2a840befa2a55e307efd04c3349a250cfb2c370bba9a864346a529953e59dcd",
+      "today": "0664a6af59ff248d4bea59df5cdf1d13f491ea10aee1b85026e91b791e91c2ac",
+      "points": "ea3950135804b210ca2d1041c0bb4a61d1dcb1f1b538f31a97f8b63090336a8e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108024,
+    "trees": null,
+    "today": {
+      "wallM": 0.382,
+      "roofM": 0.266,
+      "triangles": 260
+    },
+    "model": {
+      "wallM": 0.172,
+      "roofM": 0.181,
+      "triangles": 138
+    }
   }
 }

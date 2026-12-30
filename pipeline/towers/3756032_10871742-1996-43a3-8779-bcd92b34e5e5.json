@@ -24,5 +24,25 @@
       {"name":"awning south","box":[-12.3,-5.8,3.1,-11.2,0,3.45]},
       {"name":"awning north","box":[-12.3,5.4,3.1,-11.2,11,3.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6ca0e8619179b7fcf40cdcbc1d4248ad2436033b951b9d8defcbe1668408d520",
+      "today": "c3fca1a347924f78c5e8698d42282ab6729847268f1fe0e759284dc2242f054f",
+      "points": "0111b3bbc8729e87f6061bea8072fc595c9517a67bd514ba94a60fb6408d7a51",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 37979,
+    "trees": null,
+    "today": {
+      "wallM": 0.294,
+      "roofM": 0.237,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.116,
+      "triangles": 100
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"roof house","box":[5.3,-6.3,0,11.3,0.3,25.3]},
       {"name":"roof house slab","box":[4.6,-7.1,25.3,12.1,1,25.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fcfa4b2660fee2a259d95e6fc364217b044a2476d60a6ecfb5256f8f26d8104a",
+      "today": "3cafe3daceceb2d533b662cd7b32c1235726343f239d2d8ecca6b2e060d3e76c",
+      "points": "8413188e41ab5430ed307b01cb923caa4fbd5dc2787c8dae156650bf2de60ac9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165805,
+    "trees": null,
+    "today": {
+      "wallM": 0.248,
+      "roofM": 0.37,
+      "triangles": 162
+    },
+    "model": {
+      "wallM": 0.152,
+      "roofM": 0.205,
+      "triangles": 102
+    }
   }
 }

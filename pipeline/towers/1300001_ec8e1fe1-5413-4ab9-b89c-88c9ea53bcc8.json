@@ -24,5 +24,25 @@
       {"name":"south-east wing","levels":[{"z":0,"rect":[4.9,-26.2,27.9,-6.7]},{"z":3.66},{"z":4.16,"rect":[16.25,-26.2,16.35,-6.7]}]},
       {"name":"roof plant","box":[-8.4,4.8,6.5,-3.5,7.4,9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d1370d63eb5350e796db4cc49ee889e0b2d0618a35f1dec2c99d454803d73c42",
+      "today": "1e3033dbf1e1f617ec9388345662fa17bf2eb62c1f10db20cb35fb23e9fa3412",
+      "points": "1b673269485fa9407cf36a560ba36e8c7e97498180455d7a27ed3002967dace3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 219315,
+    "trees": null,
+    "today": {
+      "wallM": 0.318,
+      "roofM": 0.424,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.311,
+      "roofM": 0.142,
+      "triangles": 114
+    }
   }
 }

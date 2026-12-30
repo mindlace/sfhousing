@@ -124,5 +124,25 @@
       {"name":"fire escape N9","box":[-2.5,33.55,53.05,3,35.1,53.35]},
       {"name":"fire escape N, walk","box":[-2.5,27.1,54.25,-0.6,33.9,54.55]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30f2398e32949d7a7f91264784a82a1bc4a32eced5144c687194b93f1ec19190",
+      "today": "0bb06ce61a19a2b0cc262da4e88fc63ea6f459d40a08f0c3fa34148dbcddfb3d",
+      "points": "8be2ce2da1e09f2bd72735b34c8449e3deebcc487305533dfe421acef4810aa3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 476706,
+    "trees": null,
+    "today": {
+      "wallM": 0.689,
+      "roofM": 1.396,
+      "triangles": 710
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.234,
+      "triangles": 11706
+    }
   }
 }

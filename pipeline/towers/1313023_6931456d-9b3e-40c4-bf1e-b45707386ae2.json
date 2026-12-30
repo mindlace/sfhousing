@@ -37,5 +37,25 @@
       {"name":"west link","box":[-9.1,-3.2,0,-5.3,5.7,3.4]},
       {"name":"porch","levels":[{"z":3.3,"rect":[-1.2,-17.2,3.4,-15.5]},{"z":3.6},{"z":3.9,"rect":[-0.2,-17.2,2.4,-15.5]},{"z":4.1,"rect":[0.7,-17.2,1.5,-15.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6666ffb6c9a58a5ea63596db41f3fab6b55b426fdfa9ff8b2fe92fff45868dd2",
+      "today": "591db4c952f2fd2c2f42eb981d1260c35014f24c9aad3a7c9b2ffd84c9cc75aa",
+      "points": "6e8309fffd930df44022664937af164b58a54842cb422b3e146e120b38d1356a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70495,
+    "trees": null,
+    "today": {
+      "wallM": 0.502,
+      "roofM": 0.473,
+      "triangles": 276
+    },
+    "model": {
+      "wallM": 0.097,
+      "roofM": 0.225,
+      "triangles": 302
+    }
   }
 }

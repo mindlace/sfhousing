@@ -18,5 +18,25 @@
       {"name":"front south parapet","box":[8.1,-7.7,0,14.4,-7.15,10.7]},
       {"name":"corner pier","box":[13.6,-7.7,9,15.2,-7.15,11.93]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5d2ea29778b62e767d569105179bf6e4fcaa99d442ac610f931c10a23342e3fc",
+      "today": "d2d86a15819cbbefac266a691eb9d3234d8a8050812ef2300767f56f7511cd54",
+      "points": "c5f4458426795e518c0035cef4ee35d64f06e9f93cc0d4e094f617ef5f67d6c9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 44425,
+    "trees": null,
+    "today": {
+      "wallM": 0.269,
+      "roofM": 0.217,
+      "triangles": 262
+    },
+    "model": {
+      "wallM": 0.217,
+      "roofM": 0.119,
+      "triangles": 168
+    }
   }
 }

@@ -75,5 +75,25 @@
       {"name":"south end balcony at 6.6","box":[4,-16.9,6.3,6,-12.9,6.6]},
       {"name":"north end balcony at 6.6","box":[4,13,6.3,6,16.9,6.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a16d4cb149e8c206fa2840ed41d2b9902acd28bc715de69c422402784491304",
+      "today": "a98cab143940144edff549885ade652acf340a33397944452c018512ead2b4ed",
+      "points": "37e85e1d876d3b5d53ff0dc2820f6d7829af9e2ce475dcf523a907666e9f94f4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74005,
+    "trees": null,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.128,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.282,
+      "roofM": 0.099,
+      "triangles": 540
+    }
   }
 }

@@ -25,5 +25,25 @@
       {"name":"roof slab","box":[-20.6,-20.6,8.8,21.3,21.4,9.5]},
       {"name":"skylight","levels":[{"z":9.4,"rect":[4,1,6.9,5.7]},{"z":10.4},{"z":11.2,"rect":[6.8,1,6.9,5.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "64b2c5b99864754d1581fe2358b86cac3e7271f1d20cee50795429c003b95612",
+      "today": "d3eed83641c97f6b31d5493942c3dc16b2109c336fc55bcc11faf34e6f5422c5",
+      "points": "e6e600706145038896ca35fe17ad974c2813631f97ef755dfb33b2074a1744c6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 181780,
+    "trees": null,
+    "today": {
+      "wallM": 0.684,
+      "roofM": 0.167,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.571,
+      "roofM": 0.134,
+      "triangles": 48
+    }
   }
 }

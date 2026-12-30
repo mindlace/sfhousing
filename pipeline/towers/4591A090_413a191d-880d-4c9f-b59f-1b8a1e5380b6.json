@@ -32,5 +32,25 @@
       {"name":"east door hood","box":[28.3,-1.4,7.65,29.8,0.6,7.93]},
       {"name":"east stair landing","box":[28.3,-1.5,4.25,29.8,0.5,4.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "772e4e405e17fdb3659d1b6526190ce149c7134449230a53cd78724f00e3762b",
+      "today": "688e2851b8ad592536b8e0e849e6e78d2d9d4871a05b4d09708427ff83c048b7",
+      "points": "68fcb76460cc0dbe056d205935f049dd8c61008669c3827ccab3b7c4de0aaafb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 67674,
+    "trees": null,
+    "today": {
+      "wallM": 0.825,
+      "roofM": 0.128,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.289,
+      "roofM": 0.06,
+      "triangles": 108
+    }
   }
 }

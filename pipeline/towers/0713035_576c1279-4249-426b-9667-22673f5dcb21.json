@@ -50,5 +50,25 @@
       {"name":"stair landing","levels":[{"z":71.6,"outline":[[1.615,7.775],[2.365,9.074],[-0.19,10.549],[-0.94,9.25]]},{"z":72.4}]},
       {"name":"roof stair","levels":[{"z":71.6,"outline":[[-2.271,4.245],[0.429,8.921],[-0.74,9.596],[-3.44,4.92]]},{"z":72.4},{"z":75.55,"outline":[[-2.271,4.245],[-1.696,5.241],[-2.865,5.916],[-3.44,4.92]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "831c6edb5758c59503763715335420e6da662395d146123fe789529a199ea489",
+      "today": "8b2c443ff7de853a7feea8f14071861ff53d8c95fd39e70e1b755ae7ae798a12",
+      "points": "e5983cf554dfb9eef92a339045861e24365b6b56445d038628a2039d722f692c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 154260,
+    "trees": null,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.398,
+      "triangles": 410
+    },
+    "model": {
+      "wallM": 0.067,
+      "roofM": 0.153,
+      "triangles": 13258
+    }
   }
 }

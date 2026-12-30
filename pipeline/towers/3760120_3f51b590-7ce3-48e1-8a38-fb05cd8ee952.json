@@ -39,5 +39,25 @@
       {"name":"freeway sign post 2","levels":[{"z":6,"outline":[[-9.32,4.77],[-8.95,4.43],[-8.61,4.8],[-8.98,5.13]]},{"z":10.9}]},
       {"name":"freeway sign post 3","levels":[{"z":6,"outline":[[-3.74,-0.33],[-3.38,-0.67],[-3.04,-0.3],[-3.41,0.03]]},{"z":10.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ec0aaf6d53940c4a14b792a36ca64e6dac7e14a3eec9e239b258670b4f1c5fda",
+      "today": "9f130027b47aee3a41c01e572af3b86bf62e693d7fe7916283a7ae95821ea4c8",
+      "points": "2ba349566ce494755282d7df656c18fce3fa088c91c28b9248e6f0d6483c4cf6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73130,
+    "trees": null,
+    "today": {
+      "wallM": 0.478,
+      "roofM": 0.655,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.272,
+      "triangles": 360
+    }
   }
 }

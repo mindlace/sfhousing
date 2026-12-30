@@ -40,5 +40,25 @@
       {"name":"corner terrace","levels":[{"z":0,"outline":[[-27.7,13],[-31.9,8.9],[-27.9,4.9],[-25,4.9],[-25,10.3]]},{"z":3.01}]},
       {"name":"corner parapet","levels":[{"z":2.5,"outline":[[-27.7,13],[-31.9,8.9],[-27.9,4.9],[-25,4.9],[-25,10.3]],"holes":[[[-27.7,12.4],[-31.3,8.9],[-27.9,5.5],[-25.4,5.5],[-25.4,10.1]]]},{"z":4.05}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30cac571045e34933cda0e15db637c48697a1c6774505d6878bcd455f96fbba3",
+      "today": "aa6728074baf3823a0ba84b8146ef3a672a163f4231b1273ab157caebea031c4",
+      "points": "218ee8efd52d1a7d34a52991bfe3cc9ab6c65af262a72b9674e96fbf7cbec29f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84686,
+    "trees": null,
+    "today": {
+      "wallM": 0.217,
+      "roofM": 0.131,
+      "triangles": 542
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.064,
+      "triangles": 332
+    }
   }
 }

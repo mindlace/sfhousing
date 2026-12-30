@@ -72,5 +72,25 @@
       {"name":"annexe wall e2","box":[28.1,-5.9,5,28.4,1.5,9.4]},
       {"name":"annexe wall n2","box":[20,1.2,5,28.4,1.5,9.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0159d2623441757d76fe0bef05ebc6f1ee1017c984111cbff2338926dec20638",
+      "today": "dc1703eb89f4c8adb1e03764c3130a14fb40d000a0b606de8dbfa2ea1298ddc6",
+      "points": "0aab110ab776766ed14f0150f971a34b0d03cd44b8af95a879e49e222af31055",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 380087,
+    "trees": null,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.675,
+      "triangles": 966
+    },
+    "model": {
+      "wallM": 0.233,
+      "roofM": 0.155,
+      "triangles": 574
+    }
   }
 }

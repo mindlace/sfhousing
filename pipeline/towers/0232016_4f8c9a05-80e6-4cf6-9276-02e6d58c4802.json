@@ -207,5 +207,25 @@
       {"name":"entrance canopy, lower","box":[-7.6,22.3,3.65,14.2,24.2,4]},
       {"name":"entrance canopy rail","box":[-7.6,23.85,5.6,14.2,24.2,7.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4ec1c4f564696daeef794b456a98c06205b6334f657d2c4e392f6b676ad73043",
+      "today": "4a9393be3a1bad3eebd2115ec0196fcf6fcf79c7b873b2cae9dee07a88b7dfdf",
+      "points": "4101b293243120fd927171793757f51c1cdeafc08e12f0e27c0803e725a353ec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 697492,
+    "trees": null,
+    "today": {
+      "wallM": 1.232,
+      "roofM": 1.738,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.299,
+      "triangles": 9676
+    }
   }
 }

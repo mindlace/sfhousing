@@ -23,5 +23,25 @@
       {"name":"west gallery at 5.05","levels":[{"z":4.75,"outline":[[-22,-3.4],[-20.5,-3.4],[-20.5,6.85],[-22,6.85]]},{"z":5.05}]},
       {"name":"west gallery at 7.8","levels":[{"z":7.5,"outline":[[-22,-3.4],[-20.5,-3.4],[-20.5,6.85],[-22,6.85]]},{"z":7.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aa3286876a067a141bba02eb92af57a7a6754543266d08d154a76b1c05151c10",
+      "today": "e231a02e1db7dd70f83d3b3a8afc386697af6d95c28736e10bc0750f16e3d62b",
+      "points": "f46d6e7af453da4d0b6a4d39252e527a7c10a51b1c9c48c93a2037e00e633cfd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 114058,
+    "trees": null,
+    "today": {
+      "wallM": 0.515,
+      "roofM": 0.287,
+      "triangles": 520
+    },
+    "model": {
+      "wallM": 0.382,
+      "roofM": 0.246,
+      "triangles": 240
+    }
   }
 }

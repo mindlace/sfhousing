@@ -23,5 +23,25 @@
       {"name":"west roof curb","box":[-6.3,-9.75,7,-4.9,9.2,8.1]},
       {"name":"east roof curb","box":[4.7,-9.75,7,6.1,9.2,8.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "19cfb2dadd82ef3a644cedc9b6b677034be77eb53a5c0d7d4e1b8b8c23d4a973",
+      "today": "22df2a8ba53ab751250ed72fd50cfa06c3cc5d5c933a04ba7acd099526ebe3b1",
+      "points": "9513eae7c1190772dd35ac9081a19072c3b54260504084465e32a8a01434a0b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94830,
+    "trees": null,
+    "today": {
+      "wallM": 0.731,
+      "roofM": 0.184,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.504,
+      "roofM": 0.18,
+      "triangles": 180
+    }
   }
 }

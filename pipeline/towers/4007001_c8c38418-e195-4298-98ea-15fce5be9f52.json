@@ -25,5 +25,25 @@
       {"name":"plant screen","box":[6.5,-1.4,14,16.3,-1,17.8]},
       {"name":"south-east roof house","levels":[{"z":14,"rect":[17.5,-12.3,29.2,-8.2]},{"z":17.8},{"z":20.1,"outline":[[27.5,-12.3],[29.2,-12.3],[29.2,-8.2],[27.5,-8.2]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "edd9498c26319531dbddf400e01f3a3f067f2d4b72b7dde1c95f073d4d9b92d9",
+      "today": "c8a8fac798dd6d2fa00f9fc90f99c190fe578de90186b5466fed48454b9cc244",
+      "points": "6b6e59b1c2f39a0c6da443600706f3e1ba85b8c93aeb1520324b11bf3b1f49bd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 150660,
+    "trees": null,
+    "today": {
+      "wallM": 0.473,
+      "roofM": 0.339,
+      "triangles": 340
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.201,
+      "triangles": 172
+    }
   }
 }

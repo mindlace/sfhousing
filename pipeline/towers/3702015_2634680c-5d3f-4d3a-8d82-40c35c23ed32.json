@@ -614,5 +614,25 @@
       {"name":"plaza strut 5","bar":{"from":[43.8,-25.5,2.25],"to":[41.2,-25.5,7.534],"width":0.3}},
       {"name":"plaza strut 5","bar":{"from":[43.8,-25.5,2.25],"to":[46.4,-25.5,7.534],"width":0.3}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ecd1791cf753dedfa5b3bc00c1a7923094b280c2687e9f58cbb00979805f1954",
+      "today": "2e2cfcce73ba7375ede20e11b5ffdef4ea5d3239942a96a5bdf5e280ffd088b6",
+      "points": "ba53c3b3fcdb9b6fc16b8edaa5c4862d855e69f9334eb45eb37b1952c04f600b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 657971,
+    "trees": null,
+    "today": {
+      "wallM": 1.307,
+      "roofM": 0.858,
+      "triangles": 2980
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.129,
+      "triangles": 21410
+    }
   }
 }

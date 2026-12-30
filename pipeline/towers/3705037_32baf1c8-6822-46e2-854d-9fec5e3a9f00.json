@@ -108,5 +108,25 @@
       {"name":"roof screen, east","box":[-12.7,-6.5,42,-12.3,30,48.4]},
       {"name":"roof screen, south","box":[-86,-5.7,37,-26,-5.3,46.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "46b3132152d2e3d290681a73902b7e2eb7162c4e39d86956290c545ab26ad127",
+      "today": "c5e931385cb4278439d5186f91e1ba4601f89ff7da1eede75f448524621c271c",
+      "points": "9fc8053e401d2423c106f315ad5a6cdf158899be633a0d402b241a87fac5a08f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 3186521,
+    "trees": null,
+    "today": {
+      "wallM": 1.209,
+      "roofM": 1.788,
+      "triangles": 7372
+    },
+    "model": {
+      "wallM": 0.278,
+      "roofM": 0.398,
+      "triangles": 1860
+    }
   }
 }

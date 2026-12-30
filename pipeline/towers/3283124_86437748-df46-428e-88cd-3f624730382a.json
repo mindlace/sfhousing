@@ -52,5 +52,25 @@
       {"name":"north lower balcony 4","box":[17.4,4.7,2.5,22.5,6.1,2.8]},
       {"name":"east raised front","box":[26.25,-2,8.2,26.55,1.8,9.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "626187d5c023316e661b96a1c7dfaa61b26d4d80455386dbf1f3462d74cb215e",
+      "today": "b639932e7499c623098cdfc6591c332cfd8d4605a948f72fa89ad51510dae373",
+      "points": "2c6181d57ed823fabebe1ac5e855b2bc8db59754f689b6fb331813f4b733d684",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84670,
+    "trees": null,
+    "today": {
+      "wallM": 0.219,
+      "roofM": 0.161,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.077,
+      "triangles": 496
+    }
   }
 }

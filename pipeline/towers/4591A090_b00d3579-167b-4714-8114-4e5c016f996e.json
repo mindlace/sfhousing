@@ -34,5 +34,25 @@
       {"name":"roof middle wing east middle","levels":[{"z":6.33,"outline":[[8.7,5],[8.7,-25.5],[12.083,-25.5],[15.1,5]]},{"z":6.9},{"z":7.23,"outline":[[8.7,5],[8.7,-25.5],[9.066,-25.5],[12.083,5]]}]},
       {"name":"roof middle wing east high","levels":[{"z":6.33,"outline":[[8.7,5],[8.7,-25.5],[11.717,5]]},{"z":7.27},{"z":7.56,"outline":[[8.7,5],[8.7,1.303],[9.066,5]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f1470b1f50cf87727514fca74830e263968fc284d8c501a3bce282a839d8ef20",
+      "today": "d83552b9c060270ad6360cdf4737ae1c08819dd1513eb2f20e7f26442d957e9c",
+      "points": "64729e7468bf5d7f2c65479e92721e990cdf534414b965ffa621456d7cd618bc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 139021,
+    "trees": null,
+    "today": {
+      "wallM": 0.85,
+      "roofM": 0.163,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.079,
+      "triangles": 166
+    }
   }
 }

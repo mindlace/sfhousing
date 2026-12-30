@@ -49,5 +49,25 @@
       {"name":"low wing parapet","levels":[{"z":13,"outline":[[51.7,13.4],[52.2,13.4],[52.2,39.2],[-19.3,39.2],[-19.3,30],[-18.8,30],[-18.8,38.7],[51.7,38.7]]},{"z":14.7}]},
       {"name":"west entrance canopy","box":[-36.4,-6.3,4.4,-31.5,1.3,4.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a2f7133ff7c42b2e0c2c48742120ce67c0d3c6d70e1ec709c63cd203fa6dead",
+      "today": "75f814e155717a8af77f0e4ff5b46f460e0515e8e9902dceee376d498ec801fe",
+      "points": "57d16f0288e1fd83cc64e3c18748f5bf8a2a239d3cac3a514e6448d711f21511",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 642079,
+    "trees": null,
+    "today": {
+      "wallM": 0.77,
+      "roofM": 1.084,
+      "triangles": 1800
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.296,
+      "triangles": 464
+    }
   }
 }

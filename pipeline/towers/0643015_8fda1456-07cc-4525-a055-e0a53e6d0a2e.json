@@ -29,5 +29,25 @@
       {"name":"south rooms, west","box":[-19,-8.9,0,-10.6,-5,7.9]},
       {"name":"tiled roof at the street","levels":[{"z":7.8,"outline":[[-19,-8.9],[-16.2,-8.9],[-16.2,-5],[-19,-5]]},{"z":9.3,"outline":[[-16.3,-8.9],[-16.2,-8.9],[-16.2,-5],[-16.3,-5]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6f938c6eec8383a1435307abfade84ffbbab9498057e9d462550b3c191a8cc55",
+      "today": "d5d19d775e206fe5290c1ba15c8829a5d6415e5148028522c7db5c293fe90976",
+      "points": "5747236c24cc1b3b992e7f281448b9b75a0dc024ea25049abe040cf63a2ba59c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92394,
+    "trees": null,
+    "today": {
+      "wallM": 0.567,
+      "roofM": 0.144,
+      "triangles": 310
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.09,
+      "triangles": 272
+    }
   }
 }

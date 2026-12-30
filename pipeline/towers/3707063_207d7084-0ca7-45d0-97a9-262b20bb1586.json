@@ -298,5 +298,25 @@
       {"name":"its band","box":[43.4,24.6,5.4,53.5,25.35,5.75]},
       {"name":"its roof house","box":[44.3,18.3,18.5,46.5,21.3,22.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "763bb60f732ddd0a8e6acdb1d54ae828df657197b32f43d89282e7338dbb2ac5",
+      "today": "4fa6f9b81d841c82b72b68a096e859f6ac9eb1b810b6c9a2b679c33cc932c73e",
+      "points": "7d9d42216d1570d6c9c9d19fef8f639ff51c265350c38cd764e8eef3ae9148f0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 670062,
+    "trees": null,
+    "today": {
+      "wallM": 2.272,
+      "roofM": 2.435,
+      "triangles": 542
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.269,
+      "triangles": 22208
+    }
   }
 }

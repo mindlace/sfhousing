@@ -228,5 +228,25 @@
       {"name":"south terrace east","box":[18.4,-35.9,0,22.4,-33,2.55]},
       {"name":"south annex","box":[4.9,-35.9,0,8,-27.75,2.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c76e4625580680cee3e8538c108c5c2dcbb91a9eb5933a02979d6cdcfc742c57",
+      "today": "d963cb56bb706ca00d0333e60b0c0e3be6e9cebe3857531a0e5f43435a4db6c8",
+      "points": "598e4dfa9073403dfe171f2676f0a9cf88f5d5769d757857747ab84d361dd441",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 214689,
+    "trees": null,
+    "today": {
+      "wallM": 0.51,
+      "roofM": 0.71,
+      "triangles": 2862
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.206,
+      "triangles": 13600
+    }
   }
 }

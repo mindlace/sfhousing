@@ -35,5 +35,25 @@
       {"name":"skylight NE","levels":[{"z":10.1,"outline":[[4.300000000000001,7.3],[7.5,7.3],[7.5,9.7],[4.300000000000001,9.7]]},{"z":10.5},{"z":11.5,"outline":[[5.2,8.4],[6.6000000000000005,8.4],[6.6000000000000005,8.6],[5.2,8.6]]}]},
       {"name":"awning","levels":[{"z":2.5,"outline":[[13.3,4.5],[14.4,4.5],[14.4,8.3],[13.3,8.3]]},{"z":2.7},{"z":3.6,"outline":[[13.3,4.5],[13.4,4.5],[13.4,8.3],[13.3,8.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2048c61fb7ddc3927dbd01a49ec5db653cd35ea952bbec57012b529f50d207dd",
+      "today": "82143a1206f882e9df6ba3ba13d8d14f51fddd080d355b97fb21b9228bd02048",
+      "points": "6c4307e2ba89fa5842a03ebb1bb457e546ccda729f8de351b6f1a718dcbcbe3e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 69915,
+    "trees": null,
+    "today": {
+      "wallM": 0.191,
+      "roofM": 0.211,
+      "triangles": 302
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.112,
+      "triangles": 228
+    }
   }
 }

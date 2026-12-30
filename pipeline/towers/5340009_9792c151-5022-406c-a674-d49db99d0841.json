@@ -33,5 +33,25 @@
       {"name":"rear strip","levels":[{"z":0,"outline":[[3.6,-7.3],[28.9,-7.3],[28.9,1],[20.6,1],[20.6,-3.1],[3.6,-3.1]]},{"z":6.2}]},
       {"name":"rear strip parapet","levels":[{"z":0,"outline":[[3.6,-7.3],[28.9,-7.3],[28.9,1],[20.6,1],[20.6,-3.1],[3.6,-3.1]],"holes":[[[4,-3.5],[21,-3.5],[21,0.6],[28.5,0.6],[28.5,-6.9],[4,-6.9]]]},{"z":7.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f43eced8aa8374f6f0740e649c0fadf845c5f5b24689df04cb65969013c82c27",
+      "today": "66cfe2b0407c4c88787db7da7ec320f2a9bd4cba1e1b4018a83240e1d68e631a",
+      "points": "e254a9c80811a9e420bac27205788d7dab533ac0ba9f84bcca03ce39d2520ff1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 171105,
+    "trees": null,
+    "today": {
+      "wallM": 0.662,
+      "roofM": 0.344,
+      "triangles": 774
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.091,
+      "triangles": 212
+    }
   }
 }

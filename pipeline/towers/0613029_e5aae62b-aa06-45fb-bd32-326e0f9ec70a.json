@@ -27,5 +27,25 @@
       {"name":"north entrance","box":[-2.4,12,0,2.45,13.2,3.25]},
       {"name":"west porch","box":[-9.1,-4.2,0,-7.6,0.1,3.33]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "84afc0c6979b2b4227e755543e8d7a8b1a9ff3a31ec4cc5e243ae08f9cfe3451",
+      "today": "a6a39be15bc29984855858ea6361ff3c6fe145bfff7d21b67d7b933701d527ea",
+      "points": "a9b8bb00e824c5b79b885f2825e4d8046667a529ccbe3063b38d4e27c6418d15",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 47867,
+    "trees": null,
+    "today": {
+      "wallM": 0.358,
+      "roofM": 0.327,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.345,
+      "roofM": 0.225,
+      "triangles": 234
+    }
   }
 }

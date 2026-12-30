@@ -29,5 +29,25 @@
       {"name":"yard canopy","levels":[{"z":4.3,"rect":[-7.8,-12.3,-5.3,-5.4]},{"z":4.5},{"z":5.1,"rect":[-5.4,-12.3,-5.3,-5.4]}]},
       {"name":"street awning","levels":[{"z":3.6,"rect":[-18.1,1.4,-16.9,7.2]},{"z":3.8},{"z":4.7,"rect":[-17,1.4,-16.9,7.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9f5468f0be9ce33e9f31b42a6c1e78b81f43506fcf1e033e6ab7726c443ce3a",
+      "today": "d7b94e2c286f4e9c81c924f238ae2408ccb072adf4b4302144b8b1121cd2ee72",
+      "points": "57a417f3d36b19a6d2fdf061622e5d0fcaa87674865ca4ca31e085a6182782ce",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54377,
+    "trees": null,
+    "today": {
+      "wallM": 0.208,
+      "roofM": 0.1,
+      "triangles": 342
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.069,
+      "triangles": 124
+    }
   }
 }

@@ -56,5 +56,25 @@
       {"name":"south-west-deck","levels":[{"z":0,"outline":[[-12.2,-21.7],[-10.1,-21.7],[-10.1,-15.8],[-12.2,-15.8]]},{"z":4.8}]},
       {"name":"deck-room","levels":[{"z":0,"outline":[[-11.4,-21.7],[-10.1,-21.7],[-10.1,-19.1],[-11.4,-19.1]]},{"z":8.45}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1458e9c8aa799e6452918c7b0f2f8876ca3a8cbaf093b3f3439083ba62c45ab7",
+      "today": "9e861290a4ba425c699b84a1265bade14ab83c79abf51b3cac28c8cea63c03e7",
+      "points": "373726b6ed8a8e897666a355e067a85f6dd0929870b0b16977623a737b1681bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 102279,
+    "trees": null,
+    "today": {
+      "wallM": 0.318,
+      "roofM": 0.072,
+      "triangles": 360
+    },
+    "model": {
+      "wallM": 0.227,
+      "roofM": 0.061,
+      "triangles": 540
+    }
   }
 }

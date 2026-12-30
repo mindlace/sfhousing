@@ -27,5 +27,25 @@
       {"name":"side roof","levels":[{"z":0,"outline":[[1.9,11.9],[3.4,11.9],[3.4,17],[1.9,17]]},{"z":14.3}]},
       {"name":"roof house","levels":[{"z":6.25,"outline":[[5.2,-10.8],[7.4,-10.8],[7.4,-3.3],[3.7,-3.3],[3.7,-6.2],[5.2,-6.2]]},{"z":9.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a82035d17576e0d5041ad1942e8b323eebb6bd0475dfa8034bf003e04cf60a02",
+      "today": "fe223f1248ccd2118b07fa2a1dd53683e30400d74e78b0d633ebbee4b058d8db",
+      "points": "1b8a8c8981b263a487e9f8e59463fcf113a1f3d4764e159d2c9864122753a3e6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 88195,
+    "trees": null,
+    "today": {
+      "wallM": 0.324,
+      "roofM": 0.815,
+      "triangles": 424
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.699,
+      "triangles": 126
+    }
   }
 }

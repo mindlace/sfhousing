@@ -188,5 +188,25 @@
       {"name":"yard strip","box":[-7.2,-20.8,0,-4,-8,3.5]},
       {"name":"yard wall on Kearny","box":[23.75,-28.45,0,25.7,-12.2,5.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e07cf2b2516079ca8d783bbe5d87ef35d65dc381b3815b46feb982a39b0d63ef",
+      "today": "cc59b3507a380e178d592f5cd77c69d0470cefa12c2b5dcc41019d3767fca3c2",
+      "points": "6acd3bf7961817b84b6e68ba856261fc9aedaff2ae1970232c621fbfa899c874",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 448264,
+    "trees": null,
+    "today": {
+      "wallM": 1.064,
+      "roofM": 2.025,
+      "triangles": 816
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.328,
+      "triangles": 6514
+    }
   }
 }

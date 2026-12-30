@@ -83,5 +83,25 @@
       {"name":"awning, north-east end","box":[122,-20.3,4,124.8,13.2,4.3]},
       {"name":"corner awning","levels":[{"z":4.6,"outline":[[119,13.5],[124.7,13.5],[124.7,21],[121.5,24.6],[113.5,24.6],[113.5,22],[119,20]]},{"z":4.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "105851fdf0d3ba7bd9e0071f6d521c54d953f0386dba80731f1668d2e1daefdc",
+      "today": "34c2ea983aaeb50f50574816f8e4f05349819a37756b1430d0ba9df5bea3aaba",
+      "points": "e55d9ba821e75b3303b049ca8aa94cc048f00415b7f0c4b67c4ac19accf13497",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1600796,
+    "trees": null,
+    "today": {
+      "wallM": 0.434,
+      "roofM": 0.565,
+      "triangles": 576
+    },
+    "model": {
+      "wallM": 0.272,
+      "roofM": 0.23,
+      "triangles": 944
+    }
   }
 }

@@ -58,5 +58,25 @@
       {"name":"east front pier north","box":[13,10.1,6,14.2,13,10.1]},
       {"name":"east porch","levels":[{"z":0,"rect":[13,4.6,14.9,9.5]},{"z":5.9},{"z":7.3,"rect":[13,7,14.9,7.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "03b66aa13391ca4a38af6487f41533e7f84fc1d9fc15fbc9d7750a87410835c7",
+      "today": "47cc38cb67dc9696b0ce4cecca76aaea927e39e6a806f4e2a227ccc0a69ed8c7",
+      "points": "5096abc07ef2e231edc5507c846be7a80d218b5d1650f4448f54494c80b244d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 173211,
+    "trees": null,
+    "today": {
+      "wallM": 0.454,
+      "roofM": 0.135,
+      "triangles": 1206
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.103,
+      "triangles": 1364
+    }
   }
 }

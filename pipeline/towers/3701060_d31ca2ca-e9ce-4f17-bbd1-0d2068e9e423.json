@@ -42,5 +42,25 @@
       {"name":"penthouse","levels":[{"z":36,"outline":[[-1.2,-4.8],[12,-4.8],[12,0],[11.3,0],[11.3,4.4],[-0.5,4.4],[-0.5,0],[-1.2,0]]},{"z":42.1}]},
       {"name":"street-side roof box","box":[38.8,5.5,36,41.4,10,39]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1cc8f2ada0a7d6439b30f6454dbb91823ad8cc3f373d78f88657249ebf1ac107",
+      "today": "2752b7311b365aeb369df7dbc1399242bed4bcc05e90fbd3dc50200d96fde752",
+      "points": "9b120b7d5cb7c34c2792e7b62283aef9d723b6459cc3d6180ab39a8255b9bbe6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 292413,
+    "trees": null,
+    "today": {
+      "wallM": 0.673,
+      "roofM": 0.508,
+      "triangles": 1280
+    },
+    "model": {
+      "wallM": 0.325,
+      "roofM": 0.181,
+      "triangles": 138
+    }
   }
 }

@@ -42,5 +42,25 @@
       {"name":"south-west shed, high part","levels":[{"z":0,"outline":[[-39.93,-24.68],[-39.99,-38.42],[-36.29,-25.75]]},{"z":3.25,"outline":[[-39.93,-24.68],[-39.99,-38.42],[-36.29,-25.75]]},{"z":3.6,"outline":[[-39.93,-24.68],[-39.93,-24.79],[-39.81,-24.72]]}]},
       {"name":"south dock canopy","levels":[{"z":0,"outline":[[-28.82,-31.58],[1.03,-40.31],[2.01,-36.95],[-27.84,-28.22]]},{"z":1.4,"outline":[[-28.82,-31.58],[1.03,-40.31],[2.01,-36.95],[-27.84,-28.22]]},{"z":2.35,"outline":[[-27.87,-28.32],[1.98,-37.05],[2.01,-36.95],[-27.84,-28.22]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1ca6e02cd87f6d0a051629103206e60d32e0b84e653bee588bac3b06c5a7dac2",
+      "today": "06adab728d2c1520b98f6ac9bbe87306ffa2cab6fcc5768a83e47ee5122276d9",
+      "points": "add7cecf313d05f4da0bff4cbb2bf97b1ffadbe8e2c5344421d9ef08241495f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 423441,
+    "trees": null,
+    "today": {
+      "wallM": 0.663,
+      "roofM": 0.515,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.198,
+      "roofM": 0.071,
+      "triangles": 270
+    }
   }
 }

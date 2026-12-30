@@ -33,5 +33,25 @@
       {"name":"bay 2 low","levels":[{"z":4,"rect":[-37.35,3.2,37.35,8.9]},{"z":5.15},{"z":5.5,"rect":[-37.35,3.2,37.35,3.3]}]},
       {"name":"bay 2 high","levels":[{"z":4,"rect":[-37.35,8.9,37.35,14.6]},{"z":5.15},{"z":5.5,"rect":[-37.35,14.5,37.35,14.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f8441e7be8d4eb005774ff715e86a90231100ffefc81fbad8656a68163feb06f",
+      "today": "15814e9799c7e579b2403b47e35abf09cba6396b50885434d642d0ae30cb5448",
+      "points": "946d7cd438d8d58f25e2f854b4da8602b1d6830f4f1ddb4ec6cede850b5c225c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 322936,
+    "trees": null,
+    "today": {
+      "wallM": 0.248,
+      "roofM": 0.626,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.081,
+      "triangles": 72
+    }
   }
 }

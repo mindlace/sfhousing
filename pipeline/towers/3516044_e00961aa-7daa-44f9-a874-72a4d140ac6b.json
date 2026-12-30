@@ -34,5 +34,25 @@
       {"name":"west gutter","levels":[{"z":0,"rect":[-7.5,-41.3,-6.9,31.6]},{"z":9.45}]},
       {"name":"west strip","levels":[{"z":0,"outline":[[-7.7,-3.5],[-7.1,-3.5],[-7.1,31.6],[-8.2,31.6]]},{"z":8.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "51fceb66a0d2bad676771b7c2886c31f413d75d7a2dba0d482fdd3f71e52205d",
+      "today": "a291e49ac7190ceaec2429602deafd35afb138ef7f0f039b0fc6987784a4546e",
+      "points": "645c263341be3b59039d8da73f86af5741ef30334066a1dcb97bf32d03ebf214",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87198,
+    "trees": null,
+    "today": {
+      "wallM": 0.429,
+      "roofM": 0.06,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.052,
+      "triangles": 140
+    }
   }
 }

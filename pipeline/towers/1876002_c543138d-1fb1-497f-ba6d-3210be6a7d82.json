@@ -39,5 +39,25 @@
       {"name":"south-east wing parapet","levels":[{"z":4.3,"outline":[[16.3,-40.3],[46.1,-40.3],[46.1,-27.7],[16.3,-27.7]],"holes":[[[16.7,-28.099999999999998],[45.7,-28.099999999999998],[45.7,-39.9],[16.7,-39.9]]]},{"z":6.1}]},
       {"name":"yard canopy","levels":[{"z":3.5,"outline":[[2.9,-15.9],[7.6,-15.9],[7.6,-19.2],[9.4,-19.2],[9.4,-11.7],[5.6,-11.7],[5.6,22],[2.9,22]]},{"z":3.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "17d247a839eaa1e8e0a44aebd776cedd1d30868e4b382fddd206ce51cf213ccb",
+      "today": "307756abaae1f4fd89d645658bf9d99d48fbbd23abe1470bd105c3192daccdb2",
+      "points": "1f17c09c70f535961ef42c99fc4ba3e270f4b2d699f5b8510cfc60ff5549acf5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 443526,
+    "trees": null,
+    "today": {
+      "wallM": 0.407,
+      "roofM": 0.534,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.122,
+      "triangles": 284
+    }
   }
 }

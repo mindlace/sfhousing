@@ -28,5 +28,25 @@
       {"name":"south band middle","box":[-11.4,-11.6,11,-3,-10.5,13]},
       {"name":"south band east","box":[4.4,-11.6,11,18.95,-10.5,13]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "14aaddba80ce6a1fc411006a583ad1830e2fbf84fb66956445cf5161b411c4e2",
+      "today": "d90fdc78b912bc7f25f25d73a12be3a489d6c4278db226e4a11062804b6d6af1",
+      "points": "0d1579052f4803b4ae12212dad6cafb58bb03fcd1cdc2f149172abd5801029f0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 101680,
+    "trees": null,
+    "today": {
+      "wallM": 0.419,
+      "roofM": 0.389,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.273,
+      "triangles": 86
+    }
   }
 }

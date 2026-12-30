@@ -22,5 +22,25 @@
       {"name":"south bay","levels":[{"z":0,"rect":[3.6,-32.9,78.1,28.3]},{"z":8.24,"rect":[3.6,-32.9,78.1,28.3]},{"z":8.76,"rect":[3.6,-26.8,78.1,28.3]},{"z":11.1,"rect":[3.6,0.7,78.1,0.8]}]},
       {"name":"fire wall","levels":[{"z":0,"rect":[-37,-32.9,-36.6,34.4]},{"z":9.1,"rect":[-37,-32.9,-36.6,34.4]},{"z":11.95,"rect":[-37,0.7,-36.6,0.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f007820ed981719dca04670d83a676a3b8f2e2ffc3240508b6a4f4a9a37ae850",
+      "today": "f109229a4ec4b8e72942d8fc4439fbb10e1859bbbc6f361615d2d7adb0c68567",
+      "points": "d9586ce40493982e5a8f0b2c6b8a7d6e2fcf52fe7e75dc18754ec4e74c4e151f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 670425,
+    "trees": null,
+    "today": {
+      "wallM": 0.355,
+      "roofM": 0.658,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.104,
+      "triangles": 84
+    }
   }
 }

@@ -24,5 +24,25 @@
       {"name":"low canopy","levels":[{"z":3.25,"outline":[[-8.546,17.274],[-7.659,17.431],[-8.942,24.668],[-9.828,24.511]]},{"z":3.5}]},
       {"name":"low canopy north","levels":[{"z":3.25,"outline":[[-9.828,24.511],[-5.496,25.279],[-5.714,26.51],[-10.046,25.742]]},{"z":3.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a35cb19175f1ab1cd5d56ae12bb9905dcae58aa655699595f2de567749c58125",
+      "today": "a33be1ae3c89fbd9cc35be0c7af72d845f99fe2bdf21057d9d7445b911da07ec",
+      "points": "d8c64ff1145c358bed936b3bfc975544010025eb5265542a866b46cfc0f3686b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 93349,
+    "trees": null,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.369,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.351,
+      "triangles": 156
+    }
   }
 }

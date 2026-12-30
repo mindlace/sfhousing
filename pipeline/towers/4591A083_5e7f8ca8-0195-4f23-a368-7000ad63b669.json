@@ -47,5 +47,25 @@
       {"name":"annex house south","box":[46.4,-56,0,53.1,-52.8,10.7]},
       {"name":"annex house north","box":[46.4,42.4,0,53.1,46.2,10.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1dd11c92ce8d6eeb89548f7060eb825af73c1481076227cedffebb612948175d",
+      "today": "710236773c46e198b2a91b40c5390de9af8e44bebf6030492222e60aea6d88ef",
+      "points": "103a28b15d0d67dc2ba6e99c3279ebec9e967d9d90ee6a0132cd372c5edaf0d8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1226127,
+    "trees": null,
+    "today": {
+      "wallM": 2.285,
+      "roofM": 1.147,
+      "triangles": 2220
+    },
+    "model": {
+      "wallM": 0.247,
+      "roofM": 0.117,
+      "triangles": 354
+    }
   }
 }

@@ -439,5 +439,25 @@
       {"name":"canopy, link to the podium","levels":[{"z":7.8,"outline":[[-29.5,8.2],[-30.168,11.188],[-32.535,11.32],[-35.202,6.856]]},{"z":8.62}]},
       {"name":"door canopy, Mission Street","box":[-13.45,-26.9,4.7,-9.55,-23.4,5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d53eb13a76311ca94fa93a7d6832d443a25b66ab4766d3a804dac19a239cb553",
+      "today": "490dd69c52bc92b68881928e575e05ba7a309b23ebdff0d879c92dcedc95428c",
+      "points": "122f96bf48393a847d25bfc0cfcb5caa2ac5dd1e3cdc074f20d69cc23707eec6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 675957,
+    "trees": null,
+    "today": {
+      "wallM": 1.266,
+      "roofM": 2.082,
+      "triangles": 2066
+    },
+    "model": {
+      "wallM": 0.257,
+      "roofM": 0.84,
+      "triangles": 24308
+    }
   }
 }

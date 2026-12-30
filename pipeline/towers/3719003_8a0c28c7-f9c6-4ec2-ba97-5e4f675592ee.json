@@ -70,5 +70,25 @@
       {"name":"cooling towers","box":[-2,-15.7,214.3,7.5,-8.2,223.3]},
       {"name":"spire","levels":[{"z":229.5,"rect":[-16.1,11.8,-14.4,13.5]},{"z":250.2,"rect":[-16.1,13,-15.6,13.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3ccd5c593c77fc4543ceccabf719c10291d3f15880374edc1fcdcfbf43f12935",
+      "today": "9bdd656483c5bc970af9ec3e6fbe70fcdd7a2ec6cb1cb77b70a151e88bba0406",
+      "points": "fd5cf7ff1028d6e6d0f3531084dc6c8b2f1149bd6f08b9fbc1ad1cc2306da46b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 453247,
+    "trees": null,
+    "today": {
+      "wallM": 1.435,
+      "roofM": 1.554,
+      "triangles": 3136
+    },
+    "model": {
+      "wallM": 0.306,
+      "roofM": 0.948,
+      "triangles": 1514
+    }
   }
 }

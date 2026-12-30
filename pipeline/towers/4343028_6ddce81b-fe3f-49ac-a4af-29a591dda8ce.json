@@ -23,5 +23,25 @@
       {"name":"roof hut","box":[-2.2,-20.7,7,0.6,-18.3,8.9]},
       {"name":"plant","box":[7.6,-16,7,10.5,-14.1,8.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d2814ef55977f43e70a627a3a908580806c7951b6069d637f709875b1b35384d",
+      "today": "b1bd6e08bcb072f6967de51f666481b3f341199e85ed05e568222c339c6cb62e",
+      "points": "03d52d61e399ada16494c913d1eb41b4c11e5d9f33b3b738971492b5f7d87f34",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 78152,
+    "trees": null,
+    "today": {
+      "wallM": 0.262,
+      "roofM": 0.117,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.077,
+      "roofM": 0.086,
+      "triangles": 104
+    }
   }
 }

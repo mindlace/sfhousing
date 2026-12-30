@@ -69,5 +69,25 @@
       {"name":"canopy post 27.7 -0.3","box":[27.5,-0.5,11,27.9,-0.09999999999999998,16.8]},
       {"name":"canopy post 27.7 14.1","box":[27.5,13.9,11,27.9,14.299999999999999,16.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "001dcbf724b03ef432b953124ecc57abc9f4ead2beb1e343dbee4f634804d86f",
+      "today": "fd5a8ec1d99afed028780d18998e45e06d7083d7f611407c9b29b98d4299118d",
+      "points": "263ac9ceaed5b69bfd1c180864a6f8b3afcd12d7ff897106d2337669d8540479",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 331371,
+    "trees": null,
+    "today": {
+      "wallM": 0.759,
+      "roofM": 0.609,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.244,
+      "roofM": 0.145,
+      "triangles": 1030
+    }
   }
 }

@@ -40,5 +40,25 @@
       {"name":"lean-to","levels":[{"z":0,"rect":[-27.7,7.4,-24,10.6]},{"z":4.1,"rect":[-27.7,7.4,-24,10.6]},{"z":4.7,"rect":[-27.7,7.4,-27.6,10.6]}]},
       {"name":"canopy","levels":[{"z":3.9,"rect":[-27.7,2.5,-24,6]},{"z":4.1,"rect":[-27.7,2.5,-24,6]},{"z":4.7,"rect":[-27.7,2.5,-27.6,6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d7b0c4db5418da75a97de117f4d64bee1f62b7201a4a7f1c3b2a37300110bf53",
+      "today": "1509aeac8c0b51b357c465ab20f5ac4dfa95a437c808499a9ed2e5c537e83b4f",
+      "points": "a88f48fef95690d1bf6684c7cc07a27c864982de49c00535f09ff544663922c5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 150061,
+    "trees": null,
+    "today": {
+      "wallM": 0.965,
+      "roofM": 0.143,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.078,
+      "triangles": 188
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"track canopy","levels":[{"z":0,"outline":[[-6.69,32.54],[8.76,31.35],[9.53,41.3],[-5.92,42.49]]},{"z":1.5},{"z":3.55,"outline":[[1.16,31.93],[1.26,31.93],[2.03,41.88],[1.93,41.88]]}]},
       {"name":"south enclosure","levels":[{"z":0,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]]},{"z":0.3},{"z":0.3,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]],"holes":[[[0.18,-38.25],[2.78,-38.45],[3.12,-34.05],[0.52,-33.85]]]},{"z":1.85}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4f39fc2257023489e6f15b3c7befdbbb5183c249f8892bd553bbf7d15ccd8212",
+      "today": "177fa6ca7b1584ca8cdc88bba39629f3ac12eacef7b139576b5dcac3e3f6b53d",
+      "points": "9013c6d11968a66b0449e295c5722c2e9458597cf62d0238c6a7edbd67efc38e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 190393,
+    "trees": null,
+    "today": {
+      "wallM": null,
+      "roofM": 1.529,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": null,
+      "roofM": 0.27,
+      "triangles": 212
+    }
   }
 }

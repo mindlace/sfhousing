@@ -146,5 +146,25 @@
       {"name":"court wall","box":[-15.85,3.9,0,-15.05,17,9.15]},
       {"name":"court deck","box":[-15.5,3.9,8.55,-0.7,17,9.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0ce46fbf0991225e234e26a98d6e8f42b9df80f25152ab6116f3b871cacb0a6a",
+      "today": "6221ac4d20d19358e14a7b8d53b8c37e4a70b0090054c95d19565aeb595d439e",
+      "points": "49eff44ef66865c394a00d7527f176d7f996750ee230db703a3b0d3241e0fdeb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 618096,
+    "trees": null,
+    "today": {
+      "wallM": 0.493,
+      "roofM": 0.98,
+      "triangles": 6418
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.316,
+      "triangles": 1714
+    }
   }
 }

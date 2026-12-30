@@ -24,5 +24,25 @@
       {"name":"shed","levels":[{"z":0,"outline":[[-15.8,-20.45],[15.8,-20.45],[15.8,20.95],[-15.8,20.95]]},{"z":8.26},{"z":8.96,"outline":[[-0.05,-20.4],[0.05,-20.4],[0.05,20.95],[-0.05,20.95]]}]},
       {"name":"lumber rack","box":[-15.8,-21.9,0,15.8,-20.3,6.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b486e741b6add963c0829139775f663503cb53daf9bccfccfea260574a39b0b6",
+      "today": "e1e48912b0b43dc54a44edef5ac973c80a0110b60a3d468f0f9232af3f9baa09",
+      "points": "6d5148a945ea92346ca4dd054af34d0d47e44c4d5822eaa7e1627251048020a9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 99959,
+    "trees": null,
+    "today": {
+      "wallM": 0.218,
+      "roofM": 0.094,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.047,
+      "triangles": 28
+    }
   }
 }

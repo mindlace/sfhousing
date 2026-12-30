@@ -19,5 +19,25 @@
       {"name":"east parapet, raised middle","levels":[{"z":6,"outline":[[23.24,-2],[20.45,2.5],[19.7,2.5],[22.49,-2]]},{"z":7.95}]},
       {"name":"hipped roof","levels":[{"z":6.2,"outline":[[-22.8,-7.2],[26,-7.2],[23.9,-3],[20.5,2.5],[17.4,7.4],[-20.9,7.4]]},{"z":7.4,"outline":[[-17.3,-5],[17,-5],[23.3,-3],[20,2.5],[16.5,4.9],[-17.3,4.9]]},{"z":7.87,"outline":[[-16.3,-0.05],[16,-0.05],[20.5,-0.05],[20.4,0.05],[16,0.05],[-16.3,0.05]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4b639e63add7e0c9447c33cb842939aa4e2f8f2dee940ba9c0b81fc8ac583e68",
+      "today": "d7265cbd4cffab3b0259e8fc41bb772ff77a21fad93b61fdce0690c7ae0d1f0f",
+      "points": "348bb78f16e1ed616e10167c4ecab88012f3ef412e5d0547d357a58030abc9d4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 60568,
+    "trees": null,
+    "today": {
+      "wallM": 0.237,
+      "roofM": 0.247,
+      "triangles": 360
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.094,
+      "triangles": 192
+    }
   }
 }

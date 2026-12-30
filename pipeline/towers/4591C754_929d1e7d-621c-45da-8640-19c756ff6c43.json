@@ -26,5 +26,25 @@
       {"name":"north lean-to","levels":[{"z":0,"rect":[-19.2,-16.1,3.6,-12]},{"z":4,"rect":[-19.2,-16.1,3.6,-12]},{"z":5.7,"rect":[-19.2,-12.4,3.6,-12]}]},
       {"name":"south lean-to","box":[34.2,-17.5,0,60.5,-12,4.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "20a404b9448e6639ac2a3ce550c9f87f2f31de6e5462847f3f8baba50a9ce3ed",
+      "today": "94b6fc2536e6a5ce99ce654becb40d1a78204b871ad5a6cff3e91aabd3394e2b",
+      "points": "0ef2fb815aee5212a284d3bfc444e249173ff5152eba0f1978417b6ade7b9498",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 300680,
+    "trees": null,
+    "today": {
+      "wallM": 1.72,
+      "roofM": 1.598,
+      "triangles": 668
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.079,
+      "triangles": 92
+    }
   }
 }

@@ -26,5 +26,25 @@
       {"name":"middle monitor","box":[-37.3,-3.5,0,37.3,3.3,6.75]},
       {"name":"north monitor","box":[-37.3,14.4,0,37.3,21.3,6.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e28b2d415a1394ef637ac5871268b0d14015112d1bcba07e41a0b7f2a0e0ae05",
+      "today": "125d713198e63e516bab180ee7ce02056dfbd012287993173867c5b559b837fe",
+      "points": "10ec632b4d4a48abfcce4f6d22a9a32f5af7eb20a044685c260d1b36ceaf889b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 292443,
+    "trees": null,
+    "today": {
+      "wallM": 0.143,
+      "roofM": 0.66,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.104,
+      "triangles": 68
+    }
   }
 }

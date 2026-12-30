@@ -38,5 +38,25 @@
       {"name":"north-west wing","levels":[{"z":0,"rect":[-12,19,-3.9,26.9]},{"z":6.32},{"z":8.32,"rect":[-12,26.8,-3.9,26.9]}]},
       {"name":"north-west wing, west strip","levels":[{"z":0,"rect":[-12.9,11.8,-11.8,26.9]},{"z":4.5},{"z":8.32,"rect":[-12.9,26.8,-11.8,26.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4f2e16304ad60496794ddcbdef2ea9aa0ee5e1fb4e1395bf2adda9d6a795bb03",
+      "today": "b07320fe49be62a6d8718e1786053e89ceaaf6117a098ac125b8028afa88c19d",
+      "points": "0c3de52d08d09a8a2911941a012967495742b1bb63c50fc2ca9262b31279fe21",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105170,
+    "trees": null,
+    "today": {
+      "wallM": 0.46,
+      "roofM": 0.109,
+      "triangles": 220
+    },
+    "model": {
+      "wallM": 0.135,
+      "roofM": 0.1,
+      "triangles": 180
+    }
   }
 }

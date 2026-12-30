@@ -59,5 +59,25 @@
       {"name":"air duct","levels":[{"z":106,"outline":[[-13.3,-2],[-11,-2],[-11,-1],[-8.1,-1],[-8.1,2.2],[-8.9,4],[-10.6,4.95],[-13.3,4.95]]},{"z":109.75}]},
       {"name":"vent on the low roof","box":[-24,1.65,18,-21.4,5.5,21.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9251729e24e288d17a598f69013108e3b59743ae29f601111873476b44369fd",
+      "today": "1a0f56869053013c8177c7e10700671a4a0c51fda212683c0c9fad178cbbfe0e",
+      "points": "207a33262922549dfbe14e12aa6396c7a2e000ab4fd2434392e648ab200d2d35",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 414213,
+    "trees": null,
+    "today": {
+      "wallM": 0.651,
+      "roofM": 0.56,
+      "triangles": 2492
+    },
+    "model": {
+      "wallM": 0.299,
+      "roofM": 0.44,
+      "triangles": 3438
+    }
   }
 }

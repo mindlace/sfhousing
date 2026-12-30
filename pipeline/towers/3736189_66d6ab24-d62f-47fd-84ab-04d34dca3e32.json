@@ -235,5 +235,25 @@
       {"name":"canopy post 38.8 7.3","box":[38.8,7.3,9.2,39.1,7.6,12.45]},
       {"name":"door canopy -x","box":[-22.9,-9.1,2.7,-21,10.45,3.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fb2e8f3e670d09b75a21c5b8765c8afea0d5cf0b1946cf07534a82bb89350ef7",
+      "today": "4463b972d5d1889314e1e385fc328f63fe071506664ffa82153c04e6cb30a6fb",
+      "points": "6b99893f2cf76e967ce0ea2221c53f4a7c525d6c462005929c91254ca1118e9d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 404767,
+    "trees": null,
+    "today": {
+      "wallM": 0.593,
+      "roofM": 1.458,
+      "triangles": 4338
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.635,
+      "triangles": 5034
+    }
   }
 }

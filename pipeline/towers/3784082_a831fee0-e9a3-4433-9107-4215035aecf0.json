@@ -57,5 +57,25 @@
       {"name":"planter edge","box":[21.8,11,19.5,24.2,35,20.5]},
       {"name":"planter north","box":[9,39.8,19.5,21.4,42.3,20.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a6c3004db0cab59db875dbeaec6fbb9e73b990fc9c95e0e065d09f36b7a81369",
+      "today": "ebc579c2cf4dd78aa07db3c817bdad730995caa4f2b05f8233fd62b05a77b649",
+      "points": "a6b605d1aaa87f7c835287fe6a206e4194e4cf174a0a0c0fc440a3317b34a311",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 320228,
+    "trees": null,
+    "today": {
+      "wallM": 0.682,
+      "roofM": 0.906,
+      "triangles": 2466
+    },
+    "model": {
+      "wallM": 0.32,
+      "roofM": 0.241,
+      "triangles": 554
+    }
   }
 }

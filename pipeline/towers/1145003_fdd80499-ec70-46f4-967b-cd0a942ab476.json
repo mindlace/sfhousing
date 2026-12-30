@@ -34,5 +34,25 @@
       {"name":"south walk","levels":[{"z":12.3,"rect":[-17,-23.8,-3,-22.5]},{"z":12.8}]},
       {"name":"north-west stair","levels":[{"z":0,"rect":[-15.6,21.1,-11.6,24.9]},{"z":13.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5132774f3e526d27dfa817fc3fd2d34bd4dab7ba8628ea853920fafe9b270cd7",
+      "today": "45db46479e81760eeb36382c9d80523fc02b1b3debf0313b5825336fad69c580",
+      "points": "c08b56e132ccb36076bc9604ee445b3fdac9e9ea0a42eda8e9c0e53b3cb8f50d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 145765,
+    "trees": null,
+    "today": {
+      "wallM": 1.624,
+      "roofM": 0.278,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.343,
+      "roofM": 0.211,
+      "triangles": 140
+    }
   }
 }

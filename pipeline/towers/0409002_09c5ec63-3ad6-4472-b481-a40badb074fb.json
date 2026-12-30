@@ -46,5 +46,25 @@
       {"name":"north stair lower landing","box":[0.4,30.3,5.1,1.8,33.2,5.4]},
       {"name":"north stair flight","levels":[{"z":5.1,"rect":[-1.9,31.4,0.4,33.2]},{"z":5.4},{"z":7.35,"rect":[-1.9,31.4,-1.8,33.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5c732ba8b6d601a4c9baf162d1ed6a49ec5b9580d73163cc7f8e1a04556adbb8",
+      "today": "378646156786ae49b00b68fdffedcbfc713d138e47b5778670724aeae0ac832a",
+      "points": "f786dc6d0d3253cbe2d13ac5ec989a72c4a51007d243291aea0963512562674c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 169047,
+    "trees": null,
+    "today": {
+      "wallM": 1.061,
+      "roofM": 0.222,
+      "triangles": 90
+    },
+    "model": {
+      "wallM": 0.117,
+      "roofM": 0.053,
+      "triangles": 244
+    }
   }
 }

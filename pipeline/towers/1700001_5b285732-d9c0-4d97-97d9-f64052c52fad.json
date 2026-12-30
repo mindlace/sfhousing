@@ -86,5 +86,25 @@
       {"name":"rear annexe","levels":[{"z":0,"outline":[[-12,-9],[-5,-9],[-5,9.2],[-12,9.2]]},{"z":3},{"z":3,"outline":[[-12,-9],[-5,-9],[-5,9.2],[-12,9.2]],"holes":[[[-11.6,-8.6],[-5.4,-8.6],[-5.4,8.8],[-11.6,8.8]]]},{"z":4}]},
       {"name":"rear link","box":[-5.2,-5,0,-2.5,5.4,2.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7dfe912b3a7dc194ce905b11e93e1d6f4579d7b0f3e4bf0088406a218d8969bb",
+      "today": "2d9d47a0178aaae0e9d1c89bdfc252b222a76ed44df660e5f054f6d4818ae582",
+      "points": "40d23819cd65c48c1c8450f1af120d0202731d5f8056624b843624c268175e32",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92691,
+    "trees": null,
+    "today": {
+      "wallM": 0.656,
+      "roofM": 0.707,
+      "triangles": 490
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.193,
+      "triangles": 1152
+    }
   }
 }

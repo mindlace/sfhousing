@@ -42,5 +42,25 @@
       {"name":"north side bay roof","levels":[{"z":5.5,"rect":[0.1,6,2.6,10.4]},{"z":5.75},{"z":7,"rect":[0.1,6,0.3,10.4]}]},
       {"name":"side gate roof","levels":[{"z":4.1,"rect":[8.1,6,11,10.2]},{"z":4.4},{"z":5.05,"rect":[9.5,6,9.6,10.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "974ecad6df4ac6dba9a7b999009587b1b4bcaba81fcfe4eadcf78454cf1e2bd4",
+      "today": "b5908947adb1574cd6e03c800b08adb58428bf9e7459be215df852391e579607",
+      "points": "0a3d90469bd73e7ecbddbde77fd797fde6065b39e7ea1af8da00648ba0489469",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54341,
+    "trees": null,
+    "today": {
+      "wallM": 0.28,
+      "roofM": 0.259,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.183,
+      "roofM": 0.167,
+      "triangles": 334
+    }
   }
 }

@@ -38,5 +38,25 @@
       {"name":"lift room","box":[2.7,-6.6,15,9.8,-3.1,21.3]},
       {"name":"penthouse shed","levels":[{"z":15,"rect":[9.5,-7,15.2,-3.1]},{"z":18.1},{"z":18.9,"rect":[13,-7,15.2,-3.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "829758911d19b47df06aea0329602a34dc192dfdfa7acb4b9d0d0095507dacd5",
+      "today": "057271cc84d1b419293081eff7b612a199b5a42daab6bd1122c2094cd424184c",
+      "points": "ad1288b484e10541d658da9b7ea977b3338b886f29760642bd7b92ef482be3b1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105522,
+    "trees": null,
+    "today": {
+      "wallM": 0.503,
+      "roofM": 1.582,
+      "triangles": 478
+    },
+    "model": {
+      "wallM": 0.33,
+      "roofM": 1.267,
+      "triangles": 256
+    }
   }
 }

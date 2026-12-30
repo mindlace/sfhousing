@@ -20,5 +20,25 @@
       {"name":"penthouse","levels":[{"z":11,"outline":[[-3.8,-0.4],[3.9,-0.4],[3.9,6.1],[-3.8,6.1]]},{"z":12.8},{"z":13.8,"outline":[[3.8,-0.4],[3.9,-0.4],[3.9,6.1],[3.8,6.1]]}]},
       {"name":"roof stair","levels":[{"z":11,"outline":[[-9.9,-3.4],[-8.5,-3.4],[-8.5,0.9],[-9.9,0.9]]},{"z":12.1},{"z":14.4,"outline":[[-9.9,-0.1],[-8.5,-0.1],[-8.5,0.9],[-9.9,0.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9ce0ac04178d16c6622cd7ae14e7389a892e1d3e94925041ca141d3a93be8b7",
+      "today": "799961be13f809a411b5b039872b8e51053fe252e220ddec88664775d0d0f2c4",
+      "points": "30e5de74fd661b36501e0e3c1da181d0ff9e5a7867eb1322f1571d51adcc99cf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 64617,
+    "trees": null,
+    "today": {
+      "wallM": 0.207,
+      "roofM": 0.193,
+      "triangles": 226
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.096,
+      "triangles": 68
+    }
   }
 }

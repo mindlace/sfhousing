@@ -25,5 +25,25 @@
       {"name":"east parapet","box":[20.1,-29.6,0,20.5,34.1,6.6]},
       {"name":"west awning","box":[-22.8,-32.8,3.7,-20.6,22.5,4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "11e9baed8523c13d896fea45fe49de92f4e235673b228be6eb3cab94d49b2eaf",
+      "today": "37dfef6de4eaef9c71d059a1d194e505d027e962872a8754eb9b5a38265de55b",
+      "points": "c52c3e46f189a0044aa2441a649fb03c27057e1459a5fa8a6f3835be8ef62491",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 560026,
+    "trees": null,
+    "today": {
+      "wallM": 0.466,
+      "roofM": 0.401,
+      "triangles": 510
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.109,
+      "triangles": 136
+    }
   }
 }

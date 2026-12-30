@@ -42,5 +42,25 @@
       {"name":"stair","levels":[{"z":3,"rect":[7.4,-7.6,9.8,-1.8]},{"z":3.8},{"z":6.9,"rect":[7.4,-3.7,9.8,-1.8]}]},
       {"name":"south west deck","box":[-9.8,-13.2,0,-5.2,-11.6,6.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dd3875eda4495d97dc122f4546a44ab7e79d049a35b84a2cdcfe8a8405d172b2",
+      "today": "5edb09269dd3063b2acea3150d621e7e361306bfbecb316fa3f39066a1290683",
+      "points": "2c06b7f16361aeb3e84aa29210d0c5c600364729813937a149facd856f786dd6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 42474,
+    "trees": null,
+    "today": {
+      "wallM": 0.546,
+      "roofM": 0.682,
+      "triangles": 336
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.221,
+      "triangles": 338
+    }
   }
 }

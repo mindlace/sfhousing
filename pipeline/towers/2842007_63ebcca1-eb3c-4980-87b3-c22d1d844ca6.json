@@ -35,5 +35,25 @@
       {"name":"air plant","box":[-5.9,-1.3,10,-2,4.1,12.9]},
       {"name":"air plant west","box":[-8,-1.2,10,-5.8,1.4,12.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3efdd5f5fc6e3126e30838bb0b78088c1931f28653df6a9e68d706c8b7bbc435",
+      "today": "e879cf86ba91adfb76509f0dee37f41c8cdd93ce0f66eaa8f0ec064c139b6a8b",
+      "points": "b7bd69a30561c44f3fcfe81fb196eeaf558a81429b6ac4a490cf13a6649a949c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 96960,
+    "trees": null,
+    "today": {
+      "wallM": 0.79,
+      "roofM": 0.559,
+      "triangles": 162
+    },
+    "model": {
+      "wallM": 0.216,
+      "roofM": 0.168,
+      "triangles": 156
+    }
   }
 }

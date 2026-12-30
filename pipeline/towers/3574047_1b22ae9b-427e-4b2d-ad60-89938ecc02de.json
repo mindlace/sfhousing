@@ -32,5 +32,25 @@
       {"name":"roof fan 7","box":[0,-1.3,8,2,0.4,9.1]},
       {"name":"east curb","box":[10.4,-15.2,8,10.9,14.5,8.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ff5e5a3723e2fc72fdb06e7ffa2f2dec2052eac4edbd72e3d1bf1801917b5474",
+      "today": "5c5a0c404dad5c1cd3a4511cf24e68eee8920c926475f9637b99994a8d06699c",
+      "points": "3635b3b7b8ebdbe8c0902cb22b2381eb2be08a3bfd4a1c47fe72e2bd3b498da2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62290,
+    "trees": null,
+    "today": {
+      "wallM": 0.191,
+      "roofM": 0.135,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.166,
+      "roofM": 0.078,
+      "triangles": 158
+    }
   }
 }

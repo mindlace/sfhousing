@@ -22,5 +22,25 @@
       {"name":"room on the wing","box":[14,-30.1,4,18.7,-26,5.8]},
       {"name":"penthouse","box":[-7.1,-11.9,6,-3.6,-5.6,13.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "29951882a9d340addfcb6aad507cbe72dec4755e7fd79cbcc234dc3d916ed216",
+      "today": "f4888059dbc70e4dfde1bc506de29ea3d0cf61ee58da93c59f6081d561fc0002",
+      "points": "908a51a1ab18356cab656c5bcc4a4a4751e8608fc4891143ea143d24c16a4a05",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 268322,
+    "trees": null,
+    "today": {
+      "wallM": 0.222,
+      "roofM": 0.453,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.152,
+      "triangles": 76
+    }
   }
 }

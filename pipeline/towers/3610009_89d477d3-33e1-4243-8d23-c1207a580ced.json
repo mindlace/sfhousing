@@ -36,5 +36,25 @@
       {"name":"north-west lean-to","levels":[{"z":0,"rect":[-7.6,5.5,-5.3,9.3]},{"z":3.2},{"z":4.6,"rect":[-7.6,5.5,-7.5,9.3]}]},
       {"name":"street awning","levels":[{"z":2.9,"rect":[11.5,-0.7,13.5,9.4]},{"z":3.3},{"z":4.2,"rect":[11.5,-0.7,11.7,9.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af90c83986f05d6d7c571a43354b44a30b6f6c7c8013e4eaedf5c4bee90b4d3e",
+      "today": "9709e13fa3833fd2f1ff76e3504f81b91d7a4fb7ca22ce06a40f205d3d6e51d4",
+      "points": "d43182ec5a4972c4b21d50d1a8698c015bfca1a0b41d73263811f74f482a3eb7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 60103,
+    "trees": null,
+    "today": {
+      "wallM": 0.255,
+      "roofM": 0.364,
+      "triangles": 198
+    },
+    "model": {
+      "wallM": 0.085,
+      "roofM": 0.274,
+      "triangles": 116
+    }
   }
 }

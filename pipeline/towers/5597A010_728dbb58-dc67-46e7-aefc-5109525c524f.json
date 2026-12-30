@@ -21,5 +21,25 @@
       {"name":"east shed, south end","levels":[{"z":0,"rect":[6,-11.4,10,-5.9]},{"z":3.76},{"z":3.95,"rect":[6,-11.4,6.1,-5.9]}]},
       {"name":"west wing","levels":[{"z":0,"rect":[-24.1,-17.7,-9.2,-12.3]},{"z":2.55}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8789c01f55ef0864aee4048684ad4e5e83f6461bf38afff1412fd45fe8b5a726",
+      "today": "4f62a366f730a168a01c0868847a3823226ef0cf8187f84f326e6e9d617ddfe2",
+      "points": "0e41c7ae4317ea599c5c7c142bd324a0bc51ea886d1e41537eaeb1783793de75",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 75166,
+    "trees": null,
+    "today": {
+      "wallM": 0.173,
+      "roofM": 0.165,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.154,
+      "triangles": 60
+    }
   }
 }

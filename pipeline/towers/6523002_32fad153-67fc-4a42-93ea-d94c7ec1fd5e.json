@@ -61,5 +61,25 @@
       {"name":"yard room 6","box":[6.1,-13.7,0,8.8,-9.9,2]},
       {"name":"yard room 7","box":[5.6,-17.6,0,7.3,-13.6,2.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc949fed9f9f4fbb929a04a4f34ee34d57fdcadeabc1389dafe6c2e2a7f923ee",
+      "today": "9b9f7f4e4d520e8fffc8f85bc6efd9e1e0fbacef62d9bbc7f0599116bce52c7b",
+      "points": "e22806b7f9c6993ea6ff294033fd3280e96950c09fd844baa2797fb76f09f5ec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 46716,
+    "trees": null,
+    "today": {
+      "wallM": 0.328,
+      "roofM": 0.11,
+      "triangles": 1068
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.083,
+      "triangles": 916
+    }
   }
 }

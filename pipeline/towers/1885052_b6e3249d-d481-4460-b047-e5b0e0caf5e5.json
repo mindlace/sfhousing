@@ -43,5 +43,25 @@
       {"name":"cross post","box":[-3.2,0.3,29,-2.8,0.7,37]},
       {"name":"cross arms","box":[-3.2,-1.75,34.6,-2.8,2.85,35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9b73faebacbefe0d945aabe415632369fb88b0429d021650c08544b0b0e97928",
+      "today": "9572cccf87ea9ce74b0222a09d9048ccfdc3b48abe9fcb5acb7f0f2313372da2",
+      "points": "bbb5abc1092f3ffa1dae4b60e5962b0640d41f6616b27e58b7a6758f3b870fa7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 309331,
+    "trees": null,
+    "today": {
+      "wallM": 0.96,
+      "roofM": 0.629,
+      "triangles": 1010
+    },
+    "model": {
+      "wallM": 0.386,
+      "roofM": 0.116,
+      "triangles": 724
+    }
   }
 }

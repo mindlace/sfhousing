@@ -61,5 +61,25 @@
       {"name":"tank","levels":[{"z":61.2,"outline":[[11.04,-14.02],[10.58,-13.56],[9.92,-13.56],[9.46,-14.02],[9.46,-14.68],[9.92,-15.14],[10.58,-15.14],[11.04,-14.68]]},{"z":63.5}],"curved":true},
       {"name":"deck strip","box":[-19.5,17.6,6.5,-13.8,19.4,8.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b4714866abd03dfdcaab4172c3a5890fd12821a27f6c7adcdf707901f129dcaf",
+      "today": "8227a91e36df898358c46a368231013cf7383af3109641288c6145fbbc27dbda",
+      "points": "182b96be7d50f5ca2a6ffe3f72315d78daaae791495813cfb7a9cbc68514fc67",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 350976,
+    "trees": null,
+    "today": {
+      "wallM": 0.993,
+      "roofM": 1.309,
+      "triangles": 488
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.44,
+      "triangles": 1130
+    }
   }
 }

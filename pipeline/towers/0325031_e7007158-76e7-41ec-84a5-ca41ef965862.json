@@ -1233,5 +1233,25 @@
       {"name":"pool wall south fin","box":[40.02,-26.95,41,40.38,-26.15,52.1]},
       {"name":"pool wall south fin","box":[43.82,-26.95,41,44.18,-26.15,52.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e186ddac29dac2b6e5b414a900abb1f812c27472c155f3b0f003ed15dd6f5e3f",
+      "today": "70961d2c8be3796658e0fc46abdebbc40993df4e610b2d069be66b89fd986d6a",
+      "points": "5babf304261cf9736aa20c24f4054b904bc3d5afa1efd7492c07ec759c1d428d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1295478,
+    "trees": null,
+    "today": {
+      "wallM": 1.113,
+      "roofM": 2.345,
+      "triangles": 436
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.335,
+      "triangles": 24438
+    }
   }
 }

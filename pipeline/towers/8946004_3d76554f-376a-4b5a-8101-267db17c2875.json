@@ -20,5 +20,25 @@
       {"name":"link","box":[-2.4,-11,3.35,3.6,-1.5,3.65]},
       {"name":"curved hall","levels":[{"z":0,"rect":[-10.25,-28.05,12.8,-9.65]},{"z":1.6,"rect":[-10.25,-28,12.8,-9.7]},{"z":2.8,"rect":[-10.25,-27.55,12.8,-10.15]},{"z":3.9,"rect":[-10.25,-26.65,12.8,-11.05]},{"z":4.8,"rect":[-10.25,-25.35,12.8,-12.35]},{"z":7.8,"rect":[-10.25,-18.9,12.8,-18.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e53a0d14b1226f7b808a341c055cb88f3734da91b413ea660f76793f19168bd5",
+      "today": "820cadba03714e1b21cab7a2190e574ad56daa2cc5c221cc417287d7565c9c9a",
+      "points": "ac513f3a26d58e6c654cd3add59e4f165e3f711d1895b853923fed8846348008",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 132313,
+    "trees": null,
+    "today": {
+      "wallM": 0.122,
+      "roofM": 0.093,
+      "triangles": 282
+    },
+    "model": {
+      "wallM": 0.054,
+      "roofM": 0.086,
+      "triangles": 76
+    }
   }
 }

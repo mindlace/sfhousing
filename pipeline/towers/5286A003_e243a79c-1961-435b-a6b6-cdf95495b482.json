@@ -20,5 +20,25 @@
       {"name":"front wedge","levels":[{"z":0,"outline":[[-12.9,-14.4],[-12.2,-14.4],[-12.2,12.1],[-26.5,12.1]]},{"z":8.4}]},
       {"name":"annex","levels":[{"z":0,"rect":[17.6,3.5,24.8,12.7]},{"z":4.4},{"z":5.65,"rect":[17.6,8.1,24.8,8.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f1e879c74aa476fcda2a2761a9fe1711915cdd85500db0117b7d35018c052ea0",
+      "today": "e2680104ef74b0ecb2fcd2dbd9bf104856410ac0702729163adfd1135e06ca61",
+      "points": "7c12d61a93adc9a2a5e65da70659154c97dcb1a77e719aa50ae60199d0c8ef91",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98984,
+    "trees": null,
+    "today": {
+      "wallM": 0.164,
+      "roofM": 0.169,
+      "triangles": 296
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.131,
+      "triangles": 134
+    }
   }
 }

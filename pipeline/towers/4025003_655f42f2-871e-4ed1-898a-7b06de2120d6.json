@@ -26,5 +26,25 @@
       {"name":"north-west skylight","levels":[{"z":9.5,"rect":[-9.1,4.1,-5.3,6.1]},{"z":10.2,"rect":[-9.1,4.1,-5.3,6.1]},{"z":10.8,"rect":[-8.5,5.05,-5.8999999999999995,5.15]}]},
       {"name":"middle skylight","levels":[{"z":9.5,"rect":[2.8,-4.2,6.2,-1.8]},{"z":10.2,"rect":[2.8,-4.2,6.2,-1.8]},{"z":11.1,"rect":[3.4,-3.05,5.6000000000000005,-2.95]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7cbf3fa935cfdfd4ad4982bbb830757dd05178dd6260985f19f5323b8ffc298b",
+      "today": "6df126846ad0a08392729be3fccd6da5b0127aa8bd875999f5b9148b4f53b7b8",
+      "points": "cfaeb241b1c33ce44e89fdc45f428ef6726d6867234a25b515fa30b04811c2c6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 112003,
+    "trees": null,
+    "today": {
+      "wallM": 0.183,
+      "roofM": 0.178,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.123,
+      "roofM": 0.165,
+      "triangles": 150
+    }
   }
 }

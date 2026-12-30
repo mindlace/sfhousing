@@ -24,5 +24,25 @@
       {"name":"high east parapet","box":[14.9,-12.5,8.5,15.3,12.6,9.65]},
       {"name":"awning","levels":[{"z":3.1,"rect":[15,-12.2,15.9,12.3]},{"z":3.2},{"z":4,"rect":[15,-12.2,15.4,12.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9b58d8ea176289b35886e119be3f22b92ed2f052e8f93b5a1f1bad659b9e24e2",
+      "today": "876785961a63036ad22115849af6ad9dcd780b1c8e0f5c166cf24782c9c1b066",
+      "points": "dc029da8fde8b2dcb86932a6a842398b0ef49fdd16cf2cf97c033e34dd52664b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 50324,
+    "trees": null,
+    "today": {
+      "wallM": 0.511,
+      "roofM": 0.127,
+      "triangles": 190
+    },
+    "model": {
+      "wallM": 0.441,
+      "roofM": 0.073,
+      "triangles": 74
+    }
   }
 }

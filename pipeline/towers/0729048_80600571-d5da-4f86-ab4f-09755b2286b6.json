@@ -34,5 +34,25 @@
       {"name":"north entrance canopy","levels":[{"z":3.4,"outline":[[20.4,10.600000000000001],[22.6,12.200000000000001],[22.6,15.4],[20.4,17]]},{"z":3.7}]},
       {"name":"south entrance canopy","levels":[{"z":3.4,"outline":[[20.4,-35.7],[22.6,-34.1],[22.6,-30.9],[20.4,-29.3]]},{"z":3.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9c4263b924560c4ba884a92020a1a1c93c3e6c1523b1d557219f007a81c83434",
+      "today": "f18352a75416abb59d7660a26d7d4fc6923efc9caff155f01918d374a2416945",
+      "points": "a0081ce6e4a6c4c56c5a53b8c20c365237357cf0cb5982829434e77f61b654eb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 223356,
+    "trees": null,
+    "today": {
+      "wallM": 1.419,
+      "roofM": 0.536,
+      "triangles": 264
+    },
+    "model": {
+      "wallM": 1.116,
+      "roofM": 0.442,
+      "triangles": 292
+    }
   }
 }

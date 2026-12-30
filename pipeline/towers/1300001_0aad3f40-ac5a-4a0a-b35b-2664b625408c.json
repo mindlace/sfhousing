@@ -31,5 +31,25 @@
       {"name":"south east parapet return","box":[15.7,-15.95,3,19.7,-15.45,5.4]},
       {"name":"north east parapet return","box":[15.7,15.45,3,19.7,15.95,5.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "41bcb034e0107a5c2e888cb4fb10f8ed8303a8f632e79b6991073e21d1e86888",
+      "today": "a41f0301653997ff65c4796dc72aa12427dc2b1b149673962b11a6613baf00ca",
+      "points": "385ec9093713b77bbddbf4a46f68ee96115d1d005b914afc520b01a88f3d377e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 135317,
+    "trees": null,
+    "today": {
+      "wallM": 0.213,
+      "roofM": 0.085,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.061,
+      "triangles": 124
+    }
   }
 }

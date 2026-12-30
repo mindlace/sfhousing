@@ -37,5 +37,25 @@
       {"name":"east entrance side","levels":[{"z":0,"rect":[8,-18.9,15.3,-14]},{"z":3.9}]},
       {"name":"south stair","levels":[{"z":0,"rect":[5.8,-64.3,9,-57.5]},{"z":7.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d0a3f314bfd768fc086781fc38567d92bdf64fa16f4fd80df5466d7cf500aca6",
+      "today": "d6b1374902527e175dac2fad112db937afc549b3654ffc2ecd335bb325d0a957",
+      "points": "b83a3b84b85746596c6013bf3e274816504d7509515960337b108814ffe9a75d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 265327,
+    "trees": null,
+    "today": {
+      "wallM": 1.132,
+      "roofM": 0.342,
+      "triangles": 528
+    },
+    "model": {
+      "wallM": 0.468,
+      "roofM": 0.319,
+      "triangles": 326
+    }
   }
 }

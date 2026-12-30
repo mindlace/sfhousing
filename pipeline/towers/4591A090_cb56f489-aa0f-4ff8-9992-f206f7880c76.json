@@ -31,5 +31,25 @@
       {"name":"roof room","box":[-13.7,-5.4,3.5,-11.4,-2.7,7.16]},
       {"name":"roof room low","box":[-15.3,-5.4,3.5,-13.5,-3.4,6.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "73ed7cc8741d536f74abb82ecd0a843f3117f4a7adcaefbda47bc7e5eac8a42b",
+      "today": "0b8724adccb831045082e0d7fe96a839f123434c37d5eba53ec797e4fb2d0882",
+      "points": "ed4fccef5f5c3df437b3de1808388a4f7227d1d070939db1234f90fade500088",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 76851,
+    "trees": null,
+    "today": {
+      "wallM": 0.192,
+      "roofM": 0.078,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.058,
+      "triangles": 208
+    }
   }
 }

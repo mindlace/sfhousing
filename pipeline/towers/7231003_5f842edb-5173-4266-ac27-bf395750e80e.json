@@ -46,5 +46,25 @@
       {"name":"sunshade court","box":[-5.5,-20.3,8.7,-4.3,3.6,9.1]},
       {"name":"sunshade west","box":[-38.4,10.8,8.7,-37,22.2,9.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cece12ef32283dfff94d92c61f16a32d3985ee92723c0a369a80ae278967cba0",
+      "today": "b17e1d8e5f44ed3963067b78aed413f08ba544b03d9d5e46ab04e75f026efef3",
+      "points": "ca3825beaed00903484c09c6a65a775f2fbce440c0fff11b72bda65b35f554a5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 309425,
+    "trees": null,
+    "today": {
+      "wallM": 1.196,
+      "roofM": 0.577,
+      "triangles": 1330
+    },
+    "model": {
+      "wallM": 0.247,
+      "roofM": 0.162,
+      "triangles": 718
+    }
   }
 }

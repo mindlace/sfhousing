@@ -130,5 +130,25 @@
       {"name":"roof stair landing","box":[8,7.3,50.9,10.15,8.3,52.9]},
       {"name":"penthouse","box":[-14.75,-6.7,54.5,16.65,2.55,58.68]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "47c156922de76635b68ee8b27b5c16d65f5c17a1bc0e6a3712b2b4ff86f12115",
+      "today": "50d7f66c9ed5ed4a4988718775df7efddc39012a896506db25cd95c57be969cf",
+      "points": "f872d189f89c707fbfedb22514a92c1a62b7b33f99a67ae4a029eac476751e2a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 184182,
+    "trees": null,
+    "today": {
+      "wallM": 0.999,
+      "roofM": 2.093,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.378,
+      "triangles": 4460
+    }
   }
 }

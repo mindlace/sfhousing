@@ -36,5 +36,25 @@
       {"name":"corner room","box":[12,-19,0,22.4,-7.5,3.4]},
       {"name":"corner room eave","box":[12.4,-19.8,3.1,22.4,-18.5,3.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d85895f7a307a58a93d1c9343a79bd4aaa18f07f66030b8466c39affa287685c",
+      "today": "14c052321167cd78c020706e28346c60b258473b99b056e4544a0e4444af5a0e",
+      "points": "0b410e77a2191b291a3e9b4438a0eb5f44a688e055527d88fec0ec16f2c91641",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 128586,
+    "trees": null,
+    "today": {
+      "wallM": 0.359,
+      "roofM": 0.893,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.142,
+      "triangles": 156
+    }
   }
 }

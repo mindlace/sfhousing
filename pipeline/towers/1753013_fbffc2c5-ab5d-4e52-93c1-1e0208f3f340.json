@@ -45,5 +45,25 @@
       {"name":"south hall, eave past the street wall, north","levels":[{"z":3.2,"outline":[[-14.85,-5.59],[-14.1,-5.59],[-14.1,-5.34],[-14.85,-5.34]]},{"z":8.77,"outline":[[-14.85,-11.15],[-14.1,-11.15],[-14.1,-10.9],[-14.85,-10.9]]}]},
       {"name":"court porch","box":[-9.2,2.8,0,-7,4.3,2.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a9cb79e00014a375e4ab2221281556d59b5035785ab7660036bb5409d13a9546",
+      "today": "a41cdfd50c6dff44b26bdbe177c2d515d4d80bcacab35dd328e462f97f078cb9",
+      "points": "46dbe5ef27d9ece6454e0d611c06c5902d7f87c2277d2b194a902a19661ad012",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103149,
+    "trees": null,
+    "today": {
+      "wallM": 0.089,
+      "roofM": 0.185,
+      "triangles": 684
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.182,
+      "triangles": 462
+    }
   }
 }

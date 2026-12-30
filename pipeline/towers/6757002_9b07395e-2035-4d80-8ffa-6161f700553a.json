@@ -31,5 +31,25 @@
       {"name":"flight, south","levels":[{"z":0,"rect":[-14.6,-30.1,-12.9,-24.8]},{"z":1},{"z":5,"rect":[-14.6,-30.1,-12.9,-30]}]},
       {"name":"flight, north","levels":[{"z":0,"rect":[-14.6,-21.2,-12.9,-15.9]},{"z":1},{"z":5,"rect":[-14.6,-16,-12.9,-15.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3385df3f01e3eb659ce3a31d49b6a600fa8740640d80d3e49d94bce7997c9740",
+      "today": "ba816d98fd8c3b15c4c39cc48db7b78ecd61f0c52686ab42cb13e4f4b5eed9a0",
+      "points": "95ca2d838bf5912b1db38604a57c4ee7c3d40e8bcb05e6873b001bc5fb4a3e4b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 271569,
+    "trees": null,
+    "today": {
+      "wallM": 0.658,
+      "roofM": 0.734,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.135,
+      "triangles": 260
+    }
   }
 }

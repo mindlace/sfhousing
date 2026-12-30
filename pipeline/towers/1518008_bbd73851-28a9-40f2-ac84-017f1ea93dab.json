@@ -17,5 +17,25 @@
       {"name":"low annex","levels":[{"z":0,"rect":[-16.4,-8.4,-13.3,8.7]},{"z":3.85},{"z":4.95,"rect":[-13.4,-8.4,-13.3,8.7]}]},
       {"name":"roof fan housing","levels":[{"z":9,"rect":[-9.4,-3.5,-7.4,0.3]},{"z":10.1},{"z":12,"rect":[-9.4,-3.5,-7.4,-1.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "657aceb0757f064d97893b786ce4851a67655cb80c16d2c73b93dcb711d8da7a",
+      "today": "b23ab39102f7a1fb565bb372350d964da04a0ef16c9af04fc2fea6662dd0ed85",
+      "points": "4d629cf4f189ec8e4b97e7780b5f4ce2430769424aba76921f7628873112c33d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 58632,
+    "trees": null,
+    "today": {
+      "wallM": 0.235,
+      "roofM": 0.377,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.226,
+      "roofM": 0.287,
+      "triangles": 88
+    }
   }
 }

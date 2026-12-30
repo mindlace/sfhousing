@@ -48,5 +48,25 @@
       {"name":"rear canopy 3","box":[-7.5,3.8,5.6,-3.3,4.9,5.9]},
       {"name":"rear canopy 4","box":[14.3,5.2,4.6,17.3,6.9,4.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "24109cd0a5a7027cf8a29d390cd2c7df9e9c8dee335c18b34129622c7094332a",
+      "today": "ff2e0f499b14e7d6bd59de23d223146b738412eb7ea6193bf4ad2c5c7a2e62df",
+      "points": "762d0e054b1d3d3d85506590cfbeaf69c2a8acb056d3879de5a544cce9cd543a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73256,
+    "trees": null,
+    "today": {
+      "wallM": 0.235,
+      "roofM": 0.171,
+      "triangles": 318
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.081,
+      "triangles": 490
+    }
   }
 }

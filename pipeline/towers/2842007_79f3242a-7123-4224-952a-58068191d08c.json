@@ -33,5 +33,25 @@
       {"name":"north-east wing","levels":[{"z":0,"rect":[3,0.6,10.3,7.3]},{"z":14.4},{"z":14.4,"rect":[3,0.3,10.600000000000001,7.6]},{"z":14.5},{"z":15.65,"rect":[3,3.9,7.3,4]}]},
       {"name":"south-east wing","levels":[{"z":0,"rect":[3,-17.6,9.7,-11.8]},{"z":14.4},{"z":14.4,"rect":[3,-17.900000000000002,10,-11.5]},{"z":14.5},{"z":15.65,"rect":[3,-14.75,6.9,-14.65]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bf6323c1a8050db484ba7c1af64b990baef05dd3534691f8ae8b09fb8b8c8110",
+      "today": "1526d51bf20a2048ab7a7449c878f48d0278ed50d93d4795435d2d626fedd9d5",
+      "points": "99520c93f24cd523d91964d8d5e2703a25ae7ed954986f689f076c2c3869d007",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 99322,
+    "trees": null,
+    "today": {
+      "wallM": 0.32,
+      "roofM": 0.297,
+      "triangles": 356
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.113,
+      "triangles": 566
+    }
   }
 }

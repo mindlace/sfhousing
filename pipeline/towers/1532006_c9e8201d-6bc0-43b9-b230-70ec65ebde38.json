@@ -31,5 +31,25 @@
       {"name":"parapet north, high part","box":[-1.7,6.6,10,13.1,7,12]},
       {"name":"front roof","levels":[{"z":10.2,"rect":[13,-8.1,17,7]},{"z":10.5},{"z":11.8,"rect":[13,-8.1,16.05,7]},{"z":13.8,"rect":[14.5,-8.1,14.6,7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aea77e8c58f0026f528360f419d08af612cd7eb202a5bc43b47433332692a31e",
+      "today": "569b1b442ad6b7a8544d579af4eb53c6a287a973d682746374656bbbfbe9744b",
+      "points": "30b19dc8817ec5dc97359f49276b680033c0b6ea6a5e25a493e7fded01cdd664",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62039,
+    "trees": null,
+    "today": {
+      "wallM": 0.386,
+      "roofM": 0.256,
+      "triangles": 260
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.206,
+      "triangles": 114
+    }
   }
 }

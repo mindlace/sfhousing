@@ -29,5 +29,25 @@
       {"name":"north-east stair house","box":[11.5,8.6,17,13.9,11.8,21.2]},
       {"name":"roof plant","box":[-14.1,-1.9,17,-10.6,5.2,20.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "974dcd067ec92b0dcb376643265425c505c8e4599a3cea749cefe4dac2882d23",
+      "today": "eb2aa54ff87a225fe89f217d310e6357a6e4d180f68f62aadfb5c8df3dbaeae7",
+      "points": "5795b635e5ea4bd62e7a0a2eb0629642cd1dfb62c4a19111e162c4a6259416f7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80472,
+    "trees": null,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.348,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.206,
+      "triangles": 96
+    }
   }
 }

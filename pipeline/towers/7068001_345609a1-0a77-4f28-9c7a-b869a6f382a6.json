@@ -52,5 +52,25 @@
       {"name":"east annex","box":[34,-6.5,0,38.5,4.8,4.55]},
       {"name":"east annex parapet","levels":[{"z":4.3,"rect":[34.3,-6.5,38.5,4.8],"holes":[[[34.599999999999994,-6.2],[38.2,-6.2],[38.2,4.5],[34.599999999999994,4.5]]]},{"z":5.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0e0cd0442b44584caf35fd3e6487e878aaa49c2600b4222ab01f590795d01631",
+      "today": "87d1d82660dc3d8098ba720433bdd420684e048df86472428ac8a16a0200d650",
+      "points": "956879519cf2973dfae66dd29ac7ef67423ad428c559043426d56832672a4a2a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 271582,
+    "trees": null,
+    "today": {
+      "wallM": 0.949,
+      "roofM": 0.565,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.563,
+      "roofM": 0.131,
+      "triangles": 412
+    }
   }
 }

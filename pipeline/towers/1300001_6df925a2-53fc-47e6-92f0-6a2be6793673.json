@@ -30,5 +30,25 @@
       {"name":"lower roof","levels":[{"z":3.1,"rect":[-11.1,-28.8,11.1,28.8]},{"z":3.35},{"z":6.15,"rect":[-3.2,-28.8,3.2,28.8]}]},
       {"name":"monitor","levels":[{"z":3.3,"rect":[-3.1,-28.2,3.1,28.2]},{"z":7.1},{"z":7.1,"rect":[-3.8,-28.8,3.8,28.8]},{"z":7.28},{"z":8.55,"rect":[-0.05,-28.8,0.05,28.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b3ec60fe71c763c83c7846e8580de34e37028a60b078c302ed91baaa99e5dbf6",
+      "today": "3d4986b06f93cd93b1dce48d29b8b9612168bdb34b8edf6102c66643d1e978d3",
+      "points": "5a00553bc075e0d5f080817f1536ec0abe5f0190bb93b52f1bd9a2a9705c3e88",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 134353,
+    "trees": null,
+    "today": {
+      "wallM": 0.269,
+      "roofM": 0.027,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.059,
+      "roofM": 0.021,
+      "triangles": 76
+    }
   }
 }

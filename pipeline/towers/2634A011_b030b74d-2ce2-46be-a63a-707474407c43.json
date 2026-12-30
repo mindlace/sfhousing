@@ -106,5 +106,25 @@
       {"name":"exhaust base","box":[52.4,-8.2,13,57.2,-3.4,15.85]},
       {"name":"exhaust stacks","box":[54.2,-7.8,15,55.8,-4.5,19.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30854accddbc022c051304d2ce43d3904fa19965f9870790dbfeb5eb21148cef",
+      "today": "af83411adf2c63cc61970244cf30031f61588f5ece05ac4049dc52e621346b91",
+      "points": "f99c1078db1c428002d77cfdabd82d3278690b11a56890be84c2f6cd23cd63c6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 455325,
+    "trees": null,
+    "today": {
+      "wallM": 0.61,
+      "roofM": 0.67,
+      "triangles": 856
+    },
+    "model": {
+      "wallM": 0.397,
+      "roofM": 0.218,
+      "triangles": 1012
+    }
   }
 }

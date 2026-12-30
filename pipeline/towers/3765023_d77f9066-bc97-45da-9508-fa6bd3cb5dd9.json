@@ -271,5 +271,25 @@
       {"name":"north lobby top","box":[15,21,14,19.5,28,15.15]},
       {"name":"north lobby canopy","box":[14.2,33,13.65,32.6,37.65,14.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "202b27564704bcd640aa6c8a4086b18a6f3d28f7a7182d49cf4d278b2916043b",
+      "today": "2dda69e98545ce7264c018691dc2989b5d608ca3f0780253c377ec0065c589aa",
+      "points": "77386dbf3ca311a691ef18e5a5922f30b15d0483b63d2fc224f77126d64c184e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 872068,
+    "trees": null,
+    "today": {
+      "wallM": 0.763,
+      "roofM": 1.983,
+      "triangles": 2572
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.465,
+      "triangles": 22618
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"south lean-to","levels":[{"z":0,"outline":[[0.9,-6.2],[22,-6.2],[22,-3.3],[0.9,-3.3]]},{"z":4.88,"outline":[[0.9,-6.2],[22,-6.2],[22,-3.3],[0.9,-3.3]]},{"z":5.14,"outline":[[0.9,-3.4],[22,-3.4],[22,-3.3],[0.9,-3.3]]}]},
       {"name":"yard lean-to","levels":[{"z":0,"outline":[[0.9,-20.9],[4,-20.9],[4,-3.3],[0.9,-3.3]]},{"z":4.86,"outline":[[0.9,-20.9],[4,-20.9],[4,-3.3],[0.9,-3.3]]},{"z":5.12,"outline":[[0.9,-20.9],[1,-20.9],[1,-3.3],[0.9,-3.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2e18d65c2e04dc30566dd39f8399d5efef5528c1ebbabcaddb0a53f9d589ef4c",
+      "today": "34e9643772275c9df2831b8e611d5c5beae9e5b75b040e0ef24d4d7498514f53",
+      "points": "422aaf2e575e0f889a75d7a51ef07d50323d2ce6539b3bdf22881e472596b6f2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81995,
+    "trees": null,
+    "today": {
+      "wallM": 1.02,
+      "roofM": 0.319,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.881,
+      "roofM": 0.209,
+      "triangles": 66
+    }
   }
 }

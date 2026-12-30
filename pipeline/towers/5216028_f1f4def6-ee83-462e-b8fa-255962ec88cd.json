@@ -26,5 +26,25 @@
       {"name":"north parapet","levels":[{"z":0,"rect":[-17.6,26.9,17.5,27.3]},{"z":7}]},
       {"name":"entrance canopy","box":[0.9,-28.6,3,6.7,-27.2,3.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a48bea63676edbb9c8083838bd5abe7739158a17141266fa98484923582a551b",
+      "today": "45f80183c35c8338a68203ac6227639895fa43b100bb482a1d3fb7e0448181ad",
+      "points": "a04033a89f30b16fe23bf52e6ecae268bda89fa7e33b4984448d20a47a00509f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 130549,
+    "trees": null,
+    "today": {
+      "wallM": 0.25,
+      "roofM": 0.18,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.069,
+      "roofM": 0.101,
+      "triangles": 68
+    }
   }
 }

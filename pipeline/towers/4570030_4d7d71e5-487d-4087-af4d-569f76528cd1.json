@@ -39,5 +39,25 @@
       {"name":"south unit","box":[-10.6,-12.5,10,-7.8,-6.3,13.7]},
       {"name":"long duct","box":[-13.9,-13.5,10,-12.2,1.5,11.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c452218922a8a6bd6edaa06b9bef8791a490ea3d008b3b71951afd3e31dc5fad",
+      "today": "279dc253ac3a5ad4ad6d8e54c88d685992f2db17a8a70a835d84aacd3587c193",
+      "points": "c4b1296a369c88d0115d1408fe745b38d357fb1747664ad9b13ae79e7571c2e4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 182371,
+    "trees": null,
+    "today": {
+      "wallM": 0.337,
+      "roofM": 0.616,
+      "triangles": 372
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.36,
+      "triangles": 192
+    }
   }
 }

@@ -40,5 +40,25 @@
       {"name":"upper duct","box":[-20.3,5.7,7,-10.8,7.2,9.05]},
       {"name":"north-east unit","box":[20.8,6.7,4.5,23.8,9.2,7.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "44c3acaee9b98eaf644b4e835c8ae552284e811baa5e84ad1e435530bc158ab6",
+      "today": "8569a83e1e2fd21171e39db881d49d490c071f2e2fc14e564ce9dd9a1bec28f7",
+      "points": "1a8cc6afd7da1a49d5c279da6fc176c8b33960d03475b39ee5473a7312794dcd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89149,
+    "trees": null,
+    "today": {
+      "wallM": 1.566,
+      "roofM": 1.133,
+      "triangles": 66
+    },
+    "model": {
+      "wallM": 0.644,
+      "roofM": 0.208,
+      "triangles": 240
+    }
   }
 }

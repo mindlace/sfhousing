@@ -88,5 +88,25 @@
       {"name":"fire escape floor 40.5","box":[-10.35,-19.15,40.15,-8.8,-13.95,40.5]},
       {"name":"fire escape floor 44","box":[-10.35,-19.15,43.65,-8.8,-13.95,44]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "85d1ca57e5132f88a6e6819a10cae037bf60e132560a52b316e796297514fbe6",
+      "today": "85bd3ab943d62ef234f9a1169b3e8dde87d82c00eaf779f4267716b76ab51a48",
+      "points": "dede63270a850a5d3750c5febeb021f737d1e0f2ec47eab9d5d2802110bedeba",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 216117,
+    "trees": null,
+    "today": {
+      "wallM": 0.882,
+      "roofM": 0.85,
+      "triangles": 464
+    },
+    "model": {
+      "wallM": 0.396,
+      "roofM": 0.542,
+      "triangles": 10078
+    }
   }
 }

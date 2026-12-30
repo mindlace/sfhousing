@@ -108,5 +108,25 @@
       {"name":"campanile top","levels":[{"z":33.4,"rect":[20.7,22.05,26.8,28.15]},{"z":34.2,"rect":[20.7,22.05,26.8,28.15]},{"z":34.2,"rect":[21.35,22.7,26.15,27.5]},{"z":36.1,"rect":[21.35,22.7,26.15,27.5]},{"z":36.1,"rect":[21,22.35,26.5,27.85]},{"z":36.8,"rect":[21,22.35,26.5,27.85]},{"z":36.8,"rect":[21.55,22.9,25.95,27.3]},{"z":42.6,"rect":[23.65,25,23.85,25.2]}]},
       {"name":"west porch","box":[-24.9,22.4,0,-22.5,27.9,2.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "394af4583aa70355db8f563cba9f01562b378b8313cdfb096c6eb5614dabfda7",
+      "today": "2d72a2cf97df0886efb76d0ac6bdab649aa0424f6263272e78c93e84d2d9beed",
+      "points": "08dc14f276a34fca49392cd245fb9372dbc56171020d85a3721ff3fd0348d6f4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 489489,
+    "trees": null,
+    "today": {
+      "wallM": 1.402,
+      "roofM": 1.028,
+      "triangles": 1122
+    },
+    "model": {
+      "wallM": 0.452,
+      "roofM": 0.288,
+      "triangles": 3570
+    }
   }
 }

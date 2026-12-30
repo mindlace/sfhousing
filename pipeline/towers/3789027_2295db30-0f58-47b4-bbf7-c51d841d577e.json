@@ -46,5 +46,25 @@
       {"name":"canopy, south","box":[19.3,-6.6,4.35,22.4,-3,4.65]},
       {"name":"canopy over the door","box":[19.3,-3.1,4.35,23.5,2.1,5.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f1dc61be621bc4f6cd175366ac8852bf56c8464c2e8d81e57ec14b0b180b71ba",
+      "today": "b9bb9d74d197405df7fa2df3fd924ca6133fbd39dd7174166a861baba3812b41",
+      "points": "0b93833a44d80da283c44e9be2c1732e4f7d7618335c24313772339f1fccec91",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 204660,
+    "trees": null,
+    "today": {
+      "wallM": 0.424,
+      "roofM": 0.7,
+      "triangles": 4476
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.416,
+      "triangles": 10358
+    }
   }
 }

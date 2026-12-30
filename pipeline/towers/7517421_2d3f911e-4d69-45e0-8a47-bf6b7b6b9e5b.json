@@ -23,5 +23,25 @@
       {"name":"stair head","levels":[{"z":10,"outline":[[-8.5,-20.4],[-3.5,-21],[-3.1,-17.9],[-8.1,-17.3]]},{"z":12.5},{"z":14.5,"outline":[[-3.6,-20.988],[-3.5,-21],[-3.1,-17.9],[-3.2,-17.888]]}]},
       {"name":"roof plant","levels":[{"z":11,"outline":[[-0.4,-4.6],[2.9,-5],[3.3,-1.6],[0,-1.2]]},{"z":12.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4d3ce79ef7b4f673816600803a9632a2a89bf469a9e0eda9dd63bfc2b64b2196",
+      "today": "77e88696ff05bf291206769a553445a619ad18799c87ece38511ed8779e9fc1a",
+      "points": "eb5531757919e97d23f84c39f2f6146c3e1aa8133cf3097d3a9506c0396812e9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 122032,
+    "trees": null,
+    "today": {
+      "wallM": 0.386,
+      "roofM": 0.265,
+      "triangles": 498
+    },
+    "model": {
+      "wallM": 0.38,
+      "roofM": 0.258,
+      "triangles": 224
+    }
   }
 }

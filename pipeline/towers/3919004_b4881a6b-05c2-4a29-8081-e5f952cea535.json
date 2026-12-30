@@ -45,5 +45,25 @@
       {"name":"balcony 2","box":[-12.7,-9.3,8.1,-8.7,-8,8.4]},
       {"name":"balcony 3","box":[-12.7,-9.3,12,-8.7,-8,12.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cec17ad2bcfe9402331d8404c23d1f68d096f8a4a37451f32eed3121f90bbfae",
+      "today": "287a1585277e792dd435217286b5c3aab8ea77a944d021b0e414dde3463a9d5b",
+      "points": "c7bfb842ff528c6ec5601f10fd539910d73b3aa31730979decaf315d1be2e44b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 50986,
+    "trees": null,
+    "today": {
+      "wallM": 0.67,
+      "roofM": 1.107,
+      "triangles": 106
+    },
+    "model": {
+      "wallM": 0.165,
+      "roofM": 0.334,
+      "triangles": 274
+    }
   }
 }

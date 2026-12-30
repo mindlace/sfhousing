@@ -28,5 +28,25 @@
       {"name":"south link parapet","box":[-10,-5.9,4,9.5,-5.5,6.65]},
       {"name":"north link parapet","box":[-10,5.3,4,9.5,5.7,6.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e6ae0cb2b1e31f181683cbf78e078e52872847cf22d920a0f6c630f5d6f45d50",
+      "today": "5572be0d6bfc37080a687ab6ba63c33952a29e692b2fe5ff0282c9c9f38a48a7",
+      "points": "75efa899e69d5b88a1e1e96ef77e7a1f3faa87feacd0ef402a654c85dc0c03a1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 145676,
+    "trees": null,
+    "today": {
+      "wallM": 1.252,
+      "roofM": 0.406,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.097,
+      "triangles": 256
+    }
   }
 }

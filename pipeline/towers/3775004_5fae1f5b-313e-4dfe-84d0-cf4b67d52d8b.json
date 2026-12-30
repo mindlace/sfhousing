@@ -22,5 +22,25 @@
       {"name":"west ledge","box":[-14.8,-10.6,0,-14.1,10.4,11.6]},
       {"name":"stair head","box":[-1.2,6.6,12.8,2.6,10,16.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6235b07c43f099f163cbefb87122160024aff393c11edf1a85da179e9a44d19e",
+      "today": "bdb159b04957d6b21186bcceb636a1df6024d0ac443c02a9928e2c7cc5ec7796",
+      "points": "76e579c8a741762fd1ca571c3606bf5d86db49c2222656661adce8e94bb6bb8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 93024,
+    "trees": null,
+    "today": {
+      "wallM": 0.393,
+      "roofM": 0.209,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.222,
+      "roofM": 0.173,
+      "triangles": 64
+    }
   }
 }

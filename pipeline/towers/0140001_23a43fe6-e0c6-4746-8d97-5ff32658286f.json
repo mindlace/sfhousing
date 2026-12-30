@@ -37,5 +37,25 @@
       {"name":"rack 3","levels":[{"z":19.2,"rect":[-3,4.8,3.8,7.5]},{"z":19.9},{"z":21.6,"rect":[-3,7.4,3.8,7.5]}]},
       {"name":"rack 4","levels":[{"z":19.2,"rect":[5.7,4.8,13.9,7.5]},{"z":19.9},{"z":21.6,"rect":[5.7,7.4,13.9,7.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a0185511504d8bad8a81506bda793464246546d734f684e868a89e36b33ab6b3",
+      "today": "00687bc9392d66df27cffb58a6b511a2d2437b6f5eeae0c5f70c61d945e7cb30",
+      "points": "31d8518c546ed7c449ae66cce28c27f4877d62568f0e26dcdd6fb98d3106e9d9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 124731,
+    "trees": null,
+    "today": {
+      "wallM": 0.742,
+      "roofM": 0.686,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.209,
+      "triangles": 270
+    }
   }
 }

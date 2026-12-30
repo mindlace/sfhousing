@@ -48,5 +48,25 @@
       {"name":"canopy west wall","box":[34.9,-2.6,0,35.4,11.7,6.5]},
       {"name":"west terrace","box":[-36.3,-7.7,0,-29,11,2.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ff2a0b3b8bbc71f9ee6cc69f4163e3034b527021f2548f487b9134b761e1a9dd",
+      "today": "a0741fb2a1dff121531b47a874bbb10d9640d56c7e4f5cede8ae8857037239cb",
+      "points": "0dfcfa12743d2d6a1b5819b8beab5133680f7951493c1cdbdd0633154abad34c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 212080,
+    "trees": null,
+    "today": {
+      "wallM": 0.892,
+      "roofM": 0.214,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.056,
+      "triangles": 200
+    }
   }
 }

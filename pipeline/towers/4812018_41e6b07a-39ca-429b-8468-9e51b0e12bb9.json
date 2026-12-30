@@ -15,5 +15,25 @@
       {"name":"third bay","levels":[{"z":0,"rect":[10.15,-3.45,42,11.92]},{"z":8.118},{"z":9.45,"rect":[10.15,-3.45,42,-3.35]}]},
       {"name":"narrowest bay","levels":[{"z":0,"rect":[42,2.78,57.18,11.92]},{"z":8.118},{"z":8.907,"rect":[42,2.78,57.18,2.88]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "999f0f7216101e2cb22ffc9d0d97e79718065bce37c3b9c75ee34c45103063a2",
+      "today": "ff481a40518aa5ac76b97bc217dd0b1199bbbcc6d07ee121243f688b5f3c44dd",
+      "points": "ff61c890026e2e3a73e618930c2bc86937a96603727b000ab28958973c82b7ad",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 174401,
+    "trees": null,
+    "today": {
+      "wallM": 0.134,
+      "roofM": 0.299,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.058,
+      "roofM": 0.062,
+      "triangles": 56
+    }
   }
 }

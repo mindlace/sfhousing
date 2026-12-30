@@ -20,5 +20,25 @@
       {"name":"south half, roof falling to the middle","levels":[{"z":0,"outline":[[-42.9,-8.95],[31,-9.7],[31,-0.4],[-42.9,-0.4]]},{"z":4.33},{"z":4.67,"outline":[[-42.9,-8.95],[31,-9.7],[31,-9.6],[-42.9,-8.85]]}]},
       {"name":"east end","levels":[{"z":0,"outline":[[31,-9.7],[42.7,-9.8],[42.7,8.45],[31,8.55]]},{"z":4.73}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5fcde4b74a74055109b193bd91b01dd070455b9d63f96ee824225562fbbcf808",
+      "today": "a83b620539638457b2eb49f9b2e0a03b2db174c24d18baa6a4ede2c795b47201",
+      "points": "6eaf367380d93881f7f5b9ee224525de13aff3f2048b43d186a14bf5d9363d46",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 155845,
+    "trees": null,
+    "today": {
+      "wallM": 0.075,
+      "roofM": 0.125,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.041,
+      "roofM": 0.068,
+      "triangles": 36
+    }
   }
 }

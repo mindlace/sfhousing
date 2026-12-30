@@ -33,5 +33,25 @@
       {"name":"rear wing plant","box":[-1.9,13.2,10.5,0.9,14.4,13.8]},
       {"name":"lift head","box":[-0.7,4.4,0,2,7.6,14]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "67f8af20b2e4824f826ba17fd1b10a06308ad4c2ad18ce33ca5fc8640445003e",
+      "today": "39f55410df8823109325b50e3d25c7c051bfad763c3a4a07d6c33fcf4a77ed4e",
+      "points": "876e7eb770b9625919e15994587c1b374778d8435bb29efe4d3387d03c59d4a2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 78907,
+    "trees": null,
+    "today": {
+      "wallM": 1.141,
+      "roofM": 1.427,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.219,
+      "triangles": 142
+    }
   }
 }

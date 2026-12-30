@@ -17,5 +17,25 @@
       {"name":"raised parapet, south east","box":[20.4,-9.1,13,23.4,-8.6,13.95]},
       {"name":"raised parapet, north east","box":[20.4,8.7,13,23.4,9.25,13.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "841ec2152e3a963708074fd7383025ba82c84448e736be4b99a926332ca5b098",
+      "today": "a3dea55d10aa6246bcdc8f2b65580c0ac2e52c7b2fd563435e5896dec8890279",
+      "points": "16d88a46e321375aad2698a18d5c8f1ec4de591b04db76bd63db6f31635c5932",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 75612,
+    "trees": null,
+    "today": {
+      "wallM": 0.167,
+      "roofM": 0.287,
+      "triangles": 302
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.167,
+      "triangles": 100
+    }
   }
 }

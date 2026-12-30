@@ -31,5 +31,25 @@
       {"name":"south aisle","levels":[{"z":0,"outline":[[4,12.7],[27.2,12.7],[27.2,17],[4,17]]},{"z":4.5},{"z":6.1,"outline":[[4,16.9],[27.2,16.9],[27.2,17],[4,17]]}]},
       {"name":"north link","box":[-3.7,17,0,3.5,30.3,6.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f716abd6732efb3e83bc905e443a1e90a93ce803e44643757f2cc303dddbc311",
+      "today": "137f06d46717c45edb9c65a2bc3b131ddbe1aaa207e343eeb192713a61da5c23",
+      "points": "8116820995d63188de9a6277db01a06b89cb316a20488e8cfeca33cb53409721",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 156619,
+    "trees": null,
+    "today": {
+      "wallM": 1.471,
+      "roofM": 1.096,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 1.243,
+      "roofM": 0.365,
+      "triangles": 200
+    }
   }
 }

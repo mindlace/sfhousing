@@ -30,5 +30,25 @@
       {"name":"south wall","box":[-8.2,-15.2,0,7.3,-14.7,13.7]},
       {"name":"south west corner","box":[-9.5,-15.2,0,-8.2,-14.3,12.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7d5dd2e1a56b5d67c4af7e63e921832c623ded2fd08c78c78b1b336ba21c316f",
+      "today": "49a7ba256c1f4fcae94c7d3a771fb006fe50929f93e6e8d9517375edf9f859ae",
+      "points": "c105ca2f5c66b7dde3a9da0ba5c40e94ec596db9ebaaeafb2187505a9afec727",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 60818,
+    "trees": null,
+    "today": {
+      "wallM": 0.828,
+      "roofM": 0.344,
+      "triangles": 300
+    },
+    "model": {
+      "wallM": 0.226,
+      "roofM": 0.195,
+      "triangles": 126
+    }
   }
 }

@@ -43,5 +43,25 @@
       {"name":"east duct","box":[21.3,-4.7,18.3,23.5,3.4,22]},
       {"name":"south duct","box":[15,-4.7,18.3,21.3,-2.9,21.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "984f1aa19f50ed9a6a5d364d380cd7e9ff9cc5bbd1cc3f3f072ca1870c9f750b",
+      "today": "4bf164aa54ae2a357702ba49d3ff6f987d4c934d81b1cda8be772c3bf6a1134a",
+      "points": "848b52f645b1e5d34435b5ddb3617d466e77be69d8ced4b2a0f989ee3e9851c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 448687,
+    "trees": null,
+    "today": {
+      "wallM": 0.848,
+      "roofM": 1.037,
+      "triangles": 1270
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.62,
+      "triangles": 582
+    }
   }
 }

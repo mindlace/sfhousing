@@ -33,5 +33,25 @@
       {"name":"north duct, end","box":[-7.8,5.9,11,-4.5,7.3,12.9]},
       {"name":"middle duct","box":[-0.6,4.7,11,5,5.9,12.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "66e13aa3803bb352416eb82317f0300ca58d57aef6099104e5099e8343ff72e8",
+      "today": "8ae52f273adefde00ab8fd912d58a02cf626d6a171cafd40402e979e62393ee9",
+      "points": "35f8f47dc0fc2a1149668ccbd396ab72acb2f78689b6e26010f4b9562e5bfdfe",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103827,
+    "trees": null,
+    "today": {
+      "wallM": 0.22,
+      "roofM": 0.188,
+      "triangles": 472
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.159,
+      "triangles": 212
+    }
   }
 }

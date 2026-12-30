@@ -23,5 +23,25 @@
       {"name":"west block","levels":[{"z":0,"outline":[[-28.4,-9.4],[-16,-9.4],[-16,8],[-28.4,8]]},{"z":8.8}]},
       {"name":"west block parapet","levels":[{"z":8,"outline":[[-28.4,-9.4],[-28,-9.4],[-28,7.6],[-16.4,7.6],[-16.4,-9.4],[-16,-9.4],[-16,8],[-28.4,8]]},{"z":9.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4062227bc1bfd7ca812770399408a0c3483b31c7f408ebc47e3c581a7f235f0f",
+      "today": "49234e6921004295b874c8f4756b4964eb72c3642517a46321e898db1a1c261b",
+      "points": "75b504d9e51150b80e939afa741513a8ce536580b3da506d2b14ad4782f7c941",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103506,
+    "trees": null,
+    "today": {
+      "wallM": 0.218,
+      "roofM": 0.504,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.127,
+      "triangles": 108
+    }
   }
 }

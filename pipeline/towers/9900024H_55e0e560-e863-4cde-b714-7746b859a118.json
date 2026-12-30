@@ -28,5 +28,25 @@
       {"name":"monitor","levels":[{"z":0,"outline":[[-114.06,-6.8],[113.4,-6.8],[113.4,5.9],[-113.06,5.9]]},{"z":15.5,"outline":[[-114.06,-6.8],[113.4,-6.8],[113.4,5.9],[-113.06,5.9]]},{"z":15.8,"outline":[[-113.56,-0.5],[113.4,-0.5],[113.4,-0.4],[-113.55,-0.4]]}]},
       {"name":"west parapet","levels":[{"z":0,"outline":[[-115.5,-25.2],[-115,-25.2],[-111.1,24.5],[-111.6,24.5]]},{"z":13.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "39a3049400c84811db7266a4cfd3fcb0b4a6e7393d5b6ed7116cf2fd512c5eea",
+      "today": "1f9f99af2042668513b1137bdda3fdfa27d92cc1114ed9d7f3679863a9273a22",
+      "points": "e2727cb32025013e43762e34f44f87ebe02dbbd7fee41ecd65d5f42cf0ea6c54",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 2430812,
+    "trees": null,
+    "today": {
+      "wallM": 1.475,
+      "roofM": 0.585,
+      "triangles": 1574
+    },
+    "model": {
+      "wallM": 1.179,
+      "roofM": 0.528,
+      "triangles": 90
+    }
   }
 }

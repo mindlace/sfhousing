@@ -50,5 +50,25 @@
       {"name":"east step 3","levels":[{"z":0,"rect":[8.5,-2.1,17.5,1.9]},{"z":6.199999999999999}]},
       {"name":"east step 3 tile edge","levels":[{"z":6,"rect":[8.5,-2.55,18.05,2.25]},{"z":6.199999999999999},{"z":6.6,"rect":[8.5,-1.9,17.4,1.5999999999999999]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "178ea081f2c2c01889a00c5061a5202c7ad69045ab097702969c48f8e6463e08",
+      "today": "c4eaac1aa2fda1189593ab4ed0ef46601d31eaa78ac03824ae7f9d678fbdb440",
+      "points": "dc06fe7bbff02aa9a45c90850c7ebe02ce744b6a989ce12ce7b105e77a1e06b1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74138,
+    "trees": null,
+    "today": {
+      "wallM": 1.403,
+      "roofM": 0.508,
+      "triangles": 404
+    },
+    "model": {
+      "wallM": 1.184,
+      "roofM": 0.397,
+      "triangles": 502
+    }
   }
 }

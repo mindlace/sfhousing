@@ -35,5 +35,25 @@
       {"name":"south duct","box":[0.2,-17.3,19,2.4,-12.5,22.8]},
       {"name":"south-east duct","box":[1.2,-9,19,7.6,-7.1,22.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "29ccab6e3e8d3a287f1c352d750ba2ed78046d42f1f7b954aa1547956d433b61",
+      "today": "94297711393c7ae650c8c59b419d7d348a0bf7d7903cc9786e96eef4dc71ca5c",
+      "points": "a45833705ae4e3eaddd8bf95ad1b472e0b178f01ab8ceb6412c601a64d43ff4d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98314,
+    "trees": null,
+    "today": {
+      "wallM": 0.702,
+      "roofM": 1.289,
+      "triangles": 416
+    },
+    "model": {
+      "wallM": 0.331,
+      "roofM": 0.561,
+      "triangles": 202
+    }
   }
 }

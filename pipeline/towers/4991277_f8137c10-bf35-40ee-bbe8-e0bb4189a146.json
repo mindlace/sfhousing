@@ -26,5 +26,25 @@
       {"name":"east hall north","levels":[{"z":0,"rect":[17,-4,20.9,1]},{"z":11.1}]},
       {"name":"east hall south","levels":[{"z":0,"rect":[17,-8.2,22.3,-3.7]},{"z":11.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a4e3864bf0d20e86df75056cb4c7fc04603b4b6a7b2ca25906bd56372c704b3f",
+      "today": "54fec72228bc497f0c5f34d3299dc0661bbdcf02fd4422ab98820ddbd65fc36e",
+      "points": "629bf810eba87740091d947bc2a0c68a76631d0c24a5f16fde7e3c42dd6a4427",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 135178,
+    "trees": null,
+    "today": {
+      "wallM": 0.797,
+      "roofM": 0.383,
+      "triangles": 508
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.3,
+      "triangles": 264
+    }
   }
 }

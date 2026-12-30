@@ -40,5 +40,25 @@
       {"name":"west terrace","levels":[{"z":0,"outline":[[-38.41,-45.07],[-25.72,-46.74],[-25.37,-44.07],[-33.7,-42.97],[-13.6,109.71],[-17.96,110.29]]},{"z":12.2}]},
       {"name":"podium pavilion","levels":[{"z":0,"outline":[[24.9,-128.7],[31.2,-133.6],[33.4,-131],[27.4,-126.2]]},{"z":7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3716f76b52ea379102f9e70487650cd624cda166be879403499201ff80d1d5fa",
+      "today": "c54d49a8f5d01acb50a3f004ddc653b91e890e7391589e9013014912112d57cb",
+      "points": "d1df6eabd1be65e8455aef8b0abce39c3dba68e629de415eec1ff2f0efc4208b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 973703,
+    "trees": null,
+    "today": {
+      "wallM": 1.034,
+      "roofM": 1.216,
+      "triangles": 3156
+    },
+    "model": {
+      "wallM": 0.372,
+      "roofM": 0.55,
+      "triangles": 470
+    }
   }
 }

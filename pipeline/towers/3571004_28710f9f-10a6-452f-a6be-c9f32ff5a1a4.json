@@ -33,5 +33,25 @@
       {"name":"raised box","box":[1.6,1.5,0,6.2,5.6,7.35]},
       {"name":"raised box step","box":[0.4,1.5,0,2,5.2,6.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "228eb2380c2543202938ebe029e22326dd85f4c3a680356ad155c2718f8ebf0a",
+      "today": "5c6ec212e8e7d746c8b7fc5fc4819a6162180efce1180787d108b9951c5e4088",
+      "points": "0801c6406935bec6fcc17f3cecbd2dab63b51c6131e2fd98fb0e686b593d1e46",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 60657,
+    "trees": null,
+    "today": {
+      "wallM": 0.335,
+      "roofM": 0.159,
+      "triangles": 380
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.158,
+      "triangles": 262
+    }
   }
 }

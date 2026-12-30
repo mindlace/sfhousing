@@ -33,5 +33,25 @@
       {"name":"east wing","levels":[{"z":0,"outline":[[11.9,-34],[17.8,-34],[17.8,-12.1],[12.5,-12.1],[12.5,-32],[11.9,-32]]},{"z":7.35}]},
       {"name":"north link","levels":[{"z":0,"rect":[-2.7,31.5,1.6,40.5]},{"z":6.35},{"z":7.05,"rect":[-0.6,31.5,-0.5,40.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a58c952668a6495388b14b9929cf4cf813dd46e5e4f277d349ada82c00a22d52",
+      "today": "19256a7790554fe30418dd82ead2e83b5ea79340b2434fcceb1c35fdb7e69fa1",
+      "points": "63fd49c85c9a30e0b6aa7d30a8684fd174834b5e89c90e713b3a270e19ef2e90",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 150263,
+    "trees": null,
+    "today": {
+      "wallM": 0.391,
+      "roofM": 0.538,
+      "triangles": 1054
+    },
+    "model": {
+      "wallM": 0.196,
+      "roofM": 0.102,
+      "triangles": 472
+    }
   }
 }

@@ -26,5 +26,25 @@
       {"name":"north party wall","box":[-15.3,13.05,0,15.2,14.9,18.8]},
       {"name":"north stair head","box":[-15.3,13.05,0,-9.7,14.9,22.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cd92ab326c6b4b31998d13ec115658be56a96c8743521362dd12822bf06e9c66",
+      "today": "30936c8fb39b3dfb5c27fd7ced1f33f79cb229647801bbbe8f5a454009092096",
+      "points": "ca594d70791858b84197212c6ed327619a9534ff5e1307438eb8026429a37329",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94950,
+    "trees": null,
+    "today": {
+      "wallM": 0.246,
+      "roofM": 0.244,
+      "triangles": 398
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.231,
+      "triangles": 88
+    }
   }
 }

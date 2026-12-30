@@ -27,5 +27,25 @@
       {"name":"upper roof","box":[-3.5,6.2,9.5,6.8,14.6,9.85]},
       {"name":"chimney","box":[-3.3,7.1,6.8,-2.3,8.1,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "27068d1bc87f7ebbf29afed6792fcc6c75f01113984fb29fe96ff9dbae2abcd9",
+      "today": "17eb1aadfb206f0480a0e27f8f28f84c744372ed85078ee4b18d5380a9c1fded",
+      "points": "743bf46848f7cacceabebda22e2132e6367fda13d15503a9610e02d9e1d11513",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 72098,
+    "trees": null,
+    "today": {
+      "wallM": 0.583,
+      "roofM": 0.158,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.418,
+      "roofM": 0.151,
+      "triangles": 124
+    }
   }
 }

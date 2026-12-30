@@ -52,5 +52,25 @@
       {"name":"front bay 3","levels":[{"z":3.2,"rect":[0.3,-10.7,7.5,-9]},{"z":17.8}]},
       {"name":"front bay 4","levels":[{"z":3.2,"rect":[25,-10.7,32.2,-9]},{"z":17.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1c024307b1c270a9aec5414ab269dd68b20c928b25955b78915c5558167adad8",
+      "today": "d3fe035fe05ba67aaaec6a871f1f337a73df4fe879de3d8c49399807688681bd",
+      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 162553,
+    "trees": null,
+    "today": {
+      "wallM": 1.157,
+      "roofM": 0.868,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.373,
+      "roofM": 0.157,
+      "triangles": 292
+    }
   }
 }

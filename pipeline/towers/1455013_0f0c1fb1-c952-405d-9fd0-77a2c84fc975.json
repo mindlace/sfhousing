@@ -55,5 +55,25 @@
       {"name":"yard wall","levels":[{"z":0,"outline":[[3.55,18.8],[3.9,18.8],[3.9,31.5],[3.55,31.5]]},{"z":7.4}]},
       {"name":"yard wall end","levels":[{"z":0,"outline":[[3.55,31.4],[3.9,31.4],[3.9,34],[3.55,34]]},{"z":5.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "133a76fa0f22d5d05ec7d3013f90647540865c1abf132967e75160308e75fd44",
+      "today": "8ab2a272ba9d114aed763017770ea5a5d8b2369d84e4f3c3c2558163bb76072b",
+      "points": "a01132059250e1562f0a03c91241879eeab7e61459517d34e9f1abb5d87984a5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73269,
+    "trees": null,
+    "today": {
+      "wallM": 0.759,
+      "roofM": 0.846,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.3,
+      "triangles": 448
+    }
   }
 }

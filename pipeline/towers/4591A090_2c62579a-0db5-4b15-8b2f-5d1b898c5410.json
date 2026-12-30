@@ -25,5 +25,25 @@
       {"name":"lean-to","levels":[{"z":0,"rect":[-44.4,-16.1,45.1,-6.5]},{"z":6.3},{"z":6.3,"rect":[-44.4,-16.7,45.1,-6.5]},{"z":6.6,"rect":[-44.4,-16.7,45.1,-6.5]},{"z":7.5,"rect":[-44.4,-6.6,45.1,-6.5]}]},
       {"name":"roof monitor","levels":[{"z":12,"rect":[-33.7,1.5,34,7.3]},{"z":14.4,"rect":[-33.7,1.5,34,7.3]},{"z":14.7,"rect":[-33.7,4.4,34,4.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e7cb38effd2d3411a3de38502eff67b1f4e3e6dcb290c3ff078984fe102d32da",
+      "today": "4b785e349093c82ecdbffbdf63414347daee06d9ed350d048c6b3d944af814d3",
+      "points": "2b1dac0bd414d6137bf531aeb2d78989989bcffce26aa0e8cf137be253e968e1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 232848,
+    "trees": null,
+    "today": {
+      "wallM": 0.346,
+      "roofM": 0.451,
+      "triangles": 384
+    },
+    "model": {
+      "wallM": 0.07,
+      "roofM": 0.07,
+      "triangles": 84
+    }
   }
 }

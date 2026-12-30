@@ -319,5 +319,25 @@
       {"name":"garden wall","levels":[{"z":113.8,"outline":[[7.68,13.44],[7.98,13.442],[7.955,18.342],[7.655,18.34]]},{"z":117.2}]},
       {"name":"lawn bank","levels":[{"z":113.8,"outline":[[1.688,-16.992],[13.088,-16.932],[13.074,-14.232],[1.674,-14.292]]},{"z":115.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e38601df960779b515ab58320592a286618093d894dd0058fa0728da4920a3df",
+      "today": "c3a0be3cc67bd3c69e59ce5a1c6ae14c2139c713fc361de8955b759ed9db0445",
+      "points": "4cd4b9c4914671ee1dbd607c0db70a28c601e9e8d358237c4df4d173ed62eacf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 239969,
+    "trees": null,
+    "today": {
+      "wallM": 0.627,
+      "roofM": 1.085,
+      "triangles": 1954
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.379,
+      "triangles": 5122
+    }
   }
 }

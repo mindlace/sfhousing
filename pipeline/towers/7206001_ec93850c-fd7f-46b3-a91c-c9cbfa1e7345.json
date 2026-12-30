@@ -29,5 +29,25 @@
       {"name":"north stair hood","levels":[{"z":0,"rect":[-39.2,1.8,-36,3.6]},{"z":2.9},{"z":3.9,"rect":[-39.2,1.8,-37.5,3.6]}]},
       {"name":"south stair hood","levels":[{"z":0,"rect":[-38.8,-5.1,-35.6,-3.4]},{"z":2.9},{"z":3.9,"rect":[-38.8,-5.1,-37.1,-3.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "926d650788e453343d5047902fc77013cfde99229ab910f69421ec5d9b4f28e6",
+      "today": "cb628fd9e29cb6685c6994961841894f01ba950614087d6476d0545cce411269",
+      "points": "113442b14d728d35f66c6358dabb046a746f35e46ca92dfeab0f52fca58b32cf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 756616,
+    "trees": null,
+    "today": {
+      "wallM": 0.448,
+      "roofM": 0.212,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.034,
+      "roofM": 0.125,
+      "triangles": 180
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"south bay","box":[83.6,18,0,91.6,30.1,8.7]},
       {"name":"roof plant","box":[-70.5,10.5,7.5,-62.5,15.5,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "46ba380a8a29de6bb561cac23a16d3893a9d9298f28b25a85cb49c59eff7b07d",
+      "today": "79917acb0dd7e6e43593d44754b2be1f7aa05b0feb412752497f75f6205bc227",
+      "points": "3a1c39a4e2ace12cbac8e4e3e3f2e5df492a76827be94232966b64e74f657b77",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 951927,
+    "trees": null,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.362,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.139,
+      "triangles": 68
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"roof house","box":[-6.7,-0.6,11.5,-1.9,2.2,13.7]},
       {"name":"canopy","levels":[{"z":4.9,"outline":[[20.2,5],[27.8,2.47],[28.5,4.5],[20.9,7.03]]},{"z":5.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2d3548d5005169f70553b7f1721d50625f1cdbe64ac8f39c8a644f50cc9565b5",
+      "today": "dbcbd307c0fb730538c71a865b0eb5d5ddc17eba1da3118b25ce41c41c1e643c",
+      "points": "697da8a81a0b1a86d25d2ded092bd44767b12ad703513eef5e76650a51cb3129",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103749,
+    "trees": null,
+    "today": {
+      "wallM": 0.159,
+      "roofM": 0.113,
+      "triangles": 156
+    },
+    "model": {
+      "wallM": 0.077,
+      "roofM": 0.082,
+      "triangles": 78
+    }
   }
 }

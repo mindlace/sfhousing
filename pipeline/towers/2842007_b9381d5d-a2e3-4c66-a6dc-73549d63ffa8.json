@@ -51,5 +51,25 @@
       {"name":"low west side, north","box":[-10.7,2,0,-6.5,12.2,8]},
       {"name":"terrace","box":[-14.7,-21.9,0,-6.5,-7.3,0.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5503687428f6f1d1b3e740d43ba85a18a61fd911b859ac1ae9e1155f203339a1",
+      "today": "7d5939b800e58b840be32ab6f0da8a9f002843014e7b90859838b23e106d08ee",
+      "points": "29e9418af8d0977f26ad471af1996c44ad088f182cb9f9c88b35f7f1c383bf8f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 347463,
+    "trees": null,
+    "today": {
+      "wallM": 0.826,
+      "roofM": 0.623,
+      "triangles": 550
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.158,
+      "triangles": 954
+    }
   }
 }

@@ -43,5 +43,25 @@
       {"name":"centre tower","levels":[{"z":0,"outline":[[-6.75,-6.5],[0,-6.5],[0,0.8],[-6.75,0.8]]},{"z":25.35},{"z":25.35,"outline":[[-7.35,-7.15],[0.5,-7.15],[0.5,1.2],[-7.35,1.2]]},{"z":25.6},{"z":26.85,"outline":[[-3.5,-3.05],[-3.4,-3.05],[-3.4,-2.95],[-3.5,-2.95]]}]},
       {"name":"link parapet","box":[6,-3.4,0,7.3,3.6,19.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dbee5d35d9a538897e93cdca7dd81001aedc21cf44a9ded09090a7a005af631c",
+      "today": "00695525834f26a5b96ed98ce098b86eb5b5ee103e40d3691083edd695d20f6f",
+      "points": "ae2f3c00216a753bb4b7ccebbe84478903fa14ec17081b71f10aadfd820ed0be",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 300645,
+    "trees": null,
+    "today": {
+      "wallM": 1.196,
+      "roofM": 0.726,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.145,
+      "triangles": 946
+    }
   }
 }

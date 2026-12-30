@@ -38,5 +38,25 @@
       {"name":"plant south","box":[2.2,-7.6,8.5,4.8,-5.5,10.2]},
       {"name":"unit on the low roof","box":[-10.2,-8.5,5,-8.6,-2,7.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a7e6e054758dcdcc9328529f334ddb892b6ed7a225cd8d1394a766c552d15071",
+      "today": "5a2fec546a80165e30088f02eaeacf84ed84870a93ea98341710dfd4d73db894",
+      "points": "d6c1ebd15b1a9df85f1dd634cef7522e1c2493a29b2706975d515914694511bb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 58815,
+    "trees": null,
+    "today": {
+      "wallM": 0.685,
+      "roofM": 0.156,
+      "triangles": 274
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.081,
+      "triangles": 174
+    }
   }
 }

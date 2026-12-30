@@ -115,5 +115,25 @@
       {"name":"low roof south-east","box":[3.6,-18.5,0,20.9,-11,5]},
       {"name":"low roof south","box":[-19.4,-15.8,0,4,-14,5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d4f48a24bb982119ddcf4eb74aa47e28751ba633a00450dbbfaa7e4674a4f0fe",
+      "today": "8fbc97ade2249a1dc96bc432b37d75f2509d0411e0e85611debafe2dc675d7eb",
+      "points": "ca9f74a99d7e27a80b15d2bb3ce0aa7c6222647be6245f959d8766029ed19099",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 353061,
+    "trees": null,
+    "today": {
+      "wallM": 1.132,
+      "roofM": 1.621,
+      "triangles": 318
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.35,
+      "triangles": 5854
+    }
   }
 }

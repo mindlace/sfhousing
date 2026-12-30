@@ -37,5 +37,25 @@
       {"name":"northwest corner, back","box":[-13.7,12.8,7,-10.3,14.1,9.1]},
       {"name":"northwest corner, back east","box":[-10.4,12.8,4,-6.6,14.1,8.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "864d2c87706cd0c9d7737380b3ce0b364a362ae79d68e60d9084f4330683c217",
+      "today": "0e0889948ba99cf9d97b31bd0c4735158a84f9e75da15908c6360bfc83a10401",
+      "points": "5d012fad0ee3acbc4155363762f9b132c7e0ba7a136d797c2143ad0835035e60",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54476,
+    "trees": null,
+    "today": {
+      "wallM": 0.191,
+      "roofM": 0.129,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.08,
+      "triangles": 230
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"street parapet 2","levels":[{"z":6.5,"outline":[[0,11.7],[15.12,11.25],[15.15,11.65],[0,12.1]]},{"z":8.05}]},
       {"name":"back parapet","levels":[{"z":6.5,"outline":[[-15.75,-11.6],[-5.4,-11.67],[-5.4,-11.3],[-15.75,-11.2]]},{"z":8.05}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cabba7a3c1bf730b847d77e1f0fe68bc3a372cfe228ac30c06b2dfe71d517378",
+      "today": "730638ced5d4697ba39601ae3ee9922d9643283025b153bc99e8b969d378c6a8",
+      "points": "6a518b8c751c583b9188b99ef2e1e0a6413a698be3a6930990835cc38e610926",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70377,
+    "trees": null,
+    "today": {
+      "wallM": 0.24,
+      "roofM": 0.309,
+      "triangles": 370
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.223,
+      "triangles": 128
+    }
   }
 }

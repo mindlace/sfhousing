@@ -30,5 +30,25 @@
       {"name":"west duct","box":[-16.8,-1,45,-15,2,50.4]},
       {"name":"roof unit","box":[11.4,-6.5,45,15.8,-5.2,50.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cdab7347373e4e5e1f9867d15f48ef48b37f544c47bd3480b5238f96c01564d7",
+      "today": "4d73a812d07bf73e4857e0a0b6b88a4002e26d701ff2994bee627755a21dc0c0",
+      "points": "913c15c779f1db55c0442d7026f78256909b2f5b52a71ddf9ff3e086826dfb04",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 454422,
+    "trees": null,
+    "today": {
+      "wallM": 0.489,
+      "roofM": 0.401,
+      "triangles": 630
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.103,
+      "triangles": 310
+    }
   }
 }

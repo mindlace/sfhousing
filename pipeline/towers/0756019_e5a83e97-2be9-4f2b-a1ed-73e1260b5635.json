@@ -36,5 +36,25 @@
       {"name":"stair landing","box":[-10.1,3.7,0,-7.8,6,3.1]},
       {"name":"entry stair","levels":[{"z":0,"rect":[-9.6,5.9,-8.2,9.9]},{"z":1},{"z":1,"rect":[-9.6,5.9,-8.2,8.6]},{"z":3.1,"rect":[-9.6,5.9,-8.2,6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7ff792b28424212fc2dd83f77eb17e9b3fbcd09c8bed36b6c37bcd2a032d01c0",
+      "today": "dda1cae111edcb89ab0e5d7dc155239bad4c83819142104f3a40a58142046bbf",
+      "points": "951c177db53787c85161120932a5f4376c9a1461ed4173892127dcbcc95bcff2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 53624,
+    "trees": null,
+    "today": {
+      "wallM": 0.452,
+      "roofM": 0.486,
+      "triangles": 142
+    },
+    "model": {
+      "wallM": 0.118,
+      "roofM": 0.382,
+      "triangles": 244
+    }
   }
 }

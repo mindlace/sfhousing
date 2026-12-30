@@ -44,5 +44,25 @@
       {"name":"roof housing","box":[14.9,-5.5,12,17.5,-2,14.5]},
       {"name":"roof housing","box":[31,10,12,33.6,13.5,14.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ed1a5a95f2f5d01160328bd29c7854765e6e8056c33df94b6c30b926868e7e71",
+      "today": "31ed20c5d6d3c2abd60d82a2c2d828ab672c10c45b37e5f9777005cdfec0b3d0",
+      "points": "1093464366d465916190bb5ff221667aab8e58ae73157d58d0a3ececb729b0b9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 284797,
+    "trees": null,
+    "today": {
+      "wallM": 0.312,
+      "roofM": 0.419,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.283,
+      "triangles": 306
+    }
   }
 }

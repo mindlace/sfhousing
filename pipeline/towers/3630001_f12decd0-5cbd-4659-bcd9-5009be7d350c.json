@@ -49,5 +49,25 @@
       {"name":"north chimney","box":[-13.3,26.6,13,-11.3,28.9,16.2]},
       {"name":"north east chimney","box":[-5.8,28.9,12.5,-3.6,31.1,15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7453343c6f13a8a3837cb07b41c5f9ef85a6d314e8a2dacffdff2cc8da20bc3a",
+      "today": "39d60d628eba73533c6e7155277438881b156dc647bfd9c5f3ca444d1daaea4b",
+      "points": "1b3985340822d8c68d6365924a1e41f51e85822026b3ae60b1bb0029bee13319",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 304450,
+    "trees": null,
+    "today": {
+      "wallM": 0.963,
+      "roofM": 0.729,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.834,
+      "roofM": 0.057,
+      "triangles": 404
+    }
   }
 }

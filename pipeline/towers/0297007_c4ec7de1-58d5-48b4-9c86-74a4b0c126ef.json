@@ -41,5 +41,25 @@
       {"name":"south-east room","box":[6.5,-20.7,32,11,-17,35.6]},
       {"name":"cooling plant","box":[6.9,-16.8,32,10.3,-14.6,33.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30abc9da32c115d6e793a05bead3b48362ff6cb4d8a055b303434bdbd7053304",
+      "today": "b33c01991e7e8666217d1f9422ff4200d19ab52c3ae4d7271e089b4473dd28f4",
+      "points": "007b0699e2885881dacfd17656fdc789befadd186a596b6891b894552013e541",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 111562,
+    "trees": null,
+    "today": {
+      "wallM": 0.341,
+      "roofM": 0.429,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.209,
+      "triangles": 216
+    }
   }
 }

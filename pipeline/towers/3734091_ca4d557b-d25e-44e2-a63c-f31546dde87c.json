@@ -159,5 +159,25 @@
       {"name":"air handler east","box":[10,32,14.4,13.8,46,18.1]},
       {"name":"west screen","levels":[{"z":14.4,"outline":[[-20.9,29],[-15.6,29],[-15.6,34.3],[-20.9,34.3]],"holes":[[[-20.5,29.4],[-16,29.4],[-16,33.9],[-20.5,33.9]]]},{"z":16.95}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ca814d1a921746cc7fdb73ca507303cebcc2fe3a6fef92ef9a89284b64d8a514",
+      "today": "3efba7dcdad01255b6f94b9f74ac35ab4d7fab9425608d24c8e99eda9318fdd3",
+      "points": "793dfc2244f2ada3c9fdb5c8bea9c18809c3deb8e696af7cd8305e572d8fe1d3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 985482,
+    "trees": null,
+    "today": {
+      "wallM": 1.507,
+      "roofM": 1.092,
+      "triangles": 456
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.079,
+      "triangles": 3020
+    }
   }
 }

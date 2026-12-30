@@ -29,5 +29,25 @@
       {"name":"front dormer","levels":[{"z":16.1,"outline":[[-3.4,-16],[3.9,-16],[3.9,-9.5],[-3.4,-9.5]]},{"z":16.4},{"z":17.62,"outline":[[-1.4,-16],[1.9,-16],[1.9,-9.5],[-1.4,-9.5]]},{"z":17.9,"outline":[[0.2,-16],[0.3,-16],[0.3,-9.5],[0.2,-9.5]]}]},
       {"name":"entrance porch","levels":[{"z":0,"outline":[[-2.9,-16.3],[3.4,-16.3],[3.4,-14],[-2.9,-14]]},{"z":8},{"z":9.6,"outline":[[0.2,-16.3],[0.3,-16.3],[0.3,-14],[0.2,-14]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "27e04d481b7aa8831fc6504929b223bb37d46312f956c230952b1be02395c03a",
+      "today": "5ffe24b5ef77858c4fb6d3521cd35741fa078267d15f7064cb7eee3784a791fc",
+      "points": "499ffc62e49ca1867ff9d58c5d52eb3c7f11cf233805bd96e37039e8d9075a9c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70371,
+    "trees": null,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.084,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.083,
+      "triangles": 190
+    }
   }
 }

@@ -18,5 +18,25 @@
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-34.6,-30.4],[34,-30.4],[34,30.8],[-34.6,30.8]]},{"z":10.9,"outline":[[-34.6,-30.4],[34,-30.4],[34,30.8],[-34.6,30.8]]},{"z":12.25,"outline":[[-34.6,-0.05],[34,-0.05],[34,0.05],[-34.6,0.05]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a93e507f1f221d14bd7816ebfe6585be305d9bf22fd0908b0d2f0f8c793f3a7",
+      "today": "1db7cce13c4f373042f1d15d7f65fa2507b508680260137f370f759cbb4dcdba",
+      "points": "348f088f0de197691f7f29fd9ad4aa55da36d04bb7711b82d54b644624464c45",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 432491,
+    "trees": null,
+    "today": {
+      "wallM": 0.284,
+      "roofM": 0.323,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.101,
+      "triangles": 20
+    }
   }
 }

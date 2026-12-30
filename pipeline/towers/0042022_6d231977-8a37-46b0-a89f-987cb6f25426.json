@@ -39,5 +39,25 @@
       {"name":"west frame 9.1","levels":[{"z":9,"outline":[[-8.3,9.1],[-6,9.1],[-6,10.1],[-7.6,10.1],[-7.6,10.7],[-6,10.7],[-6,11.3],[-8.3,11.3]]},{"z":13.65}]},
       {"name":"west frame 9.1 floor","box":[-7.6,9.799999999999999,8.5,-6,11,12]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b83b8fbd9a6181f02b65e448fa8088205e376a48eaae4658d6d0dd59aaa11e4a",
+      "today": "c526b48ab3e04aaf2571dca291487edec1ea319747910631ac51f540a73ab670",
+      "points": "05020033aa045cc4c7ab8f5ab9a31a1a46be3693f8a6bbe70e68c67e4e529774",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70032,
+    "trees": null,
+    "today": {
+      "wallM": 0.863,
+      "roofM": 0.426,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.299,
+      "roofM": 0.139,
+      "triangles": 470
+    }
   }
 }

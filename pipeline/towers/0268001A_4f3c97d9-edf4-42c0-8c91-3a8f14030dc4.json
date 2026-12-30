@@ -632,5 +632,25 @@
       {"name":"roof plant","box":[-34.9,13.4,47,-31.4,18.1,48.1]},
       {"name":"roof plant","box":[-30.8,-10.4,47,-29.6,-8.7,48.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "783aee5a59e5c88f9bdc9fde5ddd367480a576233563a497ee179165069fcac6",
+      "today": "a7cad4a4b5f517bd6e7c472a0b48c3fcf1e63b039a258b64114b3be32b0d8eb7",
+      "points": "8bbe58b1c4c6829ff35ff2751fe7b7bea4552abc7a17b7091470e1ae7a5e3f8f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 719762,
+    "trees": null,
+    "today": {
+      "wallM": 1.6,
+      "roofM": 1.121,
+      "triangles": 674
+    },
+    "model": {
+      "wallM": 1.139,
+      "roofM": 0.47,
+      "triangles": 14948
+    }
   }
 }

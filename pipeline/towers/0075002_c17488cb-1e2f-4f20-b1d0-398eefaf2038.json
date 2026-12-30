@@ -36,5 +36,25 @@
       {"name":"link roof to the next building","box":[17.5,-10.5,0,19.1,12.2,3.45]},
       {"name":"skylight","levels":[{"z":4.6,"rect":[-10,2.35,10.3,5.7]},{"z":5.48},{"z":5.82,"rect":[-10,2.35,10.3,2.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81ecc8f31c4ee8f5982b49c9f61b1400cc8803b18c790e74cde31dcf552ffe12",
+      "today": "5d4cdaf24710a73e4cced997bfc1cfce571c026c0ff21ac4779256956d9230b8",
+      "points": "6f4e0cc1ebb0d9b07b75015e8170e6119ecab5cf08cce00fc10157966de9251c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 95318,
+    "trees": null,
+    "today": {
+      "wallM": 0.925,
+      "roofM": 0.061,
+      "triangles": 66
+    },
+    "model": {
+      "wallM": 0.834,
+      "roofM": 0.057,
+      "triangles": 84
+    }
   }
 }

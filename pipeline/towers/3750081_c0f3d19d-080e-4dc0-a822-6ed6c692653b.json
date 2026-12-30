@@ -33,5 +33,25 @@
       {"name":"back parapet","levels":[{"z":0,"outline":[[4.5,-15],[5,-15],[5,-11.4],[10.9,-11.4],[10.9,-10.9],[4.5,-10.9]]},{"z":6.45}]},
       {"name":"side wall","levels":[{"z":0,"rect":[10.75,-11.4,12.2,14.8]},{"z":9.5},{"z":9.87,"rect":[10.75,-11.4,10.85,14.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4e59911d7589ea17902396f0dc2b52122c20a28a0ebae452dcf88a3fd885896c",
+      "today": "5ca857705c441c39d28c22c6b18bcc0f6f6e096a616312c29257a81037d5d4e4",
+      "points": "7a647c0bd02e67691eb307a8a625510a0bb9509b962f9a27354b4db5dbf3f832",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80009,
+    "trees": null,
+    "today": {
+      "wallM": 0.337,
+      "roofM": 0.16,
+      "triangles": 178
+    },
+    "model": {
+      "wallM": 0.278,
+      "roofM": 0.15,
+      "triangles": 86
+    }
   }
 }

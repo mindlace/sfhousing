@@ -42,5 +42,25 @@
       {"name":"west link","box":[-15.5,-4,0,-12,0.4,2.4]},
       {"name":"east link","box":[12.1,-4,0,15.6,0.4,2.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "096ff2b15051ecfb32a7fc62eba7d86d6f34e1c0c31d8d2fb17bf22e7a400e8d",
+      "today": "a80c1c1903e30325574f54d1b64fd401d6ffacbe71e8f5a4f61a14b0f4a1eefb",
+      "points": "4537018d8adc368a7a3ae58f8dd32bb0d225a6619c34056042178dfa8a0df153",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 286313,
+    "trees": null,
+    "today": {
+      "wallM": 0.761,
+      "roofM": 0.974,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.065,
+      "triangles": 264
+    }
   }
 }

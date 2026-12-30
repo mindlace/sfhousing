@@ -43,5 +43,25 @@
       {"name":"north plant north","box":[4,10.6,20.4,9.6,12.4,22.8]},
       {"name":"north plant screen","levels":[{"z":20.4,"outline":[[-6.8,8.04],[-6.8,9.9],[-7.2,9.9],[-7.2,7.96],[-6.45,6.35],[-5.04,5.7],[9.36,5.7],[10.97,6.67],[11.51,8.49],[11.08,10.29],[10.2,11.37],[10.2,15],[9.8,15],[9.8,11.23],[10.72,10.11],[11.09,8.51],[10.63,6.93],[9.24,6.1],[-4.96,6.1],[-6.15,6.65]]},{"z":23.45}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "230dbdf4526c87034b414dbce0bba7b4b8e83eed171cf8aa9ea720a376cd45e8",
+      "today": "057bd6fdfdc44d913d727ff4627e3889b7b564baacfbbc095247eb87c8dd8de8",
+      "points": "71e1ead16842a06a9279d5c8c945340a0e80aa5bc33aaa73d9d950b646b70a23",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 129597,
+    "trees": null,
+    "today": {
+      "wallM": 0.19,
+      "roofM": 0.744,
+      "triangles": 828
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.175,
+      "triangles": 476
+    }
   }
 }

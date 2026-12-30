@@ -277,5 +277,25 @@
       {"name":"planter, court south, end","box":[-6.55,-8.4,8,-3,-7.45,9.28]},
       {"name":"stair wall","box":[-8.6,-7.4,8,-8.2,-4.55,9.22]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b586c09a7d1e0c7b1461bc8eecc2d5c24977c41eab6d587742b281bf43eec26b",
+      "today": "06f4518e9b432ea4b85761ba7e753c4188b31a1ad93d1c6950eca4623ee7e887",
+      "points": "50b71f8e5a2bb483f3f4bdf13c583da1376dcd2f938883775fb9611f9b681102",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 114818,
+    "trees": null,
+    "today": {
+      "wallM": 0.386,
+      "roofM": 0.661,
+      "triangles": 744
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.18,
+      "triangles": 5808
+    }
   }
 }

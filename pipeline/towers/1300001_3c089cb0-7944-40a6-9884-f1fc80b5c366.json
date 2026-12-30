@@ -39,5 +39,25 @@
       {"name":"south-east platform","box":[10,-38.8,0,12.4,-32.7,1.03]},
       {"name":"east platform","box":[10,-17.6,0,12.4,-10.1,1.03]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c2d6ef7fb9623ef9a1ab8e49dac78d58831f2f84f4d12b8854d8d0c4e50a9f9f",
+      "today": "fd648e599ec3818d857b08dd1acbb91893922a9924f739a8ffc7cc63b1742704",
+      "points": "7c36401df55b1c640751347bcdf3588c2bf816b25c08f4647aa451a215a59524",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 239179,
+    "trees": null,
+    "today": {
+      "wallM": 3.632,
+      "roofM": 0.912,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 3.404,
+      "roofM": 0.213,
+      "triangles": 248
+    }
   }
 }

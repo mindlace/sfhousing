@@ -32,5 +32,25 @@
       {"name":"plant screen","levels":[{"z":10,"outline":[[-5.5,-1.3],[1.5,-1.3],[1.5,8.8],[-5.5,8.8]],"holes":[[[-5.1,-0.9],[1.1,-0.9],[1.1,8.4],[-5.1,8.4]]]},{"z":12.5}]},
       {"name":"plant by the screen","box":[-5.5,-1.3,10,-3,1.6,12.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6c84ffa108ac073b92ae4493f67bbc76755b4031eb535569af9b9494bc55b633",
+      "today": "ccf18f767eb933ff249315f58617ed5e8b589ec4b9e938dfd1ac8a237a44b536",
+      "points": "254b00542d3d68826d3b011c2ca6f1a8927382e15a3fb2114e74e8a5b1e9222f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91086,
+    "trees": null,
+    "today": {
+      "wallM": 0.304,
+      "roofM": 0.129,
+      "triangles": 450
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.119,
+      "triangles": 256
+    }
   }
 }

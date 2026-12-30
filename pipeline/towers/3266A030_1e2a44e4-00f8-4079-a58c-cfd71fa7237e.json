@@ -44,5 +44,25 @@
       {"name":"southwest link","box":[-36.5,-28.6,0,-27.5,-22,4.8]},
       {"name":"east gallery","box":[-9,-42.1,0,-0.35,-1.5,4.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a255f35f0a97f5f13ca8a9ffaa77c2f2475fbbb771eddc8adf2595446fee8587",
+      "today": "e7b2b53a37fe07331a9089b2797915c116d5847fc243e595f8771067e743b0d5",
+      "points": "ba1ed4cf6d08fb8a2b9c77cb257c3b69cb6181339de96509807ba292db80963a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 625102,
+    "trees": null,
+    "today": {
+      "wallM": 0.662,
+      "roofM": 0.769,
+      "triangles": 1296
+    },
+    "model": {
+      "wallM": 0.287,
+      "roofM": 0.117,
+      "triangles": 360
+    }
   }
 }

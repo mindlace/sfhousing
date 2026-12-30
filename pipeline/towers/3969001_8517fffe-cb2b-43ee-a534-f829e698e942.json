@@ -24,5 +24,25 @@
       {"name":"hall","levels":[{"z":0,"rect":[-7.7,-39,7.1,38.1]},{"z":15},{"z":15.25,"rect":[-0.35,-39,-0.25,38.1]}]},
       {"name":"entrance canopy","levels":[{"z":3.2,"rect":[6.9,-1,8.4,7.3]},{"z":3.95,"rect":[9.8,-1,11.3,7.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4ca1479c7d8425caf4d352e6437bbf253c401cf35b2b64dc422070e6cd9cd172",
+      "today": "6c1343f8cce78523ed2e3a65982d21954a5038254c163b335b6cabfefd4ca46c",
+      "points": "010048a707979c0e110f3889cd2176d8fe7356520f7d259d1c5ae8f3e4b0754b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 124121,
+    "trees": null,
+    "today": {
+      "wallM": 0.482,
+      "roofM": 0.087,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.281,
+      "roofM": 0.051,
+      "triangles": 40
+    }
   }
 }

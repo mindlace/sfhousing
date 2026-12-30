@@ -52,5 +52,25 @@
       {"name":"east dormer 5","box":[4.7,-20.8,15.6,5.9,-19,18]},
       {"name":"rear west dormer","box":[-6,-21.4,15.6,-4.7,-19.9,18]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "441143f3c453bffc905e84adf7a5a3563062a8734186497515a286ab56d82911",
+      "today": "6978fdebc8abb68bcf3cf985ac5ed462188acd7ae603af60306d388d6bb6a064",
+      "points": "b094f4876f956d0dcced08c65d0d23c968d3223557adc1c913496e7373c025d2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 33210,
+    "trees": null,
+    "today": {
+      "wallM": 0.305,
+      "roofM": 0.247,
+      "triangles": 736
+    },
+    "model": {
+      "wallM": 0.256,
+      "roofM": 0.205,
+      "triangles": 360
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"stair tower","levels":[{"z":0,"rect":[2.45,-22,7.95,-17.4]},{"z":11.35},{"z":13.35,"rect":[2.45,-17.5,7.95,-17.4]}]},
       {"name":"landings","box":[7,-22,0,9.2,-15.9,7.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dd22101d8217a4258a4a2b9b4f1997b361788f4eb1b29685f0b949ed5b9e0134",
+      "today": "79c339a13f347eca6209dd82a5c864dbedd74aa0df7f79e442ad82140dbddca0",
+      "points": "2d7e5ac60826b796e57ba02a972e7f35480e293a81c2be29437fd8cae600ad0a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 99628,
+    "trees": null,
+    "today": {
+      "wallM": 1.004,
+      "roofM": 0.796,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.826,
+      "roofM": 0.564,
+      "triangles": 378
+    }
   }
 }

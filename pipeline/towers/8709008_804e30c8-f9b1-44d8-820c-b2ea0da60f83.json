@@ -122,5 +122,25 @@
       {"name":"yard store","box":[-11,34,0,-8,38.9,3.5]},
       {"name":"north canopy","box":[-13,54.8,0,3.6,60,4.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d5972a9465ae7748b819881f4295086fa8cabf66d9a039408e6696ee336920e3",
+      "today": "4d41cf07d3c01e0afaf8781800045161402360db1fe5167ce2ddbdb04502acb8",
+      "points": "3ebe12f097d7f6b46253a4b4bde96c8c8f7167f8f4ec3650694c7c32bb53d683",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 368231,
+    "trees": null,
+    "today": {
+      "wallM": 2.87,
+      "roofM": 2.145,
+      "triangles": 1500
+    },
+    "model": {
+      "wallM": 0.317,
+      "roofM": 0.578,
+      "triangles": 1452
+    }
   }
 }

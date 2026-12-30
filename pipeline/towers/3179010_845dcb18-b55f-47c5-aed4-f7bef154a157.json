@@ -37,5 +37,25 @@
       {"name":"roof slab","levels":[{"z":8.7,"outline":[[3.2,-13.8],[20,-13.8],[20,11.2],[-22.4,11.2],[-22.4,-9.05],[3.2,-9.05]]},{"z":10}]},
       {"name":"east shaft","levels":[{"z":0,"rect":[18,0.35,22.35,3.55]},{"z":10}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e3d6a99bfa4100b7ca4b22b8efbd8678a6d7ef0ab74be5833c955334ac1f68b6",
+      "today": "6a2a0ca03dd334629866382d9e6555aa04ca8a582dfbea28e17b97731fa97522",
+      "points": "8afdae4544ed890583aa384479b650f3776bc67a9ee2a882ad8fa4285d7e7287",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 117646,
+    "trees": null,
+    "today": {
+      "wallM": 0.97,
+      "roofM": 0.276,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.701,
+      "roofM": 0.219,
+      "triangles": 152
+    }
   }
 }

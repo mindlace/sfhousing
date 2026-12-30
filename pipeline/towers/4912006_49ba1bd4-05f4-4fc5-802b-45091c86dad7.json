@@ -37,5 +37,25 @@
       {"name":"west roof room","levels":[{"z":0,"outline":[[-10.3,13.8],[-7,13.8],[-7,25.2],[-10.3,25.2]]},{"z":8}]},
       {"name":"small west roof room","levels":[{"z":0,"outline":[[-10.3,-2.6],[-8,-2.6],[-8,3.2],[-10.3,3.2]]},{"z":7.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bee1065ae1d7b0a33cc33da903ba62b111797923f93b04266117c8c694c700cd",
+      "today": "7bfb8c7fdc55ecc3780f634ea379232c6ba0e9a78779fe3c303f5076d1466c23",
+      "points": "3945b337015c6d1a3ccdb3dd61d0f49d94d9b0005ef91dcc930a03fef7e0f547",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 205686,
+    "trees": null,
+    "today": {
+      "wallM": 0.655,
+      "roofM": 0.674,
+      "triangles": 178
+    },
+    "model": {
+      "wallM": 0.145,
+      "roofM": 0.223,
+      "triangles": 162
+    }
   }
 }

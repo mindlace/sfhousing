@@ -29,5 +29,25 @@
       {"name":"west stair house","box":[-87.5,4,26,-85.8,9.8,28.7]},
       {"name":"east stair house","box":[86.6,-9.1,26,88.3,-3.2,28.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f07af647888d826b02a25c60d277ab1a5cadb4000152a5f1ac55797ddbc1c275",
+      "today": "4110b657cff798aed9304f2cefb67c2120a9068a976d9f0a81ef43b415467e48",
+      "points": "e225030c87d6be40c1ff624ef1000fd69678c82c80f794aa25c2c5f5c37ac262",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 386685,
+    "trees": null,
+    "today": {
+      "wallM": 0.299,
+      "roofM": 0.226,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.135,
+      "triangles": 108
+    }
   }
 }

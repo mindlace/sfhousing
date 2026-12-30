@@ -37,5 +37,25 @@
       {"name":"bay west 4","box":[-7.9,8.8,0,-5.7,13,11.5]},
       {"name":"bay east 4","box":[5.8,8.8,0,7.9,13,10.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f80d973b7c314a7e5d26d697f8642671a411622eadc4b4af2bba0044ff73052d",
+      "today": "0aae25c9d91d4ffad60770ac3eab4249b2235dc88e11c24adb1b06a476c599fb",
+      "points": "e8de64576bc1b8e87333e7866b32020eb10367c2a0cb0e29a0f6c5e9a590620e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 77298,
+    "trees": null,
+    "today": {
+      "wallM": 0.37,
+      "roofM": 0.147,
+      "triangles": 436
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.084,
+      "triangles": 398
+    }
   }
 }

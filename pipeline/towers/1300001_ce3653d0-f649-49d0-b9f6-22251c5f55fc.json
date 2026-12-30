@@ -44,5 +44,25 @@
       {"name":"south landing","box":[-9.4,-20.6,4.6,-8,-17.4,4.9]},
       {"name":"south landing roof","box":[-9.4,-20.6,8.7,-8,-17.3,9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e0891bd020d5926b9cfd5498c054f9b603485f63ee16034ad0ed1b16aa79e47e",
+      "today": "9709c5896d63e8b7b3e61e0cba906db2059f341e2437e60f37bb89e58a67cce2",
+      "points": "5f8b5d23b08384fb46da981e714ca56d56fbf0fa941e694b2dbb8781080218de",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80835,
+    "trees": null,
+    "today": {
+      "wallM": 0.301,
+      "roofM": 0.058,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.091,
+      "roofM": 0.051,
+      "triangles": 344
+    }
   }
 }

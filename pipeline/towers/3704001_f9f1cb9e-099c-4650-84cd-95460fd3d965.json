@@ -103,5 +103,25 @@
       {"name":"skylight beam","box":[-9,-4.8,29.5,10.2,-4.2,31.4]},
       {"name":"skylight duct","box":[-8.3,-0.2,29,9.2,1.6,31.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a5d87683e9bd18a2de5b453a669c480080a6300dc493098edd73a8297a3c898d",
+      "today": "483b5373a953ce273a5d3f30f3068153d987177dfaa32fb5c5cb5e7e69fecc9d",
+      "points": "27f71ea14372afb3200ac87c2f87137c983a73d83e5c710034bf7f4a177e046e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 335125,
+    "trees": null,
+    "today": {
+      "wallM": 0.804,
+      "roofM": 0.709,
+      "triangles": 1820
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.197,
+      "triangles": 992
+    }
   }
 }

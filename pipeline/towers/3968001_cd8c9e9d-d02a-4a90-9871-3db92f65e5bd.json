@@ -24,5 +24,25 @@
       {"name":"skylight east","levels":[{"z":5,"rect":[0.4,4.2,4.4,7.9]},{"z":7.2},{"z":8.1,"rect":[0.4,4.2,0.5,7.9]}]},
       {"name":"south parapet","box":[-3,-8.8,0,4.9,-8.4,7.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f5741fc79daba13eed881eb958d1ba91d38d63d2f79e4ef1c9c75e2e7511542d",
+      "today": "3ab0afa136735fde9a683b764320730a7eb4f72dd04bd2c2d3bc5e9ec851d5d6",
+      "points": "9e530a931cccf061fdff119dda0e98913a2fb047abe19993818302f212dbade9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51415,
+    "trees": null,
+    "today": {
+      "wallM": 0.48,
+      "roofM": 0.137,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.114,
+      "triangles": 114
+    }
   }
 }

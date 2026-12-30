@@ -24,5 +24,25 @@
       {"name":"roof deck","box":[-3.8,-5.45,8,3.95,0.35,8.7]},
       {"name":"deck screen","levels":[{"z":8.5,"outline":[[-3.8,-5.45],[3.95,-5.45],[3.95,0.75],[-3.8,0.75]],"holes":[[[-3.35,-5.05],[3.5,-5.05],[3.5,0.2],[-3.35,0.2]]]},{"z":9.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b522636c111fba8d6c390469474646aeb71da835ba8880a271866cdc0e253ab3",
+      "today": "58099bb974957fffa0eb23de077681b5c97066d5fb4bbb36afaa5c00d7cccefc",
+      "points": "9a0686366d99c45b5bb417124c3321f9ece035fadc95544e9b055d9d035118c9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 36798,
+    "trees": null,
+    "today": {
+      "wallM": 0.504,
+      "roofM": 0.449,
+      "triangles": 504
+    },
+    "model": {
+      "wallM": 0.433,
+      "roofM": 0.42,
+      "triangles": 148
+    }
   }
 }

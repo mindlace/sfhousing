@@ -64,5 +64,25 @@
       {"name":"low fold 4","levels":[{"z":5.4,"rect":[6,14.1,17.3,17.3]},{"z":5.6},{"z":6.35,"rect":[9,15.65,14.3,15.75]}]},
       {"name":"low fold 5","levels":[{"z":5.4,"rect":[6,17.8,17.3,21]},{"z":5.6},{"z":6.35,"rect":[9,19.35,14.3,19.45]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "17706e9fe86c07c1f71c89ad5aff05cfcc40ffd52026a4a7b25a864fc446c0ce",
+      "today": "ec4f1ef9f5a3965fa5ccbb926a5e88a8cb0d67d39b7d70fc2722800f818d5ff6",
+      "points": "70c7fd9dffff8aac0ce3224b71b5e69dbb272ae69736d8e4e5bfed1d6e2e91ec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 338189,
+    "trees": null,
+    "today": {
+      "wallM": 0.883,
+      "roofM": 0.659,
+      "triangles": 1040
+    },
+    "model": {
+      "wallM": 0.444,
+      "roofM": 0.175,
+      "triangles": 474
+    }
   }
 }

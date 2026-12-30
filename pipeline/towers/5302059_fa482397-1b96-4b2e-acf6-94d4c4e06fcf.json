@@ -38,5 +38,25 @@
       {"name":"roof units middle east","box":[-1.2,-8.7,9.9,0.3,-7.5,11]},
       {"name":"roof unit north east","box":[-1.2,-6.7,9.9,0.3,-4.6,11]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8880032e4d7f5c4a6662dbbf79e7ec1d57a03bb651aae8e8bde7fd0f7e954060",
+      "today": "f1b1038f45c4b5de84b9510d5c9fbdf5f01a8a28ff07fc02e3dcef97a19e672e",
+      "points": "1e116fb0682edbe10e866927ccd051955be281e4bc50f34a4a9da0ba125b37fb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 122223,
+    "trees": null,
+    "today": {
+      "wallM": 0.237,
+      "roofM": 0.081,
+      "triangles": 158
+    },
+    "model": {
+      "wallM": 0.103,
+      "roofM": 0.057,
+      "triangles": 194
+    }
   }
 }

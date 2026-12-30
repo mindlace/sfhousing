@@ -41,5 +41,25 @@
       {"name":"low annex","levels":[{"z":0,"rect":[-48.3,-18.8,-26.6,-8.2]},{"z":0.4},{"z":1.3,"rect":[-48.3,-8.3,-26.6,-8.2]}]},
       {"name":"annex stair","levels":[{"z":0,"rect":[-26.7,-18.6,-22.8,-15.5]},{"z":2.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7744cbb474e2a7958f8cb9ed88681c09990f67ca74b8c184652eeaf382676a47",
+      "today": "462f5cffdc9863986c823ec50e9c9513f572ed2ea2324d079b18ab9aedc5bfad",
+      "points": "77d071502f507a4c73456197126718df91390d39a58e4d09766d81dab1de0593",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 238113,
+    "trees": null,
+    "today": {
+      "wallM": 0.498,
+      "roofM": 0.792,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.244,
+      "roofM": 0.166,
+      "triangles": 272
+    }
   }
 }

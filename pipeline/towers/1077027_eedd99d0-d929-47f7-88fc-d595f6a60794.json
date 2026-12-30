@@ -42,5 +42,25 @@
       {"name":"glass entrance","box":[-34.3,8.2,0,-26,15.6,5.1]},
       {"name":"entrance canopy","box":[-33.1,-13.5,4.2,-29,8.6,4.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fa352e3226bc61cad6677a5ae2f282fb84af1f31586a6df0d8443d3ebc66fca5",
+      "today": "9175a9391825b2393450855746f1c051e2a841e84b3df6e6ec4850d8df78a0a8",
+      "points": "66ab4093f9e69443f1782247bd9da6fdaca28a2cb50aabc169f1420a9262560b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 445623,
+    "trees": null,
+    "today": {
+      "wallM": 0.991,
+      "roofM": 1.531,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.617,
+      "triangles": 316
+    }
   }
 }

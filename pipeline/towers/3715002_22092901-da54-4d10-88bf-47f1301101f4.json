@@ -42,5 +42,25 @@
       {"name":"stair head","box":[-2.7,-8.8,25.5,0.2,-7,28.4]},
       {"name":"front plant","box":[-4.7,-14.2,25.5,0.1,-12.5,29]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bea320fc478711e8c36b24af101244c987f277a76458d62927fc504f004f764b",
+      "today": "83361308fb848a6b2b6f33aca088d13b93b523754b16e487d374d5a95c1a2c37",
+      "points": "fccd59d0539f78b300684fb2c8c1b6597718b498f1a58c486c7bd287a77b3fcf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 106069,
+    "trees": null,
+    "today": {
+      "wallM": 0.529,
+      "roofM": 0.934,
+      "triangles": 316
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.35,
+      "triangles": 298
+    }
   }
 }

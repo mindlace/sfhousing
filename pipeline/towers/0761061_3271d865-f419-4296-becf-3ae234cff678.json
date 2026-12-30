@@ -32,5 +32,25 @@
       {"name":"carport roof","box":[16,-17.9,4.25,21.7,-12.3,4.55]},
       {"name":"canopy","box":[16,-12.5,4.33,17.7,3,4.63]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6a306878ecf0d90aa388b57966b0b0ea6521ea776e3f1fe68c4dcb6e512ba007",
+      "today": "18a11c98a9f3f183d94af61e1e1f0a5c962b269c564a9c375fe4f0de2336297d",
+      "points": "7dd1fcc0756e27cd34c053458d47a485954ba44b44cc00d250efef09a84d9f5d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 153605,
+    "trees": null,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.21,
+      "triangles": 290
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.146,
+      "triangles": 204
+    }
   }
 }

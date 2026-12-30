@@ -39,5 +39,25 @@
       {"name":"east terrace","levels":[{"z":0,"outline":[[28.5,-4],[34.95,-4],[34.95,3.1],[36.9,3.1],[36.9,9.4],[28.5,9.4]]},{"z":1.75}]},
       {"name":"east terrace wall","levels":[{"z":1.5,"outline":[[28.5,-4],[34.95,-4],[34.95,3.1],[36.9,3.1],[36.9,9.4],[28.5,9.4]],"holes":[[[28.8,9.1],[36.6,9.1],[36.6,3.4],[34.65,3.4],[34.65,-3.7],[28.8,-3.7]]]},{"z":2.55}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "900faf1160437489e0879293ffa42dcb14b751951e651f1656efb28a583540b5",
+      "today": "6d70cd2d4a7c184d6e71a1b2ab48fa334cb260bd104bbd8e66f022edc2ec6b5a",
+      "points": "1660b2f0a6139c97e7fffbe6bcc29b7d31773bc3c862b782aac5a20beeb4820f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 180631,
+    "trees": null,
+    "today": {
+      "wallM": 0.905,
+      "roofM": 0.536,
+      "triangles": 298
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.179,
+      "triangles": 364
+    }
   }
 }

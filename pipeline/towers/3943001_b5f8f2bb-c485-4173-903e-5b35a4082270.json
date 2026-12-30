@@ -121,5 +121,25 @@
       {"name":"north-west entry canopy","box":[-43.6,103.8,5.5,-35.2,111,6.1]},
       {"name":"yard canopy west","box":[-16.5,19,6,-7.4,91.5,6.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "86d7556ad396c314b0c0b5acdf9f8534857c33077bd8ddda451290eb8e0fa525",
+      "today": "285fba1ea1625cea6ef6ab2e11fa1bebd9524a331da0796e2096b40b96d1b5cf",
+      "points": "c78c29dd65c70df6690b35a7a2ce47037f1449a385c776e7db0b022bab9cd66f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 2106910,
+    "trees": null,
+    "today": {
+      "wallM": 0.934,
+      "roofM": 1.833,
+      "triangles": 12780
+    },
+    "model": {
+      "wallM": 0.386,
+      "roofM": 0.433,
+      "triangles": 1872
+    }
   }
 }

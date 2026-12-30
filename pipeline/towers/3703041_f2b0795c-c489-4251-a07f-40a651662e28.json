@@ -78,5 +78,25 @@
       {"name":"court skylight east 8","levels":[{"z":8.5,"outline":[[18,14.11],[22.9,14.11],[22.9,19.04],[18,19.04]]},{"z":8.9},{"z":9.8,"outline":[[20.4,16.52],[20.5,16.52],[20.5,16.62],[20.4,16.62]]}]},
       {"name":"court skylight east 9","levels":[{"z":8.5,"outline":[[18,19.14],[22.9,19.14],[22.9,24.07],[18,24.07]]},{"z":8.9},{"z":9.8,"outline":[[20.4,21.56],[20.5,21.56],[20.5,21.66],[20.4,21.66]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fd0721e6ba09b0c7f52ddb64cefe7f12deae6831df238ec6ffafc49eb3c074e7",
+      "today": "a4a8d70159fc114d64cc27acb5ce49820260ce068c68d1407180a14ad212eaf4",
+      "points": "b03366cd34ce1dc1ddd33c5c11750ddb04df8f0183e86f867833fbf8d81affe3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 727698,
+    "trees": null,
+    "today": {
+      "wallM": 1.147,
+      "roofM": 2.014,
+      "triangles": 4820
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.189,
+      "triangles": 1594
+    }
   }
 }

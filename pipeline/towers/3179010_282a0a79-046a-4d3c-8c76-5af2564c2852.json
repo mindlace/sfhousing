@@ -29,5 +29,25 @@
       {"name":"south end","levels":[{"z":0,"outline":[[-29.8,-81.4],[0,-81.4],[0,-73.5],[1.4,-70.6],[1.4,-69],[-10.6,-65],[-10.6,-69.3],[-29.8,-69.3]]},{"z":7.2}]},
       {"name":"plant","box":[5.3,-2.2,14,7.9,3.1,17.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "67ebd0446170de3679f7d4521489937f2d69ceb7c651ae3657c26eb67f47a221",
+      "today": "1d9210b1e0e82577c10a9bb2c4da85de8b35a246a3e2b8be8ae3d6035e67652b",
+      "points": "f4e337fb9cf7d98fb82c25ce846e04889a43e74f189b4febae81ea4653bacfaa",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 494872,
+    "trees": null,
+    "today": {
+      "wallM": 0.746,
+      "roofM": 0.592,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.426,
+      "roofM": 0.241,
+      "triangles": 136
+    }
   }
 }

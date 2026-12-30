@@ -23,5 +23,25 @@
       {"name":"penthouse","levels":[{"z":14,"outline":[[12,2.5],[16.5,2.5],[16.5,10.5],[9.1,10.5],[9.1,4.5],[12,4.5]]},{"z":17.65}]},
       {"name":"penthouse parapet","levels":[{"z":17,"outline":[[16.1,2.5],[16.5,2.5],[16.5,10.5],[9.1,10.5],[9.1,10.1],[16.1,10.1]]},{"z":18.25}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1abe616e832e9b4344c6263df373a99d14c00ce596a0da8070bc814ff481be9f",
+      "today": "bcbc650df908219de6c522affb188cf3be25de585719c5fa7d9352d8c9e97a27",
+      "points": "3229a97fa5255169ea9da8356a049ab3e0112cf4386cd4ce2174d4271a0fd93c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87784,
+    "trees": null,
+    "today": {
+      "wallM": 0.402,
+      "roofM": 0.327,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.066,
+      "triangles": 128
+    }
   }
 }

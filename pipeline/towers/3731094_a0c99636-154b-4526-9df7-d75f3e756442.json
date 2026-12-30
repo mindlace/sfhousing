@@ -23,5 +23,25 @@
       {"name":"wall between the roofs","box":[14.2,-11.5,5.5,14.7,11.45,7]},
       {"name":"street front parapet","box":[-26.9,-11.5,6,-26.5,11.45,7.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fa7908bce144de69d9f8f82291d67a64f8c233f89395549bced31eb972c1a721",
+      "today": "99e9f196f3affbeff01cb56a1a72d0b2cae20502f43ed7925cce512e34fd282b",
+      "points": "eb01cde71207a93eb48a5a21abc71d6b28c842579ea6bce893baa824ee225ea0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 83666,
+    "trees": null,
+    "today": {
+      "wallM": 0.319,
+      "roofM": 0.243,
+      "triangles": 266
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.209,
+      "triangles": 140
+    }
   }
 }

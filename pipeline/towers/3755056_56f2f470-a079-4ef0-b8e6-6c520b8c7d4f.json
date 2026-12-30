@@ -40,5 +40,25 @@
       {"name":"court bay west","box":[-10.6,5,2.5,-9.8,8.5,16.4]},
       {"name":"court bay east","box":[1,5,2.5,1.8,8.5,16.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "112c52d07c8a11f72da9cccf2817777e95dbef17eb005d0145bdec252c99338c",
+      "today": "fd26915d1b82b298afffdc8de21d071624fe4e922c02942b1582405689e7e8bf",
+      "points": "eb30049774d9eae2cf984b941c366a6b7021a8abd34feea5948f1daed9b87dd4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 95169,
+    "trees": null,
+    "today": {
+      "wallM": 1.558,
+      "roofM": 0.779,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.397,
+      "triangles": 276
+    }
   }
 }

@@ -27,5 +27,25 @@
       {"name":"dock canopy 3","box":[7.6,-13,6.4,10.8,-5.8,6.7]},
       {"name":"south awning","levels":[{"z":3.9,"rect":[-2.4,-52,5.8,-50.8]},{"z":4.05},{"z":4.6,"rect":[-2.4,-50.9,5.8,-50.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "53f506edc71cb3958c8bf7ac52572e86f7be3c5667a3ebe63b40727616f5f003",
+      "today": "0f3eb9cc42eec6b61fc88b927b0b9a6defe17483f52b6bcf10e61bab72375942",
+      "points": "a2a996fa0c3d849ddfaa93dc123dff8944b38675fe14c582bcdb9c2cbb89c05f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 120356,
+    "trees": null,
+    "today": {
+      "wallM": 0.325,
+      "roofM": 0.472,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.303,
+      "roofM": 0.079,
+      "triangles": 84
+    }
   }
 }

@@ -20,5 +20,25 @@
       {"name":"east end","levels":[{"z":0,"outline":[[13.1,-11.1],[23.9,-11.1],[23.9,11.1],[13.1,11.1]]},{"z":6.31,"outline":[[13.1,-11.1],[23.9,-11.1],[23.9,11.1],[13.1,11.1]]},{"z":7.2,"outline":[[13.1,-0.25],[23.9,-0.25],[23.9,-0.15],[13.1,-0.15]]}]},
       {"name":"loading dock canopy","box":[-25.4,-7.9,2.58,-22.8,4.6,2.88]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7781d15747c9497965969d361bf041a6cffed2b94eb498c9fcb7006ef92533dd",
+      "today": "e78ec260a8c3aabaaf9743cb3b5fc62dbc6ba97ba2d4a405742aef7941fa696e",
+      "points": "1908d8a79febe0944d63b0296f8d19adccd9fc0e66513cac3583c5610118f5fb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105540,
+    "trees": null,
+    "today": {
+      "wallM": 0.408,
+      "roofM": 0.076,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.053,
+      "triangles": 58
+    }
   }
 }

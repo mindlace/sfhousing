@@ -44,5 +44,25 @@
       {"name":"tower post north","levels":[{"z":20.6,"outline":[[1.81,-11.73],[3.11,-11.68],[3.09,-11.28],[1.8,-11.33]]},{"z":22.9}]},
       {"name":"tower cap","levels":[{"z":22.8,"outline":[[1.91,-14.03],[3.21,-13.97],[3.09,-11.28],[1.8,-11.33]]},{"z":23.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f0aa4bc777fb729e91667a6a5907cefa68f3cf673d2cccec256b00866fab5f18",
+      "today": "3df79b02e395c762a83d1e3dab54c8053db3ab6761f800c3a995d1146abc2708",
+      "points": "23e1488f662a30e0ed262eea028c9585ba84221dd2fb56afb31bcae682940aef",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 118922,
+    "trees": null,
+    "today": {
+      "wallM": 1.103,
+      "roofM": 0.248,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.275,
+      "roofM": 0.059,
+      "triangles": 248
+    }
   }
 }

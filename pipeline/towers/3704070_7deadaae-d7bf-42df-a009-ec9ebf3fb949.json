@@ -66,5 +66,25 @@
       {"name":"roof box","box":[-39,-14.4,27.4,-36.2,-10.4,29.2]},
       {"name":"roof box","box":[36.2,-14.2,27.4,39.2,-10.2,29.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc4bb5cd65f612ec4863aa0692cff3cafaca42e51e656a77cbfc7ced8f6d9a43",
+      "today": "8a70386e095bfff65d8e6cc5beaff16198e3aec2631e3cdebbdb92733b42e809",
+      "points": "21fe4d3741f8258715d60a65123e86dfdcc5c30d9aa60130bbba879df7258fc1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 465138,
+    "trees": null,
+    "today": {
+      "wallM": 0.414,
+      "roofM": 0.643,
+      "triangles": 3770
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.159,
+      "triangles": 586
+    }
   }
 }

@@ -55,5 +55,25 @@
       {"name":"post","box":[-2.6,52.47,6,-2.3,52.77,10.8]},
       {"name":"post","box":[1.25,52.47,6,1.55,52.77,10.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "83f38eeda92a5e0cec8c24b2ae17f4758894c10edc99d9304165fd3e1e4759ee",
+      "today": "229d4024959ab49314d5a9ce24cfb59a5885a69d8d01c14a2366f3b036213e40",
+      "points": "90f0d4ba600526b45b437259a950a1dd5babb15deaca41c62a2c9004bec3da86",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103274,
+    "trees": null,
+    "today": {
+      "wallM": 0.73,
+      "roofM": 0.454,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.39,
+      "roofM": 0.377,
+      "triangles": 694
+    }
   }
 }

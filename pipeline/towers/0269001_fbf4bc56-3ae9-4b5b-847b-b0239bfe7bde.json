@@ -590,5 +590,25 @@
       {"name":"garage roof","box":[-24.75,-2.2,9,-19,16,14]},
       {"name":"garage roof house","box":[-24.75,6.5,9,-19,12,15.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02a8b25eb5c9c77f37dcdde4a1d424486ac42dac864f1fb151577ae2c39adef7",
+      "today": "20b041c029467bb306c9901381fc7e6d6063a0db16950a07853af170fbb3b04d",
+      "points": "e6d86b871e9a2d64d7749e22b0cd07a382b109a7d6d7ce46dd3012cd68eb805c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 662789,
+    "trees": null,
+    "today": {
+      "wallM": 0.475,
+      "roofM": 1.421,
+      "triangles": 1524
+    },
+    "model": {
+      "wallM": 0.164,
+      "roofM": 0.288,
+      "triangles": 24762
+    }
   }
 }

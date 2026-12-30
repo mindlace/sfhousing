@@ -28,5 +28,25 @@
       {"name":"entrance bridge roof","levels":[{"z":7.9,"outline":[[-9.95,19.2],[-2.05,20.3],[-2.3,22],[-10.16,20.9]]},{"z":8.2}]},
       {"name":"roof plant","box":[-3.9,-5,0,-0.2,-1,12.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0a88ab2c357f0a76aa822ec83f224c8adefb425f9769c78e5b844cf3ca5210ee",
+      "today": "8c55bfda2574659ef7888cf76079a3604113134276e9ffb5221ba18b04ab64ea",
+      "points": "1f7b898d7861571ff12191c4f677196e4f4c5ba679cf7ef621ac08832babc7f1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84666,
+    "trees": null,
+    "today": {
+      "wallM": 0.256,
+      "roofM": 0.176,
+      "triangles": 638
+    },
+    "model": {
+      "wallM": 0.252,
+      "roofM": 0.173,
+      "triangles": 246
+    }
   }
 }

@@ -25,5 +25,25 @@
       {"name":"east fire wall","box":[32.4,-28.5,0,32.9,31,6.6]},
       {"name":"west fire wall of the north shed","box":[-24.7,12.5,0,-24.1,31,6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26190f48b750cf581f9ad0e7bda0936de1d1635882fed9798184eb150bb0de28",
+      "today": "ac82e461f0a9c48c22389fb8e2b30efb5ab00aee0164b92b26be2923be3e3002",
+      "points": "5f036c93f5add4c8a156e06e2cd658e615f93cf482ea89c98646ca9a016cbc8e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 277976,
+    "trees": null,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.604,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.078,
+      "roofM": 0.085,
+      "triangles": 148
+    }
   }
 }

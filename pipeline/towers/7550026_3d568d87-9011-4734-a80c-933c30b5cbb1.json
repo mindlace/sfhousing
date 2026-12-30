@@ -28,5 +28,25 @@
       {"name":"chimney","box":[16.85,-1.2,0,18.85,0.15,10.4]},
       {"name":"rooflight","levels":[{"z":9.5,"outline":[[-17.95,0.57],[-16.47,-1.67],[-14.3,-1.74],[-13.2,0.43],[-14.3,2.66],[-16.27,2.72]]},{"z":10.2},{"z":11.78,"outline":[[-17.95,0.57],[-17.97,0.51],[-13.23,0.37],[-13.2,0.43],[-13.23,0.49],[-17.9,0.63]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc372dbc7309c49eb6535e0b8a5114a12fa63df101b882ad093dae1d252802de",
+      "today": "3bf759912f9dfd42a7bea244b9b89c198e21ccb0f1beb93756ebb8382e9963c0",
+      "points": "af9315c01dfebb01e871139109580d9c8d18dbe59d0f12f3811fb74ae8913373",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 69675,
+    "trees": null,
+    "today": {
+      "wallM": 0.175,
+      "roofM": 0.04,
+      "triangles": 324
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.026,
+      "triangles": 248
+    }
   }
 }

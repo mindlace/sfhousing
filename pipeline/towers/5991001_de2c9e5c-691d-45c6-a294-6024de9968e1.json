@@ -60,5 +60,25 @@
       {"name":"east eave middle","box":[9,2.4,7.1,10.6,7.2,7.45]},
       {"name":"east eave north","box":[5.5,7.6,7,10.6,15.95,7.36]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c374a7a29ac0999993c6ff1136c1ecb9c30073d972d150bfa2bc32f865cbfa8c",
+      "today": "ee184611b4569e3768b2149f27a4fb9662d1a4fd38cbbc593439f1bf7afa8084",
+      "points": "c09baaae21284df412d1c07174468058312f2f6d2b5b00540e6afc595e158da6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 76514,
+    "trees": null,
+    "today": {
+      "wallM": 0.503,
+      "roofM": 0.26,
+      "triangles": 488
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.103,
+      "triangles": 614
+    }
   }
 }

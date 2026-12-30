@@ -49,5 +49,25 @@
       {"name":"link bridge","levels":[{"z":14.7,"rect":[17.4,20.1,24.6,22.6]},{"z":18.3},{"z":19.3,"rect":[17.4,22.5,24.6,22.6]}]},
       {"name":"entrance canopy","levels":[{"z":4,"rect":[17.4,15.2,24.9,20.1]},{"z":4.3},{"z":5.8,"rect":[17.4,20,24.9,20.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8fd10e349c2d88ef16b610721f5c3a975b15975ccf2ce12539a2a91ba6bd75a7",
+      "today": "24bdaa51acf6c514eb49697102e38c2800c4809415636a07dfe0ee878c5cf87c",
+      "points": "5c7f4b9b30eab2e8d9a38f6c06e05d4fe55e5d1f229f03e3beb7c2f25d23228e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 323179,
+    "trees": null,
+    "today": {
+      "wallM": 0.519,
+      "roofM": 1.407,
+      "triangles": 500
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.164,
+      "triangles": 438
+    }
   }
 }

@@ -27,5 +27,25 @@
       {"name":"south stair","box":[-2.4,-25.4,0,6.9,-21.7,17.6]},
       {"name":"south stair parapet","levels":[{"z":17.6,"outline":[[-2.4,-25.4],[6.9,-25.4],[6.9,-21.7],[-2.4,-21.7]],"holes":[[[-2,-25],[6.5,-25],[6.5,-22.1],[-2,-22.1]]]},{"z":18.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7d36d0a620acf098a4000cd3e8f8f4bb4f62adf4e220bffcb8a577197d3a4ead",
+      "today": "14cd13df3ea95c94b984787f3a6808401ecd50da6120e3046737c61e3da312cd",
+      "points": "0d4a0fee09b5b2e6305bdb1609e8368b1b29fb4c36ad588fc2e687d8c1db0c0a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 112499,
+    "trees": null,
+    "today": {
+      "wallM": 0.317,
+      "roofM": 0.114,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.148,
+      "roofM": 0.07,
+      "triangles": 272
+    }
   }
 }

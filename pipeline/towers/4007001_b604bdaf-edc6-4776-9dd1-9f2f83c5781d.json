@@ -42,5 +42,25 @@
       {"name":"cooling tower west","box":[7.5,8.6,9,10.2,12.8,14.1]},
       {"name":"cooling tower east","box":[10.8,8.6,9,13.3,12.8,14.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a9305f7d5f8f1985bb0471407bd8e7a7a3ffbf45cd540dfbfbc8d94f7ddb2c0f",
+      "today": "2a33758e618eabc61de0c8a81684e482380e8578960e429e56217a189ea68045",
+      "points": "b065f6d6bc257ac23327bef922c2b8883e222611e4cf69d49ac27c6bc38ae7f0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 160002,
+    "trees": null,
+    "today": {
+      "wallM": 0.537,
+      "roofM": 0.49,
+      "triangles": 448
+    },
+    "model": {
+      "wallM": 0.264,
+      "roofM": 0.319,
+      "triangles": 214
+    }
   }
 }

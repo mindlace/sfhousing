@@ -28,5 +28,25 @@
       {"name":"annex rim","levels":[{"z":4,"outline":[[15.3,-15.8],[22.8,-15.8],[22.8,-1.4],[15.3,-1.4]],"holes":[[[15.8,-15.3],[22.3,-15.3],[22.3,-1.9],[15.8,-1.9]]]},{"z":4.75}]},
       {"name":"side canopy","box":[15.3,-0.9,2.6,17.4,10,2.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aa95314e652fa11286f563946868d3414cc2aadad2ffacb1aa988adda5559c2b",
+      "today": "c33cc397b7fd938b40e11caadaadb1e5183f9ba57bba2042c4f7df0ea1b4f87a",
+      "points": "10aa31baced069a4a7e46b3de0df8568e8288508d1a1a09c7576b36d88784596",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 142266,
+    "trees": null,
+    "today": {
+      "wallM": 0.421,
+      "roofM": 0.168,
+      "triangles": 194
+    },
+    "model": {
+      "wallM": 0.251,
+      "roofM": 0.105,
+      "triangles": 164
+    }
   }
 }

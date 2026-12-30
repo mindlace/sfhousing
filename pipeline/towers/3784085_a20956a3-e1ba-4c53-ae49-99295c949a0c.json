@@ -19,5 +19,25 @@
       {"name":"west roof slope","levels":[{"z":0,"rect":[-15.7,-15.4,-1.9,1.6]},{"z":8.36},{"z":9.42,"rect":[-2,-15.4,-1.9,1.6]}]},
       {"name":"east roof slope and north wing","levels":[{"z":0,"rect":[-2,-15.4,14.1,19.6]},{"z":8},{"z":9.42,"rect":[-2,-15.4,-1.9,19.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26370df373aa2c0cf7c5029896402b01b2fc5208e7a87e42738b615005f8f867",
+      "today": "3ac086a848a64271ff2a62c79c58610d7aaa301c2479ef95233593518c2d62fa",
+      "points": "a31dc4dd66d2eaa92bfd931c46d0ed0866320c9676b4bb1a1662ff41eb341131",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 71270,
+    "trees": null,
+    "today": {
+      "wallM": 1.134,
+      "roofM": 0.211,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.243,
+      "roofM": 0.106,
+      "triangles": 26
+    }
   }
 }

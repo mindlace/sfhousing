@@ -57,5 +57,25 @@
       {"name":"pier 19 south parapet","box":[-86.7,-69.5,0,144.5,-68.9,7.65]},
       {"name":"pier 19 north parapet","box":[-49.6,-35.2,0,144.5,-34.6,7.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6e8fce6a6c36486ecd0f87d4adce2a8218fdd2d395ce0153d36e4e849ccaca5e",
+      "today": "55db58e1223d6c4031decaa3d2a63967fc00fc6dbcea26052ff726a4460941da",
+      "points": "adc49193c6e8be3e3ceece306bfbe4ad3593414fd3a4740fad50387f808966f9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1714000,
+    "trees": null,
+    "today": {
+      "wallM": 0.515,
+      "roofM": 1.017,
+      "triangles": 1636
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.076,
+      "triangles": 740
+    }
   }
 }

@@ -19,5 +19,25 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-7.4,-23.7],[8.1,-23.7],[8.1,29.1],[-7.4,29.1]]},{"z":10.03},{"z":10.48,"outline":[[8,-23.7],[8.1,-23.7],[8.1,29.1],[8,29.1]]}]},
       {"name":"south front","box":[-7.4,-29.5,0,7.6,-23.6,4.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b32ee178f8e3301b3e4003fccc171819d7f17fc9629ab3a92bb570600bab4ecf",
+      "today": "1ea78528c4352f016f44409f3ff766bf93dd4b2fea18669aaa3a50c353084162",
+      "points": "9e8ec7004dd6ba336dedf7e4baa11468a1f766112f88af62e00b9d63eb244082",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 65709,
+    "trees": null,
+    "today": {
+      "wallM": 0.439,
+      "roofM": 0.185,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.288,
+      "roofM": 0.182,
+      "triangles": 28
+    }
   }
 }

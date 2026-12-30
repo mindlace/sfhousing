@@ -32,5 +32,25 @@
       {"name":"arched entrance canopy","levels":[{"z":3.2,"rect":[-8.6,-14.5,-3.1,-13]},{"z":3.4},{"z":3.75,"rect":[-7.4,-14.5,-4.3,-13]},{"z":3.93,"rect":[-5.9,-14.5,-5.8,-13]}]},
       {"name":"west stair","levels":[{"z":0,"rect":[-14.4,0.4,-13.2,11.3]},{"z":3.9,"rect":[-14.4,8,-13.2,11.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f1baf31aae1ab2866afb75f858b10e9c73c38edf2b48e799427a92460df636be",
+      "today": "f3d8a53c9d9aee3d4516565f9b4b8946552aebd860644acc6358d9480ac05204",
+      "points": "e7260748d8b62a7be9a3a78e14d6c007eb6950ee0687fd7be00724731359baca",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 72928,
+    "trees": null,
+    "today": {
+      "wallM": 0.299,
+      "roofM": 0.119,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.212,
+      "roofM": 0.084,
+      "triangles": 222
+    }
   }
 }

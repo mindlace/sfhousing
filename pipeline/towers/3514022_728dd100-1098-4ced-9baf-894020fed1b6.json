@@ -38,5 +38,25 @@
       {"name":"billboard post","box":[33.3,-15,5,33.7,-14.6,9]},
       {"name":"billboard post","box":[33.3,-9.5,5,33.7,-9.1,9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "10a98cc587f50ba6edc400d0e22183889be3db40b37fba3256c11a5c76408010",
+      "today": "c3cb051f8e5012a333664fe35483dfc6aa835ee746b08a1b56c59b109a83e91e",
+      "points": "bd879fa3d73773aa527fb4eaad6ccdaf2a073e7651855ca14ef15498d8f85f7b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 309222,
+    "trees": null,
+    "today": {
+      "wallM": 0.717,
+      "roofM": 0.851,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.28,
+      "roofM": 0.161,
+      "triangles": 238
+    }
   }
 }

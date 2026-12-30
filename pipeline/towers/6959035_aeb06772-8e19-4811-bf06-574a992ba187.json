@@ -32,5 +32,25 @@
       {"name":"stair tower","levels":[{"z":0,"outline":[[-2.3,-29.9],[3.3,-29.9],[3.3,-26.6],[6.4,-26.6],[6.4,-19.2],[-2.3,-19.2]]},{"z":20.9}]},
       {"name":"plant screen","levels":[{"z":17.5,"outline":[[23.3,14.9],[33.9,14.9],[33.9,23.1],[23.3,23.1]],"holes":[[[23.8,22.6],[33.4,22.6],[33.4,15.4],[23.8,15.4]]]},{"z":19.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a4d8189f05224b9dd57d7a99b70055b87ef8bd3c7ec2bcd91ff70d859cf23b77",
+      "today": "d7a76cb004c9d16ed28cc51a18054348afc33d795f21481e40c8d2be266aff23",
+      "points": "9221ac2c41f17960a9fbc8a0e18d7518be7d0463a5c019efbefe089b1d118774",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 462225,
+    "trees": null,
+    "today": {
+      "wallM": 0.757,
+      "roofM": 0.757,
+      "triangles": 878
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.459,
+      "triangles": 398
+    }
   }
 }

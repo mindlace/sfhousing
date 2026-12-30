@@ -31,5 +31,25 @@
       {"name":"front block parapet","levels":[{"z":8,"outline":[[-12.6,-28.6],[11.6,-28.6],[11.6,-21.1],[-12.6,-21.1]],"holes":[[[-12.2,-28.2],[11.2,-28.2],[11.2,-21.5],[-12.2,-21.5]]]},{"z":9.2}]},
       {"name":"front ledge","box":[-12.6,-29.5,7.4,11.6,-28.5,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e1947e3ab34095c81becbb66b8af766dbd59b957197a295e1abef63fc96ebc8a",
+      "today": "84fbef83893c4d554b5e86d3dc439578f899e5bdd83637bff9ea71aad938b1a5",
+      "points": "a80454354a4d107f543e4037b7b4228be3d77389acfa2d29b8dc8a57ed2f7945",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 168514,
+    "trees": null,
+    "today": {
+      "wallM": 0.249,
+      "roofM": 0.494,
+      "triangles": 312
+    },
+    "model": {
+      "wallM": 0.172,
+      "roofM": 0.158,
+      "triangles": 222
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"wing walls","levels":[{"z":0,"outline":[[-18.67,-45.95],[-5.96,-49.12],[-0.18,-25.93],[25.54,-32.34],[28.03,-22.34],[-10.4,-12.76]]},{"z":4}]},
       {"name":"west canopy","levels":[{"z":3,"outline":[[-21.16,-14.41],[-11.32,-16.86],[-10.35,-12.98],[-20.2,-10.53]]},{"z":3.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "27a5339b412ebce61e1a19bd747ec21cc35166116a9fde00af662299b8efa942",
+      "today": "f5231a211742fbfc911bc26d7208db9e5a264d788223e651ecee93e5f8d0eb03",
+      "points": "b04f9c8e94b0fc202cf7ca0b79f58ea9083ae999c761bd601f31ec7d01e621b2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 246005,
+    "trees": null,
+    "today": {
+      "wallM": 0.359,
+      "roofM": 0.332,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.282,
+      "roofM": 0.083,
+      "triangles": 206
+    }
   }
 }

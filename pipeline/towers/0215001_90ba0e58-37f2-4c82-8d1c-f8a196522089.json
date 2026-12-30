@@ -159,5 +159,25 @@
       {"name":"ventilator hood north","box":[4.25,10.05,50.45,5.75,15.85,51.05]},
       {"name":"lift house","box":[0.95,-8.8,47.8,4.25,8.9,53.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4f7821a4ee39325fa6d993778779c8940d7213a23805be2a8e7ad2713aca555c",
+      "today": "2ff853045a35f354f3a07b06212d216716afb1701de3d37feb43ff693556897b",
+      "points": "9e07c6b3b179017d0591e4f5c71518750589748aee313b667218d91c1ee45302",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 332363,
+    "trees": null,
+    "today": {
+      "wallM": 2.157,
+      "roofM": 2.919,
+      "triangles": 454
+    },
+    "model": {
+      "wallM": 0.595,
+      "roofM": 1.183,
+      "triangles": 5588
+    }
   }
 }

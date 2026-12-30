@@ -521,5 +521,25 @@
       {"name":"plant, west roof","box":[-40,-16.4,48.2,-34.4,-13.4,52.1]},
       {"name":"plant, east roof","box":[34.5,11,51.4,40.5,13.75,54.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1d0663387d1ebbc4958a22aee7e9ec23885589d60c7886a5272be13d399395ad",
+      "today": "8deefdb6927bbe8770e8f37ecd1fa5fb125d1451f09357697937480066a731e9",
+      "points": "6526aa6f2cdb54f36ce5a2c52796f89730e98d87e037b90c0bb9d3d1e4cd5c42",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 541661,
+    "trees": null,
+    "today": {
+      "wallM": 0.549,
+      "roofM": 0.843,
+      "triangles": 10536
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.51,
+      "triangles": 20760
+    }
   }
 }

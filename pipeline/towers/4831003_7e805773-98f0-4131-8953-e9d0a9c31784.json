@@ -21,5 +21,25 @@
       {"name":"roof, rear half","levels":[{"z":0,"rect":[-11.3,-5,11.3,11.5]},{"z":6.12},{"z":6.4,"rect":[-11.3,11.4,11.3,11.5]}]},
       {"name":"rear lean-to","levels":[{"z":0,"rect":[-11.5,11.5,11.45,19.2]},{"z":4.55},{"z":4.95,"rect":[-11.5,11.5,11.45,11.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "04bf3cce07ce116dc87e9e23b18c0cb36f0ec8a845c875937682f9f2e1e1b832",
+      "today": "2ecaf4623370a94184b3ff568d3cb575419f224bc750eff80686f7a46618f2f1",
+      "points": "687f78f229ab789a2259164e461ae5b4dd691e4461b3ea5f80149360bbb9b9d8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87663,
+    "trees": null,
+    "today": {
+      "wallM": 0.294,
+      "roofM": 0.203,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.236,
+      "roofM": 0.092,
+      "triangles": 40
+    }
   }
 }

@@ -36,5 +36,25 @@
       {"name":"west bay 3","box":[-11.1,7,6.5,-10.2,9.2,12.8]},
       {"name":"east bay 3","box":[12.2,7,3.8,13,9.2,12.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "762a0aa37a0c85c526f6565f76453f435e8a1c6d649b311588b0984383caad83",
+      "today": "f6bbca57d542f90717731852c426b1001df5aaa2e5b0f54b79d80b448555450a",
+      "points": "4909acb437f9d3a7a5997c4821be558f564103f04a48e4d83af112eba6a6c499",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91944,
+    "trees": null,
+    "today": {
+      "wallM": 0.848,
+      "roofM": 0.247,
+      "triangles": 632
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.211,
+      "triangles": 408
+    }
   }
 }

@@ -29,5 +29,25 @@
       {"name":"southeast corner wall","box":[15,-12.1,0,22.5,-8.7,15.2]},
       {"name":"solar array","box":[5.4,-6,15.7,17.8,6.1,16.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8bf253b37ecf902d9049789b678ee3282e616eed4cf1a316d1574d17e8214e69",
+      "today": "98ad557064ca2ae93bb951b6ecb4f3ea7db18eaa3e8b0064324671aae6b86836",
+      "points": "46074350614bdb45284b4c3804c7492e493339fc8336ebe3b869fa19df26293d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 129269,
+    "trees": null,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.41,
+      "triangles": 188
+    },
+    "model": {
+      "wallM": 0.074,
+      "roofM": 0.11,
+      "triangles": 152
+    }
   }
 }

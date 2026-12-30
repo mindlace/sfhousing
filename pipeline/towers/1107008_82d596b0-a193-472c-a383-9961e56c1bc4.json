@@ -53,5 +53,25 @@
       {"name":"pergola post north","box":[-9.6,6.3,0,-9.3,6.6,6]},
       {"name":"north porch","box":[-6.55,17,0,-0.45,19,3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2533ea088d385ace16b249ffd54df07966bb4ac136d8c5164f734a997528b51f",
+      "today": "dff3e9f9219ff54bc6f90173c5455d4066a9b019ebcc5c36449ae27231030303",
+      "points": "73fa965a1250bde98e041f3d94af327b2b189b2a581ecba670b13a106fe589b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 117112,
+    "trees": null,
+    "today": {
+      "wallM": 0.807,
+      "roofM": 0.173,
+      "triangles": 254
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.116,
+      "triangles": 336
+    }
   }
 }

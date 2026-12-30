@@ -35,5 +35,25 @@
       {"name":"plant room","box":[2.7,-11.2,20,6.8,-2,25.2]},
       {"name":"south plant","box":[0.1,-17,20,6.8,-11.2,23.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b5422c9e4019d7df53f5dc02642fb8d7ccc22f504adc683c97c2cd9127c4c652",
+      "today": "cd194d84883a1914e4d305847a6baf5ee26d04556cddf633e85fee84ea924c92",
+      "points": "88f9bd5325162d2ed314a9d67a9aa3cb97860987079ecce5c3c8bcac93bd800e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103479,
+    "trees": null,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.929,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.29,
+      "roofM": 0.556,
+      "triangles": 118
+    }
   }
 }

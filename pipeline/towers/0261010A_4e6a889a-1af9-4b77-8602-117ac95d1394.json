@@ -63,5 +63,25 @@
       {"name":"flue","box":[11,-12.9,9.45,11.9,-12,68.8]},
       {"name":"fill under the court","box":[-5.2,-13.5,0,11.9,-12.5,9.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d185c5c3ca20c73e4b8066d27572fa1837b276fa2e3e2198f95f4102b437baad",
+      "today": "05a1a56e90e68bbb071b5ce3b67c95d7c9340e3d4d522a6c954688ecddb306b0",
+      "points": "dca9ccb7a0470a13540de299bd378971383989e75d28c45fddfedd408c599803",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 255214,
+    "trees": null,
+    "today": {
+      "wallM": 0.704,
+      "roofM": 1.779,
+      "triangles": 230
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.149,
+      "triangles": 14300
+    }
   }
 }

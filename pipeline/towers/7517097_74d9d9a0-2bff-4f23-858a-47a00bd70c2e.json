@@ -29,5 +29,25 @@
       {"name":"gallery 5","levels":[{"z":4.7,"outline":[[-22.05,-1.78],[-20.36,-1.56],[-21.51,7.46],[-23.19,7.25]]},{"z":5}]},
       {"name":"gallery 7.75","levels":[{"z":7.45,"outline":[[-22.05,-1.78],[-20.36,-1.56],[-21.51,7.46],[-23.19,7.25]]},{"z":7.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "707527f17a55890641160c6ad63aba8b55ca04232f6687fdac593ef013503639",
+      "today": "8050a4338e6e8028a179a0f76c237280058377e5fcbe344755a63bbeffa30f75",
+      "points": "d4694d59979fc57a60c50814130cae9964a97ff0aaa5e9ff33d5e4ac76c55cf8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 115069,
+    "trees": null,
+    "today": {
+      "wallM": 0.592,
+      "roofM": 0.155,
+      "triangles": 560
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.12,
+      "triangles": 254
+    }
   }
 }

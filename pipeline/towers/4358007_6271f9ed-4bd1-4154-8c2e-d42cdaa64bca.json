@@ -34,5 +34,25 @@
       {"name":"roof plant south","box":[8.5,-17,7.3,10.2,-14,8.3]},
       {"name":"entrance canopy","box":[-2,-20.9,3,7.5,-19.5,3.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "34c9d879d046711e74ef62f321e801724e9d39f5b52628979f824efd112c1fee",
+      "today": "68bbe81d1c7445990a4c4a80d3dff54a1c9e1f5b8fbe14e408cbf8f451013b84",
+      "points": "b7c447cc19c57e43ebf29535048f1d5d26516e78a22a4ad19f07a2265f53e800",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 49979,
+    "trees": null,
+    "today": {
+      "wallM": 0.164,
+      "roofM": 0.208,
+      "triangles": 170
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.096,
+      "triangles": 120
+    }
   }
 }

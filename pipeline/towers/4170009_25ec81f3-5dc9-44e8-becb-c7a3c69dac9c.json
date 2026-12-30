@@ -20,5 +20,25 @@
       {"name":"north parapet","box":[-21.5,19,7,25.3,19.3,8.45]},
       {"name":"corner office","box":[16.2,-23.4,0,30.95,-10.6,7.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "756f38788f7a7073ce1b0313c6e19e2286b3b5d6e068d899c6b9588859e2899c",
+      "today": "84511fb4e7d5448a6aaa0dc8d09de99ae8a6bb00b12fd23138dadd49fcadba86",
+      "points": "4cf700b66948bc6c5e384dcefe8e4143ed7bc4b58d14f2041361c41cd898faaa",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 211274,
+    "trees": null,
+    "today": {
+      "wallM": 0.376,
+      "roofM": 0.222,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.072,
+      "triangles": 72
+    }
   }
 }

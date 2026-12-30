@@ -19,5 +19,25 @@
       {"name":"shed","levels":[{"z":0,"outline":[[-12.8,-29.8],[12.8,-29.8],[12.8,31.2],[-12.8,31.2]]},{"z":5.08}]},
       {"name":"high part","box":[-12.8,-5.6,0,-10.8,31.2,8.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e676624f173e4c4815eed97e50771ed503353c3af40d60ed1ffbd946bcb4c362",
+      "today": "67dcfbb38943859e1b0b98f0f439596fa2913798080109c802c5560a653d89d9",
+      "points": "941b00074775e6213be6e5e10289afe9a88e5bd4cb06a7500ee6db2f9dad508e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 151157,
+    "trees": null,
+    "today": {
+      "wallM": 0.37,
+      "roofM": 0.085,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.346,
+      "roofM": 0.073,
+      "triangles": 24
+    }
   }
 }

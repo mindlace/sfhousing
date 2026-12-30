@@ -32,5 +32,25 @@
       {"name":"annex","levels":[{"z":0,"rect":[5.6,6.8,11.1,11.1]},{"z":2.2}]},
       {"name":"annex parapet","levels":[{"z":1.5,"outline":[[5.6,6.8],[5.9,6.8],[5.9,10.8],[10.8,10.8],[10.8,6.8],[11.1,6.8],[11.1,11.1],[5.6,11.1]]},{"z":3.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c02ab31fca84a8040f1d716d51e548197c4e41a40a1930195d044eb4a22dbadf",
+      "today": "bf7e159117a70578436d80cd450f82a7a9d7c8cbe3ae791a8b3c3aef1c7bac49",
+      "points": "d760610a48518b2de81f6ee2e55a7022fded3bebcf9bf0e316da2f083e825112",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 67378,
+    "trees": null,
+    "today": {
+      "wallM": 0.181,
+      "roofM": 0.304,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.151,
+      "triangles": 212
+    }
   }
 }

@@ -76,5 +76,25 @@
       {"name":"north-east corner","box":[20,29.6,0,26.3,34.2,8.65]},
       {"name":"east lean-to","levels":[{"z":0,"rect":[20,-13.3,27.5,34.2]},{"z":3.75},{"z":4.65,"rect":[20,-13.3,24.9,34.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1332d6c25c23b856af3b1f2a79d6c1cea5d05542ed558e30964ea08a52713d54",
+      "today": "4bc74b2a87f2aadc0e61175221c66887cb63b8d05979e3e4d50c036938c16fcf",
+      "points": "cd53bb90c49b47b74242bbb522870de3ed9a5c5636036d4eb6a309e23147b19b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 363546,
+    "trees": null,
+    "today": {
+      "wallM": 1.022,
+      "roofM": 0.799,
+      "triangles": 788
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.134,
+      "triangles": 2188
+    }
   }
 }

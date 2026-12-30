@@ -24,5 +24,25 @@
       {"name":"high bay 5","levels":[{"z":0,"outline":[[23.7,-12.4],[45.6,-12.4],[45.6,13.4],[23.7,13.4]]},{"z":10.15},{"z":10.98,"outline":[[23.7,0.45],[45.6,0.45],[45.6,0.55],[23.7,0.55]]}]},
       {"name":"north aisle","levels":[{"z":0,"rect":[-46.7,13.2,34,16.6]},{"z":7.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9fd14458e5bdb72670c4dd42f6a0ba020c9c9c24138f9e1371905327c04e4442",
+      "today": "a3b3dee455b769ba87bc69d330e85b9d42ae852755a4afa729c7efd6f7f02f81",
+      "points": "2862d711b4a28c2a8a26bb5ffb873ac5959d3e9a7c1f8b75df43899d243cf411",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 248859,
+    "trees": null,
+    "today": {
+      "wallM": 0.84,
+      "roofM": 0.716,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.179,
+      "roofM": 0.07,
+      "triangles": 168
+    }
   }
 }

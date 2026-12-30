@@ -19,5 +19,25 @@
       {"name":"warehouse","levels":[{"z":0,"rect":[-15.2,-30.3,15.35,30.2]},{"z":7.05},{"z":7.05,"rect":[-15,-30,15,30]},{"z":7.4,"rect":[14.9,-30,15,30]}]},
       {"name":"parapet","levels":[{"z":0,"rect":[-15.2,-30.3,15.35,30.2],"holes":[[[-14.85,-29.8],[14.85,-29.8],[14.85,29.85],[-14.85,29.85]]]},{"z":7.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bdd66dfe81a3218bf1fca9da8682fb4008c24f3dfca876a39c2a416b909b98c2",
+      "today": "cbb13845f684ce0f1bac5f545021c7652f91ed7e56c35fcd5d6ae485df134468",
+      "points": "846414a7a544547d0d25ef3df237aad5bb0a7f634f5fb8f552fd6d17e7e4448f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 186661,
+    "trees": null,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.162,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.102,
+      "triangles": 28
+    }
   }
 }

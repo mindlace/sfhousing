@@ -37,5 +37,25 @@
       {"name":"north porch","levels":[{"z":0,"outline":[[-11.5,14.5],[7.6,14.5],[7.6,18.5],[-11.5,18.5]]},{"z":2.38}]},
       {"name":"north-east rooms","levels":[{"z":0,"outline":[[12.3,9],[28.75,9],[28.75,15.1],[12.3,15.1]]},{"z":2.97}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8c7e02642e3e448d30857bbf0b05683a043045f58567500ae96e6c4d6abb0135",
+      "today": "f7136742ddb493909facb9329c128cf06079ba424f0ef57f5b23384de97c8cf3",
+      "points": "ad68b1e74b36c6a9bdd4a2c1b8301827ffb4080cd632eaf425b82d44d8ece89c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 246931,
+    "trees": null,
+    "today": {
+      "wallM": 0.577,
+      "roofM": 0.772,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.371,
+      "triangles": 224
+    }
   }
 }

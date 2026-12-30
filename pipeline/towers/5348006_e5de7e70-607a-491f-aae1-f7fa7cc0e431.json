@@ -41,5 +41,25 @@
       {"name":"stair landing","box":[-4.2,7.3,0,-2.9,10,6.4]},
       {"name":"stair","levels":[{"z":0,"rect":[-4.2,9.9,-2.9,16.2]},{"z":2.6},{"z":6.4,"rect":[-4.2,9.9,-2.9,10]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02dfc8d359910cf1d24674b52a3060e4bf82f7b8281fa902c307de58002c43c8",
+      "today": "0e0bf50ed394dc002b2f6cf45be88bc91b25a063d4bad71c4e0479e9088bf31a",
+      "points": "bf3c89cd0de2e1551395073c2e256416b0a0c802ba9bc77f8da2f251bb675514",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98203,
+    "trees": null,
+    "today": {
+      "wallM": 0.338,
+      "roofM": 0.114,
+      "triangles": 124
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.108,
+      "triangles": 186
+    }
   }
 }

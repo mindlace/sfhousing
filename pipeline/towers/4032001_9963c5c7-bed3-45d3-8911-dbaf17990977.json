@@ -28,5 +28,25 @@
       {"name":"low west wing","levels":[{"z":0,"outline":[[-16.5,-12.3],[-11.8,-12.3],[-11.8,10.5],[-16.5,10.5],[-16.5,4.8],[-19.1,4.8],[-19.1,-6.7],[-16.5,-6.7]]},{"z":5.44}]},
       {"name":"wall flue","box":[-12.8,-2,0,-11.8,0.2,9.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ef7b2fefec3beddbfa1e97398e9c0de0c97d767e62cdeda7b8538f4b6d799170",
+      "today": "3761f35382cd01877a08fd35cac0ab32112ba0f047bcef36ea9f37ed5a0e21b9",
+      "points": "c036c2671fcb21f517820bfc621898482156eba602f22327ba0971a35a3facad",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 111093,
+    "trees": null,
+    "today": {
+      "wallM": 1.781,
+      "roofM": 1.073,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 1.248,
+      "roofM": 0.415,
+      "triangles": 132
+    }
   }
 }

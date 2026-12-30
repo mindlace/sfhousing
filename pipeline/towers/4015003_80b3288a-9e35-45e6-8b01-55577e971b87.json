@@ -22,5 +22,25 @@
       {"name":"middle penthouse","box":[0.1,-2.3,7.5,3.6,1.2,11]},
       {"name":"east penthouse","box":[3.5,-3.4,7.5,6.4,1,12]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "989592fa9767c39f783f6637070c88a0f69a7025a6781c4b5657a87bfc5fba7e",
+      "today": "1551658a2989a6084dd132291312bbcf8b7f33e29fb0c1b06235881dc218d8b8",
+      "points": "f01b4b68b587a9d3eed61697e2f07ce7039871d9f596bb47655884c0288e1440",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 116200,
+    "trees": null,
+    "today": {
+      "wallM": 0.275,
+      "roofM": 0.235,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.247,
+      "roofM": 0.133,
+      "triangles": 88
+    }
   }
 }

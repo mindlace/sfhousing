@@ -34,5 +34,25 @@
       {"name":"yard room","box":[22,-12.3,0,26.6,-7.6,3.3]},
       {"name":"entrance canopy","box":[25,-37,3.2,27.4,-23.6,3.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8c34f8535c349cb59d5300a535a28c6316c8b42bfc1ac005cdada9c6c500433f",
+      "today": "7bdff8b1ec3b1aed39f67b55ae626760a623e6bd385126b62a9f80355acec289",
+      "points": "7e9d8a012848b0e63634da58f839be91451d47e079473ab9f000977acec6aa1a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 333462,
+    "trees": null,
+    "today": {
+      "wallM": 0.429,
+      "roofM": 1.434,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.06,
+      "triangles": 174
+    }
   }
 }

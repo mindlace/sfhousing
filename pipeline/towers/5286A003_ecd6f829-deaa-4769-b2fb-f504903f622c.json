@@ -29,5 +29,25 @@
       {"name":"flue 3","box":[22.9,9,5,23.7,9.8,14.4]},
       {"name":"west parapet","levels":[{"z":0,"outline":[[-19.2,-11.1],[-18.7,-11.1],[-29.5,10.4],[-30,10.4]]},{"z":8.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2decdde54064833d18224f4730369df86dc509a4933b4d6f12321a766c67ecc3",
+      "today": "36a9d36a4849aebe77a225060c69a94a53a9680294f1a5e6913a95676b22fb62",
+      "points": "efb9bec237ff2a7c267455418602433be15ffdcbce5b40d5b6138da560b6c782",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97353,
+    "trees": null,
+    "today": {
+      "wallM": 0.131,
+      "roofM": 0.198,
+      "triangles": 96
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.158,
+      "triangles": 194
+    }
   }
 }

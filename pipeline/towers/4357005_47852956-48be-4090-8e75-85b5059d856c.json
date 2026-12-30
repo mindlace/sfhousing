@@ -30,5 +30,25 @@
       {"name":"north solar panels","levels":[{"z":5.7,"outline":[[-9.3,-4.1],[10.1,-4.1],[10.1,-0.8],[-9.3,-0.8]]},{"z":6.35},{"z":7.5,"outline":[[-9.3,-0.95],[10.1,-0.95],[10.1,-0.8],[-9.3,-0.8]]}]},
       {"name":"south solar panels","levels":[{"z":5.7,"outline":[[-9.3,-11.5],[10.1,-11.5],[10.1,-8.2],[-9.3,-8.2]]},{"z":6.35},{"z":7.5,"outline":[[-9.3,-8.35],[10.1,-8.35],[10.1,-8.2],[-9.3,-8.2]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "05bf340b84b2654ac04e173c45c5779f3194f895dd9b67d787cda108b42f32e2",
+      "today": "250651fafd245fcafa995723e4fbb8a448a268ec2d6d117ee94b10c96fde198c",
+      "points": "f6354ad7fc17d957f859ca2632a4d63bb5a9cc1764e8bb048555e93f6279b16b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70828,
+    "trees": null,
+    "today": {
+      "wallM": 0.181,
+      "roofM": 0.186,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 0.094,
+      "roofM": 0.089,
+      "triangles": 206
+    }
   }
 }

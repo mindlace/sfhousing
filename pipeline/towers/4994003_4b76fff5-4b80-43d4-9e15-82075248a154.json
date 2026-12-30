@@ -22,5 +22,25 @@
       {"name":"annex rear parapet","box":[24.2,-9.9,5,24.7,9.9,6.22]},
       {"name":"annex screen wall","box":[19.7,-9.9,0,24.7,-9.5,8.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9590eb7807f3e62d3dfcb12c514efe981c5db595e10a43400cba386f99c88920",
+      "today": "f5826a99c08dcbb684ffa0d1e7a20e4fbcc5b4d6843c4a4727762a1e079e295f",
+      "points": "4fa94158b8cd12c3843f989216e803525ea075d89e90b75184541cae2e7e0d25",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 87263,
+    "trees": null,
+    "today": {
+      "wallM": 0.354,
+      "roofM": 0.101,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.279,
+      "roofM": 0.058,
+      "triangles": 90
+    }
   }
 }

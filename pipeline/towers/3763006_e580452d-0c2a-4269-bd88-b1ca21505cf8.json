@@ -31,5 +31,25 @@
       {"name":"stair wall","box":[-18,-11,9,-13.2,-10.6,15.5]},
       {"name":"skylight","levels":[{"z":9.5,"rect":[-11.4,-2.1,-5,1.5]},{"z":10.2},{"z":10.95,"rect":[-11.4,-0.35,-5,-0.25]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7d68e3d82eb17c879dfb07d6763d6faefc41de331091f3138326131dda6dd9ef",
+      "today": "2ff521c714c8e3a98b1e33b07df1a01a2d4cfe9e145860c5ded65d79a778afc2",
+      "points": "3a04452b573cdf756b4776ba9821e667c351e200677bc9e074739776245b2c45",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108954,
+    "trees": null,
+    "today": {
+      "wallM": 0.345,
+      "roofM": 0.269,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.231,
+      "roofM": 0.17,
+      "triangles": 104
+    }
   }
 }

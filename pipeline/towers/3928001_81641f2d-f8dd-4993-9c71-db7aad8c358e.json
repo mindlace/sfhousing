@@ -20,5 +20,25 @@
       {"name":"north-east penthouse","box":[27.4,8.1,0,30.8,16.2,14.2]},
       {"name":"south-west penthouse","levels":[{"z":0,"outline":[[-30.3,-16.2],[-26.1,-16.2],[-26.1,-13.2],[-24.1,-13.2],[-24.1,-10],[-30.3,-10]]},{"z":14.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d536d63519ac6c69c6028f01c7216fce9e20ac6ee7d809002cd99d5daa8d4e62",
+      "today": "92901a265c036411dccdbb1e601fcd865bd2e509420b24bfc1195defc2416125",
+      "points": "e53545fed47ce0bc07ead36b0c272a2f25a6fac76dab93bc854d63b81b8e0c32",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 189871,
+    "trees": null,
+    "today": {
+      "wallM": 0.213,
+      "roofM": 0.187,
+      "triangles": 144
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.101,
+      "triangles": 68
+    }
   }
 }

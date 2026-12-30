@@ -37,5 +37,25 @@
       {"name":"south-west link a","box":[-12.3,-15.8,3.3,-8,-12.4,3.6]},
       {"name":"south-west link b","box":[-12.6,-18.3,3.3,-8,-15,3.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cbfb8d5c09b0b5de14a2551e306e0928d4bb6e9ee742a4d8b4e0a20afd814b80",
+      "today": "fdd08ba98301f67f615c5c310a1a67e47434a687f223eac3fe7aa506f877b476",
+      "points": "54f39136cf095a6c864b07145c0775d886defdcfc95e32fe08cca47d58913ae5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 117441,
+    "trees": null,
+    "today": {
+      "wallM": 0.431,
+      "roofM": 0.286,
+      "triangles": 200
+    },
+    "model": {
+      "wallM": 0.096,
+      "roofM": 0.14,
+      "triangles": 278
+    }
   }
 }

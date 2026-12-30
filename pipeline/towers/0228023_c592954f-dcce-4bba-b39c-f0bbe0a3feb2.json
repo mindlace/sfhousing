@@ -26,5 +26,25 @@
       {"name":"plant","box":[-3.2,4.9,15.5,-1.5,7.8,18.85]},
       {"name":"duct","box":[-3.3,-4.5,15.5,0.8,-3.3,17.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b67bdefcce9b349e6dd65c60b8b5ed74cdd9b5b1a52775f763a4a316f5d682bc",
+      "today": "3b4267aa3e6176e71b78dabda984a73fdcea2410741c0725b003809112a601a7",
+      "points": "97d54a29d13b0d4f5713560686252c0638a9349e45e5add705a119d55ba29fb9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 52385,
+    "trees": null,
+    "today": {
+      "wallM": 0.358,
+      "roofM": 0.198,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.147,
+      "triangles": 156
+    }
   }
 }

@@ -21,5 +21,25 @@
       {"name":"low east and north range","levels":[{"z":0,"outline":[[9.5,-24.4],[16,-24.4],[16,25.6],[2.4,25.6],[2.4,19.3],[9.5,19.3]]},{"z":3.47}]},
       {"name":"low north-west range","levels":[{"z":0,"outline":[[-15.95,19.3],[-2.3,19.3],[-2.3,25.6],[-15.95,25.6]]},{"z":3.47}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "caeda4060cb9ee5504bc3832779126140de0475ba961a9b54f4c705c7be694c5",
+      "today": "aefe35f5b71378a3b88224d88afb531a743d0277040d7f7770722c81c1545ff7",
+      "points": "9426b7cf2026ed43a4252fed05619a11c0d9d89f8d6b79572c64b989ee88159d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 168009,
+    "trees": null,
+    "today": {
+      "wallM": 0.595,
+      "roofM": 0.544,
+      "triangles": 254
+    },
+    "model": {
+      "wallM": 0.367,
+      "roofM": 0.088,
+      "triangles": 60
+    }
   }
 }

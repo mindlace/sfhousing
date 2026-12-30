@@ -608,5 +608,25 @@
       {"name":"gate court parapet","levels":[{"z":21.5,"outline":[[-94.056,47.346],[-103.956,45.746],[-103.9,45.4],[-94,47]]},{"z":22.95}]},
       {"name":"gate court parapet","levels":[{"z":21.5,"outline":[[-103.958,45.745],[-117.058,43.545],[-117,43.2],[-103.9,45.4]]},{"z":22.95}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c299bf91556af28d161432e6c589c60fa6a2fe49dafb281cc2d5de6f9b684267",
+      "today": "e39db1f6fdd8910ed2d6d3dd35fa058865f4062dece5ee6f5839d13d6df4baf2",
+      "points": "25e8b70303d2e69e3c3394b016fee0da22197d5abb3a420a74aeb1f2aafbbc34",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 2609859,
+    "trees": null,
+    "today": {
+      "wallM": 1.303,
+      "roofM": 2.429,
+      "triangles": 13040
+    },
+    "model": {
+      "wallM": 0.217,
+      "roofM": 0.227,
+      "triangles": 19882
+    }
   }
 }

@@ -901,5 +901,25 @@
       {"name":"canopy post","box":[-10.8,-21.6,6,-10.4,-21.2,10.5]},
       {"name":"canopy post","box":[-4.9,-24.18,6,-4.5,-23.78,10.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3ef6ab31e14047ee3721e2ea527afc1a7cb53acfe8fa4a2f001508a8927677e1",
+      "today": "707fb5ff6ddf0fa3770615e888539caff56bbc5755fced621ccfb2cd81d4ca35",
+      "points": "98112fd0d368f39adc54ef4d76317c474bd0731f1002ece6e51e62d3056ad00d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 416726,
+    "trees": null,
+    "today": {
+      "wallM": 0.929,
+      "roofM": 2.08,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.482,
+      "roofM": 0.829,
+      "triangles": 14770
+    }
   }
 }

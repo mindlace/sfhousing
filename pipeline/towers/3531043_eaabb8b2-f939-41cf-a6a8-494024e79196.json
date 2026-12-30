@@ -24,5 +24,25 @@
       {"name":"west roof room","levels":[{"z":0,"outline":[[-19.4,2],[-16.6,-0.3],[-15,-0.3],[-13.8,2],[-13.8,4.4],[-15.5,5.8],[-19.4,4]]},{"z":9.8}]},
       {"name":"skylight","box":[-22.8,5,7,-19.4,10.4,8.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7f2dbc7d2a35ed9ce1da47a0d21f033435ede641afd4989f845f860086950e28",
+      "today": "2c657d528f88346640bd79ad5f60f204c045f3556fa7928055dca7936dd1eb99",
+      "points": "8e6f1914d99be7a0cd1341285a68ed7f4b9dd611284b60d250c68112d59ddc28",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 184879,
+    "trees": null,
+    "today": {
+      "wallM": 0.608,
+      "roofM": 0.765,
+      "triangles": 418
+    },
+    "model": {
+      "wallM": 0.411,
+      "roofM": 0.343,
+      "triangles": 116
+    }
   }
 }

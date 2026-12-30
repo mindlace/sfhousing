@@ -32,5 +32,25 @@
       {"name":"south entrance, west part","levels":[{"z":0,"outline":[[-5.62,-18.7],[-0.81,-13.89],[-3.32,-11.38],[-8.13,-16.19]]},{"z":7.85},{"z":9.65,"outline":[[-0.88,-13.97],[-0.81,-13.89],[-3.32,-11.38],[-3.39,-11.46]]}]},
       {"name":"south entrance, east part","levels":[{"z":0,"outline":[[-2.65,-19.62],[1.27,-15.7],[-0.74,-13.68],[-4.67,-17.61]]},{"z":7.75},{"z":9.2,"outline":[[1.2,-15.77],[1.27,-15.7],[-0.74,-13.68],[-0.81,-13.75]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "908369f563b31238752d7c5e6f3eac307b3fe79a530a87056479897dfe2b3ce3",
+      "today": "a7d9be6a371532f3018e8bfd82bfbfb511cd85aa73e29182e8bdcfb68c56b177",
+      "points": "cac8f2f5ab25360287d48d219b6788cb0408cea2a7a0ea3066cca352708e4444",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 259430,
+    "trees": null,
+    "today": {
+      "wallM": 0.276,
+      "roofM": 0.637,
+      "triangles": 472
+    },
+    "model": {
+      "wallM": 0.253,
+      "roofM": 0.09,
+      "triangles": 332
+    }
   }
 }

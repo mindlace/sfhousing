@@ -30,5 +30,25 @@
       {"name":"plant 3","levels":[{"z":5,"outline":[[6.93,25.65],[10.45,24.21],[11.81,27.54],[8.3,28.98]]},{"z":7.6}]},
       {"name":"plant 4","levels":[{"z":5,"outline":[[5.41,21.95],[11.71,19.37],[12.46,21.22],[6.17,23.8]]},{"z":7.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",
+      "today": "d24f9b39306c72ef051b629ae54a38cba0f2da4bf832d0b5873f848dba93df86",
+      "points": "179248bb52634fbefa80dc024751ac037ef614459a829e77ff311e7f23e0c11f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 254351,
+    "trees": null,
+    "today": {
+      "wallM": 0.647,
+      "roofM": 0.535,
+      "triangles": 1244
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.208,
+      "triangles": 214
+    }
   }
 }

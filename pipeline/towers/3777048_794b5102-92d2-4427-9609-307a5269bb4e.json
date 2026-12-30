@@ -35,5 +35,25 @@
       {"name":"east wall top 7","levels":[{"z":0,"rect":[9.1,18.1,9.55,21.2]},{"z":7.53},{"z":8.45,"rect":[9.1,21.099999999999998,9.55,21.2]}]},
       {"name":"east wall top 8","levels":[{"z":0,"rect":[9.1,21.2,9.55,24.3]},{"z":7.55},{"z":8.45,"rect":[9.1,21.2,9.55,21.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9dda2f8d02243df883ff481b39570af798dd8b91d8649aab5bdd9d9317020fea",
+      "today": "4129d7cd64086eeefc01dbdf311f5f08835e09a3e63ddbf11ea07a3a1b1619c5",
+      "points": "da6e771c26fe9641d85f400835481527d6eb520f13e9452fd422a18c03bd981e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89658,
+    "trees": null,
+    "today": {
+      "wallM": 0.244,
+      "roofM": 0.091,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.081,
+      "triangles": 180
+    }
   }
 }

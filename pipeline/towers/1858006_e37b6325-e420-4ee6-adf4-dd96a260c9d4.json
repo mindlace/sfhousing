@@ -27,5 +27,25 @@
       {"name":"south wing","levels":[{"z":0,"rect":[-6.3,-7.95,16.3,-5]},{"z":7.7},{"z":7.95,"rect":[-6.3,-5.4,16.3,-5]}]},
       {"name":"north shaft","box":[5.8,7,0,9,10,12.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "58bd267aad3f16788bf06311aa2855e02cb8e121148364dfaa62b67538894bc8",
+      "today": "1926cc642658435ed865c8d01a2bb05f15b51452c051bc2cf1f95fa9b4b9656e",
+      "points": "f0dc48dc6de6f385028a40a5b3becfcfd224012da184035ddfb0aa94c69222dc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66890,
+    "trees": null,
+    "today": {
+      "wallM": 0.346,
+      "roofM": 0.212,
+      "triangles": 138
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.083,
+      "triangles": 144
+    }
   }
 }

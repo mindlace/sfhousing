@@ -28,5 +28,25 @@
       {"name":"stair house","box":[2.4,-17.2,15,7.3,-10.2,19.3]},
       {"name":"corner house","box":[-29.9,12,15,-25.8,16.4,16.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "db7c7b5024649aee058562ebd7b8cce5a424f3a0fd81ef4668aa75c6c418094a",
+      "today": "31df865a0d9993e0ee32898a426c8f5991c9fd9cb5f6ad9e82083df688b69eb8",
+      "points": "e3ab955f53f5a64ea98e3eb926a26657c8f4e15041d87bc53418038d234200ae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165802,
+    "trees": null,
+    "today": {
+      "wallM": 0.326,
+      "roofM": 0.135,
+      "triangles": 362
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.073,
+      "triangles": 190
+    }
   }
 }

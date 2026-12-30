@@ -47,5 +47,25 @@
       {"name":"plant centre","box":[9.2,16.2,17,13.7,18.7,20.3]},
       {"name":"plant centre 2","box":[3.1,8.8,17,5.4,13.9,20.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3538f823136ec053472aca4714466ea33a0f8ee3c181c8fe41cab3b0173574a9",
+      "today": "86c47aa304884cdd651098aa291cd780a37c73c876701d82b161baced9441c7a",
+      "points": "52e21bfa23fd92394ebbb8fb054e5bdaabf535559cc64ab2967e9598e4e4d88d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 448829,
+    "trees": null,
+    "today": {
+      "wallM": 0.569,
+      "roofM": 0.603,
+      "triangles": 246
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.317,
+      "triangles": 346
+    }
   }
 }

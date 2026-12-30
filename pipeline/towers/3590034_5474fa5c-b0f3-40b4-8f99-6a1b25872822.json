@@ -29,5 +29,25 @@
       {"name":"sign tower","box":[-23.5,-4,0,-22,-1.9,12.4]},
       {"name":"stair hood","levels":[{"z":5,"rect":[2.1,1.3,6,2.8]},{"z":6.5},{"z":8,"rect":[2.1,1.3,2.2,2.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "562fb77d6b7cfc73387d982d8ed8ce9717d40050cdf83ef3390f016b4abcefbb",
+      "today": "371fba4cc0c2227f5f7dbeae9b75f4c15c168847d2c345eab3f97c7cd5340e60",
+      "points": "f0ef1920e7d7cad09887525b5cd1a461ac746c9f9244f380a03296871944c22a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81199,
+    "trees": null,
+    "today": {
+      "wallM": 0.197,
+      "roofM": 0.251,
+      "triangles": 234
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.196,
+      "triangles": 162
+    }
   }
 }

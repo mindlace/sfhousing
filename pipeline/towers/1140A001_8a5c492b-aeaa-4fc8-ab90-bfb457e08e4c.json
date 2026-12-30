@@ -36,5 +36,25 @@
       {"name":"south-east store","levels":[{"z":0,"outline":[[6.9,-23.6],[11.5,-23.8],[11.65,-20.5],[7.05,-20.4]]},{"z":2.9}]},
       {"name":"chimney","box":[11.1,-18.3,0,13,-16.2,8.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "93b0d706ba3a6934091fdd837163eff13ad9809375ec6428e5253bf143db21d9",
+      "today": "61ca2681df227f1c465ebbdcb5de54459ef46c1478679984e3e1d42baa4b4c49",
+      "points": "7314350f6ada143e18ce7a73f28e77cab2978e0ea94459be361e5635c14d0ce5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 113471,
+    "trees": null,
+    "today": {
+      "wallM": 0.671,
+      "roofM": 0.598,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.3,
+      "roofM": 0.067,
+      "triangles": 208
+    }
   }
 }

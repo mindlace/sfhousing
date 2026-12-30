@@ -21,5 +21,25 @@
       {"name":"north corner lean-to","levels":[{"z":0,"outline":[[15.1,13.7],[20.4,13.7],[20.4,15.5],[15.1,15.5]]},{"z":9.3},{"z":9.9,"outline":[[15.1,14.9],[20.4,14.9],[20.4,15.5],[15.1,15.5]]}]},
       {"name":"north corner room","box":[18.8,7.7,0,20.4,13.8,8.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02179bbe4093f4e2a06afe7929e43a46c83ee09dde1dd43e4b5c8e6442a0a4d8",
+      "today": "dc30a38925a9b809e72d1c16230408522243d46bf2f00e5349b0456bd11a556a",
+      "points": "8a3e38166e1f766cf11880bb8c0452d285bb42e1020fee4251a62ffd7d729697",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 124747,
+    "trees": null,
+    "today": {
+      "wallM": 0.327,
+      "roofM": 0.147,
+      "triangles": 262
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.098,
+      "triangles": 198
+    }
   }
 }

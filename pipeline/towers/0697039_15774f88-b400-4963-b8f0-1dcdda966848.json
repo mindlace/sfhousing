@@ -394,5 +394,25 @@
       {"name":"east wing, low wall","box":[69.8,0.95,15.3,78.8,1.4,16]},
       {"name":"east wing, roof deck S","levels":[{"z":15.3,"outline":[[71.2,-13],[81.9,-13],[81.9,-8],[80.6,-8],[80.6,-11.2],[72.5,-11.2],[72.5,-7.6],[71.2,-7.6]]},{"z":15.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "648fd554dd9148a539e849fe9df29436bc3de0ef91d18bcda953041a968598bb",
+      "today": "fdf7b9049c7123dbd12660727bb6dec800f3635254acce2fbabeed20c8922cc8",
+      "points": "ab3e85487001ed0e514e3bd44a9be55536007c3a8d3c851bc02a05886d08398c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 530103,
+    "trees": null,
+    "today": {
+      "wallM": 0.432,
+      "roofM": 0.88,
+      "triangles": 3656
+    },
+    "model": {
+      "wallM": 0.234,
+      "roofM": 0.51,
+      "triangles": 23942
+    }
   }
 }

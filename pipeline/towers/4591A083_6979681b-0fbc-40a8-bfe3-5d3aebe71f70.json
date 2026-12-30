@@ -21,5 +21,25 @@
       {"name":"north-east bay","levels":[{"z":0,"rect":[15.9,5,31.4,17.4]},{"z":8.29}]},
       {"name":"low north range","levels":[{"z":0,"rect":[-30.2,5,15.9,17.4]},{"z":3.58}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "407d7c80b48cf507d6e2c9966295f9a2b98f353b77d1b3b5c92f49903545d2f9",
+      "today": "81a803701ddd8b50381d28eeb83ba64cc892c57effddf1c5cec5bfc58b43813d",
+      "points": "363af945776d5ff31c816291987fc8445047bcbbca20a66e4ad2bd635389a98a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 157259,
+    "trees": null,
+    "today": {
+      "wallM": 0.435,
+      "roofM": 0.116,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.165,
+      "roofM": 0.056,
+      "triangles": 36
+    }
   }
 }

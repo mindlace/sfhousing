@@ -14,5 +14,25 @@
       {"name":"rear hall","levels":[{"z":0,"rect":[-10.2,-10,32.3,14.2]},{"z":5.95},{"z":6.2,"rect":[-10.2,-9.2191,32.3,14.2]},{"z":10,"rect":[-10.2,2.65,32.3,2.75]}]},
       {"name":"rear lean-to","levels":[{"z":0,"rect":[-10.2,-17,2,-10]},{"z":5.35},{"z":5.95,"rect":[-10.2,-10.1,2,-10]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c266af113778e9e333c06855ae178977706cf1e46c3a5de08dffdac2c381791b",
+      "today": "d5cadda709c27c8929daeedee2fe01bada2d78490acf14a5f4c70d078b05d69e",
+      "points": "456879062b33225d0757fda2befcf5a40e3c201837579883239b73bbb5c347a1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 163891,
+    "trees": null,
+    "today": {
+      "wallM": 0.322,
+      "roofM": 0.778,
+      "triangles": 414
+    },
+    "model": {
+      "wallM": 0.083,
+      "roofM": 0.091,
+      "triangles": 50
+    }
   }
 }

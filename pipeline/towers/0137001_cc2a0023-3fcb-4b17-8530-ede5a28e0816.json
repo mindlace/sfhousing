@@ -56,5 +56,25 @@
       {"name":"north-east annex","levels":[{"z":0,"outline":[[30.9,28.8],[34.6,29.6],[30.7,39.2],[27.4,38.2]]},{"z":3.5}]},
       {"name":"north-east plant yard","levels":[{"z":0,"outline":[[32.6,25.4],[36,27.1],[34.9,29.7],[31.3,28.9]]},{"z":4.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2f9678d75d81962847e0ec3dfc56748a2d3df164d72efb784e03370eb20348bb",
+      "today": "a7c9ac26f6cada19ca3d401c599abc166d32a89563dcba3f961a2ae116c750e8",
+      "points": "9d8260fe6fa4e7edb3092d6da097cd2bd30d3fb9b5878916751005c9e3ec4d78",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 701713,
+    "trees": null,
+    "today": {
+      "wallM": 0.657,
+      "roofM": 0.603,
+      "triangles": 1534
+    },
+    "model": {
+      "wallM": 0.382,
+      "roofM": 0.321,
+      "triangles": 544
+    }
   }
 }

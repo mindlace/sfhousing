@@ -206,5 +206,25 @@
       {"name":"fire escape landing","box":[11.3,-19.25,49.65,13,-17.7,49.95]},
       {"name":"fire escape, top landing","box":[4.6,-19.25,53.5,13,-17.7,53.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "555c085f813c0a228fbd00201917bc49fd68db7433c1923e674b29af058f8435",
+      "today": "da0f4bc62743b41642a6d5f1820f2061863b7841d2412ec5e9e303d308ca31e3",
+      "points": "ca3f959b465163bf4712850dfeb87f7128d17d568c46b6503ec6f2353d4ed504",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 413447,
+    "trees": null,
+    "today": {
+      "wallM": 0.725,
+      "roofM": 1.196,
+      "triangles": 1840
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.319,
+      "triangles": 18406
+    }
   }
 }

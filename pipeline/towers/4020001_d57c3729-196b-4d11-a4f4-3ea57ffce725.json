@@ -40,5 +40,25 @@
       {"name":"plant upper part","box":[-9.4,16.4,7,-2.2,19.1,11]},
       {"name":"cooling unit","box":[-5.9,10.2,7,-2.1,14.4,9.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9fa31fd3712f7974cf760b046d0d6c5e383076325ee266bd4dafba9b1eb440d7",
+      "today": "1081448dfb31db6c81853bec056efdadd4fa26a7d3de6b72795751b61d01716a",
+      "points": "f898fda65907155c62c8b3b7bf5addce4d1e762ff90735e2cbe05cc2267f1963",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63406,
+    "trees": null,
+    "today": {
+      "wallM": 0.303,
+      "roofM": 0.13,
+      "triangles": 342
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.112,
+      "triangles": 196
+    }
   }
 }

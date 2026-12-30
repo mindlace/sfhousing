@@ -33,5 +33,25 @@
       {"name":"gym roof","levels":[{"z":6.2,"rect":[7.3,-13.5,34,6.9]},{"z":6.45,"rect":[7.3,-13.5,34,6.9]},{"z":7.85,"rect":[10.6,-10.8,30.7,4.4]},{"z":8.65,"rect":[12.4,-3.35,29,-3.25]}]},
       {"name":"south canopy","box":[3.8,-15.9,2.1,17.7,-13.9,2.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "91ae09d67f7b60bb3947e3b0a3b71e4831dab7b27fb6275d1c63166b855cedd3",
+      "today": "826c9b87fe16064b1e7b26b1fc26de57daf5dc9e5895f4f81d40fc47f111e42f",
+      "points": "d2feda714853899d4e3f2716517aaa20b4912526736c4481a3f47933a4f788c6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 217157,
+    "trees": null,
+    "today": {
+      "wallM": 0.563,
+      "roofM": 0.973,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.238,
+      "triangles": 192
+    }
   }
 }

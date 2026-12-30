@@ -36,5 +36,25 @@
       {"name":"east terrace","levels":[{"z":0,"outline":[[13.5,-9.6],[16.3,-9.5],[17.2,4.5],[18.5,5.8],[15.8,10.4],[13.3,9.5]]},{"z":5.4}]},
       {"name":"east screen","box":[16.6,-2.5,0,17.1,4.2,11.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2d379affeec2610e51f5414494c31ee2e9a551c77cfcafb5c5a83e3e2f3a04ef",
+      "today": "83ed889ef8bf98f77654d7ad178a9b338a491a834cb755f936b9b9394c29af8f",
+      "points": "4b3ac7efbae2ee560eb1382940dde079528b4a11ade04e3a7f27ba3d4954dd59",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 220010,
+    "trees": null,
+    "today": {
+      "wallM": 0.937,
+      "roofM": 1.024,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.352,
+      "roofM": 0.231,
+      "triangles": 638
+    }
   }
 }

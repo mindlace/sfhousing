@@ -62,5 +62,25 @@
       {"name":"penthouse gable middle east","box":[10.2,-5.8,43.7,18,3.6,44.3]},
       {"name":"penthouse gable north east","levels":[{"z":43.7,"rect":[10.2,3.6,18,12.5]},{"z":44.3,"rect":[10.2,3.6,18,12.5]},{"z":47,"rect":[10.2,12.4,18,12.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "336a72e2cf67b52cfeb3d4e827bd5ad807793b15e891793760563811455736d7",
+      "today": "b03e300b9f90a4df40f4d438249d0c1f06a38255ae5ac94ebe3074087fc65f71",
+      "points": "ff270960e8f2fb014dab950da8e0ac1ce557254360cde75ecb8c7b97a7399d56",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 470628,
+    "trees": null,
+    "today": {
+      "wallM": 0.727,
+      "roofM": 1.173,
+      "triangles": 536
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.173,
+      "triangles": 424
+    }
   }
 }

@@ -87,5 +87,25 @@
       {"name":"roof vent cap","levels":[{"z":145.6,"outline":[[0.8,-3.45],[0.624,-3.026],[0.2,-2.85],[-0.224,-3.026],[-0.4,-3.45],[-0.224,-3.874],[0.2,-4.05],[0.624,-3.874]]},{"z":146.95}]},
       {"name":"roof fan","box":[-2.85,-6.5,144.86,-1.45,-4.95,146.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1f2f084e69ef8ba367d5192f7d28694acb0cce518b54d3a67208dd64a9769268",
+      "today": "f79710cf944574debc1389c5bd4b900d12af494fde9019ef023ea3bc15611524",
+      "points": "589b7ce55dd2c30c47f62f08197aad2cdc1ee7835be3bd02957da6baf2ded696",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 436620,
+    "trees": null,
+    "today": {
+      "wallM": 1.259,
+      "roofM": 0.471,
+      "triangles": 728
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.152,
+      "triangles": 1268
+    }
   }
 }

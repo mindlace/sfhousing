@@ -42,5 +42,25 @@
       {"name":"plant east","box":[4.5,-0.5,9,10,7.6,10.4]},
       {"name":"plant far east","box":[9.9,1.5,9,11.6,5.8,10.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fd51bfdb32f70ed172d7e043760be70ed2aa7f4a0358b2be388115a025db09c0",
+      "today": "a341e18e2defb5f7ade2868d5793ad32788abaa25b8d499c9360037f84322dbb",
+      "points": "bc5e8842dec8cd0963368d49caa04fe9f41d807a215286bec7a4c941336e6f38",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 64027,
+    "trees": null,
+    "today": {
+      "wallM": 0.232,
+      "roofM": 0.322,
+      "triangles": 584
+    },
+    "model": {
+      "wallM": 0.197,
+      "roofM": 0.233,
+      "triangles": 280
+    }
   }
 }

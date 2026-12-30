@@ -46,5 +46,25 @@
       {"name":"lift head west","box":[-22,-8.8,13.1,-18.8,-5.7,15.4]},
       {"name":"lift head south","box":[4.8,-23.3,13.1,7.6,-19.9,15.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e37f40738c4338dd22f571f25caac2a685bad04f38b235d42b507c58459ef70e",
+      "today": "b61e9f2501c6f068dff112f1cdb5c772fd13ba8ea3aa1a3118795b590c36be56",
+      "points": "a929d5a201527374c4fbec97484e5addad5fbfa5d17a3b4b65a90b0edadee8a1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 415013,
+    "trees": null,
+    "today": {
+      "wallM": 1.03,
+      "roofM": 1.172,
+      "triangles": 948
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.455,
+      "triangles": 706
+    }
   }
 }

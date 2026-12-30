@@ -1459,5 +1459,25 @@
       {"name":"fin, tower east","box":[15.6,16.893,152.6,16.2,17.193,163.1]},
       {"name":"fin, tower east","box":[15.6,16.893,164.05,16.2,17.193,176.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "495a107a8e96c8180db04825edbd2563da4ec1d12282961ef1628d2990a33386",
+      "today": "ee9ad50c5b89176c1ad61b7acbb5307c9e275416852add29e45b71998a86e00d",
+      "points": "b0b40a82434ba48298227431a8869060952b6fb1ce46b7048fcf3b83a3a301cd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 683988,
+    "trees": null,
+    "today": {
+      "wallM": 0.967,
+      "roofM": 1.178,
+      "triangles": 3736
+    },
+    "model": {
+      "wallM": 0.257,
+      "roofM": 0.39,
+      "triangles": 22068
+    }
   }
 }

@@ -27,5 +27,25 @@
       {"name":"link","levels":[{"z":0,"rect":[-15.6,-2,-12.5,3]},{"z":2.1},{"z":3.05,"rect":[-15.6,-0.35,-12.5,-0.25]}]},
       {"name":"north-west annex","box":[-15.8,5.4,0,-12.5,12.1,2.77]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "450c4bdb34681b07ac1fb73989c56305358209fe8359d8d7ad5e186bcb708825",
+      "today": "0f0be3d0ca54363d47701adfcdc05ef4e60b8c5d0c5e64a06190316466683a26",
+      "points": "fcc158b53dca3ef9fa09dfac9a850722c4bbc573dc3e5c35b7d05ab53cff6530",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 114977,
+    "trees": null,
+    "today": {
+      "wallM": 0.377,
+      "roofM": 0.063,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.19,
+      "roofM": 0.038,
+      "triangles": 104
+    }
   }
 }

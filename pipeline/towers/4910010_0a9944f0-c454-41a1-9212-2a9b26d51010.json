@@ -25,5 +25,25 @@
       {"name":"north dock canopy","box":[-21.8,7.3,4.1,-18.5,14.9,4.5]},
       {"name":"south dock canopy","box":[-21.8,-14.1,4.1,-18.5,-6.4,4.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6ee9a03706f150dc3655e8feac9cec71a336de08dee8d48143542f743f3b0524",
+      "today": "353801481bb67afc4759414e2a028f75102e29f75dd907989ad3fd7beeea443d",
+      "points": "c2708815bfe028e729d130d3dfbefbec8fbb61424d3286e9fae6ed3de6610458",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 123716,
+    "trees": null,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.176,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.093,
+      "triangles": 68
+    }
   }
 }

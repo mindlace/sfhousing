@@ -57,5 +57,25 @@
       {"name":"plant 9","box":[21.5,-10,25.5,29.8,-6.5,30]},
       {"name":"duct 8","box":[-19.5,3,25.5,-14.5,9,28]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "868877e65dd29e820180679a3ad5e0ca4a634100d387680d66435209895b36fb",
+      "today": "810256a08a01a891a5966e802ef7fd91e35baf6a14dbee9ff80e8ee6dbabc9e2",
+      "points": "0e9557120357a9b66d0c0f935355b4afc3b815456ff1affd06e6dce35a1cf8b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 429771,
+    "trees": null,
+    "today": {
+      "wallM": 0.915,
+      "roofM": 1.575,
+      "triangles": 978
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.375,
+      "triangles": 644
+    }
   }
 }

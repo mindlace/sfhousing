@@ -52,5 +52,25 @@
       {"name":"Fifth Street plant","box":[26,-2.4,14.3,30,2,16.9]},
       {"name":"small plant","box":[-31,0,14.3,-27.3,2.8,17.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ce8da18d8e4c1ef49975d4d2e492fde7f8282c51f372b2fde3175983da4462ea",
+      "today": "e33f53fe7bea424076d67faf9bafe7742e5f5bc1b2a35669c54409fb4a5b442e",
+      "points": "7708ee165e413ff22ab0d3cb22a2391890dec422d9a30a0deefa864c24471486",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 505958,
+    "trees": null,
+    "today": {
+      "wallM": 0.443,
+      "roofM": 0.588,
+      "triangles": 1708
+    },
+    "model": {
+      "wallM": 0.225,
+      "roofM": 0.284,
+      "triangles": 596
+    }
   }
 }

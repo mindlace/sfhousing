@@ -33,5 +33,25 @@
       {"name":"west hall front parapet","levels":[{"z":0,"rect":[-31.4,-24.7,-22.4,-23.7]},{"z":7.2}]},
       {"name":"loading dock strip","levels":[{"z":0,"rect":[-6.8,22.7,29,26.8]},{"z":4.3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4aade33c229f7848ef6d71f6dc1ee58606e9d35c3d4d65c8ff74e51a2ee8f7a7",
+      "today": "a7c417b438ad6c9700109e8f2da8733e453c9dd6f71ff23d5ab7ebb12a713c77",
+      "points": "b6f2632b62bd031cb3013309d908cdb655368bbf474ac3f29b2b96c5488de41e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 274282,
+    "trees": null,
+    "today": {
+      "wallM": 0.572,
+      "roofM": 0.574,
+      "triangles": 216
+    },
+    "model": {
+      "wallM": 0.208,
+      "roofM": 0.156,
+      "triangles": 188
+    }
   }
 }

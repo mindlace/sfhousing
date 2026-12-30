@@ -21,5 +21,25 @@
       {"name":"east parapet","levels":[{"z":0,"outline":[[33.15,-7.9],[33.95,-7.9],[33.95,10.7],[33.15,10.7]]},{"z":4.98},{"z":4.98,"outline":[[33.15,-5.7],[33.95,-5.7],[33.95,7.9],[33.15,7.9]]},{"z":5.53},{"z":5.53,"outline":[[33.15,-3],[33.95,-3],[33.95,5],[33.15,5]]},{"z":6.1},{"z":6.1,"outline":[[33.15,0],[33.95,0],[33.95,2.9],[33.15,2.9]]},{"z":6.6}]},
       {"name":"south parapet","box":[-27.8,-10.9,4.1,29.8,-10.25,4.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e9177bfea570a4b75691c1f8b9e8134cbea53041e2c7cb3a99aaf4f696c97a7c",
+      "today": "0c405eb855f5f4fa0aefde439ccc782b2c5ac367720f5d129baf7804e242a51b",
+      "points": "424401322c03e8754a713c51dd802949688a8d984c70ca22ffc741992fb29dae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 154951,
+    "trees": null,
+    "today": {
+      "wallM": 0.367,
+      "roofM": 0.119,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.055,
+      "triangles": 148
+    }
   }
 }

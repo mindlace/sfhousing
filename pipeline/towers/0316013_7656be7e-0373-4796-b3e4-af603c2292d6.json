@@ -210,5 +210,25 @@
       {"name":"fire escape, stair to 61 m","bar":{"from":[7.5,-9,56.85],"to":[7.5,-6.3,60.75],"width":0.5}},
       {"name":"fire escape, stair to 65 m","bar":{"from":[7.5,-9,60.75],"to":[7.5,-6.3,64.45],"width":0.5}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "76c3e64e654f125f13e235a8f7b62c864960f96450b5002f892c3ee171563bea",
+      "today": "b1cc7e3aff780fa6c860ae43d1cfcec3899c6fd87cb78412249a5c0a3cd7c4c9",
+      "points": "c3f871a1f337a88317dd16893488f11a542544238e5c64f4d8e7479f967feb64",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 258485,
+    "trees": null,
+    "today": {
+      "wallM": 0.499,
+      "roofM": 0.638,
+      "triangles": 2572
+    },
+    "model": {
+      "wallM": 0.085,
+      "roofM": 0.136,
+      "triangles": 14294
+    }
   }
 }

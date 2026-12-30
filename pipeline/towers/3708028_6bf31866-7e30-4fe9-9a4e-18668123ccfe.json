@@ -465,5 +465,25 @@
       {"name":"long skylight","levels":[{"z":9.4,"rect":[-18.2,-20.7,6.9,-17.3]},{"z":11.65,"rect":[-18.2,-19.05,6.9,-18.95]}]},
       {"name":"court skylight","levels":[{"z":9.4,"rect":[-18.2,-14.8,-12,-11.2]},{"z":11.65,"rect":[-16.3,-13.05,-13.9,-12.95]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "53c8d781eb33f4718a0ff989d07fec29883c4cea585b4a52ec56652172d5bbe2",
+      "today": "56b1eccd9f707dfc747af5137da316a7c1d9761b6e417bf4aebc80dcc3f47cb8",
+      "points": "e47c9d766f4a42932665a90b6bc9d3fa463e2fa6556249cd6421a1131773d7c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 321443,
+    "trees": null,
+    "today": {
+      "wallM": 0.476,
+      "roofM": 1.098,
+      "triangles": 4146
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.117,
+      "triangles": 10528
+    }
   }
 }

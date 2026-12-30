@@ -40,5 +40,25 @@
       {"name":"north terrace","levels":[{"z":0,"outline":[[-26.68,33.96],[8.59,35.37],[8.35,41.37],[-26.93,39.95]]},{"z":2.2}]},
       {"name":"north terrace east","levels":[{"z":0,"outline":[[5.39,35.24],[28.17,36.16],[27.78,45.95],[5,45.04]]},{"z":1.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6aa150811167a71e5e5a6a5c7653bf279d2be0d85adc7168cdccf028738cbac5",
+      "today": "8a12166fe25df06a04c8d26a5d6db35f3d816f595d077f984491454a52794b3e",
+      "points": "c3bcbb34235db06b19ac75ca30c5408bfc555f30c06fb95332dbfefacfaf2976",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 554241,
+    "trees": null,
+    "today": {
+      "wallM": 0.874,
+      "roofM": 2.124,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.451,
+      "roofM": 0.129,
+      "triangles": 406
+    }
   }
 }

@@ -48,5 +48,25 @@
       {"name":"entrance block north","levels":[{"z":0,"outline":[[23.7,-33.4],[32,-33.4],[32,-29.1],[23.7,-29.1]]},{"z":10.4},{"z":10.4,"rect":[23.7,-33.4,32,-29.1],"holes":[[[24.2,-32.9],[31.5,-32.9],[31.5,-29.6],[24.2,-29.6]]]},{"z":12.05}]},
       {"name":"entrance block south","levels":[{"z":0,"outline":[[23.7,-51.7],[32,-51.7],[32,-47.4],[23.7,-47.4]]},{"z":10.95},{"z":10.95,"rect":[23.7,-51.7,32,-47.4],"holes":[[[24.2,-51.2],[31.5,-51.2],[31.5,-47.9],[24.2,-47.9]]]},{"z":12.05}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4124bd7e7fe00f64956b306f0bbaec95bde12202dcff0fa971e832980bed9930",
+      "today": "00424501a2ce1ee2f9b14cf70a746bf6f514c4da25153657a8bca640fd78a90d",
+      "points": "21330c5515aa1682d80f29360dae548c38ae95400c55efe7d901ae1b5df5bb8b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 339884,
+    "trees": null,
+    "today": {
+      "wallM": 0.61,
+      "roofM": 0.9,
+      "triangles": 114
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.14,
+      "triangles": 772
+    }
   }
 }

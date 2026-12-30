@@ -41,5 +41,25 @@
       {"name":"front roof curb","box":[-11.1,-4.5,8.5,-10.7,10.8,9.85]},
       {"name":"south canopy","box":[-8.5,-11.8,2.95,8.9,-10.8,3.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ad84392bb7851bd5a3a1a2a46670081b6cd119b892e53b7a5d932e07afa28d36",
+      "today": "9b66dfb20c6913f5ebf244a5fe3be95478b9fa64c1724289af0b3e05b26fca74",
+      "points": "ef56ee326bfb55b86d3ffe44b5465e4e6e0ca7438dce4bcdc727ce08bbe93840",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 67367,
+    "trees": null,
+    "today": {
+      "wallM": 0.187,
+      "roofM": 0.29,
+      "triangles": 256
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.138,
+      "triangles": 236
+    }
   }
 }

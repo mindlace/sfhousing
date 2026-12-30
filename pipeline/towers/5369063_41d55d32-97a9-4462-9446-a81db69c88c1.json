@@ -22,5 +22,25 @@
       {"name":"north gutter strip","box":[-20.7,10.3,0,23.2,11,3.85]},
       {"name":"north gutter strip at the street","box":[23.2,10.3,0,29,11,4.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fd4f1fd5e994507a1011b864b8282a837188bcfec95957101eea5f5d34b163bd",
+      "today": "79db0fd5c534931fee6f1e076785e1ba0ed42b58b1d09bfffb3f1f3541262104",
+      "points": "fba9fd1ad783c587345b3ff2e3b660bd047cf1c2d69585ca422d9576e032bee2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66459,
+    "trees": null,
+    "today": {
+      "wallM": 0.415,
+      "roofM": 0.225,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.191,
+      "triangles": 68
+    }
   }
 }

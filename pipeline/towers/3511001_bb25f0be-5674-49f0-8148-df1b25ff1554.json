@@ -34,5 +34,25 @@
       {"name":"west party wall","box":[-12.7,-13.7,0,-12.2,8,9.3]},
       {"name":"west party wall, front","box":[-12.7,8,0,-12.2,13.9,8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af83655b39489798e7bc8fd0aeb2a3b6a11724c0a0c3f300150685ed42612518",
+      "today": "80b7110f7ba3be54fc44a763ebeccc72b780ad2db1c7531c0b0af6b1f147c403",
+      "points": "ea67f77b2cf2d4ffb9901bbd620d99059e97d648ade1b2239bdc1f3ac1a26048",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 49528,
+    "trees": null,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.136,
+      "triangles": 334
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.135,
+      "triangles": 168
+    }
   }
 }

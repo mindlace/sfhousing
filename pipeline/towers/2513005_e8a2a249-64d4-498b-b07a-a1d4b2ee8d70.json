@@ -44,5 +44,25 @@
       {"name":"plant wall","box":[2.5,11,7,5.6,12,10.05]},
       {"name":"plant wall","box":[2.5,-8,7,9.05,-7.1,10.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3afd99142efd101fb68b7bdb0ee82c299924e26afaa6eeb20e08fe1e5e25e292",
+      "today": "be3dca26e2daf9872598175fbb376de874bc0f5a3a8de4d8de92534e504b2e6e",
+      "points": "eb19a315b839a8a2e199fcb21e0fa4c1019760fc6009bf62bbe4b4b087e79cf3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82143,
+    "trees": null,
+    "today": {
+      "wallM": 0.477,
+      "roofM": 0.313,
+      "triangles": 630
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.115,
+      "triangles": 402
+    }
   }
 }

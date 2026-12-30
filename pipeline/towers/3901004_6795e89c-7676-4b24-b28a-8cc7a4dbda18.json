@@ -21,5 +21,25 @@
       {"name":"stair head","box":[9.1,-13.2,0,13.4,-8.7,8.6]},
       {"name":"roof house","box":[4.6,8,5,11,10.9,7.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "39b8d1a9178d0d0682d03497b3d555d0e4d917e7b5d5ab8dbf367eb087ecadb4",
+      "today": "9ed2b344798f3f8ddee61471a60660ebec6a2db01908d8ccb0b2bf30fdaf4d4e",
+      "points": "bfebd9db6a4e7f304207448012b616ad7ab343a3f1bc5b5ef3435cc16ec72d07",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 301519,
+    "trees": null,
+    "today": {
+      "wallM": 0.669,
+      "roofM": 0.668,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.267,
+      "roofM": 0.147,
+      "triangles": 88
+    }
   }
 }

@@ -76,5 +76,25 @@
       {"name":"court porch post north","box":[-3.8,4.6,0,-3.4,5,4.8]},
       {"name":"court porch post south","box":[-3.8,-5,0,-3.4,-4.6,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7d95eda9fcb268efb2a715d466de373c5ea02a0e1c3c0cb1b7b843ecf01457ca",
+      "today": "a91e6e43b87241e5532fe279087d9d6eb551ae3bb1d98f572475310aa992e0c2",
+      "points": "23c393c8db6bd778448592d808d269385743fb5d010eb0d8ac697873c28fdccd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 154835,
+    "trees": null,
+    "today": {
+      "wallM": 1.016,
+      "roofM": 0.83,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.138,
+      "roofM": 0.108,
+      "triangles": 1032
+    }
   }
 }

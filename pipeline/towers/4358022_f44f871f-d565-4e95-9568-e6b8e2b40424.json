@@ -26,5 +26,25 @@
       {"name":"south awning","levels":[{"z":5.75,"rect":[-16.7,-23,16.2,-21.5]},{"z":6},{"z":6.8,"rect":[-15.5,-22.1,16.2,-21.8]}]},
       {"name":"north parapet","box":[-15.4,22.2,0,15.7,22.5,7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "97802c5b4d67bc3b78469afaf734ba8b238520471ea6b7213ea683d0bc7ef0ad",
+      "today": "7c8401d212d873caa476949c1fcb6c9095cb64130490679c1fc9b6000209fcc7",
+      "points": "add203f678f0b5194bd83d65bf1155899580285bb63ed7bc000ed5512b182ce3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 106756,
+    "trees": null,
+    "today": {
+      "wallM": 0.478,
+      "roofM": 0.243,
+      "triangles": 86
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.178,
+      "triangles": 92
+    }
   }
 }

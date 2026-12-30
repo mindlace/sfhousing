@@ -33,5 +33,25 @@
       {"name":"north aisle and porch","levels":[{"z":0,"outline":[[-9.3,6.3],[6,6.3],[6,25.7],[-9.3,25.7]]},{"z":2.55,"outline":[[-9.3,6.3],[6,6.3],[6,25.7],[-9.3,25.7]]},{"z":5.08,"outline":[[-1.35,6.3],[-1.25,6.3],[-1.25,25.7],[-1.35,25.7]]}]},
       {"name":"chimney","box":[-7,5.2,0,-6,6.2,9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "76d26ce91c7cb81946706528716f516d656d673fb43a092d812548f050457e89",
+      "today": "6a928850e605b86aa1c240cbf1778e92e0f3ace12b5d9632a799ff2af4d7fe61",
+      "points": "c72db8ba7d4b628d3174dd123266616747b68cb7b96edaa48b1fa01bc8156235",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 113890,
+    "trees": null,
+    "today": {
+      "wallM": 0.579,
+      "roofM": 0.539,
+      "triangles": 488
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.057,
+      "triangles": 304
+    }
   }
 }

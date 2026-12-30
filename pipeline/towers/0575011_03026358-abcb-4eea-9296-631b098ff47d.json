@@ -40,5 +40,25 @@
       {"name":"lift house","box":[-12.6,-26.5,21,-9.3,-22.4,24.6]},
       {"name":"stair head","levels":[{"z":21,"rect":[-12.2,-16.9,-9.5,-13]},{"z":22},{"z":23.9,"rect":[-12.2,-16.9,-9.5,-15.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "66795052c7dde167b3ce4d8964d576989e1245f9f1c14a22f358cfc3636f5db7",
+      "today": "08875824a7848268d336245334b164dd187ac950686bf1ec5c6959cf2fd42477",
+      "points": "59a910a1f3aba6feae765a93a5060c544b79a194dae22ffd0fca688fe3574b1a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 110559,
+    "trees": null,
+    "today": {
+      "wallM": 0.415,
+      "roofM": 0.242,
+      "triangles": 748
+    },
+    "model": {
+      "wallM": 0.295,
+      "roofM": 0.184,
+      "triangles": 356
+    }
   }
 }

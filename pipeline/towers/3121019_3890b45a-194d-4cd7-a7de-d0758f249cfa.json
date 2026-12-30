@@ -36,5 +36,25 @@
       {"name":"raised bay","levels":[{"z":0,"rect":[-10.7,-10.8,-5.1,-3.3]},{"z":8.9},{"z":8.9,"rect":[-11.5,-11.2,-4.3,-3.3]},{"z":9.65},{"z":11.3,"outline":[[-11.5,-11.2],[-4.3,-11.2],[-4.3,-11.1],[-11.5,-11.1]]}]},
       {"name":"neighbour's edge","levels":[{"z":0,"outline":[[-20.4,2.5],[-20.1,2.5],[-20.1,11.17],[-20.4,11.2]]},{"z":14.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ded7d4e383a625e0e517da8d8921aaded51eeac7a53fae747886f10201517706",
+      "today": "b42f2b517506f8e7995deb8ab4d5bf5b392976c9324a75a1704f36c757c7d6b9",
+      "points": "985ac7075f7178dd3977bded089d736cb67e20d6a44ed3fe8c4d465e782bf6b8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86973,
+    "trees": null,
+    "today": {
+      "wallM": 0.582,
+      "roofM": 0.052,
+      "triangles": 106
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.027,
+      "triangles": 136
+    }
   }
 }

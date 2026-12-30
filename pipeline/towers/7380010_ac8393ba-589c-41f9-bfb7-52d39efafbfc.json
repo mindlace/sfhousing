@@ -25,5 +25,25 @@
       {"name":"east hall walls","levels":[{"z":0,"outline":[[12.35,-10.3],[48.3,-10.3],[48.3,8.55],[12.35,8.55]]},{"z":8.8}]},
       {"name":"east hall roof","levels":[{"z":8.7,"outline":[[12.3,-11],[48.95,-11],[48.95,9.25],[12.3,9.25]]},{"z":9},{"z":10.4,"outline":[[14.8,-8.2],[46.3,-8.2],[46.3,6.5],[14.8,6.5]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc5a11f6c67f7b161fcab2063f87f98d49d6772e4002eb07b7c4d19830056cba",
+      "today": "692714d0541989e749ff34d6259177f7117b7197f40bc8d93a98633fa8669c93",
+      "points": "8c0735342216558a0fef7dc418e6eb83f62bfaedbfd9b163bd30dc2a586ba3af",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 193132,
+    "trees": null,
+    "today": {
+      "wallM": 0.715,
+      "roofM": 0.487,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.149,
+      "triangles": 136
+    }
   }
 }

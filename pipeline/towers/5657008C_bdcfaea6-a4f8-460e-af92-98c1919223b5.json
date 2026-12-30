@@ -23,5 +23,25 @@
       {"name":"ridge skylight","box":[-0.9,13.8,8,1.3,17.2,9.3]},
       {"name":"ridge skylight","box":[-1,-17,8,1.3,-4.8,9.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eb5908a63c6f33f572f21b150ec79dff2e03bf1ae0d9cc55659feb0a1b8221ae",
+      "today": "3b0a35a12f87a494d4bbff447b5c73818a597772d04348a6299bc8c31cef9482",
+      "points": "4396b99da6d49d93919147ad8d6b3abe1a7ac9295def75f76cde6bc834df59bc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91304,
+    "trees": null,
+    "today": {
+      "wallM": 0.22,
+      "roofM": 0.156,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.193,
+      "roofM": 0.13,
+      "triangles": 188
+    }
   }
 }

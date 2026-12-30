@@ -25,5 +25,25 @@
       {"name":"north-east block","levels":[{"z":0,"outline":[[1.1,10.6],[5.76,10.6],[4.45,18.3],[1.1,18.3]]},{"z":11}]},
       {"name":"north-east rim","levels":[{"z":10.5,"outline":[[1.1,10.6],[5.76,10.6],[4.45,18.3],[1.1,18.3]],"holes":[[[1.5,11],[5.28,11],[4.11,17.9],[1.5,17.9]]]},{"z":12}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3e3e57c3287de6d51a671cccb9582eb650933de4c9e3812eb1178cdc5c28c70a",
+      "today": "39c82df3929addd188f1e62c1fe9bd2c4bea8c8f7f0ced75eee614e63c5daf80",
+      "points": "f10ef77b066749682cd4b70687db4974bacd6c4598213cef5beda5f8e760d7a0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84446,
+    "trees": null,
+    "today": {
+      "wallM": 0.194,
+      "roofM": 0.485,
+      "triangles": 348
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.301,
+      "triangles": 576
+    }
   }
 }

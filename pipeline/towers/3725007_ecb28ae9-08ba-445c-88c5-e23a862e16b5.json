@@ -138,5 +138,25 @@
       {"name":"plant -y","box":[-9.5,-3.5,110.5,-1.6,0.8,114.7]},
       {"name":"plant corner","box":[-26.4,13,110.5,-20.5,19.7,114.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "992ca3694ea13a9163defb7b02bd253533b47a6f23eb59926e837cb11799f775",
+      "today": "143de6285abc9cf0477a80c1cf06435be87f84b7a4c88a189a24c40389ebbe39",
+      "points": "120dd7a059fe043a41cbf6ceb78e00fdece1aa94c65569d1dcad82cae57e02c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 538775,
+    "trees": null,
+    "today": {
+      "wallM": 0.521,
+      "roofM": 0.552,
+      "triangles": 4934
+    },
+    "model": {
+      "wallM": 0.157,
+      "roofM": 0.178,
+      "triangles": 5332
+    }
   }
 }

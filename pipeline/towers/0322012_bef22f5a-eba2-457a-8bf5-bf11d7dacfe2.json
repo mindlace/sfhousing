@@ -238,5 +238,25 @@
       {"name":"yard passage","box":[-9.55,-21.6,0,-8.75,-16.8,2]},
       {"name":"yard passage","box":[-7.1,-17.6,0,-6.09,-15.6,1.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5447b9c36baac430534a81010e8cc334844e66fa152f1589b2c1b2b6ba70dc28",
+      "today": "d7eb3ae3ddd92a4a0743dfe676396e71560f82ed3ce8f379619c854675deac72",
+      "points": "40ee39e8c11bf8fbfd9791a3f92b13f7fe5eeb8c217c968f829979074431dbfd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 185588,
+    "trees": null,
+    "today": {
+      "wallM": 0.865,
+      "roofM": 2.428,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.475,
+      "triangles": 19134
+    }
   }
 }

@@ -30,5 +30,25 @@
       {"name":"party strip parapet","box":[-11.8,5.1,0,12.6,5.6,20.8]},
       {"name":"party strip low end","box":[11,5.1,0,12.6,6.9,13.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7dd377dda3c7137e20342ce775292bc45c659e9ee68c82f817b205fc0d3602f6",
+      "today": "c65daa92c719e38697799528e581da1657b3695a664f1ad7608af293930b08c1",
+      "points": "b54e6c6913f29cba0c41368b4fc2a16f130964ab2d5e5eb8e68010b041e63138",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 36089,
+    "trees": null,
+    "today": {
+      "wallM": 0.365,
+      "roofM": 0.532,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.194,
+      "triangles": 94
+    }
   }
 }

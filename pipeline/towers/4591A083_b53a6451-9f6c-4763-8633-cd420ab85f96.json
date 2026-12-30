@@ -25,5 +25,25 @@
       {"name":"roof","levels":[{"z":10.2,"rect":[-38.4,-16.4,38.5,16.4]},{"z":10.55},{"z":10.92,"outline":[[-38.4,-0.05],[38.5,-0.05],[38.5,0.05],[-38.4,0.05]]}]},
       {"name":"north canopy","box":[5.1,15.4,2.55,11.6,17.3,2.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "11732a9993989a30896c0fbce749044b2d29815a521b38216ffa8486de598592",
+      "today": "ff4bb275d15ab84d1f2627b1c285156cdffa471883b13810d863a63f026cba14",
+      "points": "20a2590efef30977d4755e6670f2d3b4f870592f4ee0ad4c2f7313f4b7d5c3e7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 192821,
+    "trees": null,
+    "today": {
+      "wallM": 0.113,
+      "roofM": 0.11,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.06,
+      "roofM": 0.042,
+      "triangles": 52
+    }
   }
 }

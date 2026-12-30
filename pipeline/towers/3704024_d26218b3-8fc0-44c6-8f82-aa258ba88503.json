@@ -30,5 +30,25 @@
       {"name":"cornice","box":[-6.5,-26.7,21.5,8.9,-25.9,22.9]},
       {"name":"plant on the east edge","box":[6.3,-0.8,20,8.9,7.2,25.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4a8f7706b3173c09d574a79a61028d7366b969708b14db0608652500f87ede36",
+      "today": "56cf5efc3ced186146be15b897a02880422d7f5cdcb5076b9bfb0e873dc35fc6",
+      "points": "a8729e041fc7e5888f9401889595ad01fc5fbc956dad245ed5737049d02468ca",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63412,
+    "trees": null,
+    "today": {
+      "wallM": 0.758,
+      "roofM": 0.338,
+      "triangles": 354
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.176,
+      "triangles": 100
+    }
   }
 }

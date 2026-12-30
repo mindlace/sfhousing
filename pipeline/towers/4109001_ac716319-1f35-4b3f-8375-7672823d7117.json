@@ -27,5 +27,25 @@
       {"name":"bay 7 roof","levels":[{"z":10.3,"rect":[-31.4,47.3,31.6,67.1]},{"z":10.8,"rect":[-31.4,47.3,31.6,67.1]},{"z":12.3,"rect":[-24.6,51.7,25,60.6]},{"z":15.1}]},
       {"name":"plant","box":[-3.4,60.6,10.3,4.4,66,14.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c6b9c81b99230977efe865e999831827ce128967c4fb2afa674883bcc8c0ab48",
+      "today": "b5caf1d61bd3886b50d498e9b280fcd0519b137fe723ee5d34ed94dac2b61273",
+      "points": "3de15aad98227b3ccca3fef4095958dc402b2ae2cb03565727315b2031df5594",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 603082,
+    "trees": null,
+    "today": {
+      "wallM": 0.522,
+      "roofM": 0.769,
+      "triangles": 830
+    },
+    "model": {
+      "wallM": 0.437,
+      "roofM": 0.199,
+      "triangles": 204
+    }
   }
 }

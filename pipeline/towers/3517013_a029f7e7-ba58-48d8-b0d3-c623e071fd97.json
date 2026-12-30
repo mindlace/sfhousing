@@ -26,5 +26,25 @@
       {"name":"stair head","box":[-8.9,-15.5,10,-2.5,-10.5,13.15]},
       {"name":"penthouse","levels":[{"z":10,"rect":[-3.8,-10.6,4.2,-1.7]},{"z":15.8},{"z":15.8,"rect":[-3.8,-8.7,4.2,-3.7]},{"z":18.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "41bb159c0bd879dab65ffc923a5c2bd329ad6d7e994cb545696de1c3c437c899",
+      "today": "de202b158553d3175fd9c451bb3ed17e4d24a6b22c7d682fb7b1d5789c95a5d7",
+      "points": "f9ae10ccee6d37cd776db9435b75f425477220e6cf0dcaf10f0b0fe00cc51c9b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 318983,
+    "trees": null,
+    "today": {
+      "wallM": 0.686,
+      "roofM": 0.227,
+      "triangles": 1048
+    },
+    "model": {
+      "wallM": 0.321,
+      "roofM": 0.098,
+      "triangles": 172
+    }
   }
 }

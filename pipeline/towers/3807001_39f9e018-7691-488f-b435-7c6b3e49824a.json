@@ -25,5 +25,25 @@
       {"name":"south-east roof and canopy","levels":[{"z":6.6,"rect":[-22.7,-17.7,21.9,6.2]},{"z":7.6},{"z":8.2,"rect":[-22.7,-12.450000000000001,21.9,-12.35]}]},
       {"name":"north-west roof and canopy","levels":[{"z":6.6,"rect":[-22.7,-6.2,21.9,16.9]},{"z":7.6},{"z":8.2,"rect":[-22.7,11.75,21.9,11.850000000000001]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30916ae0cae1ac71d73738f237e803d3bc7645e34ea5a42110120d178dc6dbda",
+      "today": "59803100165debf3d4058be07baed2d653df46b19ebd2540a0a053438d6bc51f",
+      "points": "39c76f541cc9f4c5e76db3214da19f9936040fe9522308dd693b86e18e3d9072",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 119598,
+    "trees": null,
+    "today": {
+      "wallM": 0.56,
+      "roofM": 0.165,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.078,
+      "roofM": 0.066,
+      "triangles": 48
+    }
   }
 }

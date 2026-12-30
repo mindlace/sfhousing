@@ -35,5 +35,25 @@
       {"name":"south roof house","box":[0.9,-2.7,8.2,3.9,0.5,13.5]},
       {"name":"east door canopy","box":[22.5,1.8,3.2,25.8,6.2,3.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "37e4944e71c3cbb9fd892b153f4e9700781dccb01bbd652e82b2d942d8f9f948",
+      "today": "13ae44940b608388df777690812d7a25d18ec3f1c856ed85fb11aabd4dd9a59b",
+      "points": "aa3d4ab608faa99653c7d42c4ec0b36749227638e0ba0f7094ca0d186537b9d7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 202735,
+    "trees": null,
+    "today": {
+      "wallM": 1.017,
+      "roofM": 0.436,
+      "triangles": 382
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.137,
+      "triangles": 232
+    }
   }
 }

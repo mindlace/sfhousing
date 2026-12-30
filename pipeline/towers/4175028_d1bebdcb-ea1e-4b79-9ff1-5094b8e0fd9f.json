@@ -69,5 +69,25 @@
       {"name":"column","box":[11,-15.4,0,11.5,-14.9,13]},
       {"name":"flues to the stack","levels":[{"z":9.1,"outline":[[-6.5,-15.2],[-2,-24.2],[2.7,-24.2],[7.6,-15.2],[3.7,-15.2],[0.4,-20],[-2.9,-15.2]]},{"z":11.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e83c510df6aa3fd784a19396467ef2a58e5d77c56ae38fa137f4cef496a46a3b",
+      "today": "0b9a6d0dbd3d4e890c39d5aedc7e8bac6f473655655e2f2c37724bb3f2c93db4",
+      "points": "eea4cfc4676fade834db251547791d75775959c40ab799ec41b55660d7c4edec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 140299,
+    "trees": null,
+    "today": {
+      "wallM": 2.724,
+      "roofM": 3.637,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.576,
+      "roofM": 0.428,
+      "triangles": 2516
+    }
   }
 }

@@ -32,5 +32,25 @@
       {"name":"east monitor south ridge","levels":[{"z":15,"rect":[3.7,-4.7,24.9,-0.4]},{"z":17.1},{"z":17.65,"rect":[3.7,-3.2,24.9,-0.4]},{"z":18.4,"rect":[3.7,-2.7,24.9,-2.6]}]},
       {"name":"east monitor north ridge","levels":[{"z":15,"rect":[3.7,-0.4,24.9,3.8]},{"z":17.1},{"z":17.65,"rect":[3.7,-0.4,24.9,2.35]},{"z":18.4,"rect":[3.7,1.7,24.9,1.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a664ae0b0b7632ff4299f07d5ee5030f00beb8f39086f94484b47cc0f1c584fd",
+      "today": "25bfb7f6084e3edc3dd0b57eac02219f1eb3420e72c0466b3e1a0fc0e50caade",
+      "points": "c23ff1fba2340f0352f0a0ef76c8a22950ca7b5c49667f941ad65093e9b08dd9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105060,
+    "trees": null,
+    "today": {
+      "wallM": 0.278,
+      "roofM": 0.069,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.049,
+      "triangles": 164
+    }
   }
 }

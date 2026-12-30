@@ -29,5 +29,25 @@
       {"name":"north parapet","box":[-9,17.2,7,10.9,17.6,11.2]},
       {"name":"west ground floor ledge","box":[-11.1,-18.2,0,-10.2,17.4,2.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "337dcf54c4dbd1e04aa5702ce1520d86949a7c153857ee8a95cd177a6702f4c8",
+      "today": "697ce35c5b315b03e8628b2599b819e70bf779cec4042088d86bd1cc6329e467",
+      "points": "60af91a5533dc2780b17eaf9246b517adadcf181d1879967ec4afd50cde338c8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80699,
+    "trees": null,
+    "today": {
+      "wallM": 0.365,
+      "roofM": 0.713,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 0.14,
+      "roofM": 0.16,
+      "triangles": 100
+    }
   }
 }

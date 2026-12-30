@@ -53,5 +53,25 @@
       {"name":"bay 1","box":[10.8,0,10,11.9,2.8,22.2]},
       {"name":"bay 2","box":[10.8,9.7,10,11.9,12.5,22.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5abb039c8ca678bbdb5351007822ca2a285c0e60e5875a61bcd1e2b284b65ece",
+      "today": "17988c15f07ec5303a711b73a680e6383b08bd91d3a6833cd0654eba46c4b159",
+      "points": "356267c53f232de4924afa9640e813a460955a7d5401f07884d0fd3a2c4f8336",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97683,
+    "trees": null,
+    "today": {
+      "wallM": 1.279,
+      "roofM": 2.199,
+      "triangles": 438
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.511,
+      "triangles": 250
+    }
   }
 }

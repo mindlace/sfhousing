@@ -21,5 +21,25 @@
       {"name":"annex","levels":[{"z":0,"outline":[[-26,-20.8],[-21,-20.8],[-21,-15.4],[-26,-15.4]]},{"z":3.6}]},
       {"name":"annex upper part","levels":[{"z":0,"outline":[[-26,-18.8],[-23.7,-18.8],[-23.7,-15.4],[-26,-15.4]]},{"z":4.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6ca5c987b0344274919b104bb16d589a5b85fdb711df0c6cb7cfa0c6fd4db273",
+      "today": "e301952116e4db304747e8787eb4357ef8fa359b5f7896637dafafa19d9f6b25",
+      "points": "92070d1554128f15929e3f438af7dd0a5503a118cd120e24fd5830f433b56b6a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 177807,
+    "trees": null,
+    "today": {
+      "wallM": 0.204,
+      "roofM": 0.212,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.097,
+      "triangles": 52
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"south shaft","box":[-6.7,-8.700000000000001,0,-5,-7.3,35.4]},
       {"name":"south shaft cap","box":[-6.95,-8.9,35.3,-5,-7.1,35.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1619705fbb764be5f4d9cefe95be179a39d48afb81748a555d13d210572bf5b6",
+      "today": "6e9eb59f9ec3c946ff756ef0d361f2279d7f5d94058930bf266832f7b164a66f",
+      "points": "1e8842d113e37b79211c2c48594596fdbe3be785824bf72cda4d16055427f60c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 60877,
+    "trees": null,
+    "today": {
+      "wallM": 0.943,
+      "roofM": 0.202,
+      "triangles": 878
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.175,
+      "triangles": 392
+    }
   }
 }

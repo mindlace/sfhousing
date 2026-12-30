@@ -39,5 +39,25 @@
       {"name":"south dormer","levels":[{"z":8.5,"outline":[[-0.49999999999999994,-4.1],[1.4,-4.1],[1.4,1],[-0.49999999999999994,1]]},{"z":10.6},{"z":11.05,"outline":[[0.4,-4.1],[0.5,-4.1],[0.5,1],[0.4,1]]}]},
       {"name":"chimney","box":[2.3,-4.4,8,3.5,-3.3,12.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8b428d8c4a833c6158aae2902b9fd8bb5590804156d1d5858cc0151ffc5565e8",
+      "today": "f522caaf73dd1cdb6ec90a253d3d541d11e96a76826fde7e572013d741a100a1",
+      "points": "476bf73f13553a3048a30ef1fb1bb4b1e702eb5bf9af43dbb023a050c9de59bc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 88999,
+    "trees": null,
+    "today": {
+      "wallM": 0.439,
+      "roofM": 0.139,
+      "triangles": 294
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.124,
+      "triangles": 316
+    }
   }
 }

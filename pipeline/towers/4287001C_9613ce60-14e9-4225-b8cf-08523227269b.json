@@ -28,5 +28,25 @@
       {"name":"roof sign","box":[-13.6,-14.6,9.2,-12.4,-7,13.2]},
       {"name":"sign frame","box":[-13.4,-13.9,5,-12.6,-7.7,9.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a420499ca0a7e6ecf62a04b0451818781d0de74c9ded17940254dfd76ff2091",
+      "today": "36246ea85ea999c2e6852fdefa2342ae27b09a03331ec8a93847ba2186e41aab",
+      "points": "0af0d3ae05514de416f2c98c616d9b08811d03a07257c4cc3663543ad23a30bd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 69884,
+    "trees": null,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.327,
+      "triangles": 74
+    },
+    "model": {
+      "wallM": 0.239,
+      "roofM": 0.1,
+      "triangles": 100
+    }
   }
 }

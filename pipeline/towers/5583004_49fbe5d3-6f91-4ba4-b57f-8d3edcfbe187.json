@@ -30,5 +30,25 @@
       {"name":"north shed","box":[-19.4,11.5,0,5.9,15.2,5.15]},
       {"name":"south-west shed","box":[-19.4,-15.3,0,-6.6,-11.5,5.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "952d657b49e0af7a1d7afeaf679cbdcd8af6435e05c46dea5f080ada3325cab4",
+      "today": "c20ded9202abe73e721e5ef324072283eb61b9ff2b4bb2de0b3f6132a96e0613",
+      "points": "1046b566a029453a0432bb46dd37a8f0873aeff16739703d775a7d9bdcfda32c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81013,
+    "trees": null,
+    "today": {
+      "wallM": 0.52,
+      "roofM": 0.35,
+      "triangles": 234
+    },
+    "model": {
+      "wallM": 0.36,
+      "roofM": 0.146,
+      "triangles": 164
+    }
   }
 }

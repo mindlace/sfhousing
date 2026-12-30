@@ -25,5 +25,25 @@
       {"name":"penthouse","levels":[{"z":10,"outline":[[-6.25,16.18],[1.21,14.25],[2.17,17.98],[-5.28,19.91]]},{"z":13.4}]},
       {"name":"bridge","levels":[{"z":3.35,"outline":[[-19.31,14.39],[-7.4,11.31],[-6.4,15.19],[-18.31,18.27]]},{"z":6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2d0daa5e62c70be57d1fec82625402d25700ea806a91bb7f836766a36f26cbf6",
+      "today": "682b61d1b6435730d53435e1655b141ed6bcb3bc69d7844fbb985f5ab9cbb112",
+      "points": "2479c35c164a3ce8e7f68760db62038db3538117b83895d86e62eb8fba0bc60a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103534,
+    "trees": null,
+    "today": {
+      "wallM": 0.289,
+      "roofM": 0.14,
+      "triangles": 344
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.121,
+      "triangles": 156
+    }
   }
 }

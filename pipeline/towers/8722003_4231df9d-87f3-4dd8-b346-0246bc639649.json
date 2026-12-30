@@ -86,5 +86,25 @@
       {"name":"podium hall upper part","box":[-34.4,-9.3,6,-23.7,-2.9,15.9]},
       {"name":"loading dock canopy","box":[-68.4,4.2,5.2,-63.4,35.7,5.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c0382dd5bd8d1517a46e2590e8ca466a37507905c48e3915fe03ee902a90dad5",
+      "today": "1e5775bc39959dff4f6d3864e8ff5ca65c1d0daff812b550e136d12ca8c7bcfc",
+      "points": "53ec02911a9100d6ef39a449034ae1add957d44769469542cd4186cf2b3b42b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 832699,
+    "trees": null,
+    "today": {
+      "wallM": 1.404,
+      "roofM": 1.177,
+      "triangles": 2234
+    },
+    "model": {
+      "wallM": 0.261,
+      "roofM": 0.213,
+      "triangles": 1154
+    }
   }
 }

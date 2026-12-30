@@ -22,5 +22,25 @@
       {"name":"ridged skylight 3","levels":[{"z":5,"rect":[-17.9,3.1999999999999997,17.9,4.3999999999999995]},{"z":5.55},{"z":5.95,"rect":[-9.8,3.1999999999999997,17.9,4.3999999999999995]},{"z":6.55,"rect":[3,3.1999999999999997,3.1,4.3999999999999995]}]},
       {"name":"ridged skylight 4","levels":[{"z":5,"rect":[-17.9,10.8,17.9,12]},{"z":5.55},{"z":5.95,"rect":[-9.8,10.8,17.9,12]},{"z":6.55,"rect":[3,10.8,3.1,12]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b1f74fa08cccb45e09b415ee376876ce57d27c19bbe166044a3c647b4df9ec4e",
+      "today": "e1bc0186c416d0f751314b8304a7548db45fdbbaab9d40dcab51973f6c30f185",
+      "points": "dbe7d8f4a7ccad1cd9d30b42ee9363f171295d65c216f44421572f5198303fb0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 85999,
+    "trees": null,
+    "today": {
+      "wallM": 0.188,
+      "roofM": 0.135,
+      "triangles": 224
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.072,
+      "triangles": 200
+    }
   }
 }

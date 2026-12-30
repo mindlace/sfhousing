@@ -528,5 +528,25 @@
       {"name":"sign, San Francisco post 6","box":[1.35,41.617,15.2,1.65,41.917,19]},
       {"name":"sign, San Francisco post 7","box":[1.35,47.3,15.2,1.65,47.6,19]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "04fba4006c8134adf5fd66bbf2d879be72b25f60c247be0f04cb943a9a7c8a9a",
+      "today": "f7abdd4b7039790192d1e74acd21d342c796647b88a9303b78eea20067f057e3",
+      "points": "c3b890f7d3709aa6614f2195a8dade66f0bb83154f42f5b8f5d864c884993841",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1449511,
+    "trees": null,
+    "today": {
+      "wallM": 0.985,
+      "roofM": 1.349,
+      "triangles": 836
+    },
+    "model": {
+      "wallM": 0.618,
+      "roofM": 0.163,
+      "triangles": 16648
+    }
   }
 }

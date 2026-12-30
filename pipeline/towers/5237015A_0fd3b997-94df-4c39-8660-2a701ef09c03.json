@@ -20,5 +20,25 @@
       {"name":"sloping roof","levels":[{"z":0,"outline":[[-45.3,-15.3],[46,-15.3],[46,15.3],[-45.6,15.3]]},{"z":6.2},{"z":6.77,"outline":[[-45.6,15.2],[46,15.2],[46,15.3],[-45.6,15.3]]}]},
       {"name":"party wall","box":[-45.4,2.9,6,46,3.25,7.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c8fe9e4f5fc8fe812d8f3593e120e511dd32d7cd30644b680320ac5754645edd",
+      "today": "002842ddfa1ee1a91165b78e4f1cf59aa39d230c1737d327dc76843d66b8c8cf",
+      "points": "20017fb31810531383d3cdea2f9129621e74f0d89ac3799aab059b1e18ec78c1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 204184,
+    "trees": null,
+    "today": {
+      "wallM": 0.243,
+      "roofM": 0.323,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.135,
+      "triangles": 44
+    }
   }
 }

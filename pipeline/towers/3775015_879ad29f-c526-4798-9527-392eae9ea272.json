@@ -23,5 +23,25 @@
       {"name":"roof deck","levels":[{"z":11.5,"outline":[[-6.3,-8.4],[7.3,-8.4],[7.3,-5.6],[5,-5.6],[5,2.6],[-6.3,2.6]]},{"z":12.15}]},
       {"name":"stair penthouse","box":[4.8,-5.7,11,10.5,0.4,15.38]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1cbd235292ab208b1508d1843441afc5a3529aa1c302b46c2ab80aebeb8ae1f7",
+      "today": "60985a3d7f3f4bd624c37d2f1926b197f1381c549e059b55f87372bb73accd45",
+      "points": "4fc3514558b354100ef628eb3353e47d63540898f5de73dbe1631feb8f9ed731",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51136,
+    "trees": null,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.373,
+      "triangles": 122
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.206,
+      "triangles": 84
+    }
   }
 }

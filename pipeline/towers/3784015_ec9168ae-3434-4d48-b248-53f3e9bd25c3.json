@@ -29,5 +29,25 @@
       {"name":"cornice","box":[-7.8,11.2,14.3,7.65,12.15,14.85]},
       {"name":"roof light","levels":[{"z":13,"rect":[-6.2,-0.2,-3.2,3.4]},{"z":15.7},{"z":16.5,"rect":[-4.75,-0.2,-4.65,3.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c252be82134f031d09968733d5c6eec822aee9fc31e54d00a64f756985c31d71",
+      "today": "4cb9af9a929117e16045656016363ed049166310efc749c91f7549c1611597af",
+      "points": "c2571f01d109248faf1ca6caf6e2f06e7486cc98471f607af070072f2116e7d0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 43206,
+    "trees": null,
+    "today": {
+      "wallM": 0.329,
+      "roofM": 0.146,
+      "triangles": 282
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.091,
+      "triangles": 98
+    }
   }
 }

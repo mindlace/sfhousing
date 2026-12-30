@@ -40,5 +40,25 @@
       {"name":"stair tower","box":[-50.9,-19.6,0,-47,-11.8,15.1]},
       {"name":"east entry","box":[40.5,-1.2,0,43.6,1,11.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c9087f23c0b120bf8012170343e67bc83d0291770c2c2086b746691c136741e9",
+      "today": "a3f9f80fae672f003772805b4e9902cf47975bfdcd532788b4fe442fd6fe55d6",
+      "points": "4d1230beaff0a3b9806417ddb7c5041d6d9987c771959e51a0769b204f71bfc8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 253309,
+    "trees": null,
+    "today": {
+      "wallM": 0.607,
+      "roofM": 1.38,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.137,
+      "triangles": 272
+    }
   }
 }

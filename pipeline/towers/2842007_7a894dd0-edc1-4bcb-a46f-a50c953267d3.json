@@ -34,5 +34,25 @@
       {"name":"south east parapet","levels":[{"z":8,"outline":[[15.9,-14.5],[15.4,-14.55],[16.8,-28.85],[17.3,-28.8]]},{"z":10.1}]},
       {"name":"bay parapet","levels":[{"z":8,"outline":[[21.8,-9.3],[21.83,-9.8],[26.08,-9.53],[25.92,-13.24],[15.86,-14.1],[15.9,-14.6],[26.4,-13.7],[26.6,-9]]},{"z":10.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9ed937ec4f81ca342f2a16006279399e4eb55965748a47d847d5cb8c0932460f",
+      "today": "2e3a2db7fff58028c707b2cd8a8d0616f4f0abef184d5528decd89ada0513bc8",
+      "points": "c287a5ae757dd598b9de20b565e0d947c37faa90f3611fe0d242b2cb01bed847",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 355882,
+    "trees": null,
+    "today": {
+      "wallM": 1.445,
+      "roofM": 2.249,
+      "triangles": 88
+    },
+    "model": {
+      "wallM": 0.35,
+      "roofM": 0.249,
+      "triangles": 274
+    }
   }
 }

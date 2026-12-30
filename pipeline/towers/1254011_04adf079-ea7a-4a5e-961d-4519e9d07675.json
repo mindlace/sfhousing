@@ -43,5 +43,25 @@
       {"name":"church porch","box":[-12.9,-5.5,0,-10,-4.2,4.5]},
       {"name":"south bay","box":[-6.5,-1.8,0,-3.6,0,3.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "125e33915a6fdbff35ee1103a07403cf288cf68815438dd8fdc85ef6129bbe5b",
+      "today": "7e373313a4286cf2fc5cb600a156444abd46c01f0dceb94d8ad0c8f62e402fc7",
+      "points": "d839054157b09ff89d735bfdaabbe7bf7b4ab4a5d7461b941f4fe9daa702f30f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 136932,
+    "trees": null,
+    "today": {
+      "wallM": 0.67,
+      "roofM": 0.653,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.24,
+      "triangles": 448
+    }
   }
 }

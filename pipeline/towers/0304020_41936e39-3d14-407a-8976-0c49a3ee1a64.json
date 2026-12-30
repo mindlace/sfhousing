@@ -35,5 +35,25 @@
       {"name":"west bay","levels":[{"z":0,"outline":[[-7.5,-5.5],[-7.5,-2.8],[-8.9,-2.8],[-9.7,-3.6],[-9.8,-4.6],[-9,-5.5]]},{"z":48.4}]},
       {"name":"north-west corner","box":[-10.3,8,0,-7.5,9.6,12.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5796c51b980cf02d61169ebe90678badaa9195f4f6fd8bad0dd59a0414138db8",
+      "today": "4b88e268b87d3761d0785d6a6c78128b13e0b571b5c6d7db6f2cf376a785d3d0",
+      "points": "f79741c5dd62ceb81065f45a1384d626e8eb6536a59c10ae851fd0753127de83",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 41256,
+    "trees": null,
+    "today": {
+      "wallM": 0.751,
+      "roofM": 0.363,
+      "triangles": 444
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.128,
+      "triangles": 290
+    }
   }
 }

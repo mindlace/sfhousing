@@ -28,5 +28,25 @@
       {"name":"tower","levels":[{"z":0,"outline":[[-1.5,1.9],[6.3,1.9],[6.3,9.7],[-1.5,9.7]]},{"z":12.85},{"z":12.85,"outline":[[-0.4,3],[5.2,3],[5.2,8.6],[-0.4,8.6]]},{"z":13.7},{"z":15.7,"outline":[[2.35,5.75],[2.45,5.75],[2.45,5.85],[2.35,5.85]]}]},
       {"name":"entrance porch","box":[-0.3,-26.9,0,5.1,-23.5,4.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dcaebc2101813b23df017e4f38c6b4ac8a4c1ccbdfe8b784e61ef6378db96c0f",
+      "today": "0cc07e58056d5953e9b3f6eac21c20f8e2448a731b93b5466c8a15d5faa37494",
+      "points": "8f36f1b8611b0b366e8252422748f6fc988ae1a4e82462782a696fbbd2e555b1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80526,
+    "trees": null,
+    "today": {
+      "wallM": 0.291,
+      "roofM": 0.242,
+      "triangles": 356
+    },
+    "model": {
+      "wallM": 0.102,
+      "roofM": 0.066,
+      "triangles": 214
+    }
   }
 }

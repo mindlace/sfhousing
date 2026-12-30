@@ -71,5 +71,25 @@
       {"name":"curved entrance canopy","levels":[{"z":12,"outline":[[27.45,-31.4],[32.79,-29.38],[37.73,-26.5],[42.12,-22.85],[45.85,-18.52],[38.81,-13.4],[36.02,-16.64],[32.74,-19.37],[29.05,-21.53],[25.05,-23.04]]},{"z":12.55}]},
       {"name":"entrance canopy","levels":[{"z":8,"outline":[[21.9,-24.3],[27.1,-42.6],[40.6,-37.4],[35.2,-27.9],[31,-21]]},{"z":8.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8b9dbfedf8b46b6021a007e58e4b58c4830f6aa2a6fd973476acb5886af603ac",
+      "today": "eb6c3f304b05ab79ed8f726dd69218043ce311c2a59a01fa0a72cb1f1a5ecdbd",
+      "points": "571e0e645ff7c8f4806e8e67edb5350427d13abf9fa2db5b771e6c74129f9d69",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 599598,
+    "trees": null,
+    "today": {
+      "wallM": 1.302,
+      "roofM": 1.427,
+      "triangles": 3086
+    },
+    "model": {
+      "wallM": 0.403,
+      "roofM": 0.395,
+      "triangles": 2526
+    }
   }
 }

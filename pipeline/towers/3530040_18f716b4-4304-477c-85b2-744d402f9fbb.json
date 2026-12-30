@@ -37,5 +37,25 @@
       {"name":"sign, tall face","levels":[{"z":10.6,"outline":[[-8.88,4.11],[-1.72,6.69],[-1.93,7.25],[-9.08,4.68]]},{"z":17}]},
       {"name":"sign, low face","levels":[{"z":10.6,"outline":[[-8.66,3.5],[-1.5,6.08],[-1.76,6.78],[-8.91,4.21]]},{"z":15.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d29aac9b7e1cde111cbe4450a70762e642c35cdb7f7761f14ec5b0af8fe7ae8e",
+      "today": "171959fe0c7e1a66df6b9f78667d08ceee119e996955136b45a7b0b9292ea3e3",
+      "points": "22a54655d4491a7d44768666f9c30d3790724c42995431c7858865d429ff700e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 56087,
+    "trees": null,
+    "today": {
+      "wallM": 0.711,
+      "roofM": 0.795,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.201,
+      "roofM": 0.218,
+      "triangles": 240
+    }
   }
 }

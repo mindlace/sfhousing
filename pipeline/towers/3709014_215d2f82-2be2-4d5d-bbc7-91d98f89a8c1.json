@@ -181,5 +181,25 @@
       {"name":"small roof box","box":[-4.8,-21.5,150.65,-2.1,-17.85,153.94]},
       {"name":"cooling towers","box":[-4.45,-9.25,148.7,1.75,5.4,154.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "94557eccbc3c0abde661d9d02f210feb5af63b7038a640414e30dce3b0a270cd",
+      "today": "607b2fa241645a5d798bac750ae455a880316006c86b9cd3c4fae494feef1726",
+      "points": "d529b0c036e5e3eb0bade8927c74534a845a9557099fd5404366350867b7e535",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 585364,
+    "trees": null,
+    "today": {
+      "wallM": 1.251,
+      "roofM": 0.439,
+      "triangles": 1228
+    },
+    "model": {
+      "wallM": 0.062,
+      "roofM": 0.165,
+      "triangles": 20654
+    }
   }
 }

@@ -34,5 +34,25 @@
       {"name":"outside stair, last flight","levels":[{"z":0,"rect":[12,2.1,14.1,6.4]},{"z":2.5,"rect":[12,6.3,14.1,6.4]}]},
       {"name":"entrance canopy","levels":[{"z":1.7,"rect":[-10,-18.4,-4,-15.7]},{"z":2,"rect":[-10,-18.4,-4,-15.7]},{"z":3.85,"rect":[-6.5,-18.4,-6.4,-15.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02a4a6935144add23b735afdd1bdaee164b0adb7ad050da151f4e42f945f8f27",
+      "today": "120c10cc1c5df1d6ba305f9eadc12d6cf6d7a5b701b3874de539097873531dc9",
+      "points": "9e32f3771fc41a8d1c9ba46a6c8761f72d5a097169fabbad49ab3c42fca4bf83",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89387,
+    "trees": null,
+    "today": {
+      "wallM": 0.665,
+      "roofM": 0.326,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.11,
+      "triangles": 168
+    }
   }
 }

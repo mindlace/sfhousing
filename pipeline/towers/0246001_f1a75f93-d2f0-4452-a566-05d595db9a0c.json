@@ -30,5 +30,25 @@
       {"name":"south buttress","box":[2.55,-7.2,0,3.45,-6.1,11.8]},
       {"name":"south buttress","box":[6.45,-7.2,0,7.3500000000000005,-6.1,11.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3637213929d14fea2c735c8e0fb2eddaf3f63558b69b58863ad158922b6e8200",
+      "today": "0ebd75644f8a6b7c7f1c21e517c8ef5fcf75f8002835b1be69e4f4971024528f",
+      "points": "4b165b82a3b7cad4ff347a56a1d3e51b15c8400920ef18b9d3c1577b9e009d4f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 31354,
+    "trees": null,
+    "today": {
+      "wallM": 0.969,
+      "roofM": 0.95,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.691,
+      "roofM": 0.414,
+      "triangles": 236
+    }
   }
 }

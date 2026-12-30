@@ -22,5 +22,25 @@
       {"name":"south parapet","box":[-18.1,-11.2,0,24.7,-10.8,8]},
       {"name":"rear block","levels":[{"z":0,"outline":[[-22.6,-11.2],[-17.8,-11.2],[-17.8,10.2],[-33.3,10.2],[-33.3,7.1],[-22.6,7.1]]},{"z":4.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3842200d7b0b7a9e8ffab2ea8d2d596a2f98723fca39eb0571b043933dba496d",
+      "today": "043baf23a22ef97e47fe86854f1fa692297f4edbb74c9db21675379569fb438d",
+      "points": "eb75d6eb1ced88a5fe158b5118349b5ff8bc09529b663c85d2feeccaca049f77",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 79681,
+    "trees": null,
+    "today": {
+      "wallM": 0.286,
+      "roofM": 0.616,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.155,
+      "roofM": 0.354,
+      "triangles": 60
+    }
   }
 }

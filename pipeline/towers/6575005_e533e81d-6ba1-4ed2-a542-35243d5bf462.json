@@ -41,5 +41,25 @@
       {"name":"link west","levels":[{"z":0,"rect":[-12.2,11.7,-9.5,17.9]},{"z":15.6}]},
       {"name":"link east","levels":[{"z":0,"rect":[-9.5,11.7,-5.7,17.9]},{"z":14.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0c1a4cca783cd606e3ade76bfbee58942fe7ed7b572ede2ceaacf5255d4979bb",
+      "today": "03c9a2265b886376cc84c53d3e2e99ebacf1ec13883b26c3baf14100a47df915",
+      "points": "c17e22b5c4c7b14434589f63f0c83c8c57bed7fe97bfaf059ef32a1397ac99f7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 99219,
+    "trees": null,
+    "today": {
+      "wallM": 0.691,
+      "roofM": 0.25,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.399,
+      "roofM": 0.248,
+      "triangles": 232
+    }
   }
 }

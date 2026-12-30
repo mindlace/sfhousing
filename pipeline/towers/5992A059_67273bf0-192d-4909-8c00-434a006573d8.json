@@ -28,5 +28,25 @@
       {"name":"stair landing","box":[17.7,-8.9,3.3,19,-6.2,4.87]},
       {"name":"upper flight","levels":[{"z":3.3,"rect":[15.8,-8.9,17.8,-7.6]},{"z":4.87},{"z":6.3,"rect":[15.8,-8.9,15.9,-7.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7b2d2c8e26280dc9e27a09ac3ba191e642f4c8329d2bf2588dfd3b63f4d8691b",
+      "today": "b244d0f067071845edc77c81709b18f209e2f62d3db36040392c7b66677a6792",
+      "points": "b15452744dd326420c5ebbf85dfcd2a3edb8738951a3263dffb424a81aca225e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54357,
+    "trees": null,
+    "today": {
+      "wallM": 0.231,
+      "roofM": 0.2,
+      "triangles": 92
+    },
+    "model": {
+      "wallM": 0.161,
+      "roofM": 0.147,
+      "triangles": 132
+    }
   }
 }

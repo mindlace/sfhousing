@@ -25,5 +25,25 @@
       {"name":"hip roof","levels":[{"z":10.7,"rect":[-10.5,-28.3,10.5,29.9]},{"z":11},{"z":14.35,"rect":[-0.05,-17.8,0.05,19.5]}]},
       {"name":"south bay","levels":[{"z":0,"outline":[[2,-27.8],[2,-29.4],[4.1,-31.7],[7.9,-31.7],[9.9,-29.4],[9.9,-27.8]]},{"z":5.6},{"z":6.95,"outline":[[5.7,-27.8],[5.7,-28],[5.85,-28.2],[6.15,-28.2],[6.3,-28],[6.3,-27.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e545f4052e888b8d6d510696b1bf46b23955f69dbe76e91f6fd9593fba9cf583",
+      "today": "5a31039d1e1d6b99b16cd748eb4ae26c7bfade0b51c68d29b39793f83012b46a",
+      "points": "e477655fc34919cbc60f59da6bc24d92eb8444343a7400ba221890a624bad58e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 138256,
+    "trees": null,
+    "today": {
+      "wallM": 0.29,
+      "roofM": 0.055,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.105,
+      "roofM": 0.044,
+      "triangles": 68
+    }
   }
 }

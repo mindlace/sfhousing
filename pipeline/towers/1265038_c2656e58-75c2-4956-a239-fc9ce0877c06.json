@@ -20,5 +20,25 @@
       {"name":"rear lower storeys","box":[-8.5,-17.4,0,9.6,-16.5,8.5]},
       {"name":"rear hall","box":[-8.9,-23.6,0,9.6,-17,5.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "96331905be2750267e6f783d6d2ced0d8f46bd853270cd9ca33cf433a86b20bc",
+      "today": "4ab520471143f14401d05801a87fa01fdf740e4700846850bf52054fc657fa0e",
+      "points": "33e9da8c718a26f52efc3c9076f736858284c0f85f55c0d2c9891d2063da91b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 90404,
+    "trees": null,
+    "today": {
+      "wallM": 0.766,
+      "roofM": 0.663,
+      "triangles": 128
+    },
+    "model": {
+      "wallM": 0.141,
+      "roofM": 0.159,
+      "triangles": 136
+    }
   }
 }

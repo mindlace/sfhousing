@@ -36,5 +36,25 @@
       {"name":"cross wall over the roof","box":[-15,-16.9,7,15.4,-16.6,8.2]},
       {"name":"light well parapet","box":[-13.6,-16.6,7,-13.2,-3,8.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a55a8785da48eb34aebda55ce80af50e4a7afb3d863977780cc59cd73c3f53b5",
+      "today": "3f3af3b91b12ecfe57910c3cb57a1c16a2bb185b69dccd768094242d65634c55",
+      "points": "895c85c06cb17cb624f2fefbf9f3b516c29622f8ebdf210e72e953584841cd4e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 147338,
+    "trees": null,
+    "today": {
+      "wallM": 0.434,
+      "roofM": 0.674,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.36,
+      "roofM": 0.27,
+      "triangles": 218
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"roof house","levels":[{"z":11,"rect":[3.9,14.2,9.25,17.25]},{"z":14.9}]},
       {"name":"roof house, stair end","levels":[{"z":11,"rect":[2.8,14.2,4.5,16.3]},{"z":14.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7fe85f3ea4faecb788b27c09920b253bc0fc9bae601d7ead410cffc9c140d84e",
+      "today": "f4db7f440dba28ca8c3029d008573b53b79ae008032d852f742f796ed8f373d9",
+      "points": "60fe8683713b50787d9d3698151d29e65c8ec852dfa4e8b4eebff846e4eea15b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108455,
+    "trees": null,
+    "today": {
+      "wallM": 0.4,
+      "roofM": 0.078,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.072,
+      "triangles": 100
+    }
   }
 }

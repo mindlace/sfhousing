@@ -20,5 +20,25 @@
       {"name":"parapet","levels":[{"z":13.2,"rect":[-11.4,-20.8,11.3,21.2],"holes":[[[-10.8,-20.2],[10.7,-20.2],[10.7,20.6],[-10.8,20.6]]]},{"z":15.1}]},
       {"name":"stair house","levels":[{"z":13,"outline":[[-9.6,9.1],[-7.4,9.1],[-7.4,12],[-4.1,12],[-4.1,14.2],[-9.6,14.2]]},{"z":17}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "acd89b23138c3009c0f2bb6478cd4583853cc35c99321de4916295c32bb60b0f",
+      "today": "8a134848b9b413420babd5453b2b71dd4959170efa91e832f3186b8ec2ddbd6e",
+      "points": "f024f7e0952a48268fadd27453ff3f59f2f1e45ee7acfda52972a30e60ba591d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108786,
+    "trees": null,
+    "today": {
+      "wallM": 0.329,
+      "roofM": 0.145,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.099,
+      "triangles": 56
+    }
   }
 }

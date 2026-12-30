@@ -26,5 +26,25 @@
       {"name":"east roof","levels":[{"z":0,"outline":[[0.5,-13.3],[14.3,-13.3],[14.3,14.5],[0.5,14.5]]},{"z":7.35}]},
       {"name":"raised roof","levels":[{"z":7.2,"outline":[[1.6,-13.3],[13.6,-13.3],[13.6,14.5],[1.6,14.5]]},{"z":7.35},{"z":8.55,"outline":[[2.9,-7.8],[12.1,-7.8],[12.1,9],[2.9,9]]},{"z":8.8,"outline":[[7.2,-7.8],[7.3,-7.8],[7.3,9],[7.2,9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "05759e6b0bdb6f18a194c6bf3a3db04a2b50e345adf20cf71272f945e08bd995",
+      "today": "60cf4df63d6963354d2095a4013ff62b0397d5bf3738a52f9a8b593c98be5fe1",
+      "points": "8fe6df4fb8cb8b1705db15ae606bd57ced6eeadb5ab511a239da47cf55c4d61b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 112375,
+    "trees": null,
+    "today": {
+      "wallM": 2.001,
+      "roofM": 0.512,
+      "triangles": 214
+    },
+    "model": {
+      "wallM": 1.505,
+      "roofM": 0.295,
+      "triangles": 76
+    }
   }
 }

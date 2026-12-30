@@ -31,5 +31,25 @@
       {"name":"roof monitor 4","box":[9.3,0.75,7,12.2,5.35,8.82]},
       {"name":"side canopy","box":[-13.75,0.3,3.95,-12,4.5,4.22]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bac265598c8e098dbff3be63c52ec39652e7d10fa88c920f5bcf4f54e60f3ac4",
+      "today": "545742b599aa6be1c196d062c3d849fa11f716e5f2275e0c9952e153c474968b",
+      "points": "518699c65fb1e63c09f9bb833fb192f0e57060b91c49f8a19423555c2caf1e5f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 121615,
+    "trees": null,
+    "today": {
+      "wallM": 0.708,
+      "roofM": 0.156,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.125,
+      "triangles": 180
+    }
   }
 }

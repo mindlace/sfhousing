@@ -41,5 +41,25 @@
       {"name":"sunshade","box":[5.9,-18.3,2.9000000000000004,11.4,-17.3,3.2]},
       {"name":"sunshade","box":[5.9,-18.3,6.3,11.4,-17.3,6.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b3419cc4e2e62c8a8fc7b1fd0dcf0ea2b660bdff59bb5ae0943525102547b386",
+      "today": "d7a8e74a1962400aab737d70408446f9953d706fc9acec601fd4ee4929f2b921",
+      "points": "aeebdb0936a18fce7613a546acc7066e2fd3a3e6c85324dc9f4e718f74fc9247",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103411,
+    "trees": null,
+    "today": {
+      "wallM": 0.375,
+      "roofM": 0.284,
+      "triangles": 232
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.204,
+      "triangles": 230
+    }
   }
 }

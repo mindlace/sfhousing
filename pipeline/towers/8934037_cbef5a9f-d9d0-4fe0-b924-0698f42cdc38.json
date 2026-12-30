@@ -47,5 +47,25 @@
       {"name":"south east tower","levels":[{"z":0,"rect":[38.9,-43.5,45.5,-36.8]},{"z":18.9},{"z":18.9,"rect":[39.5,-42.9,44.9,-37.4]},{"z":20.55}]},
       {"name":"roof plant","box":[54.3,29.8,0,58.7,36.2,10.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a930f9033473e951a46812b4282e95bc817c777580cdf1d97c4c36a6fa48902",
+      "today": "1ec7a1ba26525657f590ed1bd246d4ec90da4ca7d31cb80f4459b4cb8b6a998e",
+      "points": "faaf3ece5607182fe7d269d46518709ea898520b77332d5e489a5b16aa2a5952",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 922132,
+    "trees": null,
+    "today": {
+      "wallM": 0.331,
+      "roofM": 1.04,
+      "triangles": 2050
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.158,
+      "triangles": 614
+    }
   }
 }

@@ -30,5 +30,25 @@
       {"name":"barrel vault","levels":[{"z":12.75,"rect":[-6.8,12.8,-3.6,17.1]},{"z":13.9},{"z":14.7,"rect":[-6.5,12.8,-3.9,17.1]},{"z":15.2,"rect":[-6,12.8,-4.4,17.1]},{"z":15.5,"rect":[-5.5,12.8,-4.9,17.1]}]},
       {"name":"yard canopy","levels":[{"z":11.3,"rect":[6.1,-12.9,8,13.4]},{"z":11.6},{"z":12.4,"rect":[6.1,-12.9,6.3,13.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7ba4e0d0c721e75b300edfb07557ff6f729e3e18793f82c9e5354d4d5af6023c",
+      "today": "9668ff302294c7775d41d9badaa48fd69f0bfc5d56dafcf60101d4a28c12296e",
+      "points": "64b920eebf6fe7bbcf23df2dc6a8b9e1f76d9c42ca68fe19e0f33a968eddb627",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 100641,
+    "trees": null,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.159,
+      "triangles": 508
+    },
+    "model": {
+      "wallM": 0.176,
+      "roofM": 0.137,
+      "triangles": 228
+    }
   }
 }

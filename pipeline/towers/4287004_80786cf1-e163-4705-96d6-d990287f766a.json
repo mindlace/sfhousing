@@ -29,5 +29,25 @@
       {"name":"raised front parapet","box":[-3,-15.3,0,3,-15,7.9]},
       {"name":"door canopy","box":[-2.3,-16.2,2.8,2.4,-15.2,3.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1b36d304fb343f205584f932d9f52224447f7d528b3ea82e51f38f07353de594",
+      "today": "f90007547ab9dd42b4538eb84ff1a03c1252eca3a43f61c80dece820bb7d5aa0",
+      "points": "7a11d3f63739bf9c28869e042af7eae3a60ae019282b9ad9684752bc70c4c25c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62499,
+    "trees": null,
+    "today": {
+      "wallM": 0.094,
+      "roofM": 0.227,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.102,
+      "triangles": 76
+    }
   }
 }

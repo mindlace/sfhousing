@@ -25,5 +25,25 @@
       {"name":"south cornice","box":[-11.95,-10.95,12.3,10.4,-9.8,12.67]},
       {"name":"west cornice","box":[-11.95,-10.95,12.3,-10.7,-3.5,12.67]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a616b69eb6480005a4534a3717feef18b7793bff6acf471713c7318d5c9e88fc",
+      "today": "af8e0173b673ba90d8c210a9a832ac43f75f03565ffd179046f51a8e73531ef6",
+      "points": "5862f37bb945bb72e53b1ccd87197b51c6861d7d6941b7ef09dbd968f27c6f04",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 37292,
+    "trees": null,
+    "today": {
+      "wallM": 0.226,
+      "roofM": 0.208,
+      "triangles": 194
+    },
+    "model": {
+      "wallM": 0.17,
+      "roofM": 0.044,
+      "triangles": 66
+    }
   }
 }

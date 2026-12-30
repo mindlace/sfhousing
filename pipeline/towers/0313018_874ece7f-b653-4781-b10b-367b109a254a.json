@@ -46,5 +46,25 @@
       {"name":"curved plant west","box":[-42.6,-2.4,23,-33.6,-0.4,25.6]},
       {"name":"curved plant east","box":[-33,-3,23,-25,-1,25.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d98ea59822ae2e80eaf58b59ea794c473b086bb2891cacbf3071d601b40af2d8",
+      "today": "9a7adda52859c4beb7c1b5602a0fd68de2bec9e0736a86a44ff7da2338680520",
+      "points": "bf2e23ae33a7dbf4dad2cc8c88a68f4a115af7aea669597f14300cc923c81fc0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 701237,
+    "trees": null,
+    "today": {
+      "wallM": 0.625,
+      "roofM": 1.311,
+      "triangles": 846
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.186,
+      "triangles": 430
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"west shed","box":[-12.4,-20,0,-9.8,-15.7,5.1]},
       {"name":"rear awning","levels":[{"z":3.2,"outline":[[-10.5,-21],[10.5,-21],[10.5,-20],[-10.5,-20]]},{"z":3.4},{"z":4.2,"outline":[[-10.5,-20.1],[10.5,-20.1],[10.5,-20],[-10.5,-20]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d04b6272220202b4bf4ca6d222548dc296ed85d40bfa62b7a8657fae3572c2dc",
+      "today": "db7128f372aab01652a0cf9489dcbbd985157aef22bfc0c2251ab2ed9e3ac573",
+      "points": "2aecf6b002feaeaa268311d2745e35cf7476e04f533a642f2bf0412008147fd8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 79897,
+    "trees": null,
+    "today": {
+      "wallM": 0.239,
+      "roofM": 0.17,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.094,
+      "triangles": 158
+    }
   }
 }

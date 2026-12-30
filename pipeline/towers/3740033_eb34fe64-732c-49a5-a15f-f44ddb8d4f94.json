@@ -90,5 +90,25 @@
       {"name":"sign on Howard Street","levels":[{"z":5.6,"outline":[[-16.9,25.05],[-9.4,25.05],[-9.4,25.35],[-16.9,25.35]]},{"z":6.8,"outline":[[-16.9,24.8],[-9.4,24.8],[-9.4,25.05],[-16.9,25.05]]}]},
       {"name":"sign on Main Street","levels":[{"z":5.6,"outline":[[-21.03,14.4],[-20.73,14.4],[-20.73,21.8],[-21.03,21.8]]},{"z":6.8,"outline":[[-20.75,14.4],[-20.45,14.4],[-20.45,21.8],[-20.75,21.8]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af37c7cbe7c231af7215e90a871b944948efd4641f443916933b883d0ce8bf3c",
+      "today": "33889d71c80b0904221106cf845382e4812c3eb86f791193cb9ccaf0dbaff6e4",
+      "points": "d9e6dfff43c620c4376cd774c8b30311f4d6cdf58277df889dbeb361ca4d252a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 395540,
+    "trees": null,
+    "today": {
+      "wallM": 0.28,
+      "roofM": 0.431,
+      "triangles": 1232
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.181,
+      "triangles": 744
+    }
   }
 }

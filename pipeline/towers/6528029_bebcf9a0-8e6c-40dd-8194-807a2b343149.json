@@ -23,5 +23,25 @@
       {"name":"south parapet","box":[-17,-7.75,8,16.8,-7.4,9.3]},
       {"name":"street cornice","box":[-17.95,-7.75,8.2,-17,7.75,8.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8aaaa3f9ad6973f49f3beb328a6116f8d7023c07cfd2cd64f8053339267d5459",
+      "today": "ae1fe2524ed95f93ddd544f2bb5931bc7db245cb4dbf6387bce99b0b3b797e65",
+      "points": "8ca40059cb422dad684f3cc0d2cf2a821814faa35644d86540938adba348fac6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51725,
+    "trees": null,
+    "today": {
+      "wallM": 0.338,
+      "roofM": 0.236,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.215,
+      "roofM": 0.147,
+      "triangles": 60
+    }
   }
 }

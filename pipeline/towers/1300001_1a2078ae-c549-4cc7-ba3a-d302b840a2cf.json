@@ -53,5 +53,25 @@
       {"name":"east duct, south run","box":[14.2,2,6.5,16.9,3,8.5]},
       {"name":"east plant","box":[16.8,2,6.5,19,3.1,8.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1471a6e9c6afae95090ee494c999250196c3fa4448d1b669ef3f201e9a00e013",
+      "today": "63f38b188bd6fc2b60a6e088e985baf04dcde0172bf4e81387f52d47160bb585",
+      "points": "ce116923d595bc26d6e620f644f8e90b073542f639f833a280d92c73ceab0169",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 96297,
+    "trees": null,
+    "today": {
+      "wallM": 0.464,
+      "roofM": 0.173,
+      "triangles": 832
+    },
+    "model": {
+      "wallM": 0.209,
+      "roofM": 0.129,
+      "triangles": 578
+    }
   }
 }

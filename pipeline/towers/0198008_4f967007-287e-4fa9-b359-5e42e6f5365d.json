@@ -765,5 +765,25 @@
       {"name":"duct","box":[-2,-7.3,66.5,5.2,-6,68.6]},
       {"name":"duct, cross","box":[3.1,-11.3,66.5,5.2,-7.2,68.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b3e48aacee0cd84a8c59e591425f1b7ae232031e6d4583c653d3683e76d8dfcd",
+      "today": "bab91cb600d75082a715e7d49e1917609a0c102b959915e36cf957c5fca3d29f",
+      "points": "9fd95fe177362084fb359e28e018a7c614967eee65489a3f76418f9e620517d1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 366499,
+    "trees": null,
+    "today": {
+      "wallM": 0.573,
+      "roofM": 0.595,
+      "triangles": 280
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.159,
+      "triangles": 22708
+    }
   }
 }

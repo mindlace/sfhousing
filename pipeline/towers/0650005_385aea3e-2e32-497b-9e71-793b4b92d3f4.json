@@ -53,5 +53,25 @@
       {"name":"belfry post 4","box":[7,-6,10.5,7.7,-5.3,13.6]},
       {"name":"belfry roof","levels":[{"z":13.5,"rect":[6.7,-8.7,10.4,-5]},{"z":13.7},{"z":14.8,"rect":[8.55,-6.9,8.65,-6.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "775622b0202127635795b8dea6a30452731f99b1860d7f057331fb335cedb2ff",
+      "today": "6a0573189e890a7c2eb66aca849a5540d8e8c82784deb8a4e264160868d0a01d",
+      "points": "fd3e649bf8f153f236382d380061d3a197f0e86b84e6de454529e1b816d89f08",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 42221,
+    "trees": null,
+    "today": {
+      "wallM": 0.42,
+      "roofM": 0.125,
+      "triangles": 258
+    },
+    "model": {
+      "wallM": 0.225,
+      "roofM": 0.123,
+      "triangles": 388
+    }
   }
 }

@@ -24,5 +24,25 @@
       {"name":"lift","box":[3.9,0,25,9.1,4.1,29.4]},
       {"name":"east plant","box":[10.4,-2.7,25,14.3,2,29.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0fc0d4c318423fa3d5e7afc5535fcc227e58ab944694df8e33561054faf87879",
+      "today": "b3fbc78e2a4e7ca66a81fd3c956f141649b0fc8bcdcff2117a930276baf26ce8",
+      "points": "009c5793c99e339a9189d440dd718f2aef2d6f6591237388220b9f2008ce0912",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 189685,
+    "trees": null,
+    "today": {
+      "wallM": 0.575,
+      "roofM": 0.619,
+      "triangles": 458
+    },
+    "model": {
+      "wallM": 0.205,
+      "roofM": 0.312,
+      "triangles": 282
+    }
   }
 }

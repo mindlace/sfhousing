@@ -289,5 +289,25 @@
       {"name":"door canopy","box":[-2.9,15.2,3.5,3.1,18,3.95]},
       {"name":"loading canopy","box":[-20.6,15.2,4.3,-12.6,25.6,4.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bcdf17abaf87b4f2ff649cfba5e1a2428a10ba2894029c8915749c585b5a586a",
+      "today": "c9fe5e54ecfc759d9e9cc634dd64f146d350db73d26c8120b236a072705ec12b",
+      "points": "c14f6e5740091720cf276b7ac96530fdcb5fe14522f18feaeaaf83ae6d264ccd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 297852,
+    "trees": null,
+    "today": {
+      "wallM": 0.631,
+      "roofM": 0.652,
+      "triangles": 5186
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.212,
+      "triangles": 5200
+    }
   }
 }

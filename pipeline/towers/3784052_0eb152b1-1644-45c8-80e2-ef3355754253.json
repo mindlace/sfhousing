@@ -12,5 +12,25 @@
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11.7,-15.8],[11.1,-15.8],[11.1,14.4],[-11.7,14.4]]},{"z":10.55},{"z":11.25,"outline":[[-11.7,-15.8],[-11.6,-15.8],[-11.6,14.4],[-11.7,14.4]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "05b21cbda1e13abd08925df280fefee16e9b778ce3d66153da407ae7e4f777bd",
+      "today": "f7c229db034a3c928e29bada41f5ab06a900067c52a95f6f5d5d07e4a168e4ce",
+      "points": "41bbd480b5840b7d190855cf9b01f557ea121dee80a855330bed4a9f92bf213d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 24704,
+    "trees": null,
+    "today": {
+      "wallM": 0.239,
+      "roofM": 0.184,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.137,
+      "roofM": 0.146,
+      "triangles": 16
+    }
   }
 }

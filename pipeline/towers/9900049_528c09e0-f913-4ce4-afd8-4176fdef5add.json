@@ -55,5 +55,25 @@
       {"name":"duct","box":[0.2,5.1,8,1.4,9.6,10.2]},
       {"name":"awning","box":[25.5,-21.1,2.8,30,9.7,3.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "47ab271d3426d85412a9dda171ceb9dc67dc071bda199fef2e975dd7474841d7",
+      "today": "26fb1f56613517f801fa1114e0323fd2c36725b076ecf4333268cf7671fe91ef",
+      "points": "f6963ab5d5b7eed5054bc9915dc9596d5108fa0981c7b0ad85ec2f0eec7447dd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 120586,
+    "trees": null,
+    "today": {
+      "wallM": 0.836,
+      "roofM": 0.326,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.344,
+      "roofM": 0.205,
+      "triangles": 318
+    }
   }
 }

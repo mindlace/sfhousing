@@ -45,5 +45,25 @@
       {"name":"west roof house","levels":[{"z":8.5,"outline":[[-25.2,62],[-18.8,62],[-18.8,71.5],[-25.2,71.5]]},{"z":11.3},{"z":11.9,"outline":[[-25.2,62],[-25.1,62],[-25.1,71.5],[-25.2,71.5]]}]},
       {"name":"north pediment","levels":[{"z":0,"outline":[[-7.4,160.2],[6.8,160.2],[6.8,160.9],[-7.4,160.9]]},{"z":11.1},{"z":13.4,"outline":[[-1.6,160.2],[1,160.2],[1,160.9],[-1.6,160.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30387c8286b2905edc769647152915d42fe72bec0c5ec9f180f16f7a404babed",
+      "today": "b3d58a053781ac135d79adea74c8387000bedfb5060886d680140a4ba558bed1",
+      "points": "0ef4fcf111717808ab0124288f771d083973d409b617da3595f5844378bc2916",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1127040,
+    "trees": null,
+    "today": {
+      "wallM": 0.739,
+      "roofM": 0.682,
+      "triangles": 80
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.078,
+      "triangles": 316
+    }
   }
 }

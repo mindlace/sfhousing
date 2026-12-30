@@ -57,5 +57,25 @@
       {"name":"garden west wall","box":[-20.9,-3,0,-20.4,19.3,8.7]},
       {"name":"garden walk","box":[-9.4,-3,0,-6.6,19.3,8.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a220efef753d9773e6cc0a998db4e833869c982f155c0081bda029717c36287e",
+      "today": "d289efddd2b3218a264fab6784b47c159a815f9b4c3400fe713b7b614e69d0b5",
+      "points": "7e2fad988522fd7e8c42960958572a838a34b2b0c04964a9540f2024c6f3cd5e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 457111,
+    "trees": null,
+    "today": {
+      "wallM": 0.731,
+      "roofM": 1.394,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.122,
+      "roofM": 0.337,
+      "triangles": 594
+    }
   }
 }

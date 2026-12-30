@@ -27,5 +27,25 @@
       {"name":"hipped roof","levels":[{"z":10,"outline":[[-6.9,-16],[6.9,-16],[6.9,19.7],[-6.9,19.7]]},{"z":10.35},{"z":13.72,"outline":[[-0.05,-12.5],[0.05,-12.5],[0.05,16.2],[-0.05,16.2]]}]},
       {"name":"south link","box":[-8.4,-23.2,0,1.6,-20,4.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3710349c8eccd2847ab2fda8a29de9e1ce8a19cdefbb6d4d2a6a47cb89690146",
+      "today": "c8799ebde009778c1389509b422fef060f11d5e9d5a88d402da775598471b1bb",
+      "points": "d2670a9d8839ea28fe9bc26a27322893e719f67b5777dc58fe95d36a7f4d4623",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 80363,
+    "trees": null,
+    "today": {
+      "wallM": 0.216,
+      "roofM": 0.217,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.113,
+      "triangles": 72
+    }
   }
 }

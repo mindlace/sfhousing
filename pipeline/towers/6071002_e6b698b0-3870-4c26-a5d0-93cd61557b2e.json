@@ -33,5 +33,25 @@
       {"name":"plant","box":[-15.2,28.5,8,-12,30.5,12.6]},
       {"name":"west terrace","levels":[{"z":0,"outline":[[-49.9,14.2],[-39.8,13.4],[-37.4,55],[-36.4,61.4],[-42.3,61.7],[-45.2,24.6],[-49,24.8]]},{"z":1.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "39bc6fb99c2c300474b70ad60ed9ca9ca3f97b84bac11505de0d91c887638810",
+      "today": "49f050a8d2312562c9c1ff97cb4b0a675ab99241e36fe2c4b4612829c17c0f1d",
+      "points": "0842a86de91c8b2ed901c6de58a1b0783e9b256ed84e2c60b7e85118dc68af80",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 642637,
+    "trees": null,
+    "today": {
+      "wallM": 0.524,
+      "roofM": 0.455,
+      "triangles": 354
+    },
+    "model": {
+      "wallM": 0.265,
+      "roofM": 0.192,
+      "triangles": 226
+    }
   }
 }

@@ -25,5 +25,25 @@
       {"name":"fan 3","box":[1.5,1.3,13,2.6,2.5,17.6]},
       {"name":"roof unit","box":[0.1,-1.6,13,2.7,-0.3,16]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b388258f76bd73b227631a3e05cb21e1a201905d39ab2fb260aeb0660da6ddd0",
+      "today": "71cb96051338c84f4be2a07cd1c4ba121be1ab0eebb6a28315a9f83a41deb768",
+      "points": "3dc6600caf8c2dcfbbe35250a1d46d569d8da00f0302d37d3edfbbd9886d9c20",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 44541,
+    "trees": null,
+    "today": {
+      "wallM": 0.144,
+      "roofM": 0.209,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.103,
+      "triangles": 148
+    }
   }
 }

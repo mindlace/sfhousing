@@ -44,5 +44,25 @@
       {"name":"curved roof eave","box":[-6.5,-6.2,43.1,-5.6,6.9,43.4]},
       {"name":"roof plant","box":[3.8,-9.6,34.3,8.2,-8,37.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2214b25bd02ee3d70d440ec0f9de5531a1c1aebc91032342d76f9f620dc5e0b2",
+      "today": "a6582d5734d48e726a79d6202b050892fd4ec33704559f1d614bced23ddeab6d",
+      "points": "e8b5cac5ffd767a02827cf9deb3556966c9b38c570a4eeab0edf09b771bce14f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 139640,
+    "trees": null,
+    "today": {
+      "wallM": 0.444,
+      "roofM": 0.448,
+      "triangles": 512
+    },
+    "model": {
+      "wallM": 0.223,
+      "roofM": 0.156,
+      "triangles": 328
+    }
   }
 }

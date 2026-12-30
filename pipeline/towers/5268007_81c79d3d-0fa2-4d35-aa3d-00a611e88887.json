@@ -32,5 +32,25 @@
       {"name":"rear canopy","box":[17.5,15.8,4.8,30.2,17.9,5.1]},
       {"name":"side lean-to","box":[63.5,-8.2,0,66.8,7.5,2.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f0ae4a6f8cb3259b511710c59f6916253e8c8eb238af6027265bf041b85c3491",
+      "today": "98902984b06e70943c0bd0691c120139e59c61508755a8bb4953c08ffb2365c9",
+      "points": "44f62cf711e97282d9dfb7c6b769384e3d0243712257013ef746c0c97fdb040a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 406909,
+    "trees": null,
+    "today": {
+      "wallM": 0.288,
+      "roofM": 0.609,
+      "triangles": 118
+    },
+    "model": {
+      "wallM": 0.109,
+      "roofM": 0.056,
+      "triangles": 64
+    }
   }
 }

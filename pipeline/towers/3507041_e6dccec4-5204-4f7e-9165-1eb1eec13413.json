@@ -190,5 +190,25 @@
       {"name":"low wing on 10th Street","box":[20,-24.6,0,27.1,-12.6,5.6]},
       {"name":"entrance canopy","box":[21,-4.9,4.25,25,0.35,4.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "469429f4815c1a388b86b4e22ee8aeadf03df8125a9c42327c23ca7db6fc8c4b",
+      "today": "4502e95ec8e9c6d1a02bf2a2bf3f53a45b64ca46a18f6b4facbb488a7bcd1412",
+      "points": "77c28f5591138bf1c950548d7b23406c3d2d079f3c1e35a04933ca1406b3fbbf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 199274,
+    "trees": null,
+    "today": {
+      "wallM": 2.02,
+      "roofM": 2.316,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.39,
+      "triangles": 5694
+    }
   }
 }

@@ -41,5 +41,25 @@
       {"name":"west canopy","levels":[{"z":4.15,"rect":[-11.5,-25.9,-8.2,25.5]},{"z":4.35},{"z":5.3,"rect":[-8.4,-25.9,-8.2,25.5]}]},
       {"name":"bridge","box":[10.1,1.2,5,19,3.3,12.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "46692a161b633d3e0abd4b6b790ba04337e6ea4ba3597dd7d5b6414229e2d418",
+      "today": "5ec5eb6642315d78eb6b3362967948278e163cf7915570e0321a178b60ddc3db",
+      "points": "68249818d125b90ce135833bb427452d79547b60e5fce637b99f7066b919dd39",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 119022,
+    "trees": null,
+    "today": {
+      "wallM": 0.769,
+      "roofM": 0.109,
+      "triangles": 208
+    },
+    "model": {
+      "wallM": 0.372,
+      "roofM": 0.032,
+      "triangles": 136
+    }
   }
 }

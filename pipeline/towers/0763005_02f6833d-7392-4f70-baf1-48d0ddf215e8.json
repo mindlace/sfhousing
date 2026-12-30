@@ -32,5 +32,25 @@
       {"name":"skylight, north","levels":[{"z":10.9,"outline":[[-6.1,1.8],[-2.2,1.8],[-2.2,4.8],[-6.1,4.8]]},{"z":12.05,"outline":[[-5.2,3.25],[-3.1,3.25],[-3.1,3.3499999999999996],[-5.2,3.3499999999999996]]}]},
       {"name":"skylight, south","levels":[{"z":10.9,"outline":[[-6.1,-3.1],[-2.2,-3.1],[-2.2,0.1],[-6.1,0.1]]},{"z":12.05,"outline":[[-5.2,-1.55],[-3.1,-1.55],[-3.1,-1.45],[-5.2,-1.45]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3e5c7609b5842d8cf9099a9e47a70342d41074c2e14920f6be33871cd6a9bd26",
+      "today": "9a0c56f5a8d9352a472ee44ba0f54a8e3e012f1101cd21d27efa4db652e5c085",
+      "points": "320963313ac149c440abc67efbb0ffbc8854b4be978d5be5c287d9ad354e049a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 65213,
+    "trees": null,
+    "today": {
+      "wallM": 0.755,
+      "roofM": 1.806,
+      "triangles": 90
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.175,
+      "triangles": 110
+    }
   }
 }

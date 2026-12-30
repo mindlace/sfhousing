@@ -24,5 +24,25 @@
       {"name":"shed","levels":[{"z":0,"rect":[-18.9,-12.1,19,12.1]},{"z":7.65},{"z":9.15,"rect":[-18.9,-0.05,19,0.05]}]},
       {"name":"door canopy","box":[3.8,12,2.2,9,13.8,2.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af8fdd5db412f0c3b01496cafc5245175379b05ca5aa6e9db89765ea26958fd3",
+      "today": "c2a6590b5e51c4034e35f1654af0e432d2ce7ea4ee3a75c01e05b2bb4439784e",
+      "points": "43ad989ce6d2afd15a1c895ebb556e83cc9a6938c491506c7c7ced03741a3fda",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 72695,
+    "trees": null,
+    "today": {
+      "wallM": 0.367,
+      "roofM": 0.046,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.032,
+      "triangles": 36
+    }
   }
 }

@@ -133,5 +133,25 @@
       {"name":"lane canopy","box":[63,15.4,3.2,77,17.6,3.5]},
       {"name":"lane canopy","box":[88,15.4,3.2,108.3,17.6,3.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7c227c4beb926fc0cd0ca7167ba3cc948991a645880988f6008c8824ed3a5f75",
+      "today": "b117113452d3cea5d83c9e1de4e5d5983d808639a1ba0fc37e3b868c95a679f0",
+      "points": "1e245f8e1e2e573dd0b059da0d0abe3a48a987a7247071acfb6efea5741d52c4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 915934,
+    "trees": null,
+    "today": {
+      "wallM": 0.579,
+      "roofM": 1.066,
+      "triangles": 2972
+    },
+    "model": {
+      "wallM": 0.261,
+      "roofM": 0.373,
+      "triangles": 2578
+    }
   }
 }

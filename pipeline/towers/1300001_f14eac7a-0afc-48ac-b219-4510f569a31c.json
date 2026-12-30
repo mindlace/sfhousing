@@ -19,5 +19,25 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-13.7,-27.7],[11.75,-28.8],[14.55,22.3],[-10.9,23.5]]},{"z":4.46},{"z":8.7,"outline":[[-0.2,-15.5],[-0.1,-15.5],[1.25,10],[1.15,10]]}]},
       {"name":"wide north part","levels":[{"z":0,"outline":[[-14.6,0.1],[16,-1.1],[17.3,24.5],[-13.5,26]]},{"z":3.6},{"z":4.46,"outline":[[-12.15,0.1],[13.25,-1.1],[14.55,22.3],[-10.9,23.5]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8c4f6a8404452f1bf1bba71aa93dc1cc74bc9ae97bde2e842b35c9c93aa71657",
+      "today": "6a03dc48e69d8df4707f33c811e353f68c9f25131d0fe16b8cae2d261b5e8380",
+      "points": "e3eb7137ca2e5534b2f41fcd94b2d598f36f3829f4dab351180b3697c126dead",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165181,
+    "trees": null,
+    "today": {
+      "wallM": 3.332,
+      "roofM": 0.243,
+      "triangles": 54
+    },
+    "model": {
+      "wallM": 3.33,
+      "roofM": 0.24,
+      "triangles": 48
+    }
   }
 }

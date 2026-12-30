@@ -107,5 +107,25 @@
       {"name":"north-east shelf at 11.3","box":[19,22.4,11,21.3,23.65,11.3]},
       {"name":"court wall, west","box":[-13.85,-2.55,0,-13.25,10.95,4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1300d6a47726f2efe1899783fe7f307d47828a03e1ffb97334000c13a3a467eb",
+      "today": "6d1507855106794817f90e77bb225222a00795c11bbbd604190e38c5e18cdf6c",
+      "points": "f69b03f9996a601be8e840cabefd0f4cc0fedf097f6168714e234a004ceaf2db",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 273043,
+    "trees": null,
+    "today": {
+      "wallM": 0.905,
+      "roofM": 1.566,
+      "triangles": 1288
+    },
+    "model": {
+      "wallM": 0.094,
+      "roofM": 0.355,
+      "triangles": 11310
+    }
   }
 }

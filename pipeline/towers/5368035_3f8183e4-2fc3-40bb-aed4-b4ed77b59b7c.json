@@ -28,5 +28,25 @@
       {"name":"link","levels":[{"z":0,"rect":[-3.6,-22.4,2.6,-14.6]},{"z":9.3}]},
       {"name":"yard frame","levels":[{"z":0,"rect":[-14.8,-18.4,-9.1,-14.6]},{"z":6.6}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7cd48fdb6dc8e9121d418b8d0c8df264c9af69029aabc1998c2f828f0cd75b60",
+      "today": "249143bc4587d992ed4937ec432325a8699a8ca4498670e678a77407495f4337",
+      "points": "4d5f8fdd09408f4da59e331ed25a5f30671d05a71be4ebcf15f0b055e5dd1707",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98497,
+    "trees": null,
+    "today": {
+      "wallM": 0.776,
+      "roofM": 0.281,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.232,
+      "roofM": 0.107,
+      "triangles": 120
+    }
   }
 }

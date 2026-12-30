@@ -389,5 +389,25 @@
       {"name":"podium, parapet east","box":[9.6,4.7,5.9,9.95,17.25,6.85]},
       {"name":"podium, parapet court","box":[5.09,4.7,5.9,9.95,5.1,6.85]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a42c127cc160e76090709177806a5f9934b5e5f5a26b973ceff2cb35deff4e0b",
+      "today": "7815c24141c6efee102b740794cbc3b9c6bb41aebd538a74c4f659bbc312bc60",
+      "points": "b966c0217058e90086527410db183ec7b87d26cf670c50da76fa60d2637304e5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 57659,
+    "trees": null,
+    "today": {
+      "wallM": 0.273,
+      "roofM": 0.598,
+      "triangles": 296
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.095,
+      "triangles": 5038
+    }
   }
 }

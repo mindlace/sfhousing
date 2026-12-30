@@ -114,5 +114,25 @@
       {"name":"north strip","box":[-7.75,8.5,0,7.6,10.35,9.1]},
       {"name":"north strip, west end","box":[-7.75,8.5,0,-5.4,10.35,9.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "428484d358db481bd71a2dc91133e24b22a800cceba331672e9da04639b43266",
+      "today": "db14198f73db1ea83df235ccdf587accd7ab91c9402b8a83874370eb58ca5ba5",
+      "points": "cd3f1843fb1fa191cb398afffe8ed192eb98221713fb22ccdf0a3106ccb83810",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89528,
+    "trees": null,
+    "today": {
+      "wallM": 0.441,
+      "roofM": 0.083,
+      "triangles": 222
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.054,
+      "triangles": 4446
+    }
   }
 }

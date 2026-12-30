@@ -46,5 +46,25 @@
       {"name":"cross shed monitor","levels":[{"z":0,"rect":[55.8,-4.6,101.9,6.7]},{"z":9.2,"rect":[55.8,-4.6,101.9,6.7]},{"z":9.5,"rect":[55.8,1,101.9,1.1]}]},
       {"name":"roof plant","levels":[{"z":0,"outline":[[-94.7,17.8],[-92.9,14],[-88.5,16.1],[-90.3,19.9]]},{"z":9.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a6c5a8fe5b5b345fdb4ba6d27dcd5b663010a1fe22ecc857546e54293969afc8",
+      "today": "9dd5338fc73a923fe577b330ea7dc9c2c030a1645ed62e772c6b976a191797fd",
+      "points": "62b850d1d8e2864d87850e6fdb804fbf412a85d20c7e4f7b7e74e8240abfe3e1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1227100,
+    "trees": null,
+    "today": {
+      "wallM": 0.415,
+      "roofM": 0.901,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.064,
+      "triangles": 648
+    }
   }
 }

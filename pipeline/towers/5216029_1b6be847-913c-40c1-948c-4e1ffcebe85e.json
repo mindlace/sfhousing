@@ -13,5 +13,25 @@
       {"name":"warehouse","levels":[{"z":0,"rect":[-21.2,-27.4,21.3,27.4]},{"z":6.65},{"z":7.15,"rect":[-18,-22.6,18.6,22]},{"z":7.35,"rect":[-4,-17,14,17]}]},
       {"name":"fire wall","box":[-20.1,-27.2,0,-19.7,27.2,7.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "04fe86c0603f9d7072f241c728df0445163987f3a1aa7806167cd75835aa1461",
+      "today": "4e19eaa55fb3f36f73fccb8f9b75816683b7afc0fcedeb95d4e6807b3564c124",
+      "points": "57296d479d7176f03e5e6187ac7007d6c4efcab6ee589bd70711917768577982",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 160121,
+    "trees": null,
+    "today": {
+      "wallM": 0.283,
+      "roofM": 0.209,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.11,
+      "roofM": 0.119,
+      "triangles": 52
+    }
   }
 }

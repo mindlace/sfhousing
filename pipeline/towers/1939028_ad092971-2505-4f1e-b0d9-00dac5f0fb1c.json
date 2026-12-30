@@ -30,5 +30,25 @@
       {"name":"east wing","levels":[{"z":0,"outline":[[2.44,2.04],[19.4,0.93],[20.2,13.11],[-2.45,14.59],[-2.74,10.2],[2.95,9.83]]},{"z":4.62}]},
       {"name":"walkway roof","levels":[{"z":2.7,"outline":[[-1.76,14.45],[16.1,13.28],[16.25,15.47],[1.38,16.45],[2.16,28.42],[-0.83,28.62]]},{"z":3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "16af72afd6bac8c6c454358faaacef46092a75ae52e8f5228385bf28e34da0a8",
+      "today": "ab0b7758bc999e7f0b7cf81f9edbd78b1489d10238266b21650e8bac0ad5bbb0",
+      "points": "efee950bafafda77cae61b5ed6e880972ffe6c5bb9f274e8464a44f400d232c7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 146039,
+    "trees": null,
+    "today": {
+      "wallM": 3.898,
+      "roofM": 1.411,
+      "triangles": 60
+    },
+    "model": {
+      "wallM": 3.745,
+      "roofM": 0.567,
+      "triangles": 172
+    }
   }
 }

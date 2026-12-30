@@ -294,5 +294,25 @@
       {"name":"cooling tower","levels":[{"z":77,"rect":[1.2,-12.35,7,-7.9]},{"z":81.1},{"z":81.1,"rect":[1.2,-12.35,7,-8.6]},{"z":82.35}]},
       {"name":"cooling tower","levels":[{"z":77,"rect":[10.1,-12.35,16.1,-7.9]},{"z":81.1},{"z":81.1,"rect":[10.1,-12.35,16.1,-8.6]},{"z":82.35}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c341bbe0d17589c96bbcbe853d8e0d833c85e025175d57d5c0844c6452230465",
+      "today": "763813bc564478c6d1f3ac73cb0d81d0447c168890aa07bcbbe65a441422e2e3",
+      "points": "2ac695d5abce80902f3529ea1cae18d771fbb4bb299118a9f872b2a228d16542",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 521390,
+    "trees": null,
+    "today": {
+      "wallM": 0.293,
+      "roofM": 0.328,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.085,
+      "roofM": 0.188,
+      "triangles": 15850
+    }
   }
 }

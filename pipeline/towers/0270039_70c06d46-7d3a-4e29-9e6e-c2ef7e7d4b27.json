@@ -115,5 +115,25 @@
       {"name":"dish","levels":[{"z":97.1,"rect":[-17.6,3.1,-16.4,4.7]},{"z":97.8,"rect":[-18.35,3.1,-15.65,4.7]},{"z":98.9,"rect":[-18.35,3.1,-15.65,4.7]},{"z":99.7,"rect":[-17.7,3.1,-16.3,4.7]}]},
       {"name":"dish arm","box":[-17.2,2.5,98.95,-16.8,3.3,99.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b5f3269c9cddb862d3d28c235d8906b5f1a5b1b7a3f3470bb805577bec054587",
+      "today": "57f45e76801712604899d57901bef5e78f1e7c6fc4b40e6bac92109e40d8e7c0",
+      "points": "889a7b4d7a83d8794169e2934d4b1956dc66bdb818352380cd1ffee6c0316655",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 353053,
+    "trees": null,
+    "today": {
+      "wallM": 0.634,
+      "roofM": 0.737,
+      "triangles": 626
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.217,
+      "triangles": 1360
+    }
   }
 }

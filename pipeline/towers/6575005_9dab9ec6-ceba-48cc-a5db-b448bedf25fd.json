@@ -54,5 +54,25 @@
       {"name":"stair roof, west","levels":[{"z":3.5,"rect":[-11.7,-1.7,-9,1]},{"z":9.8},{"z":10.3,"rect":[-10.4,-0.4,-10.3,-0.3]}]},
       {"name":"stair roof, east","levels":[{"z":3.5,"rect":[7.35,-1.7,10.05,1]},{"z":8.6},{"z":9.1,"rect":[8.65,-0.4,8.75,-0.3]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1d551565966139f190dfd172d94ff0f58315c4027ad4e6d9f4695dc17e59e727",
+      "today": "d2935121d9d3efa59b1162b16a3395d1cf80c7a779513db3a9d07628aa5b0c40",
+      "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 158899,
+    "trees": null,
+    "today": {
+      "wallM": 1.023,
+      "roofM": 1.045,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.77,
+      "roofM": 0.228,
+      "triangles": 306
+    }
   }
 }

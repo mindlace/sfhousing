@@ -23,5 +23,25 @@
       {"name":"north raised roof","box":[-8.7,20.9,0,-1.1,27.1,5.5]},
       {"name":"south raised roof","box":[-3.8,-28,0,6.2,-21.7,4.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1cdb9f1ce12c377272c4fdcb212de1fd8a49cb5e936813703f6d0cd4b510103f",
+      "today": "b7c355290cdf06103a1a4555f6e595dd9bde39477d04c7c00df89a145532f6a2",
+      "points": "8b8d2ebc46cd85ad08bf8666ded74c46edc060a273ff20856a261750a6d15a0e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 122773,
+    "trees": null,
+    "today": {
+      "wallM": 0.238,
+      "roofM": 0.238,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.106,
+      "roofM": 0.086,
+      "triangles": 82
+    }
   }
 }

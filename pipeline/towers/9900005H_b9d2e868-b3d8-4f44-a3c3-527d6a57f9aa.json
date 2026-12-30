@@ -43,5 +43,25 @@
       {"name":"north plant, east part","box":[1,12,10.8,3.9,18.8,12.6]},
       {"name":"north plant, ducts","box":[-2.2,5.4,10.8,3.4,9.4,12.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2b7131212bda99af68e8df23ca02313e4a100ba8e99d3dfc5f256c440f37cd56",
+      "today": "0c1ee9c46ef0c8fc8ecb4a2fe34f8a1a78d794a4f9313684ac845bbc3400b8c9",
+      "points": "3e86791d434d3b2f5c0e804bd36832917f8376f70c8c505075a683ed2269cfdb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 156000,
+    "trees": null,
+    "today": {
+      "wallM": 0.499,
+      "roofM": 0.227,
+      "triangles": 466
+    },
+    "model": {
+      "wallM": 0.139,
+      "roofM": 0.193,
+      "triangles": 390
+    }
   }
 }

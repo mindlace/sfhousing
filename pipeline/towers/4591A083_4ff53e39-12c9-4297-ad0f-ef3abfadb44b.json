@@ -63,5 +63,25 @@
       {"name":"east canopy wall","box":[42.6,-5.15,0,42.9,0.3,2.9]},
       {"name":"west shaft","box":[-41.6,-15.8,0,-38.3,-13,9.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8f4d1b00dce6628177768f1a264742deee7ca3203b79f5f26a6858bdf725c289",
+      "today": "6a42483ab64e935be0c85cf05834d52defbbe24030d4edb1c1eafb997b654e78",
+      "points": "4a69aa057fc106298286774524a4f30a50d599de650f531dd50508ca772dd004",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 273617,
+    "trees": null,
+    "today": {
+      "wallM": 0.501,
+      "roofM": 0.197,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.045,
+      "triangles": 232
+    }
   }
 }

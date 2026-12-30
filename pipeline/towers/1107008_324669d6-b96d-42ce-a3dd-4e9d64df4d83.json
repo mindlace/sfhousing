@@ -115,5 +115,25 @@
       {"name":"east tower","levels":[{"z":0,"rect":[15.1,-4.1,18.8,-0.39999999999999997]},{"z":19},{"z":19,"rect":[14.4,-4.8,19.5,0.3]},{"z":19.25},{"z":20.3,"rect":[16.9,-2.3,17,-2.2]}]},
       {"name":"entrance terrace","box":[15.8,-15,0,21.9,-1.8,1.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "29bb5bef29213273b82d61b4caf12de35af2d3b1a0fe4bbe10b9b349aba043ad",
+      "today": "d178dc7445e0e1fa67e1532338c5abbfc6b524f92799ff47ab58437d8274d4c9",
+      "points": "17c78acf8fa95510dfd1507b1282d74288db55d6db614c0629468bd844b9f06e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 395289,
+    "trees": null,
+    "today": {
+      "wallM": 0.544,
+      "roofM": 0.866,
+      "triangles": 1430
+    },
+    "model": {
+      "wallM": 0.284,
+      "roofM": 0.14,
+      "triangles": 1680
+    }
   }
 }

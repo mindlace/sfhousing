@@ -87,5 +87,25 @@
       {"name":"sign south face","levels":[{"z":10.4,"outline":[[8.65,24.29],[14.9,25.11],[14.85,25.51],[8.6,24.68]]},{"z":11.5}]},
       {"name":"sign north face","levels":[{"z":10.4,"outline":[[8.5,25.48],[14.74,26.3],[14.69,26.7],[8.45,25.87]]},{"z":11.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1b38da86466abe7bf65684ba0171f66867351553f5c6cccecedfb06259b4ee72",
+      "today": "c521e30437f39d9d464d23fd5698470bcffdb1dd95201dbdc4c0fbf7dcf65e3d",
+      "points": "4cc1d9569f111cf09d97762580388626b50eb44cc2b36ab050a48a4faac0cebf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 173385,
+    "trees": null,
+    "today": {
+      "wallM": 1.356,
+      "roofM": 0.468,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.479,
+      "roofM": 0.311,
+      "triangles": 642
+    }
   }
 }

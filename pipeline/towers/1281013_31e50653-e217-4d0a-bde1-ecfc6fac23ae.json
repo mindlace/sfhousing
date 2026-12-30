@@ -22,5 +22,25 @@
       {"name":"west hood south","box":[-30.3,-10.6,6.3,-27.6,-7.9,6.7]},
       {"name":"south entrance canopy","box":[8.9,-22,6.1,12.8,-20,6.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bd9872c81968819127825ec90de0a5b6fda8be98bb9c58617fc463e38f4a531b",
+      "today": "db256f042eb288770ece65db7409c7b519b43b7a317d3d04fb4760d681390eb6",
+      "points": "b777e4440ad696b99a86789002e51a8959edcc966cee5698a28f674cc52c71a3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 269793,
+    "trees": null,
+    "today": {
+      "wallM": 0.293,
+      "roofM": 0.102,
+      "triangles": 284
+    },
+    "model": {
+      "wallM": 0.186,
+      "roofM": 0.084,
+      "triangles": 308
+    }
   }
 }

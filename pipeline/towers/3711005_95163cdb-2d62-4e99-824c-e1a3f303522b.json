@@ -31,5 +31,25 @@
       {"name":"stair, north","box":[-3.3,2.8,0,0,6.3,20.57]},
       {"name":"stair, south","box":[-3.3,-4.8,0,0,-1.4,20.57]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9a20abf7ce0a34c15c1b7995ebf3f5a189b2e4e23564b55f85b0197d42f4dc11",
+      "today": "53adae5fe7f921ee3f5e8a5e3e9a0a9006b94e3a9b2212a56cc52b40de6e892e",
+      "points": "c47db8ccfbacba4b0f2dc359511e042312185c3560fbe0ed9c019781386e61e9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 111849,
+    "trees": null,
+    "today": {
+      "wallM": 3.6,
+      "roofM": 1.04,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 3.48,
+      "roofM": 1.024,
+      "triangles": 52
+    }
   }
 }

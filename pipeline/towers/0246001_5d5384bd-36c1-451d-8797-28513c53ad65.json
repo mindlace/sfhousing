@@ -46,5 +46,25 @@
       {"name":"south dormer 7","levels":[{"z":0,"rect":[28.15,-5.9,30.85,-1.5]},{"z":11.4},{"z":12.9,"rect":[29.45,-5.9,29.55,-1.5]}]},
       {"name":"north dormer 7","levels":[{"z":0,"rect":[28.15,3.2,30.85,7.6]},{"z":11.4},{"z":12.9,"rect":[29.45,3.2,29.55,7.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9dd0880cd5d89062674706058ac90d912bb00d2e98141be3fd0fd5046f85e07",
+      "today": "1e84f2f02bf5da967a8f9271654e40956d02673a07b16886c249c33a1d7e8d8c",
+      "points": "436231efe4eeb6277acb62260f5962b1db1727130a0804a90ff9a8386c92ea12",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 75010,
+    "trees": null,
+    "today": {
+      "wallM": 0.699,
+      "roofM": 0.806,
+      "triangles": 922
+    },
+    "model": {
+      "wallM": 0.143,
+      "roofM": 0.105,
+      "triangles": 760
+    }
   }
 }

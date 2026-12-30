@@ -34,5 +34,25 @@
       {"name":"north entrance canopy","levels":[{"z":6.7,"outline":[[-5.9,13.5],[0.5,13.5],[0.5,16.2],[-5.9,16.2]]},{"z":7},{"z":7.75,"outline":[[-3.15,13.5],[-3.0500000000000003,13.5],[-3.0500000000000003,16.2],[-3.15,16.2]]}]},
       {"name":"south canopy","levels":[{"z":3.2,"outline":[[8.3,8.7],[24.3,8.7],[24.3,13],[8.3,13]]},{"z":3.5},{"z":3.9,"outline":[[8.3,12.8],[24.3,12.8],[24.3,13],[8.3,13]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "800535c1903d9bab12292936116f6186e57453b7c86f5d66968bc331fc5d1579",
+      "today": "5aed44b41d5a87eb809bb40846743171c8b7da793159a78ab9a82130f492789d",
+      "points": "cddb2c950663f9d37425dafb4cbd680ab9572021c0d15faf9dcbeeebb7ef425d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 161485,
+    "trees": null,
+    "today": {
+      "wallM": 0.431,
+      "roofM": 0.138,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.063,
+      "triangles": 172
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"annex monitor","levels":[{"z":0,"rect":[-31.8,-39.9,37.2,-34.4]},{"z":6.2,"rect":[-31.8,-39.9,37.2,-34.4]},{"z":6.9,"rect":[-31.8,-37.2,37.2,-37.1]}]},
       {"name":"annex east block","levels":[{"z":0,"rect":[43.6,-43.5,52.3,-33]},{"z":6.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2561879250d8dcbf12aaaa68f1eba1269b278b68c7450b96e67b23b58f3a58ea",
+      "today": "55fa1df8f2f503ca240130deac93cd5cb1b4f74c5e5f74586061a1e99ad5cdc7",
+      "points": "b216d7cb1c9abb818917207c164a144efa4686b6cb9381f4715cb7a9062702cd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 884518,
+    "trees": null,
+    "today": {
+      "wallM": 1.178,
+      "roofM": 2.147,
+      "triangles": 122
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.132,
+      "triangles": 348
+    }
   }
 }

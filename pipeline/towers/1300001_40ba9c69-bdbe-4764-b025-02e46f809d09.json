@@ -33,5 +33,25 @@
       {"name":"south porch","box":[-24.4,-41.6,0,5,-36,14.9]},
       {"name":"north terrace","levels":[{"z":0,"outline":[[-32.2,36],[4,36],[8.9,40.8],[7.6,44.2],[1.5,42.8],[-5,42.5],[-32.2,43]]},{"z":3}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1c432d4bb493ce4996850ae485203aa5e8d5db3ce19f1e7bf17d47622cf7bffc",
+      "today": "adf89f2004e9c69602b42326eafe187a9b98f702c64d2b486091e93dbdd2edcb",
+      "points": "a151a9baa64076af18470b1612989debf4fd0fc836459180fcd0350a68e535b2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 514906,
+    "trees": null,
+    "today": {
+      "wallM": 0.61,
+      "roofM": 1.182,
+      "triangles": 180
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.119,
+      "triangles": 364
+    }
   }
 }

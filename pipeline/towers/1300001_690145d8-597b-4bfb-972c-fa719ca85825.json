@@ -37,5 +37,25 @@
       {"name":"ramp","levels":[{"z":0,"outline":[[-28.6,8.6],[-26.6,8.6],[-26.6,34],[-28.6,34]]},{"z":0.9},{"z":2.6,"outline":[[-28.6,33.9],[-26.6,33.9],[-26.6,34],[-28.6,34]]}]},
       {"name":"ramp landing","levels":[{"z":0,"outline":[[-27,32],[-24,32],[-24,34],[-27,34]]},{"z":1.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0c3cb4b17780b314b5e1dfe175f57727e2f44361e906a978ce761f302852efe5",
+      "today": "9d1b7f51996aaac409e1e9b657f6b5be6152722f196df8798e68cad05c51db94",
+      "points": "f2a718ad9c446b6933bc602755a4c221a1e8e59c6d07cd5ffbd744f9608d5711",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 298846,
+    "trees": null,
+    "today": {
+      "wallM": 0.766,
+      "roofM": 0.848,
+      "triangles": 172
+    },
+    "model": {
+      "wallM": 0.598,
+      "roofM": 0.166,
+      "triangles": 374
+    }
   }
 }

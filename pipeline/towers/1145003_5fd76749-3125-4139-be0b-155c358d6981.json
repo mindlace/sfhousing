@@ -28,5 +28,25 @@
       {"name":"solar south","levels":[{"z":24,"rect":[-22,-6.3,3,-4.2]},{"z":24.8},{"z":26.4,"rect":[-22,-4.3,3,-4.2]}]},
       {"name":"solar middle","levels":[{"z":24,"rect":[9,-1.8,18.5,0.5]},{"z":24.8},{"z":26.4,"rect":[9,0.4,18.5,0.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc94d8ac4829072b293d98cd3bb371245c940cbbf511d9ae2cbc7dfd8ceb6e68",
+      "today": "08ceeb30ebaccc41ae7cb3fb9da1304280d99227d8bfae73c619f0ddb0f5699d",
+      "points": "0b8fa15e0871c2e71aa9975ee10e7b5f69cae90d8a5f616ab97276341220538e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108845,
+    "trees": null,
+    "today": {
+      "wallM": 0.371,
+      "roofM": 0.231,
+      "triangles": 328
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.186,
+      "triangles": 272
+    }
   }
 }

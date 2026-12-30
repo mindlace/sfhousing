@@ -27,5 +27,25 @@
       {"name":"west walkway","levels":[{"z":3.1,"outline":[[-17.8,-5],[-9.9,-5],[-9.9,-3.1],[-15.6,-3.1],[-15.6,20.2],[-17.8,20.2]]},{"z":3.4}]},
       {"name":"low link","box":[2.7,8.8,0,5.4,11,3.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "277ef2d1df6d68acef45cb0141700dc8b9e9f621e43fc339ddbc508a5da4d8df",
+      "today": "9e6f12cb62cd86f483842eb08e51827de9c20b16958ea7ae6148c0f8688e578e",
+      "points": "301aee43cf96c8f7c2e8fe283761ef26b65ae1499ffc86cec11c46f508318aa3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 164174,
+    "trees": null,
+    "today": {
+      "wallM": 0.154,
+      "roofM": 0.216,
+      "triangles": 726
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.132,
+      "triangles": 300
+    }
   }
 }

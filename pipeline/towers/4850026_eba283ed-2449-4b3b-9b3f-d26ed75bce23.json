@@ -24,5 +24,25 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-11.4,-27],[11.3,-27],[11.3,26.5],[-11.4,26.5]]},{"z":7.7},{"z":8.18,"outline":[[-7,-21.5],[4,-21.5],[4,21.5],[-7,21.5]]}]},
       {"name":"west parapet","box":[-11.7,-27,0,-11.2,26.5,8.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6263d840a4102eff01234fcdabb97512af7ef4c9349bf606a3ce828eed13d60a",
+      "today": "e51405f5015d895468519773dc9484e776dfc013ce5e7065b82a0eb7c1fc1b2c",
+      "points": "336dd527e14304a02eac14685ae424af39b26644b4d0a3ec46d00ee1bb15a992",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 123998,
+    "trees": null,
+    "today": {
+      "wallM": 0.203,
+      "roofM": 0.11,
+      "triangles": 136
+    },
+    "model": {
+      "wallM": 0.101,
+      "roofM": 0.054,
+      "triangles": 32
+    }
   }
 }

@@ -53,5 +53,25 @@
       {"name":"street bay 3","box":[-6,5.4,0,-3.7,6.5,8.15]},
       {"name":"street bay 4","box":[22.2,5.4,0,24.9,6.5,7.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d51d471b481fbb3e7afbb4e9ced7e32be9477035c13f138bec2afc5fc60ededc",
+      "today": "0d7aca87868f1fcac11e1446fcb2cf7a1d7dac47e2951fd11360113f27123d58",
+      "points": "6cf26407f0b3dd4f0e0249f6fa89ba51ae6b0e3e1baa8cd248474edfb2709729",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74424,
+    "trees": null,
+    "today": {
+      "wallM": 0.313,
+      "roofM": 0.145,
+      "triangles": 322
+    },
+    "model": {
+      "wallM": 0.22,
+      "roofM": 0.086,
+      "triangles": 454
+    }
   }
 }

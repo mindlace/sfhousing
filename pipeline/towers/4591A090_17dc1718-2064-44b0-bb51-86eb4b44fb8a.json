@@ -39,5 +39,25 @@
       {"name":"south stair tower","box":[-31.5,-27.3,0,-23.1,-20.2,26.4]},
       {"name":"north-east stair tower","box":[75.1,17.4,0,83.6,24.7,29.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a88bf21322cc44804de6e27ca6a775e2c51b92bf7ceae933d0762632630b2e9",
+      "today": "1aec7b02707c14ec868fb7eb2a3960b4fce0eb558d838f5f72cccbcde9db6fd9",
+      "points": "38dd26b74335d9f075564b491d3d6127ffe23d8d898cfb3352b36d5f310f0af6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 967984,
+    "trees": null,
+    "today": {
+      "wallM": 2.181,
+      "roofM": 1.062,
+      "triangles": 260
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.129,
+      "triangles": 514
+    }
   }
 }

@@ -112,5 +112,25 @@
       {"name":"mast ring","levels":[{"z":40.300000000000004,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]],"holes":[[[-17.3,-21],[-17.9,-23.4],[-15.5,-22.95]]]},{"z":40.6}]},
       {"name":"mast top","levels":[{"z":42.1,"outline":[[-17.6,-20.1],[-18.3,-23.9],[-14.5,-23.2]]},{"z":42.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "183e9dccafaa20293fd5d5dcd70718e53c3c7bf055eb7fbfaca40040d5804105",
+      "today": "dfbf129c4bcd58a44760b32c91ce321c00d084075bb214eab8e34ede0889a0e6",
+      "points": "9ef9fc636608a001350c5db00553279ef278a7bc4cf9df77c6db752c13b2f704",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 269555,
+    "trees": null,
+    "today": {
+      "wallM": 1.736,
+      "roofM": 1.576,
+      "triangles": 516
+    },
+    "model": {
+      "wallM": 0.304,
+      "roofM": 0.473,
+      "triangles": 2656
+    }
   }
 }

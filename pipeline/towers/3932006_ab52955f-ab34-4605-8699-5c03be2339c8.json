@@ -45,5 +45,25 @@
       {"name":"plant low","box":[-28.3,-11.2,10,-25,-8.3,13.05]},
       {"name":"stair head","box":[-20.9,-3.5,0,-17.4,0,10]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fdd4b0f688dd3c7e87a17227e15d8c4435839ce9df9b15d775be1d4947d420ad",
+      "today": "403d9fa594e3d07ca1f3d7112d6dabe1f83d60b21cfcc76a6fa2be9e5660c889",
+      "points": "b783fcc7b2288521d767f5646291bbd3360150eb1746d2eb9fa20fc0986ba40c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 227047,
+    "trees": null,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.543,
+      "triangles": 400
+    },
+    "model": {
+      "wallM": 0.271,
+      "roofM": 0.128,
+      "triangles": 376
+    }
   }
 }

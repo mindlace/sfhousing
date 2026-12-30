@@ -65,5 +65,25 @@
       {"name":"balcony ne 3","box":[13.2,9.3,7.1,17.3,10.7,7.4]},
       {"name":"balcony front ne 3","box":[13.2,10.399999999999999,7.1,17.3,10.7,8.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f5a26a5e4f6f4970fa9a8c6e066272d860b44d0b42b7c3e02a34f05a6021aa8b",
+      "today": "f6d139ecabcd5cf9eedabfdc29e83f2eb00c30e22a8e94672b8796e9e2ec8409",
+      "points": "656d97885176bb4c202ccc29d299674b83a6de8a8a030a1f99e7e8e7d9cd3a53",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 59536,
+    "trees": null,
+    "today": {
+      "wallM": 0.755,
+      "roofM": 0.24,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.41,
+      "roofM": 0.163,
+      "triangles": 628
+    }
   }
 }

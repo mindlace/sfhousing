@@ -19,5 +19,25 @@
       {"name":"walls","box":[-5.6,-27.4,0,9.9,27.7,4.6]},
       {"name":"roof","levels":[{"z":4.5,"rect":[-7.9,-27.5,11.6,27.75]},{"z":4.8},{"z":8.35,"rect":[0.5,-27.5,0.6,27.75]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9a0992686afb7006b374940e83f2fa32e21c8ee30c92632ba112688cfb52d8ec",
+      "today": "e63e9244c3b89c3d37b6a5220555cf7e62dfd56c01ab20ce4d9e83563bb270ea",
+      "points": "1a98fb6c01716b76c5fe9a129a2b7e0d9e12dbed2fcc6db0ae3169e89c945c3a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108441,
+    "trees": null,
+    "today": {
+      "wallM": 0.168,
+      "roofM": 0.441,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.087,
+      "triangles": 36
+    }
   }
 }

@@ -22,5 +22,25 @@
       {"name":"chimney","box":[0,52.5,0,1.8,54.4,15]},
       {"name":"north annex","box":[-7.1,53.5,0,-2.6,84.2,3.88]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7c335954ee1de60f462bbc1fc5440e4e5980379e673024f2a8617162b67e10e8",
+      "today": "16d82f9b36150a160bcd05d608cf88fcd29a6277bf67f4ab959f46e1a512d1d1",
+      "points": "57c1e9afc2a780fee01cfa87b0d680f39c40ad823edd4da74f47e55d0385daa6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 168484,
+    "trees": null,
+    "today": {
+      "wallM": 0.488,
+      "roofM": 0.57,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.33,
+      "roofM": 0.088,
+      "triangles": 94
+    }
   }
 }

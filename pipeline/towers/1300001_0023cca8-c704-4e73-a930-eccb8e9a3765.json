@@ -22,5 +22,25 @@
       {"name":"link","levels":[{"z":0,"rect":[-4.4,-21.2,3.7,-15.7]},{"z":8.65},{"z":8.65,"rect":[-5.6,-21.2,4.9,-15.7]},{"z":8.95}]},
       {"name":"link roof room","box":[-3.4,-20.3,0,2.3,-16.8,11.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "94eab07957e95d0e3c0b5ab1991517106c4d46b39a1432056636c5f8de739d2e",
+      "today": "95392746453745e335e97896b43e0936caed25620791265c2c5f799af370087d",
+      "points": "fdde6a6bc66a0b31d1a0a014fbd5b558274964065de2d5eb8415babf5f1ab71c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 75167,
+    "trees": null,
+    "today": {
+      "wallM": 0.351,
+      "roofM": 0.097,
+      "triangles": 122
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.078,
+      "triangles": 158
+    }
   }
 }

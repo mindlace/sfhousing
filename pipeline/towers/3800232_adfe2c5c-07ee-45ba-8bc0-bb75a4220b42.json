@@ -37,5 +37,25 @@
       {"name":"tower annex","levels":[{"z":17,"outline":[[-18.6,17],[-17,15.6],[-12,21.4],[-13.6,22.8]]},{"z":20.7}]},
       {"name":"stair head","levels":[{"z":17,"outline":[[22.9,-17.4],[30.4,-17.4],[30.4,-14],[22.9,-14]]},{"z":20.9}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9ff318f7187ae7f2eed8084715f497f7fdc195334dcebf8ec34f6ade545ef359",
+      "today": "e579aafe6058187ba1219b045595288a7979a91be164dbfbe7a3ac3096c4c311",
+      "points": "7c7451f07eae6d5b8ad9ffaf84b18b4935ea1ed1b4fe9f708f924add8f1afbf6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 305969,
+    "trees": null,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.574,
+      "triangles": 312
+    },
+    "model": {
+      "wallM": 0.185,
+      "roofM": 0.168,
+      "triangles": 390
+    }
   }
 }

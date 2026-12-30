@@ -31,5 +31,25 @@
       {"name":"north front parapet","box":[-15.3,7.2,0,-14.95,14.95,6.2]},
       {"name":"front canopy","box":[-17.4,7.5,2.2,-16.2,12.3,2.47]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5b8f98fd92edc3d8fbf25a09ac4dcbbb663666ae4e8ad8c4723a553596a21768",
+      "today": "c4bf38f600e8cbb7a6edfe1aad8fe6ec2c16f555e32f0a7bb37a3dabe5a2bb66",
+      "points": "599d92c12a6e59a4e09c3d6cee1108733a76838aa07b2901713b5eda188b8d4b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103726,
+    "trees": null,
+    "today": {
+      "wallM": 0.516,
+      "roofM": 0.699,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.262,
+      "roofM": 0.223,
+      "triangles": 204
+    }
   }
 }

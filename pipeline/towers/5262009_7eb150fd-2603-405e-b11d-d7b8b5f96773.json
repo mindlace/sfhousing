@@ -24,5 +24,25 @@
       {"name":"east duct","levels":[{"z":3.8,"rect":[5.6,-2.9,9.7,0.7]},{"z":4.2},{"z":5.5,"rect":[5.6,-2.9,6,0.7]}]},
       {"name":"side shed","box":[11.4,0.6,0,15,9.3,2.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1bd25f9031976164b7534f577737b373562e5935d96a3a6392960c6e00cfd592",
+      "today": "84c578a7035d540a95af5f242d71cf4bce6219cea660eb65a23d8de8e34a8bec",
+      "points": "96d5c8f4f2311ffddfffbd8d787803d5169267234ac9485780db109f114fe2cc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 208020,
+    "trees": null,
+    "today": {
+      "wallM": 0.226,
+      "roofM": 0.264,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.113,
+      "triangles": 132
+    }
   }
 }

@@ -26,5 +26,25 @@
       {"name":"front entrance block","levels":[{"z":0,"outline":[[-5.6,13],[7.8,12],[8,16.2],[-5.4,16.8]]},{"z":3.45}]},
       {"name":"rear dock block","levels":[{"z":0,"outline":[[-15.8,-15.8],[-3.4,-16.3],[-3.3,-13.5],[-15.65,-13]]},{"z":4.85}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b962224e839bfd7e6694ffaca450979fb085886d3fc91a72df6d6e425f18113a",
+      "today": "1999266a716c4c278dadf068592be5cd15e2ac5abf3cf49e349bb9d48c9b6725",
+      "points": "e65e3b5c68af6a234e1c0b6ba6b05b934fce83211f4ceef8e980c575be864928",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66731,
+    "trees": null,
+    "today": {
+      "wallM": 0.106,
+      "roofM": 0.137,
+      "triangles": 206
+    },
+    "model": {
+      "wallM": 0.093,
+      "roofM": 0.065,
+      "triangles": 76
+    }
   }
 }

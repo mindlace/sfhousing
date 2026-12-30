@@ -64,5 +64,25 @@
       {"name":"fourth house, west balcony front wall","box":[-6.2,7.5,0,-5.9,10.2,11.1]},
       {"name":"fifth house, west balcony front wall","box":[-6.2,18.5,0,-5.9,21.2,9.72]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87a517aa5ceb4dacce2efc0d41851a24edb349ad36da5f8e1189bbc32f712fc2",
+      "today": "8b08d6d2636cc721aea2deb1d3d3d2b9f93588f5a2ff54fd26462ce772d50182",
+      "points": "826fcaa3ccaf24c6642386e7972791de8db3018ff4f3cf6ec58c63400f05e0e7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 69116,
+    "trees": null,
+    "today": {
+      "wallM": 0.286,
+      "roofM": 0.146,
+      "triangles": 310
+    },
+    "model": {
+      "wallM": 0.151,
+      "roofM": 0.141,
+      "triangles": 498
+    }
   }
 }

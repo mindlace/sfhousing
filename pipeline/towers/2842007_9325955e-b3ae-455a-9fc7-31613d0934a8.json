@@ -40,5 +40,25 @@
       {"name":"low link south","levels":[{"z":0,"rect":[-31,-5.5,-25,1]},{"z":3.8}]},
       {"name":"link to the west","levels":[{"z":0,"rect":[-31,1,-25,5.2]},{"z":11.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "405008ee6408f6316ac4f95e0889d52163e0e255cc82dff4fba128dc03daa2c3",
+      "today": "c331f490602b3bc7daaca721270cf81ca124a9479b692d97a866341e126f004b",
+      "points": "e3ce3ba66ade8207d41142ddc2ad32627ebd668ec8aa94f16408ed27d1cb273b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 440246,
+    "trees": null,
+    "today": {
+      "wallM": 2.31,
+      "roofM": 1.11,
+      "triangles": 1182
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.637,
+      "triangles": 588
+    }
   }
 }

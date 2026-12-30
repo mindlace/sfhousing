@@ -67,5 +67,25 @@
       {"name":"canopy, south","box":[-8.5,-12.9,2.1,4.7,-10.6,2.45]},
       {"name":"canopy, west","box":[-22.45,-0.3,6.05,-20.6,10.75,6.42]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "15bd7087316b3c26551f275511eb8a3762a63152eeb099a4ee64102b7f8aa1ac",
+      "today": "4ec6e0d693df33ab9f3d5f740577c64d6e6583ada22f9ebb264caad35168c339",
+      "points": "d3bcae5928ef68c9e27500cea304205dcb39a6d06eab43ec105d5dbbdb4672fe",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 186373,
+    "trees": null,
+    "today": {
+      "wallM": 0.49,
+      "roofM": 1.68,
+      "triangles": 594
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.253,
+      "triangles": 10918
+    }
   }
 }

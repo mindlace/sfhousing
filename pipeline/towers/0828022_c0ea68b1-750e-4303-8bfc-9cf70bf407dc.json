@@ -20,5 +20,25 @@
       {"name":"cornice","box":[-10.6,8.4,14,12.4,9.5,14.6]},
       {"name":"stair head","levels":[{"z":13,"rect":[0.7,-7.2,2.6,-2.3]},{"z":13.7},{"z":16.6,"outline":[[0.7,-2.4],[2.6,-2.4],[2.6,-2.3],[0.7,-2.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "580ec7ad6b12cd3c03b71ea54ed00d8897ac7235e380680f8bd4777ed5b1fd50",
+      "today": "cc3fb2f784e7c7b47b03bb95abfba8dfcd8a0d52fb12de2c00a98c82c977f6ff",
+      "points": "60b3ec995839bd431aa9c8db5af52a58580eb515d4bfcaa1d66e532e459bb274",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 48204,
+    "trees": null,
+    "today": {
+      "wallM": 0.769,
+      "roofM": 0.622,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.207,
+      "roofM": 0.332,
+      "triangles": 52
+    }
   }
 }

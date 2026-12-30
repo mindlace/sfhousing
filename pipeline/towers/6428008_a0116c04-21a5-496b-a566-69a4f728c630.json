@@ -71,5 +71,25 @@
       {"name":"house 3 east parapet south","box":[6.25,-10.5,5,6.55,-6.7,9.7]},
       {"name":"house 3 east parapet north","box":[6.25,2.9,5,6.55,9.6,9.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "df169700aa1452973de66d73bbc73fb5c02e07be6f68555f45d289cd9007c1e1",
+      "today": "c6772f8673382e8349b69e16739d6aa13ece899b3643bb71f26099e7fa452432",
+      "points": "db510ed6cf0bf090ed64c2bac3b0e30d7f3c4c48f06122cca895cd648a2c8401",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 65372,
+    "trees": null,
+    "today": {
+      "wallM": 0.301,
+      "roofM": 0.163,
+      "triangles": 192
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.111,
+      "triangles": 458
+    }
   }
 }

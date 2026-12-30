@@ -26,5 +26,25 @@
       {"name":"sign, east face","levels":[{"z":7,"outline":[[18,-32.3],[19.2,-37.6],[19.5,-37.6],[18.3,-32.3]]},{"z":16}]},
       {"name":"walls and parapet","levels":[{"z":0,"outline":[[21.5,24.6],[-30.2,24.6],[-30.2,-0.6],[17.3,-40.5],[21.5,-40.5]],"holes":[[[21.1,-40.1],[17.45,-40.1],[-29.8,-0.42],[-29.8,24.2],[21.1,24.2]]]},{"z":8.7}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02b36f5105b8cf02de8367b4a5fb8f9f7f60cec9aae5af96cef94ea4a128d490",
+      "today": "842b10d6af33bccf8f3e1109632a7fae6944c66958b4730a90cc147b712742c0",
+      "points": "784052f3a77e559c414459edaf75081da57e489bffd511d627ee5ed36428f4af",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 218368,
+    "trees": null,
+    "today": {
+      "wallM": 0.582,
+      "roofM": 0.389,
+      "triangles": 78
+    },
+    "model": {
+      "wallM": 0.189,
+      "roofM": 0.192,
+      "triangles": 116
+    }
   }
 }

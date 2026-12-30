@@ -36,5 +36,25 @@
       {"name":"south dock","levels":[{"z":0,"rect":[-37.2,-34.7,72.4,-30.6]},{"z":4.4,"rect":[-37.2,-34.7,72.4,-30.6]},{"z":5.6,"rect":[-37.2,-30.700000000000003,72.4,-30.6]}]},
       {"name":"north dock","levels":[{"z":0,"rect":[-59.8,30.5,65.8,33.8]},{"z":5.1,"rect":[-59.8,30.5,65.8,33.8]},{"z":6.1,"rect":[-59.8,30.5,65.8,30.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5602971a9cb54a673e091e70f07e7e1e57865d7ee42937d1a69d7c473eaf2024",
+      "today": "0c449022e33e3be8c7bf43d6217f637f48f78729c8a28ab874f7eac6e4519276",
+      "points": "3ae39b05348a039e62010df2c1416720d4fc36c050192efc542c54d5eb2bc2a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 887693,
+    "trees": null,
+    "today": {
+      "wallM": 1.023,
+      "roofM": 0.919,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.238,
+      "roofM": 0.217,
+      "triangles": 592
+    }
   }
 }

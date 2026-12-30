@@ -218,5 +218,25 @@
       {"name":"pier, glazed storey","box":[-29.9,21.8,11.8,-29,22.8,15.8]},
       {"name":"pier, glazed storey","box":[-29.9,30.4,11.8,-29,31.4,15.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8576bb61f1a17a169352a579a34322f21bfc418e0a7aec6d9d63030648532ab6",
+      "today": "5deafe05a2a3dbe49f8aca02a281083677efef7c8b0b0b3907f7e0d8db8a8d8d",
+      "points": "f826709f544a3d70f4a172351e5fc640f977f46e401609e512ea022170906104",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 437975,
+    "trees": null,
+    "today": {
+      "wallM": 0.298,
+      "roofM": 0.836,
+      "triangles": 3630
+    },
+    "model": {
+      "wallM": 0.124,
+      "roofM": 0.227,
+      "triangles": 6442
+    }
   }
 }

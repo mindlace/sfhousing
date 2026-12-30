@@ -89,5 +89,25 @@
       {"name":"corner pavilion 3","levels":[{"z":12,"rect":[-29,30.4,-19.2,40.2]},{"z":13.8},{"z":16.6,"rect":[-24.15,35.25,-24.05,35.35]}]},
       {"name":"lift and stair","box":[6,-10,12,9.3,-4.1,14.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30aab8ba4a447ace1ef729b5ab00bb549c5d92e5fffab93fd600339c27d45370",
+      "today": "1921f725ec223bae912f81ea5966bcb10e39eb459f87d298f3edfdc477b2ee95",
+      "points": "37d9903e995299eee10827d26c8e311707968844734bfd434f19e3cb42586525",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 393564,
+    "trees": null,
+    "today": {
+      "wallM": 0.705,
+      "roofM": 0.404,
+      "triangles": 860
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.191,
+      "triangles": 1366
+    }
   }
 }

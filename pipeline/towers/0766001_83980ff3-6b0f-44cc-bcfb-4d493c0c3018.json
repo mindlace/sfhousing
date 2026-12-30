@@ -64,5 +64,25 @@
       {"name":"turbine deck at 43.3 m","box":[10.8,10.3,42.9,17.6,18,43.3]},
       {"name":"turbine deck at 50.8 m","box":[10.8,10.8,50.4,17.6,18,50.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9562c93743cfb27a8bb7a9e76b6f45331a72e4ad7211576d3a63ebc689c96f76",
+      "today": "f1e880bd9fcf01205dcfd6b2cfb47f4679b1a4c58474203df4975ab76c1b0a52",
+      "points": "f3daa173dcee6eb39a9eb9c62c1496a2e77d590c7856c461bc490144fbb4d1aa",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 281337,
+    "trees": null,
+    "today": {
+      "wallM": 1.163,
+      "roofM": 0.608,
+      "triangles": 1182
+    },
+    "model": {
+      "wallM": 0.397,
+      "roofM": 0.145,
+      "triangles": 436
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"south eave west","box":[-21.1,-21.45,7.18,-16,-20.5,7.46]},
       {"name":"south eave east","box":[-0.6,-21.45,7.18,4.75,-20.5,7.52]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e4e5ec346bc47ada8f800686720225ad517231d5befbb397cfc098cadacd3250",
+      "today": "a68048cb8b289658dfd90a6a29a898adcc6aa3598f19b3885e9bda041791bf56",
+      "points": "1ef6a6b2ddbca6519be7d1d88f4ec98da61addd04223e54f7621c5989a890494",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 90547,
+    "trees": null,
+    "today": {
+      "wallM": 0.615,
+      "roofM": 0.091,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.034,
+      "triangles": 250
+    }
   }
 }

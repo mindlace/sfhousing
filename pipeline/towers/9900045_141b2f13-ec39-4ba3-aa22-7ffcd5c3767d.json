@@ -26,5 +26,25 @@
       {"name":"middle return, south","levels":[{"z":7,"outline":[[75.5,-6.8],[80.27,-6.8],[81.05,-6.2],[75.5,-6.2]]},{"z":10.5}]},
       {"name":"middle return, north","levels":[{"z":7,"outline":[[88.5,4.9],[95.38,4.9],[96.29,5.6],[88.5,5.6]]},{"z":10.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0eba8146085b685ccbc72f3a29eadb23028de71ac060cec0a52123ba4d7947c6",
+      "today": "f90c2b004e0cd85c8532a77a7a0c8b0df6599a657f8d55b81c371858505f2e76",
+      "points": "4f68d6a8a8996f2e7011287eefb307008c54d7e781c196bdaff826aeba702aee",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 470814,
+    "trees": null,
+    "today": {
+      "wallM": 0.265,
+      "roofM": 0.795,
+      "triangles": 26
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.056,
+      "triangles": 156
+    }
   }
 }

@@ -19,5 +19,25 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-11.9,-27.1],[11.3,-27.1],[11.3,26.5],[-11.4,26.5],[-11.4,-10.4],[-11.9,-10.4]]},{"z":9.2},{"z":9.2,"rect":[-10.4,-25.2,9.5,24.6]},{"z":10.87,"rect":[-7.9,-22.1,7.1,21.2]},{"z":11.16,"rect":[-0.4,-21.9,-0.3,21]}]},
       {"name":"north parapet","box":[-11.4,26,0,11.3,26.5,10.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5fdf50c20da9a505b5d476efde391321d6234ea10effbdc5dffcc23cf09e7054",
+      "today": "2059f5ddc1b95bd1dc8d6dfeea876b8d3768e5dd0c415b00aeced23c17fa831b",
+      "points": "0c47e089391e08e5800154917078bb833434e613102df370de51d061ab163862",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 83171,
+    "trees": null,
+    "today": {
+      "wallM": 0.232,
+      "roofM": 0.115,
+      "triangles": 196
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.109,
+      "triangles": 52
+    }
   }
 }

@@ -38,5 +38,25 @@
       {"name":"tower base","levels":[{"z":0,"outline":[[-1.7,-21.2],[0.2,-21.2],[0.2,-16.4],[-1.7,-16.4]]},{"z":8}]},
       {"name":"entrance canopy","box":[-9.9,-21.2,4.7,-2,-19.5,5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e01e69b99e9390f2b06e4d1cdaa26e2b47a95138637f7c80e0e938896771afbf",
+      "today": "c982fdf2887c547ccb111f5ee8f00e9b9790ac2a7faab05a9af687ee95bd6edb",
+      "points": "c6941867cf9d330a1ed3d87f7fbd06526c29fa8176060100fb269601167c7843",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 121338,
+    "trees": null,
+    "today": {
+      "wallM": 0.649,
+      "roofM": 1.512,
+      "triangles": 148
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.09,
+      "triangles": 318
+    }
   }
 }

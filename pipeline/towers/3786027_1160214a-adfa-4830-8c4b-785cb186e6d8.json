@@ -21,5 +21,25 @@
       {"name":"north penthouse","levels":[{"z":11,"outline":[[-4.3,10.7],[3.5,10.7],[3.5,18.8],[6.9,18.8],[6.9,27.1],[3.5,27.1],[3.5,33],[-4.3,33]]},{"z":15.1}]},
       {"name":"south penthouse","levels":[{"z":11,"outline":[[-4.3,-34],[3.5,-34],[3.5,-15.7],[-4.3,-15.7],[-4.3,-25.5],[-7.8,-25.5],[-7.8,-31.1],[-4.3,-31.1]]},{"z":15.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3bf9ddb6fe973176fe8041998762d0d3f768439753d884d557cbed263eb6efff",
+      "today": "cb5121a91f5dcc5a0ba6df3ac396b42909856eddedd263b5fdf23ba4c389e953",
+      "points": "5abcceaa29e16a96d4614b13047771f274f530d4e4233c91b3313e707bcf267b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 76398,
+    "trees": null,
+    "today": {
+      "wallM": 0.228,
+      "roofM": 0.402,
+      "triangles": 672
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.266,
+      "triangles": 148
+    }
   }
 }

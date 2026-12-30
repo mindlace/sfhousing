@@ -30,5 +30,25 @@
       {"name":"penthouse","box":[-5.5,-11.6,8,-0.3,2.6,11.3]},
       {"name":"skylight","box":[-3.2,-34.5,8,-0.3,-25,9.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2a737283821804bd6a32754881308799c72d2dad1ce46ee87e7a96da6bf829c7",
+      "today": "b48978602d6721f615082000b1f04a1a702b52369076da98e7e6f44a834becb4",
+      "points": "fb9a355ba09a51556cca12ee38c7bdc811d6a0586cf3d36be8a38a1a1819a080",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 387180,
+    "trees": null,
+    "today": {
+      "wallM": 0.945,
+      "roofM": 0.363,
+      "triangles": 236
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.178,
+      "triangles": 252
+    }
   }
 }

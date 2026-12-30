@@ -41,5 +41,25 @@
       {"name":"canopy post west","box":[2.4,3.4,7,2.7,3.7,10.3]},
       {"name":"canopy post east","box":[10.6,3.4,7,10.9,3.7,10.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e3976b69b3cb7768133f6166914bc5a3be0a5304aa1442c942415fcbc332a15b",
+      "today": "2d15cfca00f34ebb52358dba4512bc420b99f0491241eb82766fdcaeeb0ea2ca",
+      "points": "35c5a3f21abc8b1c610c1c49db789e7ca7a06409893f61d9d1518df38c6f699f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51853,
+    "trees": null,
+    "today": {
+      "wallM": 0.31,
+      "roofM": 0.254,
+      "triangles": 512
+    },
+    "model": {
+      "wallM": 0.27,
+      "roofM": 0.146,
+      "triangles": 198
+    }
   }
 }

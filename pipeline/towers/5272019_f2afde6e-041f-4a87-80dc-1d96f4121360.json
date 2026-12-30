@@ -27,5 +27,25 @@
       {"name":"cross block","levels":[{"z":0,"outline":[[-13.8,2.7],[-2.3,2.7],[-2.3,7.1],[-13.8,7.1]]},{"z":7.2},{"z":10.05,"outline":[[-8.1,2.7],[-8,2.7],[-8,7.1],[-8.1,7.1]]}]},
       {"name":"south annex","levels":[{"z":0,"outline":[[-13.8,-15.4],[-2.3,-15.4],[-2.3,2.9],[-13.8,2.9]]},{"z":3.97},{"z":6.82,"outline":[[-8.1,-15.4],[-8,-15.4],[-8,2.9],[-8.1,2.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "286035ca7fd27d69a7384d437cfd29beaaaec69708e7ecd7589480e500c10b68",
+      "today": "887a95628a33e3a8ff00f7b7d2da3112b7a9660e6c4ae21eb3042262b751b5a4",
+      "points": "666cb36c4276d4bdef32d007db65f54aec1593252867623a8d4896fec5ec8821",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92411,
+    "trees": null,
+    "today": {
+      "wallM": 0.247,
+      "roofM": 0.084,
+      "triangles": 242
+    },
+    "model": {
+      "wallM": 0.15,
+      "roofM": 0.073,
+      "triangles": 150
+    }
   }
 }

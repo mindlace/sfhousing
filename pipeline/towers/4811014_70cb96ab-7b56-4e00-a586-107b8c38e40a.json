@@ -34,5 +34,25 @@
       {"name":"north parapet, middle","box":[-11,13.2,8.5,3.9,13.5,10.35]},
       {"name":"entrance canopy","box":[-9.4,-13.5,4.15,5.4,-11.85,4.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a04214f26b4cb0de33b4a25e128b078519ee5767f01fdfc35485a2c930ee4c8",
+      "today": "8cfd4181b1f27cbcd41afd142f68c8494cd7068c6020d9767440b89e85cbb830",
+      "points": "c7d0c8b48011cfd432442a8a6b1c91ffa10b5887a78bb014c15a5381941794fe",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 66404,
+    "trees": null,
+    "today": {
+      "wallM": 0.472,
+      "roofM": 0.562,
+      "triangles": 110
+    },
+    "model": {
+      "wallM": 0.309,
+      "roofM": 0.313,
+      "triangles": 110
+    }
   }
 }

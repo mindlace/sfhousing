@@ -174,5 +174,25 @@
       {"name":"court escape 8","box":[3.6,5.85,54.15,8.8,6.4,54.4]},
       {"name":"entrance canopy","box":[-11.5,-8.35,4.45,-8.9,-6.6,4.75]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "75f6cd7d77ae2cc10d25f59dd55c5594d3ebfedb6b13d398085b4c4be4f562bc",
+      "today": "1d1a061b47e7e0a522dccda7de0526d7345f9846f00e532ecb8bb9d47cdfefa0",
+      "points": "f32af11f296c458c944998826a744d529dfd6e0580685900cd2a470a9b51ca7e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105575,
+    "trees": null,
+    "today": {
+      "wallM": 0.444,
+      "roofM": 0.441,
+      "triangles": 166
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.111,
+      "triangles": 12468
+    }
   }
 }

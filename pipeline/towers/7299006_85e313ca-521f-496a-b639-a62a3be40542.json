@@ -46,5 +46,25 @@
       {"name":"corner tower roof","levels":[{"z":22.2,"outline":[[11.2,12.9],[22.6,12.9],[22.6,25.21],[11.2,22.47]],"holes":[[[19.9,18.7],[19.59,19.85],[18.75,20.69],[17.6,21],[16.45,20.69],[15.61,19.85],[15.3,18.7],[15.61,17.55],[16.45,16.71],[17.6,16.4],[18.75,16.71],[19.59,17.55]]]},{"z":22.9}]},
       {"name":"roof plant","box":[8.2,7.1,16.8,19.8,11.9,20.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3f12b60043aa48616665bc8e2cc9a56ade2c8f311b8b0050d8ff7785ead6839c",
+      "today": "1c13ef8bb2b1c8631dda3452cf8e8cc8a0c8804da066c7c061e4ab3a6a993b7e",
+      "points": "748dbebdde97f747c3c2aae2284ddbaaa5740cbbe6432f06d2caaf2dd9285211",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 165233,
+    "trees": null,
+    "today": {
+      "wallM": 0.85,
+      "roofM": 0.448,
+      "triangles": 492
+    },
+    "model": {
+      "wallM": 0.358,
+      "roofM": 0.126,
+      "triangles": 434
+    }
   }
 }

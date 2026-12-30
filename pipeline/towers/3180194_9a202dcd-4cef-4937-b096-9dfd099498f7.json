@@ -36,5 +36,25 @@
       {"name":"tower","box":[-0.35,9.75,0,3.25,12.65,17.4]},
       {"name":"tower cap","box":[-0.8,9.5,17.2,3.45,12.95,17.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4fa6c3c0f4b4eb656b251901a20714f990297e560f7ff0ab10bbe15022d0da53",
+      "today": "3d289913cdf218f04aa8f8cb6bdade76c8c9f4269ce45b4735136e83836114b2",
+      "points": "226de20b714f15aa8b23a06da3cc13511953407c14a8591247231d4b2127903b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 62802,
+    "trees": null,
+    "today": {
+      "wallM": 2.047,
+      "roofM": 0.636,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.116,
+      "triangles": 182
+    }
   }
 }

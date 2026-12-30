@@ -22,5 +22,25 @@
       {"name":"west block","box":[-15.3,-9,0,-8,3.5,14.65]},
       {"name":"sloped front","levels":[{"z":12,"rect":[-8.2,-9,7.5,-7]},{"z":12.75},{"z":13.5,"rect":[-8.2,-7.1,7.5,-7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "839585bda66121e3e8eed7b52659a36d5fcbab3edf93e40170f1a5aed76b46f6",
+      "today": "2a04cea3b3ed02ef8fa114f1db79e8f4d09892b107f10f25ae0261400fee7de6",
+      "points": "a28c9955d8af1d829f5b1bc5d4c29fb084f38b87f8169ff890523ef86678f0f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 64450,
+    "trees": null,
+    "today": {
+      "wallM": 0.337,
+      "roofM": 0.176,
+      "triangles": 270
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.136,
+      "triangles": 122
+    }
   }
 }

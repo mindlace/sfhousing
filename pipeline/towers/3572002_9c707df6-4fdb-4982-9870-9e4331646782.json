@@ -28,5 +28,25 @@
       {"name":"roof screen west","box":[-11.2,-3.6,5,-10.7,8.9,8.8]},
       {"name":"roof screen south","box":[-11.2,-3.6,5,-4.7,-3.1,8.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "64631ba55c68ddb11668cfb30520c8c5eaaec2956001d3e2e9a42666665c8ad5",
+      "today": "eb75eca27687330ec18431b29652d30827b4ac20b32c72827d87d258ee193e2b",
+      "points": "10b27a59ad7829c64499b4217002e5121e65b5fa1db0383bdd0dbad9087256e4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 52086,
+    "trees": null,
+    "today": {
+      "wallM": 0.43,
+      "roofM": 0.179,
+      "triangles": 324
+    },
+    "model": {
+      "wallM": 0.211,
+      "roofM": 0.109,
+      "triangles": 208
+    }
   }
 }

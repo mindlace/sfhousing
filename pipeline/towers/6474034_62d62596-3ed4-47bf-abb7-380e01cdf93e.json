@@ -24,5 +24,25 @@
       {"name":"east hall","box":[4.4,-15.3,0,19.8,2.6,5.55]},
       {"name":"skylight","box":[8,-10.2,5,16.5,-7.6,6.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7f31f7570440e2bc68d21f8b56f5cc1b56f49ac6df60bfde37d6e117f7e9dfc9",
+      "today": "7351b5576e1da65a1195e997388aa5f4fd52e7e76c37fb361cbeb62c52faf75b",
+      "points": "c2c22e8ce6aa675525e551ad4f9db3c8bf051825833f409374492ea0b2868658",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 111004,
+    "trees": null,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.242,
+      "triangles": 616
+    },
+    "model": {
+      "wallM": 0.249,
+      "roofM": 0.237,
+      "triangles": 260
+    }
   }
 }

@@ -219,5 +219,25 @@
       {"name":"roof bed","box":[20.7,-26.2,25,24.9,-23,25.95]},
       {"name":"roof terrace","box":[4.5,-27.5,25,14.5,-24.1,25.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d7d7e49ccacc851990819c2017bfcd0ba4ea53f1300f3506078719beee5c5baa",
+      "today": "b9fb99cadf0882a1d365120864288d3806cf4430816a4e269102639f108b8d7a",
+      "points": "01e6119a87b0296d2e9724ca5ebaf7d71fd1d6c591aba42a4462dc5c500edbe9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 460843,
+    "trees": null,
+    "today": {
+      "wallM": 0.567,
+      "roofM": 0.629,
+      "triangles": 752
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.468,
+      "triangles": 16526
+    }
   }
 }

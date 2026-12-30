@@ -46,5 +46,25 @@
       {"name":"hall","levels":[{"z":0,"rect":[-40.4,-24,-25.2,0]},{"z":6.6}]},
       {"name":"hall roof","levels":[{"z":6,"rect":[-40.9,-24.3,-23,0.2]},{"z":6.3},{"z":6.3,"rect":[-40.9,-24.3,-23,0.2]},{"z":6.8,"rect":[-40.9,-24.3,-24.6,0.2]},{"z":9.55,"rect":[-33,-24.3,-32.9,0.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7bcb64de91d8fe65f3e05487bb29efaf7eabb3b94f5c41ace90456899525717c",
+      "today": "2501fcdc3eb6426c9e8f39c8eaf34edeb48ee5394eae02a67408fe849ccd4992",
+      "points": "8a5d6926cfa4e83b3bbca0688a0865ca1e3dfbfa33ab29bef6597340b6140b8c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 350694,
+    "trees": null,
+    "today": {
+      "wallM": 0.795,
+      "roofM": 0.851,
+      "triangles": 344
+    },
+    "model": {
+      "wallM": 0.283,
+      "roofM": 0.192,
+      "triangles": 564
+    }
   }
 }

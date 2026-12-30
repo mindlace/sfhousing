@@ -36,5 +36,25 @@
       {"name":"plant","box":[-1.2,-10.3,4.5,2.4,-7.4,6.8]},
       {"name":"corner canopy","levels":[{"z":2.8,"outline":[[13.9,9.5],[17,7.5],[17.2,8.3],[14.6,10.1]]},{"z":3.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "97d7f38adad513d06a88cc3f65b006dbaeea9039e594d71f4e226f8246d2d0cc",
+      "today": "596364ef5a79037645fc6840a6d6683dcd3141a4c5ad3f4156a79e86d187235a",
+      "points": "f2dd56677c30111ff3239eec7bc35da83fcfad1bde835af33f72a2dc185666a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 72747,
+    "trees": null,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.178,
+      "triangles": 378
+    },
+    "model": {
+      "wallM": 0.194,
+      "roofM": 0.127,
+      "triangles": 210
+    }
   }
 }

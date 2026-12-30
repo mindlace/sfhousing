@@ -79,5 +79,25 @@
       {"name":"annex south parapet","box":[-18.3,-59.2,19.8,-5.5,-58.8,21.1]},
       {"name":"annex penthouse","box":[-9.3,-52.6,19.8,-5.4,-46.6,22.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fdcd8ad56d957aaa8f43312e8522df55c639ad3a796375c90e548ab1a7f573e5",
+      "today": "3066dedc414ba011be5af3d0a8aa72cd9cc5fd5866c957185306490d0f92ca8b",
+      "points": "fdfb7b29c6b8751b289a9baab5a0329da94cbd9890485d63760b521709338ac5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 584283,
+    "trees": null,
+    "today": {
+      "wallM": 1.248,
+      "roofM": 1.087,
+      "triangles": 152
+    },
+    "model": {
+      "wallM": 0.32,
+      "roofM": 0.404,
+      "triangles": 1362
+    }
   }
 }

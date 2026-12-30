@@ -34,5 +34,25 @@
       {"name":"stair head","box":[11.4,-4.1,13,14.5,-0.3,17.4]},
       {"name":"terrace plant","box":[-2.7,6.8,13,0.6,8.2,15.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c8f7d4b6cb8d9be0a0db6ee63ceafc6aacf111e68b2e5f64ead30c1aba4defbf",
+      "today": "ad9f31ac3cdaa4346ec81f12c5711d699b6104c211b21af62d4c4f17f52a6ba3",
+      "points": "129d607f92d32f844702b7a983b3fb29c02b501ff79932ecd589ae09cfb257e4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 67868,
+    "trees": null,
+    "today": {
+      "wallM": 0.527,
+      "roofM": 1.09,
+      "triangles": 1540
+    },
+    "model": {
+      "wallM": 0.13,
+      "roofM": 0.28,
+      "triangles": 194
+    }
   }
 }

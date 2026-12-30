@@ -22,5 +22,25 @@
       {"name":"aisle rear parapet low","levels":[{"z":0,"rect":[6,11.7,9,12.3]},{"z":8.2}]},
       {"name":"aisle rear parapet high","levels":[{"z":0,"rect":[8.9,11.7,11.4,12.3]},{"z":9.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "be7afd06a4901af6fd144ca274b586c3cdf766d2f32736d744ff59f0125a1c59",
+      "today": "b8e1da65b681002d6549b876779678c148b4b94e4273b878aec0fa45773e4876",
+      "points": "68b563c48b34daa7aaf489387c6575424f9ff9bbd674fdbb32a33446fb62494b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 38207,
+    "trees": null,
+    "today": {
+      "wallM": 0.102,
+      "roofM": 0.076,
+      "triangles": 324
+    },
+    "model": {
+      "wallM": 0.09,
+      "roofM": 0.044,
+      "triangles": 152
+    }
   }
 }

@@ -34,5 +34,25 @@
       {"name":"middle porch","box":[4.3,-12,0,10.1,-0.6,3.2]},
       {"name":"south porch","box":[4.3,-36.4,0,10.1,-30.3,3.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "056da1f3015e342e48d4cbed0b73b626ace518b8ac632884a4b2f32e85633eb1",
+      "today": "b06acec021249a0e662d187d6c052da8c403e5e7b5db325993811fac47de6db3",
+      "points": "f7980150967397b53af9dc2b7f2ebb82326c4e0f4b2d05b06cbac40df5b44d9f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 325635,
+    "trees": null,
+    "today": {
+      "wallM": 0.333,
+      "roofM": 0.32,
+      "triangles": 352
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.18,
+      "triangles": 188
+    }
   }
 }

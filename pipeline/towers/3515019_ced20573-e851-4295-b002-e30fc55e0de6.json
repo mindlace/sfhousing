@@ -38,5 +38,25 @@
       {"name":"parapet 10","levels":[{"z":5.5,"outline":[[-17.7,37.3],[-19.2,26.6],[-18.85,26.55],[-17.35,37.25]]},{"z":6.4}]},
       {"name":"parapet 12","levels":[{"z":5.5,"outline":[[-20.7,26.1],[-9.38,-39.53],[-9.04,-39.47],[-20.36,26.16]]},{"z":6.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "46a93a097eeccecd652644c293653cd5c7a735d513220c8bbd89568558f01d7a",
+      "today": "4a4ceaa45d8aebfe3d4f5ae9723cecf36a25c99a9549b9fb9289302e1f8d52a9",
+      "points": "bad8ec47094920d302b718cc3e9ce32e011331d56ce0fdddf26d3d7a8525d5b5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 186354,
+    "trees": null,
+    "today": {
+      "wallM": 0.932,
+      "roofM": 0.886,
+      "triangles": 132
+    },
+    "model": {
+      "wallM": 0.651,
+      "roofM": 0.846,
+      "triangles": 198
+    }
   }
 }

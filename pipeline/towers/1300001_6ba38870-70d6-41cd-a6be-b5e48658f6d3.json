@@ -44,5 +44,25 @@
       {"name":"party wall","box":[-6.4,8.18,8,2.5,8.719999999999999,9.1]},
       {"name":"party wall","box":[-6.4,-8.719999999999999,8,2.5,-8.18,9.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "630d63aa63ff0978855385b82d04d4ab036126d3ab5bd7d305561526f8ea23e5",
+      "today": "998d6117b2a323b4438f7f4bc0b5cbef13163f719e5eac67c6f66fef27809cb1",
+      "points": "1bdcb6779bf016259492a41ae3fb2c4300f985d92377ef1fd44efba64914ac73",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 140442,
+    "trees": null,
+    "today": {
+      "wallM": 0.161,
+      "roofM": 0.171,
+      "triangles": 572
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.152,
+      "triangles": 824
+    }
   }
 }

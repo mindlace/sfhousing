@@ -32,5 +32,25 @@
       {"name":"solar rack 4","levels":[{"z":28,"rect":[-10.5,20,-0.8,23.3]},{"z":30.6,"rect":[-10.5,23.2,-0.8,23.3]}]},
       {"name":"solar rack 5","levels":[{"z":28,"rect":[-10.5,29.2,-0.8,32]},{"z":31.1,"rect":[-10.5,31.9,-0.8,32]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "986b3652f4f91b9b1b51fd826cd0a1870ce7fab61471e1e2751a5ef90b63739e",
+      "today": "107dd3e1ad2a935044715d07b5d42dfc323330a875357fc973c777a7bfdc5b69",
+      "points": "08cd389c384af98acc32708780af022b8ab7305c8c19c6bcf0badd708c567444",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 175249,
+    "trees": null,
+    "today": {
+      "wallM": 0.348,
+      "roofM": 0.827,
+      "triangles": 694
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.186,
+      "triangles": 176
+    }
   }
 }

@@ -47,5 +47,25 @@
       {"name":"north-east eave","box":[15.2,9.2,17,17.5,14,17.6]},
       {"name":"north-east walls","box":[15.2,8.2,13.2,16.1,13.4,17.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87d996cd8a29944d7c3dfc124db6e41481f692efc1a0655edc8b3a13e4f3ded1",
+      "today": "91c184a82fc17fdea8b20590ff82459f0eee2925ede71515bfe5998ec0c6465f",
+      "points": "7ece684f2d26728228c8e5f86f08022b61604088e92cc957a4fc0ad14a6514f2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84116,
+    "trees": null,
+    "today": {
+      "wallM": 0.491,
+      "roofM": 0.081,
+      "triangles": 620
+    },
+    "model": {
+      "wallM": 0.206,
+      "roofM": 0.067,
+      "triangles": 614
+    }
   }
 }

@@ -50,5 +50,25 @@
       {"name":"east wing parapet","levels":[{"z":4,"outline":[[11.79,-25.29],[13.29,-25.35],[13.19,-27.95],[31.07,-28.67],[31.18,-26.07],[49.56,-26.81],[49.58,-26.41],[30.8,-25.66],[30.69,-28.25],[13.6,-27.57],[13.71,-24.97],[11.81,-24.89]]},{"z":6.2}]},
       {"name":"east wing parapet west","levels":[{"z":4,"outline":[[5.28,-23.13],[11.87,-23.4],[11.89,-23],[5.29,-22.73]]},{"z":6.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "921b74410713effb5b2d1f61d5aa89a740063e0e04fe29792ec7745d575a3c3a",
+      "today": "59241b16916af3a3e9afea8a3ece928715838be396d82971cfe1f9a05d999128",
+      "points": "7099c2e7e1c83fc8ddfc0c56bb2cac3bf5f2ca091a3f9d0cd01477b8c1185f4a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 267734,
+    "trees": null,
+    "today": {
+      "wallM": 0.589,
+      "roofM": 0.87,
+      "triangles": 428
+    },
+    "model": {
+      "wallM": 0.51,
+      "roofM": 0.178,
+      "triangles": 418
+    }
   }
 }

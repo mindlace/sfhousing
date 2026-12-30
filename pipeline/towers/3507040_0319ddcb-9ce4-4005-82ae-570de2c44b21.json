@@ -676,5 +676,25 @@
       {"name":"roof frame post","box":[-12.5,-7.7,28.5,-11.9,-7.1,35.6]},
       {"name":"roof frame post","box":[-12.5,-1.4,28.5,-11.9,-0.8,35.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",
+      "today": "881ea99f8f3614e96ee899a863e02f7d32cf9343bbf4d6e989ec0a79c01769c3",
+      "points": "dda06346e5b2847445f02fb2f5cacef38748fae1be29eb269831851c333a1dc2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1119141,
+    "trees": null,
+    "today": {
+      "wallM": 0.671,
+      "roofM": 1.264,
+      "triangles": 6572
+    },
+    "model": {
+      "wallM": 0.087,
+      "roofM": 0.147,
+      "triangles": 6990
+    }
   }
 }

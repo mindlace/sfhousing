@@ -26,5 +26,25 @@
       {"name":"west annex","levels":[{"z":0,"rect":[-9.2,1.3,-5.8,8.8]},{"z":3.52},{"z":3.77,"rect":[-5.9,1.3,-5.8,8.8]}]},
       {"name":"west annex, north end","levels":[{"z":0,"rect":[-7.9,8.8,-5.8,11.2]},{"z":3.62},{"z":3.77,"rect":[-5.9,8.8,-5.8,11.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "90ef1eb47d22200fe077f7a383fa4fb1227aac97a5861374a1f78742a74038ba",
+      "today": "267715cbd769983cec5a8010bb98ca86946a42962739b4d66cd7a5c7fabb0c96",
+      "points": "92f8cde02bac522045cafb07d81a63afca6126682528d967afa8deca5e073ffc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63350,
+    "trees": null,
+    "today": {
+      "wallM": 0.394,
+      "roofM": 0.036,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.092,
+      "roofM": 0.032,
+      "triangles": 106
+    }
   }
 }

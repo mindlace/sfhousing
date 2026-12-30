@@ -44,5 +44,25 @@
       {"name":"skylight 3","box":[7.4,13,6.3,18.6,19.2,9]},
       {"name":"skylight 3 roof","box":[6.7,12.3,8.85,19.3,19.9,9.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7603626d80826fa7cf2a02d4c3c4a126de916c30d905cc7591c99c38a6c09742",
+      "today": "6ac4d72c9068bf71bff25e2f111ba2e86952957ebe96cf553acae5a17595eb44",
+      "points": "ca18c36820249422e008c85a579de4901b1d7005da5fabe2034537c3dd00789c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 396350,
+    "trees": null,
+    "today": {
+      "wallM": 0.686,
+      "roofM": 0.43,
+      "triangles": 1478
+    },
+    "model": {
+      "wallM": 0.081,
+      "roofM": 0.053,
+      "triangles": 282
+    }
   }
 }

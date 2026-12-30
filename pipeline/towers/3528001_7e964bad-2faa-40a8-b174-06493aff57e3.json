@@ -42,5 +42,25 @@
       {"name":"duct west","box":[-11.6,-1.9,12.9,-9.4,9,14.7]},
       {"name":"plant on low roof","box":[-18.7,-12.9,12,-13.9,-9.7,14.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1767b6b9772a098058602b60f3a0406b3eef7d6ae8164c69df601e87e88e63d2",
+      "today": "3fbfab1b6e8178d2a7f9d0960493d2e18081a4f418fea4213ed0dd47fefb4a78",
+      "points": "3b3a3852853576037846abb89fb8a455af869e1f894b51f775bdbd40e9d5ec5f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 271806,
+    "trees": null,
+    "today": {
+      "wallM": 0.252,
+      "roofM": 0.618,
+      "triangles": 752
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.252,
+      "triangles": 388
+    }
   }
 }

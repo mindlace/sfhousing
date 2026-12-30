@@ -14,5 +14,25 @@
       {"name":"south aisle","levels":[{"z":0,"rect":[-46.3,-21.4,51.3,-5]},{"z":10.85,"rect":[-46.3,-21.4,51.3,-5]},{"z":11.3,"rect":[-46.3,-5.1,51.3,-5]}]},
       {"name":"north aisle","levels":[{"z":0,"rect":[-48.3,9.9,51.3,25.4]},{"z":10.85,"rect":[-48.3,9.9,51.3,25.4]},{"z":11.3,"rect":[-48.3,9.9,51.3,10]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3462c5a1d20f350a5b29b3c0d13d02233778b0dd6e095bf5c0afe51c9a0bc64e",
+      "today": "9be5867a22356a49290d1b6c0cd7011b460ed937b86328fcc4cbd64d48161b2c",
+      "points": "30987369045bd15f0a9a26111542a79ebe784fe9589c52859fab1bbba8e57f8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 508412,
+    "trees": null,
+    "today": {
+      "wallM": 0.683,
+      "roofM": 0.223,
+      "triangles": 2990
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.113,
+      "triangles": 48
+    }
   }
 }

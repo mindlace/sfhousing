@@ -26,5 +26,25 @@
       {"name":"raised roof","levels":[{"z":5,"rect":[-6.3,-0.3,6.4,6.2]},{"z":9.4},{"z":9.67,"rect":[-6.3,-0.3,6.4,-0.2]}]},
       {"name":"east link","box":[8,-0.2,0,10.2,2.5,6.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2c89dcf30755111819d542bd06db03b4717684bdeee90e5846149fbfc647db13",
+      "today": "f3cbb6b2edb7ee9dab1e88016545ce88bc15333c1d275136890b4cb5e333265e",
+      "points": "15d4a6c6105fd97b912b255583298b453be26fe1182b797e8c5837dff033d2ce",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 55294,
+    "trees": null,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.379,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.305,
+      "triangles": 92
+    }
   }
 }

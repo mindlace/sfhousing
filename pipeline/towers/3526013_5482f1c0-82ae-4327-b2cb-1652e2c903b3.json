@@ -64,5 +64,25 @@
       {"name":"great billboard post 5","box":[22.2,-4.8,19.5,22.6,-4.4,24.2]},
       {"name":"great billboard post 6","box":[25.6,-15.6,19.5,26,-15.2,24.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cdd14eecb5f7f4940c6dcb579d80564dbd0cbb804ab559de3816d953e13850f4",
+      "today": "5477cbc615ac0a94774446fe203e8e8a952fa0555d5f67e8fbac31e608d7fc43",
+      "points": "b85b91d798f2c747894bbdd316ecd3dc941da7b6003b6f6952cf0ab41f4c3c28",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 201410,
+    "trees": null,
+    "today": {
+      "wallM": 2.483,
+      "roofM": 0.965,
+      "triangles": 288
+    },
+    "model": {
+      "wallM": 0.323,
+      "roofM": 0.272,
+      "triangles": 724
+    }
   }
 }

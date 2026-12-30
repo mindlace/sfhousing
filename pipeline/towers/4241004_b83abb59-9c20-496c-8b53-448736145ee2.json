@@ -26,5 +26,25 @@
       {"name":"lean-to","levels":[{"z":0,"rect":[-30.8,5.8,30.65,9.9]},{"z":4.6}]},
       {"name":"lean-to roof","levels":[{"z":4.5,"rect":[-31.1,6,31.4,10.2]},{"z":4.75,"rect":[-31.1,6,31.4,10.2]},{"z":7,"rect":[-31.1,6,31.4,6.25]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "54c44d2fca0cb577c5d67d320465e2faea2fb6ad1366fd1b16fa13e54f7a3092",
+      "today": "2f8f1cfff74e65bd5ea21f359421e9f893663e14dde8087b23fa84969da20606",
+      "points": "eba7dec8243bb81bae5c52065121e7f76de1d8f5cef75720b4564230f715e2a5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97908,
+    "trees": null,
+    "today": {
+      "wallM": 0.815,
+      "roofM": 0.582,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.044,
+      "roofM": 0.055,
+      "triangles": 64
+    }
   }
 }

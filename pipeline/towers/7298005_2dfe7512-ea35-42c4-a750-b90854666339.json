@@ -37,5 +37,25 @@
       {"name":"walk roof east","levels":[{"z":4.6,"outline":[[36.82,-8.69],[58.61,-9.45],[58.73,-5.85],[36.94,-5.09]]},{"z":4.9}]},
       {"name":"north building","levels":[{"z":0,"outline":[[37.04,-5.2],[55.43,-5.84],[55.86,6.4],[37.47,7.05]]},{"z":5.35,"outline":[[37.04,-5.2],[55.43,-5.84],[55.86,6.4],[37.47,7.05]]},{"z":5.75,"outline":[[37.04,-5.2],[55.43,-5.84],[55.43,-5.74],[37.04,-5.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7840fbe0059d5e79214217c5fd3462e3de63c30fc044300443f2b3d2aab708b9",
+      "today": "c3ab8903dcac869f159836d9314551957d94eb592d7fe28bd11c7918ce2ecf31",
+      "points": "baa8cb3b3aeb2daeac2b36a2231e55254efaf893bea5e8b60d644b0af4cf80a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 275873,
+    "trees": null,
+    "today": {
+      "wallM": 2.513,
+      "roofM": 0.564,
+      "triangles": 52
+    },
+    "model": {
+      "wallM": 2.424,
+      "roofM": 0.184,
+      "triangles": 200
+    }
   }
 }

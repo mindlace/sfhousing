@@ -44,5 +44,25 @@
       {"name":"deck screen, north","box":[19.5,-0.35,14,23.85,-0.05,16.7]},
       {"name":"deck screen, east","box":[23.55,-7.65,14,23.85,-0.05,16.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0fd84e5c9eb716978c3b19e46f9224f5c1567547d7547590fdcfef59edc053bd",
+      "today": "8e2640c8a948d2391253f17c1e3eac92c7163319be58b8baed171dabf68f8f20",
+      "points": "08432221f1574189340c18d01a63ab83ca863e7464a56aa67a436e3d4644ba74",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86762,
+    "trees": null,
+    "today": {
+      "wallM": 0.698,
+      "roofM": 0.534,
+      "triangles": 716
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.162,
+      "triangles": 336
+    }
   }
 }

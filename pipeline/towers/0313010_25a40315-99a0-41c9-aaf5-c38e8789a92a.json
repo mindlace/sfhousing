@@ -36,5 +36,25 @@
       {"name":"plant, north","box":[-14.2,14.4,32,-7,16.4,34.5]},
       {"name":"strip at the east notch","box":[25.6,0,0,32.6,1.7,40.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26cc761fb2828a6da84b0bc247bcba7065b48ca5b7ada403b9c0048530f06471",
+      "today": "85f66ac2eb5dd1b87033572a4e3b72b4053a4045bc6fe1d6f46aa79f93a56607",
+      "points": "164120e2f057e5a1379604cba5eda731843129410eea2678ad94a8580684864a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 535713,
+    "trees": null,
+    "today": {
+      "wallM": 0.85,
+      "roofM": 0.451,
+      "triangles": 1004
+    },
+    "model": {
+      "wallM": 0.195,
+      "roofM": 0.218,
+      "triangles": 218
+    }
   }
 }

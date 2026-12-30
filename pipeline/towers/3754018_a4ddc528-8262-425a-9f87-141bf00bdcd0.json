@@ -53,5 +53,25 @@
       {"name":"side annex low","box":[7.5,-3.9,0,10.5,6.2,2.7]},
       {"name":"entrance stair","levels":[{"z":0,"rect":[-7.3,-13.4,4.9,-11.4]},{"z":1.85},{"z":1.85,"rect":[-5.2,-13.4,2.7,-11.4]},{"z":3.6,"rect":[-2.6,-13.4,0.1,-11.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "362afe843249af6470ba01bc67ebb4affe76d1b5f9e22f0fd4ba554c251858d1",
+      "today": "d14b9d25de5d9bac1e5d1743b1000d84b74720313d743755d26e647d3ed911fe",
+      "points": "cec58d6e349b1bcbbbe8acec7242a8bf2e1214018fd84e0499a1b05c950cc73c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 35149,
+    "trees": null,
+    "today": {
+      "wallM": 0.634,
+      "roofM": 0.503,
+      "triangles": 164
+    },
+    "model": {
+      "wallM": 0.276,
+      "roofM": 0.149,
+      "triangles": 900
+    }
   }
 }

@@ -28,5 +28,25 @@
       {"name":"bay end parapet","levels":[{"z":0,"rect":[129.1,-18.5,129.6,15.9]},{"z":7.9},{"z":7.9,"rect":[129.1,-7.1,129.6,4.6]},{"z":10}]},
       {"name":"apron outbuilding","box":[121.8,15.5,0,130.6,21.1,4.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dcccff7cc876601a149b47b0c28be79060cd66bafa36caab0e05bfa156d97c95",
+      "today": "d457c2cbaca7cd8d0fc98b04076307d72681ee7fe889409845a45150554d282a",
+      "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 954413,
+    "trees": null,
+    "today": {
+      "wallM": 0.647,
+      "roofM": 0.885,
+      "triangles": 894
+    },
+    "model": {
+      "wallM": 0.107,
+      "roofM": 0.123,
+      "triangles": 252
+    }
   }
 }

@@ -37,5 +37,25 @@
       {"name":"garages 8","levels":[{"z":-1,"outline":[[154.3,21.74],[174.77,29.81],[172.29,36.15],[151.82,28.08]]},{"z":4.89}]},
       {"name":"garages 9","levels":[{"z":0,"outline":[[174.77,29.81],[194.49,37.59],[192.01,43.92],[172.29,36.15]]},{"z":5.49}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fd79db471d62417a3464f6692bdda07793071a69950597fee41a21022665f2c4",
+      "today": "e681354abe7d3ecd1254f5ed0902c3fb326e4b75198153286a3126c6232588a1",
+      "points": "34aec78891b4c599c1ce38e4897a42470a28e889f864225e365ec9e2ad34759d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 531538,
+    "trees": null,
+    "today": {
+      "wallM": 4.712,
+      "roofM": 4.577,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 4.594,
+      "roofM": 4.552,
+      "triangles": 152
+    }
   }
 }

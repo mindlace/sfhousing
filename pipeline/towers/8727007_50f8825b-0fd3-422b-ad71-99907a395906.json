@@ -120,5 +120,25 @@
       {"name":"entrance canopy","levels":[{"z":11.3,"outline":[[-0.4,-15.01],[2.4,-15.76],[5.92,-2.62],[3.12,-1.87]]},{"z":11.8}]},
       {"name":"entrance canopy north face","levels":[{"z":11.3,"outline":[[-0.48,-15.3],[9.18,-17.89],[9.93,-15.09],[0.27,-12.5]]},{"z":11.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "78bd83151a4d5dd587a489b589f9f103a83d1d7115600854cf3ab94a2b0d709e",
+      "today": "e3f015f60aeaaaffcb3b99e432b5470e84cb67da3a3cfd2c9016672ebf52a5ae",
+      "points": "c2d775683367fca37d918449f23b0fa9d17b80dd3b0969dc311ee452b0d1e11f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 856345,
+    "trees": null,
+    "today": {
+      "wallM": 0.756,
+      "roofM": 1.49,
+      "triangles": 6416
+    },
+    "model": {
+      "wallM": 0.29,
+      "roofM": 0.318,
+      "triangles": 1628
+    }
   }
 }

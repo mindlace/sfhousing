@@ -49,5 +49,25 @@
       {"name":"east front south buttress","box":[13.2,-3.9,0,14.1,-3.2,12.5]},
       {"name":"north porch","levels":[{"z":0,"outline":[[-15.1,9],[-10.5,9],[-10.5,10.2],[-15.1,10.2]]},{"z":4.8},{"z":6.4,"outline":[[-12.85,9],[-12.75,9],[-12.75,10.2],[-12.85,10.2]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4515b906e26af7992e9cbaf887f78259fddee62af9645c76cad3048ed83287a1",
+      "today": "c43bc15534ce66f19fe59971ec6f1521304b0b88bf831c2d7807429bc00e32b7",
+      "points": "e4e1c97bc48ccf0417dfc9329afe32fa9908ecc150113864bff686e161c1a11e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 63905,
+    "trees": null,
+    "today": {
+      "wallM": 0.998,
+      "roofM": 0.303,
+      "triangles": 158
+    },
+    "model": {
+      "wallM": 0.583,
+      "roofM": 0.278,
+      "triangles": 402
+    }
   }
 }

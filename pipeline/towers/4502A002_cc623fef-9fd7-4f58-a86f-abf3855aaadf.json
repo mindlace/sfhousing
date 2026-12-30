@@ -39,5 +39,25 @@
       {"name":"west lean-to","box":[-51.1,-6.4,0,-48.2,3.9,3.2]},
       {"name":"north strip","box":[-49.5,8.1,0,-38.2,9.6,11.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26d80ed38e549938e8dbfd038d3c2972e3d9a36877828b9c0ef5b3830fc3aac1",
+      "today": "556822cdda27c894179294b8ed6f6ff8b8a6a4c6c67a285ca651b88b7341f3f1",
+      "points": "7d90ed2cb988dc1149ba1594290910d970994d84d8cf86302fa5dfc68a188ae6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 224893,
+    "trees": null,
+    "today": {
+      "wallM": 0.6,
+      "roofM": 0.211,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.159,
+      "triangles": 1116
+    }
   }
 }

@@ -40,5 +40,25 @@
       {"name":"roof unit 9","box":[47,21.8,11.5,50.5,24.4,14]},
       {"name":"roof unit 10","box":[48.2,-0.6,11.5,51.7,1.9,14]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a2f769894fa3a4a1df4f4f45ce2f0e29207783ed25346fd64cbe0be04a588067",
+      "today": "b9063413be8a0ddcb5d9e2f821518d5d43d072f54200d3b3df8de410ac20c333",
+      "points": "94ca1c2e7dca42c5e840bcbe2515ae516ac9baf5add699d170e25221d33ad822",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 884784,
+    "trees": null,
+    "today": {
+      "wallM": 0.218,
+      "roofM": 0.299,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.168,
+      "roofM": 0.091,
+      "triangles": 382
+    }
   }
 }

@@ -27,5 +27,25 @@
       {"name":"west monitor","levels":[{"z":5,"rect":[-8.75,-26.25,-5.45,26.7]},{"z":7.72},{"z":8.88,"rect":[-8.75,-26.25,-8.55,26.7]}]},
       {"name":"east monitor","levels":[{"z":5,"rect":[2.65,-26.25,5.75,26.7]},{"z":7.72},{"z":8.88,"rect":[2.65,-26.25,2.85,26.7]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ad96b005668eef5b1ff84f911f31a4bb460e3a5a10bd6741afe4c854698de0e4",
+      "today": "409944aaea5ea7f25966da4af11466df3c786b596d59b097b69f90332e699513",
+      "points": "581f138cb02461bb2273f71f80a5e035729f078e0be632d285411ea82b266145",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 137495,
+    "trees": null,
+    "today": {
+      "wallM": 0.359,
+      "roofM": 0.052,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.256,
+      "roofM": 0.045,
+      "triangles": 82
+    }
   }
 }

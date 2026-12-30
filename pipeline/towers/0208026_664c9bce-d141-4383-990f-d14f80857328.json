@@ -176,5 +176,25 @@
       {"name":"roof vent 1","box":[6.2,6.8,76.4,7.9,8.6,77.35]},
       {"name":"roof vent 2","box":[6.2,9.9,76.4,7.9,11.8,77.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "91f38e3373b75f159c9bc0a9f8d51724b98a5fb27ad4c37da99cc37c451d2ead",
+      "today": "28bb03506418c8f2fe6d04d7076120363c4c104d155a17cc47abb9e205ad73a0",
+      "points": "d010bc7369a2bb501dd522816cb97c759b6356907dee031efd45bda520e55dde",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 272641,
+    "trees": null,
+    "today": {
+      "wallM": 0.498,
+      "roofM": 0.759,
+      "triangles": 882
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.14,
+      "triangles": 19226
+    }
   }
 }

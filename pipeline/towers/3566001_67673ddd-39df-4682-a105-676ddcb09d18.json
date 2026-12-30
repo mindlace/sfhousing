@@ -88,5 +88,25 @@
       {"name":"side room","levels":[{"z":0,"rect":[9.9,-10.3,17.8,-3.8]},{"z":2.35},{"z":4.65,"rect":[9.9,-3.9,17.8,-3.8]}]},
       {"name":"side room","levels":[{"z":0,"rect":[17.8,-8.4,19.9,-3.8]},{"z":3.03},{"z":4.65,"rect":[17.8,-3.9,19.9,-3.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "53aa9be364c82fc6cf004ec870938da4fffb073284a17d8d20a88cab711c6151",
+      "today": "2dae1c704f353d30c7a4876d10228885a55b92ac0ddd49d252b628538c123a6b",
+      "points": "841de6323da92f2a5c9c2309872de81022904af5e83bef7d971dbd7c90922e22",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74884,
+    "trees": null,
+    "today": {
+      "wallM": 0.387,
+      "roofM": 0.079,
+      "triangles": 134
+    },
+    "model": {
+      "wallM": 0.215,
+      "roofM": 0.042,
+      "triangles": 840
+    }
   }
 }

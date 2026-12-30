@@ -150,5 +150,25 @@
       {"name":"cross leg 4","bar":{"from":[-0.27,26.82,67.65],"to":[-1.57,25.56,67.25],"width":0.32}},
       {"name":"cross foot 4","box":[-1.77,25.36,65,-1.37,25.76,67.45]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fac729e5ab32f58866bc02651586e575cb2c421c177ffeb34fa2e93b3a9d8fc8",
+      "today": "05889cfae08b2190d04290990bf9434f69949424bbd5c9e6e1091bb131fe6d12",
+      "points": "5f99fb85eb06118a5f69dedda431c17805bcc44c6d3d4c65cab758e714dba0c9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1129480,
+    "trees": null,
+    "today": {
+      "wallM": 3.164,
+      "roofM": 1.299,
+      "triangles": 748
+    },
+    "model": {
+      "wallM": 0.076,
+      "roofM": 0.093,
+      "triangles": 4368
+    }
   }
 }

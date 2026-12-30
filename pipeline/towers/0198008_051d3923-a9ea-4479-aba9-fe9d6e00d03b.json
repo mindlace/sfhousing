@@ -1243,5 +1243,25 @@
       {"name":"street wall, south","box":[-6.3,-38.75,6.25,21.6,-38.39,7.75]},
       {"name":"wall between two houses, east","box":[24.65,-28.6,6.25,25.25,-23.2,12.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "47b1e6d73ec0706c7ee3c945f29c6312fa6cc48705d7d0538fee4df19135fc28",
+      "today": "271322d2c139d75fc95525f453dfbde3a7e925168562a5e4f84bb8486c013f8b",
+      "points": "5d528f374c18b3054d92aa35755f362ad727751c86857a770561d1c5d32ce3b1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1435393,
+    "trees": null,
+    "today": {
+      "wallM": 0.545,
+      "roofM": 0.774,
+      "triangles": 8240
+    },
+    "model": {
+      "wallM": 0.222,
+      "roofM": 0.396,
+      "triangles": 24892
+    }
   }
 }

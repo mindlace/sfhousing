@@ -65,5 +65,25 @@
       {"name":"court porch","box":[-3.5,-5.7,0,-0.3,6,5]},
       {"name":"court porch roof","levels":[{"z":4.9,"outline":[[-3.9,-5.7],[-0.3,-5.7],[-0.3,6],[-3.9,6]]},{"z":5.1},{"z":6.2,"outline":[[-0.5,-5.7],[-0.3,-5.7],[-0.3,6],[-0.5,6]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4a552e460173948aef873c6096c76f89a2711be082832cd9a6b0e43e8c3686e6",
+      "today": "443a2ff342852712e650f3c228396c7f77676680cdc0af1675f8ccd9dad67622",
+      "points": "fb374dd4e1a83f5c24763892ed1660e98760cd5eebb2fa48a8c7cf1a4089a8e1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 158310,
+    "trees": null,
+    "today": {
+      "wallM": 1.105,
+      "roofM": 0.885,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.162,
+      "roofM": 0.163,
+      "triangles": 836
+    }
   }
 }

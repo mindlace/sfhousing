@@ -66,5 +66,25 @@
       {"name":"east end south parapet","box":[130.4,-28.8,8,159.9,-28.2,9.4]},
       {"name":"east stair","levels":[{"z":0,"rect":[154.4,-19.1,159.9,-9.8]},{"z":10.4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8f8ee387e48a48bbe1aa3d4630b59d1a6360362fa0f2dfd4002cb4f3271bd71b",
+      "today": "4e55f87759993a3d2ceeb2f0b7bea634a4bc8cb30c8457ae002db376afae11d7",
+      "points": "6619745f8ac39e5971b1624a21f1dbb8f545143e417b25a77311e3860ad6df00",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1522937,
+    "trees": null,
+    "today": {
+      "wallM": 1.525,
+      "roofM": 0.751,
+      "triangles": 1218
+    },
+    "model": {
+      "wallM": 0.538,
+      "roofM": 0.175,
+      "triangles": 564
+    }
   }
 }

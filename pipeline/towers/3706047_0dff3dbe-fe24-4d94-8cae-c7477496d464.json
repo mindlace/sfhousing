@@ -193,5 +193,25 @@
       {"name":"low building in the court, raised roof","box":[4.7,-2.4,4.4,7.75,4.95,5.1]},
       {"name":"low building in the court, raised roof","box":[4.7,5.65,4.4,7.75,12.3,5.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "551b048e97a2280a4d0753b845522f1a2e7a58b51f751b81c0a4956e0d2c430f",
+      "today": "bad422af2c7969d56fefa834d9825044f6959dfb0f1a1fb029e36096525620fc",
+      "points": "2e67365b04208403bfbbf437d6cfc99cb31acff574a3621bbd2c679c59ca6efb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 215202,
+    "trees": null,
+    "today": {
+      "wallM": 0.443,
+      "roofM": 0.843,
+      "triangles": 858
+    },
+    "model": {
+      "wallM": 0.108,
+      "roofM": 0.263,
+      "triangles": 11100
+    }
   }
 }

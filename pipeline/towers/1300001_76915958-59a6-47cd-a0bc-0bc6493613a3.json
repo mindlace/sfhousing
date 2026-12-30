@@ -34,5 +34,25 @@
       {"name":"wing walls","levels":[{"z":0,"rect":[-21.2,-2.3,-13.7,19.1]},{"z":5.65}]},
       {"name":"wing roof","levels":[{"z":5.55,"rect":[-22,-3.1,-13,19.9]},{"z":5.8},{"z":6.38,"rect":[-17.55,1.4,-17.45,15.4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "51786d4dfe835c0629b630b0139e1791e9eb51c9e2465dfb5e2cd97a0c575f9c",
+      "today": "2a721d63d13ce00e209976f7d9564c16cb79d6c8de54525676240b0440ef7a0c",
+      "points": "be1fc5f96ab751cdbc3fddbed3066ed69bf0b3d5c7f8112a6bf7b6c6f3255a28",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81392,
+    "trees": null,
+    "today": {
+      "wallM": 0.386,
+      "roofM": 0.152,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.11,
+      "triangles": 154
+    }
   }
 }

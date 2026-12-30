@@ -21,5 +21,25 @@
       {"name":"roof edge at the back","box":[-11.15,13.9,6,11.62,15.45,7.38]},
       {"name":"front canopy","box":[-5.6,-15.85,4.95,6.2,-14.8,5.22]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "84aec6b112ebcea88f18ff6222129931232a41d47b6ccadc6582ce3409c24d59",
+      "today": "157baacf96f5f04a8e239f3ce38e92388833ec72dda81bd93fcecdef114a4ac8",
+      "points": "cc56a44ca206ec5480423b4b19bb3fb71cad04cf1f0e32fc750db5503651ed8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 59105,
+    "trees": null,
+    "today": {
+      "wallM": 0.337,
+      "roofM": 0.269,
+      "triangles": 390
+    },
+    "model": {
+      "wallM": 0.243,
+      "roofM": 0.228,
+      "triangles": 158
+    }
   }
 }

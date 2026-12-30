@@ -197,5 +197,25 @@
       {"name":"bridge brace","bar":{"from":[-20.314,-10.678,36.286],"to":[-20.323,-12.178,37.666],"width":0.3}},
       {"name":"bridge brace","bar":{"from":[-20.314,-10.678,36.286],"to":[-20.305,-9.178,37.906],"width":0.3}}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "231af73d401a3442e1fe527da284716f97edc45a4a276f74b0b23627aa518523",
+      "today": "c752bdc9f515da4a907e14be82940de2356117052dcb3ab610d6ac2e5ff8af69",
+      "points": "cb974aeb09f115c97a0854ab4e4af152074256da43d1b249eec85108f2384303",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 225049,
+    "trees": null,
+    "today": {
+      "wallM": 0.377,
+      "roofM": 0.712,
+      "triangles": 694
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.139,
+      "triangles": 5732
+    }
   }
 }

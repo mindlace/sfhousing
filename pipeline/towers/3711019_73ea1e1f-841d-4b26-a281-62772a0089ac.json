@@ -120,5 +120,25 @@
       {"name":"stair landing","box":[-3.6,7.9,23.6,-1.9,11.8,24.05]},
       {"name":"stair to the north roof","levels":[{"z":22.5,"rect":[-1.3,10.35,-0.3,11.8]},{"z":24.05,"rect":[-3,10.35,-2,11.8]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "64dd0727100b8d9896b989e823ddd2e2592405f86e000c00e211b065a0ace9f5",
+      "today": "d8ef0b9dcf44842bf9456891e7f6acd3af8635ec7c83965a7f926e6f7379d596",
+      "points": "a11a9f800c0b9a67305f32918412ea4f1ca62899b0e892858a3ac0c465db25dc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 319813,
+    "trees": null,
+    "today": {
+      "wallM": 0.65,
+      "roofM": 1.97,
+      "triangles": 1162
+    },
+    "model": {
+      "wallM": 0.116,
+      "roofM": 0.145,
+      "triangles": 7110
+    }
   }
 }

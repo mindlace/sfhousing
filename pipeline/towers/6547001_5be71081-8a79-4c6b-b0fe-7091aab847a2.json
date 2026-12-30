@@ -66,5 +66,25 @@
       {"name":"yard stair house","levels":[{"z":0,"outline":[[-48.6,-9.5],[-46.6,-9.5],[-46.6,-7],[-43.5,-7],[-43.5,-5],[-48.6,-5]]},{"z":7.4}]},
       {"name":"yard terrace, west","box":[-54,-9,0,-48.5,-5,3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "915a4b2d769d8148d37c219235974b4fb807e53a0753c48f9176e87fcae46f97",
+      "today": "dbe05092e5fcf658479ff9dae750f9f1d9229c2da5ad1a1502d6048fcf288a2c",
+      "points": "c56506c43c27546f601c6237a4c38dd5b00969790d3f382d858cb3e7439545c0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 415153,
+    "trees": null,
+    "today": {
+      "wallM": 0.719,
+      "roofM": 0.564,
+      "triangles": 658
+    },
+    "model": {
+      "wallM": 0.21,
+      "roofM": 0.157,
+      "triangles": 496
+    }
   }
 }

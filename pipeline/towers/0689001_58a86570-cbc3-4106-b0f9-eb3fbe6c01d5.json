@@ -35,5 +35,25 @@
       {"name":"cornice","levels":[{"z":11.85,"outline":[[2.8,-3.8],[6.6,-3.8],[6.6,18],[-6.35,18],[-6.35,17],[5,17],[5,-1],[2.8,-1]]},{"z":12.15}]},
       {"name":"sloped screen","levels":[{"z":12,"outline":[[3.5,-3.8],[5.4,-3.8],[5.4,16.3],[-6.35,16.3],[-6.35,15.1],[3.5,15.1]]},{"z":13.7,"outline":[[3.5,-3.8],[3.6,-3.8],[3.6,15.2],[-6.35,15.2],[-6.35,15.1],[3.5,15.1]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c93042c64d371fa151007081f5b79bb6baae3933c0102f4429f4eedb009e1e7e",
+      "today": "dab0263be512d91130e8d1223ac66bd7f444343e58fc37a76ddfe82be3c891bc",
+      "points": "6f547d81be095437bcfabc557ec22647f28c68e2ac374335d74b36870cea2a5e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 48929,
+    "trees": null,
+    "today": {
+      "wallM": 0.518,
+      "roofM": 0.19,
+      "triangles": 404
+    },
+    "model": {
+      "wallM": 0.458,
+      "roofM": 0.173,
+      "triangles": 208
+    }
   }
 }

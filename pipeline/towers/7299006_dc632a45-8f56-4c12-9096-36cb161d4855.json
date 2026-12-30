@@ -71,5 +71,25 @@
       {"name":"east block ledge 15.8","levels":[{"z":15.5,"outline":[[34.2,-25.3],[42,-25.3],[42,-24.2],[35.4,-24.2],[35.4,-3],[34.2,-3]]},{"z":15.8}]},
       {"name":"east block ledge 19.8","levels":[{"z":19.5,"outline":[[34.2,-25.3],[42,-25.3],[42,-24.2],[35.4,-24.2],[35.4,-3],[34.2,-3]]},{"z":19.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b7a139da16be899372eebdc5888b2cf49ac7637e091920b1a30e5089be3ac7bf",
+      "today": "e96f7e70e69aeffc6406c38a4ae89df3e4bfd5ab431b56caaa39c8e4cb9d1b32",
+      "points": "25f6ab61a35e32db969a01c4d006775d4279877d17783515c262421645c9ae12",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 329675,
+    "trees": null,
+    "today": {
+      "wallM": 0.686,
+      "roofM": 0.598,
+      "triangles": 1052
+    },
+    "model": {
+      "wallM": 0.24,
+      "roofM": 0.151,
+      "triangles": 774
+    }
   }
 }

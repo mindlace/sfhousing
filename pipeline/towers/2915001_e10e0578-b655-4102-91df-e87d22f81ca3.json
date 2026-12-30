@@ -22,5 +22,25 @@
       {"name":"parapet","levels":[{"z":9.7,"outline":[[-5.5,-23.8],[5.5,-23.8],[5.5,24.4],[-5.5,24.4]],"holes":[[[-4.95,-23.3],[4.95,-23.3],[4.95,23.95],[-4.95,23.95]]]},{"z":11.25}]},
       {"name":"roof chimney","box":[-2.4,-0.5,10,-0.9,0.7,12.65]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc2cebf5a60c69c4b09fd00598d1a955439e2844e4271446893b9c0937eee521",
+      "today": "458f1010dfe2339af4093baed32aff890ca349e2ac2f8ccf04a3dfbb352809d7",
+      "points": "95bb346d5862fe3909611c7f08257d1de7a3f15ac49be1c05986a89f08415c4c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 52407,
+    "trees": null,
+    "today": {
+      "wallM": 0.189,
+      "roofM": 0.215,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.121,
+      "roofM": 0.072,
+      "triangles": 60
+    }
   }
 }

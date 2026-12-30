@@ -38,5 +38,25 @@
       {"name":"front hall","levels":[{"z":0,"outline":[[12.2,-29.6],[27.6,-29.6],[27.6,-17.1],[12.2,-17.1]]},{"z":10.05}]},
       {"name":"front monitor","levels":[{"z":5.5,"outline":[[18.1,-30.6],[21.7,-30.6],[21.7,-21],[18.1,-21]]},{"z":13.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c3b16cd80133c71b392ee78c08c57b2a477e097695444ed32c8a8b33f6c1dc97",
+      "today": "92cb42a9e52d26e905281a14147deea1331e33d8b5de85cdb7e4946790f6856e",
+      "points": "b16fcd52e5aebd690831a37e23b143c98616f1c83e764f8ea546d341aee59fae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 205290,
+    "trees": null,
+    "today": {
+      "wallM": 0.268,
+      "roofM": 0.826,
+      "triangles": 1164
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.204,
+      "triangles": 314
+    }
   }
 }

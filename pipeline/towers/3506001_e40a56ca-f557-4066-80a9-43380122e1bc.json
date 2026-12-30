@@ -113,5 +113,25 @@
       {"name":"west porch roof","box":[-6.75,-1.95,8.3,0.4,7.5,8.9]},
       {"name":"east porch roof","box":[29,-1.95,5.1,35.7,7.6,5.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "15cd5daa56354dd81ed2021678b4c40d4a62c2f876c8f24949343622d796c7fb",
+      "today": "7b6c11d2604fdb938ee0d521721aeafd1b7b974ff0ee09f08115bc5e5ce5c3a5",
+      "points": "6d2495babba3dc4e21e5279eb294347c63086db2bfc5cdf119ad7ae38b183338",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 539531,
+    "trees": null,
+    "today": {
+      "wallM": 0.559,
+      "roofM": 0.947,
+      "triangles": 7912
+    },
+    "model": {
+      "wallM": 0.125,
+      "roofM": 0.198,
+      "triangles": 1740
+    }
   }
 }

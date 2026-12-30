@@ -277,5 +277,25 @@
       {"name":"fan","levels":[{"z":76.5,"outline":[[3.834,-5.717],[3.433,-5.316],[2.867,-5.316],[2.466,-5.717],[2.466,-6.283],[2.867,-6.684],[3.433,-6.684],[3.834,-6.283]]},{"z":78.95}]},
       {"name":"stair","levels":[{"z":73.2,"outline":[[8.7,0.4],[10.05,0.4],[10.05,6.55],[8.7,6.55]]},{"z":76.4,"outline":[[8.7,5.3],[10.05,5.3],[10.05,6.55],[8.7,6.55]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9d263741725eb9449dd06f1fc5deff981a429e0f053b52dc593c2d3289c7ffff",
+      "today": "6ac4043cc93cef91a415ff5f86122d77d1d484fc717ba997c53aa46fe3dadd5e",
+      "points": "2bd70eca381e5641cdedec70afb7201b7cc95a3f04afc9a90355fecaf6ab1b68",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 356852,
+    "trees": null,
+    "today": {
+      "wallM": 0.517,
+      "roofM": 1.112,
+      "triangles": 1646
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.215,
+      "triangles": 11926
+    }
   }
 }

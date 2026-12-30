@@ -39,5 +39,25 @@
       {"name":"court shed","levels":[{"z":0,"outline":[[-27.4,11.8],[4.9,11.8],[4.9,18.6],[-27.4,18.6]]},{"z":2.9},{"z":3.35,"outline":[[-27.4,18.5],[4.9,18.5],[4.9,18.6],[-27.4,18.6]]}]},
       {"name":"court shed south","levels":[{"z":0,"outline":[[-5.1,5.4],[4.9,5.4],[4.9,11.8],[-5.1,11.8]]},{"z":2.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "201a6a518e04e130ea6c580b95c672aeac9c631cb599aecbe382e08d28db19ee",
+      "today": "2d63fad0808a0859cd2ee6e98676157655ca500d6b8645a3be2d3c42b821ea85",
+      "points": "db0cdc1eefda50071424ce1104e6a6d07679549c0e2b1ea0ee5ad848451d689f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 339717,
+    "trees": null,
+    "today": {
+      "wallM": 0.534,
+      "roofM": 0.536,
+      "triangles": 472
+    },
+    "model": {
+      "wallM": 0.131,
+      "roofM": 0.085,
+      "triangles": 302
+    }
   }
 }

@@ -35,5 +35,25 @@
       {"name":"roof room","levels":[{"z":0,"rect":[19.3,30.2,23.8,34.2]},{"z":7.5}]},
       {"name":"roof room, upper part","levels":[{"z":0,"rect":[20.7,31.1,23.5,33.6]},{"z":8.94}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f35ea6c2ae2755e36f6e98c0531622d817bb144d909047eeec5767a8e41851fb",
+      "today": "46e3a20a730cc039b9c1e674b43e1f41be623b0a3de59a20a250d84c4b19c118",
+      "points": "b25a9adb54a95c3fb43f48f334912b398b56e171073c2255e711fe4448ba0f58",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 251146,
+    "trees": null,
+    "today": {
+      "wallM": 0.551,
+      "roofM": 0.712,
+      "triangles": 298
+    },
+    "model": {
+      "wallM": 0.234,
+      "roofM": 0.084,
+      "triangles": 286
+    }
   }
 }

@@ -326,5 +326,25 @@
       {"name":"stair beside the low block","box":[10,5,54.2,12.75,7.3,58]},
       {"name":"plant north of the middle block","box":[-1.75,10.3,54.2,1.55,12.8,57.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9e0859f1ff18e8e74e94dd186852334698d7f70f04ec4866113fcd94f4b1607e",
+      "today": "8cfa8592250cff7f6bf234dfc4fe580a03e206effa3cef0c14adf1abd7d26ad7",
+      "points": "0efbad6c50501403cf37d92327d2b05d964d55e7710d9db6a8ba06574b788323",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 529539,
+    "trees": null,
+    "today": {
+      "wallM": 0.522,
+      "roofM": 0.784,
+      "triangles": 1396
+    },
+    "model": {
+      "wallM": 0.132,
+      "roofM": 0.274,
+      "triangles": 9978
+    }
   }
 }

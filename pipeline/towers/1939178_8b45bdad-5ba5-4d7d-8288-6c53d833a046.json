@@ -94,5 +94,25 @@
       {"name":"pergola post 5","box":[-16.5,-4.1,18.05,-16.15,-3.75,21.4]},
       {"name":"pergola post 6","box":[-8.95,-4.1,18.05,-8.6,-3.75,21.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dded616c941a5975f989f55895ffe2c7fe5e342db30011fbd580ea0c3fc17247",
+      "today": "d0e87497c6f577b0a4c4a787bb9a4a58e95aef76b21503ef5f965074fdb14573",
+      "points": "a85d9cd58b92408078bbcb4ef3df76b5225fbe04a2fe9fa67507dfc87f0ba0c4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 303277,
+    "trees": null,
+    "today": {
+      "wallM": 2.08,
+      "roofM": 1.698,
+      "triangles": 1040
+    },
+    "model": {
+      "wallM": 1.547,
+      "roofM": 1.36,
+      "triangles": 1626
+    }
   }
 }

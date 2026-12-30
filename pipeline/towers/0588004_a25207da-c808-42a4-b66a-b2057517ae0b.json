@@ -43,5 +43,25 @@
       {"name":"west porch","levels":[{"z":0,"outline":[[-26.4,-6.7],[-24.5,-6.7],[-24.5,-2.5],[-26.4,-2.5]]},{"z":4}]},
       {"name":"east porch","levels":[{"z":0,"outline":[[24.2,-6.7],[26.2,-6.7],[26.2,-2.5],[24.2,-2.5]]},{"z":4}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "eac3e90f44f67ed9f09da574f93637d08ee65a87cc205e438ebdbe5540a73fa5",
+      "today": "fa757798806ad7c0de65dc496244a55022684450cc98e21139b07d981dffca63",
+      "points": "a3d4fc3b1258e7f4e83286f32e29e4fade3ba31c7f64cfedb607a3665c739cb7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 151071,
+    "trees": null,
+    "today": {
+      "wallM": 1.193,
+      "roofM": 1.122,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.167,
+      "roofM": 0.189,
+      "triangles": 332
+    }
   }
 }

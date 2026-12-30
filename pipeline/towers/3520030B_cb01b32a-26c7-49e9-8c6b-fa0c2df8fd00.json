@@ -25,5 +25,25 @@
       {"name":"rear wing","box":[-5.1,-31.65,0,5.3,-17.5,4.75]},
       {"name":"rear parapet","levels":[{"z":4.5,"outline":[[-5.1,-31.65],[5.3,-31.65],[5.3,-18],[4.9,-18],[4.9,-31.25],[-4.7,-31.25],[-4.7,-18],[-5.1,-18]]},{"z":5.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "200a3e2eecbd9c9409e1f2dc240eec4690963ffd992968e1fac14361784f0cb4",
+      "today": "ce828a7b28fec291a542d3fc5df7fbcb363603753b062dbebe85407a330362f9",
+      "points": "b0a39c423ccf0e762a66e16da627df22849356a04293da7cb26a75914dc59636",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73538,
+    "trees": null,
+    "today": {
+      "wallM": 0.219,
+      "roofM": 0.276,
+      "triangles": 320
+    },
+    "model": {
+      "wallM": 0.158,
+      "roofM": 0.233,
+      "triangles": 122
+    }
   }
 }

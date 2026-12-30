@@ -34,5 +34,25 @@
       {"name":"north-east turret","box":[17.7,-0.6,11,23.5,2.3,14.4]},
       {"name":"north-east turret roof","levels":[{"z":14.35,"outline":[[17.3,-1],[23.9,-1],[23.9,2.7],[17.3,2.7]]},{"z":15.65,"outline":[[20.55,0.8],[20.65,0.8],[20.65,0.9],[20.55,0.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d12f9a24b5ff754d2a5ec7070ce89313d8690d6fc75487b4598fcb428b748e81",
+      "today": "76c63cd7ec4738cda8e46380d0771f05d9b4d7e80339c1c6bfd879b23eb2ce12",
+      "points": "5a3a6df75ab9853b3c0f423b0ad51b8e7bbf22644a616f137c991b60498a0aa1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 131347,
+    "trees": null,
+    "today": {
+      "wallM": 0.363,
+      "roofM": 0.186,
+      "triangles": 432
+    },
+    "model": {
+      "wallM": 0.274,
+      "roofM": 0.174,
+      "triangles": 270
+    }
   }
 }

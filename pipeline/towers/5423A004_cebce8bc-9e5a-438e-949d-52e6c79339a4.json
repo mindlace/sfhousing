@@ -26,5 +26,25 @@
       {"name":"north wing","levels":[{"z":0,"outline":[[-23.1,7.4],[-4.65,7.4],[-11.2,24.7],[-23.1,24.7]]},{"z":4.75}]},
       {"name":"street parapet","box":[-23.1,-17.4,0,-22.7,7.6,5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f9deb38af0572bbe6efc6e7128738c76e7e32f5d80938be6b525dd4b23307ac8",
+      "today": "fa9825499b0a74d3db80d2d797832eb09ac6dba568d1fa8b3b696e1280fe505c",
+      "points": "708c9a442f81a3153f8d21f426612c5137a10ae5c0454bc276d09a472d06c9ee",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 152895,
+    "trees": null,
+    "today": {
+      "wallM": 0.804,
+      "roofM": 0.7,
+      "triangles": 72
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.217,
+      "triangles": 116
+    }
   }
 }

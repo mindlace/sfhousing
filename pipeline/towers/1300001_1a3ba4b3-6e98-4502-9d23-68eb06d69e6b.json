@@ -36,5 +36,25 @@
       {"name":"link roof","levels":[{"z":7.1,"rect":[-12.27,-5,-7.04,4]},{"z":7.4},{"z":8.99,"rect":[-9.7,-5,-9.6,4]}]},
       {"name":"court stair","levels":[{"z":0,"rect":[5.4,2.2,7.2,8]},{"z":0.1},{"z":2.4,"rect":[5.4,2.2,7.2,4]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "474eba45463947d9bb3105d654e3ade183feaa0643714d31e55f2bb02775fd39",
+      "today": "959bbf289d4ce9512ad15c64ab2901ff2f062ef088826c98a774aab7e2b6dc23",
+      "points": "a3dc8b9319429851bb488788d867feb8ccb00e54a5c88272541421cee7b0bba6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 120939,
+    "trees": null,
+    "today": {
+      "wallM": 1.677,
+      "roofM": 0.192,
+      "triangles": 188
+    },
+    "model": {
+      "wallM": 1.454,
+      "roofM": 0.178,
+      "triangles": 180
+    }
   }
 }

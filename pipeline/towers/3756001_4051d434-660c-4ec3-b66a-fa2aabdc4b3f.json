@@ -20,5 +20,25 @@
       {"name":"south wall and parapet","box":[-15,-11.3,0,15.15,-10.9,13.2]},
       {"name":"east wall and parapet","box":[14.8,-11.3,0,15.15,11.55,13.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "543b2d15bc91755748b45dc6f031097f4dbad9fb855b80145971e49dfef2f711",
+      "today": "482d0d86d7851221d2b0c82047e4f1ad389260be4c6490138ffa8ab6e5d92630",
+      "points": "a82fb18fd58a7b48f5baac9604ead2d7cb6fa6291a183943a3265b51ea5e32d5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 68979,
+    "trees": null,
+    "today": {
+      "wallM": 0.194,
+      "roofM": 0.116,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.182,
+      "roofM": 0.108,
+      "triangles": 38
+    }
   }
 }

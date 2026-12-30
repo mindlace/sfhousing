@@ -143,5 +143,25 @@
       {"name":"east fan","box":[8.2,0.5,73.8,9.7,3.1,77]},
       {"name":"roof edge unit","box":[-8.7,19.2,68.3,-1.9,19.9,69.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "42cb360ecc5f7afdba83bd63132fd48aae680477e4799e04cfa7d5ea593be6c6",
+      "today": "0fa846f2890295a2f86ea0a996dbea5feb142f371ead2a5394fb8574fc114c7c",
+      "points": "b0a41c056908ddaa5c2d9e510daf83283555d69e35727ab84f912bc6b564f6f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 237347,
+    "trees": null,
+    "today": {
+      "wallM": 0.886,
+      "roofM": 0.32,
+      "triangles": 364
+    },
+    "model": {
+      "wallM": 0.089,
+      "roofM": 0.113,
+      "triangles": 1976
+    }
   }
 }

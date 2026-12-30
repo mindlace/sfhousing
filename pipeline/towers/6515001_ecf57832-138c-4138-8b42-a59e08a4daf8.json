@@ -35,5 +35,25 @@
       {"name":"rear step, west","box":[-7.1,-9.7,0,-5.8,-7,6.65]},
       {"name":"low rear wing, west","box":[-12.4,-9.6,0,-7,-7,3.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "aa792ee38175d3dc37f78a3c13077ac68a25b87bb1afe8d4e2aa490bdd60185f",
+      "today": "228fe88036df514f126c5f13c3cc599839427fdbb15ebdab11a43a834306f986",
+      "points": "7395415010a05124ab38ba098a4ee5df6fe4e21ee3ab23dd2682529a52b388b4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 67198,
+    "trees": null,
+    "today": {
+      "wallM": 0.872,
+      "roofM": 0.152,
+      "triangles": 212
+    },
+    "model": {
+      "wallM": 0.697,
+      "roofM": 0.148,
+      "triangles": 180
+    }
   }
 }

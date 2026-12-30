@@ -27,5 +27,25 @@
       {"name":"party wall strip","box":[-14.8,-0.6,0,-13.9,10.35,12.3]},
       {"name":"stair tower","levels":[{"z":0,"outline":[[-16.75,-5.2],[-13.8,-5.2],[-13.8,-0.4],[-16.75,-0.4]]},{"z":13.7},{"z":14.4,"outline":[[-15.35,-2.85],[-15.25,-2.85],[-15.25,-2.75],[-15.35,-2.75]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0aefcac183baf10b8feb88ec16944c3470c8757ce1c592f9b82b00d56971c2d7",
+      "today": "733a080a6a7794d390c7486c0ce2cd4bcfdb2fb2e64f8cac918439b81667ba0b",
+      "points": "2dfc268a0a0a95399620ac666cdc295318f8fba8d7f5f69baba4370796da0430",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 93505,
+    "trees": null,
+    "today": {
+      "wallM": 0.714,
+      "roofM": 0.274,
+      "triangles": 174
+    },
+    "model": {
+      "wallM": 0.249,
+      "roofM": 0.195,
+      "triangles": 68
+    }
   }
 }

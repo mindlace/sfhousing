@@ -340,5 +340,25 @@
       {"name":"yard planter 1","box":[-3.95,11.6,1,-2.3,12.9,3]},
       {"name":"yard planter 2","box":[2.5,11.6,1,4.1,12.9,2.95]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "88be69e237dad9946694d465d6c43a8c5544a481e730facde20c2b6a52969006",
+      "today": "a6b12749e3af4a5f45568bc49883ff4484b51588bfd0225f51740cbccab6baf0",
+      "points": "5e75526f391e08de3d3f8264c0eebb0770b47f1eb5eae88d6ecc2be359b64e48",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 43103,
+    "trees": null,
+    "today": {
+      "wallM": 0.309,
+      "roofM": 1.274,
+      "triangles": 184
+    },
+    "model": {
+      "wallM": 0.072,
+      "roofM": 0.101,
+      "triangles": 4146
+    }
   }
 }

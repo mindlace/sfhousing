@@ -51,5 +51,25 @@
       {"name":"stock south up","levels":[{"z":24.22,"outline":[[-5.07,3.92],[-5.11,3.08],[-4.61,3.06],[-4.57,3.89]]},{"z":29.02,"outline":[[-5.39,-2.48],[-5.43,-3.31],[-4.93,-3.34],[-4.89,-2.5]]}]},
       {"name":"stock north up","levels":[{"z":22.93,"outline":[[-5.48,-2.05],[-5.18,-1.49],[-5.62,-1.26],[-5.92,-1.82]]},{"z":29.19,"outline":[[-3.16,2.36],[-2.86,2.92],[-3.3,3.15],[-3.6,2.59]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc91c03f5bda4f9941cc0922ce1a3ad19203b6f831309ad8550b5fc5913e911b",
+      "today": "13aa07b92250098b0085d1230702e9d11032e33c4e9b5cde724239506febe649",
+      "points": "ea1db5e5b332e15177fa1480462d0d4b365ab39932d2e45254134f57cd699199",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 33017,
+    "trees": null,
+    "today": {
+      "wallM": 1.235,
+      "roofM": 0.836,
+      "triangles": 128
+    },
+    "model": {
+      "wallM": 0.147,
+      "roofM": 0.213,
+      "triangles": 540
+    }
   }
 }

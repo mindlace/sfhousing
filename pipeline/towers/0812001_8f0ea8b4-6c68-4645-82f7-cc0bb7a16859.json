@@ -121,5 +121,25 @@
       {"name":"south-west screen","levels":[{"z":21,"outline":[[-46.8,-30.8],[-42.5,-30.8],[-42.5,-23.6],[-46.8,-23.6]],"holes":[[[-46.4,-30.4],[-42.9,-30.4],[-42.9,-24],[-46.4,-24]]]},{"z":25.9}]},
       {"name":"south-east screen","levels":[{"z":21,"outline":[[37.9,-30.8],[46.7,-30.8],[46.7,-26],[37.9,-26]],"holes":[[[38.3,-30.4],[46.3,-30.4],[46.3,-26.4],[38.3,-26.4]]]},{"z":25.5}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5e101d5b4c93092bcc92224a401629d181abc183a7058c1445af3e471e8b51f5",
+      "today": "f32c729eea75a52bb7cc61184478ebdfb4b25d7643bd2c6360740a8ef8b55e51",
+      "points": "a0ada07321288ab3e57f3446ea5ec35131c559cc36c863a9a264f219c9e630fe",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 724338,
+    "trees": null,
+    "today": {
+      "wallM": 0.604,
+      "roofM": 1.986,
+      "triangles": 604
+    },
+    "model": {
+      "wallM": 0.199,
+      "roofM": 0.126,
+      "triangles": 1952
+    }
   }
 }

@@ -24,5 +24,25 @@
       {"name":"side strip high","box":[6,4.3,0,24.5,5.2,8.7]},
       {"name":"plant","box":[3.2,-0.8,9.1,5,0.8,11]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3c5dcd251d2ff1862c04e8685e98c2cd254b82df4400c4be9fb2bbbc639d405c",
+      "today": "fc8676bf4610a644edb0a655fdddd80109dbe4e7e8b05ead29a997537e9118a8",
+      "points": "4cad8b02e1f2b8b447ee6afff8c960dc9bc1d5bb06dc7fc55b35861f20351380",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51815,
+    "trees": null,
+    "today": {
+      "wallM": 0.305,
+      "roofM": 0.201,
+      "triangles": 214
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.162,
+      "triangles": 68
+    }
   }
 }

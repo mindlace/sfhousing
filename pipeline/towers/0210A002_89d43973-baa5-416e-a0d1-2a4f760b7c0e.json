@@ -303,5 +303,25 @@
       {"name":"duct north","box":[-4.7,4.6,56.72,-3.6,6.1,59.4]},
       {"name":"duct south","box":[-3.9,-12.5,56.72,-2.6,-10.3,59.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5b0a30366abd0b764816dd43dbdd868e776ecd7a43704e5d7f7cf9a77eee2765",
+      "today": "6bbe63ef9b1fe931df8cad1b718e5288e912c77be66ec83db735230c0d0d206a",
+      "points": "d933487d9c0fcce3ddabfe0238d1ee7f725b7153127366db7260f5c971f42593",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 204752,
+    "trees": null,
+    "today": {
+      "wallM": 0.323,
+      "roofM": 0.972,
+      "triangles": 856
+    },
+    "model": {
+      "wallM": 0.079,
+      "roofM": 0.165,
+      "triangles": 13906
+    }
   }
 }

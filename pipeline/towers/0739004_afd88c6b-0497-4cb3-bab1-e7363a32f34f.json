@@ -25,5 +25,25 @@
       {"name":"gable parapet","levels":[{"z":14.5,"rect":[12.1,-17.5,12.7,-8.1]},{"z":16.1},{"z":16.1,"rect":[12.1,-16.8,12.7,-8.5]},{"z":20.1,"rect":[12.1,-12.7,12.7,-12.6]}]},
       {"name":"skylight","box":[-2.6,-2.5,14.35,2.6,1,16]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3348173fe0c7b77c5e66abe07c218d0d231c2b19b179139656105e4fa2877599",
+      "today": "19c858cb7ae95473a747d6075ffdaa225e4b37b3e6e34b3ed0fd404a2cd297fb",
+      "points": "8a2c76c60e3ab3d7496605fe544c63cc32ae9d6c33ec337ade93b329eab9542e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 106414,
+    "trees": null,
+    "today": {
+      "wallM": 0.332,
+      "roofM": 0.149,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 0.114,
+      "roofM": 0.111,
+      "triangles": 124
+    }
   }
 }

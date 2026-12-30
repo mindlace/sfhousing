@@ -21,5 +21,25 @@
       {"name":"east corner roof","levels":[{"z":0,"outline":[[6.9,13.3],[10.35,13.3],[10.35,16.9],[6.9,16.9]]},{"z":10.05},{"z":11.4,"outline":[[8.575,15.05],[8.675,15.05],[8.675,15.15],[8.575,15.15]]}]},
       {"name":"front canopy","box":[-9,16.5,3.3,9.6,17.6,3.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5ba0ba2f757a5f0beb347213b0eb4ba665e9e6d36447d93264aad1b853edad25",
+      "today": "35651dfbe0deaa94ff67784a3bb0e2fa2eafb26dd0e484aeb0120574df597469",
+      "points": "5a7a6c97ab5d93695607ba9086a0079ff3a6c49c472661fdd100315bbc8cfa61",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 71781,
+    "trees": null,
+    "today": {
+      "wallM": 0.734,
+      "roofM": 0.127,
+      "triangles": 376
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.112,
+      "triangles": 84
+    }
   }
 }

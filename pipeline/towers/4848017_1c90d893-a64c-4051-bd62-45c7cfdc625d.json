@@ -71,5 +71,25 @@
       {"name":"south bay 7 yard parapet","levels":[{"z":0,"outline":[[54.556,-11.702],[69.152,-12.024],[69.161,-11.624],[54.565,-11.303]]},{"z":4.85}]},
       {"name":"south bay 7 street parapet","levels":[{"z":0,"outline":[[54.151,-30.098],[68.748,-30.419],[68.757,-30.019],[54.16,-29.698]]},{"z":4.85}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "80577ec00ec96196b8e9e04b2f77257bd6bba1e59295a602db11bad73294ed0e",
+      "today": "caf0676ca2e27cb2b694b52bebfeabe4c8732a63a80c5e3602b55626371a37d3",
+      "points": "c0d9aad183d02a3b077f7adfd83df7bb34b52f00048a3892d55bc317c402836c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 774943,
+    "trees": null,
+    "today": {
+      "wallM": 0.235,
+      "roofM": 0.435,
+      "triangles": 368
+    },
+    "model": {
+      "wallM": 0.082,
+      "roofM": 0.075,
+      "triangles": 764
+    }
   }
 }

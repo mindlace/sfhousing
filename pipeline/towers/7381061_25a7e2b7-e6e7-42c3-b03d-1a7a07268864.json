@@ -71,5 +71,25 @@
       {"name":"chimney 6a","levels":[{"z":0,"outline":[[14.46992154,-4.786582355],[16.251964123,-5.040204572],[16.463315971,-3.555169086],[14.681273387,-3.301546868]]},{"z":12.65}]},
       {"name":"chimney 6b","levels":[{"z":0,"outline":[[22.57402541,-6.040974823],[24.356067993,-6.29459704],[24.567419841,-4.809561553],[22.785377258,-4.555939336]]},{"z":12.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7c34482f958eb57db32130a619df709aac547d3a242b3a5f602b4639413d226",
+      "today": "6bd8e44cc21123bb8f52e79349840d8c26e1c9eccd61d0c6987f6e84970c76b9",
+      "points": "a92fb964cf09cc49ffacd51ccd19447edfc5158ff88cba76ce3e7d7d4be8a9f2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 162194,
+    "trees": null,
+    "today": {
+      "wallM": 0.827,
+      "roofM": 0.316,
+      "triangles": 2044
+    },
+    "model": {
+      "wallM": 0.797,
+      "roofM": 0.287,
+      "triangles": 820
+    }
   }
 }

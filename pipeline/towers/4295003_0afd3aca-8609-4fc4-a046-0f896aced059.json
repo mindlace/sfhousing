@@ -26,5 +26,25 @@
       {"name":"dock canopy","box":[-18.7,-20.9,4.2,-16.6,-1.3,4.5]},
       {"name":"loading dock","box":[-18.7,-20.9,0,-16.6,-1.3,1.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ba948c3348b257e4ac53342adaadda370f9330b907d107577cd27635837c2f6c",
+      "today": "2ebb1bbbe0aee08cc23b1cd5add95119eaf4961cd7894d7f63b8f1e5fe14c5ae",
+      "points": "b514b94e2ac46566aff61f1254676707b27d249b76b11cefb0fd5acf2619cd39",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 161238,
+    "trees": null,
+    "today": {
+      "wallM": 0.224,
+      "roofM": 0.218,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.1,
+      "roofM": 0.091,
+      "triangles": 72
+    }
   }
 }

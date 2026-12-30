@@ -27,5 +27,25 @@
       {"name":"west ramp","levels":[{"z":0,"outline":[[-61.6,-12.6],[-59,-12.6],[-59,-0.4],[-61.6,-0.4]]},{"z":0.2},{"z":0.9,"outline":[[-61.6,-0.5],[-59,-0.5],[-59,-0.4],[-61.6,-0.4]]}]},
       {"name":"east ramp","levels":[{"z":0,"outline":[[59,-7],[66.6,-7],[66.6,-2.9],[59,-2.9]]},{"z":0.05},{"z":0.8,"outline":[[59,-7],[59.6,-7],[59.6,-2.9],[59,-2.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "20a620068ab881e6e0e39ac27c4b06b483e67aee9e5a739335c7fa974ff6e8f3",
+      "today": "96c353fd29e71d153246807854eefe1c6b289167df8d3a60aa867f00ef45f216",
+      "points": "77f5ba3d5ee82a224f96a0d684cfd0ce2ebc2f1ac5265cfcb194f2dffeb0cc92",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 317374,
+    "trees": null,
+    "today": {
+      "wallM": 1.085,
+      "roofM": 0.542,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.18,
+      "roofM": 0.149,
+      "triangles": 96
+    }
   }
 }

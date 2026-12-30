@@ -55,5 +55,25 @@
       {"name":"cooling towers","box":[21.4,13.6,15.2,24.6,19.2,17.6]},
       {"name":"lift tower","box":[25.9,17.7,15.2,29.3,20.2,22.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e31eaf70ac1ff23851a695305772153a76f36e1313d513f763a47673d960f4da",
+      "today": "2fb9f99bf64a7058b7162d33dd89e5875c6e3f269c149f0c169340505b30b711",
+      "points": "45ac4d063d4eeb252c043d0cc3932f7358f89a31ca0e40e9955e2a54de4dab34",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 402755,
+    "trees": null,
+    "today": {
+      "wallM": 0.562,
+      "roofM": 0.589,
+      "triangles": 624
+    },
+    "model": {
+      "wallM": 0.301,
+      "roofM": 0.158,
+      "triangles": 516
+    }
   }
 }

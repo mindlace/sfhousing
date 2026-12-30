@@ -287,5 +287,25 @@
       {"name":"stair roof, +x rim","levels":[{"z":16,"outline":[[5,9.2],[5,0.7],[8.6,0.7],[8.6,9.2]],"holes":[[[8.2,1.1],[8.2,8.8],[5.4,8.8],[5.4,1.1]]]},{"z":16.8}]},
       {"name":"lift pavilion","box":[-2.7,-5,0,1,0,18.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0da7c83dc92318cbc89855157095f71f0d748bc57033a5dbf03fa7fda9d5f173",
+      "today": "d310a05a43433bbdef85b484c1d6258caf4c6eb7cec9d2df4084ef7f6906b742",
+      "points": "a8f62e841b3099f9ecec2702d105ce011f1a2d5b65aef0b30557802a28705a55",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 760667,
+    "trees": null,
+    "today": {
+      "wallM": 1.897,
+      "roofM": 3.01,
+      "triangles": 894
+    },
+    "model": {
+      "wallM": 0.361,
+      "roofM": 0.963,
+      "triangles": 9454
+    }
   }
 }

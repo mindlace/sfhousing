@@ -33,5 +33,25 @@
       {"name":"corner roof","levels":[{"z":21,"rect":[-19,-21,-13.4,-16.8]},{"z":25,"rect":[-19,-21,-13.4,-16.8]},{"z":26.1,"rect":[-17.2,-19.1,-15.2,-18.7]}]},
       {"name":"street canopy","box":[-13.8,20.9,6,20.2,22.2,6.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "15ab303fa35b4b8c2777a23482948d195098eaee95850ae1bd2fe824b2bb5517",
+      "today": "feb2185006c3a0f8c90e6d2683b421e89d7a8d4ee207ccc20fda53b51510373f",
+      "points": "50d2101ff2b76e91b789708755ee121e3ea83f707d0b6cf76258cf25d3deedff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 176737,
+    "trees": null,
+    "today": {
+      "wallM": 0.263,
+      "roofM": 0.604,
+      "triangles": 402
+    },
+    "model": {
+      "wallM": 0.154,
+      "roofM": 0.229,
+      "triangles": 184
+    }
   }
 }

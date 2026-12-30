@@ -16,5 +16,25 @@
       {"name":"north aisle, east","levels":[{"z":0,"outline":[[13.1,4],[25.15,4],[25.15,14],[13.1,14]]},{"z":3.282},{"z":4.107,"outline":[[13.1,4],[25.15,4],[25.15,4.1],[13.1,4.1]]}]},
       {"name":"north lean-to","levels":[{"z":0,"outline":[[-17.7,12.9],[13.1,12.9],[13.1,17.1],[-17.7,17.1]]},{"z":2.68},{"z":3.02,"outline":[[-17.7,12.9],[13.1,12.9],[13.1,13],[-17.7,13]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "823786bcdb90d067ae4294775c53762c34fa5ad16d4ca09337a627fe75179c95",
+      "today": "e7b8ee482d1723ff864f31cc56f937787a4bc2dfa59cceef1dd1d1c034bbbdcd",
+      "points": "5ff07cb9024de81229a6b4410a33ded0b292355384e374ac572de19520708354",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 173306,
+    "trees": null,
+    "today": {
+      "wallM": 0.649,
+      "roofM": 0.254,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.061,
+      "triangles": 54
+    }
   }
 }

@@ -51,5 +51,25 @@
       {"name":"front canopy 5","box":[18.2,-6.6,7.1000000000000005,20.6,-5,7.4]},
       {"name":"front canopy 6","box":[21.9,-6.6,7.1000000000000005,24.3,-5,7.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0f3f6bb0e9579f47529320ba7d5cd7ddcae51906b7653fdddd05cab0840d3cee",
+      "today": "aa8517c5425d4997c598e8dd4e10bfc4efdd1fffde6368ed5a7838783718419f",
+      "points": "ca43da5969f7e44a82af008f54df80fcc7b26289a5091e40171986539eae75ae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 97721,
+    "trees": null,
+    "today": {
+      "wallM": 0.287,
+      "roofM": 0.212,
+      "triangles": 336
+    },
+    "model": {
+      "wallM": 0.159,
+      "roofM": 0.203,
+      "triangles": 498
+    }
   }
 }

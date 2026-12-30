@@ -39,5 +39,25 @@
       {"name":"west canopy, south","box":[-42.3,-21.3,4.85,-38.7,-14,5.15]},
       {"name":"west shed roof","levels":[{"z":0,"rect":[-46,19.9,-38.6,39.4]},{"z":3.5},{"z":5,"outline":[[-38.7,19.9],[-38.6,19.9],[-38.6,39.4],[-38.7,39.4]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
+      "today": "7a00bace6acd1b22bf31d5e071436694af1115f8d05b3eff1098ccb6fb15eff9",
+      "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 623186,
+    "trees": null,
+    "today": {
+      "wallM": 0.618,
+      "roofM": 0.421,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.115,
+      "roofM": 0.059,
+      "triangles": 188
+    }
   }
 }

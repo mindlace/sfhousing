@@ -23,5 +23,25 @@
       {"name":"south parapet","box":[0.8,-19.7,0,10.75,-19.35,8.1]},
       {"name":"roof monitor","box":[-1.2,-4.6,7,2.2,-2.5,9.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fa70dd5cf1333950b36f3a7bb31e6722c6731aaa8ab507e60418faaac19133b9",
+      "today": "973be3e9bfed0786e6f9b5c612e8f928a23cddc53b63919a451a69b52d61b666",
+      "points": "6bc1601e8945160495ca591809a65e9f2980b069260d39aa2023895f090fd590",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82143,
+    "trees": null,
+    "today": {
+      "wallM": 0.113,
+      "roofM": 0.22,
+      "triangles": 102
+    },
+    "model": {
+      "wallM": 0.086,
+      "roofM": 0.086,
+      "triangles": 96
+    }
   }
 }

@@ -41,5 +41,25 @@
       {"name":"north bay, low part","box":[-9.6,14.9,0,-8,17.3,4.6]},
       {"name":"south bay","box":[-9.6,-20.6,0,-8,-17.3,8.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a9938b4ca13e21fa257de65d3e350f5e8f0b164d00c113ccb70a9af36752e3a9",
+      "today": "e5c4d7c7d385e06ffad63156eaf73ed07b5fafa5e3b1747e2a337d0ceca175cc",
+      "points": "086842b6344716f0b183792cf0ce25d78256d555aed5115ca2bced6b12f81320",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 81461,
+    "trees": null,
+    "today": {
+      "wallM": 0.245,
+      "roofM": 0.06,
+      "triangles": 330
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.053,
+      "triangles": 358
+    }
   }
 }

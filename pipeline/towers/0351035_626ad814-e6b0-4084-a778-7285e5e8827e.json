@@ -58,5 +58,25 @@
       {"name":"dormer 13","box":[20.5,-20.2,29.2,22.5,-17.8,31.97]},
       {"name":"dormer 14","box":[28.5,-20.2,29.2,30.5,-17.8,31.97]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e4d17bbc3d9dd4901192bf7c03c98e4fea2d4341ac8d0ddbd79d12027a3185ee",
+      "today": "1653ad7694b836a95fbbb69aecaf854faebaf883c4de7948132730b0d89cd080",
+      "points": "51595715298a59dbc229ef0e000a697c11844467d7f2a8a3440ec927ee9b1568",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 689471,
+    "trees": null,
+    "today": {
+      "wallM": 0.91,
+      "roofM": 0.954,
+      "triangles": 2008
+    },
+    "model": {
+      "wallM": 0.192,
+      "roofM": 0.194,
+      "triangles": 1354
+    }
   }
 }

@@ -34,5 +34,25 @@
       {"name":"dock south wall","box":[28.1,-15.05,0,32,-14.75,3.4]},
       {"name":"dock north wall","box":[28.1,14.85,0,32,15.15,3.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9d4ad8c57a4998f4b63047802f00a3cddcfafad8a8d2e33d4e357141821570d9",
+      "today": "cd83aac00b84b5dd7e7c6d538a3005f939898eb73f88068cc0a080d03a806810",
+      "points": "923c55e8fb90b556d882535f2f5b9f0afba42ad64ac71eec6ee1a9d9622da2fe",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 181823,
+    "trees": null,
+    "today": {
+      "wallM": 0.301,
+      "roofM": 0.197,
+      "triangles": 24
+    },
+    "model": {
+      "wallM": 0.073,
+      "roofM": 0.046,
+      "triangles": 88
+    }
   }
 }

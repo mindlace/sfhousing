@@ -29,5 +29,25 @@
       {"name":"post west","box":[-2.8,-39.4,0,-2.5,-39.1,3.6]},
       {"name":"post east","box":[6.1,-39.4,0,6.4,-39.1,3.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a2de60a34886069d62d608a0a549a75a6cdf075c34757b467de1c2574c8b42ec",
+      "today": "b579ed40bd82d2ceaaa955a44ad75cb73bfe5d89da3a863c9fe4fa58af699045",
+      "points": "0fdfa5657ef903f43914bbc46cff0b1633b12b6a306cd963771522a0ddc3ec4a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 253394,
+    "trees": null,
+    "today": {
+      "wallM": 0.221,
+      "roofM": 0.306,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.092,
+      "roofM": 0.085,
+      "triangles": 120
+    }
   }
 }

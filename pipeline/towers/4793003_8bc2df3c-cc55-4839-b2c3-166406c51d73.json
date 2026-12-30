@@ -22,5 +22,25 @@
       {"name":"north wing","levels":[{"z":0,"outline":[[-13.2,1.2],[-1.1,1.2],[-1.1,31.9],[-13.2,31.9]]},{"z":7.4},{"z":7.9,"outline":[[-1.2,1.2],[-1.1,1.2],[-1.1,31.9],[-1.2,31.9]]}]},
       {"name":"low north-east part","box":[-1.1,1.2,0,13.5,27.1,4.25]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2be3e4c82e2ff3ee1d0c1f57f5c031d08aa84447a9319133d5197bfd89358d51",
+      "today": "b770f9d598b76c59f7431cfbb7b85ebace8b79ac9da49ce480ec8be8a5f1ac22",
+      "points": "cce82a920cd0b65c84f6f3174fceb299ae2b489d557b221d9522129ffb1dce86",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 103354,
+    "trees": null,
+    "today": {
+      "wallM": 0.852,
+      "roofM": 0.634,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.156,
+      "roofM": 0.081,
+      "triangles": 70
+    }
   }
 }

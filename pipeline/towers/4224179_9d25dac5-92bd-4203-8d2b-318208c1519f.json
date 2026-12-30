@@ -39,5 +39,25 @@
       {"name":"north gutter","box":[-27,31.4,0,41.9,31.7,7.3]},
       {"name":"north-west block","box":[-39.1,24.6,0,-27,31.7,12.1]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5d7e3cac95708ee06bba3945b0acd3e2bd60845726b002bc4d70004d754c6251",
+      "today": "7571443633c87afac60237e75dd5a8cb864c23a7d9384519544f9d5b73ebf994",
+      "points": "bd96f3ce9595824a923f991e460c20beb2047f4bd98161556c319e9dc07142f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 429080,
+    "trees": null,
+    "today": {
+      "wallM": 2.297,
+      "roofM": 0.958,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.258,
+      "roofM": 0.136,
+      "triangles": 178
+    }
   }
 }

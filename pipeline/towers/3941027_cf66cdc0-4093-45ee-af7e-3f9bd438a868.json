@@ -44,5 +44,25 @@
       {"name":"porch eave","box":[21.5,-10.2,1.9,30.4,-2.6,2.1]},
       {"name":"porch hip roof","levels":[{"z":2.6,"rect":[21.5,-9.4,30.4,-3.9]},{"z":2.8},{"z":3.9,"rect":[25.2,-6.7,27.8,-6.6]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9f07054435ce5d3137662a97bb8dbfb68fe165693cec7e148ee8a7a948152ac",
+      "today": "23be63f9ae79e13ccf2bfd3ab46826aa96ebd65fb74e16f93bc00fa072459b9c",
+      "points": "fc8603313cf63ed89181c822f367d8d4cdea19bccf3cb23c077fd621b6bcf598",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 114532,
+    "trees": null,
+    "today": {
+      "wallM": 0.5,
+      "roofM": 0.09,
+      "triangles": 584
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.085,
+      "triangles": 186
+    }
   }
 }

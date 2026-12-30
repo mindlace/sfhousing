@@ -28,5 +28,25 @@
       {"name":"upper roof edge","levels":[{"z":13.6,"outline":[[-31.15,-21.95],[38.6,-21.95],[38.6,-3.7],[-31.15,-3.7]],"holes":[[[-29.9,-4.8],[37.8,-4.8],[37.8,-20.9],[-29.9,-20.9]]]},{"z":14.4}]},
       {"name":"trellis over the stair court","levels":[{"z":0,"outline":[[-30.4,-21.4],[-26.3,-21.4],[-26.3,-11.1],[-30.4,-11.1]]},{"z":14.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cd6bfe8746ed002698c48b80cf860510f63482249dc7eb65efa63e4d71e3b8a6",
+      "today": "a810cc16c868f4c8d2af0dc9fdc3a1619359941e1c4410ab2df38f7e71806b0f",
+      "points": "2bfb895b10db525cd9e4ff80b30a515f7241736d83e8a9039a7af5e99902be9d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 291678,
+    "trees": null,
+    "today": {
+      "wallM": 0.344,
+      "roofM": 0.184,
+      "triangles": 340
+    },
+    "model": {
+      "wallM": 0.237,
+      "roofM": 0.146,
+      "triangles": 108
+    }
   }
 }

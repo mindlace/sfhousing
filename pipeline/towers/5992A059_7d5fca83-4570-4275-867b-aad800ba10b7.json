@@ -58,5 +58,25 @@
       {"name":"east canopy","levels":[{"z":3.1,"outline":[[16.01,-2.78],[23.08,-3.43],[23.42,0.26],[16.35,0.91]]},{"z":3.5}]},
       {"name":"north porch","levels":[{"z":0,"outline":[[0.27,66.35],[8.14,65.63],[8.46,69.12],[0.59,69.84]]},{"z":4.1}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "caf70f7b538b134158db31430727f6ebc8c2c4acda20b5bc77c0a34a3f38172f",
+      "today": "980bad260249b6dc1904c06ee4dcb02d458542fc1ddb6a97e8d1209521ab8c31",
+      "points": "56474cf839b75ca2354144ab119f0fb7c648d5ac93bb5e6fb1b595ff3e1e261f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 238949,
+    "trees": null,
+    "today": {
+      "wallM": 0.713,
+      "roofM": 0.57,
+      "triangles": 1054
+    },
+    "model": {
+      "wallM": 0.257,
+      "roofM": 0.133,
+      "triangles": 748
+    }
   }
 }

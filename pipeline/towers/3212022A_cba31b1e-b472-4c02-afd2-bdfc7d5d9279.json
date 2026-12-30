@@ -32,5 +32,25 @@
       {"name":"street front","levels":[{"z":0,"outline":[[-10.8,-26.7],[10.3,-8.11],[10.3,-7.61],[-10.8,-26.2]]},{"z":7.4}]},
       {"name":"cornice","levels":[{"z":6.7,"outline":[[-10.8,-27.6],[2.4,-15.97],[2.4,-14.57],[-10.8,-26.2]]},{"z":7.4},{"z":7.4,"outline":[[-9.2,-26.19],[-1.8,-19.67],[-1.8,-18.27],[-9.2,-24.79]]},{"z":8.05,"outline":[[-6.5,-23.81],[-4,-21.61],[-4,-20.21],[-6.5,-22.41]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e06c5c0aec51887241425a04dba2dbad88aa09c817cab27336caa6d60f47d538",
+      "today": "bf8860728d4d344295e2a23d120435241ae013d860472f06b73d7faf583ccc0c",
+      "points": "957eb7214868a18d4403d4bc4eff7cd256c7dab88e41e65d41946ba44ff363bb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86563,
+    "trees": null,
+    "today": {
+      "wallM": 0.158,
+      "roofM": 0.107,
+      "triangles": 336
+    },
+    "model": {
+      "wallM": 0.128,
+      "roofM": 0.094,
+      "triangles": 178
+    }
   }
 }

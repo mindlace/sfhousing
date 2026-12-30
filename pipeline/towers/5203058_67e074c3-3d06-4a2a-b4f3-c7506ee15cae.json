@@ -40,5 +40,25 @@
       {"name":"roof house north","box":[-22.8,26,7,-18.3,29.5,9.3]},
       {"name":"loading shed","box":[-23,29.4,0,-17.3,35,2.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2a4bb813e01edfcc0e27bdfa92e7c6a5893fa768fb40c32170fd5d6509da7720",
+      "today": "4012ada1775526ff42736fe1b81c15a1e0c6d2fa28e623bb89a06710a2d3cd00",
+      "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 307913,
+    "trees": null,
+    "today": {
+      "wallM": 0.433,
+      "roofM": 0.445,
+      "triangles": 58
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.276,
+      "triangles": 206
+    }
   }
 }

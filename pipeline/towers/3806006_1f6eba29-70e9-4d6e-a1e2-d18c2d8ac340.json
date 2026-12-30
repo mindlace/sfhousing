@@ -33,5 +33,25 @@
       {"name":"yard shed north","box":[-39,12.1,0,-36.8,15.1,3.4]},
       {"name":"yard shed corner","box":[-39,17.5,0,-36.8,19.8,3.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1250500143b3701615c2eadd0c1720759021fce1d02f0a19c3d11cdb3c140eb4",
+      "today": "8ecc0038da1da090bbd95f2502c13f06577e69a9c616b3fea436c2c01aa5ac6d",
+      "points": "e1dfb248a1309f635949489966fe8331517b6e6aba56596b2cb174bfc9dcbf83",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 239084,
+    "trees": null,
+    "today": {
+      "wallM": 1.333,
+      "roofM": 0.611,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 1.082,
+      "roofM": 0.576,
+      "triangles": 408
+    }
   }
 }

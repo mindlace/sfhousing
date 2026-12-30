@@ -60,5 +60,25 @@
       {"name":"east corner porch","box":[5.7,16.2,0,7.7,18.6,3.9]},
       {"name":"south gate porch","box":[7.2,-16,0,9.8,-14.7,3.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e799acb7235320f8a5a22862e99ad79d4d1dc507ec4ca4905e7ac7ac8b3b2810",
+      "today": "71e10d4568155b7a2f22f6a2ac507a2040e187ce117a404ecc86035be01a04da",
+      "points": "29ce2b955417f7ad4b635ddfae4ef82b173cdd4b3ee362c70f6d08cf21e1073d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 70032,
+    "trees": null,
+    "today": {
+      "wallM": 0.376,
+      "roofM": 0.097,
+      "triangles": 584
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.077,
+      "triangles": 642
+    }
   }
 }

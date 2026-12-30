@@ -22,5 +22,25 @@
       {"name":"raised roof, north end","box":[-1.4,28.2,8.6,6,31.3,9.47]},
       {"name":"roof edge past the south wall","box":[-5.6,-30.4,8.42,6.7,-27.4,8.72]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "784751e737529cf109a179be4fad80846378ab970d233504d516e26e3d691c15",
+      "today": "a8ff6e95b77966e3a7201b6cef94a4e765813b1a93e88cade3d2bc1c9c39db03",
+      "points": "4fc76f9ec878b59ee00e19cc92ba6ae81440137cad80051cb7b0c2a9095d56db",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 85559,
+    "trees": null,
+    "today": {
+      "wallM": 0.186,
+      "roofM": 0.06,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.056,
+      "triangles": 88
+    }
   }
 }

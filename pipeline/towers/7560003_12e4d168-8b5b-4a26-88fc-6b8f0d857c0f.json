@@ -29,5 +29,25 @@
       {"name":"west link","levels":[{"z":0,"rect":[-55.3,-9.8,-46,10.3]},{"z":8.1},{"z":8.1,"rect":[-53.3,-9.8,-46,10.3]},{"z":10.6,"rect":[-50,-9.8,-46,10.3]}]},
       {"name":"east stair tower","levels":[{"z":0,"rect":[47.9,-2.6,58.4,3.2]},{"z":13},{"z":13,"rect":[48.4,-2.6,55.2,3.2]},{"z":15.5,"rect":[48.4,-2.6,51.5,3.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b739544889cba4ecf587b3d4633857748f960f1c65af13b93f163981ec2144a0",
+      "today": "30ffa12205159a807b61f9e4f9ef7e95b9d67e59b5356c5bba44b9bb84460b74",
+      "points": "7fd8bcb45c380a635a0a0269eee23c272be1abd896a8d5bd926cea1d8c663f1d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 554597,
+    "trees": null,
+    "today": {
+      "wallM": 1.039,
+      "roofM": 0.819,
+      "triangles": 176
+    },
+    "model": {
+      "wallM": 0.592,
+      "roofM": 0.218,
+      "triangles": 202
+    }
   }
 }

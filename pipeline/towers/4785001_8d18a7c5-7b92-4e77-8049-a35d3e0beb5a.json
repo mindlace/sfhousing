@@ -36,5 +36,25 @@
       {"name":"front deck north","box":[-13.35,4.4,0,-10,30.6,4.17]},
       {"name":"door canopy","box":[-11.35,25.5,6.4,-10,29.9,6.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dca30c227bb15dcd1a8d90cabbf72b54ab694023192a44517c4a915557f7a463",
+      "today": "8858a4b85750979f018453450c888ceefead38ee17dbc57612ce439c3466abb5",
+      "points": "0c4b15b6eb25ee03c45442e77a75cf6c0b7171a67c44c256ca5b9756ec4b30f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 148335,
+    "trees": null,
+    "today": {
+      "wallM": 0.53,
+      "roofM": 0.186,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.178,
+      "triangles": 92
+    }
   }
 }

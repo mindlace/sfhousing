@@ -71,5 +71,25 @@
       {"name":"roof monitor 5 west","levels":[{"z":7.8,"rect":[90.55,-14.6,98.6,1.2]},{"z":11.75},{"z":13.9,"rect":[90.55,-14.6,90.64999999999999,1.2]}]},
       {"name":"roof monitor 5 east","levels":[{"z":7.8,"rect":[98.4,-14.6,106.45,1.2]},{"z":11.75},{"z":13.9,"rect":[106.35000000000001,-14.6,106.45,1.2]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7e988da5e54d7ceea41035c629194e36fc926b9353b5bd51369bb9f9450c6843",
+      "today": "9f9b583b6f0407bb6e025c845f60f34fb3579e08256a185e4078728ac679e975",
+      "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 3582440,
+    "trees": null,
+    "today": {
+      "wallM": 0.661,
+      "roofM": 0.55,
+      "triangles": 6312
+    },
+    "model": {
+      "wallM": 0.351,
+      "roofM": 0.142,
+      "triangles": 694
+    }
   }
 }

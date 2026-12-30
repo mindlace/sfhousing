@@ -49,5 +49,25 @@
       {"name":"solar array north-east","levels":[{"z":8.2,"outline":[[9.6,3.3],[14,3.3],[14,8.2],[9.6,8.2]]},{"z":8.45},{"z":9.6,"outline":[[9.6,8.1],[14,8.1],[14,8.2],[9.6,8.2]]}]},
       {"name":"south canopy","box":[-12,-15,2.4,17.6,-11.4,2.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b94d804bbcd1268571a09349b661de7daa01a9eb504e70072d80330c5079d007",
+      "today": "e25cc6ef55e5593bed0e94cff4dc13ed55bad2ca32c106fe6d2e00b95e8433c7",
+      "points": "23d2ba6ad3309f6040be9b5f109fa94289fd73abab7edf58c4988e303767a394",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 108503,
+    "trees": null,
+    "today": {
+      "wallM": 0.643,
+      "roofM": 0.279,
+      "triangles": 664
+    },
+    "model": {
+      "wallM": 0.505,
+      "roofM": 0.255,
+      "triangles": 496
+    }
   }
 }

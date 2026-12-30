@@ -29,5 +29,25 @@
       {"name":"hall","levels":[{"z":0,"rect":[-11.8,-22,11.7,22.6]},{"z":6.6},{"z":7.22,"rect":[1,-15.5,1.1,16.5]}]},
       {"name":"south awning","levels":[{"z":5.6,"rect":[-11.8,-23.3,11.7,-21.9]},{"z":5.95},{"z":6.75,"rect":[-11.8,-22.1,11.7,-21.9]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1c39d5892af62204272f6caf9600f33c9b9d2ec25c4ac49b4b70df552843df83",
+      "today": "9d9ad463772b51c86376591008475a3112c0d168c7ef8b7fbe437d086e2b9971",
+      "points": "c41353fdac6cb17122e8bcee6549ce85a10ea65de4c9e97e2487321e3e87be47",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 73082,
+    "trees": null,
+    "today": {
+      "wallM": 0.487,
+      "roofM": 0.203,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.135,
+      "triangles": 44
+    }
   }
 }

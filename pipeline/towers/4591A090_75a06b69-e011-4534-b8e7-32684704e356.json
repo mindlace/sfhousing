@@ -35,5 +35,25 @@
       {"name":"southeast wing","box":[17.1,-33.9,0,25.3,-30,2.4]},
       {"name":"southeast wing roof","box":[16.7,-34.2,2.3,25.6,-30,2.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3dc8ad73928bf5b2e79739a074b5424e03cf7857cefc6df50bcee149baea027d",
+      "today": "59d1fb9ab6cff49efc40ab4fbb931405088edc70314c3df116fea0c77d87106a",
+      "points": "c23314e088a19b44adac2adefa96d4ee8f1e467dbf68fd76c9ea016f9804e35f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 311070,
+    "trees": null,
+    "today": {
+      "wallM": 0.724,
+      "roofM": 0.385,
+      "triangles": 454
+    },
+    "model": {
+      "wallM": 0.08,
+      "roofM": 0.062,
+      "triangles": 198
+    }
   }
 }

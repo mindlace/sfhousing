@@ -55,5 +55,25 @@
       {"name":"east court plant","box":[14.8,3.7,8,17.6,6.4,9.4]},
       {"name":"northeast shed","levels":[{"z":0,"outline":[[18.5,2.8],[23.5,2.8],[23.5,11.4],[18.5,11.4]]},{"z":8.4},{"z":11.5,"outline":[[18.5,2.8],[23.5,2.8],[23.5,2.9],[18.5,2.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f72a818b8c75c8f40c5cd95999ca8b845dfdc32e16211036496dfb7ec307896b",
+      "today": "9776a78f1c9dc90af0c610c30dd3c18c4b6775a99bf00d33d0c640d0dca16e91",
+      "points": "59037f1b32eda05e3bd67dde8e984d52384c55ca0c0d920d4c973f5bacb53702",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 131646,
+    "trees": null,
+    "today": {
+      "wallM": 0.365,
+      "roofM": 0.136,
+      "triangles": 710
+    },
+    "model": {
+      "wallM": 0.215,
+      "roofM": 0.114,
+      "triangles": 520
+    }
   }
 }

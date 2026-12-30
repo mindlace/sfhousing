@@ -257,5 +257,25 @@
       {"name":"cooling tower deck","levels":[{"z":59,"outline":[[12,2.35],[19.4,2.35],[19.4,3.4],[12,3.4]]},{"z":62.68}]},
       {"name":"cooling tower deck north","levels":[{"z":59,"outline":[[12,5],[19.4,5],[19.4,12.4],[12,12.4]]},{"z":62.68}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cd3b447f71bba197fa17b56485f03f86d30a6093946e15de3bc5ac6ca9c9f571",
+      "today": "7bf78ae083be2b0a4d6fa8d372b28a9a33607cfd824d60ff96b998450c499668",
+      "points": "375acfcf1d4361df58e560b2cf85917194aa504d9ee4ae988afc666b1c5439a5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 189223,
+    "trees": null,
+    "today": {
+      "wallM": 0.958,
+      "roofM": 0.786,
+      "triangles": 76
+    },
+    "model": {
+      "wallM": 0.12,
+      "roofM": 0.235,
+      "triangles": 4108
+    }
   }
 }

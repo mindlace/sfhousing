@@ -53,5 +53,25 @@
       {"name":"pavilion roof","levels":[{"z":10.4,"outline":[[-22.4,-65],[23.1,-65],[23.1,-44],[-22.4,-44]]},{"z":10.7},{"z":13.2,"outline":[[-22.4,-54.55],[23.1,-54.55],[23.1,-54.45],[-22.4,-54.45]]}]},
       {"name":"cross gable","levels":[{"z":0,"outline":[[-16.4,-67.7],[-8.6,-67.7],[-8.6,-41.9],[-16.4,-41.9]]},{"z":8.4},{"z":9.9,"outline":[[-12.55,-67.7],[-12.45,-67.7],[-12.45,-41.9],[-12.55,-41.9]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a863d3867ab63a30adf1384cad09f773b7a02594d88e05f63fca2409c980522c",
+      "today": "3f603dbfb39bfa3020c3eb9d31851c3bbd5364b45a6f82b3f234800e908481f4",
+      "points": "333e86d63b4dcb168c91d734e2e5015c00ecc502dc6f0fb29c307e0a36f20833",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 803978,
+    "trees": null,
+    "today": {
+      "wallM": 1.227,
+      "roofM": 0.916,
+      "triangles": 2638
+    },
+    "model": {
+      "wallM": 0.247,
+      "roofM": 0.12,
+      "triangles": 656
+    }
   }
 }

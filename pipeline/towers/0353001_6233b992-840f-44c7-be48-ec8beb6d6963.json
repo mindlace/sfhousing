@@ -93,5 +93,25 @@
       {"name":"east plant screen","levels":[{"z":7.5,"rect":[22.8,9,57.6,15.2],"holes":[[[23.4,10.5],[57,10.5],[57,14.7],[23.4,14.7]]]},{"z":10.7}]},
       {"name":"east roof light","box":[18.3,-8.4,7.5,28,-6.1,12.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6a500020db6ba6a5a88c986d2e040e4dcd242f5fa4336db80058b6ffd6d0552a",
+      "today": "d1dac7914b2ba695337d9522d61de3461b0267740569eb1592530dcd1d9d70ec",
+      "points": "83a1f593db7d244b4201a07e26877409d19c463791283e2447f1411b5b5816d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 533653,
+    "trees": null,
+    "today": {
+      "wallM": 0.848,
+      "roofM": 0.97,
+      "triangles": 3656
+    },
+    "model": {
+      "wallM": 0.224,
+      "roofM": 0.235,
+      "triangles": 1220
+    }
   }
 }

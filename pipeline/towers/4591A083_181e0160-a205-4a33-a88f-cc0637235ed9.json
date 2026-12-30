@@ -24,5 +24,25 @@
       {"name":"duct plant north","box":[-32,42.7,9,-24,45.3,12]},
       {"name":"duct plant south","box":[-32,37,9,-25.4,39.6,12]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d736295302b1bb2c1d327879dfbdf1193210eaa7344674a0f7562b932481142f",
+      "today": "45607edf86e208663db15aa0255d3a934d94bfbb6d74e704184294848135da99",
+      "points": "f2b31daddc3b59fa13de1a5ac0b8601cbec14d71724d9332b2e080edc48b4851",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 898678,
+    "trees": null,
+    "today": {
+      "wallM": 0.388,
+      "roofM": 0.347,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.215,
+      "roofM": 0.096,
+      "triangles": 116
+    }
   }
 }

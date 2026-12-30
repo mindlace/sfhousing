@@ -26,5 +26,25 @@
       {"name":"north link","box":[-4.1,19.5,0,-1.4,25.8,4.35]},
       {"name":"yard shed","levels":[{"z":0,"outline":[[-13.1,10.4],[-1.5,10.4],[-1.5,20.1],[-13.1,20.1]]},{"z":4.42},{"z":6.03,"outline":[[-13.1,15.2],[-1.5,15.2],[-1.5,15.3],[-13.1,15.3]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87026409ab927b285c90ea5400990fa2a9b7a22dca57b894b796eeae2789eeb3",
+      "today": "569482fb4ee3d59e2038f22a86a00a6509337898d2bef8a434492fc630309f48",
+      "points": "566d6d11f89b4ad74007d29f59910c0aae6f21fa306f7c16cc3247f963d96716",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 176970,
+    "trees": null,
+    "today": {
+      "wallM": 0.293,
+      "roofM": 0.629,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.071,
+      "triangles": 158
+    }
   }
 }

@@ -49,5 +49,25 @@
       {"name":"corner eave","box":[27,23.4,17.3,34.2,24.8,18.8]},
       {"name":"east eave","box":[32.5,14.8,17.3,34.2,24.8,18.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf4f3093d13ece19f1034122858a79b7fda774cd1f38b58860442fa44c01fd67",
+      "today": "9e111a06d57eedb2aae25578fe7f2a1083cf805c1428d5b347f999e6e521376b",
+      "points": "30aa8a56d2d012b73fddf85870c0bca1c4dec64811a88410ac486e6dd7099159",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 261224,
+    "trees": null,
+    "today": {
+      "wallM": 0.959,
+      "roofM": 0.55,
+      "triangles": 120
+    },
+    "model": {
+      "wallM": 0.242,
+      "roofM": 0.265,
+      "triangles": 1026
+    }
   }
 }

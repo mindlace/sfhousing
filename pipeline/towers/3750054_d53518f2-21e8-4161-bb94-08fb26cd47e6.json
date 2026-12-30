@@ -37,5 +37,25 @@
       {"name":"stair head","box":[3.4,6.8,5,5.4,8.6,8.8]},
       {"name":"stair head, low part","box":[3.4,5.2,5,5.4,6.8,7.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f7fce42891ee395cf9d0901e28befc9355ab859513376771299a82decbd35959",
+      "today": "98b5b22cf175a1d70369a1780894cf6625c50d362d12fea704e2120d65dc1910",
+      "points": "4da380edbacaa6f9cd0cb080a1bb66a4d1fd01f23128071ef920a2637e0e8a3f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 128968,
+    "trees": null,
+    "today": {
+      "wallM": 3.3,
+      "roofM": 0.647,
+      "triangles": 502
+    },
+    "model": {
+      "wallM": 3.276,
+      "roofM": 0.643,
+      "triangles": 250
+    }
   }
 }

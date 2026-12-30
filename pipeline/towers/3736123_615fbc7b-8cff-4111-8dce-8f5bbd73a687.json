@@ -54,5 +54,25 @@
       {"name":"south short duct","levels":[{"z":26.2,"outline":[[-3.2,-9],[-3.2,-10.5],[-2,-11.6],[13.2,-11.6],[14.5,-10.3],[14.5,-8.1],[12.5,-8.1],[12.5,-9.6],[-1,-9.6],[-1,-9]]},{"z":28.2}]},
       {"name":"link duct","box":[-0.7,-0.3,26.2,6,1.8,28.2]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",
+      "today": "349faa9e4ceec2c5ebd3374e10bc4c4f85f2d19de58b6807a928318c22bc1bae",
+      "points": "07c5814b3d44792d9726ad60f3bb01838727623af98e1d48f4338758798f2063",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 607755,
+    "trees": null,
+    "today": {
+      "wallM": 0.836,
+      "roofM": 0.799,
+      "triangles": 740
+    },
+    "model": {
+      "wallM": 0.213,
+      "roofM": 0.247,
+      "triangles": 566
+    }
   }
 }

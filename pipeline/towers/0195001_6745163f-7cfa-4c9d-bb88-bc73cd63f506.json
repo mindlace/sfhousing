@@ -30,5 +30,25 @@
       {"name":"east plant","box":[4,7.4,15,8,11.7,18.1]},
       {"name":"middle plant","box":[-3.6,-1.2,15,0.3,0.6,17.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2ba9a73d7deb758c892ea2fa257a3e0e005ff26820dde69fbceaef7f5b21dda3",
+      "today": "701b7bf0f7b40dfa99da5555444bd2b5f5a5edceee00f6e86ce3150da9c90e70",
+      "points": "fb4e468d9398e908d22bc19ccb50502d85f61a3399772bba398f08e6d684d618",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 104052,
+    "trees": null,
+    "today": {
+      "wallM": 0.67,
+      "roofM": 1.123,
+      "triangles": 182
+    },
+    "model": {
+      "wallM": 0.249,
+      "roofM": 0.55,
+      "triangles": 276
+    }
   }
 }

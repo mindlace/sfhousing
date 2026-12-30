@@ -19,5 +19,25 @@
       {"name":"parapet","levels":[{"z":0,"outline":[[-19.8,-19.85],[19.82,-19.85],[19.82,20.05],[-19.8,20.05]],"holes":[[[-19.3,-19.35],[19.32,-19.35],[19.32,19.55],[-19.3,19.55]]]},{"z":9.9}]},
       {"name":"hall and roof","levels":[{"z":0,"rect":[-19.6,-19.5,19.6,19.9]},{"z":8.7},{"z":9.05,"rect":[-19.2,-17.8,12.5,18]},{"z":9.3,"rect":[-14.5,-14.5,6.5,14.5]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "787b9932439e8294e23570958da4f7b28c8618fe8c918380b31914c3a62d65de",
+      "today": "c3bfeb766da6d262ed24d450eb62c84b99a9ce4c9c31b88e936a70e092da82f9",
+      "points": "92e9931dec3d9fee07e63b881308a2393eedce12d526ee1d0a2920f330b3eaf0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 146187,
+    "trees": null,
+    "today": {
+      "wallM": 0.097,
+      "roofM": 0.21,
+      "triangles": 28
+    },
+    "model": {
+      "wallM": 0.054,
+      "roofM": 0.095,
+      "triangles": 52
+    }
   }
 }

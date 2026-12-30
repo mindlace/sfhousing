@@ -852,5 +852,25 @@
       {"name":"porch roof","box":[-13.1,24.75,8.7,-10.7,26,9.05]},
       {"name":"porch roof","box":[-26.9,27.65,8.7,-24.2,29,9.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e937a0eb75f91eaa04266b46ea9483f82e59bafd710d917f3e86c1e4188de905",
+      "today": "d864064365deed9cda605089e0dc93f8af0e7c60951ad0c4056f022d6ea124ca",
+      "points": "529aff5ff9c93455529349a93e72f6496f4a16717b5e36bb5737d65fb0330a8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 858612,
+    "trees": null,
+    "today": {
+      "wallM": 0.361,
+      "roofM": 0.578,
+      "triangles": 3336
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.204,
+      "triangles": 23328
+    }
   }
 }

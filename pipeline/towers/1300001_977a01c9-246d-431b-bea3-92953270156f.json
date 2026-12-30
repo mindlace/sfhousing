@@ -33,5 +33,25 @@
       {"name":"dock south","box":[13.7,-9.1,0,31.9,10.6,0.9]},
       {"name":"eave units","box":[-5.5,-10,3.5,-1.1,-9.2,5.35]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2d3e20f5a30a120816ebd41ea8ee8d89cae6bb744296b3011dc54577f35f4326",
+      "today": "4b447deee79b9549dc891358d63ac99035b48b2682b3b9668f9e30a9368a0070",
+      "points": "b9d75e56860e3f9a5f0bb8d302987da0e24f2a7ea4561420474513bb4a7e603f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 120842,
+    "trees": null,
+    "today": {
+      "wallM": 0.192,
+      "roofM": 0.044,
+      "triangles": 36
+    },
+    "model": {
+      "wallM": 0.184,
+      "roofM": 0.04,
+      "triangles": 136
+    }
   }
 }

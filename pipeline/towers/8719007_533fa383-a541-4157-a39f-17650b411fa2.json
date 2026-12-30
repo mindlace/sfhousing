@@ -92,5 +92,25 @@
       {"name":"link penthouse","box":[-13.7,2.3,26.9,2.1,11.9,30.4]},
       {"name":"link stair","box":[-3,4.7,30.4,2.1,10.4,33]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5836b5f7a00aabc656633b11f9975ca5626c2f334eef7859502f075e750b7f78",
+      "today": "d662318a1c583c05f59aa53738e8beca675b7c479a25a04c1ad935c20483be90",
+      "points": "221223a3ff0be6f8afae914fef821187d63c916a86cac8aa54bbe04426414300",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 427670,
+    "trees": null,
+    "today": {
+      "wallM": 2.035,
+      "roofM": 2.125,
+      "triangles": 794
+    },
+    "model": {
+      "wallM": 0.23,
+      "roofM": 0.29,
+      "triangles": 1470
+    }
   }
 }

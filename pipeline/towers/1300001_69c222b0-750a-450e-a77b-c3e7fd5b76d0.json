@@ -40,5 +40,25 @@
       {"name":"chimney east end","box":[20.8,3.7,10.9,21.7,5,13.4]},
       {"name":"chimney south wing","box":[-2.9,-18.6,8,-1.3,-17.8,10.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "055c3dec51558b068512e8a6f5505623fe866117085b3a90826d7f90bc918122",
+      "today": "ee09391ce6491b8d5b8a7adc0addd550bb2ce3142856a6db8a9c9b8a61b917d0",
+      "points": "37a128a827fefc1748badd84a3f9dbb226e7b9b68d975c11c609c2bf77ab72fd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 101687,
+    "trees": null,
+    "today": {
+      "wallM": 0.442,
+      "roofM": 0.092,
+      "triangles": 204
+    },
+    "model": {
+      "wallM": 0.219,
+      "roofM": 0.069,
+      "triangles": 344
+    }
   }
 }

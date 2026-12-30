@@ -58,5 +58,25 @@
       {"name":"front entrance","levels":[{"z":0,"outline":[[53,-2.4],[57.7,-2.4],[57.7,7.6],[53,7.6]]},{"z":8.3}]},
       {"name":"front link","levels":[{"z":0,"outline":[[25,-1.1],[40,-1.1],[40,5.8],[25,5.8]]},{"z":11.2}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5cba4d518071fdf66780e883493f5435fbbf828bd6f864b084ff87c8215dbed0",
+      "today": "d5c516c632dfa4190a221b7740445b02dfcc7a4d708f6379c3355559a2af732b",
+      "points": "4de250317afe278018fe092d810d0a8e74f60f5b8ff7e237f07a7acc1729dd7b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1365435,
+    "trees": null,
+    "today": {
+      "wallM": 1.103,
+      "roofM": 1.706,
+      "triangles": 2286
+    },
+    "model": {
+      "wallM": 0.294,
+      "roofM": 0.443,
+      "triangles": 1070
+    }
   }
 }

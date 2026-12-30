@@ -224,5 +224,25 @@
       {"name":"stair to the east roof","levels":[{"z":99.5,"rect":[4.3,-25.6,7.2,-22.7]},{"z":100.7},{"z":102.2,"rect":[4.3,-25.6,4.8,-22.7]}]},
       {"name":"solid bay on the east","box":[9,25.7,0,12,33.95,8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cc07612c26efe0ef1f74331039645d27523f24ed1fa89c2690b473d8726281c6",
+      "today": "90994eb3caba6423c4c22a3c3b8b5176231b2b6fcbdc027a3af4636aa2632341",
+      "points": "e85cb2ccbea520ddd6a63b5b831bed894743d339ccaf6305cadc689b23ff843b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 270967,
+    "trees": null,
+    "today": {
+      "wallM": 0.264,
+      "roofM": 0.479,
+      "triangles": 904
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.17,
+      "triangles": 9918
+    }
   }
 }

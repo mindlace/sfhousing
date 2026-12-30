@@ -21,5 +21,25 @@
       {"name":"south parapet","box":[-15.5,-15.4,10,2.9,-15,11.55]},
       {"name":"court parapet","levels":[{"z":10,"outline":[[2.5,-15.4],[2.9,-15.4],[2.9,-1.7],[21.2,-1.7],[21.2,11.1],[20.8,11.1],[20.8,-1.3],[2.5,-1.3]]},{"z":11.55}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "02063b72baf240110dae0aefb6232a262d84d0f9f37be27fe2c345c1b794606d",
+      "today": "2c7c8953504bb7c4e1cd64e397672e98ccadd4c492deadfc6dc1ec0ae8682ee8",
+      "points": "46249b560fa41b289abf28bd41ad6e4b6286808f99fcb1392ae91a4a581901a8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 85536,
+    "trees": null,
+    "today": {
+      "wallM": 0.329,
+      "roofM": 0.222,
+      "triangles": 104
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.167,
+      "triangles": 48
+    }
   }
 }

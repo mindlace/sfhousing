@@ -390,5 +390,25 @@
       {"name":"flue house, high","box":[-9.3,12.95,65,-6.1,15.1,73.1]},
       {"name":"flue house, low","box":[-6.4,12.95,65,-5.4,15.1,70.05]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "815f23674a93481ec9c1a7b0406480d1743648c9792f2953fa67fb8dbab22f98",
+      "today": "49d8d71afb295bdc56f57ef46794d6f8bf1d384232149c2ea75430fc1332d4ce",
+      "points": "4087095bb70cbcd257989867fdb03523fc763256135ad6b03a228cdbe48959ac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 611433,
+    "trees": null,
+    "today": {
+      "wallM": 0.797,
+      "roofM": 0.866,
+      "triangles": 2938
+    },
+    "model": {
+      "wallM": 0.07,
+      "roofM": 0.244,
+      "triangles": 14852
+    }
   }
 }

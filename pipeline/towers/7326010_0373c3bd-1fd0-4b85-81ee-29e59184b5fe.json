@@ -23,5 +23,25 @@
       {"name":"lower parapet","levels":[{"z":0,"outline":[[-18.4,-55.8],[-1,-55.8],[-1,55.9],[-18.4,55.9]],"holes":[[[-18,-55.4],[-1.5,-55.4],[-1.5,55.5],[-18,55.5]]]},{"z":4.6}]},
       {"name":"block on the upper deck","box":[0,-45.8,5,7.5,-41.3,6.3]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26ec499575d96eacb75ca9343aae95ef6505ffcf7543891d677038c48f2da11d",
+      "today": "93c6f632a150711ad044ddc1c310d8337ee15c6a8eb64c7f0d0ea0593d242964",
+      "points": "69fc60b7b1625385de04e6532a4b3f1f97f1396039ce0b02c88b54567cfffe81",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 448576,
+    "trees": null,
+    "today": {
+      "wallM": 0.554,
+      "roofM": 0.203,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.083,
+      "triangles": 86
+    }
   }
 }

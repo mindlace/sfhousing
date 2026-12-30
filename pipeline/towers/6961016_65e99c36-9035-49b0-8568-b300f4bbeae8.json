@@ -46,5 +46,25 @@
       {"name":"roof fold 8","levels":[{"z":2.8,"outline":[[54.51,-5.03],[67.23,10.87],[67.15,10.94],[52.17,-2.85]]},{"z":5.2,"outline":[[55.02,-2.22],[55.15,-2.07],[55.08,-2],[54.94,-2.15]]}]},
       {"name":"roof fold 9","levels":[{"z":2.8,"outline":[[56.27,-6.67],[69.02,9.2],[68.94,9.27],[53.97,-4.52]]},{"z":5.2,"outline":[[56.81,-3.89],[56.95,-3.74],[56.87,-3.67],[56.74,-3.82]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "582ca634c4175003e443da6344b0d649f8a49a47064d5c6a35d59f8338964b5a",
+      "today": "d766cfd5bf6cb29e947af6fb690808a34739bbdc4f7435808cf3fb54c9d314d4",
+      "points": "f17009436b0f4fa6e7e55296ed3de45ef5ebb74cd6106bd22cd257f4d1dea6b0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 477153,
+    "trees": null,
+    "today": {
+      "wallM": 0.638,
+      "roofM": 1.05,
+      "triangles": 792
+    },
+    "model": {
+      "wallM": 0.281,
+      "roofM": 0.134,
+      "triangles": 586
+    }
   }
 }

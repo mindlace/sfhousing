@@ -37,5 +37,25 @@
       {"name":"east parapet, east","box":[19.7,-12.8,0,20.3,11.6,10.55]},
       {"name":"raised block","levels":[{"z":0,"outline":[[0.1,-12.8],[10.2,-12.8],[10.2,-8.5],[7,-8.5],[7,6.4],[0.1,6.4]]},{"z":12.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cf10f83eb7562cd9ba51add3280cb409a821104f43e119a550f013eb15efb7c0",
+      "today": "3aa1f2d283db00d4e483fdf721c218688217e9956ed3d7d9eedfd1bc2730c262",
+      "points": "57238aaa4020a15f55067dddbef9ce45baae77fd2a1dbf466fa5f9054c48ef0a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 114583,
+    "trees": null,
+    "today": {
+      "wallM": 0.6,
+      "roofM": 0.246,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.142,
+      "roofM": 0.085,
+      "triangles": 92
+    }
   }
 }

@@ -20,5 +20,25 @@
       {"name":"front annex","levels":[{"z":0,"outline":[[-2.9,-37.2],[19,-37.2],[19,-23.7],[-0.7,-23.7],[-0.7,-30.2],[-2.9,-30.2]]},{"z":3.8}]},
       {"name":"west canopy","box":[-31.9,-6,4.4,-30.9,17.4,4.7]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2124bd0c2892cfab6849ea1cc7f192f1e660e383f8a12f1e279c320272d70162",
+      "today": "ee3f096b35e04d6c0ed0f440669f82d166f7de0dc423ca31f6bb476281359897",
+      "points": "0e70d43a613c493e27ef8044f3167db107916914bd9f7b1ef2c4729e7bb1a2f3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 211700,
+    "trees": null,
+    "today": {
+      "wallM": 0.44,
+      "roofM": 0.81,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.133,
+      "roofM": 0.231,
+      "triangles": 92
+    }
   }
 }

@@ -44,5 +44,25 @@
       {"name":"court canopy","box":[-7.5,-0.2,4.2,-2.6,3.45,4.47]},
       {"name":"lean-to","levels":[{"z":0,"rect":[17.1,-0.1,19.85,2.75]},{"z":4.3},{"z":5,"rect":[17.1,-0.1,19.85,0]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af88a0ebd12b2a04848fc8c5963bee1449a4575f4ec6aaedb627ba1acb54112e",
+      "today": "09c5eb39a7885114b278ef9102caa2c8c7d126b0b100d3203fe5dcedae3f475c",
+      "points": "db5a82df3d350a25e8157581465a767f901ca7f14c55c7a23b2c73595721b39f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 145970,
+    "trees": null,
+    "today": {
+      "wallM": 1.262,
+      "roofM": 0.168,
+      "triangles": 268
+    },
+    "model": {
+      "wallM": 1.071,
+      "roofM": 0.148,
+      "triangles": 266
+    }
   }
 }

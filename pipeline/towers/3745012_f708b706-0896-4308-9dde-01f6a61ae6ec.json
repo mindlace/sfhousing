@@ -496,5 +496,25 @@
       {"name":"walkway","levels":[{"z":123.3,"outline":[[-11.623,-5.62],[-7.273,-11.02],[-6.727,-10.58],[-11.077,-5.18]]},{"z":123.65}]},
       {"name":"corner canopy","box":[7.9,7.9,2.95,18.6,18.35,3.27]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "03fcc158b6223ef192cb4af4169db0977b08354836bed7874f971c877d124666",
+      "today": "1da2b6d845bb19457b62dca9c07a0d795c5c7956c1cf57c69a90883aef83c7f9",
+      "points": "7e3546d7ef53fa55a099dc1f8d2fa7499aba83df1a6baa1cb78ff8c0f1d17405",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 457876,
+    "trees": null,
+    "today": {
+      "wallM": 0.544,
+      "roofM": 0.827,
+      "triangles": 1170
+    },
+    "model": {
+      "wallM": 0.153,
+      "roofM": 0.23,
+      "triangles": 16582
+    }
   }
 }

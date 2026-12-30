@@ -30,5 +30,25 @@
       {"name":"curved canopy","levels":[{"z":9.4,"outline":[[-32.1,4.4],[-31.8,2.4],[-31,0.6],[-29.9,-1],[-28.4,-2.5],[-26.8,-3.6],[-25,-4.1],[-25,-2.2],[-26.9,-1.1],[-28.3,0.3],[-29.4,1.8],[-30.2,3.4],[-30.5,4.4]]},{"z":9.75}]},
       {"name":"east canopy","box":[25.9,-2,9.5,28.7,1.7,9.8]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c48ea2592ee9fb4ad38e00adb3de7343b01ea55ee722c33df8a10a03b584f01f",
+      "today": "e748f23d1a1601eb674b5889176319501dfba480a4c3fb360020f56ce318f972",
+      "points": "396d9d9b86bbe72e0591566ab6bd7263f69e1b90e2440f6d9053c414636f5f47",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 141899,
+    "trees": null,
+    "today": {
+      "wallM": 0.414,
+      "roofM": 0.162,
+      "triangles": 228
+    },
+    "model": {
+      "wallM": 0.2,
+      "roofM": 0.097,
+      "triangles": 278
+    }
   }
 }

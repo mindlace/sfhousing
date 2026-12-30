@@ -22,5 +22,25 @@
       {"name":"unit west","box":[-3,0,18.4,-0.5,9.3,20.7]},
       {"name":"duct west","box":[-4.9,0,18.4,-3,1.6,20.6]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5fa4122492c1f2e4dd007928e98612f17cb40afd60f2efb3f22da34aaf8a6d14",
+      "today": "ce834500bb257a699d33b6867a6769cbe2e5536d045b9bde94ec2f5bce448361",
+      "points": "dbb752ae9d8708d08e1cd5dcaa726bd93d8452cbf43e17b657c7b1ae429e7755",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 98897,
+    "trees": null,
+    "today": {
+      "wallM": 0.185,
+      "roofM": 0.456,
+      "triangles": 558
+    },
+    "model": {
+      "wallM": 0.169,
+      "roofM": 0.179,
+      "triangles": 160
+    }
   }
 }

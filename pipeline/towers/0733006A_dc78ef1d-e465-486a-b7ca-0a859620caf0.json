@@ -41,5 +41,25 @@
       {"name":"tiled roof over the entrance","levels":[{"z":0,"outline":[[-19.5,-3.8],[-16.4,-3.8],[-16.4,3.6],[-19.5,3.6]]},{"z":5.5},{"z":7.8,"outline":[[-16.5,-3.8],[-16.4,-3.8],[-16.4,3.6],[-16.5,3.6]]}]},
       {"name":"porch","box":[-24.3,-4,0,-19.5,4,4.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c5344b06741eaf1d8b95dd28abc19902d16a1e3bfe781ebbac1ef75a1efa3196",
+      "today": "35a5c20156e4ffa45d6d539c8a25af15d9cb2652d0f7cec34436b750cbdecac8",
+      "points": "907c5762348903e0cb81f6727bf62df805b5a0df5e232a9e815d27bbcb5b6677",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 195655,
+    "trees": null,
+    "today": {
+      "wallM": 0.442,
+      "roofM": 0.742,
+      "triangles": 654
+    },
+    "model": {
+      "wallM": 0.187,
+      "roofM": 0.218,
+      "triangles": 360
+    }
   }
 }

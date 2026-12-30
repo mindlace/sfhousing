@@ -56,5 +56,25 @@
       {"name":"cooler 2","box":[27.3,11,27,35.4,13.8,30]},
       {"name":"cooler 3","box":[27.3,15,27,35.4,17.7,30]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "da5c5e0bf03eceaee39baa735ee7c6e3f12876d7051bd4e49fb2e664b3baaf8d",
+      "today": "6bdce71c98437e42367e39240fe4ec4a7eb9c0cb9ac475f9e6f4dbd39f153293",
+      "points": "852a14184e4d8b5f56eecf43e22677a0f8f193ea67f212c4101fa4ff6afaf04d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 1111657,
+    "trees": null,
+    "today": {
+      "wallM": 0.521,
+      "roofM": 0.939,
+      "triangles": 1302
+    },
+    "model": {
+      "wallM": 0.188,
+      "roofM": 0.343,
+      "triangles": 462
+    }
   }
 }

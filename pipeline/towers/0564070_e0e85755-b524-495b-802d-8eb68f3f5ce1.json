@@ -32,5 +32,25 @@
       {"name":"penthouse","levels":[{"z":19,"rect":[-5.7,2.3,-1.7,6.9]},{"z":21.8},{"z":22.3,"rect":[-3.8,4.5,-3.6,4.7]}]},
       {"name":"west bay","levels":[{"z":0,"rect":[-12.2,-5.2,-9.8,-1.8]},{"z":6.9},{"z":7.5,"rect":[-12.2,-3.55,-9.8,-3.45]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d9ba8eaff1ea7733c6b6041d9d0e75248956f7e389f9a30fd1f576f4b4fba114",
+      "today": "8aafd4aefbdb78a8f4a0f589e466c5e0f85e985a08787b8928a7bd1d239fe695",
+      "points": "9773486b2914187f03ec9a51373f297688b18ecc68a4bc8532f1256aad61f80d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 65301,
+    "trees": null,
+    "today": {
+      "wallM": 0.461,
+      "roofM": 0.166,
+      "triangles": 438
+    },
+    "model": {
+      "wallM": 0.173,
+      "roofM": 0.131,
+      "triangles": 316
+    }
   }
 }

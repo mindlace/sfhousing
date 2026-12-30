@@ -45,5 +45,25 @@
       {"name":"plant by court","box":[-43.5,28.5,8,-41,32,11.3]},
       {"name":"plant south","box":[25.2,-17,8,29.4,-12.3,10.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9d7e22225584a86f75812df768f0df30d8c9503824393f04a9b9d0dfb20d921d",
+      "today": "edb5db655f79948cbd51f9b8ed742ff5426a7f5ba169a392400314a4cbda2aa6",
+      "points": "8589083d61407c1ac9648524fa6db8fce63dc9181b01a9306eca64c15f48ea4c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 595313,
+    "trees": null,
+    "today": {
+      "wallM": 1.076,
+      "roofM": 0.883,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.199,
+      "triangles": 298
+    }
   }
 }

@@ -31,5 +31,25 @@
       {"name":"east vent house","levels":[{"z":14,"outline":[[7.3,1.1],[10.7,1.1],[10.7,3.4],[7.3,3.4]]},{"z":16.2},{"z":16.75,"outline":[[7.3,2.2],[10.7,2.2],[10.7,2.3],[7.3,2.3]]}]},
       {"name":"entrance bridge","box":[-0.9,-19.3,3.2,2.6,-10,3.9]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d88deb0d6b1a29bea2ffae088ec324242c2deac88e46deeaa4d4fc69b9976afd",
+      "today": "2a38d14b5c35a23c0443f6c6b72c0a57b92e74784f3450aa002ca921cb27f4bb",
+      "points": "685c8ab650bc80a23061d0f49735bdaf02456369b15b4f11a035a6b64ef725b3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 100328,
+    "trees": null,
+    "today": {
+      "wallM": 1.076,
+      "roofM": 0.514,
+      "triangles": 210
+    },
+    "model": {
+      "wallM": 0.127,
+      "roofM": 0.113,
+      "triangles": 388
+    }
   }
 }

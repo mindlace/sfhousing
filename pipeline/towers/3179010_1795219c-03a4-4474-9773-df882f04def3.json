@@ -38,5 +38,25 @@
       {"name":"penthouse east","box":[20.6,-4.5,18,25.8,5.2,21.75]},
       {"name":"plant","box":[15.7,6.5,18,18.2,12,23.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "69dd1d29e465cb757278469b5efadfd5d36d69a0b46f91f964c50590b311dac4",
+      "today": "210ecff472992df8d86310888ec06db9dc548b232ba9a0fe8396375806c756fd",
+      "points": "bd6b115f6950fa2155f8e6e62115407ececd50311b06ddb6c77738fe61154f61",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 343401,
+    "trees": null,
+    "today": {
+      "wallM": 0.373,
+      "roofM": 0.304,
+      "triangles": 240
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.081,
+      "triangles": 336
+    }
   }
 }

@@ -32,5 +32,25 @@
       {"name":"south-east wing","box":[0.5,-46.2,0,15.8,-40,3.4]},
       {"name":"north canopy","box":[-15.5,46.7,3.1,-9.3,48.5,3.4]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "e28ccb7a802b2d2eeabb16139e016254dd7af9953401a0dcf0150284782b7371",
+      "today": "3d60e071552305f0152e2221946c0311987d82cada78ba4c8bc6c3d5ef986e52",
+      "points": "6bb9849df7157e0d8f5f173326cd759ec53989789f2a3c6e9cc9bebec5add573",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 271839,
+    "trees": null,
+    "today": {
+      "wallM": 0.355,
+      "roofM": 0.69,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.16,
+      "roofM": 0.095,
+      "triangles": 138
+    }
   }
 }

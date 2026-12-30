@@ -32,5 +32,25 @@
       {"name":"south-west porch","box":[-7.6,-17,0,-3.5,-11.9,9.36]},
       {"name":"tower","levels":[{"z":0,"outline":[[3.1,-17.7],[8.2,-17.7],[8.2,-12.3],[3.1,-12.3]]},{"z":15.05},{"z":15.05,"outline":[[2.9,-17.9],[8.7,-17.9],[8.7,-12.1],[2.9,-12.1]]},{"z":15.25},{"z":18.65,"outline":[[5.75,-15.05],[5.85,-15.05],[5.85,-14.95],[5.75,-14.95]]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "000d335bfb5dfa0af29870f9f3df5f90177b220c1938a2b3c15a5705a6e02d05",
+      "today": "204fd7d9b41c4354a170bc3f1bc49e41a2f2088b0218d57045d3f94eecfb4442",
+      "points": "16e89a209c0fbce93d2a5910a06def4538aafa481c73ba33645444b847267126",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 44834,
+    "trees": null,
+    "today": {
+      "wallM": 0.261,
+      "roofM": 0.061,
+      "triangles": 234
+    },
+    "model": {
+      "wallM": 0.146,
+      "roofM": 0.053,
+      "triangles": 268
+    }
   }
 }

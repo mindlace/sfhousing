@@ -126,5 +126,25 @@
       {"name":"north ledge","box":[-6.5,23,0,18,26,5.1]},
       {"name":"outside stair","box":[-6.5,23,0,-2.9,30.2,20.5]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8bd7b7ff2c05ad66bd60b82fa5d6b8f4eaa4489054a5006d8365850512204f34",
+      "today": "51e28a934799154a03160e73bc2e564f78c097ce983051fd24325b6992ac174c",
+      "points": "40c4d245be58116b5ac13102f2cebf58af59f4793f7a4aa15447ac50d496f59b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 920720,
+    "trees": null,
+    "today": {
+      "wallM": 1.733,
+      "roofM": 1.422,
+      "triangles": 1046
+    },
+    "model": {
+      "wallM": 0.384,
+      "roofM": 0.332,
+      "triangles": 1244
+    }
   }
 }

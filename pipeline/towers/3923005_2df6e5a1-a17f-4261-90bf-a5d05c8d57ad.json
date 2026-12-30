@@ -27,5 +27,25 @@
       {"name":"plant, east","levels":[{"z":14,"outline":[[23.5,1.9],[30.2,1.9],[30.2,6.5],[27.2,7],[26.8,5],[23.9,5],[23.7,8.4],[20.9,8],[21.5,5.2],[18,5.2],[18,2.3]]},{"z":16.6}]},
       {"name":"stair house","levels":[{"z":14,"outline":[[26.2,-5.4],[28.8,0.6],[24.5,1.6],[22.6,-2.3]]},{"z":18}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f76ad87a34ef9cd4a4c9c1a9ce8cb6975d8a86910e2b9317e90e2045f9db05bd",
+      "today": "1320f0fae58a20f6f864c816d85dff10b6f2f7f2c9fcb97e0e78c47c52bdbc49",
+      "points": "a3a1ddb2701e3b5965aa53e3daf2f9ce50d1149193cc6d4b1d1f3312c760aa28",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 157297,
+    "trees": null,
+    "today": {
+      "wallM": 0.342,
+      "roofM": 0.637,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.171,
+      "roofM": 0.283,
+      "triangles": 234
+    }
   }
 }

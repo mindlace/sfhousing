@@ -71,5 +71,25 @@
       {"name":"balcony south 1 at 3.4","box":[-14.5,-16,3.1,-11.3,-14.4,3.4]},
       {"name":"balcony south 1 at 6.15","box":[-14.5,-16,5.85,-11.3,-14.4,6.15]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "000ac96f0558eb007487faa4e708f977bae4918c74e04c7ccba80a04c195c3d3",
+      "today": "69c229aec6760e714632f28f2308fc936d11ead48b2d786d13348b58bb79a07b",
+      "points": "e59cec81be09406c816e8ace3fdf99fca1a0b9d539cc77f28981f21a68b886ae",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 89190,
+    "trees": null,
+    "today": {
+      "wallM": 0.632,
+      "roofM": 0.235,
+      "triangles": 218
+    },
+    "model": {
+      "wallM": 0.266,
+      "roofM": 0.109,
+      "triangles": 884
+    }
   }
 }

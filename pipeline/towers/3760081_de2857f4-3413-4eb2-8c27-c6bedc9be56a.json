@@ -30,5 +30,25 @@
       {"name":"rear bay","levels":[{"z":0,"outline":[[9,-8.19],[17.75,-8.58],[18.3,8.5],[9,8.65]]},{"z":4.7}]},
       {"name":"rear parapet","levels":[{"z":4,"outline":[[9,-8.19],[17.75,-8.58],[18.3,8.5],[9,8.65]],"holes":[[[9.25,8.3],[17.98,8.15],[17.45,-8.27],[9.25,-7.95]]]},{"z":5.75}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f0cb822f2335909756cae01eb9083f0499e38d5cd9ac19eade609e036f1f8619",
+      "today": "33deea8acc7672a02359c4e8ad5dfdb3de32afa98465d9c2d208b7a1f44aa79e",
+      "points": "c793abc1d8c0fd3d1aaef3280448306f3ea5742d4981dfb2f10fce8c31a32a6d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 49709,
+    "trees": null,
+    "today": {
+      "wallM": 0.271,
+      "roofM": 0.21,
+      "triangles": 552
+    },
+    "model": {
+      "wallM": 0.268,
+      "roofM": 0.167,
+      "triangles": 294
+    }
   }
 }

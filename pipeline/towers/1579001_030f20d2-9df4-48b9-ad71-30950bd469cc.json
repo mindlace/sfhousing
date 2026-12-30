@@ -32,5 +32,25 @@
       {"name":"stage","levels":[{"z":0,"outline":[[29.2,9.8],[42.6,9.8],[42.6,17.9],[29.2,17.9]]},{"z":7}]},
       {"name":"stage parapet","levels":[{"z":6,"outline":[[29.2,9.8],[42.6,9.8],[42.6,17.9],[29.2,17.9]],"holes":[[[29.599999999999998,17.5],[42.2,17.5],[42.2,10.200000000000001],[29.599999999999998,10.200000000000001]]]},{"z":7.8}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b5e2db0114ae8c561a4b586ab67ae1173190396de89c2239ac802154a7caa78d",
+      "today": "5186a194fbde422e3ff988d612055e0853bc529ee297416f892f47b4f1e2af4f",
+      "points": "7bd343e66d8eb73254b3053c62d1e57a3e9c086247fef626f7bf3e9f7dc478e0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 433332,
+    "trees": null,
+    "today": {
+      "wallM": 0.731,
+      "roofM": 1.072,
+      "triangles": 180
+    },
+    "model": {
+      "wallM": 0.126,
+      "roofM": 0.112,
+      "triangles": 276
+    }
   }
 }

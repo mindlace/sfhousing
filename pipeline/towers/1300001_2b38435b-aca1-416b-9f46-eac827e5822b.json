@@ -36,5 +36,25 @@
       {"name":"east wing roof","levels":[{"z":6.2,"rect":[13.55,-9.65,22.95,18.1]},{"z":6.5},{"z":8.35,"rect":[18.2,-9.65,18.3,18.1]}]},
       {"name":"east stair","levels":[{"z":0,"rect":[14.65,17.7,20.35,19.1]},{"z":3.9,"rect":[18.25,17.7,20.35,19.1]}]}
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bac1b0410c96c82dc3bbe251b8007b964c7bea91cee44f1df59a6fe41ae1f79e",
+      "today": "ba3d9f119a439e9a8a17224861570597ed18f52ce3d0b79c6c1d35146d0bc411",
+      "points": "2ea1c79fc55fa193e2257cdbd0768129ccfcd5328cc9641069f2d3f75119a3e3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 146159,
+    "trees": null,
+    "today": {
+      "wallM": 0.42,
+      "roofM": 0.366,
+      "triangles": 168
+    },
+    "model": {
+      "wallM": 0.174,
+      "roofM": 0.045,
+      "triangles": 334
+    }
   }
 }
