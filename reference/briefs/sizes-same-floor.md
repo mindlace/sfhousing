@@ -71,11 +71,13 @@ same, with the same design or with another, since only one of the two was or wil
 Are these two pieces of building work the same work, so that the floor each one makes or changes is
 the same floor?
 
-- `yes`: Both are of one building, addition or change of use: a later filing that takes the place of
+- `yes`: Both make or change the same floor of one building: a later filing that takes the place of
   a plan that was not built, with the same design or another; a site permit and its later parts; a
-  revision of the same plans; or a permit for one part of the same work.
-- `no`: Each makes or changes floor of its own, even where they belong to one project, such as
-  separate buildings on one lot; or the later one is other work on floor that the earlier one had
+  revision of the same plans that is of the floor the first one measures; or a permit for one part
+  of the work that the other covers.
+- `no`: Each makes or changes floor of its own: separate buildings on one lot, even where they
+  belong to one project; a revision or a later filing that makes other floor of the same building,
+  such as another storey or another addition; or later work on floor that the earlier one had
   already finished.
 - `unsure`: The records and what you can find do not settle it.
 
