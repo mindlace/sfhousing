@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { unmatchedEdges } from '../../../../massing/test/mesh-checks';
 import { BridgeBuilder, type PartKind, type Point } from './parts';
-import { isInside, onlyParts, volume } from './test/surface';
+import { isInside, onlyParts, volume, unmatchedEdges } from './test/surface';
 
 const made = (kind: PartKind, draw: (b: BridgeBuilder) => void) => {
   const b = new BridgeBuilder().part('one', kind);

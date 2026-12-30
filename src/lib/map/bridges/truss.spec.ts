@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { unmatchedEdges } from '../../../../massing/test/mesh-checks';
 import { BridgeBuilder } from './parts';
-import { isInside } from './test/surface';
+import { isInside, unmatchedEdges } from './test/surface';
 import { truss } from './truss';
 
 const SECTION = {

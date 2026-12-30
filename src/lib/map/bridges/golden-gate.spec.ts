@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { unmatchedEdges } from '../../../../massing/test/mesh-checks';
 import type { ModelMesh } from '../mesh/lot-control';
 import { goldenGate } from './golden-gate';
 import { cableCentreZ, cableLine, ropeLines } from './golden-gate-spans';
 import { roadZ, SIZES } from './golden-gate-sizes';
 import { besideLine } from './golden-gate-viaducts';
 import type { Point } from './parts';
-import { isInside, onlyParts, volume } from './test/surface';
+import { isInside, onlyParts, volume, unmatchedEdges } from './test/surface';
 
 const mesh = goldenGate();
 const TOWERS = [

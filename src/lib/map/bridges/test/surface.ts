@@ -14,6 +14,30 @@ const cross = (a: Point, b: Point): Point => [
   a[0] * b[1] - a[1] * b[0]
 ];
 
+/** Corners closer than this are one point: each face has vertices of its own. */
+const SAME_POINT_M = 0.005;
+
+/**
+ * The edges with more triangles running one way along them than the other, corners taken together
+ * by place: 0 for a mesh with no gap, even where two solids touch along a line.
+ */
+export function unmatchedEdges(mesh: ModelMesh): number {
+  const surplus = new Map<string, number>();
+  const key = (i: number) =>
+    corner(mesh, i)
+      .map((v) => Math.round(v / SAME_POINT_M))
+      .join(',');
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    const keys = [key(t), key(t + 1), key(t + 2)];
+    keys.forEach((a, c) => {
+      const b = keys[(c + 1) % 3];
+      const [edge, way] = a < b ? [`${a}|${b}`, 1] : [`${b}|${a}`, -1];
+      surplus.set(edge, (surplus.get(edge) ?? 0) + way);
+    });
+  }
+  return [...surplus.values()].filter((n) => n !== 0).length;
+}
+
 /** Cubic metres inside a closed mesh; positive when its faces look outward. */
 export function volume(mesh: ModelMesh): number {
   let sum = 0;
