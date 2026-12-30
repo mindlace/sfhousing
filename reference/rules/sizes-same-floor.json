@@ -12,5 +12,5 @@
       }
     }
   },
-  "bars": { "bar": null, "unsureFrom": null }
+  "bars": { "bar": 0.75, "unsureFrom": 0.15 }
 }

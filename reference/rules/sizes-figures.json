@@ -41,5 +41,5 @@
       }
     }
   },
-  "bars": { "relation": null, "role": null, "use_before": null }
+  "bars": { "relation": 0.85, "role": 0.5, "use_before": 0.05 }
 }

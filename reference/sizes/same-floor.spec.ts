@@ -87,6 +87,7 @@ beforeAll(() => {
 
 const table = readSizesTable(repoRoot, 'same-floor');
 const withBars = { ...table, bars: { bar: 0.6, unsureFrom: 0.3 } };
+const noBars = { ...table, bars: { bar: null, unsureFrom: null } };
 const wanted = (): FloorJob[] => SAME_FLOOR.wanted(dataDir, table);
 function answer(chances: Record<string, number>): void {
   const items = wanted().flatMap((job) => {
@@ -178,7 +179,7 @@ describe('sameFloor', () => {
   it('is unsure with no answer or no bar, and no for a pair that is never asked', () => {
     expect(sameFloor(dataDir, withBars)(key(FIRST), key(AGAIN))).toBe('unsure');
     answer({ [named(FIRST, AGAIN)]: 0.99 });
-    expect(sameFloor(dataDir, table)(key(FIRST), key(AGAIN))).toBe('unsure');
+    expect(sameFloor(dataDir, noBars)(key(FIRST), key(AGAIN))).toBe('unsure');
     expect(sameFloor(dataDir, withBars)(key(FITOUT), key(ALONE))).toBe('no');
   });
 
