@@ -2,20 +2,20 @@
   "counts": {
     "entitledDiffers": 169,
     "jobs": {
-      "all": 21973,
+      "all": 21972,
       "bridged": 0,
       "several": 516
     },
     "marks": {
       "contradicted": 64,
       "settled": 72620,
-      "unsettled": 30974
+      "unsettled": 30973
     },
     "projects": {
       "delivered": 30474,
       "delivered-in-part": 499,
       "ended": 13913,
-      "open": 58772
+      "open": 58771
     },
     "samePermitPairs": 1366
   },
@@ -184,7 +184,7 @@
       {
         "bucket": "2006",
         "items": 4201,
-        "sha256": "aab49378a39620d8c2240495efd3c47a0dcdf2a3e284ef1356ef3f0c176cad29"
+        "sha256": "263a9ad49198e1ecf4501c123e3a119455f3fbc8cd3be2614e7a4332182cca2a"
       },
       {
         "bucket": "2007",
@@ -366,7 +366,7 @@
       {
         "bucket": "1988",
         "items": 808,
-        "sha256": "34d6e541e6647f8ffd3dffd9f282269a856b6ee19df03f361ba2e9698d6775da"
+        "sha256": "896a0c378fcc629d2f8f52256473457962e3c140dc486fd7b2fdf00f6525c3dd"
       },
       {
         "bucket": "1989",
@@ -455,8 +455,8 @@
       },
       {
         "bucket": "2006",
-        "items": 2527,
-        "sha256": "64f5abcfcd901e2ca1f53a3ec21d82bc5f6fb464b9725460181fb28cd32f4dc3"
+        "items": 2526,
+        "sha256": "7f0f85c7178085bb84b0d1b7f37e29c9377f69841e64414231e3333eafcc3208"
       },
       {
         "bucket": "2007",
@@ -481,7 +481,7 @@
       {
         "bucket": "2011",
         "items": 2045,
-        "sha256": "8716e1a82dfb6ecc6b6b994e782313e52652f251faee059e132358c4b9126f58"
+        "sha256": "5f3fcfa43260410b20682e1c7862f930c5cd0a0bc7a9492de9cf94dd3a829f3b"
       },
       {
         "bucket": "2012",
@@ -506,12 +506,12 @@
       {
         "bucket": "2016",
         "items": 3285,
-        "sha256": "2607589852d57a1c4addc0b36b502cca54845db971ed1327ecd5952793ae46c7"
+        "sha256": "2447000ec8246e166cabde9361e106bf507edfc0248be8fd81c70a380983708c"
       },
       {
         "bucket": "2017",
         "items": 3164,
-        "sha256": "5152e6d3c5e10db7fbcbf1b228f28b16271ecdd2607de155cbe4d1195b81e9f1"
+        "sha256": "0757f1d6aff7b134d7eb54b40f0787a0e203908827d95dcc6dfeb74b1bd12cc1"
       },
       {
         "bucket": "2018",
@@ -536,7 +536,7 @@
       {
         "bucket": "2022",
         "items": 2396,
-        "sha256": "e0fbd25dc033646a65b47a42dbfa24d41841875f3ac2521dca0d7c2de96ac44a"
+        "sha256": "4dacd8eff956747c3968691d6ba47adcf5f4894046f1b6aa13a3e0b76ade2596"
       },
       {
         "bucket": "2023",
@@ -802,7 +802,7 @@
       },
       {
         "path": "reference/lib/build.ts",
-        "sha256": "a9d4aebe505b95e53620a99408e0361d7566fb590e264ea59a49aa4f7c4cf073"
+        "sha256": "9bb03d9dce8353320524f566cb34bc5c3bf6aaeec06b949ddbfa280871448d5e"
       },
       {
         "path": "reference/lib/cannot-run.ts",
@@ -846,15 +846,15 @@
       },
       {
         "path": "reference/lib/reader.ts",
-        "sha256": "0f7d00d37fa06152691f64dbae5694df22d2968caa5f6b461717b9bbce45fa84"
+        "sha256": "0be9ab01eca51ccf7f8bd051bd55042408b0864fce0852b6a7ec4a3809af2dba"
       },
       {
         "path": "reference/lib/redact-names.ts",
-        "sha256": "69cc2a6bc438bc1aea4d9c312091b2653739efa47c7ca8ea97935208cddcc0bf"
+        "sha256": "720396483bc3c7a37fe9ff0b9217e425dc4a2488435e2b8b7ffcc2aa17323e11"
       },
       {
         "path": "reference/lib/redact-prose.ts",
-        "sha256": "3a23a595b364d229455269d4d8456f09d9ae31f1bd823102f76ddebf40dca745"
+        "sha256": "4d8bec5192f29b3c5ecedd74f878104204b09026bfdc53f0081d86f822054bf3"
       },
       {
         "path": "reference/lib/redact.ts",
@@ -890,10 +890,10 @@
       }
     ],
     "form": 1,
-    "groups": "ffce0046ddb3153f",
+    "groups": "2307e4d1d5c02a0d",
     "step": "history-projects",
-    "things": "d3e50ecb24416ddf"
+    "things": "1cca49486007bd63"
   },
-  "key": "43640a92a3943783",
+  "key": "ad68ce8d2f4177cc",
   "quality": 5
 }

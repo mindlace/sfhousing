@@ -57,7 +57,7 @@ A `socrata-ids` fetch (`fetchByIds`, `reference/lib/fetch.ts`) asks for the rows
 
 ## The sources
 
-Thirty are in the catalogue (`reference/sources.json`, read with `readCatalogue`): those below, and the three hand files of images and site documents ("The hand-keyed files" below). `held` says whose lock pins the bytes: `build` is the dataset build's `pipeline/sources.lock.json` (the record reads the same files the build does), `reference` is `reference/sources.lock.json`, `hand` is a file committed under `reference/hand/`. Rows are the source's rows on 12 December 2026 (the day of the first build below), claims what the reader made of them; the two whole-type permit sources were fetched later (their lock's `retrievedDay` is 2026-12-15), and their rows and claims, and the inspections', are from the build that read them (evidence key `68a2f8b2d082ba53`). The four sources of floor area and use were fetched on 29 December 2026 (UTC, by the lock), the two office lists keyed from PDFs fetched the same day (evidence key `a880cb4eacb5c718`).
+Thirty are in the catalogue (`reference/sources.json`, read with `readCatalogue`): those below, and the three hand files of images and site documents ("The hand-keyed files" below). `held` says whose lock pins the bytes: `build` is the dataset build's `pipeline/sources.lock.json` (the record reads the same files the build does), `reference` is `reference/sources.lock.json`, `hand` is a file committed under `reference/hand/`. Rows are the source's rows on 12 December 2026 (the day of the first build below), claims what the reader made of them; the two whole-type permit sources were fetched later (their lock's `retrievedDay` is 2026-12-15), and their rows and claims, and the inspections', are from the build that read them (evidence key `68a2f8b2d082ba53`). The four sources of floor area and use were fetched on 29 December 2026 (UTC, by the lock), the two office lists keyed from PDFs fetched the same day (evidence key `80a94d8b8c0901be`).
 
 | Id                                   | Dataset or address                                                                                                                   | Held      | Measured as                                    | Licence       | Rows    | Claims  | Skipped, and why                                                                                                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------- | ---------------------------------------------- | ------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -162,7 +162,7 @@ A marked day stays in the evidence and in `coverage`; nothing moves it. A new pl
 
 Each step that writes data has a key of its own (`reference/lib/key.ts`): the first 16 hex of the sha256 of the canonical JSON of the step's inputs (`keyOf`). The evidence step's inputs (`evidenceInputs`) are `step: 'evidence'`, `form: 2`, each catalogue source's locked sha256s and the day it was retrieved (the hand sources have neither; a source with `feeds` set, a file a later step reads, is left out), and the sha256 of each file `evidenceFiles` lists: every file `reference/lib/build.ts` and `reference/lib/registry.ts` reach by relative import (`closure`, `reference/lib/imports.ts`; a `PLUMBING` file is listed and not followed, a spec never, a file that is not `.ts`, such as a `.json` rule file, listed as itself; a relative import under `reference/` that resolves to no file stops it, exit 2, naming the importing file and the specifier, so the key never misses a file silently), `reference/sources.json`, `reference/rules/days.json`, `reference/known/private-names.json` (the third contact rule's list, below) and each hand file. `npx tsx reference/cli.ts key --files evidence` prints the list. So the evidence key changes when a source's bytes change, when its retrieval day moves (a reader marks the days after it), and when a reader, the build, a day rule, the catalogue, the list of names or a hand file changes; not when a source is refetched the same day with the same bytes, and not when a test, a command that only reads the evidence (`coverage`, `claims`), a later step's code or this page changes.
 
-The evidence is committed, in one place, `reference/data/evidence/`, and its manifest names its key. The committed form meets five requirements: the same inputs give the same bytes (no clock time in any file; claims sorted by id, one canonical JSON line each); an id never moves when an unrelated row changes (it is made from the row's own key, never its position or its file's hash); a change to one row rewrites one file (claims are split into buckets, and a bucket whose lines hash as the manifest says is left alone); contact details are taken out of every text, and private persons' names out of the newest permit source's (the three rules below); and a reader can check every file (the manifest holds each bucket's sha256 of its uncompressed lines, checked on every read).
+The evidence is committed, in one place, `reference/data/evidence/`, and its manifest names its key. The committed form meets five requirements: the same inputs give the same bytes (no clock time in any file; claims sorted by id, one canonical JSON line each); an id never moves when an unrelated row changes (it is made from the row's own key, never its position or its file's hash); a change to one row rewrites one file (claims are split into buckets, and a bucket whose lines hash as the manifest says is left alone); contact details are taken out of every text, and private persons' names out of every source's descriptions (the three rules below); and a reader can check every file (the manifest holds each bucket's sha256 of its uncompressed lines, checked on every read).
 
 | Path                                                  | Holds                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -170,7 +170,7 @@ The evidence is committed, in one place, `reference/data/evidence/`, and its man
 | `reference/data/evidence/manifest.json`               | `form: 2`, the key, its inputs, and per source: rows, claims, skipped, `redacted` (the contact rules' counts), `notes`, `raw` (the sha256 of each file read, in order; a hand file's own) and `files` (each bucket's name, items and sha256). Written last, keys sorted                                                                                                                                            |
 | `reference/data/evidence/<source>/<bucket>.ndjson.br` | The source's claims in that bucket, sorted by id, one canonical JSON line each, brotli at quality 11. The bucket is the year of the row's key (`yearOf`: `2019` for `201901010001`, `2019-000001PRJ` or `2019:…`; `other` when the key holds none); for the inspections the year of the permit the claim is about; `all` for the Census, the Housing Inventory and the outside permits (`split`, set in `READERS`) |
 
-Built on 12 December 2026 (key `160d53216dc35f7d`): 17,411,773 bytes (17.4 MB) in 337 bucket files under fifteen source folders (the permit and Planning sources 20 to 54 buckets each, the record's own permit extract 28, the State's tables 8, the inspections 28, the Census and the two hand files 1). The record's own permit extract added 3,931,128 bytes in 28 files; adding it rewrote no other source's file, only the manifest. With the two whole-type permit sources and the State's report and Housing Production as ways of measuring of their own (key `68a2f8b2d082ba53`) the evidence is 20,693,453 bytes in 393 bucket files, and its manifest 118,912 bytes, under seventeen source folders; the State's and Housing Production's claims carry their own `measure`, so their files changed with the key. With the four sources of floor area and use (key `a880cb4eacb5c718`) it is 37,133,175 bytes in 472 bucket files under 24 source folders, 16,095,316 of them `datasf-permits-use`; no older source's file changed. `.gitattributes` marks the buckets binary; Prettier ignores the folder; ESLint lints no file it holds; `reference/data.spec.ts` holds the manifest to the tree's key (stale: run `build`), each file it names to exist and the manifest to hold no clock time, and the notice to name every catalogue source.
+Built on 12 December 2026 (key `160d53216dc35f7d`): 17,411,773 bytes (17.4 MB) in 337 bucket files under fifteen source folders (the permit and Planning sources 20 to 54 buckets each, the record's own permit extract 28, the State's tables 8, the inspections 28, the Census and the two hand files 1). The record's own permit extract added 3,931,128 bytes in 28 files; adding it rewrote no other source's file, only the manifest. With the two whole-type permit sources and the State's report and Housing Production as ways of measuring of their own (key `68a2f8b2d082ba53`) the evidence is 20,693,453 bytes in 393 bucket files, and its manifest 118,912 bytes, under seventeen source folders; the State's and Housing Production's claims carry their own `measure`, so their files changed with the key. With the four sources of floor area and use (key `80a94d8b8c0901be`) it is 37,132,115 bytes in 472 bucket files under 24 source folders, 16,098,071 of them `datasf-permits-use`; of the older sources only the buckets that hold a telephone or a name taken out (below) changed. `.gitattributes` marks the buckets binary; Prettier ignores the folder; ESLint lints no file it holds; `reference/data.spec.ts` holds the manifest to the tree's key (stale: run `build`), each file it names to exist and the manifest to hold no clock time, and the notice to name every catalogue source.
 
 Who needs what: reading the evidence (`coverage`, `claims`, the grouping steps) needs only the checkout. Building it needs the raw cache (`fetch` for the record's own sources, `npm run pipeline -- fetch` for the build's) and about eight minutes, nearly all of it compression. A branch that changes a file on the `key --files evidence` list runs `build` and commits the data in its own commit (`chore(reference)`), touching nothing outside `reference/data/` but the record's lock; `npm run test:unit -- reference/data.spec.ts` fails until it does. A build writes nothing until every reader has run, so a failure while reading leaves the folder as it was. The manifest is written last, so a failure while writing (a full disk) leaves the old manifest beside some new buckets; when that manifest already named the same key (a `build --force` of an unchanged tree), a plain `build` then prints `up to date` over the half-written folder, and the next read refuses the bucket whose sha256 does not match. Run `build --force` again.
 
@@ -209,18 +209,38 @@ Growth: the data stays in Git, with no Git LFS. Each change rewrites only the bu
 
 The contact rule (`contact/v1`, `reference/lib/redact.ts`): before anything is written, an email address or a telephone number in any claim's `values` becomes `[email]` or `[phone]`, and the manifest counts what each source had replaced. On the build of 12 December 2026 it replaced 8 email addresses and 3 telephone numbers: `datasf-planning-projects` 4 and 2, `datasf-permits-cited` 3 and 1 (in permit descriptions), `datasf-dev-pipeline` 1 and 0, every other source none. Afterwards no committed value holds an email address.
 
-A second rule, `contact-prose/v1` (`reference/lib/redact-prose.ts`), runs after it over the descriptions of `datasf-permits-use` alone (a reader's `contacts`), so `contact/v1` and the older sources' files stay as they are. A seven-digit telephone, with or without an extension, or ten digits run together after a Bay Area code, becomes `[phone]` (`localPhone` in the manifest), but not inside a longer number, after a permit, project or code-section label, or before a size. A person given as the one to reach, directly after `contact`, `contacted`, `project manager`, `person who submitted`, `submitted by`, `attn`, `attention`, `route to` or `forward to` (a title of office may stand between), becomes `[name]` (`name`); so does a name beside a telephone, before or after it, and one given for questions, on either side of the words. It leaves every other name to the third rule. Its replacements were read over all 180,700 rows; after a new fetch, read them again, since a new wording can hide a contact or make a word pass for a name. On the build of 29 December 2026 it replaced 43 names and 7 telephones, in 42 claims of 31 permits. In the same source `contact/v1` replaced three texts that are no contact (two with an `@`, one a number run into "th floor").
+A second rule, `contact-prose/v1` (`reference/lib/redact-prose.ts`), runs after it over the descriptions of every source that keeps them (a reader's `contacts`): `datasf-planning-projects`, `datasf-dev-pipeline`, `datasf-permits-cited`, `datasf-permits-demolition`, `datasf-permits-unit-change` and `datasf-permits-use`. A seven-digit telephone, with or without an extension, or ten digits run together after a Bay Area code, becomes `[phone]` (`localPhone` in the manifest), but not inside a longer number, after a permit, project or code-section label, or before a size; behind the word phone, telephone or tel a mistyped one goes too. A person given as the one to reach, directly after `contact`, `contacted`, `project manager`, `person who submitted`, `submitted by`, `attn`, `attention`, `route to` or `forward to` (a title of office may stand between), becomes `[name]` (`name`); so does a name beside a telephone, before or after it, and one given for questions, on either side of the words. It leaves every other name to the third rule. Its replacements were read by an agent in every source; after a new fetch, read them again, since a new wording can hide a contact or make a word pass for a name. On the build of 29 December 2026 it replaced:
 
-A third rule, `contact-names/v1` (`reference/lib/redact-names.ts`), runs last, over the same descriptions (a reader's `names`). The names of other private persons (an owner, applicant, neighbour, tenant, architect, engineer or contractor, or anyone signing or asked to sign) become `[name]` (`listedName` in the manifest). What stays:
+| Source                       | Names | Telephones | Claims | Permits or cases |
+| ---------------------------- | ----: | ---------: | -----: | ---------------: |
+| `datasf-planning-projects`   |    12 |          7 |     10 |               10 |
+| `datasf-dev-pipeline`        |     0 |          0 |      0 |                0 |
+| `datasf-permits-cited`       |     8 |          0 |      8 |                8 |
+| `datasf-permits-demolition`  |     0 |          0 |      0 |                0 |
+| `datasf-permits-unit-change` |     1 |          0 |      1 |                1 |
+| `datasf-permits-use`         |    43 |          7 |     42 |               31 |
 
-- City staff at their work, where the text shows the role: an inspector, a plan checker, a planner, the fire department, who issued a notice. Where no role is shown the name is taken out, so some of those gone may be staff.
-- Firms, streets and places, buildings with a name of their own, and a person's name that is a firm's, a shop's or such a building's. A household's surname (as in "the … residence" or "the … family") is a private person's name and goes.
+In `datasf-permits-use` `contact/v1` replaced three texts that are no contact (two with an `@`, one a number run into "th floor").
 
-The names are found by a list and not by a pattern: `reference/known/private-names.json`. It holds no name. An entry is a permit, the hash of its description as the source gives it (`sha256`), the hash of that text after the two rules before (`cut`), and the places in that second text (`spans`). It was made on 29 December 2026: Jev was asked of each of the 107,913 distinct descriptions whether it names a private person, an agent read the 7,650 with a chance above 0.2, and the rest were searched by pattern and for every name already found. A second question, on households and on names beside a stamp, was then asked of all of them. The list has 82 permits and 85 places, which make 102 replacements, since several claims can hold one description.
+A third rule, `contact-names/v1` (`reference/lib/redact-names.ts`), runs last, over the same descriptions (a reader's `names`; a reader that keeps a description sets both). The names of other private persons (an owner, applicant, neighbour, tenant, architect, engineer, contractor, consultant or living artist, or anyone signing or asked to sign) become `[name]` (`listedName` in the manifest). What stays:
 
-When a listed permit's description changes at the source, or the rules before give another text, or an entry meets no description, `build` stops with exit 2 and names the permit: read the new text and mend its entry. A permit that is not listed stops nothing. So one fetched after the list was made, or an unlisted one whose text changed, has not been asked about: ask of those descriptions after a new fetch.
+- City staff at their work, where the same text shows the role: an inspector, a plan checker, a planner, a department (Planning, the building or the fire department, the PUC), who issued a notice or did an inspection, and whoever stands at the City's one-stop counter (a text that opens `one-stop:` and a name). "Approved by", "reviewed by", "per", "requested by", "bid" and a name signed at the end show no role. Where the text shows none the name is taken out, even where another text shows that person's, so some of those gone are staff.
+- Firms, streets and places, buildings with a name of their own (a landmark's historic name among them), named works and those they honour, holders of public office, and a person's name that is a firm's, a shop's or such a building's. A household's surname (as in "the … residence" or "the … family") is a private person's name and goes.
 
-The older sources' descriptions are not yet passed through the second and third rules, so names can still stand in them. Jev, asked the same question of them, gave a chance of 0.6 or more to 246 of the 45,380 distinct descriptions of Planning cases and to 518 of the 43,314 of the older permit sources. None of those was read, so these are scores and not counts of names.
+The names are found by a list and not by a pattern: `reference/known/private-names.json`. It holds no name. An entry is a permit (`permit`) or a Planning case (`case`), the hash of its description as the source gives it (`sha256`), the hash of that text after the two rules before (`cut`), and the places in that second text (`spans`). One list serves every source, so a description that stands in two sources loses the same names in both, and a listed permit or case may hold no description that is not listed, whichever source it is in. The names were found on 29 December 2026: Jev was asked of each distinct description, 107,913 of `datasf-permits-use` and 88,926 of the other sources, whether it names a private person; a second question, on households and on names beside a stamp, was then asked of all of them. An agent read those with a chance above 0.2 (7,650 of the first question in `datasf-permits-use`; 3,134 of either question in the others), and the rest were searched by pattern and for every name already found, those found in one source also in the others. A last pass over all six sources looked for City staff with no role shown: Jev was asked of 168,824 short pieces of text (each around a word that may be a name) whether they name any person, then of the 14,637 with a chance of 0.12 or more whether they name a living person who took part, staff too; an agent read the words around each possible name in those above 0.3, and searched the rest for the forms above and for each name found. The list has 177 permits and 50 cases, 229 descriptions and 251 places, which make 328 replacements, since several claims can hold one description:
+
+| Source                       | Replacements | Descriptions |
+| ---------------------------- | -----------: | -----------: |
+| `datasf-planning-projects`   |           62 |           49 |
+| `datasf-dev-pipeline`        |            4 |            4 |
+| `datasf-permits-cited`       |           55 |           36 |
+| `datasf-permits-demolition`  |            0 |            0 |
+| `datasf-permits-unit-change` |           29 |           22 |
+| `datasf-permits-use`         |          178 |          140 |
+
+`reference/data.spec.ts` checks every other value too: a text of six words or more (a word being two letters or more) that is no web address, kept under any other name than `description` or by a reader without both rules, must be on the test's list of those an agent has read. A new source's free text stops there until it is read or put through the rules.
+
+When a listed description changes at the source, or the rules before give another text, or an entry meets no description in any source, `build` stops with exit 2 and names the permit or the case: read the new text and mend its entry. One that is not listed stops nothing. So a permit or a case fetched after the list was made, or an unlisted one whose text changed, has not been asked about: ask of those descriptions after a new fetch.
 
 ## Lots through time
 
@@ -238,7 +258,7 @@ Two files, both the build's own (`pipeline/sources.lock.json`): `datasf-parcel-a
 
 Each id is one derived item (`mappingItem`): id `lot#<the id exactly as a claim wrote it>`, `about` that lot, `event: 'link'`, `link` today's lot, `values` `{ how }` (and `read` when the id was restored), `rule` `lots/<how>` version 1, and `from` the smallest claim id that names the lot followed by the file's rows it rests on (`datasf-parcel-attrs#<blklot>:row`; none for an id the file lacks, so `from` is the claim alone). The items are in `reference/data/lots/<bucket>.ndjson.br`, the bucket the first character of the id as read (`0` to `9`, else `other`), and `manifest.json` last: `form: 1`, the key, its inputs, `lots`, `byHow`, `restored`, `noGeometry` and the files. `readLots(dataDir)` gives the map from the id as written to today's lot.
 
-Run on 12 December 2026 (lots key `2ee23f019a1b9de8`, on evidence `160d53216dc35f7d`): 44,227 lots named by claims: 32,654 `active`, 1,727 `sub-lot`, 12 `retired-stated`, 6,453 `retired-inside` and 3,381 `unmatched` (7.6%); 100 restored; 272 outlines with no geometry. 668 KB in ten files. After the two whole-type permit sources (lots key `42f8c62278ab920d`, on evidence `68a2f8b2d082ba53`): 46,202 lots named by claims: 34,299 `active`, 1,803 `sub-lot`, 12 `retired-stated`, 6,544 `retired-inside` and 3,544 `unmatched` (7.7%); 101 restored; 272 outlines with no geometry. With the four sources of floor area and use (lots key `91bf2e538c8272e0`, on evidence `a880cb4eacb5c718`): 72,272 lots: 57,232 `active`, 4,455 `sub-lot`, 18 `retired-stated`, 6,907 `retired-inside` and 3,660 `unmatched` (5.1%); 101 restored; two sub-lots of a retired base lot (`3747092`, `3747093`) and two active rows with no lot stated (`0600004A`, `3750091`). Every lot named before keeps its answer. Unmatched ids are mostly ones the file never held (a typed block and lot with no row) or retired lots with no centre or a centre outside every outline.
+Run on 12 December 2026 (lots key `2ee23f019a1b9de8`, on evidence `160d53216dc35f7d`): 44,227 lots named by claims: 32,654 `active`, 1,727 `sub-lot`, 12 `retired-stated`, 6,453 `retired-inside` and 3,381 `unmatched` (7.6%); 100 restored; 272 outlines with no geometry. 668 KB in ten files. After the two whole-type permit sources (lots key `42f8c62278ab920d`, on evidence `68a2f8b2d082ba53`): 46,202 lots named by claims: 34,299 `active`, 1,803 `sub-lot`, 12 `retired-stated`, 6,544 `retired-inside` and 3,544 `unmatched` (7.7%); 101 restored; 272 outlines with no geometry. With the four sources of floor area and use (lots key `ce0d5a784a0782c1`, on evidence `80a94d8b8c0901be`): 72,272 lots: 57,232 `active`, 4,455 `sub-lot`, 18 `retired-stated`, 6,907 `retired-inside` and 3,660 `unmatched` (5.1%); 101 restored; two sub-lots of a retired base lot (`3747092`, `3747093`) and two active rows with no lot stated (`0600004A`, `3750091`). Every lot named before keeps its answer. Unmatched ids are mostly ones the file never held (a typed block and lot with no row) or retired lots with no centre or a centre outside every outline.
 
 ## What a project is
 
@@ -381,7 +401,7 @@ Shares are of the pairs in the row; agree and disagree count the outcomes that c
 
 | Set             | Label               | Pairs | Joined | Tied  | Turned down | Unsettled | Agree | Disagree |
 | --------------- | ------------------- | ----- | ------ | ----- | ----------- | --------- | ----- | -------- |
-| `stated-hidden` | `other`             | 7,038 | 2.1%   | 7.9%  | 53.7%       | 36.3%     | 4,374 | 110      |
+| `stated-hidden` | `other`             | 7,038 | 2.1%   | 7.9%  | 53.7%       | 36.3%     | 4,373 | 110      |
 | `stated-hidden` | `stated`            | 2,000 | 41.0%  | 4.0%  | 3.7%        | 51.3%     | 817   | 158      |
 | `refiles`       | `addition`          | 71    | 0.0%   | 21.1% | 11.3%       | 67.6%     | 0     | 23       |
 | `refiles`       | `refile`            | 284   | 25.7%  | 51.8% | 0.0%        | 22.5%     | 220   | 0        |
@@ -401,7 +421,7 @@ No pair in any set is unasked. So 41.0% of the hidden stated joins are found aga
 
 The document check's marks (`reference/known/check-marks.json`, read with `readCheckMarks`) are the known answers for `supports`: each of the 25 findings the first collection pass quoted from an outside document (an agent's finding whose document is not on `data.sfgov.org`) was read against its document and its records by a reader following `reference/briefs/check-marks.md`, before the new check was run, and marked `stated` or `not stated` with one sentence of reason; the 12 phased notes are marked `not stated` by rule, being notes about a document and not lines of one. They are a yardstick, never a finding: a mark changes no grouping, and the owner can overrule any of them. `scoreMarks` reads Jev's current `supports` answer for each against the policy's bar (0.7), whatever the finding's standing: a `stated` mark under the bar is turned down, a `not stated` mark at or over it let through. So a phased note at or over the bar prints as let through there although the rule keeps it from counting ("The list, findings and rulings" below). The marks are 24 `stated` and 13 `not stated` (the 12 notes and one reader's mark). The readers' first brief told them to mark any disagreement between the document and the record as not stated, which contradicted the spec's own example; it was corrected (a small difference in a count, an address form or a day does not undo a stated relation), the nine findings first marked not stated were read again, and eight changed to stated. Two limits follow. The yardstick is nearly all `stated`, so it measures whether Jev turns down what a document states far better than whether it lets through what it does not. And the eight changes came after the readers were told the first rule was wrong.
 
-The repeat check: 500 candidate pairs asked twice; 30 come out otherwise the second time (6.0%), against 23 (4.6%) after the full-information pass and 36 (7.2%) before it. 2 of the 500 were answered in long context both times, and neither differs (counted on 13 December 2026).
+The repeat check: 500 candidate pairs asked twice, one of them since asked anew with a name out of its text and so not compared; of the other 499, 29 come out otherwise the second time (5.8%), against 23 (4.6%) after the full-information pass and 36 (7.2%) before it. 2 of the 500 were answered in long context both times, and neither differs (counted on 13 December 2026).
 
 ## The list, findings and rulings
 
@@ -449,14 +469,14 @@ Projects are union-find over every thing, united by each link in effect whose ve
 
 ## The report
 
-`group --check --markdown` on the committed groups (evidence key `a880cb4eacb5c718`, groups key `ffce0046ddb3153f`), less its first line, `not asked 0`. The report's sections and their order are the full-information pass's; the figures of that pass (13 December 2026, groups key `540e39f5c1784f2e`) are in git history.
+`group --check --markdown` on the committed groups (evidence key `80a94d8b8c0901be`, groups key `2307e4d1d5c02a0d`), less its first line, `not asked 0`. The report's sections and their order are the full-information pass's; the figures of that pass (13 December 2026, groups key `540e39f5c1784f2e`) are in git history.
 
 ### Projects
 
 | Things in the project | Projects |
 | --------------------- | -------: |
 | 1                     |   44,816 |
-| 2                     |   24,405 |
+| 2                     |   24,404 |
 | 3 to 5                |   16,512 |
 | 6 to 20               |    1,399 |
 | 21 and more           |       26 |
@@ -464,7 +484,7 @@ Projects are union-find over every thing, united by each link in effect whose ve
 | Mark         | Projects |
 | ------------ | -------: |
 | settled      |   59,305 |
-| unsettled    |   27,794 |
+| unsettled    |   27,793 |
 | contradicted |       59 |
 
 | Projects of new permits alone | Projects |
@@ -477,12 +497,12 @@ Projects are union-find over every thing, united by each link in effect whose ve
 
 | Rule            | Relation  | Verdict     |  Links |
 | --------------- | --------- | ----------- | -----: |
-| policy          | -         | unsettled   | 36,127 |
+| policy          | -         | unsettled   | 36,126 |
 | policy          | part      | joined      |     94 |
-| policy          | replaced  | tied        |  9,543 |
+| policy          | replaced  | tied        |  9,541 |
 | policy          | resumed   | joined      |    697 |
-| policy          | same      | joined      |  5,882 |
-| policy          | unrelated | turned-down | 15,184 |
+| policy          | same      | joined      |  5,883 |
+| policy          | unrelated | turned-down | 15,185 |
 | ruling          | part      | joined      |     11 |
 | ruling          | replaced  | tied        |      4 |
 | ruling          | resumed   | joined      |      2 |
@@ -498,14 +518,14 @@ Each candidate pair's own policy link, counted under every rule that proposed it
 
 | Rule             | Joined |  Tied | Turned down | Unsettled |
 | ---------------- | -----: | ----: | ----------: | --------: |
-| site/unnamed     |  2,020 | 4,460 |      10,716 |    20,476 |
-| stated/contested |    851 |   228 |          55 |     2,292 |
+| site/unnamed     |  2,020 | 4,459 |      10,717 |    20,476 |
+| stated/contested |    852 |   228 |          55 |     2,291 |
 | stated/projects  |  1,114 |   185 |          67 |     1,059 |
-| site/groups      |  3,080 | 2,559 |         787 |     6,186 |
+| site/groups      |  3,080 | 2,559 |         788 |     6,185 |
 | site/unattached  |      6 |    81 |          34 |       348 |
 | site/demolition  |     17 | 1,272 |       1,451 |     4,922 |
-| site/space       |    566 | 1,009 |       2,061 |     2,149 |
-| site/space-held  |    312 |   560 |         302 |       822 |
+| site/space       |    566 | 1,008 |       2,061 |     2,150 |
+| site/space-held  |    312 |   560 |         302 |       821 |
 
 Joins left out, as each would unite two projects: 4
 
@@ -523,7 +543,7 @@ Joins left out, as each would unite two projects: 4
 | Mark         |   Homes |
 | ------------ | ------: |
 | settled      | 270,395 |
-| unsettled    | 399,974 |
+| unsettled    | 399,973 |
 | contradicted |   2,037 |
 
 ### Dangling links and unmatched lots
@@ -536,7 +556,7 @@ Joins left out, as each would unite two projects: 4
 
 ### Known answers at the committed policy
 
-The table of "Known answers" above with the hand-read rows (below), then `repeat check 500 pairs, 30 differ (6.0%)`.
+The table of "Known answers" above with the hand-read rows (below), then `repeat check 499 pairs, 29 differ (5.8%)`.
 
 ### Findings by standing
 
@@ -559,7 +579,7 @@ Each marked finding with its mark, Jev's current `supports` and its standing (th
 | ------------------- | ------: |
 | unsettled           |   7,468 |
 | contradiction       |      58 |
-| not-told-apart      |   2,702 |
+| not-told-apart      |   2,701 |
 | pair-limit          |       0 |
 | no-planning-project |     598 |
 
@@ -567,13 +587,15 @@ Each marked finding with its mark, Jev's current `supports` and its standing (th
 | ------------------------------------- | ------: |
 | unsettled                             |   1,427 |
 | contradiction                         |       5 |
-| not-told-apart                        |     772 |
+| not-told-apart                        |     771 |
 | pair-limit                            |       0 |
 | no-planning-project                   |       0 |
 
-The last line is the key, `ffce0046ddb3153f`.
+The last line is the key, `2307e4d1d5c02a0d`.
 
-The largest project is `case:2007.0903` (Treasure Island), 74 things. The homes are `projectHomes` summed over projects, so they hold every miscount the list's order shows. 399,974 homes, more than half of all, are in projects whose grouping is not settled.
+The largest project is `case:2007.0903` (Treasure Island), 74 things. The homes are `projectHomes` summed over projects, so they hold every miscount the list's order shows. 399,973 homes, more than half of all, are in projects whose grouping is not settled.
+
+Taking the names out of the older descriptions (29 December 2026, "Keys and where the data lives") had 135 pairs asked again, one more (permits `202006118454` and `202006118457`, unsettled before) is no longer a candidate, and one project joined its neighbour: case `2006.0386`, with its variance, is now in `case:2006.0385`, through permit `200603277562`, which its own record names. Both are the merger of the same two homes. No number of homes, homes day or delivery moved. Permit `202006118454` is asked with the text of `202006118457`, which lost a name; its answer on adding floor area went from 0.53 to 0.45, under the bar, so it is `unresolved` and no longer a `space-alteration`. It had no square feet.
 
 ## Against the build's projects
 
@@ -591,7 +613,7 @@ The spec asks for at least two `resumed` and two `replaced` relations among case
 
 The owner's rule, 13 December 2026: "Jev should get as much information as we have to make a decision." Both requests show everything the committed evidence holds about what is judged, and the document check the passage of the fetched document. What is still left out:
 
-- Names and contact details of people. No applicant, owner or contact column is selected from any source, and `contact/v1` replaces email addresses and telephone numbers in what is kept and in every passage. The descriptions of `datasf-permits-use` also lose seven-digit telephones and the names of private persons (`contact-prose/v1` and `contact-names/v1`, under "Keys and where the data lives"). To find those names Jev was shown the descriptions with the names in them. The older sources' descriptions are not yet passed through those two rules, so a name written in one is kept and does reach Jev. Names written in a document's own prose (a reporter's, a developer's, an official's) are not removed from a passage and do reach Jev.
+- Names and contact details of people. No applicant, owner or contact column is selected from any source, and `contact/v1` replaces email addresses and telephone numbers in what is kept and in every passage. The descriptions of every source also lose seven-digit telephones and the names of private persons (`contact-prose/v1` and `contact-names/v1`, under "Keys and where the data lives"). To find those names Jev was shown the descriptions with the names in them. Names written in a document's own prose (a reporter's, a developer's, an official's) are not removed from a passage and do reach Jev.
 - Days the evidence marks as ones that cannot be right (`implausible`, "Days" above): kept in the evidence, never shown.
 - A calibration pair's own answer: the statement between a hidden permit and its case, and their two ids as written whole. Not removed: the hidden case's number without its suffix or with another one, in 13 of the 2,000 `stated` pairs and 32 `other` pairs, and the `[case]E` masks that mark the true pair in 650 `stated` pairs ("Judgments" above).
 - A document beyond the passage: the paragraphs around the line up to 4,000 characters and the first 1,000 characters are sent, not the whole document; and a row of the City's data (`data.sfgov.org`) sends no passage, since its columns name people and its records are shown whole.
@@ -802,8 +824,8 @@ Each thing takes one kind, by this precedence (`historyKindOf`):
 | `building`         | A building subject, or a permit whose desk rows give type 1 or 2 or that `datasf-permits-newcon` holds                                                                             | 12,884  |
 | `demolition`       | A permit of type 6                                                                                                                                                                 | 6,270   |
 | `alteration`       | A permit of type 3 or 8 with a desk row giving both home counts, different, or a homes figure from `datasf-unit-completions`, `datasf-housing-production` or `hcd-apr-table-a2`    | 19,525  |
-| `space-alteration` | A permit of type 3 or 8, none of the above, judged to change floor area or use ("What it adds to the history" under "Floor area and use")                                          | 23,325  |
-| `unresolved`       | Any other permit (shoring, tenant improvement, solar, an alteration with one count blank or both equal): its claims are listed, nothing is resolved, reason `not-a-thing-resolved` | 10,642  |
+| `space-alteration` | A permit of type 3 or 8, none of the above, judged to change floor area or use ("What it adds to the history" under "Floor area and use")                                          | 23,324  |
+| `unresolved`       | Any other permit (shoring, tenant improvement, solar, an alteration with one count blank or both equal): its claims are listed, nothing is resolved, reason `not-a-thing-resolved` | 10,643  |
 
 177,422 things in all. A case's events are `application-filed`, `entitlement-approved`, `withdrawn`, `disapproved`, `cancelled`, `closed` and `reported`, and `office-approved`, `office-revoked` and `office-moved-to-large`. A building's and an alteration's, of either kind, are `permit-filed`, `permit-issued`, `authorised`, `work-began`, `certificate` (one per certificate), `first-certificate`, `final-certificate`, `permit-completed`, `ended` and `reported`. A demolition's are `permit-filed`, `permit-issued`, `work-began`, `permit-completed`, `ended` and `reported` (`HISTORY_EVENTS`, `reference/history/kinds.ts`, and the rows of the events table). `reported` is one event per thing and report year of the State's tables. The Planning side and the permit side keep their own days; there is no single order of stages.
 
@@ -863,7 +885,7 @@ A thing has ended only on a stated withdrawal, disapproval, cancellation, expiry
 | alteration       | 3,556  | 10,936    | 5,033  |
 | demolition       | 947    | 3,954     | 1,369  |
 | space-alteration | 4,156  | 13,505    | 5,664  |
-| unresolved       | 10,642 | -         | -      |
+| unresolved       | 10,643 | -         | -      |
 
 ### Figures and where they sit
 
@@ -902,7 +924,7 @@ The report's cleared-site lines count lots by days against the earliest demoliti
 
 ### Projects and their homes lines
 
-One project item per project of the groups (`history#<project>`) and one member item per thing (`history-member#<thing key>`); a project none of whose members the things hold gets no item. A project carries its mark, its state, the first and last event of any member (`firstHeardOf`, `lastHeardOf`, with the member) and, side by side and never summed into one number, the homes lines a member figure is behind: `homesEntitled` (every case), `homesPermitted` (every building), `homesDelivered` (every building's delivered homes, above), `homesAltered` (every alteration's after less before), `homesRemoved` (every demolition), `netHomesCompletedHousingProduction`, and `entitledLessPermitted` where both lines exist. A project's state: `delivered` when every building is (with no building, every alteration; with none, every demolition), `delivered-in-part` when some are, `ended` when every member ended and none delivered, else `open`. A replaced link between two projects is oriented by the two things' first-heard days (`replaces`, `replacedBy`); undated, equal or not-told-apart ones stay `tiedTo` both; one inside a project is kept in `replacedWithin` so its homes can be counted once later. 103,658 projects: delivered 30,474, delivered in part 499, ended 13,913, open 58,772; 16,500 of them hold only permits new with `datasf-permits-use`. Entitled and permitted homes differ in 169 projects. The groups join 1,366 pairs of new-building permits as `same`. No resolved day or figure of a thing depends on the grouping.
+One project item per project of the groups (`history#<project>`) and one member item per thing (`history-member#<thing key>`); a project none of whose members the things hold gets no item. A project carries its mark, its state, the first and last event of any member (`firstHeardOf`, `lastHeardOf`, with the member) and, side by side and never summed into one number, the homes lines a member figure is behind: `homesEntitled` (every case), `homesPermitted` (every building), `homesDelivered` (every building's delivered homes, above), `homesAltered` (every alteration's after less before), `homesRemoved` (every demolition), `netHomesCompletedHousingProduction`, and `entitledLessPermitted` where both lines exist. A project's state: `delivered` when every building is (with no building, every alteration; with none, every demolition), `delivered-in-part` when some are, `ended` when every member ended and none delivered, else `open`. A replaced link between two projects is oriented by the two things' first-heard days (`replaces`, `replacedBy`); undated, equal or not-told-apart ones stay `tiedTo` both; one inside a project is kept in `replacedWithin` so its homes can be counted once later. 103,657 projects: delivered 30,474, delivered in part 499, ended 13,913, open 58,771; 16,500 of them hold only permits new with `datasf-permits-use`. Entitled and permitted homes differ in 169 projects. The groups join 1,366 pairs of new-building permits as `same`. No resolved day or figure of a thing depends on the grouping.
 
 ### Keys, folders, size and time
 
@@ -941,7 +963,7 @@ The spec asks that 80% of the State's permit days match the City's first constru
 
 ## The history's report
 
-`history --markdown` prints the report from the committed manifests and evidence; when both manifests hold the tree's keys and every file exists it writes nothing. The report of the committed run (things key `d3e50ecb24416ddf`, projects key `43640a92a3943783`), less three parts, for which run the command: the trace's table of items by rule, the 20 permits it shows under "Unsure", and its "Imagery" section ("Imagery" below gives those counts):
+`history --markdown` prints the report from the committed manifests and evidence; when both manifests hold the tree's keys and every file exists it writes nothing. The report of the committed run (things key `1cca49486007bd63`, projects key `ad68ce8d2f4177cc`), less three parts, for which run the command: the trace's table of items by rule, the 20 permits it shows under "Unsure", and its "Imagery" section ("Imagery" below gives those counts):
 
 ### Things by kind
 
@@ -951,8 +973,8 @@ The spec asks that 80% of the State's permit days match the City's first constru
 | building         | 12884  |
 | demolition       | 6270   |
 | planning-case    | 104776 |
-| space-alteration | 23325  |
-| unresolved       | 10642  |
+| space-alteration | 23324  |
+| unresolved       | 10643  |
 
 - things 177422
 
@@ -963,7 +985,7 @@ Corroborated needs two ways of measuring to agree. Sources that share a way of m
 | name                  | single | corroborated | conflicting | events | two or more sources agree |
 | --------------------- | ------ | ------------ | ----------- | ------ | ------------------------- |
 | application-filed     | 101593 | 3040         | 16          | 104649 | 3040                      |
-| authorised            | 42825  | 2914         | 15          | 45754  | 12325                     |
+| authorised            | 42824  | 2914         | 15          | 45753  | 12325                     |
 | cancelled             | 2430   | 0            | 1           | 2431   | 0                         |
 | certificate           | 2548   | 0            | 0           | 2548   | 0                         |
 | closed                | 64609  | 0            | 0           | 64609  | 0                         |
@@ -975,8 +997,8 @@ Corroborated needs two ways of measuring to agree. Sources that share a way of m
 | office-approved       | 147    | 0            | 0           | 147    | 0                         |
 | office-moved-to-large | 3      | 0            | 0           | 3      | 0                         |
 | permit-completed      | 35593  | 520          | 6           | 36119  | 9189                      |
-| permit-filed          | 61749  | 0            | 1           | 61750  | 16964                     |
-| permit-issued         | 50839  | 0            | 0           | 50839  | 13489                     |
+| permit-filed          | 61748  | 0            | 1           | 61749  | 16964                     |
+| permit-issued         | 50838  | 0            | 0           | 50838  | 13489                     |
 | reported              | 8842   | 0            | 0           | 8842   | 91                        |
 | withdrawn             | 6494   | 0            | 1           | 6495   | 0                         |
 | work-began            | 7017   | 0            | 0           | 7017   | 0                         |
@@ -1017,11 +1039,11 @@ Corroborated needs two ways of measuring to agree. Sources that share a way of m
 | planning-case office-moved-to-large | 3      | 0            | 0           | 3      | 0                         |
 | planning-case reported              | 3677   | 0            | 0           | 3677   | 91                        |
 | planning-case withdrawn             | 6494   | 0            | 1           | 6495   | 0                         |
-| space-alteration authorised         | 19605  | 0            | 0           | 19605  | 0                         |
+| space-alteration authorised         | 19604  | 0            | 0           | 19604  | 0                         |
 | space-alteration ended              | 5677   | 0            | 0           | 5677   | 0                         |
 | space-alteration permit-completed   | 13505  | 0            | 0           | 13505  | 0                         |
-| space-alteration permit-filed       | 23324  | 0            | 0           | 23324  | 0                         |
-| space-alteration permit-issued      | 19604  | 0            | 0           | 19604  | 0                         |
+| space-alteration permit-filed       | 23323  | 0            | 0           | 23323  | 0                         |
+| space-alteration permit-issued      | 19603  | 0            | 0           | 19603  | 0                         |
 
 | way of measuring    | sources                                                                                                                                                                                                      |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1152,15 +1174,15 @@ An event no claim dates is absent; no day is filled in.
 | planning-case reported             | 101504 |
 | planning-case withdrawn            | 98281  |
 | space-alteration authorised        | 3720   |
-| space-alteration certificate       | 23325  |
-| space-alteration ended             | 17648  |
-| space-alteration final-certificate | 23325  |
-| space-alteration first-certificate | 23325  |
-| space-alteration permit-completed  | 9820   |
+| space-alteration certificate       | 23324  |
+| space-alteration ended             | 17647  |
+| space-alteration final-certificate | 23324  |
+| space-alteration first-certificate | 23324  |
+| space-alteration permit-completed  | 9819   |
 | space-alteration permit-filed      | 1      |
 | space-alteration permit-issued     | 3721   |
-| space-alteration reported          | 23325  |
-| space-alteration work-began        | 23325  |
+| space-alteration reported          | 23324  |
+| space-alteration work-began        | 23324  |
 
 ### Unused claims, by reason
 
@@ -1169,10 +1191,10 @@ An event no claim dates is absent; no day is filled in.
 | before-coverage      | 7791   |
 | cannot-be-right      | 16     |
 | fallback-not-needed  | 0      |
-| not-a-thing-resolved | 80120  |
+| not-a-thing-resolved | 80134  |
 | not-homes            | 23     |
 | placeholder          | 3      |
-| speaks-to-no-event   | 406811 |
+| speaks-to-no-event   | 406803 |
 
 ### Contradicted things, by rule
 
@@ -1216,13 +1238,13 @@ A permit with no committed answer, or a question with no bar, is in no column of
 
 | question           | yes   | unsure | no     |
 | ------------------ | ----- | ------ | ------ |
-| adds floor area    | 21332 | 4182   | 112535 |
+| adds floor area    | 21331 | 4183   | 112535 |
 | removes floor area | 886   | 1088   | 136075 |
 | changes use        | 3964  | 6023   | 128062 |
-| homes from garage  | 7063  | 3830   | 127156 |
+| homes from garage  | 7065  | 3828   | 127156 |
 
 - permits asked: 157198, answered 157198, with no committed answer 0
-- admitted: 13156 the history held before, 17056 new to it
+- admitted: 13155 the history held before, 17056 new to it
 - new permits left out as unsure: 7029
 
 ### Claims of floor area and use in no item
@@ -1233,7 +1255,7 @@ The claims of the four sources of floor area and use that no item rests on and n
 | -------------------------- | ------------ | ------ | ---------------------------------------------------------------- |
 | datasf-permits-use         | unsure       | 58650  | of a new permit left out as unsure of what it changes            |
 | datasf-permits-use         | not-admitted | 704623 | of a new permit judged to change neither floor area nor use      |
-| datasf-permits-use         | form-alone   | 53845  | a held permit's form of its uses, which its question alone reads |
+| datasf-permits-use         | form-alone   | 53847  | a held permit's form of its uses, which its question alone reads |
 | datasf-planning-floor-area | no-size      | 2498   | of a held thing, giving no floor area that can be right          |
 | hand-office-allocations    | link         | 127    | of a held thing, naming another record; the grouping reads it    |
 | hand-offices-lost          | not-admitted | 1      | of a new permit judged to change neither floor area nor use      |
@@ -1247,7 +1269,7 @@ New permits with no item, not judged to change floor area or use, and each quest
 | ------------------ | ---------- | ---------- | ---------- | ---------- | ---------- |
 | adds floor area    | 1321       | 946        | 0          | 0          | 0          |
 | removes floor area | 0          | 384        | 173        | 0          | 0          |
-| changes use        | 1603       | 954        | 827        | 436        | 0          |
+| changes use        | 1603       | 954        | 828        | 435        | 0          |
 | homes from garage  | 0          | 0          | 366        | 365        | 206        |
 
 ### Not homes
@@ -1293,16 +1315,16 @@ The second and third lines' denominators partition the permits by whether the Ci
 | delivered         | 30474 |
 | delivered-in-part | 499   |
 | ended             | 13913 |
-| open              | 58772 |
+| open              | 58771 |
 
 | mark         | count |
 | ------------ | ----- |
 | contradicted | 64    |
 | settled      | 72620 |
-| unsettled    | 30974 |
+| unsettled    | 30973 |
 
-- jobs of floor area and use: 21973; of several permits: 516; permits bridged by a third: 0
-- projects 103658; entitled and permitted homes differ: 169 of 103658 (0.2%)
+- jobs of floor area and use: 21972; of several permits: 516; permits bridged by a third: 0
+- projects 103657; entitled and permitted homes differ: 169 of 103657 (0.2%)
 - buildings whose certificates sum above their permitted homes: 19, total excess 81 homes (some are stale permit counts, some are units certified twice)
 
 ### Cleared sites
@@ -1432,8 +1454,8 @@ A certificate's homes are that certificate's own units, not the building's runni
 
 ### The trace, from the run that wrote the files
 
-- things 177422, items 1033283
-- claims 1338643, used 843879
+- things 177422, items 1033280
+- claims 1338641, used 843871
 - unexplained 0
 
 ## The history's worked readings
@@ -1676,22 +1698,22 @@ From the 1,087 permits read, by `history area known` (in square feet, each case 
 
 A use is weighed once for each side and each of the seven, 3,920 times over 560 sides, and each time with the whole size of the work: its square feet are not to be set beside the others'.
 
-A number kept is wrong when it does not count or its side is wrong, and one not kept is wrong when it counts on the right side; its use is swept over the numbers kept alone. From the 200 numbers read, `keptBar` is 0.35. The use's bar is 0.65: 938,447 square feet with a wrong use and none left `unknown` that has one. For the numbers kept:
+A number kept is wrong when it does not count or its side is wrong, and one not kept is wrong when it counts on the right side; its use is swept over the numbers kept alone. From the 200 numbers read, `keptBar` is 0.35. The use's bar is 0.65: 938,909 square feet with a wrong use and none left `unknown` that has one. For the numbers kept:
 
 | Kept bar | Wrongly kept (sq ft) | Wrongly not kept (sq ft) |
 | -------- | -------------------- | ------------------------ |
-| 0.30     | 7,488,629            | 5,690,045                |
-| 0.35     | 7,268,367            | 5,710,800                |
-| 0.40     | 3,523,006            | 6,003,192                |
-| 0.45     | 3,119,697            | 6,041,580                |
+| 0.30     | 7,477,307            | 5,689,991                |
+| 0.35     | 7,257,583            | 5,710,718                |
+| 0.40     | 3,523,379            | 6,002,962                |
+| 0.45     | 3,120,325            | 6,041,428                |
 
 One permit (`permit:200809292950`), which stands for 3.54 million square feet and counts, but on the wrong side (the floor there was before, answered as the floor there is after), makes the difference between 0.35 and 0.40. In 2,000 redraws of the numbers within their bands, `keptBar` came out between 0.10 and 0.60 in nine of ten.
 
 ### What it adds to the history
 
-**How many.** 30,212 permits are let in: 13,156 that the history held before and 17,056 new to it. 7,029 new permits are left out as unsure.
+**How many.** 30,211 permits are let in: 13,155 that the history held before and 17,056 new to it. 7,029 new permits are left out as unsure.
 
-**A kind.** A let-in permit of type 3 or 8 that the history had as `unresolved`, or that only `datasf-permits-use` holds, is a `space-alteration`, with an alteration's events: 23,325, of them 6,269 `unresolved` before. Every other thing keeps its kind, days and state, and gains only values, figures and, for a case, office events. A new permit that is not let in is in no item; one that is unsure is under `things/unsure/` and in the report.
+**A kind.** A let-in permit of type 3 or 8 that the history had as `unresolved`, or that only `datasf-permits-use` holds, is a `space-alteration`, with an alteration's events: 23,324, of them 6,268 `unresolved` before. Every other thing keeps its kind, days and state, and gains only values, figures and, for a case, office events. A new permit that is not let in is in no item; one that is unsure is under `things/unsure/` and in the report.
 
 **Office approvals.** A case has an event for each entry of the City's list: `office-approved`, `office-revoked` or `office-moved-to-large`. An entry with no day gives a figure with its `period` and no event.
 
@@ -1811,7 +1833,7 @@ To add an entry: add the object to `buildings` with the document and the exact q
 
 ## What the evidence covers
 
-Measured with `npx tsx reference/cli.ts coverage --markdown` on the evidence key `a880cb4eacb5c718`: 2,175,343 claims from the 24 sources that make claims (the PDFs are held only), 968,000 of them of `datasf-permits-use`.
+Measured with `npx tsx reference/cli.ts coverage --markdown` on the evidence key `80a94d8b8c0901be`: 2,175,343 claims from the 24 sources that make claims (the PDFs are held only), 968,000 of them of `datasf-permits-use`.
 
 `coverage` prints four parts, in this order: the key and, per source, rows, claims and every skipped reason; for each event and year the claims, the things (distinct subjects, as `type:id`), the days marked `implausible`, and the claims by source and by way of measuring; the yearly totals by definition (`figures.homes` of `yearly-total` claims, summed by definition and year); and the days that cannot be right, by source, field and rule, with up to three examples each (the row key and the day as written, in full). `--markdown` prints the same as tables, for pasting into a page like this one. It streams the evidence and keeps counters and, for the things, the set of subject ids of each event and year: it holds no claim in memory, but those sets (258,607 ids for `link`) are held to the end.
 

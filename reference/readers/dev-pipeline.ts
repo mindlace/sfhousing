@@ -106,4 +106,9 @@ async function read(input: ReadInput): Promise<ReadResult> {
   return { claims, rows, skipped };
 }
 
-export const devPipelineReader: ReaderEntry = { id: 'datasf-dev-pipeline', read };
+export const devPipelineReader: ReaderEntry = {
+  id: 'datasf-dev-pipeline',
+  contacts: 'contact-prose/v1',
+  names: 'contact-names/v1',
+  read
+};

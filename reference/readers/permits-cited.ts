@@ -92,5 +92,7 @@ async function read(input: ReadInput): Promise<ReadResult> {
 export const permitsCitedReader: ReaderEntry = {
   id: 'datasf-permits-cited',
   scopes: false,
+  contacts: 'contact-prose/v1',
+  names: 'contact-names/v1',
   read
 };
