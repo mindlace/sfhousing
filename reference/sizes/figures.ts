@@ -121,9 +121,15 @@ function questionsOf(quoted: string[], table: SizesTable): Record<string, Questi
   return out;
 }
 
-/** Each set of two figures or more that adds up to another, as a sum: code adds, Jev does not. */
-function sumsAmong(figures: Stated[], quoted: string[]): string[] {
+/** Every set of figures is tried, two to the power of their number; a request has had 5 at most. */
+const MOST_ADDED = 12;
+/**
+ * Each set of two figures or more that adds up to another, as a sum: code adds, Jev does not. None
+ * over `MOST_ADDED` figures.
+ */
+export function sumsAmong(figures: Stated[], quoted: string[]): string[] {
   const out: string[] = [];
+  if (figures.length > MOST_ADDED) return out;
   figures.forEach((whole, w) => {
     const others = figures.flatMap((f, i) =>
       i !== w && f.squareFeet < whole.squareFeet ? [{ size: f.squareFeet, name: quoted[i] }] : []
@@ -255,9 +261,14 @@ const isEqual = (a: Stated, b: Stated): boolean =>
 const isByUse = (a: Stated, b: Stated): boolean =>
   a.origin === b.origin && a.origin !== 'words' && a.side === b.side && a.use !== b.use;
 
-/** Two uses of one side in words: apart where no answer says how they stand. */
+/**
+ * Two known uses of one side in words: apart where no answer says how they stand. A size of unknown
+ * use may be the whole of the other.
+ */
 const isTwoUses = (a: Stated, b: Stated): boolean =>
-  a.origin === 'words' && b.origin === 'words' && a.side === b.side && a.use !== b.use;
+  [a, b].every((f) => f.origin === 'words' && f.use !== 'unknown') &&
+  a.side === b.side &&
+  a.use !== b.use;
 
 /** Every figure of one floor. */
 type Floor = Stated[];
@@ -267,12 +278,13 @@ const largestOf = (floor: Floor): number => Math.max(...floor.map((f) => f.squar
 
 /**
  * The figures of one floor, once, of figures of one side of the work; `converted` and
- * `converted-from`, one floor by its two uses, go in together. Of those that are the same floor the
- * first by origin (planning, list, words) stands for it, of one origin the largest, and no part
- * whose whole is there counts, even where the whole is itself left out.
+ * `converted-from`, one floor by its two uses, go in together. The caller first sets each `side` to
+ * what `roleOf` gives, since two uses are told apart on one side alone. Of those that are the same
+ * floor the first by origin (planning, list, words) stands for it, of one origin the largest, and
+ * no part whose whole is there counts, even where the whole is itself left out.
  *
- * Two that no answer settles are the same floor when equal within 2%. Else two uses in words are
- * apart, and of any other two the larger alone counts; that doubt is held only against a figure
+ * Two that no answer settles are the same floor when equal within 2%. Else two known uses in words
+ * are apart, and of any other two the larger alone counts; that doubt is held only against a figure
  * that counts.
  */
 export function onceEach(

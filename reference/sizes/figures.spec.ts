@@ -13,6 +13,7 @@ import {
   relationOf,
   roleOf,
   statedFigures,
+  sumsAmong,
   type FiguresJob,
   type Relation,
   type Stated
@@ -317,6 +318,26 @@ describe('the bars', () => {
   });
 });
 
+describe('sumsAmong', () => {
+  it('gives nothing over 12 figures, whose sets are too many to add', () => {
+    const figures = (count: number): Stated[] =>
+      Array.from({ length: count }, (_, i) => ({
+        id: String(i),
+        permit: key(FIRST),
+        side: 'added',
+        use: 'housing',
+        squareFeet: 2 ** i + (i === count - 1 ? -1 : 0),
+        origin: 'words'
+      }));
+    const names = (count: number): string[] => figures(count).map((f) => f.id);
+    // The last is the sum of all before it.
+    expect(sumsAmong(figures(12), names(12))).toEqual([
+      '0 + 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 11'
+    ]);
+    expect(sumsAmong(figures(13), names(13))).toEqual([]);
+  });
+});
+
 describe('onceEach', () => {
   const figure = (squareFeet: number, origin: Stated['origin'] = 'words', id = ''): Stated => ({
     id: `figure#${squareFeet}:${origin}${id}`,
@@ -403,6 +424,15 @@ describe('onceEach', () => {
     expect(onceEach(two, () => 'part-of')).toEqual([two[0]]);
     const equal = [ofUse('office', figure(1000)), ofUse('retail', figure(1001))];
     expect(onceEach(equal, () => null)).toEqual([equal[1]]);
+  });
+
+  it('holds a size of unknown use in doubt beside one of a known use', () => {
+    const two = [ofUse('unknown', figure(297)), ofUse('housing', figure(138))];
+    expect(onceEach(two, () => null)).toEqual([two[0]]);
+    expect(onceEach([...two].reverse(), () => null)).toEqual([two[0]]);
+    expect(onceEach(two, () => 'apart')).toEqual(two);
+    const equal = [ofUse('unknown', figure(297)), ofUse('housing', figure(296))];
+    expect(onceEach(equal, () => null)).toEqual([equal[0]]);
   });
 
   it('takes the larger of two that are the same floor by one origin, whichever comes first', () => {
