@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Claim } from '../lib/claim';
 import { claim, kase, linkClaim, lot, permit } from '../group/fixture';
+import { answersFor } from '../group/grouping-fixture';
+import { judgmentItem, writeJudgments } from '../group/judgments';
+import { load } from '../group/run';
 import type { BarCase } from '../history/bars';
 import { groupHere, historyRepo } from '../history/history-repo';
 import { HISTORY_RULE_PATHS } from '../history/rules';
@@ -46,6 +49,9 @@ const [ON_ALONE, ON_ALONE_LATER, ON_HAS_CASE, ON_IS_NAMED] = [
   '2016-000013PRJ',
   '2016-000014PRJ'
 ];
+/** A permit that a judgment joins to a case with no floor; no case names it. */
+const [JOINED, JOINED_LOT] = ['201801010007', '0007007'];
+const [ON_JOINED, OF_JOINED] = ['2016-000015PRJ', '2017-000024PRJ'];
 const [OF_HAS_CASE, NAMES_IT, NAMES_IT_TOO] = [
   '2017-000021PRJ',
   '2017-000022PRJ',
@@ -64,7 +70,10 @@ const keys = {
   onAlone: `case:${ON_ALONE}`,
   onAloneLater: `case:${ON_ALONE_LATER}`,
   onHasCase: `case:${ON_HAS_CASE}`,
-  onIsNamed: `case:${ON_IS_NAMED}`
+  onIsNamed: `case:${ON_IS_NAMED}`,
+  joined: `permit:${JOINED}`,
+  ofJoined: `case:${OF_JOINED}`,
+  onJoined: `case:${ON_JOINED}`
 };
 
 function planningCase(
@@ -158,7 +167,10 @@ beforeAll(() => {
       ...[NAMES_IT, NAMES_IT_TOO].flatMap((id) => [
         ...planningCase(id, { filed: '2017-01-01', lot: FAR_LOT, floor: noFloor }),
         linkClaim(PLANNING, kase(id), permit(IS_NAMED), 'building_permits', { measure })
-      ])
+      ]),
+      ...permitRow(JOINED, '1', JOINED_LOT),
+      ...planningCase(ON_JOINED, { filed: '2016-01-01', lot: JOINED_LOT, floor: office }),
+      ...planningCase(OF_JOINED, { filed: '2017-01-01', lot: JOINED_LOT, floor: noFloor })
     ],
     {
       [LOT]: LOT,
@@ -167,11 +179,26 @@ beforeAll(() => {
       [FAR_LOT]: FAR_LOT,
       [ALONE_LOT]: ALONE_LOT,
       [HAS_CASE_LOT]: HAS_CASE_LOT,
-      [IS_NAMED_LOT]: IS_NAMED_LOT
+      [IS_NAMED_LOT]: IS_NAMED_LOT,
+      [JOINED_LOT]: JOINED_LOT
     }
   );
   for (const path of Object.values(HISTORY_RULE_PATHS))
     copyFileSync(join(repoRoot, path), join(root, path));
+  const { input, q } = load(root, dataDir);
+  const pair = input.pairs.find((p) => p.a === keys.ofJoined && p.b === keys.joined)!;
+  writeJudgments(dataDir, [
+    judgmentItem({
+      a: kase(OF_JOINED),
+      b: permit(JOINED),
+      rules: pair.rules,
+      hash: input.hashOf(pair),
+      answers: answersFor('same'),
+      q,
+      day: '2026-12-29',
+      from: [pair.a, pair.b].map((key) => input.index.things.get(key)!.firstClaim)
+    })
+  ]);
   groupHere(root, dataDir);
   writeHistory(root, dataDir);
 });
@@ -229,7 +256,8 @@ describe('casePairs', () => {
       [keys.alone, keys.onAlone, false],
       [keys.alone, keys.onAloneLater, false],
       [keys.hasCase, keys.onHasCase, true],
-      [keys.isNamed, keys.onIsNamed, true]
+      [keys.isNamed, keys.onIsNamed, true],
+      [keys.joined, keys.onJoined, true]
     ]);
   });
 
@@ -251,7 +279,7 @@ describe('casePairs', () => {
 
   it('leaves out a permit that changes no floor', () => {
     expect(new Set(casePairs(dataDir).map((p) => p.thing))).toEqual(
-      new Set([keys.tower, keys.shop, keys.alone, keys.hasCase, keys.isNamed])
+      new Set([keys.tower, keys.shop, keys.alone, keys.hasCase, keys.isNamed, keys.joined])
     );
   });
 });
@@ -303,6 +331,11 @@ describe('casesOfWork', () => {
   it("nor when the permit's own case states no floor", () => {
     answer({ [keys.onHasCase]: 0.99 });
     expect(casesOfWork(dataDir, withBars).has(keys.hasCase)).toBe(false);
+  });
+
+  it('nor when a case with no floor is of its project and does not name it', () => {
+    answer({ [keys.onJoined]: 0.99 });
+    expect(casesOfWork(dataDir, withBars).has(keys.joined)).toBe(false);
   });
 
   it("nor when only a case's statement names the permit", () => {
@@ -388,7 +421,8 @@ describe('the bars', () => {
       `${keys.tower}+${keys.onLot}`,
       ...decided,
       `${keys.hasCase}+${keys.onHasCase}`,
-      `${keys.isNamed}+${keys.onIsNamed}`
+      `${keys.isNamed}+${keys.onIsNamed}`,
+      `${keys.joined}+${keys.onJoined}`
     ]);
   });
 

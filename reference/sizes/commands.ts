@@ -112,8 +112,9 @@ function takeNear(args: string[], usage: string): Near | null {
  * The hand-read set against the answers: each bar swept, the bar chosen and how many cases lie
  * within 0.2 of it. Exit 1 when a hand-read case has no answer. `--sample [--seed <n>]` draws the
  * set, before any answer; `--sample --near <bar> [<chance>...]` draws forty more near a bar, or
- * near each chance named, of what the bar decides, once every request is answered. Both print the ids alone, for the reader; `--drawn` prints what the controller puts
- * in the set. `--state <id>...` prints what is shown of each.
+ * near each chance named, of what the bar decides, once every request is answered. Both print the
+ * ids alone, for the reader; `--drawn` prints what the controller puts in the set. `--state
+ * <id>...` prints what is shown of each.
  */
 function knownQuestion<J extends SizesJob>(q: SizesQuestion<J>, o: QuestionAt): number {
   const command = `sizes ${q.name} known`;
