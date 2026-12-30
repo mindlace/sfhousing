@@ -40,8 +40,8 @@ export interface BarRule<J> {
   name: string;
   /** The question of the table it is a bar of. */
   question: string;
-  /** The requests it decides for; all when absent. */
-  over?: (job: J) => boolean;
+  /** The requests it decides for, or of each the questions by name; all when absent. */
+  over?: (job: J, asked: string) => boolean;
   /** `squareFeet` of a case is its weight. `rows` are printed as they are. */
   choose: (cases: BarCase[]) => { rows: string[]; chosen: number | null };
 }
@@ -55,8 +55,8 @@ export interface SizesQuestion<J extends SizesJob = SizesJob> {
   counts: (wanted: J[]) => string;
   draws: Draw<J>[];
   bars: BarRule<J>[];
-  /** The square feet a request stands for; 1 when absent. */
-  weight?: (job: J) => number;
+  /** The square feet a request stands for, or one question of it by name; 1 when absent. */
+  weight?: (job: J, asked: string) => number;
 }
 
 /** A request of `state` under the table's guide, with the hash its answer is filed by. */

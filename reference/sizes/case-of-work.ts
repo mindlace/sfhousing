@@ -1,14 +1,13 @@
 /** Which Planning case is of a permit's own work, so that the case's floor can size it. */
 import type { Subject } from '../lib/claim';
-import { yearOf } from '../lib/store';
 import { parseAreaFigure } from '../lib/uses';
 import { recordView } from '../group/state';
 import type { Index, Thing } from '../group/things';
 import { sweepBars, type BarCase } from '../history/bars';
 import type { ThingClaims } from '../history/gather';
-import type { HistoryEvent } from '../history/kinds';
 import { atOrAbove } from '../history/new-structure';
 import type { ThingSummary } from '../history/summary';
+import { dayOf, filedOn } from './days';
 import { readHistory, readRecords } from './inputs';
 import {
   answerOf,
@@ -62,21 +61,6 @@ const movesFloor = (s: ThingSummary): boolean =>
 
 const lotsOf = (s: ThingSummary): string[] =>
   (s.thing.values.lots ?? '').split(',').filter(Boolean);
-
-/** A day, or a year where no day is given. */
-function dayOf(s: ThingSummary, event?: HistoryEvent): string | null {
-  const days = s.events.flatMap(({ values, when }) =>
-    when && (event === undefined || values.event === event)
-      ? ['day' in when ? when.day : String(when.year)]
-      : []
-  );
-  return days.sort(cmp)[0] ?? null;
-}
-/** When it was filed; else its first day, else the year its number begins with. */
-function filedOn(s: ThingSummary, event: HistoryEvent): string | null {
-  const year = yearOf(s.thing.about.id);
-  return dayOf(s, event) ?? dayOf(s) ?? (year === 'other' ? null : year);
-}
 
 const YEARS_BEFORE = 10;
 const YEARS_AFTER = 2;

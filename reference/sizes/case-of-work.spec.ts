@@ -273,7 +273,7 @@ describe('the bars', () => {
     const pairsOf = (name: string): string[] => {
       const { over } = CASE_OF_WORK.bars.find((b) => b.name === name)!;
       return CASE_OF_WORK.wanted(dataDir, table)
-        .filter((w) => over!(w))
+        .filter((w) => over!(w, 'same_work'))
         .map((w) => w.thing);
     };
     expect(pairsOf('bar')).toEqual([`${keys.tower}+${keys.onLot}`]);

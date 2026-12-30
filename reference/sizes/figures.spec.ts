@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -19,18 +19,22 @@ import {
 } from './figures';
 import { floorRepo } from './floor-fixture';
 import { readHistory } from './inputs';
+import { handReadPath, readKnown } from './known';
 import { sizesItem, writeSizesAnswers } from './question';
 import { readSizesTable } from './rules';
 
 const LOT = '0001001';
-/** One job of two permits; a change of use; one size alone; one text written twice; a list's. */
-const [FIRST, AGAIN, CONVERT, SINGLE, TWICE, LISTED] = [
+/**
+ * One job of two permits; a change of use; one size alone; one text written twice; a list's;
+ * a size of what stands. */
+const [FIRST, AGAIN, CONVERT, SINGLE, TWICE, LISTED, STANDS] = [
   '201801010001',
   '201901010002',
   '201801010003',
   '201801010004',
   '201801010005',
-  '201801010006'
+  '201801010006',
+  '201801010007'
 ];
 const key = (id: string): string => `permit:${id}`;
 const row = (id: string, lot: string, description: string) =>
@@ -55,6 +59,7 @@ beforeAll(() => {
       ...row(CONVERT, '0002001', 'CHANGE 900 SF OF STORAGE TO OFFICE'),
       ...row(SINGLE, '0003001', 'ADD 500 SF'),
       ...row(TWICE, '0004001', 'ADD 300 SF BEDROOM AT REAR, AND 300 SF DEN AT FRONT'),
+      ...row(STANDS, '0006001', 'ADD A PORCH TO THE 1,200 SF HOUSE'),
       ...row(LISTED, '0005001', 'CONVERT 7,000 SF TO HOMES'),
       claim('hand-offices-lost', permit(LISTED), 'completed', {
         day: '2019-01-01',
@@ -66,7 +71,7 @@ beforeAll(() => {
     ],
     {
       space: {
-        ...Object.fromEntries([FIRST, AGAIN, SINGLE, TWICE].map((id) => [key(id), adds])),
+        ...Object.fromEntries([FIRST, AGAIN, SINGLE, TWICE, STANDS].map((id) => [key(id), adds])),
         [key(CONVERT)]: { changes_use: 0.95 },
         [key(LISTED)]: { changes_use: 0.95 }
       },
@@ -76,6 +81,7 @@ beforeAll(() => {
         [key(CONVERT)]: { '900 SF': { side: 'converted', use: 'office' } },
         [key(SINGLE)]: { '500 SF': added },
         [key(TWICE)]: { '300 SF': added },
+        [key(STANDS)]: { '1,200 SF': { side: 'whole_before', use: 'housing' } },
         [key(LISTED)]: { '7,000 SF': { side: 'converted', use: 'housing' } }
       },
       judged: { [`${key(FIRST)} ${key(AGAIN)}`]: 'same' }
@@ -120,23 +126,44 @@ const figuresOf = (id: string): Stated[] =>
   statedFigures(readHistory(dataDir).things.get(key(id))!);
 
 describe('what is asked of the figures', () => {
-  it('asks a job of two permits once, and a converted size alone, but not another alone', () => {
+  it('asks a job of two permits once, and an added or converted size alone, but not another alone', () => {
     expect(wanted().map((w) => w.figures.map((f) => `${f.permit} ${f.squareFeet}`))).toEqual([
       [`${key(FIRST)} 2800`, `${key(FIRST)} 1380`, `${key(FIRST)} 1420`, `${key(AGAIN)} 3000`],
       [`${key(CONVERT)} 900`],
+      [`${key(SINGLE)} 500`],
       [`${key(TWICE)} 300`, `${key(TWICE)} 300`],
       [`${key(LISTED)} 6900`, `${key(LISTED)} 7000`]
     ]);
   });
 
-  it('asks how each two stand, what each is, and what a converted one was used for', () => {
+  it('asks how each two stand, what each is, and what it was used for before', () => {
     expect(Object.keys(jobWith(TWICE).request.questions)).toEqual([
       'relation_1_2',
       'role_1',
-      'role_2'
+      'role_2',
+      'use_before_1',
+      'use_before_2'
     ]);
-    expect(Object.keys(jobWith(CONVERT).request.questions)).toEqual(['role_1', 'use_before_1']);
     expect(JSON.stringify(jobWith(FIRST).request.questions)).not.toMatch(/\{\w+\}/);
+  });
+
+  it('asks the same of an added figure as of a converted one', () => {
+    const asked = (id: string): string[] => Object.keys(jobWith(id).request.questions);
+    expect(asked(SINGLE)).toEqual(asked(CONVERT));
+  });
+
+  it('says which figures add up to another, and nothing where none do', () => {
+    expect(jobWith(FIRST).request.state).toMatchObject({
+      adds_up: [
+        '`1,380 SF` (`figures.figure_2`) + `1,420 SF` (`figures.figure_3`) = `2,800 SF` (`figures.figure_1`)'
+      ]
+    });
+    expect(jobWith(TWICE).request.state).not.toHaveProperty('adds_up');
+  });
+
+  it('draws each request from one list: several figures, one converted, one added', () => {
+    const lists = FIGURES.draws.map((d) => d.ids(wanted()));
+    expect(lists).toEqual([[key(FIRST), key(TWICE), key(LISTED)], [key(CONVERT)], [key(SINGLE)]]);
   });
 
   it('names each figure as it is written, with the words around one written twice', () => {
@@ -175,7 +202,7 @@ describe('what is asked of the figures', () => {
     const { use_before: question } = table.questions;
     const criteria = question.type === 'choice' ? question.criteria : {};
     expect(criteria).toMatchObject(USE_HOLDS);
-    expect(Object.keys(criteria)).toEqual([...USES, 'parking', 'not_said']);
+    expect(Object.keys(criteria)).toEqual([...USES, 'parking', 'new', 'not_said']);
   });
 });
 
@@ -218,7 +245,16 @@ describe('the answers', () => {
     expect(before('industrial', 0.9)).toEqual({ side: 'converted', before: 'industrial' });
     expect(before('parking', 0.9).before).toBe('parking');
     expect(before('not_said', 0.9).before).toBeNull();
+    expect(before('new', 0.9).before).toBeNull();
     expect(before('industrial', 0.5).before).toBeNull();
+  });
+
+  it('gives the use before of a figure that was read as added and is converted', () => {
+    answer(SINGLE, { role_1: ['converted', 0.9], use_before_1: ['parking', 0.9] });
+    const [figure] = figuresOf(SINGLE);
+    expect(roleOf(dataDir, withBars)(figure)).toEqual({ side: 'converted', before: 'parking' });
+    answer(SINGLE, { role_1: ['added', 0.9], use_before_1: ['parking', 0.9] });
+    expect(roleOf(dataDir, withBars)(figure)).toEqual({ side: 'added', before: null });
   });
 
   it("keeps the history's side under the bar and with no answer", () => {
@@ -236,6 +272,39 @@ describe('the answers', () => {
   });
 });
 
+describe('the bars', () => {
+  it('weighs a figure by its square feet and a relation by the smaller of its two', () => {
+    mkdirSync(join(root, 'reference/known'), { recursive: true });
+    const rules = 'reference/rules/sizes-figures.json';
+    copyFileSync(join(repoRoot, rules), join(root, rules));
+    const read = (id: string, asked: string, right: string) => ({
+      id: `${key(id)}#${asked}`,
+      right,
+      why: 'Read.',
+      documents: [],
+      drawn: [{ from: 'made', of: 1, taken: 1 }]
+    });
+    const readings = [
+      read(FIRST, 'relation_1_2', 'second_in_first'),
+      read(FIRST, 'role_1', 'added'),
+      read(FIRST, 'use_before_1', 'new')
+    ];
+    writeFileSync(join(root, handReadPath(FIGURES)), JSON.stringify({ readings }));
+    answer(FIRST, {
+      relation_1_2: ['second_in_first', 0.9],
+      role_1: ['added', 0.9],
+      use_before_1: ['new', 0.9]
+    });
+    const { bars } = readKnown(FIGURES, { repoRoot: root, dataDir });
+    expect(bars.map((b) => [b.name, b.cases.map((c) => c.squareFeet)])).toEqual([
+      ['relation', [1380]],
+      ['role', [2800]],
+      // The history has it as added: its use before decides nothing.
+      ['use_before', []]
+    ]);
+  });
+});
+
 describe('onceEach', () => {
   const figure = (squareFeet: number, origin: Stated['origin'] = 'words', id = ''): Stated => ({
     id: `figure#${squareFeet}:${origin}${id}`,
@@ -245,6 +314,7 @@ describe('onceEach', () => {
     squareFeet,
     origin
   });
+  const ofUse = (use: Stated['use'], f: Stated): Stated => ({ ...f, id: `${f.id}:${use}`, use });
   /** By the two sizes, in either order; `apart` where none is named. */
   const related =
     (said: Record<string, Relation | null>) =>
@@ -282,6 +352,56 @@ describe('onceEach', () => {
   it('takes two within 2% as the same floor when no answer settles them', () => {
     expect(once([figure(1000), figure(990, 'planning')], () => null)).toEqual([990]);
     expect(once([figure(1000), figure(970, 'planning')], () => null)).toEqual([1000]);
+  });
+
+  it('drops for doubt only beside a floor that stays', () => {
+    const said = related({ '2800 1380': 'part-of', '1380 400': null });
+    expect(once([figure(2800), figure(1380), figure(400)], said)).toEqual([2800, 400]);
+    // Equal within 2% to a part that is not counted: no more the same floor than the part.
+    const near = related({ '2800 1380': 'part-of', '1380 1370': null });
+    expect(once([figure(2800), figure(1380), figure(1370)], near)).toEqual([2800, 1370]);
+  });
+
+  it('drops a part whose whole is itself a part or in doubt', () => {
+    const nested = related({ '900 500': 'part-of', '500 200': 'part-of' });
+    expect(once([figure(200), figure(500), figure(900)], nested)).toEqual([900]);
+    const doubted = related({ '900 500': null, '500 200': 'part-of' });
+    expect(once([figure(200), figure(500), figure(900)], doubted)).toEqual([900]);
+  });
+
+  it('lets an answer that two floors are apart stand over a doubt beside it', () => {
+    const said = related({ '1000 1010': 'same', '1000 400': 'apart', '1010 400': null });
+    expect(once([figure(1000), figure(1010), figure(400)], said)).toEqual([1010, 400]);
+  });
+
+  it("adds two uses of Planning's columns, or of one list", () => {
+    for (const origin of ['planning', 'list'] as const) {
+      const two = [
+        ofUse('office', figure(10_000, origin)),
+        ofUse('retail', figure(3000, origin)),
+        ofUse('hotel', figure(3000, origin))
+      ];
+      expect(onceEach(two, () => null)).toEqual(two);
+    }
+  });
+
+  it('adds two uses in words that no answer settles, unless they are equal within 2%', () => {
+    const two = [ofUse('office', figure(1000)), ofUse('retail', figure(400))];
+    expect(onceEach(two, () => null)).toEqual(two);
+    expect(onceEach(two, () => 'part-of')).toEqual([two[0]]);
+    const equal = [ofUse('office', figure(1000)), ofUse('retail', figure(1001))];
+    expect(onceEach(equal, () => null)).toEqual([equal[1]]);
+  });
+
+  it('takes the larger of two that are the same floor by one origin, whichever comes first', () => {
+    expect(once([figure(400), figure(2800)], () => 'same')).toEqual([2800]);
+    expect(once([figure(2800), figure(400)], () => 'same')).toEqual([2800]);
+  });
+
+  it('counts floor told by its use after and its use before once', () => {
+    const after = ofUse('housing', { ...figure(7000), side: 'converted' });
+    const before = ofUse('office', { ...figure(6900, 'list'), side: 'converted-from' });
+    expect(onceEach([after, before], () => null)).toEqual([before]);
   });
 
   it('drops a part of a figure that another of the same floor stands for', () => {

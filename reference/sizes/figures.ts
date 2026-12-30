@@ -78,7 +78,8 @@ function shownOf(f: Stated, s: ThingSummary, { things }: Records): Shown {
   const answer = f.origin === 'words' ? claimed[0]?.answer : undefined;
   if (answer === undefined) {
     const written = `${f.squareFeet.toLocaleString('en-US')} square feet`;
-    return { written, permit, source: claimed[0].claim.split('#')[0] };
+    const listed = claimed.find((c) => c.answer === undefined) ?? claimed[0];
+    return { written, permit, source: listed.claim.split('#')[0] };
   }
   const index = Number(answer.slice(answer.lastIndexOf('#') + 1));
   const number = areaNumbers(things.get(f.permit)!).find((n) => n.index === index);
@@ -104,30 +105,47 @@ function filled(
 
 const nameOf = (n: number): string => `figure_${n}`;
 
-/** `relation_<n>_<m>` of each two, `role_<n>` of each, `use_before_<n>` of each converted. */
-function questionsOf(figures: Stated[], shown: Shown[], table: SizesTable) {
+/**
+ * `relation_<n>_<m>` of each two, `role_<n>` and `use_before_<n>` of each: what is asked of a figure
+ * does not say how the history read it. `quoted` names the figures.
+ */
+function questionsOf(quoted: string[], table: SizesTable): Record<string, Question> {
   const { relation, role, use_before } = table.questions;
-  const quoted = shown.map((s, i) => `\`${s.written}\` (\`figures.${nameOf(i + 1)}\`)`);
   const out: Record<string, Question> = {};
-  figures.forEach((_, i) => {
-    for (let j = i + 1; j < figures.length; j++) {
-      const names = { first: quoted[i], second: quoted[j] };
-      out[`relation_${i + 1}_${j + 1}`] = filled(relation, names);
-    }
+  quoted.forEach((first, i) => {
+    for (let j = i + 1; j < quoted.length; j++)
+      out[`relation_${i + 1}_${j + 1}`] = filled(relation, { first, second: quoted[j] });
   });
-  figures.forEach((_, i) => (out[`role_${i + 1}`] = filled(role, { figure: quoted[i] })));
-  figures.forEach((f, i) => {
-    if (f.side === 'converted')
-      out[`use_before_${i + 1}`] = filled(use_before, { figure: quoted[i] });
+  quoted.forEach((figure, i) => (out[`role_${i + 1}`] = filled(role, { figure })));
+  quoted.forEach((figure, i) => (out[`use_before_${i + 1}`] = filled(use_before, { figure })));
+  return out;
+}
+
+/** Each set of two figures or more that adds up to another, as a sum: code adds, Jev does not. */
+function sumsAmong(figures: Stated[], quoted: string[]): string[] {
+  const out: string[] = [];
+  figures.forEach((whole, w) => {
+    const others = figures.flatMap((f, i) =>
+      i !== w && f.squareFeet < whole.squareFeet ? [{ size: f.squareFeet, name: quoted[i] }] : []
+    );
+    for (let set = 1; set < 2 ** others.length; set++) {
+      const parts = others.filter((_, i) => (set >> i) & 1);
+      const sum = parts.reduce((n, p) => n + p.size, 0);
+      if (parts.length > 1 && Math.abs(sum - whole.squareFeet) < 0.01)
+        out.push(`${parts.map((p) => p.name).join(' + ')} = ${quoted[w]}`);
+    }
   });
   return out;
 }
 
+/** Whether a figure is asked about where it stands alone. */
+const isAsked = (f: Stated): boolean => f.side === 'added' || f.side === 'converted';
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * One request a job of floor area and use, and one a permit that is in no job, where it states two
- * figures or more, or one of converted floor. A job is named by its counted permit.
+ * figures or more, or one alone of added or converted floor: a finished size read as either shows
+ * nowhere else. A job is named by its counted permit.
  */
 function wantedOf(dataDir: string, table: SizesTable): FiguresJob[] {
   const { things, projects } = readHistory(dataDir);
@@ -142,11 +160,13 @@ function wantedOf(dataDir: string, table: SizesTable): FiguresJob[] {
 
   const asked = groups
     .map((g) => ({ ...g, figures: g.members.flatMap((key) => statedFigures(things.get(key)!)) }))
-    .filter(({ figures: f }) => f.length > 1 || f.some((x) => x.side === 'converted'))
+    .filter(({ figures: f }) => f.length > 1 || f.some(isAsked))
     .sort((a, b) => cmp(a.thing, b.thing));
   const records = readRecords(dataDir);
   return asked.map(({ thing, figures }) => {
     const shown = figures.map((f) => shownOf(f, things.get(f.permit)!, records));
+    const quoted = shown.map((s, i) => `\`${s.written}\` (\`figures.${nameOf(i + 1)}\`)`);
+    const sums = sumsAmong(figures, quoted);
     const permits = [...new Set(figures.map((f) => f.permit))];
     const job = sizesJob({
       thing,
@@ -154,9 +174,10 @@ function wantedOf(dataDir: string, table: SizesTable): FiguresJob[] {
       from: permits.map((key) => records.index.things.get(key)!.firstClaim),
       state: {
         permits: permits.map((key) => permitView(records, key)),
-        figures: Object.fromEntries(shown.map((s, i) => [nameOf(i + 1), s]))
+        figures: Object.fromEntries(shown.map((s, i) => [nameOf(i + 1), s])),
+        ...(sums.length > 0 ? { adds_up: sums } : {})
       },
-      questions: questionsOf(figures, shown, table),
+      questions: questionsOf(quoted, table),
       table
     });
     return { ...job, figures };
@@ -218,9 +239,10 @@ export function roleOf(dataDir: string, table: SizesTable): (f: Stated) => Role 
     // A list says which use the floor left; the question has one name for both sides of a change.
     if (side === 'converted' && f.side === 'converted-from') side = f.side;
     if (side === 'converted-from') return { side, before: f.use };
-    if (!place || side !== 'converted' || f.side !== 'converted') return { side, before: null };
+    if (!place || side !== 'converted') return { side, before: null };
     const use = said(place.hash, 'use_before', String(place.n));
-    return { side, before: use === 'not_said' ? null : (use as FloorUse | 'parking' | null) };
+    const isUse = use !== null && use !== 'not_said' && use !== 'new';
+    return { side, before: isUse ? (use as FloorUse | 'parking') : null };
   };
 }
 
@@ -229,66 +251,101 @@ const NEAR = 0.02;
 const isEqual = (a: Stated, b: Stated): boolean =>
   Math.abs(a.squareFeet - b.squareFeet) <= NEAR * Math.max(a.squareFeet, b.squareFeet);
 
+/** Two uses of one side in Planning's columns, or in one list: each is floor of its own. */
+const isByUse = (a: Stated, b: Stated): boolean =>
+  a.origin === b.origin && a.origin !== 'words' && a.side === b.side && a.use !== b.use;
+
+/** Two uses of one side in words: apart where no answer says how they stand. */
+const isTwoUses = (a: Stated, b: Stated): boolean =>
+  a.origin === 'words' && b.origin === 'words' && a.side === b.side && a.use !== b.use;
+
+/** Every figure of one floor. */
+type Floor = Stated[];
+const byStanding = (a: Stated, b: Stated): number =>
+  ORIGINS.indexOf(a.origin) - ORIGINS.indexOf(b.origin) || b.squareFeet - a.squareFeet;
+const largestOf = (floor: Floor): number => Math.max(...floor.map((f) => f.squareFeet));
+
 /**
- * The figures of one floor, once, of figures of one side of the work: of those that are the same
- * floor the first by origin (planning, list, words), and no part whose whole is there. Two that no
- * answer settles are the same floor when equal within 2%, and else the larger alone counts.
+ * The figures of one floor, once, of figures of one side of the work; `converted` and
+ * `converted-from`, one floor by its two uses, go in together. Of those that are the same floor the
+ * first by origin (planning, list, words) stands for it, of one origin the largest, and no part
+ * whose whole is there counts, even where the whole is itself left out.
+ *
+ * Two that no answer settles are the same floor when equal within 2%. Else two uses in words are
+ * apart, and of any other two the larger alone counts; that doubt is held only against a figure
+ * that counts.
  */
 export function onceEach(
   figures: Stated[],
   relation: (a: Stated, b: Stated) => Relation | null
 ): Stated[] {
-  const settled = (a: Stated, b: Stated): Relation =>
-    relation(a, b) ?? (isEqual(a, b) ? 'same' : 'part-of');
-  const floors: Stated[][] = [];
+  const settled = (a: Stated, b: Stated): Relation | null =>
+    isByUse(a, b) ? 'apart' : relation(a, b);
+  const are = (said: Relation, a: Floor, b: Floor): boolean =>
+    a.some((x) => b.some((y) => settled(x, y) === said));
+
+  const floors: Floor[] = [];
   for (const f of figures) {
-    const same = floors.filter((floor) => floor.some((g) => settled(g, f) === 'same'));
+    const same = floors.filter((floor) => are('same', floor, [f]));
     for (const floor of same) floors.splice(floors.indexOf(floor), 1);
     floors.push([...same.flat(), f]);
   }
-  const largest = (floor: Stated[]): number => Math.max(...floor.map((f) => f.squareFeet));
-  // From the largest down: a floor is dropped only for a larger one, so one always stays.
-  floors.sort((a, b) => largest(b) - largest(a));
-  const stays = floors.filter(
-    (floor, i) =>
-      !floors
-        .slice(0, i)
-        .some((whole) => whole.some((w) => floor.some((f) => settled(w, f) === 'part-of')))
-  );
-  const kept = new Set(
-    stays.map((floor) => ORIGINS.flatMap((o) => floor.filter((f) => f.origin === o))[0])
-  );
-  return figures.filter((f) => kept.has(f));
+  // From the largest down: a floor is left out only for a larger one, so one always stays.
+  floors.sort((a, b) => largestOf(b) - largestOf(a));
+  const wholes = floors.filter((f, i) => !floors.slice(0, i).some((w) => are('part-of', w, f)));
+
+  const counted: Floor[] = [];
+  for (const floor of wholes) {
+    const open = counted.filter((c) => !are('apart', c, floor));
+    const equal = open.find((c) => c.some((x) => floor.some((y) => isEqual(x, y))));
+    if (equal) equal.push(...floor);
+    else if (open.every((c) => c.every((x) => floor.every((y) => isTwoUses(x, y)))))
+      counted.push([...floor]);
+  }
+  const stand = new Set(counted.map((floor) => [...floor].sort(byStanding)[0]));
+  return figures.filter((f) => stand.has(f));
 }
 
-const several = (wanted: FiguresJob[]): FiguresJob[] => wanted.filter((w) => w.figures.length > 1);
-/** The question of each converted figure, as the hand-read set names it. */
-const converted = (wanted: FiguresJob[]): string[] =>
-  wanted.flatMap((w) =>
-    Object.keys(w.request.questions)
-      .filter((asked) => asked.startsWith('use_before_'))
-      .map((asked) => `${w.thing}#${asked}`)
-  );
+/** The requests of one kind; each is of one. */
+const ofKind =
+  (kind: 'several' | 'added' | 'converted') =>
+  (wanted: FiguresJob[]): string[] =>
+    wanted
+      .filter(({ figures: f }) => (f.length > 1 ? 'several' : f[0].side) === kind)
+      .map((w) => w.thing);
+
+/** The figures a question asks of: two of `relation_<n>_<m>`, else one. */
+const askedOf = ({ figures }: FiguresJob, asked: string): Stated[] =>
+  /(?:_\d+)+$/
+    .exec(asked)![0]
+    .slice(1)
+    .split('_')
+    .map((n) => figures[Number(n) - 1]);
 
 export const FIGURES: SizesQuestion<FiguresJob> = {
   name: 'figures',
   table: 'figures',
   wanted: wantedOf,
   counts: (wanted) =>
-    `with two or more figures ${several(wanted).length}` +
-    ` figures ${wanted.reduce((n, w) => n + w.figures.length, 0)}` +
-    ` converted figures ${converted(wanted).length}`,
+    `with two or more figures ${ofKind('several')(wanted).length}` +
+    ` one converted ${ofKind('converted')(wanted).length}` +
+    ` one added ${ofKind('added')(wanted).length}` +
+    ` figures ${wanted.reduce((n, w) => n + w.figures.length, 0)}`,
   draws: [
-    {
-      name: 'two or more figures',
-      take: 100,
-      ids: (wanted) => several(wanted).map((w) => w.thing)
-    },
-    { name: 'converted figures', take: 50, ids: converted }
+    { name: 'two or more figures', take: 100, ids: ofKind('several') },
+    { name: 'one converted figure', take: 50, ids: ofKind('converted') },
+    { name: 'one added figure', take: 50, ids: ofKind('added') }
   ],
-  bars: ['relation', 'role', 'use_before'].map((name) => ({
-    name,
-    question: name,
-    choose: swept('least-wrong')
-  }))
+  bars: [
+    { name: 'relation', question: 'relation', choose: swept('least-wrong') },
+    { name: 'role', question: 'role', choose: swept('least-wrong') },
+    {
+      name: 'use_before',
+      question: 'use_before',
+      // Read of converted floor alone; of what is added the answer is `new` and decides nothing.
+      over: (job, asked) => askedOf(job, asked)[0].side === 'converted',
+      choose: swept('least-wrong')
+    }
+  ],
+  weight: (job, asked) => Math.min(...askedOf(job, asked).map((f) => f.squareFeet))
 };

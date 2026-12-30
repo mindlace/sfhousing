@@ -1,13 +1,13 @@
 /** Which permits make or change one floor, so that it is counted once and none is lost. */
-import { yearOf } from '../lib/store';
 import { parseAreaFigure } from '../lib/uses';
 import type { Thing } from '../group/things';
 import { sweepBars, unsureFromOf } from '../history/bars';
-import type { HistoryEvent } from '../history/kinds';
 import { atOrAbove } from '../history/new-structure';
 import { areaChanged } from '../history/space-jobs';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
+import { altersFloor } from './case-of-work';
+import { filedOn } from './days';
 import { readHistory, readRecords, type History } from './inputs';
 import { swept } from './known';
 import { permitView } from './permit-view';
@@ -31,31 +31,11 @@ export interface FloorPair {
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const pairKey = (a: string, b: string): string => (cmp(a, b) < 0 ? `${a}+${b}` : `${b}+${a}`);
-const CHANGES = ['addsFloorArea', 'removesFloorArea', 'changesUse', 'homesFromGarage'];
 
 const isBuilding = (s: ThingSummary): boolean => s.thing.values.kind === 'building';
 /** Whether it makes or changes floor and was not given up. */
-function makesFloor(s: ThingSummary): boolean {
-  const { values } = s.thing;
-  if (values.state === 'ended') return false;
-  const alters = values.kind === 'alteration' || values.kind === 'space-alteration';
-  return isBuilding(s) || (alters && CHANGES.some((c) => values[c] === 'yes'));
-}
-
-/** Its first day, or year where no day is given. */
-function dayOf(s: ThingSummary, event?: HistoryEvent): string | null {
-  const days = s.events.flatMap(({ values, when }) =>
-    when && (event === undefined || values.event === event)
-      ? ['day' in when ? when.day : String(when.year)]
-      : []
-  );
-  return days.sort(cmp)[0] ?? null;
-}
-/** When it was filed; else its first day, else the year its number begins with. */
-function filedOn(s: ThingSummary): string | null {
-  const year = yearOf(s.thing.about.id);
-  return dayOf(s, 'permit-filed') ?? dayOf(s) ?? (year === 'other' ? null : year);
-}
+const makesFloor = (s: ThingSummary): boolean =>
+  s.thing.values.state !== 'ended' && (isBuilding(s) || altersFloor(s));
 
 const YEARS_APART = 5;
 /** Whether the second was filed within five years of the first, no later; a year can be any day. */
@@ -82,7 +62,7 @@ export function floorPairs(dataDir: string): FloorPair[] {
 
   const byLot = new Map<string, { key: string; filed: string }[]>();
   for (const [key, s] of things) {
-    const filed = makesFloor(s) ? filedOn(s) : null;
+    const filed = makesFloor(s) ? filedOn(s, 'permit-filed') : null;
     if (filed === null) continue;
     for (const lot of new Set((s.thing.values.lots ?? '').split(',').filter(Boolean))) {
       const list = byLot.get(lot);
@@ -199,8 +179,10 @@ export interface FloorJob extends SizesJob {
 
 const QUESTION = 'same_floor';
 
-/** One request a pair, of both records whole. That the history takes the two for one job is not
- *  shown, nor a Planning case that names both. */
+/**
+ * One request a pair, of both records whole. That the history takes the two for one job is not
+ * shown, nor a Planning case that names both.
+ */
 function wantedOf(
   dataDir: string,
   table: SizesTable,

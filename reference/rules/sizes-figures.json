@@ -1,7 +1,7 @@
 {
   "version": 1,
   "model": "jev-1.14.0",
-  "guide": "`permits` is one building permit of San Francisco's public records, or several that look to be of one job. Each is all that the records hold of it: `descriptions`, each whole, with the `sources` that wrote it; addresses; lots as written and `sites`, the same lots by today's numbers; figures by source (homes, stories, cost); facts such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition); dated events and statuses. `form` is what the permit's form states before the work and after it, [before, after]: the use, the occupancy codes, the stories and the homes. The form is often careless. `figures` are the sizes to answer about: `written`, the number as a description or a list writes it; `permit`, the permit it is of; `in_words`, the words around it, where one text writes the same number twice; and `source`, where a list gives it and not a description. One floor is often told more than once: a total and then its storeys or units, or the same size again in a revision.",
+  "guide": "`permits` is one building permit of San Francisco's public records, or several that look to be of one job. Each is all that the records hold of it: `descriptions`, each whole, with the `sources` that wrote it; addresses; lots as written and `sites`, the same lots by today's numbers; figures by source (homes, stories, cost); facts such as the permit's type (1 and 2 a new building, 3 and 8 an alteration, addition or repair, 6 a demolition); dated events and statuses. `form` is what the permit's form states before the work and after it, [before, after]: the use, the occupancy codes, the stories and the homes. The form is often careless. `figures` are the sizes to answer about: `written`, the number as a description or a list writes it; `permit`, the permit it is of; `in_words`, the words around it, where one text writes the same number twice; and `source`, where a list gives it and not a description. `adds_up`, where given, says which figures add up exactly to another. One floor is often told more than once: a total and then its storeys or units, or the same size again in a revision. Figures that add up to another are its parts. Rooms, units or storeys listed one by one, none of them a total of the others, are apart. A unit that the work makes is added floor where it is built on, and converted floor where it is made of floor that stands. The size of a new building is a whole size after the work.",
   "questions": {
     "relation": {
       "type": "choice",
@@ -10,17 +10,17 @@
         "same": "It is the same floor, stated twice",
         "first_in_second": "The floor of {first} is one part of the floor of {second}, such as a storey, a unit or a room of a total",
         "second_in_first": "The floor of {second} is one part of the floor of {first}, such as a storey, a unit or a room of a total",
-        "apart": "They are two floors, and neither holds the other, such as two storeys, two units or two additions: together they are more floor than either"
+        "apart": "They are two floors, and neither holds the other, such as rooms, storeys or units listed one by one: together they are more floor than either"
       }
     },
     "role": {
       "type": "choice",
       "instructions": "Which floor does {figure} measure?",
       "criteria": {
-        "added": "New floor that the work builds onto what stands, or one part of it",
+        "added": "New floor that the work builds onto what stands, or one part of it: an addition, a room or a new unit built on",
         "removed": "Floor that the work takes away",
-        "converted": "Floor that stands already and goes from one use to another",
-        "whole_after": "All the floor of a building, a unit or a use when the work is done, the floor that was there before with it: a finished size",
+        "converted": "Floor that stands already and goes from one use to another, such as a garage or a basement made a new unit or rooms to live in",
+        "whole_after": "The finished size, the floor that was there before with the new: all of a building, of a use, or of a unit that stood before and is enlarged; or the size of a new building. Not the size of a unit, a room or a storey that the work makes",
         "whole_before": "All the floor of a building, a unit or a use as it stands before the work: an existing size"
       }
     },
@@ -36,7 +36,8 @@
         "medical": "Clinics, medical offices, hospitals",
         "institutional": "Schools, museums, churches, arenas, civic buildings",
         "parking": "Garages, carports and parking spaces, and a home's own storage, basement or attic",
-        "not_said": "The records do not say what it was used for"
+        "new": "Nothing: the floor was not there before, and the work builds it",
+        "not_said": "The floor was there, and the records do not say what it was used for"
       }
     }
   },

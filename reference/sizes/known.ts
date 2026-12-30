@@ -171,7 +171,7 @@ export function readKnown<J extends SizesJob>(q: SizesQuestion<J>, at: At): Know
       .filter((c) => decidedBy(rule, c.reading))
       .map(({ right, reading }) => {
         const part = partOf(reading);
-        const weight = q.weight?.(reading.job) ?? 1;
+        const weight = q.weight?.(reading.job, reading.asked) ?? 1;
         const squareFeet = (weight * holds.get(part)!) / read.get(part)!;
         return { chance: reading.answer!.chance, right, squareFeet };
       });
@@ -188,7 +188,7 @@ function countBy(names: string[]): Map<string, number> {
 }
 
 const decidedBy = <J>(rule: BarRule<J>, r: Reading<J>): boolean =>
-  questionOf(r.asked) === rule.question && (rule.over?.(r.job) ?? true);
+  questionOf(r.asked) === rule.question && (rule.over?.(r.job, r.asked) ?? true);
 
 /** For a `BarRule`: the bar `sweepBars` chooses, a line for each bar swept. */
 export const swept =
