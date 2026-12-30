@@ -12,7 +12,8 @@ const NOTICES = [
   'Map data © OpenStreetMap contributors, available under the Open Database License (ODbL).',
   'Buildings and bridges © Overture Maps Foundation, from Microsoft ML Buildings, OpenStreetMap and USGS Lidar under the ODbL and Esri Community Maps under CC BY 4.0.',
   'Basemap by Protomaps (protomaps.com): BSD-3-Clause code, ODbL data.',
-  'Parcels, land use, building footprints and neighborhoods from DataSF (datasf.org), Public Domain Dedication and License (PDDL) / public domain.',
+  "Building outlines from DataSF Building Footprints (datasf.org), placed by the 2023 USGS LiDAR; Overture Maps where the City has none or the City's is out of date.",
+  'Parcels, land use and neighborhoods from DataSF (datasf.org), Public Domain Dedication and License (PDDL) / public domain.',
   'Transit stops and schedules from SFMTA Muni, BART and Caltrain GTFS feeds. These are facts, credited as a courtesy; vehicle capacities are agency planning figures.',
   'Derived data files under /data/ that incorporate OpenStreetMap or Overture data are made available under the ODbL 1.0.',
   "This project's code is MIT licensed."

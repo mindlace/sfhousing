@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from 'node:fs'
 import { join, resolve } from 'node:path';
 import { createTableFromRows, runSqlFile, type Duck } from '../../pipeline/lib/duck';
 import { rawPath, type Lock, type LockEntry } from '../../pipeline/lib/lock';
+import { loadOutlines } from '../../pipeline/lib/outlines/artifact';
 import { readRows } from '../../pipeline/lib/raw-rows';
 import { SQL_BLOCK_OF } from '../../pipeline/lib/road-lots';
 import { normalise, type SourceId } from '../../pipeline/sources/normalise';
@@ -11,25 +12,19 @@ import { CannotRun } from '../lib/cannot-run';
 /** The six sources the population is built from, by lock id. */
 export const POPULATION_SOURCES = [
   'building-boxes',
+  'building-outlines',
   'datasf-assessor-roll',
   'datasf-housing-production',
   'datasf-neighborhoods',
-  'datasf-parcels',
-  'overture-buildings'
+  'datasf-parcels'
 ] as const;
 export type PopulationSource = (typeof POPULATION_SOURCES)[number];
 
-const NORMALISED: SourceId[] = [
-  'datasf-parcels',
-  'datasf-neighborhoods',
-  'datasf-assessor-roll',
-  'overture-buildings'
-];
+const NORMALISED: SourceId[] = ['datasf-parcels', 'datasf-neighborhoods', 'datasf-assessor-roll'];
 const TABLE: Record<string, string> = {
   'datasf-parcels': 'src_parcels',
   'datasf-neighborhoods': 'src_neighborhoods',
-  'datasf-assessor-roll': 'src_roll',
-  'overture-buildings': 'src_overture'
+  'datasf-assessor-roll': 'src_roll'
 };
 
 const repoRoot = resolve(import.meta.dirname, '../..');
@@ -87,10 +82,10 @@ export function readCompletions(
 }
 
 /**
- * Normalises the four map sources into `workDir`, loads them as the pipeline's `src_` tables, runs
+ * Normalises the three map sources into `workDir`, loads them as the pipeline's `src_` tables, runs
  * `05_macros.sql` and `10_parcels.sql` (the map's lots, `parcels`) and adds:
  * `blklots (blklot, mapblklot)` for every active parcel, condo sublots included;
- * `lot_areas (id, area_m2)`; `footprints (bid, geom)` in EPSG:7131; `boxes` (the artifact's rows
+ * `lot_areas (id, area_m2)`; `footprints` (`loadFootprints`); `boxes` (the artifact's rows
  * without false fronts); `completions (blocklot, units, year)`.
  */
 export async function loadSources(
@@ -125,10 +120,7 @@ export async function loadSources(
     SELECT DISTINCT upper(trim(blklot)) AS blklot, mapblklot FROM src_parcels
     WHERE active AND mapblklot IS NOT NULL AND blklot IS NOT NULL`);
   await writeLotAreas(db);
-  await db.run(`CREATE OR REPLACE TABLE footprints AS
-    SELECT id AS bid, ST_CollectionExtract(ST_MakeValid(
-      ST_Transform(geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131', always_xy := true)), 3) AS geom
-    FROM src_overture`);
+  await loadFootprints(db, lock, rawDir);
   const [empty] = await db.all<{ n: number }>(
     'SELECT count(*) AS n FROM footprints WHERE geom IS NULL OR ST_IsEmpty(geom)'
   );
@@ -163,6 +155,22 @@ export async function loadSources(
     ],
     completions.map((c) => [c.blocklot, c.units, c.year])
   );
+}
+
+/**
+ * `footprints (bid, geom)`: the chosen outlines the boxes stand on, placed, in EPSG:7131; a
+ * building taken off (source `none`) has no row.
+ */
+export async function loadFootprints(
+  db: Duck,
+  lock: Lock,
+  rawDir: string,
+  byName = false
+): Promise<void> {
+  await loadOutlines(db, lock, rawDir, byName);
+  await db.run(`CREATE OR REPLACE TABLE footprints AS
+    SELECT bid, ST_CollectionExtract(ST_MakeValid(ST_GeomFromWKB(geom)), 3) AS geom
+    FROM src_outlines WHERE source <> 'none'`);
 }
 
 /** `lot_areas (id, area_m2, block)` from `parcels`: the block by `SQL_BLOCK_OF`, as the build reads it. */

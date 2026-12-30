@@ -73,9 +73,16 @@ async function expectNotices() {
   expect(text()).toContain('Buildings and bridges © Overture Maps Foundation,');
   expect(text()).not.toContain('CDLA');
   await expect.element(page.getByText('Basemap by Protomaps (protomaps.com)')).toBeInTheDocument();
+  expect(text()).toContain(
+    'Building outlines from DataSF Building Footprints (datasf.org), ' +
+      'placed by the 2023 USGS LiDAR; ' +
+      "Overture Maps where the City has none or the City's is out of date."
+  );
   await expect
-    .element(page.getByText('Parcels, land use, building footprints'))
-    .toBeInTheDocument();
+    .element(page.getByRole('link', { name: 'DataSF Building Footprints' }))
+    .toHaveAttribute('href', 'https://data.sfgov.org/d/ynuv-fyni');
+  expect(text()).toContain('Parcels, land use and neighborhoods from DataSF (datasf.org)');
+  expect(text()).not.toContain('building footprints');
   await expect.element(page.getByText('made available under the ODbL 1.0.')).toBeInTheDocument();
   await expect
     .element(page.getByRole('heading', { name: 'Licences and notices' }))

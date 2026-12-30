@@ -142,8 +142,16 @@
     </li>
     <li>Basemap by Protomaps (protomaps.com): BSD-3-Clause code, ODbL data.</li>
     <li>
-      Parcels, land use, building footprints and neighborhoods from DataSF (datasf.org), Public
-      Domain Dedication and License (PDDL) / public domain.
+      Building outlines from
+      <a class="underline" href="https://data.sfgov.org/d/ynuv-fyni" rel="noopener noreferrer">
+        DataSF Building Footprints
+      </a>
+      (datasf.org), placed by the 2023 USGS LiDAR; Overture Maps where the City has none or the City's
+      is out of date.
+    </li>
+    <li>
+      Parcels, land use and neighborhoods from DataSF (datasf.org), Public Domain Dedication and
+      License (PDDL) / public domain.
     </li>
     {#if hasScenario}
       <li>

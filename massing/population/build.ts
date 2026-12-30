@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createTableFromRows, openDuck, type Duck } from '../../pipeline/lib/duck';
 import { readLock, verifyRaw, type Lock } from '../../pipeline/lib/lock';
+import { outlinesRefusal } from '../../pipeline/lib/outlines/gate';
 import { fnv1a32 } from '../../src/lib/generator/seed';
 import { fromFrame, frameFromFront, toFrame, type Frame, type Pt, type Ring } from '../geom/frame';
 import { rasterize } from '../geom/grid';
@@ -305,6 +306,9 @@ export async function buildPopulation(opts: {
   const started = Date.now();
   if (!existsSync(opts.lockPath)) throw new CannotRun(`no lock at ${opts.lockPath}`);
   const lock = readLock(opts.lockPath);
+  // The boxes stand on the chosen outlines: never measure them against others.
+  const refused = outlinesRefusal(lock, false);
+  if (refused) throw new CannotRun(refused);
   const used: Lock = { sources: POPULATION_SOURCES.map((id) => entryOf(lock, id)) };
   const bad = await verifyRaw(used, opts.rawDir);
   if (bad.length) throw new CannotRun(`${bad.join('\n')}\n${RESTORE}`);
