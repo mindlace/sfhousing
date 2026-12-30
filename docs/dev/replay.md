@@ -555,7 +555,16 @@ part 4 of the construction record's spec.
   this, not the city.
 - Work begun has a day only from late 2014.
 - Alterations that add homes are known from 2005. In years before, a 0 is not a 0.
-- It has no floor area, and past height and use limits are not held.
+- It reads homes alone. The history holds floor area by use, permits that change floor area or use,
+  and office approvals ([reference-record.md](reference-record.md#floor-area-and-use)); the replay
+  passes them by until part 4 of their spec. Past height and use limits are not held. No homes figure
+  moved when they came in, but `homes-lines` against the record before them (29 December 2026) gives
+  217 lines, not none, on 79 projects: 79 first heard of, 79 last heard of and 59 of state (43 from
+  open to ended, 15 to delivered, 1 to delivered in part). Each of the 79 is made of space
+  alterations alone. The record held 79 of their 82 permits before, with nothing resolved, so those
+  projects had no day and stood open; now they have their permits' days and endings. `homes-lines`
+  does not compare the ties between projects: `tiedTo` grew on 504 old projects (on 492 of them only
+  to new ones), `replaces` on 7, `replacedBy` on 1 and `replacedWithin` on 4.
 
 ## The files
 
@@ -587,6 +596,7 @@ All are `npx tsx replay/cli.ts <command>`. Exit 0: ran. 1: failed. 2: could not 
 | `start-check`                                     | The start check above, with its largest 20 lots. Exit 1 past the bar, as now                                                                                                                                                                                                                                               |
 | `record`                                          | How many projects and things the record holds                                                                                                                                                                                                                                                                              |
 | `measures`                                        | Every measure of the record, with its range and the records behind it                                                                                                                                                                                                                                                      |
+| `homes-lines --out <file>` or `--against <file>`  | Saves what the history, the measures and the two guesses say of homes, or compares today's with a saved file, to show that a change to the record moves no homes line. New floor areas, office approvals and projects with no homes are no difference. Exit 1 with a line for each difference                              |
 | `fetch [<id>...]`                                 | Fetches the sources, or those named, into the shared raw cache                                                                                                                                                                                                                                                             |
 | `lots`, `sales`, `market`                         | Write their folder of `replay/data/`, in this order, and `start` after them                                                                                                                                                                                                                                                |
 | `start [--year <y>]`                              | Writes `replay/data/start/`, and prints its counts and what became of the projects under way; for a later year only prints them                                                                                                                                                                                            |

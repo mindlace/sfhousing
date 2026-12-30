@@ -5,6 +5,7 @@ import { CannotRun } from '../lib/cannot-run';
 import { IMAGE_SOURCES, type ImageSource } from '../imagery/files';
 import { EVENT_KINDS, type EventKind } from '../lib/claim';
 import { IMAGERY_EVENTS, type ImageryEvent } from './imagery';
+import { AREA_SIDES, type AreaSide } from '../lib/uses';
 import { HISTORY_EVENTS, HISTORY_KINDS, type HistoryEvent, type HistoryKind } from './kinds';
 
 export const HISTORY_RULE_PATHS = {
@@ -15,6 +16,9 @@ export const HISTORY_RULE_PATHS = {
   unused: 'reference/rules/history-unused.json',
   notHomes: 'reference/rules/history-not-homes.json',
   newStructure: 'reference/rules/history-new-structure.json',
+  areaWords: 'reference/rules/history-area-words.json',
+  space: 'reference/rules/history-space.json',
+  floorArea: 'reference/rules/history-floor-area.json',
   imagery: 'reference/rules/history-imagery.json'
 } as const;
 
@@ -67,6 +71,27 @@ export interface FigureRow {
 export interface FiguresTable {
   version: number;
   rows: FigureRow[];
+}
+/** The figure of the City's office limit: square feet approved, below zero when taken back. */
+export const OFFICE_FIGURE = 'officeAllocated';
+/** A speaker for floor area: a claim's figure of the row's own name, or the thing's words. */
+export type AreaSpeaker = ClaimMatch | { words: true };
+/**
+ * Who speaks for floor area. A row gives each use's figure on its side (`areaFigure`), or the
+ * office limit's own figure, at its event, else at `else` where the thing lacks that event.
+ */
+export interface FloorAreaRow {
+  kind: HistoryKind;
+  event: HistoryEvent;
+  else?: HistoryEvent;
+  side?: AreaSide;
+  figure?: typeof OFFICE_FIGURE;
+  /** In order of preference. */
+  speaks: AreaSpeaker[];
+}
+export interface FloorAreaTable {
+  version: number;
+  rows: FloorAreaRow[];
 }
 export interface InspectionsTable {
   version: number;
@@ -135,6 +160,53 @@ export interface NewStructureTable {
   /** A chance at or above this is a new structure; null draws every one as an alteration. */
   bar: number | null;
 }
+/** What a number of square feet in a description measures (reference/history/area-words.ts). */
+export interface AreaWordsTable {
+  version: number;
+  /** The pinned model the questions are asked of. */
+  model: string;
+  /** What the fields of the state are, given once in the request's state. */
+  guide: string;
+  /** The three questions of each number; each `instructions` names it as `{number}`. */
+  questions: {
+    counts: { instructions: string; false: string };
+    side: {
+      instructions: string;
+      criteria: Record<'added' | 'removed' | 'converted' | 'whole_after' | 'whole_before', string>;
+    };
+    /** The uses are described by `USE_HOLDS`; `parking` is the one choice beside them. */
+    use: { instructions: string; parking: string };
+    /** Added to each where the number's text stands more than once; quotes it as `{words}`. */
+    repeated: string;
+  };
+  /** A number is kept at or above it, by `counts` times its side's chance; null keeps none. */
+  keptBar: number | null;
+  /** A use under this is unknown; null calls every use unknown. */
+  useBar: number | null;
+}
+/** The four questions asked of what a permit does to floor area and use. */
+type OfSpaceQuestions<T> = Record<
+  'adds_floor_area' | 'removes_floor_area' | 'changes_use' | 'homes_from_garage',
+  T
+>;
+/** What a permit does to floor area and use (reference/history/space.ts). */
+export interface SpaceTable {
+  version: number;
+  /** The pinned model the questions are asked of. */
+  model: string;
+  /** What the fields of the state are, given once in the request's state. */
+  guide: string;
+  /** `{uses}` in `instructions` is the seven uses and what each holds; `false` says what is a no. */
+  questions: OfSpaceQuestions<{ instructions: string; false?: string }>;
+  /** Asked of each use on each side: `{use}` is its name and what it holds. */
+  uses: { before: string; after: string };
+  /** A chance at or above it is a yes; null calls every permit unsure. */
+  bars: OfSpaceQuestions<number | null>;
+  /** From this up to the bar a permit is unsure, under it a no; null exactly where the bar is. */
+  unsureFrom: OfSpaceQuestions<number | null>;
+  /** A use is held at or above it; null gives no use. */
+  useBar: number | null;
+}
 /** How a site's image readings become ranged events (reference/history/imagery.ts). */
 export interface ImageryTable {
   version: number;
@@ -157,6 +229,9 @@ export interface HistoryRules {
   unused: UnusedTable;
   notHomes: NotHomesTable;
   newStructure: NewStructureTable;
+  areaWords: AreaWordsTable;
+  space: SpaceTable;
+  floorArea: FloorAreaTable;
   imagery: ImageryTable;
 }
 
@@ -223,6 +298,38 @@ const figuresSchema = z.strictObject({
     })
   )
 });
+const floorAreaSchema = z.strictObject({
+  version,
+  rows: z.array(
+    z
+      .strictObject({
+        kind,
+        event,
+        else: event.optional(),
+        side: z.enum(AREA_SIDES).optional(),
+        figure: z.literal(OFFICE_FIGURE).optional(),
+        speaks: z
+          .array(z.union([z.strictObject({ words: z.literal(true) }), claimMatch({})]))
+          .min(1)
+      })
+      .refine((r) => (r.side === undefined) !== (r.figure === undefined), {
+        path: ['side'],
+        message: 'a row has a side or a figure, one of them'
+      })
+  )
+});
+/** No two rows of one kind, event and side or figure: they would write items with one id. */
+function checkFloorArea(t: FloorAreaTable): void {
+  const seen = new Set<string>();
+  t.rows.forEach((r, i) => {
+    for (const event of [r.event, ...(r.else ? [r.else] : [])]) {
+      const name = `${r.kind} ${event} ${r.side ?? r.figure}`;
+      if (seen.has(name))
+        throw new CannotRun(`${HISTORY_RULE_PATHS.floorArea}: rows.${i}: a second row of ${name}`);
+      seen.add(name);
+    }
+  });
+}
 const inspectionsSchema = z.strictObject({
   version,
   coverageFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -262,6 +369,74 @@ const newStructureSchema = z.strictObject({
   instructions: text,
   bar: z.number().min(0).max(1).nullable()
 });
+/** A question's words: `{number}`, and no other placeholder. */
+const naming = text
+  .refine((s) => s.includes('{number}'), 'no {number}')
+  .refine((s) => !/\{(?!number\})/.test(s), '{number} is the only placeholder');
+const quoting = text
+  .refine((s) => s.includes('{words}'), 'no {words}')
+  .refine(
+    (s) => !/\{(?!number\}|words\})/.test(s),
+    '{number} and {words} are the only placeholders'
+  );
+const bar = z.number().min(0).max(1).nullable();
+const areaWordsSchema = z.strictObject({
+  version,
+  model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
+  guide: text,
+  questions: z.strictObject({
+    counts: z.strictObject({ instructions: naming, false: text }),
+    side: z.strictObject({
+      instructions: naming,
+      criteria: z.strictObject({
+        added: text,
+        removed: text,
+        converted: text,
+        whole_after: text,
+        whole_before: text
+      })
+    }),
+    use: z.strictObject({ instructions: naming, parking: text }),
+    repeated: quoting
+  }),
+  keptBar: bar,
+  useBar: bar
+});
+const ofSpaceQuestions = <T extends z.ZodType>(each: T) =>
+  z.strictObject({
+    adds_floor_area: each,
+    removes_floor_area: each,
+    changes_use: each,
+    homes_from_garage: each
+  });
+const usePlaced = text.refine((s) => s.includes('{use}'), 'no {use}');
+const spaceSchema = z.strictObject({
+  version,
+  model: z.string().regex(/^jev-\d+\.\d+\.\d+$/, 'must be a pinned model such as jev-1.14.0'),
+  guide: text,
+  questions: ofSpaceQuestions(z.strictObject({ instructions: text, false: text.optional() })),
+  uses: z.strictObject({ before: usePlaced, after: usePlaced }),
+  bars: ofSpaceQuestions(bar),
+  unsureFrom: ofSpaceQuestions(bar),
+  useBar: bar
+});
+function checkSpace(t: SpaceTable): void {
+  const path = HISTORY_RULE_PATHS.space;
+  if (!t.questions.changes_use.instructions.includes('{uses}'))
+    throw new CannotRun(`${path}: questions.changes_use.instructions: no {uses}`);
+  for (const q of Object.keys(t.bars) as (keyof SpaceTable['bars'])[]) {
+    const from = t.unsureFrom[q];
+    const top = t.bars[q];
+    if ((from === null) !== (top === null) || (from ?? 0) > (top ?? 0))
+      throw new CannotRun(`${path}: unsureFrom.${q}: must be set with the bar and not above it`);
+  }
+}
+/** The questions on floor area and use and their bars, checked. */
+export function readSpaceTable(repoRoot: string): SpaceTable {
+  const table = readTable(repoRoot, HISTORY_RULE_PATHS.space, spaceSchema);
+  checkSpace(table);
+  return table;
+}
 export const NOT_HOMES_PLACEHOLDERS = [
   '{source}',
   '{figure}',
@@ -373,7 +548,7 @@ const sortedMatch = (m: object): unknown =>
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
   );
 
-/** Reads and checks all eight; any problem is CannotRun naming the file and field. */
+/** Reads and checks them all; any problem is CannotRun naming the file and field. */
 export function readHistoryRules(repoRoot: string): HistoryRules {
   const unused = readTable(repoRoot, HISTORY_RULE_PATHS.unused, unusedSchema) as UnusedTable;
   if (unused.reasons.map((r) => r.id).join() !== UNUSED_REASONS.join())
@@ -408,6 +583,10 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
     HISTORY_RULE_PATHS.newStructure,
     newStructureSchema
   ) as NewStructureTable;
+  const areaWords = readTable(repoRoot, HISTORY_RULE_PATHS.areaWords, areaWordsSchema);
+  const space = readSpaceTable(repoRoot);
+  const floorArea = readTable(repoRoot, HISTORY_RULE_PATHS.floorArea, floorAreaSchema);
+  checkFloorArea(floorArea);
   const imagery = readTable(repoRoot, HISTORY_RULE_PATHS.imagery, imagerySchema) as ImageryTable;
   checkImagery(imagery);
   return {
@@ -418,6 +597,9 @@ export function readHistoryRules(repoRoot: string): HistoryRules {
     unused,
     notHomes,
     newStructure,
+    areaWords,
+    space,
+    floorArea,
     imagery
   };
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
+import type { SpaceMembers } from './space-members';
 import type { Stated } from './stated';
 import { addsHomes, isDemolition, type Index, type Thing } from './things';
 
@@ -54,7 +55,9 @@ export const RULE_ORDER = [
   'stated/projects',
   'site/groups',
   'site/unattached',
-  'site/demolition'
+  'site/demolition',
+  'site/space',
+  'site/space-held'
 ] as const;
 export type RuleId = (typeof RULE_ORDER)[number];
 
@@ -100,16 +103,21 @@ interface Group {
 
 const PIPELINE = 'datasf-dev-pipeline';
 const pairId = (a: string, b: string): string => `${a}\u0000${b}`;
+const pairOf = (x: string, y: string): string => (x < y ? pairId(x, y) : pairId(y, x));
 
 /**
  * The pairs the rules propose. `pairLimit`, absent in every command, sends a site or stated set
- * with more pairs than it to the list; with none, every pair is proposed.
+ * with more pairs than it to the list; with none, every pair is proposed. The first six rules never
+ * look at a permit that `space` adds, so their pairs do not change with it; `site/space` pairs two
+ * permits it lets in on one lot of today, at least one of them added, and has no limit.
+ * `site/space-held` pairs two it lets in that were both held before, on one lot of today, where none
+ * of the six did: what is judged of such a pair says which permits are one job, and nothing else.
  */
 export function candidates(
   index: Index,
   s: Stated,
   rules: CandidateRules,
-  o: { pairLimit?: number } = {}
+  o: { pairLimit?: number; space?: SpaceMembers } = {}
 ): { pairs: Pair[]; overLimit: OverLimit[] } {
   const pairLimit = o.pairLimit ?? Infinity;
   const things = index.things;
@@ -181,7 +189,8 @@ export function candidates(
   // A side of a site-rule pair is a group (or the thing T) on the site. A group's principal only
   // stands for it and may lie off the site; the limit counts and keeps a pair by the sites that
   // generated it, not by the sites its two principals share.
-  for (const [site, keys] of index.bySite) {
+  for (const [site, all] of index.bySite) {
+    const keys = o.space ? all.filter((k) => !o.space!.added.has(k)) : all;
     const here = new Map<string, Set<RuleId>>();
     const add = (x: string, y: string, rule: RuleId): void => {
       if (x === y) return;
@@ -222,6 +231,18 @@ export function candidates(
       for (const r of rs) keep(a, b, r);
     }
   }
+
+  const byToday = new Set(found.keys());
+  if (o.space)
+    for (const all of index.bySite.values()) {
+      const keys = all.filter((k) => o.space!.admitted.has(k));
+      for (let i = 0; i < keys.length; i++)
+        for (let j = i + 1; j < keys.length; j++)
+          if (o.space.added.has(keys[i]) || o.space.added.has(keys[j]))
+            keep(keys[i], keys[j], 'site/space');
+          else if (!byToday.has(pairOf(keys[i], keys[j])))
+            keep(keys[i], keys[j], 'site/space-held');
+    }
 
   const pairs: Pair[] = [...found.values()]
     .sort((x, y) => cmp(x.a, y.a) || cmp(x.b, y.b))

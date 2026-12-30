@@ -7,11 +7,10 @@ import { canonicalJson } from '../../pipeline/lib/lock';
 import { storeBytes } from '../../pipeline/lib/raw';
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
-import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import { readEvidenceManifest } from '../lib/evidence';
 import type { Fetcher } from '../lib/http';
 import { redactText } from '../lib/redact';
 import { readBuckets, readJson, writeBuckets, writeJson, type FileEntry } from '../lib/store';
-import { readLots } from '../lots/run';
 import { askWithLong, isRefusal, JevError, MAX_REFUSED, MAX_REQUEST_CHARS, type Ask } from './jev';
 import { BadReply, readAnswers } from './judgments';
 import { decode, documentText, normalChars, passageOf } from './passage';
@@ -24,8 +23,9 @@ import {
   type Questions,
   type Relation
 } from './questions';
+import { groupIndex, spaceMembers } from './space-members';
 import { recordView, type RecordView } from './state';
-import { buildIndex, thingKey, type Index } from './things';
+import { thingKey, type Index } from './things';
 import { readWorked, type Doc, type WorkedCase } from './worked';
 
 export const FINDINGS_DIR = 'reference/findings';
@@ -935,7 +935,7 @@ export async function findingsCommand(o: {
       const { findings, searches, refused } = readFindings(o.repoRoot);
       const policy = readPolicy(o.repoRoot);
       readEvidenceManifest(o.dataDir);
-      const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
+      const index = groupIndex(o.dataDir, spaceMembers(o.repoRoot, o.dataDir));
       const r = findingRulings({
         findings,
         checks: readChecks(o.dataDir),

@@ -1,11 +1,13 @@
 import { strFromU8, unzipSync } from 'fflate';
+import type { Use } from '../../reference/lib/uses';
 
 /**
  * A county's jobs by the kind of building space they use, from a year of the federal quarterly
  * census of employment and wages.
  */
 
-export type SpaceUse = 'office' | 'retail' | 'hotel' | 'industrial' | 'medical' | 'institutional';
+/** The record's uses but housing. */
+export type SpaceUse = Exclude<Use, 'housing'>;
 export type JobGroup = SpaceUse | 'government' | 'unplaced';
 
 /** The federal industry codes of each use, private jobs only. `less` is taken off. */

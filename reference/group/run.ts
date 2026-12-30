@@ -5,7 +5,7 @@ import { writeFileAtomic } from '../../pipeline/lib/atomic';
 import { canonicalJson, sortKeys } from '../../pipeline/lib/lock';
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Evidence, Subject } from '../lib/claim';
-import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import { readEvidenceManifest } from '../lib/evidence';
 import { keyOf } from '../lib/key';
 import {
   pack,
@@ -19,7 +19,7 @@ import {
   type FileEntry,
   type Prepared
 } from '../lib/store';
-import { readLots, readLotsManifest } from '../lots/run';
+import { readLotsManifest } from '../lots/run';
 import {
   assemble,
   type Counts,
@@ -33,9 +33,10 @@ import { readJudgments } from './judgments';
 import { groupInputs, type GroupInputs } from './key';
 import { readPolicy } from './policy';
 import { readQuestions, type Questions } from './questions';
+import { groupIndex, spaceMembers } from './space-members';
 import { pairState, stateHash } from './state';
 import { stated } from './stated';
-import { buildIndex, thingKey } from './things';
+import { thingKey } from './things';
 
 export interface GroupsManifest {
   form: 1;
@@ -70,7 +71,10 @@ const BUCKET_OF: Record<Kind, (i: DerivedItem) => string> = {
   projects: (i) => yearOf(afterType(i.about.id))
 };
 
-/** Reads the committed evidence, lots, judgments, checks, findings and rules. About half a minute. */
+/**
+ * Reads the committed evidence, lots, judgments, checks, findings and rules, and the answers on
+ * floor area and use. About half a minute, and as long again once there are such answers.
+ */
 export function load(repoRoot: string, dataDir: string): Loaded {
   const q = readQuestions(repoRoot);
   const rules = readCandidateRules(repoRoot);
@@ -78,9 +82,10 @@ export function load(repoRoot: string, dataDir: string): Loaded {
   const { findings, searches, refused } = readFindings(repoRoot);
   readEvidenceManifest(dataDir);
   readLotsManifest(dataDir);
-  const index = buildIndex(allClaims(dataDir), readLots(dataDir));
+  const space = spaceMembers(repoRoot, dataDir);
+  const index = groupIndex(dataDir, space);
   const s = stated(index);
-  const { pairs, overLimit } = candidates(index, s, rules);
+  const { pairs, overLimit } = candidates(index, s, rules, { space });
   const judgments = readJudgments(dataDir);
   const r = findingRulings({ findings, checks: readChecks(dataDir), index, q, policy });
   return {
@@ -97,7 +102,8 @@ export function load(repoRoot: string, dataDir: string): Loaded {
       searches,
       findings,
       policy,
-      rules
+      rules,
+      space
     },
     q
   };
@@ -107,6 +113,10 @@ export function load(repoRoot: string, dataDir: string): Loaded {
 export function formatCounts(c: Counts): string {
   const marks = (r: Record<string, number>): string =>
     `settled ${r.settled} unsettled ${r.unsettled} contradicted ${r.contradicted}`;
+  const reasons = (r: Record<string, number>): string =>
+    Object.entries(r)
+      .map(([reason, n]) => `${reason} ${n}`)
+      .join(' ');
   return [
     `things ${c.things}`,
     `projects ${marks(c.projects)}`,
@@ -115,9 +125,10 @@ export function formatCounts(c: Counts): string {
       .sort(cmp)
       .map((k) => `links ${k} ${c.links[k]}`),
     `dangling ${c.dangling}`,
-    `list ${Object.entries(c.list)
-      .map(([r, n]) => `${r} ${n}`)
-      .join(' ')}`
+    `would unite two projects ${c.wouldUnite}`,
+    `list ${reasons(c.list)}`,
+    `projects of new permits alone ${marks(c.newAlone.projects)}`,
+    `list of new permits alone ${reasons(c.newAlone.list)}`
   ].join('\n');
 }
 

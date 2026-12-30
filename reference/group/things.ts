@@ -1,4 +1,6 @@
-import { permitNumberOf, type Claim, type EventKind, type Subject } from '../lib/claim';
+import { thingKey, type Claim, type EventKind, type Subject } from '../lib/claim';
+
+export { thingKey };
 
 export type ThingKind =
   | 'new-building permit'
@@ -103,7 +105,12 @@ export interface Index {
   things: Map<string, Thing>;
   statements: Statement[];
   bySite: Map<string, string[]>;
+  /** Things a statement that names one is read as naming nothing held; none when absent. */
+  quiet?: ReadonlySet<string>;
 }
+/** Whether a statement names a thing it can join its case to. */
+export const namesHeld = (index: Index, s: Statement): boolean =>
+  index.things.has(s.to) && !index.quiet?.has(s.to);
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const DESCRIPTION_RANK: Record<string, number> = {
@@ -122,14 +129,6 @@ const UNDATED: ReadonlySet<EventKind> = new Set<EventKind>([
   'project',
   'yearly-total'
 ]);
-
-/** 'permit:201910073782', 'case:2015-000453PRJ', 'building:Academe 198'. */
-export function thingKey(s: Subject): string {
-  const id = s.id.trim();
-  if (s.type === 'permit') return `permit:${permitNumberOf(s.id) ?? id.toUpperCase()}`;
-  if (s.type === 'case') return `case:${id.toUpperCase()}`;
-  return `${s.type}:${id}`;
-}
 
 const isThing = (s: Subject): boolean =>
   s.type === 'permit' || s.type === 'case' || s.type === 'building';

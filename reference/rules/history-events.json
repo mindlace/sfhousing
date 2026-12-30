@@ -655,6 +655,269 @@
       "pick": "preference",
       "speaks": [{ "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR" }],
       "groupBy": "year"
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-filed",
+      "pick": "preference",
+      "speaks": [
+        { "source": "datasf-permits-newcon", "event": "filed", "field": "filed_date" },
+        { "source": "datasf-permits-named", "event": "filed", "field": "filed_date" },
+        { "source": "datasf-permits-unit-change", "event": "filed", "field": "filed_date" },
+        { "source": "datasf-permits-demolition", "event": "filed", "field": "filed_date" },
+        { "source": "datasf-permits-cited", "event": "filed", "field": "filed_date" },
+        { "source": "datasf-permits-use", "event": "filed", "field": "filed_date" }
+      ]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-issued",
+      "pick": "preference",
+      "speaks": [
+        { "source": "datasf-permits-newcon", "event": "issued", "field": "issued_date" },
+        { "source": "datasf-permits-named", "event": "issued", "field": "issued_date" },
+        { "source": "datasf-permits-unit-change", "event": "issued", "field": "issued_date" },
+        { "source": "datasf-permits-demolition", "event": "issued", "field": "issued_date" },
+        { "source": "datasf-permits-cited", "event": "issued", "field": "issued_date" },
+        { "source": "datasf-permits-use", "event": "issued", "field": "issued_date" }
+      ]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "authorised",
+      "pick": "preference",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "first-construction-document",
+          "field": "first_construction_document_date"
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "first-construction-document",
+          "field": "first_construction_document_date"
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "first-construction-document",
+          "field": "first_construction_document_date"
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "first-construction-document",
+          "field": "first_construction_document_date"
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "first-construction-document",
+          "field": "first_construction_document_date"
+        },
+        {
+          "source": "datasf-permits-use",
+          "event": "first-construction-document",
+          "field": "first_construction_document_date"
+        },
+        {
+          "source": "datasf-permits-newcon",
+          "event": "issued",
+          "field": "issued_date",
+          "fallback": true
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "issued",
+          "field": "issued_date",
+          "fallback": true
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "issued",
+          "field": "issued_date",
+          "fallback": true
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "issued",
+          "field": "issued_date",
+          "fallback": true
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "issued",
+          "field": "issued_date",
+          "fallback": true
+        },
+        {
+          "source": "datasf-permits-use",
+          "event": "issued",
+          "field": "issued_date",
+          "fallback": true
+        },
+        { "source": "hcd-apr-table-a2", "event": "issued", "field": "BP_ISSUE_DT1" }
+      ]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "work-began",
+      "pick": "earliest",
+      "speaks": [
+        { "source": "datasf-inspections", "event": "inspection", "field": "scheduled_date" }
+      ],
+      "onSite": true
+    },
+    {
+      "kind": "space-alteration",
+      "event": "certificate",
+      "pick": "preference",
+      "speaks": [
+        { "source": "datasf-unit-completions", "event": "certificate", "field": "date_issued" }
+      ],
+      "each": true
+    },
+    {
+      "kind": "space-alteration",
+      "event": "first-certificate",
+      "pick": "earliest",
+      "speaks": [
+        { "source": "datasf-unit-completions", "event": "certificate", "field": "date_issued" },
+        {
+          "source": "datasf-housing-production",
+          "event": "completed",
+          "field": "first_completion_date"
+        },
+        { "source": "hcd-apr-table-a2", "event": "certificate", "field": "CO_ISSUE_DT1" }
+      ]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "final-certificate",
+      "pick": "earliest",
+      "speaks": [
+        {
+          "source": "datasf-unit-completions",
+          "event": "certificate",
+          "field": "date_issued",
+          "values": { "documentType": ["CFC", "CFc"] }
+        }
+      ]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "permit-completed",
+      "pick": "preference",
+      "speaks": [
+        { "source": "datasf-permits-newcon", "event": "completed", "field": "completed_date" },
+        { "source": "datasf-permits-named", "event": "completed", "field": "completed_date" },
+        { "source": "datasf-permits-unit-change", "event": "completed", "field": "completed_date" },
+        { "source": "datasf-permits-demolition", "event": "completed", "field": "completed_date" },
+        { "source": "datasf-permits-cited", "event": "completed", "field": "completed_date" },
+        { "source": "datasf-permits-use", "event": "completed", "field": "completed_date" }
+      ]
+    },
+    {
+      "kind": "space-alteration",
+      "event": "ended",
+      "pick": "preference",
+      "speaks": [
+        {
+          "source": "datasf-permits-newcon",
+          "event": "status",
+          "field": "status_date",
+          "values": {
+            "status": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"]
+          }
+        },
+        {
+          "source": "datasf-permits-named",
+          "event": "status",
+          "field": "status_date",
+          "values": {
+            "status": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"]
+          }
+        },
+        {
+          "source": "datasf-permits-unit-change",
+          "event": "status",
+          "field": "status_date",
+          "values": {
+            "status": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"]
+          }
+        },
+        {
+          "source": "datasf-permits-demolition",
+          "event": "status",
+          "field": "status_date",
+          "values": {
+            "status": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"]
+          }
+        },
+        {
+          "source": "datasf-permits-cited",
+          "event": "status",
+          "field": "status_date",
+          "values": {
+            "status": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"]
+          }
+        },
+        {
+          "source": "datasf-permits-use",
+          "event": "status",
+          "field": "status_date",
+          "values": {
+            "status": ["withdrawn", "cancelled", "expired", "revoked", "denied", "disapproved"]
+          }
+        }
+      ],
+      "how": "status"
+    },
+    {
+      "kind": "space-alteration",
+      "event": "reported",
+      "pick": "preference",
+      "speaks": [{ "source": "hcd-apr-table-a2", "event": "status", "field": "YEAR" }],
+      "groupBy": "year"
+    },
+    {
+      "kind": "planning-case",
+      "event": "office-approved",
+      "pick": "preference",
+      "speaks": [
+        {
+          "source": "hand-office-allocations",
+          "event": "entitled",
+          "field": "entry",
+          "values": { "entry": ["approved"] }
+        }
+      ],
+      "each": true
+    },
+    {
+      "kind": "planning-case",
+      "event": "office-revoked",
+      "pick": "preference",
+      "speaks": [
+        {
+          "source": "hand-office-allocations",
+          "event": "decided",
+          "field": "entry",
+          "values": { "entry": ["revoked"] }
+        }
+      ],
+      "each": true
+    },
+    {
+      "kind": "planning-case",
+      "event": "office-moved-to-large",
+      "pick": "preference",
+      "speaks": [
+        {
+          "source": "hand-office-allocations",
+          "event": "decided",
+          "field": "entry",
+          "values": { "entry": ["moved-to-large"] }
+        }
+      ],
+      "each": true
     }
   ],
   "noEvent": [
@@ -786,6 +1049,36 @@
       "event": "authority",
       "field": "quote",
       "why": "The outside permit's authority is read as the thing's permittedBy value, not as an event."
+    },
+    {
+      "source": "datasf-permits-use",
+      "event": "activity",
+      "field": "last_permit_activity_date",
+      "why": "The permit desk's latest activity day moves with every touch of the record; it states no event of the thing."
+    },
+    {
+      "source": "datasf-permits-use",
+      "event": "created",
+      "field": "permit_creation_date",
+      "why": "The day the desk made its record, not the day an application was filed; the filed day is the application."
+    },
+    {
+      "source": "datasf-permits-use",
+      "event": "status",
+      "field": "status_date",
+      "why": "The row's status, counts and description: a status that ends the permit speaks at ended, and any other states no event."
+    },
+    {
+      "source": "datasf-permits-use",
+      "event": "status",
+      "field": "proposed_use",
+      "why": "The form's uses and occupancy before and after the work carry no day; they are read by the question of what the work does to floor area and use."
+    },
+    {
+      "source": "hand-office-allocations",
+      "event": "link",
+      "field": "comment",
+      "why": "A link from a case to a permit in the office list's comments; it states no event."
     }
   ]
 }

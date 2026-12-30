@@ -12,6 +12,14 @@ import { groupCommand, groupsKeyCommand } from './group/run';
 import { showCommand } from './group/show';
 import { worklistCommand } from './group/worklist';
 import { askCommand, knownHomesCommand } from './history/ask';
+import {
+  areaCheckCommand,
+  areaJobsCommand,
+  areaMissingCommand,
+  areaWordsAskCommand,
+  areaWordsKnownCommand
+} from './history/ask-area';
+import { spaceAskCommand, spaceKnownCommand } from './history/ask-space';
 import { structureAskCommand, structureKnownCommand } from './history/ask-structure';
 import { reportOf } from './history/report';
 import { historyCommand, historyKeyCommand } from './history/run';
@@ -39,10 +47,15 @@ const USAGE =
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
-  ' | history [--check] [--force] [--markdown] | history ask [--dry-run] [--concurrency <n>]' +
+  ' | history [--check] [--force] [--markdown] [--unsure] | history ask [--dry-run] [--concurrency <n>]' +
   ' | history known [--sample [--seed <n>]]' +
   ' | history structure ask [--dry-run] [--concurrency <n>]' +
   ' | history structure known [--sample [--seed <n>]]' +
+  ' | history area ask [--dry-run] [--concurrency <n>]' +
+  ' | history area known [--sample [--seed <n>]] | history area known --state <permit>...' +
+  ' | history area words ask [--dry-run] [--concurrency <n>]' +
+  ' | history area words known [--sample [--seed <n>]]' +
+  ' | history area check | history area jobs [--top <n>] | history area missing' +
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
   ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
   ' | imagery greenness <site> --role first|second|earth | imagery check [--dir <dir>]' +
@@ -172,6 +185,27 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`history structure takes ask or known\n${USAGE}`);
       return 2;
     }
+    if (sub === 'area') {
+      const words = args[0] === 'words';
+      const [what, ...more] = words ? args.slice(1) : args;
+      const at = { repoRoot, dataDir: dataDir(repoRoot), args: more, ...io };
+      if (what === 'ask')
+        return (words ? areaWordsAskCommand : spaceAskCommand)({
+          ...at,
+          env: process.env,
+          // The one clock read of the step, taken once: the day asked, in UTC.
+          today: new Date().toISOString().slice(0, 10)
+        });
+      if (what === 'known') return (words ? areaWordsKnownCommand : spaceKnownCommand)(at);
+      if (what === 'check' && !words) return areaCheckCommand(at);
+      if (what === 'jobs' && !words) return areaJobsCommand(at);
+      if (what === 'missing' && !words)
+        return areaMissingCommand({ ...at, rawDir: sharedCache().raw });
+      console.error(
+        `history area takes ask, known, check, jobs, missing, words ask or words known\n${USAGE}`
+      );
+      return 2;
+    }
     if (sub === 'show') {
       return showHistoryCommand({ dataDir: dataDir(repoRoot), args, ...io });
     }
@@ -181,13 +215,15 @@ export async function main(argv: string[]): Promise<number> {
     let check = false;
     let force = false;
     let markdown = false;
+    let unsure = false;
     for (const a of rest) {
       if (a === '--check') check = true;
+      else if (a === '--unsure') unsure = true;
       else if (a === '--force') force = true;
       else if (a === '--markdown') markdown = true;
       else {
         console.error(
-          `history takes --check, --force, --markdown, show, sample, ask or known\n${USAGE}`
+          `history takes --check, --force, --markdown, --unsure, show, sample, ask or known\n${USAGE}`
         );
         return 2;
       }
@@ -198,7 +234,9 @@ export async function main(argv: string[]): Promise<number> {
       check,
       force,
       // The report reads what the run wrote; under --check nothing is written, so the counts stand.
-      ...(check ? {} : { report: () => reportOf(repoRoot, dataDir(repoRoot), markdown) }),
+      ...(check
+        ? {}
+        : { report: () => reportOf(repoRoot, dataDir(repoRoot), { markdown, unsure }) }),
       ...io
     });
   }

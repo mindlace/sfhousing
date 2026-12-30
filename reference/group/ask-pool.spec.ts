@@ -145,6 +145,23 @@ describe('askPool', () => {
     expect(saves).toEqual([['a']]);
   });
 
+  it('stops at the first answer that the account has no credits', async () => {
+    const asked: string[] = [];
+    const r = await askPool({
+      jobs: [job('a'), job('b'), job('c')],
+      ask: async (req) => {
+        asked.push(stateOf(req));
+        if (asked.length > 1) throw new JevError(402, 'no credits');
+        return reply();
+      },
+      concurrency: 1,
+      read: keepLabel,
+      saveEvery: 10
+    });
+    expect(asked).toEqual(['a', 'b']);
+    expect(r).toMatchObject({ done: ['a'], failed: 'no credits', refused: [], stopped: false });
+  });
+
   it('rethrows an unexpected error after the last save', async () => {
     const saves: string[][] = [];
     const run = askPool({

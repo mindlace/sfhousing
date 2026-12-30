@@ -12,7 +12,7 @@ import {
   type SourceSpec
 } from './catalogue';
 import { CannotRun } from './cannot-run';
-import { citedPermitNumbers, commit, type Claim } from './claim';
+import { citedPermitNumbers, commit, thingKey, type Claim } from './claim';
 import { readDayRules, type DayRules } from './days';
 import {
   evidenceDir,
@@ -24,6 +24,8 @@ import {
 import { evidenceInputs, handFiles, keyOf, retrievedDayOf } from './key';
 import { EXTRACT_SOURCES, type ReaderEntry, type ReadInput } from './reader';
 import { redact } from './redact';
+import { readPrivateNames, redactListed } from './redact-names';
+import { redactWithProse } from './redact-prose';
 import { prepare, writeJson, writePrepared, yearOf, type Prepared } from './store';
 
 export interface Inputs {
@@ -141,8 +143,8 @@ export async function buildEvidence(o: BuildOptions): Promise<{
   // Every locked source that is read must be on disk and match its lock.
   const entries = new Map<string, LockEntry | null>();
   for (const spec of reading) entries.set(spec.id, entryOf(spec, inputs));
-  const held = [...entries.values()].filter((e): e is LockEntry => e !== null);
-  const problems = await verifyRaw({ sources: held }, o.rawDir);
+  const locked = [...entries.values()].filter((e): e is LockEntry => e !== null);
+  const problems = await verifyRaw({ sources: locked }, o.rawDir);
   if (problems.length > 0) {
     throw new CannotRun(
       `cannot read the record's sources:\n${problems.map((p) => `  ${p}`).join('\n')}`
@@ -160,6 +162,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
   // First phase: read, commit, redact and prepare every source. Nothing is on disk yet.
   const permits = new Set<string>();
   const extractPermits = new Set<string>();
+  const held = new Set<string>();
   const named = new Set<string>();
   const extracts: readonly string[] = EXTRACT_SOURCES;
   const done: { entry: Omit<SourceEntry, 'files'>; prepared: Prepared[] }[] = [];
@@ -179,7 +182,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
         days: inputs.days,
         measure: spec.measure
       },
-      scope: { permits, extractPermits, named }
+      scope: { permits, extractPermits, held, named }
     };
     let result;
     try {
@@ -196,7 +199,15 @@ export async function buildEvidence(o: BuildOptions): Promise<{
         `${spec.id}: ${claimed} rows with a claim + ${skippedRows} skipped != ${result.rows} rows read`
       );
     }
-    const { claims, counts } = redact(commit(result.claims));
+    const given = commit(result.claims);
+    const cleared = (reader.contacts ? redactWithProse : redact)(given);
+    const { counts } = cleared;
+    let { claims } = cleared;
+    if (reader.names) {
+      const listed = redactListed(given, claims, readPrivateNames(o.repoRoot));
+      claims = listed.claims;
+      counts.listedName = listed.count;
+    }
     const notes = result.notes ?? {};
     const buckets = new Map<string, Claim[]>();
     for (const c of claims) {
@@ -218,7 +229,7 @@ export async function buildEvidence(o: BuildOptions): Promise<{
       prepared: prepare(buckets)
     });
     const skipped = pairs(result.skipped);
-    const redacted = counts.email + counts.phone > 0 ? ` redacted ${pairs(counts)}` : '';
+    const redacted = Object.values(counts).some((n) => n > 0) ? ` redacted ${pairs(counts)}` : '';
     const noted = Object.keys(notes).length > 0 ? ` notes ${pairs(notes)}` : '';
     o.out(
       `${spec.id} rows ${result.rows} claims ${claims.length}${skipped ? ` skipped ${skipped}` : ''}${redacted}${noted}`
@@ -226,8 +237,10 @@ export async function buildEvidence(o: BuildOptions): Promise<{
     if ((notes['not-asked'] ?? 0) > 0)
       o.out(`run npx tsx reference/cli.ts fetch --refresh ${spec.id}`);
     // Every permit some claim is about, from any reader that scopes; a permit only a link names is
-    // not. The two extracts' permits apart; every permit number named, from every reader.
+    // not. The two extracts' permits apart; every permit number named, and every permit, case and
+    // building held, from every reader.
     for (const c of claims) {
+      if (['permit', 'case', 'building'].includes(c.about.type)) held.add(thingKey(c.about));
       if (c.about.type !== 'permit') continue;
       if (reader.scopes !== false) permits.add(c.about.id);
       if (extracts.includes(spec.id)) extractPermits.add(c.about.id);

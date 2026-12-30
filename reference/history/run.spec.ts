@@ -186,7 +186,8 @@ describe('history', () => {
       'imagery-events',
       'imagery-sites',
       'sites',
-      'things'
+      'things',
+      'unsure'
     ]);
     expect(things.files['imagery-sites']).toEqual([]);
     expect(things.files.things.map((f) => f.bucket)).toEqual(['2018', '2019']);

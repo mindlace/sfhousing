@@ -37,7 +37,7 @@ import {
   type Thing
 } from '../../src/lib/history/file';
 import { mainPermitOf } from '../../src/lib/history/phases';
-import { panelBucketOf, recordedOf } from './panel';
+import { isDrawnEvent, panelBucketOf, recordedOf } from './panel';
 
 /** When the City's Housing Production rows begin: the ruler's first day. */
 export const RULER_START = '2005-01-01';
@@ -117,7 +117,8 @@ interface Read {
 const eventDay = (item: DerivedItem | undefined): DayText | undefined =>
   item?.when && 'day' in item.when ? item.when.day : undefined;
 
-function readThing(summary: ThingSummary): Read {
+function readThing(held: ThingSummary): Read {
+  const summary = { ...held, events: held.events.filter(isDrawnEvent) };
   const events = new Map<string, DerivedItem>();
   for (const e of summary.events)
     if (e.values.event !== 'certificate' && e.values.event !== 'reported')
@@ -591,15 +592,15 @@ export function projectNameOf(address: string): string | null {
 }
 
 /**
- * Each lot's address, from the things on it in the whole record (not only the file's): the first
- * by key that has one with a street.
+ * Each lot's address, from the things of the drawn kinds on it in the whole record (not only the
+ * file's): the first by key that has one with a street.
  */
 function lotAddressesOf(input: HistoryInput): Map<string, string> {
   const out = new Map<string, string>();
   const things = [...input.thingItems()].sort((a, b) => cmp(keyOf(a.about), keyOf(b.about)));
   for (const thing of things) {
     const lots = lotsOf(thing);
-    if (lots.length === 0) continue;
+    if (!DRAWN_KINDS.has(thing.values.kind) || lots.length === 0) continue;
     const address = input.addressOf(keyOf(thing.about));
     if (address && projectNameOf(address))
       for (const lot of lots) if (!out.has(lot)) out.set(lot, address);

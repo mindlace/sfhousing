@@ -8,6 +8,7 @@ import { claim, kase, permit } from '../group/fixture';
 import { newPermit } from '../group/grouping-fixture';
 import { groupHere, historyRepo } from './history-repo';
 import { readingClaim } from './imagery-fixture';
+import { holds, spaceRepo, useRow, writeHistory } from './space-fixture';
 import { imageryOfSite, imageryOfThing, projectOfThing } from './read';
 import { historyCommand } from './run';
 import {
@@ -232,5 +233,89 @@ describe('history sample', () => {
     expect(show(['--count', '0'], sampleHistoryCommand).code).toBe(2);
     expect(show(['--seed'], sampleHistoryCommand).code).toBe(2);
     expect(show(['--limit', '3'], sampleHistoryCommand).code).toBe(2);
+  });
+});
+
+describe('history show, of floor area and use', () => {
+  const S = '201801010009';
+  const C = '2016-000001PRJ';
+  const root = mkdtempSync(join(tmpdir(), 'history-show-space-'));
+  dirs.push(root);
+  const claims = [
+    ...useRow(S, {
+      filed: '2018-01-01',
+      issued: '2018-06-01',
+      description: 'ADD 850 SF OFFICE; BUILDING IS 9,000 SF, 400 SF MADE HOMES',
+      lot: '0001001'
+    }),
+    claim('datasf-planning-projects', kase(C), 'filed', {
+      day: '2016-01-01',
+      field: 'open_date',
+      measure: 'planning-cases'
+    }),
+    claim('datasf-planning-floor-area', kase(C), 'status', {
+      field: 'floor_area',
+      measure: 'planning-cases',
+      figures: { 'floorAreaBefore:office': 0, 'floorAreaAfter:office': 49999 }
+    }),
+    claim('hand-office-allocations', kase(C), 'entitled', {
+      field: 'entry',
+      measure: 'planning-cases',
+      values: { entry: 'approved', period: '2016-2017' },
+      figures: { officeAllocated: 49999 }
+    }),
+    claim('hand-offices-lost', permit(S), 'completed', {
+      field: 'date',
+      measure: 'planning-cases',
+      figures: { 'floorAreaConvertedFrom:office': 700 }
+    })
+  ];
+  const data = spaceRepo(root, claims, {
+    space: {
+      [`permit:${S}`]: { adds_floor_area: 0.95, before: holds('office'), after: holds('office') }
+    },
+    words: {
+      [`permit:${S}`]: {
+        '850 SF': { side: 'added', use: 'office' },
+        '9,000 SF': { side: 'whole_after', use: 'office' },
+        '400 SF': { side: 'converted', use: 'housing' }
+      }
+    }
+  });
+  groupHere(root, data);
+  const code = writeHistory(root, data);
+  const shown = (id: string): string => {
+    const out: string[] = [];
+    showHistoryCommand({ dataDir: data, args: [id], out: (l) => out.push(l), err: () => {} });
+    return out.join('\n');
+  };
+
+  it('prints the uses, the four judgments with their chances, and the areas by use', () => {
+    expect(code).toBe(0);
+    const text = shown(`permit:${S}`);
+    expect(text).toContain(`permit:${S}  space-alteration  state open`);
+    expect(text).toContain('  uses before office; after office');
+    expect(text).toContain(
+      '  adds floor area yes (0.95, bar); removes floor area no (0.02, bar);' +
+        ' changes use no (0.02, bar); homes from garage no (0.02, bar)'
+    );
+    expect(text).toContain('  square feet after: office 9,000');
+    expect(text).toContain('  square feet added: office 850');
+    expect(text).toContain('  square feet converted from: office 700');
+    // The answer behind a size is printed beside the description's claim.
+    expect(text).toContain(`area-words#permit:${S}#1  answered  counts 0.9  added 0.9  office 0.9`);
+    expect(text).toContain('  answered  counts 0.9  converted to 0.9  housing 0.9');
+    expect(text).not.toContain('(not in the evidence)');
+    expect(text).not.toContain('stated adds');
+  });
+
+  it("prints a case's areas and its office entries, and a project's", () => {
+    const text = shown(`case:${C}`);
+    expect(text).toContain('  square feet before: office 0');
+    expect(text).toContain('  square feet after: office 49,999');
+    expect(text).toContain('officeAllocated 49999  at office-approved -  single');
+    const project = shown(`project:case:${C}`);
+    expect(project).toContain(`  floor area from case ${C}, which covers 0 buildings`);
+    expect(project).toContain(`  office-approved 49,999 sq ft, no day, 2016-2017, case ${C}`);
   });
 });

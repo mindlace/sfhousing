@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
 import type { DerivedItem, Subject } from '../lib/claim';
-import { allClaims, readEvidenceManifest } from '../lib/evidence';
+import { claimsBeforeSpace, readEvidenceManifest } from '../lib/evidence';
 import { writeJson } from '../lib/store';
 import { readLots } from '../lots/run';
 import { readCandidateRules } from './candidates';
@@ -24,6 +24,7 @@ import type { Wanted } from './judge';
 import { answersOf, readJudgments, readRepeats, type Answers } from './judgments';
 import { decide, readPolicy, type Outcome, type Policy } from './policy';
 import { pairRequest, readQuestions, RELATIONS, type Questions, type Relation } from './questions';
+import { groupIndex, spaceMembers } from './space-members';
 import { pairState, stateHash, type Hide } from './state';
 import { stated, type Stated } from './stated';
 import { buildIndex, thingKey, type Index } from './things';
@@ -717,8 +718,8 @@ export function knownCommand(o: {
     if (o.args.length > 1 || (o.args.length === 1 && o.args[0] !== 'import-refiles'))
       throw new CannotRun(`known does not take ${o.args.join(' ')}\n${USAGE}`);
     readEvidenceManifest(o.dataDir);
-    const index = buildIndex(allClaims(o.dataDir), readLots(o.dataDir));
     if (o.args[0] === 'import-refiles') {
+      const index = buildIndex(claimsBeforeSpace(o.dataDir), readLots(o.dataDir));
       let bytes: Buffer;
       try {
         bytes = readFileSync(join(o.repoRoot, REFILES_SOURCE));
@@ -738,6 +739,7 @@ export function knownCommand(o: {
       );
       return 0;
     }
+    const index = groupIndex(o.dataDir, spaceMembers(o.repoRoot, o.dataDir));
     const q = readQuestions(o.repoRoot);
     const policy = readPolicy(o.repoRoot);
     const rules = readCandidateRules(o.repoRoot);

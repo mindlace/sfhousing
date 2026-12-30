@@ -24,6 +24,7 @@ import {
   type ProjectsMade
 } from './projects-step';
 import { THINGS_RUN_HINT, type HistoryProjectsManifest, type HistoryThingsManifest } from './store';
+import { SPACE_QUESTIONS } from './space';
 import { runThings } from './things';
 import { WHY, type Unexplained, type UnexplainedKind } from './trace';
 
@@ -66,6 +67,25 @@ export function formatCounts(
         ` hand read not asked ${ns.handReadNotAsked.length}`
     );
   }
+  if (things.space) {
+    const sp = things.space;
+    lines.push(
+      `space asked ${sp.asked} answered ${sp.answered} unanswered ${sp.unanswered}` +
+        ` admitted held before ${sp.admitted.heldBefore} new ${sp.admitted.new} unsure ${sp.unsure}`
+    );
+    // In the report's order: a manifest's own is sorted, a run's is not.
+    for (const question of SPACE_QUESTIONS)
+      lines.push(`space ${question} ${pairs(sp.byChange[question])}`);
+    lines.push(`floor area figures ${pairs(sp.figures) || 'none'}`);
+    lines.push(
+      `floor area left out all zero ${sp.leftOut.allZero} negative ${sp.leftOut.negative}` +
+        ` no row ${pairs(sp.noRow) || 'none'} not held ${pairs(sp.notHeld) || 'none'}`
+    );
+    lines.push(`office allocations ${pairs(sp.allocations)}`);
+    for (const source of Object.keys(sp.passedBy).sort(cmp))
+      lines.push(`passed by ${source} ${pairs(sp.passedBy[source])}`);
+    lines.push(`numbers in words ${pairs(things.areaWords)}`);
+  }
   lines.push(`blank count alterations ${things.blankCountAlterations}`);
   lines.push(`unmatched lot things ${things.unmatchedLotThings}`);
   lines.push(`before coverage ${things.beforeCoverage}`);
@@ -94,6 +114,7 @@ export function formatCounts(
   lines.push(`marks ${pairs(projects.marks)}`);
   lines.push(`same permit pairs ${projects.samePermitPairs}`);
   lines.push(`entitled differs ${projects.entitledDiffers}`);
+  lines.push(`jobs ${pairs(projects.jobs)}`);
   lines.push(`items ${pairs(trace.itemsByRule)}`);
   lines.push(`claims ${trace.claims} used ${trace.used}`);
   lines.push(`unexplained ${unexplained}`);

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';
-import { measureOf } from '../lib/catalogue';
+import { measureOf, type SourceSpec } from '../lib/catalogue';
 import type { RowRef, SourceClaim } from '../lib/claim';
 import { sourceClaim } from '../lib/claim';
 import type { ReaderEntry, ReadInput, ReadResult } from '../lib/reader';
@@ -83,7 +83,10 @@ export const outsidePermitsSchema = z.strictObject({
 });
 
 /** The committed file, parsed, with the sha256 of its bytes. */
-function load<T>(input: ReadInput, schema: z.ZodType<T>): { data: T; sha256: string } {
+export function load<T>(
+  input: { repoRoot: string; spec: Pick<SourceSpec, 'id' | 'path'> },
+  schema: z.ZodType<T>
+): { data: T; sha256: string } {
   const path = input.spec.path;
   if (!path) throw new CannotRun(`${input.spec.id}: no path`);
   let bytes: Buffer;

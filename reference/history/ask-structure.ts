@@ -4,7 +4,7 @@ import type { DerivedItem } from '../lib/claim';
 import { readBucket } from '../lib/store';
 import type { Ask } from '../group/jev';
 import { readAnswers } from '../group/judgments';
-import { askWanted, parseAskArgs } from './ask';
+import { askWanted, parseAskArgs, parseKnownArgs } from './ask';
 import { loadThings } from './load';
 import {
   chosenStructureBar,
@@ -131,21 +131,12 @@ export function structureKnownCommand(o: {
   err: (l: string) => void;
 }): number {
   try {
-    let sample = false;
-    let seed = STRUCTURE_SEED;
-    let seeded = false;
-    for (let i = 0; i < o.args.length; i++) {
-      const a = o.args[i];
-      if (a === '--sample') sample = true;
-      else if (a === '--seed') {
-        const v = o.args[++i];
-        if (v === undefined || !/^\d+$/.test(v))
-          throw new CannotRun(`--seed takes a whole number\n${KNOWN_USAGE}`);
-        seed = Number(v);
-        seeded = true;
-      } else throw new CannotRun(`history structure known does not take ${a}\n${KNOWN_USAGE}`);
-    }
-    if (seeded && !sample) throw new CannotRun(`--seed goes with --sample\n${KNOWN_USAGE}`);
+    const { sample, seed } = parseKnownArgs(
+      o.args,
+      'history structure known',
+      KNOWN_USAGE,
+      STRUCTURE_SEED
+    );
     const { wanted } = load(o.repoRoot, o.dataDir);
     const stored = readNewStructure(o.dataDir);
     const chance = new Map<string, number>();

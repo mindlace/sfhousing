@@ -19,7 +19,8 @@ export const THINGS_FOLDERS = [
   'things',
   'sites',
   'imagery-sites',
-  'imagery-events'
+  'imagery-events',
+  'unsure'
 ] as const;
 export type ThingsFolder = (typeof THINGS_FOLDERS)[number];
 export const PROJECTS_FOLDERS = ['projects', 'members'] as const;
@@ -63,6 +64,7 @@ export function thingsBuckets(out: {
   sites: DerivedItem[];
   imagerySites: DerivedItem[];
   imageryEvents: DerivedItem[];
+  unsure: DerivedItem[];
 }): Record<ThingsFolder, Prepared[]> {
   return {
     events: prepared(out.events, thingBucket),
@@ -70,7 +72,8 @@ export function thingsBuckets(out: {
     things: prepared(out.things, thingBucket),
     sites: prepared(out.sites, siteBucket),
     'imagery-sites': prepared(out.imagerySites, siteBucket),
-    'imagery-events': prepared(out.imageryEvents, thingBucket)
+    'imagery-events': prepared(out.imageryEvents, thingBucket),
+    unsure: prepared(out.unsure, thingBucket)
   };
 }
 

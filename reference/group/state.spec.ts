@@ -1,8 +1,13 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CannotRun } from '../lib/cannot-run';
 import type { Claim } from '../lib/claim';
 import { claim, kase, linkClaim, lot, permit } from './fixture';
+import { groupRepo } from './group-repo';
 import type { Questions } from './questions';
+import { load } from './run';
 import { hider, mapStrings, pairState, stateHash, type Hide } from './state';
 import { stated } from './stated';
 import { buildIndex } from './things';
@@ -558,6 +563,46 @@ describe('pairState', () => {
     for (const c of cs) {
       expect(text).not.toContain(c.id);
       expect(text).not.toContain(c.row.key);
+    }
+  });
+});
+
+describe('the pairs of the grouping', () => {
+  it('asks the same of a permit whose use another source gives, and proposes no new one', () => {
+    // Not linked to one another: the shared lot alone proposes them.
+    const held = base().filter((c) => c.field !== 'building_permits');
+    const newer = permit('202001010001');
+    const space = [
+      claim('datasf-permits-use', permit(P), 'status', {
+        field: 'proposed_use',
+        figures: { existingStories: 2 },
+        values: { proposedUse: 'apartments', description: 'Erect 9 stories, 40 dwellings' }
+      }),
+      claim('datasf-permits-use', newer, 'status', {
+        figures: { existingHomes: 2, proposedHomes: 2 },
+        values: { permitType: '3', description: 'Vertical addition' }
+      }),
+      site('datasf-permits-use', newer, '0001/001'),
+      claim('datasf-planning-floor-area', kase('2015-000453PRJ'), 'status', {
+        figures: { 'floorArea.office.after': 5000 }
+      }),
+      linkClaim('hand-office-allocations', kase('2015-000453PRJ'), newer, 'building_permits')
+    ];
+    const root = mkdtempSync(join(tmpdir(), 'state-'));
+    try {
+      const pairsOf = (name: string, claims: Claim[]) => {
+        const dir = join(root, name);
+        const { input } = load(dir, groupRepo(dir, claims));
+        return {
+          things: [...input.index.things.keys()],
+          pairs: input.pairs.map((p) => [p.a, p.b, input.hashOf(p)])
+        };
+      };
+      const before = pairsOf('before', held);
+      expect(before.pairs.map(([a, b]) => [a, b].sort())).toEqual([[CK, PK]]);
+      expect(pairsOf('after', [...held, ...space])).toEqual(before);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

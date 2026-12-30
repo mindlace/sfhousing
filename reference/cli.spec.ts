@@ -16,8 +16,8 @@ vi.mock('./history/show', () => ({
   }
 }));
 vi.mock('./history/report', () => ({
-  reportOf: (repoRoot: string, dataDir: string, markdown: boolean) =>
-    `report ${markdown ? 'markdown' : 'plain'}`
+  reportOf: (_root: string, _data: string, o: { markdown?: boolean; unsure?: boolean }) =>
+    `report ${o.markdown ? 'markdown' : 'plain'}${o.unsure ? ' all unsure' : ''}`
 }));
 vi.mock('./history/run', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./history/run')>()),
@@ -84,7 +84,7 @@ describe('the command line', () => {
 
   it('names history [--check] in its usage', async () => {
     const { err } = await run([]);
-    expect(err).toContain('history [--check] [--force] [--markdown]');
+    expect(err).toContain('history [--check] [--force] [--markdown] [--unsure]');
     expect(err).toContain('key [--files evidence|lots|groups|history-things|history-projects]');
   });
 
@@ -106,7 +106,14 @@ describe('the command line', () => {
     routed.calls = [];
     expect((await run(['history', '--markdown'])).code).toBe(0);
     expect((await run(['history', '--check', '--markdown'])).code).toBe(0);
-    expect(routed.calls.map((c) => c.report)).toEqual(['report markdown', undefined]);
+    expect((await run(['history', '--unsure'])).code).toBe(0);
+    expect((await run(['history', '--markdown', '--unsure'])).code).toBe(0);
+    expect(routed.calls.map((c) => c.report)).toEqual([
+      'report markdown',
+      undefined,
+      'report plain all unsure',
+      'report markdown all unsure'
+    ]);
   });
 
   it('routes history show and history sample, with their arguments, to the written history', async () => {
@@ -126,7 +133,7 @@ describe('the command line', () => {
 
   it('names history show, history sample and --markdown in its usage', async () => {
     const { err } = await run([]);
-    expect(err).toContain('history [--check] [--force] [--markdown]');
+    expect(err).toContain('history [--check] [--force] [--markdown] [--unsure]');
     expect(err).toContain('history show <permit|case|building>:<id> | project:<id> | lot:<id>');
     expect(err).toContain('history sample [--seed <text>] [--count <n>] [--kind <kind>]');
   });
@@ -140,7 +147,7 @@ describe('the command line', () => {
       const { code, err, out } = await run(argv);
       expect(code).toBe(2);
       expect(err).toContain(
-        'history takes --check, --force, --markdown, show, sample, ask or known'
+        'history takes --check, --force, --markdown, --unsure, show, sample, ask or known'
       );
       expect(out).toEqual([]);
     }

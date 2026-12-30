@@ -1,0 +1,2810 @@
+{
+  "numbers": [
+    {
+      "thing": "case:1981.367",
+      "number": "4,389 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The lot's size, set against the 1,000 square feet of lot each dwelling needs; not floor."
+    },
+    {
+      "thing": "case:1982.090",
+      "number": "5,000 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "Up to 5,000 square feet is all the commercial space of a new planned unit development with 46 dwellings."
+    },
+    {
+      "thing": "case:1985.270",
+      "number": "3,000 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The district's limit on commercial space, which the 7,500 square foot restaurant passes; not a size of this work."
+    },
+    {
+      "thing": "case:1985.270",
+      "number": "7,500 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The size of the restaurant and bar the case asks to authorize: its whole floor."
+    },
+    {
+      "thing": "case:1986.089",
+      "number": "5,000 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The size of the 254 seat restaurant in a project with 12 dwellings: all its commercial floor."
+    },
+    {
+      "thing": "case:1987.270",
+      "number": "2,499 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The Planning Code's limit on use size (\"in excess of 2,499 square feet\"); the retail space itself is 5,000."
+    },
+    {
+      "thing": "case:1988.425",
+      "number": "3000s.f",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "Reads as the use-size limit the expansion passes (\"more than 3000\"); Planning's own figures are 5,450 before and 7,300 after."
+    },
+    {
+      "thing": "case:1989.201",
+      "number": "13,550s.f",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "unsure"
+      },
+      "why": "A size in the list of a new building's floor; it is written with the 96-stall garage, but Planning's figures give 13,550 as office and 96 stalls hardly fit in it, so a word may be missing."
+    },
+    {
+      "thing": "case:1990.195",
+      "number": "2500s.f",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The district's use-size limit that the permission passes; the retail itself is 4,995."
+    },
+    {
+      "thing": "case:1990.627",
+      "number": "1,324 s.f",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The total of the space added under and above the existing second floor of a house."
+    },
+    {
+      "thing": "case:1991.376",
+      "number": "244,000g.s.f",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "yes"
+      },
+      "why": "The gross floor area of the parking in a new project, beside 469,000 residential and 40,000 retail."
+    },
+    {
+      "thing": "case:1992.119",
+      "number": "1,200s.f",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "Part of the open Hallidie Plaza leased for an open-air cafe: ground, not floor in a building."
+    },
+    {
+      "thing": "case:1993.536",
+      "number": "1,916 s.f",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "office",
+        "right": "yes"
+      },
+      "why": "All the office floor of a new building on a vacant lot."
+    },
+    {
+      "thing": "case:1998.244",
+      "number": "9,150 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "yes"
+      },
+      "why": "The parking of the new school facilities, stated beside their 33,800 of school floor."
+    },
+    {
+      "thing": "case:1998.870",
+      "number": "2100 sq. ft",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The size of the flower and plant shop being established; the record does not say whether that is only the converted flat or the whole shop with floor it already had."
+    },
+    {
+      "thing": "case:1999.056",
+      "number": "2,900 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "Ground-floor commercial space established in an existing six-unit residential building, where a parking space is given up."
+    },
+    {
+      "thing": "case:1999.238",
+      "number": "3,000 SF",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The use-size limit of Section 121.2; the bakery and cafe itself is 3,450."
+    },
+    {
+      "thing": "case:2000.006",
+      "number": "5,999 SF",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The use-size limit the shop would pass; Planning's figure for the shop is 11,989."
+    },
+    {
+      "thing": "case:2001.0584",
+      "number": "6,000 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "A limit on use size (\"larger than 6,000 square feet\"); Planning's own figure for the use is 9,800."
+    },
+    {
+      "thing": "case:2001.0798",
+      "number": "549,000 gsf",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "office",
+        "right": "yes"
+      },
+      "why": "The new tower's total office allocation: 499,000 approved before and 50,000 added by this change (557,000 in the reviews)."
+    },
+    {
+      "thing": "case:2002.0868",
+      "number": "180,000 gsf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "unsure"
+      },
+      "why": "The Marine Sports Basin, listed among plaza, courts and skatepark; published accounts of the project describe a new water basin beside the Embarcadero, so water and not floor."
+    },
+    {
+      "thing": "case:2004.0062",
+      "number": "12,700 gsf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "Part of the existing office floor that the college would occupy as office: it is neither built nor put to another use."
+    },
+    {
+      "thing": "case:2006.0340",
+      "number": "685 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the existing dwelling before 2,615 sf is added (Planning's own figure is 1,843)."
+    },
+    {
+      "thing": "case:2006.0660",
+      "number": "266,237-sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "office",
+        "right": "yes"
+      },
+      "why": "The size of the existing 13-story office building before its addition."
+    },
+    {
+      "thing": "case:2007.0030",
+      "number": "12,000 sq. ft",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The health club of the new buildings, all of that use there, listed apart from 18,600 of shops and restaurant; a gym counts as retail."
+    },
+    {
+      "thing": "case:2007.0733",
+      "number": "27,311 square foot",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "The size of the standing Pier 24 shed, where the work is repair only and the floor stays as it was."
+    },
+    {
+      "thing": "case:2007.0823",
+      "number": "940 square foot",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "no"
+      },
+      "why": "Part of a pier maintenance shop turned into temporary living quarters for a firehouse's crew: a civic use, not homes."
+    },
+    {
+      "thing": "case:2012.0383",
+      "number": "19,568 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Transferable development rights in a certificate of transfer, not floor."
+    },
+    {
+      "thing": "case:2012.0909",
+      "number": "2,050 square foot",
+      "counts": "yes",
+      "side": {
+        "answered": "removed",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "yes"
+      },
+      "why": "The former church building the project demolishes; Planning's figure before is 2,048 institutional."
+    },
+    {
+      "thing": "case:2012.1004",
+      "number": "2999 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The use-size limit the pharmacy passes; the shop's own size is not given."
+    },
+    {
+      "thing": "case:2012.1369",
+      "number": "14,321 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The open space of a new office building, given apart from its 116,856 gross square feet."
+    },
+    {
+      "thing": "case:2013.1366",
+      "number": "1,625 s.f",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of a proposed lot in a subdivision with no change to the building."
+    },
+    {
+      "thing": "case:2013.1592",
+      "number": "310-square foot",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "An open trellis structure put up where a shed is taken down; not floor in a building."
+    },
+    {
+      "thing": "case:2014-001272PRJ",
+      "number": "1,000 gsf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "unsure"
+      },
+      "why": "The unit of a parking rate, 0.9 spaces for each 1,000 of floor; not a size."
+    },
+    {
+      "thing": "case:2014-001272PRX",
+      "number": "1,000 gsf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "unsure"
+      },
+      "why": "The unit of a parking rate: 0.9 spaces per 1,000 gsf of commercial floor."
+    },
+    {
+      "thing": "case:2014.0011",
+      "number": "2,224 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Private open space for fourteen units, not floor."
+    },
+    {
+      "thing": "case:2014.0308",
+      "number": "181 sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "How much the footprint grows; the floor added is the 534 of the same description, which Planning's figures bear out (3,321 to 3,855)."
+    },
+    {
+      "thing": "case:2014.1501",
+      "number": "750 square feet",
+      "place": 1,
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A size limit on in-law units in an ordinance; no building work."
+    },
+    {
+      "thing": "case:2015-001201PRJ",
+      "number": "3,000 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "medical",
+        "right": "unsure"
+      },
+      "why": "The Planning Code's limit on use size; the medical use itself measures 6,775."
+    },
+    {
+      "thing": "case:2015-007288PRJ",
+      "number": "2,347 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the two-family residence before the work, which takes it to 7,111."
+    },
+    {
+      "thing": "case:2015-009356PRJ",
+      "number": "3923 SQ.F.T",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The size of a restaurant, kitchen included, put into what is now an auto body shop."
+    },
+    {
+      "thing": "case:2015-011253PRJ",
+      "number": "17,850 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "medical",
+        "right": "yes"
+      },
+      "why": "The total of the two medical office buildings that the project demolishes."
+    },
+    {
+      "thing": "case:2015-011534PRJ",
+      "number": "195 sf",
+      "place": 2,
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A deck at the third floor, on top of the addition."
+    },
+    {
+      "thing": "case:2015-018080PRJ",
+      "number": "105 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "The size of each of 24 trash enclosures in the grounds of the housing; not floor of a building, and not in Planning's figures."
+    },
+    {
+      "thing": "case:2016-000456PRJ",
+      "number": "223 SQ FT",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A rear deck."
+    },
+    {
+      "thing": "case:2016-008229PRJ",
+      "number": "1,540 square-foot",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The whole coffee shop, which changes from limited restaurant to restaurant, a change of use by Planning's record; both uses are retail here."
+    },
+    {
+      "thing": "case:2016-008652PRJ",
+      "number": "935 sqft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The average size of a unit in the proposed building; not the floor of any one part."
+    },
+    {
+      "thing": "case:2016-010401PRJ",
+      "number": "60 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The largest size of a garden trellis."
+    },
+    {
+      "thing": "case:2016-011866PRJ",
+      "number": "28 SQ.FT",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An addition to a two-unit house; Planning's figures go up by the same 28."
+    },
+    {
+      "thing": "case:2016-012031PRJ",
+      "number": "6,650 s/f",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "unsure"
+      },
+      "why": "Open space, public and private, of the hotel project."
+    },
+    {
+      "thing": "case:2016-013754PRJ",
+      "number": "3700 SF",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "A new vacant space being fitted out for a restaurant and brewery; the floor stays as built and no earlier use is stated."
+    },
+    {
+      "thing": "case:2017-004807PRJ",
+      "number": "3,800 SF",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The commercial space that becomes a bank branch, with a change of use; all the retail floor Planning lists (3,805)."
+    },
+    {
+      "thing": "case:2017-005144PRJ",
+      "number": "834 GROSS SF",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The two-storey unauthorized unit being made legal, so a new home on the record; its floor already stands and Planning's total stays at 3,109, so added is doubtful."
+    },
+    {
+      "thing": "case:2017-007210PRJ",
+      "number": "624 SF",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of one unit on the first floor, made legal as the third home of a two-home building."
+    },
+    {
+      "thing": "case:2017-007892PRJ",
+      "number": "460 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A roof deck; the description says no building expansion."
+    },
+    {
+      "thing": "case:2017-011878PRJ",
+      "number": "1,000 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The unit of a parking rate: 3 spaces per 1,000 sq. ft. of grocery store."
+    },
+    {
+      "thing": "case:2017-013046PRJ",
+      "number": "725 SQ FT",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A roof deck."
+    },
+    {
+      "thing": "case:2017-014412PRJ",
+      "number": "677 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The rear addition to a house; Planning's figures go from 3,993 to 4,670, the same 677."
+    },
+    {
+      "thing": "case:2017-016449PRJ",
+      "number": "126 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A deck beside the third floor; the floor added was the 225 sq ft extension."
+    },
+    {
+      "thing": "case:2018-000720PRJ",
+      "number": "461 SF",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A roof deck."
+    },
+    {
+      "thing": "case:2018-008406PRJ",
+      "number": "53 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A deck at the rear of the third floor."
+    },
+    {
+      "thing": "case:2018-011430PRJ",
+      "number": "2,265 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Private open space on balconies and terraces."
+    },
+    {
+      "thing": "case:2018-012429PRJ",
+      "number": "1,875 square-foot",
+      "place": 2,
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "The area of ground to be dug in this sentence; the same number is the warehouse only where it stands first."
+    },
+    {
+      "thing": "case:2018-013332PRJ",
+      "number": "1,343 square-foot",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "no"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "yes"
+      },
+      "why": "A cannabis grower, maker and wholesaler established in unit 8 of an existing warehouse: one unit's floor put to a new use, not all of a building."
+    },
+    {
+      "thing": "case:2018-015168PRJ",
+      "number": "400 SF",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The second floor bedroom expansion at the rear; with 194 and 207 it makes up Planning's rise from 1,493 to 2,294."
+    },
+    {
+      "thing": "case:2019-002058PRJ",
+      "number": "18 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A second floor rear addition to a house."
+    },
+    {
+      "thing": "case:2019-002852PRJ",
+      "number": "897 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "no"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The total of the unit being made legal with its 70 addition; the house has another unit, and Planning's housing goes up by 897 to 1,830."
+    },
+    {
+      "thing": "case:2019-002882PRJ",
+      "number": "1,330 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the house before the addition, which takes it to 2,310."
+    },
+    {
+      "thing": "case:2019-004322PRJ",
+      "number": "2,215 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The size of one of two standing houses on a lot being divided; the project changes no building."
+    },
+    {
+      "thing": "case:2019-006995PRJ",
+      "number": "685 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "no"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Unit 1128 before the additions enlarge it to 762; one unit of two, the building's homes being 1,476 before."
+    },
+    {
+      "thing": "case:2019-013808PRJ",
+      "number": "629-square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The total open space on the new western lot."
+    },
+    {
+      "thing": "case:2019-014356PRJ",
+      "number": "140 square foot",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "A small dock addition on the outside; Planning's floor is the same 38,240 before and after, so it adds none."
+    },
+    {
+      "thing": "case:2019-017596PRJ",
+      "number": "40,050 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "unsure"
+      },
+      "why": "The sand bunkers of a golf course."
+    },
+    {
+      "thing": "case:2019-022425PRJ",
+      "number": "590 square feet",
+      "counts": "unsure",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The commercial storage, one part of the ground floor commercial space; the record does not say whether it is made anew or stays as it was."
+    },
+    {
+      "thing": "case:2020-009820PRJ",
+      "number": "1,693 sq. ft",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the residence before the addition, which takes it to 2,331."
+    },
+    {
+      "thing": "case:2020-010000PRJ",
+      "number": "1,248 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the residence before the addition, which takes it to 1,509."
+    },
+    {
+      "thing": "case:2021-004167PRJ",
+      "number": "4850 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "yes"
+      },
+      "why": "The second floor, last used by design professionals, which becomes a school."
+    },
+    {
+      "thing": "case:2021-007997PRJ",
+      "number": "105 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An addition of two bathrooms on a flat roof at the rear of a house."
+    },
+    {
+      "thing": "case:2021-008441PRJ",
+      "number": "71,180 square foot",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "hotel",
+        "right": "unsure"
+      },
+      "why": "The hotel building with 131 tourist rooms that the City would buy; property listings give the building about 71,780 and the lot only 0.32 acre; no floor is added, removed or put to another use."
+    },
+    {
+      "thing": "case:2022-001888PRJ",
+      "number": "9,549 square foot",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "A store that stays a store: a pharmacy's space fitted out for a supermarket, with no change to its floor area."
+    },
+    {
+      "thing": "case:2022-005307PRJ",
+      "number": "2,500 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The use-size limit the bank stays under; the space itself is 2,426."
+    },
+    {
+      "thing": "case:2022-006370PRJ",
+      "number": "25,000 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "An outdoor work area for a gas pipeline project."
+    },
+    {
+      "thing": "case:2022-007094PRJ",
+      "number": "1206 sft",
+      "place": 1,
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "One unit's size before floor passes to it from the unit beside it; the building's floor and its use stay as they were (4,467 before and after)."
+    },
+    {
+      "thing": "case:2023-000069PRJ",
+      "number": "18 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A closet inside a house fitted as a wet bar; the floor stays part of the same home."
+    },
+    {
+      "thing": "case:2023-001074PRJ",
+      "number": "25,000 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "The size above which the project needs a Large Project Authorization; the new building is about 70,650."
+    },
+    {
+      "thing": "case:2023-001109PRJ",
+      "number": "1,911 SF",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the existing single-family home before the work."
+    },
+    {
+      "thing": "case:2023-005975PRJ",
+      "number": "600 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The lease area for antennas on a rooftop."
+    },
+    {
+      "thing": "case:2023-009530PRJ",
+      "number": "265 sq ft",
+      "counts": "unsure",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A difference from the original permit; the record does not say which floor it is on or whether it is floor added to the house."
+    },
+    {
+      "thing": "case:2024-002290PRJ",
+      "number": "14 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The glass of two new windows."
+    },
+    {
+      "thing": "case:2024-010778PRJ",
+      "number": "1400 square foot",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of the existing residence before an increase of 595."
+    },
+    {
+      "thing": "case:2025-000373PRJ",
+      "number": "17,000 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "Wall panels repaired or replaced in a carwash area."
+    },
+    {
+      "thing": "case:2025-003887PRJ",
+      "number": "900 sq. ft",
+      "place": 1,
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The second floor of an existing building under interior renovation, a storey whose floor stays as it was; the office in it is only 470."
+    },
+    {
+      "thing": "case:2025-004964PRJ",
+      "number": "11,250 square feet",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of five lots, each 25 by 90 feet."
+    },
+    {
+      "thing": "case:2025-010511PRJ",
+      "number": "1,441 square feet",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The stated floor area of a covered membrane structure for diners on the plaza; Planning's figures count it as retail floor added, from 0 to 1,441."
+    },
+    {
+      "thing": "case:2025-011902PRJ",
+      "number": "450-square-foot",
+      "counts": "no",
+      "side": {
+        "answered": "removed",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "A raised platform inside a nightclub, taken out to level the floor; the floor under it stays."
+    },
+    {
+      "thing": "case:2026-007961PRJ",
+      "number": "2,484 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The size of the whole existing single-family home, whose inside is rearranged; no floor is added, removed or put to another use."
+    },
+    {
+      "thing": "case:2026-010226PRJ",
+      "number": "2,270-square-foot",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The bank as it stands before it takes in the space next door; Planning's retail is 2,270 before and 2,930 after."
+    },
+    {
+      "thing": "permit:200002232618",
+      "number": "200 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "no"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "A new juice bar fitted into existing floor of a gym building: floor put to another use, none added."
+    },
+    {
+      "thing": "permit:200006082106",
+      "number": "40 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A new bathroom at the ground floor of a house."
+    },
+    {
+      "thing": "permit:200106282605",
+      "number": "300+ sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The area of an office remodel; the floor stays office."
+    },
+    {
+      "thing": "permit:200201096556",
+      "number": "28,030 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The whole standing building, of which 5,193 is remodeled; no floor is added, removed or put to another use."
+    },
+    {
+      "thing": "permit:200203181623",
+      "number": "400 sq.ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An addition on top of the existing two-family building at the rear."
+    },
+    {
+      "thing": "permit:200209096003",
+      "number": "2560 s.f",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The area that fire sprinklers cover in a restaurant; this work builds no floor."
+    },
+    {
+      "thing": "permit:200212203981",
+      "number": "21 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An addition to the master bath of a house."
+    },
+    {
+      "thing": "permit:200305094172",
+      "number": "450 sq. feet",
+      "counts": "no",
+      "side": {
+        "answered": "removed",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "unsure"
+      },
+      "why": "A garage's floor slab taken out and poured again; the garage stays."
+    },
+    {
+      "thing": "permit:200305154696",
+      "number": "132 sq.ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A patio enclosure on a new concrete pad: an enclosed room added to a house."
+    },
+    {
+      "thing": "permit:200306056361",
+      "number": "705 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The last of three additions listed by floor in a two-unit house."
+    },
+    {
+      "thing": "permit:200308011044",
+      "number": "1,150 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The part of the first floor that is renovated, in an office building; not the size of the additions."
+    },
+    {
+      "thing": "permit:200410257576",
+      "number": "85sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A footbridge from the dwelling to the rear yard."
+    },
+    {
+      "thing": "permit:200411028308",
+      "number": "50 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of dry rot repair at the front windows."
+    },
+    {
+      "thing": "permit:200503288486",
+      "number": "283 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A first-floor addition in the rear yard of a two-unit building."
+    },
+    {
+      "thing": "permit:200504271012",
+      "number": "9200 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The area covered by speakers and sprinklers in a fit-out of a 28-story office tower."
+    },
+    {
+      "thing": "permit:200506235826",
+      "number": "3300 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The area covered by 33 new sprinklers; the description says no increase in size."
+    },
+    {
+      "thing": "permit:200601101845",
+      "number": "466 sq. ft",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Storage space on the first floor of a house converted to habitable rooms; the same 466 is given twice."
+    },
+    {
+      "thing": "permit:200703216878",
+      "number": "1,964 s.f",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_before",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The house as it stands before the second-floor addition."
+    },
+    {
+      "thing": "permit:200708301289",
+      "number": "16.25sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A water closet made into a shower inside a home; the floor stays housing."
+    },
+    {
+      "thing": "permit:200712130437",
+      "number": "311 s.f",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The second story's part of the 1,056 s.f. remodeled inside; one storey, whose floor stays as it was."
+    },
+    {
+      "thing": "permit:200803056320",
+      "number": "3940 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The area of an office suite's fit-out in a 48-story tower; the floor stays office."
+    },
+    {
+      "thing": "permit:200803066500",
+      "number": "4041 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "An existing space being fitted out; the description states only finishes and services, and the floor stays."
+    },
+    {
+      "thing": "permit:200809292950",
+      "number": "269,680 sq.ft",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "no"
+      },
+      "use": {
+        "answered": "office",
+        "right": "yes"
+      },
+      "why": "All the office floor there was before the change of use; it remains, and 375,151 more becomes office, so it is not the whole after."
+    },
+    {
+      "thing": "permit:200812239072",
+      "number": "483 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Existing family room, bedroom, bath and storage on the ground floor brought up to code; the rooms stay as they are."
+    },
+    {
+      "thing": "permit:200901150308",
+      "number": "80 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The kitchen of one apartment, 8 by 10 feet, remodeled in place."
+    },
+    {
+      "thing": "permit:200907072095",
+      "number": "120,000 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "The industrial complex next door that the fuel cell serves; not worked on."
+    },
+    {
+      "thing": "permit:201003259015",
+      "number": "95 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A new deck."
+    },
+    {
+      "thing": "permit:201006094176",
+      "number": "4294 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The sales floor being remodeled; a shop before and after."
+    },
+    {
+      "thing": "permit:201010012065",
+      "number": "340 sq. ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The first-floor part of a rear addition to a house, built where a sunroom is removed."
+    },
+    {
+      "thing": "permit:201010132947",
+      "number": "310 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of an apartment being remodeled; the floor stays as it was."
+    },
+    {
+      "thing": "permit:201010153144",
+      "number": "69 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "An existing rear wing that is refurbished; the floor added is the 29 sf beside it."
+    },
+    {
+      "thing": "permit:201107089751",
+      "number": "2743 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The area of a tenant fit-out of one space in a shopping center; no floor is added or changed in use."
+    },
+    {
+      "thing": "permit:201110066263",
+      "number": "220 sq feet",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A new deck at the rear."
+    },
+    {
+      "thing": "permit:201112140681",
+      "number": "997 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Open space on a rooftop for the residents."
+    },
+    {
+      "thing": "permit:201204057654",
+      "number": "248 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The existing kitchen that is renovated; the floor added is the 74 sq.ft. beside it."
+    },
+    {
+      "thing": "permit:201207275924",
+      "number": "54 sqft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A one-story rear addition to a house that gains a second unit."
+    },
+    {
+      "thing": "permit:201210262925",
+      "number": "370 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The leased area for telephone equipment in an existing building, 17'3\" by 21'6\"; equipment is fitted and no floor is added."
+    },
+    {
+      "thing": "permit:201301047219",
+      "number": "10sf",
+      "counts": "no",
+      "side": {
+        "answered": "removed",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Termite-damaged wood taken out and replaced in kind."
+    },
+    {
+      "thing": "permit:201307222428",
+      "number": "147 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "unsure"
+      },
+      "why": "The leased area for telephone equipment in an existing garage; equipment is fitted and no floor is added."
+    },
+    {
+      "thing": "permit:201309277965",
+      "number": "448.6 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "no"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The existing building, which becomes the pizza service area while a 465.92 mezzanine is added; it is not the floor added."
+    },
+    {
+      "thing": "permit:201310280336",
+      "number": "869 sq.ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An addition to a house with a new bedroom and bath."
+    },
+    {
+      "thing": "permit:201401176573",
+      "number": "467 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "A new mechanical and mezzanine level built as the ground floor shop is made into a restaurant."
+    },
+    {
+      "thing": "permit:201404113060",
+      "number": "160 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "removed",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The existing rear wing at the second floor of a house, which is removed."
+    },
+    {
+      "thing": "permit:201404183645",
+      "number": "300 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "A new concrete slab in a rear storage area; no change of use."
+    },
+    {
+      "thing": "permit:201406027215",
+      "number": "510 sq ft",
+      "counts": "unsure",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A rear porch being made legal; the record does not say whether it is enclosed floor or an open porch."
+    },
+    {
+      "thing": "permit:201409166460",
+      "number": "25 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A limit on the size of a half bath that stays after its tub is taken out."
+    },
+    {
+      "thing": "permit:201410027965",
+      "number": "680 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "industrial",
+        "right": "unsure"
+      },
+      "why": "An existing storage area that is renovated; the floor added is 146 sq ft."
+    },
+    {
+      "thing": "permit:201412224233",
+      "number": "850 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The footprint of the house; its remodeled conditioned floor is given apart as 1,270."
+    },
+    {
+      "thing": "permit:201503039835",
+      "number": "2,500 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The Planning Code's limit on use size (\"exceeds 2,500 sq ft\"); the use's own size is not given."
+    },
+    {
+      "thing": "permit:201506260030",
+      "number": "15 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The existing entry of a house made larger by about 15 sf."
+    },
+    {
+      "thing": "permit:201507020607",
+      "number": "555 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "no"
+      },
+      "why": "An interior unit added on the second floor of a manufacturing building (F-1, B before and after), with no homes on the record."
+    },
+    {
+      "thing": "permit:201510079079",
+      "number": "395 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The existing fitness room of a hotel before it grows to 2,850 into meeting rooms: one room, which stays as it was in use."
+    },
+    {
+      "thing": "permit:201605258389",
+      "number": "12 sq.ft",
+      "place": 2,
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Floor gained on the third floor of a house by enclosing the light court."
+    },
+    {
+      "thing": "permit:201610200820",
+      "number": "100 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "no"
+      },
+      "why": "A home's exercise room made larger by 100 sq ft; the words do not settle whether the floor is new or comes from the garage."
+    },
+    {
+      "thing": "permit:201611142601",
+      "number": "2010 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The size of one condominium in a 17-home building that is renovated; its floor stays as it was."
+    },
+    {
+      "thing": "permit:201701177304",
+      "number": "10 sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A balcony; the floor added is the 19 sf at the foyer."
+    },
+    {
+      "thing": "permit:201703060736",
+      "number": "25,579 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "A two-level shop space in a mall being fitted out; the floor stays and stays retail."
+    },
+    {
+      "thing": "permit:201706018191",
+      "number": "1,115 sqft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An addition of two floors to a house, with two bedrooms and baths."
+    },
+    {
+      "thing": "permit:201708023658",
+      "number": "379sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area altered on the second floor, where bathrooms are remodeled and added; no floor is added."
+    },
+    {
+      "thing": "permit:201708023658",
+      "number": "758sf",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Workshop and part of the garage converted to a bedroom and bath in a house."
+    },
+    {
+      "thing": "permit:201803274716",
+      "number": "5950 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "no"
+      },
+      "why": "Part of a hotel's sixth floor that goes from a day spa to 7 guest rooms; the proposed use is tourist hotel."
+    },
+    {
+      "thing": "permit:201805108779",
+      "number": "2,000 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The retail space that a new fire water service will serve; another permit builds it, this one only lays pipe."
+    },
+    {
+      "thing": "permit:201805118913",
+      "number": "976sf",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of a first tenant fit-out in a new building; this work builds no floor and changes no use."
+    },
+    {
+      "thing": "permit:201805189593",
+      "number": "5000 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "A bound (\"<5000 sq ft\") on the size of a production building, not its size: the offices made in it are about 7,268."
+    },
+    {
+      "thing": "permit:201805239932",
+      "number": "313 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A roof deck; the addition is the 297 beside it."
+    },
+    {
+      "thing": "permit:201901079748",
+      "number": "765 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of one new accessory unit added to a one-family house."
+    },
+    {
+      "thing": "permit:201903205818",
+      "number": "206 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A new room added to an apartment building."
+    },
+    {
+      "thing": "permit:201904117760",
+      "number": "540 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A studio apartment being remodeled inside; the floor stays as it was."
+    },
+    {
+      "thing": "permit:201907035075",
+      "number": "8000 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "Part of the area of an office fit-out on one floor of an office building; the floor stays office."
+    },
+    {
+      "thing": "permit:201907035100",
+      "number": "550 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "A new accessory unit built as a first-floor extension into the rear yard."
+    },
+    {
+      "thing": "permit:201909101216",
+      "number": "520 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "One new accessory unit on the street level of an apartment building whose other floor is kept; the description does not say what the space was."
+    },
+    {
+      "thing": "permit:201912048695",
+      "number": "1071 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "unsure"
+      },
+      "why": "The part of a store's mezzanine being altered for store security; the floor stays in the store."
+    },
+    {
+      "thing": "permit:202012161092",
+      "number": "250 sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A roof deck."
+    },
+    {
+      "thing": "permit:202101072215",
+      "number": "100 sq. ft",
+      "counts": "no",
+      "side": {
+        "answered": "removed",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "An area removed and replaced, a repair."
+    },
+    {
+      "thing": "permit:202102023842",
+      "number": "53 sqft",
+      "counts": "yes",
+      "side": {
+        "answered": "removed",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The second floor entry of a two-family house, which is demolished."
+    },
+    {
+      "thing": "permit:202102043933",
+      "number": "89 sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Floor gained at a corner of a rear cottage under an approved variance."
+    },
+    {
+      "thing": "permit:202102164738",
+      "number": "733sf",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "no"
+      },
+      "why": "A garage turned into a bedroom, baths and a living room; after the work the floor is housing."
+    },
+    {
+      "thing": "permit:202102164756",
+      "number": "45sf",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "One of two bathrooms made by dividing a 90sf bathroom; the floor stays housing."
+    },
+    {
+      "thing": "permit:202105281319",
+      "number": "860 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The first-floor area being remodeled; the floor added there is the 50 beside it."
+    },
+    {
+      "thing": "permit:202106172690",
+      "number": "740sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "no"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Living space made at the garage story of a house, inside the existing walls (floor leveled, windows replaced): floor converted, none added."
+    },
+    {
+      "thing": "permit:202203039125",
+      "number": "2000sf",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "retail",
+        "right": "yes"
+      },
+      "why": "The exercise area of a fitness studio put into a vacant building, 2000 of its 3000sf."
+    },
+    {
+      "thing": "permit:202203099543",
+      "number": "200 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of floor tiles replaced in a kitchen and dining room."
+    },
+    {
+      "thing": "permit:202206065649",
+      "number": "225sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A new wood frame deck."
+    },
+    {
+      "thing": "permit:202212148284",
+      "number": "1100 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of an interior remodel; the floor added is 44."
+    },
+    {
+      "thing": "permit:202303012826",
+      "number": "2000 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "removed",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area where finishes are opened up to look behind them; the house's floor stays."
+    },
+    {
+      "thing": "permit:202303163837",
+      "number": "136sf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "An infill addition at the first floor of a house."
+    },
+    {
+      "thing": "permit:202304195994",
+      "number": "533sf",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "no"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The revised size of the new mezzanine, 354 as first approved; one level of a three-story apartment building."
+    },
+    {
+      "thing": "permit:202308315747",
+      "number": "173 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_before",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "Existing living space being renovated; the floor converted is the 233 and 22 beside it."
+    },
+    {
+      "thing": "permit:202310199000",
+      "number": "136 sq.ft",
+      "counts": "yes",
+      "side": {
+        "answered": "converted",
+        "right": "no"
+      },
+      "use": {
+        "answered": "office",
+        "right": "no"
+      },
+      "why": "An open balcony of a house enclosed as dining, bath and home office: floor the house gains, since an open deck is not floor, and used as a home."
+    },
+    {
+      "thing": "permit:202502190598",
+      "number": "2,234sf",
+      "counts": "yes",
+      "side": {
+        "answered": "whole_after",
+        "right": "no"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The size of unit 1 after a house becomes two homes; the building also has unit 2 of 754."
+    },
+    {
+      "thing": "permit:202504013429",
+      "number": "168 sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A new deck; the addition is the 152 beside it."
+    },
+    {
+      "thing": "permit:202505277240",
+      "number": "3215 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "yes"
+      },
+      "why": "A viewing mezzanine added inside a concert venue; 1,677 of it counts as gross floor area under the code."
+    },
+    {
+      "thing": "permit:202507181135",
+      "number": "2015sqft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A penthouse apartment remodeled with, in its own words, no change in total floor area."
+    },
+    {
+      "thing": "permit:202509185647",
+      "number": "173 sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "A stair in the rear yard."
+    },
+    {
+      "thing": "permit:202509246024",
+      "number": "380 sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The area of a partial renovation of a house."
+    },
+    {
+      "thing": "permit:202509266218",
+      "number": "164 sq ft",
+      "counts": "no",
+      "side": {
+        "answered": "removed",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "unsure"
+      },
+      "why": "The living room where wallboard is taken out to look for water damage."
+    },
+    {
+      "thing": "permit:202511139484",
+      "number": "16sqft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "yes"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "The part of a second floor addition that lies past the 25% setback: floor the work adds, though not the whole addition."
+    },
+    {
+      "thing": "permit:202512182178",
+      "number": "1063 sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "office",
+        "right": "unsure"
+      },
+      "why": "The part of an office floor being fitted out; an office before and after."
+    },
+    {
+      "thing": "permit:202512262714",
+      "number": "1,508sf",
+      "counts": "no",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "unsure"
+      },
+      "why": "A rooftop terrace; the addition is the 5,684 beside it."
+    },
+    {
+      "thing": "permit:202603046914",
+      "number": "3068 sq.ft",
+      "counts": "no",
+      "side": {
+        "answered": "converted",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "institutional",
+        "right": "unsure"
+      },
+      "why": "The area of work of a partial floor remodel; the assembly space is rearranged and stays in the same use."
+    },
+    {
+      "thing": "permit:202604099139",
+      "number": "79sf",
+      "counts": "no",
+      "side": {
+        "answered": "whole_after",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "parking",
+        "right": "unsure"
+      },
+      "why": "The spacing of fire sprinklers in a garage, changed from 100; not a floor size."
+    },
+    {
+      "thing": "permit:202606173446",
+      "number": "144 sqsf",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Occupiable space the house gains with no growth of its envelope; the record does not say whether the floor is new or was storage or the like."
+    },
+    {
+      "thing": "permit:202606223679",
+      "number": "463 sq ft",
+      "counts": "yes",
+      "side": {
+        "answered": "added",
+        "right": "unsure"
+      },
+      "use": {
+        "answered": "housing",
+        "right": "yes"
+      },
+      "why": "Living space added on the lower floor for the new unit; the garage is converted in the same words, so it may be converted floor and not new floor."
+    }
+  ]
+}

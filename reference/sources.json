@@ -125,6 +125,36 @@
       }
     },
     {
+      "id": "datasf-permits-use",
+      "label": "DataSF Building Permits (the uses of new buildings, demolitions and changes of homes; alterations filed since 2000: all of type 3, and those of type 8 whose stories or use change or whose description names added or converted space)",
+      "held": "reference",
+      "measure": { "default": "permit-desk" },
+      "license": "PDDL-1.0",
+      "homepage": "https://data.sf.gov/d/i98e-djp9",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "i98e-djp9",
+        "select": "permit_number,permit_type,block,lot,street_number,street_name,street_suffix,status,status_date,filed_date,permit_creation_date,issued_date,first_construction_document_date,completed_date,last_permit_activity_date,number_of_proposed_stories,proposed_construction_type,existing_units,proposed_units,estimated_cost,revised_cost,site_permit,primary_address_flag,description,existing_use,proposed_use,existing_occupancy,proposed_occupancy,number_of_existing_stories,adu",
+        "where": "permit_type in('1','2','6') OR (permit_type in('3','8') AND existing_units IS NOT NULL AND proposed_units IS NOT NULL AND existing_units != proposed_units) OR (filed_date >= '2000-01-01' AND (permit_type = '3' OR (permit_type = '8' AND (number_of_existing_stories != number_of_proposed_stories OR existing_use != proposed_use OR upper(description) like '%ADDITION%' OR upper(description) like '%EXPAN%' OR upper(description) like '%ENLARG%' OR upper(description) like '%EXTEN%' OR upper(description) like '%MEZZANINE%' OR upper(description) like '%INFILL%' OR upper(description) like '%IN-FILL%' OR upper(description) like '%CONVER%' OR upper(description) like '%CHANGE OF USE%' OR upper(description) like '%CHANGE USE%'))))"
+      }
+    },
+    {
+      "id": "datasf-planning-floor-area",
+      "label": "DataSF Planning Projects (square feet by use and of parking, existing and proposed)",
+      "held": "reference",
+      "measure": { "default": "planning-cases" },
+      "license": "public-domain",
+      "homepage": "https://data.sf.gov/d/qvu5-m3a2",
+      "fetch": {
+        "type": "socrata",
+        "domain": "data.sf.gov",
+        "dataset": "qvu5-m3a2",
+        "select": "record_id,residential_exist,residential_prop,office_exist,office_prop,retail_commercial_exist,retail_commercial_prop,visitor_exist,visitor_prop,industrial_pdr_exist,industrial_pdr_prop,medical_exist,medical_prop,cie_exist,cie_prop,parking_gsf_exist,parking_gsf_prop,change_of_use,additions,demolition,new_construction",
+        "where": "record_id is not null"
+      }
+    },
+    {
       "id": "hcd-apr-table-a2",
       "label": "State housing department annual progress report, Table A2 (projects, permits and completions)",
       "held": "reference",
@@ -269,6 +299,60 @@
       }
     },
     {
+      "id": "sfplanning-office-allocations",
+      "label": "Office Development Annual Limit Program: every allocation since 1985 and the status of each project (PDF)",
+      "held": "reference",
+      "claims": false,
+      "measure": { "default": "frozen-report" },
+      "license": "Public record (San Francisco Planning Department)",
+      "homepage": "https://sfplanning.org/office-development-annual-limitation-program",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "Office_Allocation_Stats.pdf",
+            "url": "https://sfplanning.org/sites/default/files/za/Office_Allocation_Stats.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sfplanning-offices-lost",
+      "label": "Proposition C Office Conversion and Demolition Inventory, final, 30 August 2024 (PDF)",
+      "held": "reference",
+      "claims": false,
+      "measure": { "default": "frozen-report" },
+      "license": "Public record (San Francisco Planning Department)",
+      "homepage": "https://sfplanning.org/office-development-annual-limitation-program",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "za_PropC-final-inventory.pdf",
+            "url": "https://sfplanning.org/sites/default/files/za/za_PropC-final-inventory.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sfplanning-downtown-plan-2009",
+      "label": "25 Years: Downtown Plan Monitoring Report 1985-2009 (PDF), held for Tables 1 to 4 of its Appendix B",
+      "held": "reference",
+      "claims": false,
+      "measure": { "default": "frozen-report" },
+      "license": "Public record (San Francisco Planning Department)",
+      "homepage": "https://generalplan.sfplanning.org/Downtown.htm",
+      "fetch": {
+        "type": "files",
+        "files": [
+          {
+            "name": "25-Years_Downtown-Plan-Monitoring-Report-1985-2009.pdf",
+            "url": "https://default.sfplanning.org/Citywide/25-Years_Downtown-Plan-Monitoring-Report-1985-2009.pdf"
+          }
+        ]
+      }
+    },
+    {
       "id": "hand-housing-inventory-2025-table2",
       "label": "Housing Inventory 2025, Table 2, keyed by hand",
       "held": "hand",
@@ -302,6 +386,20 @@
       "held": "hand",
       "path": "reference/hand/site-documents.json",
       "measure": { "default": "own-document" }
+    },
+    {
+      "id": "hand-office-allocations",
+      "label": "The City's office allocations since 1985 and what became of each, keyed from the list of the annual limit",
+      "held": "hand",
+      "path": "reference/hand/office-allocations.json",
+      "measure": { "default": "planning-cases" }
+    },
+    {
+      "id": "hand-offices-lost",
+      "label": "Offices converted or demolished from 1986 to March 2024, keyed from the City's inventory",
+      "held": "hand",
+      "path": "reference/hand/offices-lost.json",
+      "measure": { "default": "planning-cases" }
     }
   ]
 }
