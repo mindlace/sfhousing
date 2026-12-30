@@ -1,0 +1,624 @@
+// Moves the hand-made shapes (pipeline/towers/) with their buildings when the outlines or the boxes
+// change, and carries their reviews over. docs/dev/model-review.md, "When the ground moves", has the
+// steps.
+//
+//   npx tsx scripts/move-shapes.ts list [--towers <dir>] > before.json
+//     With the old outlines and boxes locked: each file's shape hash, its building's shift and ground
+//     height, whether its review is in date, and which files are not drawn. It is also run in a tree
+//     that has only this file of ours, so what that tree lacks is imported where `move` needs it.
+//
+//   npx tsx scripts/move-shapes.ts move before.json [--ids <old-to-new.json>] [--towers <dir>]
+//       [--dry-run]
+//     With the new outlines, boxes and roofs locked: writes each file once, with its origin, its id
+//     (`--ids`: an object from old ids to new ones), what it replaces, its lots, its name and, when it
+//     carries over, its review's hashes. Prints what it did as JSON. Exit 1, with nothing written,
+//     when a file cannot go with its building, 2 when it cannot run. A second run changes nothing.
+//
+// What moved is kept in pipeline/outlines/moved-shapes.json, by the building's id of now, one line
+// each (`MovedShape`):
+//   from, to       the frame's origin before and after, EPSG:7131; the same when it did not move
+//   oldBid         the id before, when `--ids` gave another
+//   lots           { before, after }, when they changed
+//   replaces       { before, after }, when it changed
+//   groundMovedM   metres that the building's ground, and so the model, rose (or sank, below 0),
+//                  when over 0.05
+//   review         carried: its verdict still counts; lapsed: judge it again; none: it had none
+//   owner          true when the verdict is the owner's
+//   pending        only while a run is not through, or stopped half way, or when the file was edited
+//                  after one: hashes of the file's text before the move and after it. Such a file may
+//                  not have been moved.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { PLAN_Z_M } from '../pipeline/assayer/buildings.js';
+import { planAt, toCity } from '../pipeline/assayer/plans.js';
+import { writeFileAtomic } from '../pipeline/lib/atomic.js';
+import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root.js';
+import type { Duck } from '../pipeline/lib/duck.js';
+import { canonicalJson, readLock } from '../pipeline/lib/lock.js';
+import { drawnShape } from '../pipeline/lib/towers/comparison.js';
+import { isReviewed, outsideHash } from '../pipeline/lib/towers/review.js';
+import { reviewHashes } from '../pipeline/lib/towers/review-hashes.js';
+import {
+  drawnTwice,
+  formatShapeFile,
+  parseShapeFile,
+  readShapeFiles,
+  shapeFileName,
+  shapeHash,
+  TOWERS_DIR,
+  type Point2,
+  type ShapeFile
+} from '../pipeline/lib/towers/shape.js';
+import { replacedBy, siteOf, type RawFiles } from '../pipeline/lib/towers/site.js';
+import { openCity } from '../pipeline/steps/towers-building.js';
+import { ringOps } from '../src/lib/solids/rings.js';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const RECORD = join(ROOT, 'pipeline/outlines/moved-shapes.json');
+
+/**
+ * Sutro Tower, Salesforce Tower and the Transamerica Pyramid: they stand where the survey has them
+ * and not on their outlines, and towers-landmarks.test.ts holds them there.
+ */
+export const STAYS: ReadonlySet<string> = new Set([
+  'c5cbfced-fe3d-43ce-9d7a-63302127f0f9',
+  '626a57f8-ccf3-497d-a764-266e91e9253d',
+  'f2170db5-bfaf-4473-8ff6-b7e858d2a1b5'
+]);
+
+/** A ground height that moved by less is not told. */
+const GROUND_MOVED_M = 0.05;
+/** A split-off building with more of its ground than this under the shape is part of the shape. */
+const UNDER_PLAN = 0.5;
+
+type Replaced = NonNullable<ShapeFile['replaces']>[number];
+interface BeforeAfter<T> {
+  before: T;
+  after: T;
+}
+
+/** What `list` says of a file, by its building's id. */
+export interface Listed {
+  file: string;
+  /** `shapeHash` of the file. */
+  shape: string;
+  shift: Point2;
+  /** What the file's heights stand over. */
+  groundM: number;
+  /** Whether it has a review, given on what is there. */
+  reviewed: boolean;
+}
+
+export interface Before {
+  /** How many reviews are in date. */
+  reviewed: number;
+  /** How many files have no comparison; which shape is drawn there is not known. */
+  notScored: number;
+  /** The files whose shape is not drawn. */
+  plain: string[];
+  was: Record<string, Listed>;
+}
+
+/** The top of this file tells what each of them means. */
+export interface MovedShape {
+  from: Point2;
+  to: Point2;
+  oldBid?: string;
+  lots?: BeforeAfter<string[]>;
+  replaces?: BeforeAfter<Replaced[]>;
+  groundMovedM?: number;
+  review: 'carried' | 'lapsed' | 'none';
+  owner?: true;
+  pending?: { before: string; after: string };
+}
+/** By the building's id of now. */
+export type Moved = Record<string, MovedShape>;
+
+/** What the new outlines and boxes say of every building. */
+export interface NewCity {
+  outlines: ReadonlySet<string>;
+  /** The lots each building stands on; one with none is absent. */
+  lots: ReadonlyMap<string, readonly string[]>;
+  ground: ReadonlyMap<string, { shift: Point2; groundM: number }>;
+  /** Buildings that were part of the outline of another. */
+  splits: readonly { bid: string; from: string }[];
+}
+
+/** Everything that stops a move, found before a file is written. */
+export class Stopped extends Error {
+  constructor(readonly problems: string[]) {
+    super(problems.join('\n'));
+  }
+}
+
+const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
+const toMillimetre = (m: number): number => Math.round(m * 1000) / 1000;
+const quoted = (texts: readonly string[]): string =>
+  texts.map((text) => `'${text.replaceAll("'", "''")}'`).join();
+const same = (a: unknown, b: unknown): boolean => canonicalJson(a) === canonicalJson(b);
+
+export async function listShapes(db: Duck, o: RawFiles, towersDir: string): Promise<Before> {
+  const files = readShapeFiles(towersDir);
+  const was: Record<string, Listed> = {};
+  for (const [bid, file] of files) {
+    const site = await siteOf(db, bid, replacedBy(file)).catch((cause: Error) => {
+      throw new Error(`${shapeFileName(file)}: ${cause.message}`, { cause });
+    });
+    was[bid] = {
+      file: shapeFileName(file),
+      shape: shapeHash(file),
+      shift: site.shift,
+      groundM: site.groundM,
+      reviewed: isReviewed(file, reviewHashes(o, file, site))
+    };
+  }
+  const isPlain = (file: ShapeFile) =>
+    file.comparison ? drawnShape(file).fallback !== null : file.review?.verdict === 'worse';
+  const all = [...files.values()];
+  return {
+    reviewed: Object.values(was).filter(({ reviewed }) => reviewed).length,
+    notScored: all.filter(({ comparison }) => !comparison).length,
+    plain: all.filter(isPlain).map(shapeFileName),
+    was
+  };
+}
+
+/** The file with that list in `replaces`, or without the key when it is empty. */
+function replacing(file: ShapeFile, replaces: Replaced[]): ShapeFile {
+  const { replaces: _before, ...rest } = file;
+  return replaces.length ? { ...rest, replaces } : rest;
+}
+
+/**
+ * Buildings split off the file's own, or off one that it replaces, join `replaces` when over half of
+ * their ground, `underPlan`, is under the shape.
+ */
+export function withSplits(
+  file: ShapeFile,
+  splits: readonly { bid: string; from: string; underPlan: number }[]
+): ShapeFile {
+  const stoodOn = new Set([file.bid, ...replacedBy(file)]);
+  const joined = splits.filter(
+    ({ bid, from, underPlan }) => stoodOn.has(from) && !stoodOn.has(bid) && underPlan > UNDER_PLAN
+  );
+  return replacing(file, [...(file.replaces ?? []), ...joined.map(({ bid }) => ({ bid }))]);
+}
+
+/** Without the replaced buildings that have no outline: their ground belongs to another now. */
+export const withoutGone = (file: ShapeFile, outlines: ReadonlySet<string>): ShapeFile =>
+  replacing(
+    file,
+    (file.replaces ?? []).filter(({ bid }) => outlines.has(bid))
+  );
+
+/** The lots of the building, and in `alsoOn` the others of those it replaces; throws without one. */
+export function withLots(
+  file: ShapeFile,
+  lotsOf: ReadonlyMap<string, readonly string[]>
+): ShapeFile {
+  const lots = [...(lotsOf.get(file.bid) ?? [])].sort();
+  if (!lots.length) throw new Error(`${shapeFileName(file)}: ${file.bid} stands on no lot`);
+  const replaces = (file.replaces ?? []).map(({ bid }): Replaced => {
+    const alsoOn = (lotsOf.get(bid) ?? []).filter((lot) => !lots.includes(lot)).sort();
+    return alsoOn.length ? { bid, alsoOn } : { bid };
+  });
+  return replacing({ ...file, lots }, replaces);
+}
+
+/** The file with the new ids; a building that became one with the file's own is not replaced. */
+function withIds(file: ShapeFile, idOf: (bid: string) => string): ShapeFile {
+  const bid = idOf(file.bid);
+  const replaces = new Map(
+    (file.replaces ?? []).map((replaced) => [idOf(replaced.bid), replaced] as const)
+  );
+  replaces.delete(bid);
+  return replacing(
+    { ...file, bid },
+    [...replaces].map(([id, replaced]) => ({ ...replaced, bid: id }))
+  );
+}
+
+/** Reads what a move needs of the city; the splits are in the locked outlines alone. */
+export async function readNewCity(
+  db: Duck,
+  o: Pick<RawFiles, 'lockPath' | 'rawDir' | 'byName'>
+): Promise<NewCity> {
+  const { outlinesFileOf } = await import('../pipeline/lib/outlines/artifact.js');
+  const outlines = await db.all<{ bid: string }>('SELECT bid FROM buildings');
+  const lots = await db.all<{ bid: string; lots: string[] }>(`
+    SELECT bid, list_sort(list_distinct(list(parcel_id))) AS lots
+    FROM render_pieces WHERE parcel_id IS NOT NULL GROUP BY bid`);
+  const ground = await db.all<{ bid: string; m: number; dx: number; dy: number }>(`
+    SELECT bid, ground_m::DOUBLE AS m, shift_dx::DOUBLE AS dx, shift_dy::DOUBLE AS dy
+    FROM bx_roofs
+    WHERE ground_m IS NOT NULL AND shift_dx IS NOT NULL AND shift_dy IS NOT NULL`);
+  const file = outlinesFileOf(readLock(o.lockPath), o.rawDir, o.byName);
+  return {
+    outlines: new Set(outlines.map(({ bid }) => bid)),
+    lots: new Map(lots.map((row) => [row.bid, row.lots])),
+    ground: new Map(ground.map(({ bid, m, dx, dy }) => [bid, { shift: [dx, dy], groundM: m }])),
+    splits: await db.all<{ bid: string; from: string }>(`
+      SELECT bid, split_from AS "from" FROM read_parquet(${quoted([file])})
+      WHERE split_from IS NOT NULL ORDER BY bid`)
+  };
+}
+
+type Rings = Point2[][];
+/** Clipper works to this many decimals of a metre. */
+const { area, difference, region } = ringOps(6);
+
+/** The outlines that the SQL condition picks, by building. */
+async function outlinesWhere(db: Duck, condition: string): Promise<Map<string, Rings>> {
+  const rows = await db.all<{ bid: string; g: string }>(
+    `SELECT bid, ST_AsGeoJSON(geom) AS g FROM buildings WHERE ${condition} ORDER BY bid`
+  );
+  return new Map(
+    rows.map(({ bid, g }) => {
+      const { type, coordinates } = JSON.parse(g) as { type: string; coordinates: unknown };
+      const rings = type === 'Polygon' ? (coordinates as Rings) : (coordinates as Rings[]).flat();
+      return [bid, region(rings)];
+    })
+  );
+}
+
+const shared = (one: Rings, other: Rings): number => area(one) - area(difference(one, other));
+
+/** The ground that the file's shape stands on, in EPSG:7131. */
+const groundOf = ({ shape, frame }: ShapeFile): Rings =>
+  planAt(shape, PLAN_Z_M).map((ring) => ring.map((point) => toCity(frame, point)));
+
+/** What became of the ground of a building that is gone, by the model that stands on it. */
+async function whoHolds(db: Duck, file: ShapeFile): Promise<string> {
+  const plan = groundOf(file);
+  const corners = plan.flat();
+  if (!corners.length) return 'its shape shows no ground to look for';
+  const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+  const envelope = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].join();
+  const near = await outlinesWhere(db, `ST_Intersects(geom, ST_MakeEnvelope(${envelope}))`);
+  const whole = ringOps(6).union(plan);
+  const [most] = [...near]
+    .map(([bid, rings]) => ({ bid, share: shared(whole, rings) / area(whole) }))
+    .filter(({ share }) => share > 0.005)
+    .sort((a, b) => b.share - a.share);
+  return most
+    ? `${most.bid} holds ${Math.round(100 * most.share)}% of its ground`
+    : 'no outline holds its ground';
+}
+
+/** Why the verdict does not hold for the file as it is moved, or null. */
+function lapsesBy(
+  file: ShapeFile,
+  made: ShapeFile,
+  { reviewed }: Listed,
+  idOf: (bid: string) => string
+): string | null {
+  if (!reviewed) return 'it was out of date before the move';
+  const { shape, outside } = file.review!.hashes;
+  if (outside !== outsideHash(file)) return 'its `outside` changed after the list';
+  if (shape !== shapeHash(file)) return 'its review changed after the list';
+  const [before, after] = [replacedBy(file).map(idOf), replacedBy(made)];
+  const joined = after.filter((bid) => !before.includes(bid));
+  if (joined.length) return `it now replaces ${joined.join(', ')}`;
+  const left = before.filter((bid) => !after.includes(bid));
+  return left.length ? `it no longer replaces ${left.join(', ')}` : null;
+}
+
+export interface MoveOptions {
+  db: Duck;
+  o: RawFiles;
+  city: NewCity;
+  towersDir: string;
+  recordPath: string;
+  before: Before;
+  /** From old ids to new ones. */
+  ids?: Readonly<Record<string, string>>;
+  dryRun?: boolean;
+  /** Called before each file is written, with its name. */
+  beforeWrite?: (name: string) => void;
+}
+
+/** What `move` prints; the files by the names they have now. */
+export interface MoveReport {
+  /** How many files were written. */
+  files: number;
+  /** Of those, how many got another origin. */
+  moved: number;
+  /** How many an earlier run had done. */
+  already: number;
+  /** How many reviews carried over. */
+  carried: number;
+  renamed: { from: string; to: string }[];
+  /** The files left as they are, and why. */
+  left: { file: string; why: string }[];
+  /** The reviews that do not count any more; `owner`: the verdict is the owner's. */
+  reviewAgain: { file: string; why: string; owner?: true }[];
+  /** The models that rose or sank with their ground. */
+  ground: { file: string; movedM: number }[];
+  /** With `--dry-run`: what would be recorded. */
+  record?: Moved;
+}
+
+/** A file as it is on disk. */
+interface OnDisk {
+  name: string;
+  text: string;
+  file: ShapeFile;
+}
+interface Planned extends OnDisk {
+  made: ShapeFile;
+  madeText: string;
+  entry: MovedShape;
+  /** Why its review lapses. */
+  lapses: string | null;
+}
+
+function readFolder(dir: string): OnDisk[] {
+  const names = readdirSync(dir).filter((name) => name.endsWith('.json'));
+  return names.sort().map((name) => {
+    const text = readFileSync(join(dir, name), 'utf8');
+    return { name, text, file: parseShapeFile(text, name) };
+  });
+}
+
+const readRecord = (path: string): Moved =>
+  existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Moved) : {};
+
+function writeRecord(path: string, record: Moved): void {
+  const lines = Object.keys(record)
+    .sort()
+    .map((bid) => `  ${JSON.stringify(bid)}: ${JSON.stringify(record[bid])}`);
+  writeFileAtomic(path, lines.length ? `{\n${lines.join(',\n')}\n}\n` : '{}\n');
+}
+
+/** Through git where it knows the file, so that the change shows as a rename. */
+function rename(dir: string, from: string, to: string): void {
+  try {
+    execFileSync('git', ['ls-files', '--error-unmatch', '--', from], { cwd: dir, stdio: 'ignore' });
+  } catch {
+    renameSync(join(dir, from), join(dir, to));
+    return;
+  }
+  execFileSync('git', ['mv', '--', from, to], { cwd: dir });
+}
+
+/** A problem for each building that two of the files draw, as they will be. */
+function claimedTwice(files: readonly ShapeFile[]): string[] {
+  const byBid = Map.groupBy(files, ({ bid }) => bid);
+  const twice = [...byBid].flatMap(([bid, of]) =>
+    of.length > 1 ? `${of.map(shapeFileName).join(' and ')}: both would draw ${bid}` : []
+  );
+  const first = new Map([...byBid].map(([bid, [file]]) => [bid, file]));
+  return [...twice, ...drawnTwice(first).map(({ problem }) => problem)];
+}
+
+/**
+ * Moves the files of the folder with their buildings. Every file is worked out and checked before
+ * the first is written: throws `Stopped` with all that is wrong.
+ */
+export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
+  const { db, o, city, towersDir, recordPath, before, ids = {}, dryRun, beforeWrite } = options;
+  const idOf = (bid: string): string => (Object.hasOwn(ids, bid) ? ids[bid] : bid);
+  const onDisk = readFolder(towersDir);
+  const record = readRecord(recordPath);
+  const [problems, planned, finals]: [string[], Planned[], ShapeFile[]] = [[], [], []];
+  const report: MoveReport = {
+    ...{ files: 0, moved: 0, already: 0, carried: 0 },
+    ...{ renamed: [], left: [], reviewAgain: [], ground: [] }
+  };
+  /** Written by a run that stopped before it could say so. */
+  const written: string[] = [];
+
+  const splitRings = await outlinesWhere(
+    db,
+    `bid IN (${quoted(['', ...splitsOf(onDisk, city, idOf)])})`
+  );
+
+  /** The file as it goes with its building; throws what is wrong with it. */
+  async function plan(disk: OnDisk, listed: Listed): Promise<Planned> {
+    const { name, text, file } = disk;
+    const now = city.ground.get(idOf(file.bid));
+    if (!now) throw new Error(`${name}: the boxes have no ground height or shift for its building`);
+    const placed: ShapeFile = {
+      ...withIds(file, idOf),
+      frame: { ...file.frame, origin: originAt(file, listed.shift, now.shift) }
+    };
+    const ground = groundOf(placed);
+    const splits = city.splits.flatMap(({ bid, from }) => {
+      const rings = splitRings.get(bid);
+      return rings && [placed.bid, ...replacedBy(placed)].includes(from)
+        ? { bid, from, underPlan: shared(rings, ground) / area(rings) }
+        : [];
+    });
+    const settled = withoutGone(withSplits(placed, splits), city.outlines);
+    let made = withLots(settled, city.lots);
+
+    const lapses = file.review ? lapsesBy(file, made, listed, idOf) : null;
+    if (file.review && lapses === null) {
+      // the model stands among the survey's points as it did when it was judged
+      const site = await siteOf(db, made.bid, replacedBy(made));
+      made = { ...made, review: { ...file.review, hashes: reviewHashes(o, made, site) } };
+    }
+    const madeText = formatShapeFile(made);
+    const read = parseShapeFile(madeText, shapeFileName(made));
+    if (!same(read.shape, file.shape) || !same(read.described, file.described))
+      throw new Error(`${name}: its shape would change`);
+
+    const [rose, oldReplaces] = [toMillimetre(now.groundM - listed.groundM), file.replaces ?? []];
+    const newReplaces = made.replaces ?? [];
+    const entry: MovedShape = {
+      from: file.frame.origin,
+      to: made.frame.origin,
+      ...(made.bid !== file.bid && { oldBid: file.bid }),
+      ...(!same(file.lots, made.lots) && { lots: { before: file.lots, after: made.lots } }),
+      ...(!same(oldReplaces, newReplaces) && {
+        replaces: { before: oldReplaces, after: newReplaces }
+      }),
+      ...(Math.abs(rose) > GROUND_MOVED_M && { groundMovedM: rose }),
+      review: file.review ? (lapses === null ? 'carried' : 'lapsed') : 'none',
+      ...(file.review?.by === 'owner' && { owner: true as const })
+    };
+    return { ...disk, text, made, madeText, entry, lapses };
+  }
+
+  const bids = new Set(onDisk.map(({ file }) => file.bid));
+  for (const disk of onDisk) {
+    const { name, text, file } = disk;
+    const bid = idOf(file.bid);
+    const done = Object.hasOwn(record, file.bid) ? record[file.bid] : undefined;
+    const pending = (done ?? (Object.hasOwn(record, bid) ? record[bid] : undefined))?.pending;
+    const isWritten = pending?.after === sha256(text) && pending.before !== pending.after;
+    if (isWritten) written.push(file.bid);
+    if (isWritten || (done && !pending)) {
+      report.already++;
+      finals.push(file);
+      continue;
+    }
+    const leave = (why: string) => {
+      report.left.push({ file: name, why });
+      finals.push(file);
+    };
+    if (pending && pending.before !== sha256(text)) {
+      leave('edited after a run that stopped half way');
+      continue;
+    }
+    // a run may have stopped between the new name and the new text
+    if (!pending && name !== shapeFileName(file))
+      problems.push(`${name}: its building and lots make the name ${shapeFileName(file)}`);
+    const listed = Object.hasOwn(before.was, file.bid) ? before.was[file.bid] : undefined;
+    if (!city.outlines.has(bid)) {
+      // the outlines are at the survey, and so is the model once its old shift is in its origin
+      const origin = listed ? originAt(file, listed.shift, [0, 0]) : file.frame.origin;
+      const held = await whoHolds(db, { ...file, frame: { ...file.frame, origin } });
+      problems.push(`${name}: the new outlines have no building ${bid}; ${held}`);
+      finals.push(file);
+    } else if (bid !== file.bid && bids.has(bid)) {
+      problems.push(`${name}: it would get the id ${bid}, which another file has`);
+      finals.push(file);
+    } else if (listed?.shape !== shapeHash(file)) leave('not the file that was listed');
+    else
+      try {
+        const one = await plan(disk, listed);
+        planned.push(one);
+        finals.push(one.made);
+      } catch (error) {
+        problems.push((error as Error).message);
+        finals.push(file);
+      }
+  }
+  if (!problems.length) problems.push(...claimedTwice(finals));
+  if (problems.length) throw new Stopped(problems);
+
+  if (dryRun) report.record = Object.fromEntries(planned.map((one) => [one.made.bid, one.entry]));
+  else if (planned.length || written.length) {
+    for (const bid of written) delete record[bid].pending;
+    for (const { made, text, madeText, entry } of planned)
+      record[made.bid] = { ...entry, pending: { before: sha256(text), after: sha256(madeText) } };
+    // before any file: a run that stops from here on is gone on with by what the entries say
+    writeRecord(recordPath, record);
+  }
+  for (const one of planned) {
+    const { name, text, made, madeText, entry, lapses } = one;
+    const newName = shapeFileName(made);
+    if (!dryRun) {
+      beforeWrite?.(name);
+      if (readFileSync(join(towersDir, name), 'utf8') !== text) {
+        delete record[made.bid];
+        report.left.push({ file: name, why: 'edited while the files were moved' });
+        continue;
+      }
+      if (name !== newName) rename(towersDir, name, newName);
+      writeFileAtomic(join(towersDir, newName), madeText);
+      record[made.bid] = entry;
+    }
+    report.files++;
+    if (!same(entry.from, entry.to)) report.moved++;
+    if (entry.review === 'carried') report.carried++;
+    if (name !== newName) report.renamed.push({ from: name, to: newName });
+    if (lapses !== null)
+      report.reviewAgain.push({ file: newName, why: lapses, ...(entry.owner && { owner: true }) });
+    if (entry.groundMovedM !== undefined)
+      report.ground.push({ file: newName, movedM: entry.groundMovedM });
+  }
+  if (!dryRun && planned.length) writeRecord(recordPath, record);
+  return report;
+}
+
+/** The split-off buildings that one of the files may have to stand in for. */
+function splitsOf(onDisk: readonly OnDisk[], city: NewCity, idOf: (bid: string) => string) {
+  const stoodOn = new Set(onDisk.flatMap(({ file }) => [file.bid, ...replacedBy(file)].map(idOf)));
+  return city.splits.filter(({ from }) => stoodOn.has(from)).map(({ bid }) => bid);
+}
+
+/** Origin and shift together stay, and with them the model's place among the survey's points. */
+function originAt({ bid, frame }: ShapeFile, before: Point2, now: Point2): Point2 {
+  const [x, y] = frame.origin;
+  return STAYS.has(bid)
+    ? [x, y]
+    : [toMillimetre(x + before[0] - now[0]), toMillimetre(y + before[1] - now[1])];
+}
+
+const USAGE = `usage: move-shapes.ts list [--towers <dir>]
+       move-shapes.ts move <before.json> [--ids <old-to-new.json>] [--towers <dir>] [--dry-run]`;
+
+export async function main(argv: string[]): Promise<number> {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      ids: { type: 'string' },
+      towers: { type: 'string', default: TOWERS_DIR },
+      'dry-run': { type: 'boolean', default: false }
+    }
+  });
+  const [mode, beforePath] = positionals;
+  const isList = mode === 'list' && positionals.length === 1 && !values.ids && !values['dry-run'];
+  if (!isList && !(mode === 'move' && positionals.length === 2)) {
+    console.error(USAGE);
+    return 2;
+  }
+  const readJson = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'));
+  const before = isList ? null : (readJson(beforePath) as Before);
+  if (before && Object.values(before.was).some(({ groundM }) => !Number.isFinite(groundM)))
+    throw new Error(`${beforePath}: no ground heights: make it with move-shapes.ts list`);
+  const ids = values.ids ? (readJson(values.ids) as Record<string, string>) : {};
+
+  const o = {
+    lockPath: join(ROOT, 'pipeline/sources.lock.json'),
+    rawDir: sharedCache(cacheRoot()).raw,
+    byName: false,
+    repoRoot: ROOT,
+    err: console.error
+  };
+  const db = await openCity(o, join(ROOT, 'pipeline/.cache/towers'));
+  try {
+    const towersDir = resolve(values.towers);
+    const said = before
+      ? await moveShapes({
+          ...{ db, o, towersDir, before, ids, dryRun: values['dry-run'] },
+          city: await readNewCity(db, o),
+          recordPath: RECORD
+        })
+      : await listShapes(db, o, towersDir);
+    console.log(JSON.stringify(said, null, 2));
+    return 0;
+  } catch (error) {
+    if (!(error instanceof Stopped)) throw error;
+    console.error(`${error.message}\n${error.problems.length} to settle first; nothing is written`);
+    return 1;
+  } finally {
+    db.close();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main(process.argv.slice(2)).then(
+    (code) => (process.exitCode = code),
+    (error: unknown) => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 2;
+    }
+  );
