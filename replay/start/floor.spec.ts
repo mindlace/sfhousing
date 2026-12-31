@@ -3,26 +3,38 @@ import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { canonicalJson } from '../../pipeline/lib/lock';
 import { dataDir, readJson } from '../../reference/lib/store';
+import type { FloorUse } from '../../reference/lib/uses';
 import type { Amount, LotShape, Spreads } from '../../reference/sizes/form';
 import { amountFrom } from '../../reference/sizes/range';
 import { runEngine } from '../run/runner';
 import { NO_MARKET } from '../engines';
 import {
+  endingOf,
+  finishedOf,
   noOffice,
   type CityState,
   type FloorIn,
   type FloorJob,
   type IsoDay,
+  type JobUnderWay,
   type Project,
   type StartLot,
   type Thing
 } from '../lib/form';
 import type { LotChange, LotRow, RollRow } from '../lots/facts';
-import type { DatedFloor, PermitTold, PlanFigure } from '../record/floor';
+import {
+  datedFloor,
+  type DatedFloor,
+  type PermitTold,
+  type PlanFigure,
+  type WorkTold
+} from '../record/floor';
+import { theRecord } from '../record/sites';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { job } from '../test/work';
 import { floorKnownBy, useOfCode } from './floor';
 import { officeOpening } from './office';
+import { STANDING_PATH, readStanding, type Standing } from './standing';
 import { buildStart, readStart } from './state';
 
 const REPO = resolve(import.meta.dirname, '../..');
@@ -77,8 +89,14 @@ const rollRow = (lot: string, over: Partial<RollRow> = {}): RollRow => ({
   lotAreaSqft: 2500,
   ...over
 });
-const vacant = { use: 'vacant-or-parking', code: 'GOVT', yearBuilt: null } as const;
+const vacant = { use: 'vacant-or-parking', code: 'GOVT', yearBuilt: 1930 } as const;
 const shape = (lot: string, squareFeet = 9000): LotShape => ({ lot, ...span(squareFeet) });
+/** Floor from a shape or a demolition: both have the one range, so that neither tells which. */
+const laterSpan = (squareFeet: number) => ({
+  squareFeet,
+  low: Math.round(squareFeet / spreads.shape.other.high),
+  high: Math.round(squareFeet / spreads.shape.other.low)
+});
 
 interface Made {
   day?: IsoDay;
@@ -90,14 +108,14 @@ interface Made {
   roll?: RollRow[];
   shapes?: LotShape[];
   plans?: Record<string, PlanFigure[]>;
-  figureDays?: Record<string, string | null>;
-  permits?: Record<string, PermitTold[]>;
+  works?: WorkTold[];
+  laterRoll?: RollRow[];
+  standing?: Record<string, Standing['stood']>;
 }
 const start = (o: Made): CityState => {
   const dated: DatedFloor = {
     plans: new Map(Object.entries(o.plans ?? {})),
-    figureDays: new Map(Object.entries(o.figureDays ?? {})),
-    permits: new Map(Object.entries(o.permits ?? {})),
+    works: o.works ?? [],
     shapes: new Map((o.shapes ?? []).map((s) => [s.lot, s])),
     spreads
   };
@@ -111,7 +129,11 @@ const start = (o: Made): CityState => {
     lots: o.lots ?? [lotRow(LOT)],
     changes: o.changes ?? [],
     roll: o.roll ?? [rollRow(LOT)],
+    laterRoll: o.laterRoll ?? [],
     lastSales: new Map(),
+    standing: Object.entries(o.standing ?? {}).map(([lot, stood]) => ({
+      ...{ lot, stood, squareFeet: 1, name: lot, why: 'as the test has it', source: 'none' }
+    })),
     floor: dated,
     office: () => noOffice(DAY)
   });
@@ -202,7 +224,7 @@ describe('the floor of a lot', () => {
       building({ lots: [LOT], events: { 'permit-filed': '2006-05-01', withdrawn: '2007-01-01' } })
     ];
     const state = start({ things, shapes: [shape(LOT)] });
-    expect(state.lots[0].floor).toEqual({ value: span(9000), from: 'carried-back' });
+    expect(state.lots[0].floor).toEqual({ value: laterSpan(9000), from: 'carried-back' });
     expect(state.lots[0].floorAreaSqft).toBeNull();
     expect(state.counts.floor.lotsByShape).toBe(1);
   });
@@ -227,8 +249,48 @@ describe('the floor of a lot', () => {
       things: [demolition(4000), built('2014-01-01')],
       shapes: [shape(LOT)]
     });
-    expect(state.lots[0].floor).toEqual({ value: span(4000), from: 'carried-back' });
+    expect(state.lots[0].floor).toEqual({ value: laterSpan(4000), from: 'carried-back' });
     expect(state.counts.floor.lotsByShape).toBe(0);
+  });
+
+  const authorised = { 'permit-filed': '2004-02-01', authorised: '2006-02-01' };
+  const taken = (o: Made) => lotOf({ shapes: [shape(LOT)], ...o }).floor;
+
+  it('does not take the shape where a building is authorised and neither finished nor ended', () => {
+    expect(taken({ things: [building({ lots: [LOT], events: authorised })] })).toBeNull();
+    const ended = building({ lots: [LOT], events: { ...authorised, ended: '2009-01-01' } });
+    expect(taken({ things: [ended] })?.value.squareFeet).toBe(9000);
+    const filed = building({ lots: [LOT], events: { 'permit-filed': '2004-02-01' } });
+    expect(taken({ things: [filed] })?.value.squareFeet).toBe(9000);
+  });
+
+  it('does not take the shape where the later roll has a building of since the day', () => {
+    expect(taken({ laterRoll: [rollRow(LOT, { yearBuilt: 2005 })] })).toBeNull();
+    expect(taken({ laterRoll: [rollRow(LOT, { yearBuilt: 2004 })] })?.value.squareFeet).toBe(9000);
+  });
+
+  it('does not take the shape where a job that adds floor was finished since the day', () => {
+    const work = (adds: boolean, completed: string) =>
+      taken({
+        jobs: [job({ lots: [LOT], adds, events: { 'permit-filed': '2003-01-01', completed } })]
+      });
+    expect(work(true, '2010-01-01')).toBeNull();
+    expect(work(true, '2004-01-01')?.value.squareFeet).toBe(9000);
+    expect(work(false, '2010-01-01')?.value.squareFeet).toBe(9000);
+  });
+
+  it('takes the shape of a lot that is vacant and of no year, or not on the roll, by hand alone', () => {
+    const roll = [rollRow(LOT, { ...vacant, yearBuilt: null })];
+    for (const of of [{ roll }, { roll: [] }]) {
+      expect(taken(of)).toBeNull();
+      expect(taken({ ...of, standing: { [LOT]: null } })).toBeNull();
+      expect(taken({ ...of, standing: { [LOT]: false } })).toBeNull();
+      expect(taken({ ...of, standing: { [LOT]: true } })?.value.squareFeet).toBe(9000);
+    }
+    // The other rules hold for it all the same, and a lot may be taken away by hand.
+    const things = [building({ lots: [LOT], events: authorised })];
+    expect(taken({ roll, things, standing: { [LOT]: true } })).toBeNull();
+    expect(taken({ standing: { [LOT]: false } })).toBeNull();
   });
 
   it('shares what one demolition took down over its lots, so that no floor is there twice', () => {
@@ -265,40 +327,61 @@ describe('the floor of a lot', () => {
 describe('the floor of a building under way', () => {
   const office = { office: amount(9000) };
 
-  it('is recorded when its size is dated by the day', () => {
-    expect(floorKnownBy(floor(office, '2004-05-01', ['office', 'retail']), DAY)).toEqual({
-      value: { uses: ['office', 'retail'], byUse: { office: span(9000) } },
+  const own = (squareFeet: number, isHomesAlone = false) => {
+    const { low, high } = amountFrom({
+      ...{ value: squareFeet, source: 'planning', from: [], spreads },
+      class: isHomesAlone ? 'homes-only' : 'other'
+    });
+    return { squareFeet, low, high };
+  };
+
+  it("is given when Planning or the words had it by the day, with that source's own range", () => {
+    // Another source, of later, may have moved the range of the record's size.
+    expect(floorKnownBy(floor(office, '2004-05-01', ['office', 'retail']), DAY, spreads)).toEqual({
+      value: { uses: ['office', 'retail'], byUse: { office: own(9000) } },
       from: 'recorded'
     });
+    const homes = floorKnownBy(floor({ housing: amount(9000) }, '2004-05-01'), DAY, spreads)!;
+    expect(homes.value.byUse.housing).toEqual(own(9000, true));
+    const words = { office: amount(9000, { source: 'words' }) };
+    expect(floorKnownBy(floor(words, '2004-05-01'), DAY, spreads)).not.toBeNull();
+    const oneUse = { office: amount(9000, { source: 'one-use', basis: 'planning' }) };
+    expect(floorKnownBy(floor(oneUse, '2004-05-01'), DAY, spreads)?.value.byUse.office).toEqual(
+      own(9000)
+    );
   });
 
-  it('carries back a size that was stated later, and says so', () => {
+  it('is none when it was known only later, as when it never was', () => {
     // 2005 may be after 1 January, and a size with no day may be of any.
     for (const known of ['2009-05-01', '2005', null])
-      expect(floorKnownBy(floor(office, known), DAY)?.from).toBe('carried-back');
+      expect(floorKnownBy(floor(office, known), DAY, spreads)).toBeNull();
+    expect(floorKnownBy(undefined, DAY, spreads)).toBeNull();
+    expect(floorKnownBy(floor({}, null, ['office']), DAY, spreads)).toBeNull();
   });
 
-  it('is none with no size, and none for an estimate, which it could not tell from a size', () => {
-    expect(floorKnownBy(undefined, DAY)).toBeNull();
-    expect(floorKnownBy(floor({}, null, ['office']), DAY)).toBeNull();
-    const estimate = { housing: amount(9000, { mark: 'estimated', from: ['estimate:homes'] }) };
-    expect(floorKnownBy(floor(estimate, null), DAY)).toBeNull();
+  it('is none when shapes of 2023 share out the figure, or one of its uses is from later', () => {
+    const share = { office: amount(9000, { source: 'planning-share' }) };
+    expect(floorKnownBy(floor(share, '2004-05-01'), DAY, spreads)).toBeNull();
+    const roll = { office: amount(9000), retail: amount(800, { source: 'roll' }) };
+    expect(floorKnownBy(floor(roll, '2004-05-01'), DAY, spreads)).toBeNull();
   });
 
-  it('is counted by where it is from, and stands on no thing of the project', () => {
+  it('is counted when it is held back, and stands on no thing of the project', () => {
     const filed = (more: More) =>
       building({ events: { 'permit-filed': '2004-01-01', certificate: '2008-01-01' }, ...more });
+    const estimate = amount(9000, { mark: 'estimated', from: ['estimate:homes'] });
     const state = start({
       things: [
         filed({ id: 'permit:a', floor: floor(office, '2004-05-01') }),
         filed({ id: 'permit:b', floor: floor(office, '2009-05-01') }),
-        filed({ id: 'permit:c' })
+        filed({ id: 'permit:c' }),
+        filed({ id: 'permit:d', floor: floor({ housing: estimate }, null) })
       ]
     });
-    expect(state.underWay.map((u) => u.sizes[0].floor?.from ?? null)).toEqual([
-      ...['recorded', 'carried-back', null]
-    ]);
-    expect(state.counts.floor).toMatchObject({ recorded: 1, carriedBack: 1, none: 1 });
+    const [a, ...others] = state.underWay.map((u) => u.sizes[0].floor);
+    expect(a?.from).toBe('recorded');
+    expect(others).toEqual([null, null, null]);
+    expect(state.counts.floor).toMatchObject({ recorded: 1, heldBack: 1, none: 2 });
     expect(state.underWay[0].project.things[0]).not.toHaveProperty('floor');
   });
 });
@@ -377,80 +460,141 @@ describe('the plan of a project with only a Planning case', () => {
 });
 
 describe('the jobs under way', () => {
-  const told = (id: string, filed: string, more: Partial<PermitTold> = {}): PermitTold => ({
-    ...{ id, filed, lots: [LOT], uses: ['office'], does: ['adds'] },
+  type Figures = [FloorUse, number, string | null][];
+  const figures = (of: Figures): PlanFigure[] =>
+    of.map(([use, value, when]) => ({ id: `figure#${use}:${when}`, use, value, when }));
+  const told = (
+    id: string,
+    filed: string,
+    {
+      added = [],
+      converted = [],
+      ...more
+    }: Partial<Omit<PermitTold, 'added' | 'converted'>> & {
+      added?: Figures;
+      converted?: Figures;
+    } = {}
+  ): PermitTold => ({
+    ...{ id, filed, lots: [LOT], uses: ['office'], before: ['office'], does: ['adds'] },
+    ...{ added: figures(added), converted: figures(converted) },
     ...more
   });
   const open = { 'permit-filed': '2004-02-01', completed: '2006-02-01' };
-  const one = (o: Parameters<typeof job>[0], permits = [told(o.id!, '2004-02-01')]) =>
-    ({
-      jobs: [job({ lots: [LOT], uses: ['office'], ...o })],
-      permits: { [o.id!]: permits }
-    }) as Made;
+  const work = (
+    id: string,
+    events: Parameters<typeof job>[0]['events'],
+    permits = [told(id, String(events['permit-filed'] ?? '2004-02-01'))],
+    project: string | null = null
+  ): WorkTold => ({ id, project, events: job({ events }).events, permits });
+  const one = (permit: PermitTold) =>
+    start({ works: [work(permit.id, open, [permit])] }).jobsUnderWay[0];
 
   it('holds a job filed by the day and neither finished nor ended by it', () => {
-    const jobs = [
-      job({ id: 'permit:open', events: open }),
-      job({ id: 'permit:done', events: { 'permit-filed': '2003-02-01', completed: '2004-02-01' } }),
-      job({ id: 'permit:over', events: { 'permit-filed': '2003-02-01', ended: '2004-02-01' } }),
-      job({ id: 'permit:late', events: { 'permit-filed': '2005-02-01', issued: '2004-02-01' } }),
-      job({ id: 'permit:2005', events: { 'permit-filed': '2004-02-01', completed: '2005' } })
+    const works = [
+      work('permit:open', open),
+      work('permit:done', { 'permit-filed': '2003-02-01', completed: '2004-02-01' }),
+      work('permit:over', { 'permit-filed': '2003-02-01', ended: '2004-02-01' }),
+      work('permit:late', { 'permit-filed': '2005-02-01', issued: '2004-02-01' }),
+      work('permit:2005', { 'permit-filed': '2004-02-01', completed: '2005' })
     ];
-    const permits = Object.fromEntries(jobs.map((j) => [j.id, [told(j.id, '2004-02-01')]]));
-    const { jobsUnderWay } = start({ jobs, permits });
+    const { jobsUnderWay } = start({ works });
     expect(jobsUnderWay.map(({ job }) => job.id)).toEqual(['permit:2005', 'permit:open']);
     expect(jobsUnderWay[1].job.events).toEqual([
       { name: 'permit-filed', when: '2004-02-01', also: [] }
     ]);
   });
 
-  it('says whether its sizes are dated by the day, and gives no chance and no source', () => {
-    const added = { office: amount(900, { from: ['figure#a'] }) };
-    const moved = [
-      { from: 'parking', to: 'housing', size: amount(500, { from: ['estimate:garage'] }) },
-      { from: 'retail', to: 'office', size: amount(300, { from: ['figure#a', 'figure#b'] }) }
-    ] as FloorJob['moved'];
-    const o = { id: 'permit:1', events: open, added, moved, chance: { adds: 0.9 } };
-    const got = (figureDays: Made['figureDays']) =>
-      start({ ...one(o), figureDays }).jobsUnderWay[0];
-    const early = got({ 'figure#a': '2004-02-01', 'figure#b': '2004-03-01' });
-    expect(early.floor).toBe('recorded');
-    expect(early.job).toEqual({
-      ...{ id: 'permit:1', project: null, lots: [LOT], adds: true, changes: true },
-      events: [{ name: 'permit-filed', when: '2004-02-01', also: [] }],
-      uses: ['office'],
-      added: { office: span(900) },
-      moved: [
-        { from: 'parking', to: 'housing', size: null },
-        { from: 'retail', to: 'office', size: span(300) }
-      ]
+  it('gives the same of one finished later, one given up later and one that stands open', () => {
+    const filed = { 'permit-filed': '2004-02-01', issued: '2004-06-01' };
+    const stated = { added: [['office', 900, '2004-06-01']] as Figures };
+    const ends = [{ completed: '2006-02-01' }, { withdrawn: '2006-02-01' }, {}];
+    const given = ends.map((end) => {
+      const permit = told('permit:1', '2004-02-01', stated);
+      return start({ works: [work('permit:1', { ...filed, ...end }, [permit])] }).jobsUnderWay;
     });
-    expect(got({ 'figure#a': '2004-02-01', 'figure#b': '2007-03-01' }).floor).toBe('carried-back');
-    expect(got({ 'figure#a': '2004-02-01', 'figure#b': null }).floor).toBe('carried-back');
-    const bare = start(one({ id: 'permit:1', events: open }));
-    expect(bare.jobsUnderWay[0].floor).toBeNull();
-    expect(bare.counts.floor.jobs).toBe(0);
+    expect(given[0]).toHaveLength(1);
+    expect(given[1]).toEqual(given[0]);
+    expect(given[2]).toEqual(given[0]);
+  });
+
+  it('gives what its words had said by the day, and nothing of where that is from', () => {
+    const permit = told('permit:1', '2004-02-01', {
+      ...{ before: ['retail', 'office'], does: ['adds', 'changes', 'fromParking'] },
+      ...{
+        added: [['office', 600, '2004-06-01'] as const, ['office', 300, '2004-06-01'] as const]
+      },
+      converted: [['office', 200, '2004-06-01']]
+    } as Parameters<typeof told>[2]);
+    const words = (value: number) => {
+      const { squareFeet, low, high } = amountFrom({
+        ...{ value, source: 'words', class: 'other', spreads, from: [] }
+      });
+      return { squareFeet, low, high };
+    };
+    expect(one(permit)).toEqual({
+      floor: 'recorded',
+      job: {
+        ...{ id: 'permit:1', project: null, lots: [LOT], adds: true, changes: true },
+        events: [{ name: 'permit-filed', when: '2004-02-01', also: [] }],
+        uses: ['office'],
+        added: { office: words(900) },
+        moved: [
+          { from: 'retail', to: 'unknown', size: words(200) },
+          { from: 'parking', to: 'housing', size: null }
+        ]
+      }
+    });
+  });
+
+  it('gives no size stated later, and none that its permit is not judged to add', () => {
+    const late = told('permit:1', '2004-02-01', { added: [['office', 900, '2006-06-01']] });
+    expect(one(late)).toMatchObject({ floor: null, job: { adds: true, added: {} } });
+    const undated = told('permit:1', '2004-02-01', { added: [['office', 900, null]] });
+    expect(one(undated).floor).toBeNull();
+    const changes = told('permit:1', '2004-02-01', {
+      ...{ does: ['changes'], before: ['industrial'], added: [['office', 900, '2004-06-01']] }
+    });
+    expect(one(changes)).toMatchObject({
+      floor: null,
+      job: { adds: false, added: {}, moved: [{ from: 'industrial', to: 'office', size: null }] }
+    });
+  });
+
+  it('gives floor of no said use to the one use there is', () => {
+    const added: Figures = [['unknown', 900, '2004-06-01']];
+    const sizes = (uses: PermitTold['uses']) =>
+      Object.keys(one(told('permit:1', '2004-02-01', { added, uses })).job.added);
+    expect(sizes(['retail'])).toEqual(['retail']);
+    expect(sizes(['office', 'retail'])).toEqual(['unknown']);
+  });
+
+  it('counts those with a size that was known only later', () => {
+    const size = { office: amount(900) };
+    const works = [work('permit:1', open), work('permit:2', open)];
+    const jobs = [
+      job({ id: 'permit:1', events: open, added: size }),
+      job({ id: 'permit:2', events: open })
+    ];
+    expect(start({ works, jobs }).counts.floor).toMatchObject({ jobs: 0, jobsHeldBack: 1 });
   });
 
   it('tells nothing that only a permit filed later tells', () => {
-    const o = {
-      ...{ id: 'permit:2', events: open, lots: [LOT, '0001002'], adds: true, changes: true },
-      uses: ['office', 'medical'] as FloorJob['uses'],
-      added: { office: amount(900) },
-      moved: [
-        { from: 'parking', to: 'housing', size: amount(500) },
-        { from: 'office', to: 'medical', size: amount(300) }
-      ] as FloorJob['moved']
-    };
     const permits = [
-      told('permit:2', '2006-02-01', { uses: ['medical'], does: ['changes', 'fromParking'] }),
-      told('permit:1', '2004-02-01')
+      told('permit:2', '2006-02-01', {
+        ...{ uses: ['medical'], does: ['changes', 'fromParking'], lots: ['0001002'] },
+        added: [['medical', 500, '2004-06-01']]
+      }),
+      told('permit:1', '2004-02-01', { added: [['office', 900, '2004-06-01']] })
     ];
-    const state = start({ ...one(o, permits), lots: [lotRow(LOT), lotRow('0001002')] });
+    const lots = [lotRow(LOT), lotRow('0001002')];
+    const state = start({ works: [work('permit:2', open, permits)], lots });
     expect(state.jobsUnderWay[0].job).toMatchObject({
-      ...{ id: 'permit:1', lots: [LOT], uses: ['office'], adds: true, changes: false },
-      ...{ added: { office: span(900) }, moved: [] }
+      ...{ id: 'permit:1', lots: [LOT], uses: ['office'], adds: true, changes: false, moved: [] },
+      added: { office: { squareFeet: 900 } }
     });
+    // Nor is there a job where the early one is judged to do none of the work.
+    const none = [permits[0], told('permit:1', '2004-02-01', { does: [] })];
+    expect(start({ works: [work('permit:2', open, none)], lots }).jobsUnderWay).toEqual([]);
   });
 
   it('names its project as the start does, and only one under way', () => {
@@ -460,7 +604,7 @@ describe('the jobs under way', () => {
     ];
     const at = (project: string) =>
       start({
-        ...one({ id: 'permit:1', events: open, project }),
+        works: [work('permit:1', open, undefined, project)],
         projects: [{ id: 'permit:9', things }]
       }).jobsUnderWay[0].job.project;
     expect(at('permit:9')).toBe('case:1');
@@ -469,9 +613,7 @@ describe('the jobs under way', () => {
 
   it('names the lots of the day', () => {
     const state = start({
-      ...one({ id: 'permit:1', events: open }, [
-        told('permit:1', '2004-02-01', { lots: ['0001009'] })
-      ]),
+      works: [work('permit:1', open, [told('permit:1', '2004-02-01', { lots: ['0001009'] })])],
       lots: [
         lotRow(LOT, { dropped: '2008-01-01', standing: false }),
         lotRow('0001009', { added: '2008-01-01' })
@@ -540,18 +682,91 @@ describe('the floor of the committed state', () => {
     expect(jobs.filter((j) => j.project !== null && !projects.has(j.project))).toEqual([]);
   });
 
-  it('counts what was measured before it was built', () => {
+  it('counts what it gives', () => {
     const { floor: counts, buildingsUnderWay } = state.counts;
+    const floors = state.underWay.flatMap((u) => u.sizes.map((size) => size.floor));
     expect(buildingsUnderWay).toBe(1095);
-    expect(state.jobsUnderWay).toHaveLength(1478);
-    expect(counts).toMatchObject({
-      jobs: 463,
-      recorded: 148,
-      carriedBack: 532,
-      none: 415,
-      plans: 1757
-    });
+    expect(counts.recorded + counts.heldBack + counts.none).toBe(buildingsUnderWay);
+    expect(floors.filter((held) => held !== null)).toHaveLength(counts.recorded);
     expect(state.jobsUnderWay.filter((j) => j.floor !== null)).toHaveLength(counts.jobs);
+    expect(counts.plans).toBe(1757);
+  });
+
+  describe('beside what became of the work', () => {
+    const fates = new Map<string, 'finished' | 'failed' | 'open'>();
+    let dated: DatedFloor;
+    beforeAll(() => {
+      dated = datedFloor(REPO);
+      const { projects } = theRecord(REPO).history;
+      for (const work of [...projects.flatMap((p) => p.things), ...dated.works]) {
+        const fate = finishedOf(work) ? 'finished' : endingOf(work) ? 'failed' : 'open';
+        fates.set(work.id, fate);
+        // A job may be named after another of its permits.
+        if ('permits' in work) for (const p of work.permits) fates.set(p.id, fate);
+      }
+    }, 300_000);
+    /** Of the work that ended, the share that was finished. */
+    const finished = (ids: string[]): number => {
+      const ended = ids.map((id) => fates.get(id)!).filter((fate) => fate !== 'open');
+      expect(ended.length).toBeGreaterThan(30);
+      return ended.filter((fate) => fate === 'finished').length / ended.length;
+    };
+
+    it('gives floor to buildings that were finished about as often as to others', () => {
+      const sizes = state.underWay.flatMap((u) => u.sizes);
+      const [some, none] = [true, false].map((has) =>
+        finished(sizes.filter((s) => (s.floor !== null) === has).map((s) => s.building))
+      );
+      expect(Math.abs(some - none)).toBeLessThan(0.15);
+    });
+
+    it('gives a size, a move and each flag to jobs that were finished as often as to others', () => {
+      const jobs = state.jobsUnderWay;
+      expect(jobs.filter(({ job }) => fates.get(job.id) === 'failed').length).toBeGreaterThan(900);
+      const tells: ((j: JobUnderWay) => boolean)[] = [
+        (j) => j.floor !== null,
+        (j) => j.job.moved.length > 0,
+        (j) => j.job.adds,
+        (j) => j.job.uses.length > 1
+      ];
+      for (const tell of tells) {
+        const [some, others] = [jobs.filter(tell), jobs.filter((j) => !tell(j))];
+        const shares = [some, others].map((of) => finished(of.map((j) => j.job.id)));
+        expect(Math.abs(shares[0] - shares[1])).toBeLessThan(0.15);
+      }
+    });
+
+    it('gives no floor of a source that was not there by the day', () => {
+      const things = theRecord(REPO).history.projects.flatMap((p) => p.things);
+      const floorOf = new Map(things.map((t) => [t.id, t.floor]));
+      const given = state.underWay.flatMap((u) => u.sizes.filter((s) => s.floor !== null));
+      for (const { building: id, floor: held } of given) {
+        expect(held!.from).toBe('recorded');
+        const { byUse, known } = floorOf.get(id)!;
+        expect(known! <= DAY).toBe(true);
+        for (const { source, basis = source } of Object.values(byUse))
+          expect(['planning', 'words']).toContain(basis);
+      }
+    });
+  });
+
+  it('gives all floor that is carried back one range', () => {
+    const ratios = state.lots
+      .filter((l) => l.floor?.from === 'carried-back' && l.floor.value.squareFeet > 10_000)
+      .map((l) => (l.floor!.value.high / l.floor!.value.low).toFixed(2));
+    expect(new Set(ratios).size).toBe(1);
+  });
+
+  it('has the floor of lots that the hand file says stood, and none of those that did not', () => {
+    const rows = readStanding(REPO);
+    const floorOn = new Map(state.lots.map((l) => [l.lot, l.floor]));
+    for (const { lot, stood, squareFeet } of rows)
+      expect([lot, floorOn.get(lot)?.value.squareFeet ?? null]).toEqual([
+        ...[lot, stood ? squareFeet : null]
+      ]);
+    for (const lot of ['3702055', '3719003', '3721006'])
+      expect(rows.find((r) => r.lot === lot)?.stood).toBe(false);
+    expect(STANDING_PATH).toBe('replay/hand/standing-2005.json');
   });
 
   it('gives an engine the opening of the hand file', () => {

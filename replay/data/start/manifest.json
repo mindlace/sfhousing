@@ -2,23 +2,23 @@
   "files": [
     {
       "bucket": "jobs-under-way",
-      "items": 1478,
-      "sha256": "d16034720c56dd569d26ce661febde92a41f6408c4960d8b43d6a5309ca423ca"
+      "items": 2507,
+      "sha256": "f12d00f1be1b65a9b72cdc8b795f31cf2bbaf3644e291264be227f1896b3da10"
     },
     {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "1c7bbc3857a2eb9e75a7cae85951f1784296b5917d2c08a952e1c6371dd8d9f6"
+      "sha256": "ddc8fb054734ab67d9ce7e4f57781424e6ca7f58086dcfe32b15766d163c3ec1"
     },
     {
       "bucket": "state",
       "items": 1,
-      "sha256": "41a8905e26be55cdf8a7777715a66f122a1c775e61f6e5921e7b5691f46118ce"
+      "sha256": "fcf2ded18ec2783f49bd82cf1de3bdc5d52e6e13e0b646f599422a314d0f321a"
     },
     {
       "bucket": "under-way",
       "items": 23628,
-      "sha256": "9b5056d50e234931322190466e9733caf94d93f6f1d28765d7907abef80730da"
+      "sha256": "bb57bc61e5e4dc6de8754b9c50129f05ce5774ac8b0d15c52fdc68192d2d0a4c"
     }
   ],
   "inputs": {
@@ -44,6 +44,10 @@
       {
         "path": "replay/data/lots/roll-2007.ndjson.br",
         "sha256": "746ae49c2149eb33d879bd54a8d938f33ae11b318b75d1fbe6f8c8e43066400e"
+      },
+      {
+        "path": "replay/data/lots/roll-2015.ndjson.br",
+        "sha256": "18ac2ca1d8e2f2aaab35318ce6a598ba8cda892ac19a8c205f7d68110665ee2f"
       }
     ],
     "office": [
@@ -68,8 +72,14 @@
         "sha256": "50d86f1bbf07b3fea1ebb28fbf25e96377083015782a970cfe7c038640558cb1"
       }
     ],
-    "rollYear": 2007
+    "rollYear": 2007,
+    "standing": [
+      {
+        "path": "replay/hand/standing-2005.json",
+        "sha256": "e79e88c36a78af84e1d06ed47b0c9256f0457404e663de8b4fff9d0e7b3e4e95"
+      }
+    ]
   },
-  "key": "ade662068231dde8",
+  "key": "7957b6af444a73e8",
   "schema": 1
 }

@@ -16,7 +16,7 @@ import {
 import { cmp } from '../lib/order';
 import { failureOf } from '../measures/incidence';
 import type { DatedFloor } from '../record/floor';
-import { floorKnownBy, planKnownBy, type LotsThen } from './floor';
+import { floorKnownBy, hasSize, planKnownBy, type LotsThen } from './floor';
 
 /**
  * The projects under way on a day, the homes and the floor of each building of theirs, and what one
@@ -95,9 +95,10 @@ export function projectsUnderWay(
           counts.carriedBackHomes += later;
         }
       }
-      const floor = floorKnownBy(whole.get(b.id)!.floor, day);
-      if (floor === null) counts.floor.none += 1;
-      else counts.floor[floor.from === 'recorded' ? 'recorded' : 'heldBack'] += 1;
+      const ofRecord = whole.get(b.id)!.floor;
+      const floor = floorKnownBy(ofRecord, day, dated.spreads);
+      const isHeldBack = hasSize(Object.values(ofRecord?.byUse ?? {}));
+      counts.floor[floor ? 'recorded' : isHeldBack ? 'heldBack' : 'none'] += 1;
       return { building: b.id, homes, floor };
     });
   };

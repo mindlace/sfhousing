@@ -16,6 +16,7 @@ import {
   type CityState,
   type IsoDay,
   type ReplayedHistory,
+  type StartCounts,
   type Thing,
   type UnderWay
 } from '../lib/form';
@@ -31,12 +32,15 @@ import { datedFloor, floorKey } from '../record/floor';
 import { OFFICE_LIST_PATH } from '../record/office';
 import { theRecord } from '../record/sites';
 import { HELD_PATH, LOST_PATH, officeOpening } from '../start/office';
+import { readStanding, STANDING_PATH } from '../start/standing';
 import { buildStart, START_FOLDER } from '../start/state';
 
 const LOTS = 'replay/data/lots';
 /** The year whose state is committed. */
 const COMMITTED = yearOf(WINDOW.from);
-const INPUT_FILES = ['lots', 'changes', `roll-${FIRST_ROLL}`, 'last-sales'].map(
+/** The buildings it dates since the start are not those of the start (start/floor.ts). */
+const LATER_ROLL = 'roll-2015';
+const INPUT_FILES = ['lots', 'changes', `roll-${FIRST_ROLL}`, LATER_ROLL, 'last-sales'].map(
   (n) => `${LOTS}/${n}.ndjson.br`
 );
 /** What the office balance is read from, and the code that reads it. */
@@ -68,7 +72,9 @@ export function stateOf(
     lots: readData<LotRow>(dir, 'lots'),
     changes: readData<LotChange>(dir, 'changes'),
     roll,
+    laterRoll: readData<RollRow>(dir, LATER_ROLL),
     lastSales: sales,
+    standing: year === COMMITTED ? readStanding(repoRoot) : [],
     floor: datedFloor(repoRoot),
     office: (underWay) => (year === COMMITTED ? officeOpening(repoRoot, underWay) : noOffice(day))
   });
@@ -86,6 +92,7 @@ export function startInputs(repoRoot: string, { day, rollYear }: CityState) {
     },
     lots: hashFiles(repoRoot, INPUT_FILES),
     floor: floorKey(repoRoot),
+    standing: hashFiles(repoRoot, [STANDING_PATH]),
     office: hashFiles(repoRoot, OFFICE_FILES)
   };
 }
@@ -194,6 +201,17 @@ export function officeLines({ smallSqft, largeSqft, lostSqft, approved }: Office
   ];
 }
 
+/** What is known of the floor under way, and how much of it only from later, which is not given. */
+export function floorLines(floor: StartCounts['floor']): string[] {
+  return [
+    `buildings under way with their floor ${floor.recorded}, known only later and held back ` +
+      `${floor.heldBack}, not known ${floor.none}`,
+    `plans with their floor ${floor.plans}`,
+    `jobs under way with a size ${floor.jobs}, known only later and held back ${floor.jobsHeldBack}`,
+    `lots with the floor of a shape ${floor.lotsByShape}`
+  ];
+}
+
 /** Writes replay/data/start/; for another year than it holds, only prints the counts. */
 export async function run(args: string[], io: Io): Promise<number> {
   const year = yearAsked(args);
@@ -219,7 +237,7 @@ export async function run(args: string[], io: Io): Promise<number> {
   io.out(`projects under way ${state.underWay.length}, with only a Planning case ${caseOnly}`);
   const { floor, ...counts } = state.counts;
   for (const [name, value] of Object.entries(counts)) io.out(`${name} ${value}`);
-  for (const [name, value] of Object.entries(floor)) io.out(`floor ${name} ${value}`);
+  for (const line of floorLines(floor)) io.out(line);
   io.out(`jobs under way ${state.jobsUnderWay.length}`);
   if (year === COMMITTED) for (const line of officeLines(state.office)) io.out(line);
   for (const line of underWayLines(state, theRecord(repoRoot).history)) io.out(line);

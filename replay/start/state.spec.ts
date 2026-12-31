@@ -85,11 +85,12 @@ const start = (o: Made = {}) =>
     lots: o.lots ?? [lot('0001001')],
     changes: o.changes ?? [],
     roll: o.roll ?? [rollRow('0001001')],
+    laterRoll: [],
     lastSales: o.lastSales ?? new Map(),
+    standing: [],
     floor: {
       plans: new Map(),
-      figureDays: new Map(),
-      permits: new Map(),
+      works: [],
       shapes: new Map(),
       spreads
     },

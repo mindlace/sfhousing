@@ -6,7 +6,12 @@
 import { join } from 'node:path';
 import type { SpaceQuestion } from '../../reference/history/space';
 import { SPACE_VALUE } from '../../reference/history/space-values';
-import { readThingsManifest, thingsDir } from '../../reference/history/store';
+import {
+  projectsDir,
+  readProjectsManifest,
+  readThingsManifest,
+  thingsDir
+} from '../../reference/history/store';
 import { allClaims, readEvidenceManifest } from '../../reference/lib/evidence';
 import { keyOf } from '../../reference/lib/key';
 import { dataDir, readBuckets, readJson } from '../../reference/lib/store';
@@ -39,31 +44,43 @@ export interface RecordFloor {
   key: string;
 }
 
-/** A figure of the floor of one use after a Planning case's work. */
+/** A dated figure of the floor of one use: after a Planning case's work, or of a permit's. */
 export interface PlanFigure {
   id: string;
   use: FloorUse;
   value: number;
   when: When | null;
 }
-/** What one permit of a job tells by itself. */
+/** What one permit of some work tells by itself. */
 export interface PermitTold {
   id: string;
   /** The day it was filed, or the first the history has of it. */
   filed: When | null;
   lots: string[];
+  /** The uses after the work, and before it. */
   uses: FloorUse[];
+  before: FloorUse[];
   /** What it is judged to do. */
   does: UnsureWork['what'][];
+  /** What its words state of the floor added, and of that made into another use, parking apart. */
+  added: PlanFigure[];
+  converted: PlanFigure[];
+}
+/**
+ * A job as its permits tell it one by one, or a permit judged to do such work that was given up:
+ * the record counts no job for those, whatever they would have built.
+ */
+export interface WorkTold {
+  id: string;
+  project: string | null;
+  events: DatedEvent[];
+  permits: PermitTold[];
 }
 /** The floor of the record with the day of each figure, to tell what was known by a day. */
 export interface DatedFloor {
   /** Every figure of each Planning case, not the latest alone. */
   plans: Map<string, PlanFigure[]>;
-  /** The day of each figure that a size of a thing or a job rests on; null when it has none. */
-  figureDays: Map<string, When | null>;
-  /** By the id of the job. */
-  permits: Map<string, PermitTold[]>;
+  works: WorkTold[];
   /** What stood on each lot in 2023. */
   shapes: Map<string, LotShape>;
   spreads: Spreads;
@@ -97,6 +114,8 @@ interface Held {
   /** The latest of each: homes of a building, and those that an alteration adds. */
   homes: Dated | null;
   netHomes: Dated | null;
+  added: PlanFigure[];
+  converted: PlanFigure[];
 }
 interface Dated {
   value: number;
@@ -106,7 +125,8 @@ interface Dated {
 interface HistoryRead {
   things: Map<string, Held>;
   plans: DatedFloor['plans'];
-  figureDays: DatedFloor['figureDays'];
+  /** The day of each figure that a size of a thing rests on; null when it has none. */
+  figureDays: Map<string, When | null>;
 }
 /** A permit left out as unsure that was finished, with its chances by question. */
 interface LeftOut {
@@ -136,6 +156,7 @@ function readHistory(data: string, sizes: CommittedSizes): HistoryRead {
     }
     things.set(keyOfItem(item), {
       ...{ kind, state, values: item.values, events: new Map(), homes: null, netHomes: null },
+      ...{ added: [], converted: [] },
       lots: lots.split(/[\s,]+/).filter((lot) => lot !== '')
     });
   }
@@ -145,21 +166,17 @@ function readHistory(data: string, sizes: CommittedSizes): HistoryRead {
     if (thing) takeEvent(thing.events, item);
   }
 
-  const restsOn = new Set(
-    [...[...sizes.things.values()].flatMap(amountsOf), ...sizes.jobs.flatMap(amountsOfJob)].flatMap(
-      (a) => a.from
-    )
-  );
+  const restsOn = new Set([...sizes.things.values()].flatMap(amountsOf).flatMap((a) => a.from));
   const figureDays = new Map<string, When | null>();
   for (const item of items('figures')) {
     const figure = { value: item.figures.value, when: item.when ? whenOf(item.when) : null };
     if (restsOn.has(item.id)) figureDays.set(item.id, figure.when);
-    const plan = plans.get(keyOfItem(item));
-    const area = plan && parseAreaFigure(item.values.figure);
-    if (area?.side === 'after' && area.use !== 'parking')
-      plan!.push({ id: item.id, use: area.use, ...figure });
+    const area = parseAreaFigure(item.values.figure);
+    const ofUse = area && area.use !== 'parking' && { id: item.id, use: area.use, ...figure };
+    if (ofUse && area.side === 'after') plans.get(keyOfItem(item))?.push(ofUse);
     const thing = things.get(keyOfItem(item));
     if (!thing) continue;
+    if (ofUse && (area.side === 'added' || area.side === 'converted')) thing[area.side].push(ofUse);
     if (item.values.figure === 'homesPermitted' && isLater(figure, thing.homes))
       thing.homes = figure;
     if (item.values.figure === 'netHomesHousingProduction' && isLater(figure, thing.netHomes))
@@ -190,10 +207,6 @@ function readLeftOut(data: string): LeftOut[] {
 const amountsOf = ({ total, byUse }: ThingSize) => [
   ...(total ? [total] : []),
   ...Object.values(byUse)
-];
-const amountsOfJob = ({ added, moved }: JobSize) => [
-  ...Object.values(added),
-  ...moved.flatMap(({ amount }) => amount ?? [])
 ];
 
 /** The latest of the days; null when there is none, or one is not known. */
@@ -301,7 +314,7 @@ const last = (events: (DatedEvent | null | undefined)[]): DatedEvent[] => byDay(
  * The days of a job from all its permits. It is finished with the last of them that is, and has
  * ended only when each of them has, by its state: a permit may lapse and be finished all the same.
  */
-function eventsOf({ state }: JobSize, permits: Held[]): DatedEvent[] {
+function eventsOf({ state }: { state: string }, permits: Held[]): DatedEvent[] {
   const firstOf = (name: EventName) => first(permits.map(({ events }) => events.get(name)));
   return [
     ...firstOf('permit-filed'),
@@ -312,13 +325,17 @@ function eventsOf({ state }: JobSize, permits: Held[]): DatedEvent[] {
   ].sort((a, b) => cmp(a.when, b.when));
 }
 
+/** The project of a job, of those its permits are in. */
+const projectOf = ({ projects }: JobSize): string | null => [...projects].sort(cmp)[0] ?? null;
+const isCounted = (row: JobSize): boolean => row.notCounted === undefined;
+
 const isGarage = ({ from, to }: { from: string; to: string }): boolean =>
   from === 'parking' && to === 'housing';
 
 /** Every job once that adds floor or changes its use, but those whose floor is counted elsewhere. */
 function jobsOf(sizes: CommittedSizes, { things }: HistoryRead): FloorJob[] {
   const counted = sizes.jobs
-    .filter((row) => row.notCounted === undefined)
+    .filter(isCounted)
     .map((row) => ({ row, permits: row.permits.map((id) => things.get(`permit:${id}`)!) }));
   /** The most of any permit: several may tell of the same homes. */
   const homesMade = (permits: Held[]): number =>
@@ -350,7 +367,7 @@ function jobsOf(sizes: CommittedSizes, { things }: HistoryRead): FloorJob[] {
     if (isToldAsMoved) delete chance.adds;
     return {
       id: `permit:${row.id}`,
-      project: [...row.projects].sort(cmp)[0] ?? null,
+      project: projectOf(row),
       lots: [...new Set(permits.flatMap((p) => p.lots))].sort(cmp),
       events: eventsOf(row, permits),
       adds: !isToldAsMoved && (chance.adds !== undefined || Object.keys(row.added).length > 0),
@@ -440,24 +457,52 @@ export function datedFloor(repoRoot: string): DatedFloor {
   refuseDuringRun("the days of the record's floor");
   const data = dataDir(repoRoot);
   const sizes = readSizes(data);
-  const { things, plans, figureDays } = readHistory(data, sizes);
+  const { things, plans } = readHistory(data, sizes);
+  const usesListed = (listed: string | undefined) => usesOf(usesIn(listed), {});
   const toldBy = (id: string): PermitTold => {
     const permit = things.get(id)!;
     const filed = permit.events.get('permit-filed') ?? first([...permit.events.values()])[0];
+    const { lots, values, added, converted } = permit;
     return {
-      id,
+      ...{ id, lots, added, converted },
       filed: filed?.when ?? null,
-      lots: permit.lots,
-      uses: usesOf(usesIn(permit.values.usesAfter), {}),
+      uses: usesListed(values.usesAfter),
+      before: usesListed(values.usesBefore),
       does: JUDGED.filter(({ question }) => saysYes(permit, question)).map(({ what }) => what)
     };
   };
+  const workOf = (row: { state: string }, ids: string[], project: string | null): WorkTold => ({
+    ...{ id: ids[0], project },
+    events: eventsOf(
+      row,
+      ids.map((id) => things.get(id)!)
+    ),
+    permits: ids.map(toldBy)
+  });
+
+  const inJobs = new Set(sizes.jobs.flatMap((row) => row.permits.map((id) => `permit:${id}`)));
+  const givenUp = new Map<string, string | null>();
+  for (const [id, thing] of things) {
+    const isSuchWork = JUDGED.some(({ question }) => saysYes(thing, question));
+    if (thing.state === 'ended' && !inJobs.has(id) && isSuchWork) givenUp.set(id, null);
+  }
+  const members = readProjectsManifest(data).files.members;
+  for (const item of readBuckets(join(projectsDir(data), 'members'), members)) {
+    if (givenUp.has(keyOfItem(item))) givenUp.set(keyOfItem(item), item.link!.id);
+  }
   return {
     plans,
-    figureDays,
-    permits: new Map(
-      sizes.jobs.map((row) => [`permit:${row.id}`, row.permits.map((id) => toldBy(`permit:${id}`))])
-    ),
+    works: [
+      ...sizes.jobs.filter(isCounted).map((row) => ({
+        ...workOf(
+          row,
+          row.permits.map((id) => `permit:${id}`),
+          projectOf(row)
+        ),
+        id: `permit:${row.id}`
+      })),
+      ...[...givenUp].map(([id, project]) => workOf({ state: 'ended' }, [id], project))
+    ],
     shapes: sizes.lots,
     spreads: sizes.spreads
   };

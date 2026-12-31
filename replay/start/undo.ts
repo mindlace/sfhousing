@@ -210,7 +210,7 @@ export interface Undoing {
 }
 
 /** The day a thing was finished, when that was after `day`; a year is after it until all is past. */
-export function finishedSince(thing: Thing, day: IsoDay): When | null {
+export function finishedSince(thing: Pick<Thing, 'events'>, day: IsoDay): When | null {
   const byDay = thing.events.filter((e) => lastDayOf(e.when) <= day);
   return finishedOf({ events: byDay }) ? null : (finishedOf(thing)?.when ?? null);
 }

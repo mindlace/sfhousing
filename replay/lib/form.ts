@@ -298,13 +298,19 @@ export interface StartFloor {
 }
 /**
  * A job as it stood on the day: what its permits filed by then tell, with no event after it. Its
- * project is one under way, else null.
+ * project is one under way, else null. Jobs given up since are among them, told by the same rule:
+ * the record's own `FloorJob` of the same id may have other sizes, moves and flags, and has none of
+ * those given up.
  */
 export interface StartJob extends Omit<FloorJob, 'added' | 'moved' | 'chance'> {
   added: SpanByUse;
   moved: { from: FloorMove['from']; to: FloorMove['to']; size: FloorSpan | null }[];
 }
-/** `floor`: whether its sizes were known by the day; null when it has none. */
+/**
+ * `floor`: 'recorded' when the permits' words had stated a size by the day; null when they had not.
+ * A null says nothing of how large the job was, or of how it ended: later sources size some of
+ * those finished, and that is not said here.
+ */
 export interface JobUnderWay {
   job: StartJob;
   floor: From | null;
@@ -326,8 +332,11 @@ export interface StartLot {
   floorUse: Sourced<FloorUse> | null;
   /**
    * The roll's floor, else what a later demolition took down, else the shape of what stood there in
-   * 2023. The last two are 'carried-back' and tell of the time after the day: a shape, that its
-   * building stood until 2023. No engine may read that from it.
+   * 2023. The last two are 'carried-back', have one range so that neither says which it is, and tell
+   * of the time after the day: that the building was taken down, or stood until 2023. No engine may
+   * read that from it. Null tells no more: neither that the lot is empty nor that it was built on
+   * since. It is so of public and untaxed land for the most part, and of the lots whose shape may
+   * be of a later building.
    */
   floor: Sourced<FloorSpan> | null;
   yearBuilt: Sourced<number> | null;
@@ -348,8 +357,14 @@ export interface StartLot {
 export interface UnderWay {
   project: Project; // only events and figures dated on or before the day
   quiet: boolean; // no event in the five years before the day
+  /**
+   * `homes` may be 'carried-back' from a later permit, and that tells something of what came after:
+   * of the 422 buildings with such a figure 218 were finished. `floor` is only what Planning or the
+   * permit's words had stated by the day. Null says that they had not, whether or not the building
+   * was finished and sized since; how many were is in the counts alone.
+   */
   sizes: { building: string; homes: Sourced<number> | null; floor: Sourced<StartFloor> | null }[];
-  /** The floor planned by a project with only a Planning case. */
+  /** The floor planned by a project with only a Planning case, by its figures of the day. */
   plan: Sourced<StartFloor> | null;
 }
 export interface StartCounts {
@@ -440,7 +455,7 @@ export function finishedOf(work: Pick<Thing, 'events'>): DatedEvent | null {
 }
 
 /** 'withdrawn' or 'ended', the earlier. */
-export function endingOf(thing: Thing): DatedEvent | null {
+export function endingOf(thing: Pick<Thing, 'events'>): DatedEvent | null {
   let first: DatedEvent | null = null;
   for (const e of thing.events) {
     if (e.name !== 'withdrawn' && e.name !== 'ended') continue;

@@ -7,7 +7,15 @@ import { writeData } from '../lib/files';
 import { noOffice, type CityState, type Thing, type UnderWay } from '../lib/form';
 import { readStart } from '../start/state';
 import { building, historyOf } from '../test/make';
-import { officeLines, run, startInputs, startProblems, startRows, underWayLines } from './start';
+import {
+  floorLines,
+  officeLines,
+  run,
+  startInputs,
+  startProblems,
+  startRows,
+  underWayLines
+} from './start';
 
 const state = (homes: number): CityState => ({
   day: '2005-01-01',
@@ -84,6 +92,12 @@ describe("the start state's check", () => {
     expect(readStart(root, 2005)).toEqual(whole);
   });
 
+  it('is made from the later roll and what stood by hand', () => {
+    const { lots, standing } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
+    expect(lots.map(({ path }) => path)).toContain('replay/data/lots/roll-2015.ndjson.br');
+    expect(standing.map(({ path }) => path)).toEqual(['replay/hand/standing-2005.json']);
+  });
+
   it('is made from the floor and the office files too', () => {
     const { floor, office } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
     expect(floor).toMatch(/^[0-9a-f]{16}$/);
@@ -110,6 +124,15 @@ describe("the start state's check", () => {
     }
     expect(said[0]).toBe('usage: npx tsx replay/cli.ts start [--year 2005..2025]');
   });
+});
+
+it('says how much floor is given and how much is held back', () => {
+  const { floor } = NO_START.counts;
+  const lines = floorLines({ ...floor, recorded: 3, heldBack: 4, none: 5, jobsHeldBack: 6 });
+  expect(lines.slice(0, 1)).toEqual([
+    'buildings under way with their floor 3, known only later and held back 4, not known 5'
+  ]);
+  expect(lines[2]).toBe('jobs under way with a size 0, known only later and held back 6');
 });
 
 it('says what the office balance is', () => {

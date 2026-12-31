@@ -46,6 +46,7 @@ class Files {
   readonly claims: Row[] = [];
   readonly sizes: ThingSize[] = [];
   readonly jobs: JobSize[] = [];
+  readonly members: Row[] = [];
 
   thing(id: string, kind: string, days: Days, values: Record<string, string> = {}): string {
     const about = { type: id.split(':')[0], id: id.split(':')[1] };
@@ -104,7 +105,10 @@ class Files {
       key: 'evidence-key',
       sources: [{ id: permits, files: folder(join(evidence, permits), this.claims) }]
     });
-    writeJson(join(projectsDir(data), 'manifest.json'), { form: 1, quality: 5, key: 'p' });
+    writeJson(join(projectsDir(data), 'manifest.json'), {
+      ...{ form: 1, quality: 5, key: 'p' },
+      files: { members: folder(join(projectsDir(data), 'members'), this.members) }
+    });
     const sizes = join(data, 'sizes');
     const committed = join(dataDir(REPO), 'sizes');
     writeJson(join(sizes, 'spreads.json'), readJson(join(committed, 'spreads.json')));
@@ -286,6 +290,26 @@ const told = f.job([altering('201001010012', built, adds(0.9))], {
 const open = f.job([altering('201001010013', { 'permit-filed': '2010-01-01' }, adds(0.9))], {
   state: 'open'
 });
+/** Given up in 2011, and so in no job. */
+const givenUp = altering(
+  '201001010014',
+  { 'permit-filed': '2010-01-01', 'permit-issued': '2010-05-01', withdrawn: '2011-01-01' },
+  {
+    ...{ ...adds(0.7), changesUse: 'yes', changesUseChance: '0.8', state: 'ended' },
+    ...{ usesBefore: 'industrial,office', usesAfter: 'office,retail', lots: '0001001' }
+  }
+);
+f.figure(givenUp, 'floorAreaAdded:retail', 400, '2010-05-01');
+f.figure(givenUp, 'floorAreaConverted:retail', 700, '2010-05-01');
+f.figure(givenUp, 'floorAreaAdded:parking', 90, '2010-05-01');
+f.members.push({ id: 'm1', about: { type: 'permit', id: '201001010014' }, link: { id: 'case:9' } });
+altering(
+  '201001010015',
+  { 'permit-filed': '2010-01-01', withdrawn: '2011-01-01' },
+  {
+    ...{ addsFloorArea: 'unsure', addsFloorAreaChance: '0.3', state: 'ended' }
+  }
+);
 const madeHomes = { homesFromGarage: 'yes', homesFromGarageChance: '0.9' };
 const garage = (id: string, homes: number | null, squareFeet: number | null): string => {
   const permit = altering(id, built, madeHomes);
@@ -508,8 +532,8 @@ describe('the floor of a small record', () => {
     expect(floor.unsure.filter((u) => u.chance === 0.3)).toEqual([]);
   });
 
-  it('gives the days behind it: every figure of a plan, and those a size rests on', () => {
-    const { plans, figureDays, shapes } = datedFloor(root);
+  it('gives every figure of a plan with its day', () => {
+    const { plans, shapes } = datedFloor(root);
     const said = plans.get(plan)!.map(({ use, value, when }) => `${use} ${value} ${when}`);
     expect(said.sort()).toEqual([
       'hotel 0 2004-02-01',
@@ -518,26 +542,45 @@ describe('the floor of a small record', () => {
       'retail 1000 2004-02-01'
     ]);
     expect(plans.get(bare)).toEqual([]);
-    expect([figureDays.get(early), figureDays.get(late)]).toEqual(['2004-02-01', '2006-05-01']);
-    expect(figureDays.get(ofAJob)).toBe('2010-07-01');
     expect(shapes.size).toBe(0);
   });
 
   it('gives what each permit of a job tells by itself', () => {
-    expect(datedFloor(root).permits.get(twoYears)).toEqual([
+    const { works } = datedFloor(root);
+    const work = works.find((w) => w.id === twoYears)!;
+    expect(work.project).toBe('case:1');
+    expect(work.events).toEqual(jobOf(twoYears)!.events);
+    expect(work.permits).toEqual([
       {
         ...{ id: 'permit:201001010001', filed: '2010-02-01', lots: ['0002002', '0001001'] },
-        ...{ uses: ['office', 'retail'], does: ['adds'] }
+        ...{ uses: ['office', 'retail'], before: [], does: ['adds'], converted: [] },
+        added: [{ id: ofAJob, use: 'office', value: 900, when: '2010-07-01' }]
       },
       {
-        id: 'permit:201001010002',
-        filed: '2010-01-01',
-        lots: ['0001001'],
-        uses: [],
-        does: ['adds']
+        ...{ id: 'permit:201001010002', filed: '2010-01-01', lots: ['0001001'], uses: [] },
+        ...{ before: [], does: ['adds'], added: [], converted: [] }
       },
-      { id: 'permit:201001010003', filed: '2010-03-01', lots: [], uses: ['office'], does: [] }
+      {
+        ...{ id: 'permit:201001010003', filed: '2010-03-01', lots: [], uses: ['office'] },
+        ...{ before: [], does: [], added: [], converted: [] }
+      }
     ]);
+    expect(works.map((w) => w.id)).not.toContain(notCounted);
+  });
+
+  it('gives the permits judged to do such work that were given up, which are in no job', () => {
+    const { works } = datedFloor(root);
+    expect(floor.jobs.map((j) => j.id)).not.toContain(givenUp);
+    const work = works.find((w) => w.id === givenUp)!;
+    expect(work).toMatchObject({ project: 'case:9', permits: [{ id: givenUp }] });
+    expect(work.events.map((e) => `${e.name} ${e.when}`)).toEqual([
+      ...['permit-filed 2010-01-01', 'issued 2010-05-01', 'withdrawn 2011-01-01']
+    ]);
+    const [permit] = work.permits;
+    expect(permit).toMatchObject({ does: ['adds', 'changes'], before: ['office', 'industrial'] });
+    expect(permit.added.map((a) => [a.use, a.value])).toEqual([['retail', 400]]);
+    expect(permit.converted.map((a) => [a.use, a.value])).toEqual([['retail', 700]]);
+    expect(works.map((w) => w.id)).not.toContain('permit:201001010015');
   });
 
   it('has another key when the evidence has', () => {

@@ -11,10 +11,11 @@ import type {
   UnderWay
 } from '../lib/form';
 import { cmp } from '../lib/order';
-import { lotsOn } from '../lots/facts';
+import { lotsOn, type RollRow } from '../lots/facts';
 import type { DatedFloor } from '../record/floor';
 import { jobsUnderWay, startFloor } from './floor';
 import { projectsUnderWay } from './sizes';
+import type { Standing } from './standing';
 import { startLots, type Undoing } from './undo';
 
 /** The city on a day, as every engine starts from it. */
@@ -23,6 +24,10 @@ export const START_FOLDER = 'replay/data/start';
 
 export interface StartSources extends Undoing {
   floor: DatedFloor;
+  /** A later roll than that of the lots, for the buildings that it dates since the day. */
+  laterRoll: RollRow[];
+  /** What stood on the day by hand (standing.ts); none is known of another day. */
+  standing: Pick<Standing, 'lot' | 'stood'>[];
   /** The balance of the office limit, given the projects under way. */
   office: (underWay: Project[]) => OfficeOpening;
 }
@@ -36,10 +41,14 @@ export function buildStart(o: StartSources): CityState {
   const lotsThen = (lot: string): string[] =>
     lotsOn(lot, day, rows, o.changes).filter((then) => standing.has(then));
   const { shapes, spreads } = dated;
-  const floor = startFloor({ day, lots, record, shapes, codes, lotsThen, spreads });
+  const { roll, laterRoll, standing: byHand } = o;
+  const floor = startFloor({
+    ...{ day, lots, record, shapes, codes, lotsThen, spreads },
+    ...{ roll, laterRoll, standing: byHand }
+  });
   const { underWay, counts } = projectsUnderWay(day, record, lotsThen, dated);
   const projects = underWay.map((u) => u.project);
-  const jobs = jobsUnderWay(day, record, { dated, lotsThen, underWay: projects });
+  const { jobs, heldBack } = jobsUnderWay(day, record, { dated, lotsThen, underWay: projects });
   return {
     day,
     rollYear: o.rollYear,
@@ -53,6 +62,7 @@ export function buildStart(o: StartSources): CityState {
       floor: {
         ...counts.floor,
         jobs: jobs.filter((j) => j.floor !== null).length,
+        jobsHeldBack: heldBack,
         lotsByShape: floor.byShape
       }
     }
