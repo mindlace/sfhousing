@@ -1,6 +1,8 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { exactly, floorOf } from '../../lib/floor';
 import type { FloorIn, Reading, Thing } from '../../lib/form';
+import { theRecord } from '../../record/sites';
 import { building, cellOf, CONTEXT, historyOf } from '../../test/make';
 import { irregularFlow, irregularity } from './irregularity';
 
@@ -74,5 +76,16 @@ describe('the irregularity of work space', () => {
         ...[`work/irregular-${id}`, ['floor-area', 'buildings-without-homes'], false, false]
       ])
     );
+  });
+});
+
+describe('the committed record', () => {
+  it('follows last year by 0.37 on authorised work space', () => {
+    const { history, context } = theRecord(resolve(import.meta.dirname, '../../..'));
+    const got = irregularity.read(history, context);
+    const { value, low, high } = cellOf(got, 'work/irregular-all-authorised', 'follows-last')!;
+    expect(Math.abs(value! - 0.37)).toBeLessThanOrEqual(0.03);
+    expect(low).toBeCloseTo(0.21, 1);
+    expect(high).toBeCloseTo(0.39, 1);
   });
 });
