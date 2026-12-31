@@ -567,7 +567,8 @@ function familyRows(engine: string, byFamily: Report['byFamily'], guesses: strin
 /** How to read the tables; the verdicts are on `engine`. */
 const legend = (engine: string): string[] => [
   'How to read the tables',
-  "  record       the history's figure; record's range: what other recorded days could make it",
+  "  record       the history's figure; record's range: what other recorded days, and for floor the",
+  '               sizes, could make it',
   '  middle       the middle run',
   '  80% of runs  from the run a tenth of the way up to the run nine tenths of the way up',
   "  record is    inside when the record's range and the 80% of runs meet, else outside",

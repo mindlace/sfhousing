@@ -36,8 +36,8 @@ export function allLines(): MeasuredLine[] {
 }
 
 /**
- * Cuts at `context.until`, then reads every family, or the one named. A line the history cannot say is left out. The
- * history must cover the context's window: a year it does not cover reads as 0.
+ * Cuts at `context.until`, then reads every family, or the one named. A line the history cannot say
+ * is left out. The history must cover the context's window: a year it does not cover reads as 0.
  */
 export function measure(
   history: ReplayedHistory,

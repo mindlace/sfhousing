@@ -32,7 +32,7 @@ it('prints the things of the record by kind, its jobs and its office approvals',
     'building: 2',
     'alteration: 0',
     'demolition: 1',
-    'permits that may add floor or change a use: 1',
+    'jobs that may add floor or change a use: 1',
     'office approvals: 2'
   ]);
 });
@@ -42,7 +42,7 @@ it('says nothing of jobs and approvals a record does not hold, never 0', async (
   const out: string[] = [];
   await run([], { out: (l) => out.push(l), err: () => {} });
   expect(out.slice(-2)).toEqual([
-    'permits that may add floor or change a use: -',
+    'jobs that may add floor or change a use: -',
     'office approvals: -'
   ]);
 });

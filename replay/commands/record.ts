@@ -20,7 +20,7 @@ export async function run(args: string[], io: Io): Promise<number> {
   io.out(`record: ${record.from} to ${record.until}, ${record.projects.length} projects`);
   for (const kind of KINDS) io.out(`${kind}: ${counts.get(kind) ?? 0}`);
   const { jobs, officeApprovals } = theRecord(repoRoot).history;
-  io.out(`permits that may add floor or change a use: ${jobs?.length ?? '-'}`);
+  io.out(`jobs that may add floor or change a use: ${jobs?.length ?? '-'}`);
   io.out(`office approvals: ${officeApprovals?.length ?? '-'}`);
   return 0;
 }
