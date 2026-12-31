@@ -111,6 +111,8 @@ interface Made {
   works?: WorkTold[];
   laterRoll?: RollRow[];
   standing?: Record<string, Standing['stood']>;
+  /** The floor by hand of a lot in `standing`: null when its shape reads it wrong. */
+  stated?: Record<string, number | null>;
 }
 const start = (o: Made): CityState => {
   const dated: DatedFloor = {
@@ -132,7 +134,8 @@ const start = (o: Made): CityState => {
     laterRoll: o.laterRoll ?? [],
     lastSales: new Map(),
     standing: Object.entries(o.standing ?? {}).map(([lot, stood]) => ({
-      ...{ lot, stood, squareFeet: 1, name: lot, why: 'as the test has it', source: 'none' }
+      ...{ lot, stood },
+      ...(o.stated && lot in o.stated && { squareFeet: o.stated[lot] })
     })),
     floor: dated,
     office: () => noOffice(DAY)
@@ -291,6 +294,19 @@ describe('the floor of a lot', () => {
     const things = [building({ lots: [LOT], events: authorised })];
     expect(taken({ roll, things, standing: { [LOT]: true } })).toBeNull();
     expect(taken({ standing: { [LOT]: false } })).toBeNull();
+  });
+
+  it('takes the floor stated by hand for that of the shape, and none where none is stated', () => {
+    const of = { roll: [], standing: { [LOT]: true } };
+    const lotsByShape = (o: Made) => start({ shapes: [shape(LOT)], ...o }).counts.floor.lotsByShape;
+    const stated = { ...of, stated: { [LOT]: 4000 } };
+    expect(taken(stated)).toEqual({ value: laterSpan(4000), from: 'carried-back' });
+    expect(lotsByShape(stated)).toBe(0);
+    expect(taken({ ...of, stated: { [LOT]: null } })).toBeNull();
+    expect(lotsByShape(of)).toBe(1);
+    // The other rules hold for it all the same.
+    const things = [building({ lots: [LOT], events: authorised })];
+    expect(taken({ ...stated, things })).toBeNull();
   });
 
   it('shares what one demolition took down over its lots, so that no floor is there twice', () => {
@@ -760,7 +776,7 @@ describe('the floor of the committed state', () => {
   it('has the floor of lots that the hand file says stood, and none of those that did not', () => {
     const rows = readStanding(REPO);
     const floorOn = new Map(state.lots.map((l) => [l.lot, l.floor]));
-    for (const { lot, stood, squareFeet } of rows)
+    for (const { lot, stood, byShape, squareFeet = byShape } of rows)
       expect([lot, floorOn.get(lot)?.value.squareFeet ?? null]).toEqual([
         ...[lot, stood ? squareFeet : null]
       ]);

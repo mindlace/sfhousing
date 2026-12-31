@@ -13,9 +13,8 @@ import type {
 import { cmp } from '../lib/order';
 import { lotsOn, type RollRow } from '../lots/facts';
 import type { DatedFloor } from '../record/floor';
-import { jobsUnderWay, startFloor } from './floor';
+import { jobsUnderWay, startFloor, type StoodByHand } from './floor';
 import { projectsUnderWay } from './sizes';
-import type { Standing } from './standing';
 import { startLots, type Undoing } from './undo';
 
 /** The city on a day, as every engine starts from it. */
@@ -27,7 +26,7 @@ export interface StartSources extends Undoing {
   /** A later roll than that of the lots, for the buildings that it dates since the day. */
   laterRoll: RollRow[];
   /** What stood on the day by hand (standing.ts); none is known of another day. */
-  standing: Pick<Standing, 'lot' | 'stood'>[];
+  standing: StoodByHand[];
   /** The balance of the office limit, given the projects under way. */
   office: (underWay: Project[]) => OfficeOpening;
 }

@@ -5,7 +5,7 @@ import { readStanding, standingRows, type Standing } from './standing';
 
 const REPO = resolve(import.meta.dirname, '../..');
 const row: Standing = {
-  ...{ lot: '0001001', name: 'A hall', squareFeet: 300_000, stood: true },
+  ...{ lot: '0001001', name: 'A hall', byShape: 300_000, stood: true },
   ...{ why: 'opened in 1980', source: 'https://example.org' }
 };
 
@@ -14,6 +14,15 @@ describe('the large lots that stood on the day, by hand', () => {
     expect(() => standingRows([{ ...row, source: null }])).toThrow('an answer needs a source');
     const unknown = { ...row, stood: null, source: null };
     expect(standingRows([unknown])).toEqual([unknown]);
+  });
+
+  it('takes the floor of a source for that of the shape, only of what stood', () => {
+    const stated = { ...row, squareFeet: 200_000, squareFeetSource: 'https://example.org/size' };
+    const misread = { ...row, squareFeet: null };
+    expect(standingRows([stated])).toEqual([stated]);
+    expect(standingRows([misread])).toEqual([misread]);
+    expect(() => standingRows([{ ...row, squareFeet: 200_000 }])).toThrow('needs its source');
+    expect(() => standingRows([{ ...misread, stood: null }])).toThrow('only of what stood');
   });
 
   it('refuses a lot twice, and a field it does not know', () => {

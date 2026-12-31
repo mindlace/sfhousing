@@ -334,9 +334,9 @@ export interface StartLot {
   floorUse: Sourced<FloorUse> | null;
   /**
    * The roll's floor, else what a later demolition took down, else the shape of what stood there in
-   * 2023. The last two are 'carried-back', have one range so that neither says which it is, and tell
-   * of the time after the day: that the building was taken down, or stood until 2023. No engine may
-   * read that from it. Null tells no more: neither that the lot is empty nor that it was built on
+   * 2023, or on four large lots the floor a source states. All but the roll's are 'carried-back',
+   * have one range so that none says which it is, and tell of the time after the day: that the
+   * building was taken down, or stood until 2023. No engine may read that from it. Null tells no more: neither that the lot is empty nor that it was built on
    * since. It is so of public and untaxed land for the most part, and of the lots whose shape may
    * be of a later building.
    */

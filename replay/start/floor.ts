@@ -76,6 +76,9 @@ const STATED: SizeSource[] = ['planning', 'words'];
 const spanBy = (o: Omit<Parameters<typeof amountFrom>[0], 'from'>): FloorSpan =>
   spanOf(amountFrom({ ...o, from: [] }));
 
+/** What the hand file says of a lot (standing.ts). */
+export type StoodByHand = Pick<Standing, 'lot' | 'stood' | 'squareFeet'>;
+
 /** Work on a lot since the day: what finished, and when. */
 interface Since {
   thing: Thing;
@@ -91,7 +94,8 @@ interface Since {
  * - What the demolitions finished on it since the day took down, each shared evenly over its lots,
  *   so that no floor is there twice; nothing when one of them has no size. One whose permit was
  *   filed after a building was finished there since the day is of that building, and is passed over.
- * - The shape of what stood there in 2023, when that is what stood on the day (`isOfTheDay`).
+ * - The shape of what stood there in 2023, when that is what stood on the day (`isOfTheDay`), or
+ *   the floor stated by hand of what a shape reads wrong.
  *
  * The last two have one range, that of a shape, so that neither says which it is.
  */
@@ -106,7 +110,7 @@ export function startFloor(o: {
   /** The roll that the lots are read from, and a later one. */
   roll: RollRow[];
   laterRoll: RollRow[];
-  standing: Pick<Standing, 'lot' | 'stood'>[];
+  standing: StoodByHand[];
 }): { lots: Pick<StartLot, 'lot' | 'floorUse' | 'floor'>[]; byShape: number } {
   const since = new Map<string, Since[]>();
   for (const thing of o.record.projects.flatMap((p) => p.things)) {
@@ -122,6 +126,7 @@ export function startFloor(o: {
   }
 
   const isOfTheDay = shapesOfTheDay(o);
+  const statedByHand = new Map(o.standing.map((row) => [row.lot, row.squareFeet]));
 
   const ofRoll = ({ value, from }: Sourced<number>, use: FloorUse | null): Sourced<FloorSpan> => {
     const isHomes = use === 'housing';
@@ -161,8 +166,10 @@ export function startFloor(o: {
     else {
       const isLater = lot.onRoll && lot.use === null;
       const shape = isLater || !isOfTheDay(lot) ? undefined : o.shapes.get(lot.lot);
-      floor = shape ? carriedBack(shape.squareFeet) : null;
-      if (shape) byShape += 1;
+      const stated = statedByHand.get(lot.lot);
+      const squareFeet = stated === undefined ? shape?.squareFeet : stated;
+      floor = shape && squareFeet ? carriedBack(squareFeet) : null;
+      if (floor && stated === undefined) byShape += 1;
     }
     // A shape on a vacant lot that was built on since is not read, nor said to be there.
     const isEmpty = lot.use === null || (lot.use.value === 'vacant-or-parking' && floor === null);
