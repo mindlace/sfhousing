@@ -65,7 +65,7 @@
       {
         "bucket": "1",
         "items": 70709,
-        "sha256": "33637f379679102c712bebf22559e29a2cee423c0525e5d8c8a60a3a405cc7b3"
+        "sha256": "cd271e291fdb991423993d771b907f23aa330efa7e0e81bcabb6c8c06a5afba4"
       },
       {
         "bucket": "2",
@@ -75,12 +75,12 @@
       {
         "bucket": "3",
         "items": 34927,
-        "sha256": "dbb90d9f42e8e16b94b84dadba1894ab54c16ba72ae423cfbc240d0aadcd3b9a"
+        "sha256": "603574aeae41d1b1a8a82e143ecafabbafe1f536ee08548d2bd4a689b9f7f88e"
       },
       {
         "bucket": "4",
         "items": 17132,
-        "sha256": "b98d7c36a49f7a053dd063a302ef168f9d927aeb098986aef6ace39149d4edef"
+        "sha256": "6e1190f01bce7ba0289fdf7edd660c275205749afb46ceb2954089803f120557"
       },
       {
         "bucket": "5",
@@ -90,17 +90,17 @@
       {
         "bucket": "6",
         "items": 47431,
-        "sha256": "2ce5328ff750c65cd6ae638017900a747895740ad3c9658cc6237ddeed65474c"
+        "sha256": "412a1736875b82a8d5c986a2c5a76fdc13d9484c32e67c929a4ad70bd0dba68b"
       },
       {
         "bucket": "7",
         "items": 20761,
-        "sha256": "d650148093367a69dac91ed70cd5c633202c706a53faa07d627fb42aa18f95fc"
+        "sha256": "3b9bd55ea4d235c8644690420fea58ea2c5639cd1231b24e5a8bc311114314c4"
       },
       {
         "bucket": "8",
         "items": 392,
-        "sha256": "8ca1be0b1f0b7c4e8717e24463c97f644ac6223a8edfd52a7e147f1dd8ed9ca2"
+        "sha256": "c91b01f10325a6b735c61619db5059ba164a20d5b7231bfa59dd79f93b622e87"
       },
       {
         "bucket": "9",
@@ -442,7 +442,7 @@
       "files": [
         {
           "name": "building-solids/pieces.parquet",
-          "sha256": "f3ed8c6b98b0fabea7a0907e02d6cc191f1228887f6863cd0925aac1cf519f40"
+          "sha256": "e2b9fc2e030f2a49d16c02056f1492f0b27d8df7ceb13b7e996a69debde3caec"
         }
       ],
       "id": "building-solids"

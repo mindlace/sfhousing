@@ -10,7 +10,7 @@
     },
     "energy": "6c424993f79ce39a319047c0dcad476fbeb0f1d55545b704ba82b13df8e92f45",
     "evidence": "80a94d8b8c0901be",
-    "extract": "a1fe748d49377747",
+    "extract": "4cffbcde9526f8f8",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -118,7 +118,7 @@
       },
       {
         "path": "reference/hand/sizes.json",
-        "sha256": "a0cb8a507e6ac1980b13c6d81fc5d7917f7a6f820196c3250c75761e35c9ee4b"
+        "sha256": "28f92886d42a83ec9c379b28bdc1a1d79c71c277e109ab9fff00bb4cf90ce2d4"
       },
       {
         "path": "reference/history/answer-folder.ts",
@@ -434,7 +434,7 @@
       },
       {
         "path": "reference/sizes/buildings.ts",
-        "sha256": "ecbe37918d39d13cb52bd4107c9a7b122d91ee60c2811a1c9a02258b09064c66"
+        "sha256": "d6661559e6ae95c2cbb78d0cd3aa16a36ec67cdad3fd360d352812c9b5bc4caa"
       },
       {
         "path": "reference/sizes/by-hand.ts",
@@ -442,7 +442,11 @@
       },
       {
         "path": "reference/sizes/case-of-work.ts",
-        "sha256": "9846a8d84961286372eac20ef71d7fe7ccd16fc2326b8e215ce4911cdf157f74"
+        "sha256": "a28901166faa436d1bea6dfaef7ce240e4be38d01d6b9817217cfbd33e8210d0"
+      },
+      {
+        "path": "reference/sizes/common.ts",
+        "sha256": "6f2b0a92cbdd1e03960b0e4f1f6aaff1fa4ed52127e0c648f3e4b2a417a69e78"
       },
       {
         "path": "reference/sizes/cost.ts",
@@ -454,7 +458,7 @@
       },
       {
         "path": "reference/sizes/demolitions.ts",
-        "sha256": "bfa957423544330003ab4bb381bbb24f1ba98cab43605b63cdedef1a67e99a04"
+        "sha256": "30563360aeca147779a0c802462654d416ed83480ed204a0fb98fa3155263cf3"
       },
       {
         "path": "reference/sizes/energy.ts",
@@ -462,11 +466,11 @@
       },
       {
         "path": "reference/sizes/extract.ts",
-        "sha256": "cfece92745cf9ce0feb50de8911723b14f034c0765901e665860d36ada95a773"
+        "sha256": "a287b5a825d1f311fd0bfabb9d7277c5a7fe1e09b9dc287fcb37f70943422496"
       },
       {
         "path": "reference/sizes/figures.ts",
-        "sha256": "3d6ca4ad2180e8c8b197288ca677121278cdf34483be44a21722be1ec82edf3e"
+        "sha256": "423794008d759472f408293ccbd127286728212a694e5922f186cb9d188b4c00"
       },
       {
         "path": "reference/sizes/form.ts",
@@ -486,11 +490,11 @@
       },
       {
         "path": "reference/sizes/job-work.ts",
-        "sha256": "148d55d8ad848d6eb14fd89d4f41cffc2fe9a10a7cb462c02cf3c7278df0a977"
+        "sha256": "9d5d1a28d294a2fba025a68ab0cda4cf7929773a1af53ba81505df4e6b93839c"
       },
       {
         "path": "reference/sizes/jobs.ts",
-        "sha256": "f27cae418ab8a95b80de0cf31b2052497357dbcf42f57e5d2f40fa1a4cec0323"
+        "sha256": "22e5ea6676ebc96b466306a11e116ceef17244dfac402d16c35a57b4d5dc8cc4"
       },
       {
         "path": "reference/sizes/key.ts",
@@ -518,7 +522,7 @@
       },
       {
         "path": "reference/sizes/projects.ts",
-        "sha256": "0c7974c637adf350f45b12cdd119cbb466b64a4e1c3dc49427a7062f184c0150"
+        "sha256": "70ce2876622f3ec50a9830b35f06cb2111716f724de0490250d3ae01634e0bce"
       },
       {
         "path": "reference/sizes/question.ts",
@@ -526,7 +530,7 @@
       },
       {
         "path": "reference/sizes/range.ts",
-        "sha256": "afb92e5f4f440389f0b7bfb3667d31c5a7ebe92cd3c943e82f5903a35153bad6"
+        "sha256": "c3f689c75a362feba8163d82d89a89e20bac338a3902c38fb83d92843e3ccda6"
       },
       {
         "path": "reference/sizes/raw-files.ts",
@@ -534,11 +538,11 @@
       },
       {
         "path": "reference/sizes/read.ts",
-        "sha256": "58cd5319a08221039c60456a26121d3c50a86cf3c86af16457aa72ff2fdd32d2"
+        "sha256": "078679d6532a5a9cc963d2f055d670b029edce55341caa3901ecfb2cf223d91a"
       },
       {
         "path": "reference/sizes/rooms.ts",
-        "sha256": "4456aa88e7f0ae0c657b9ad8703f8f05fdd51d566c5c8369770cdb32a25d8ba0"
+        "sha256": "c1efae73327ee95904b4aa508f9e303f8f6911fe566ce9552c3505f509582c53"
       },
       {
         "path": "reference/sizes/rules.ts",
@@ -550,7 +554,7 @@
       },
       {
         "path": "reference/sizes/same-floor.ts",
-        "sha256": "6668cd9d4bc6566fd20a3314bd7bcadb601f5ad86387f2b7703032b049be0445"
+        "sha256": "696b07863b48b92303a9153f37e977d1b7d47b623657e583b5b0afe253c875a1"
       },
       {
         "path": "reference/sizes/shares.ts",
@@ -562,11 +566,11 @@
       },
       {
         "path": "reference/sizes/spreads.ts",
-        "sha256": "bd51dfe58036fda3580701ec452d795858efb71e9be4a2424de85a2d9d34e58b"
+        "sha256": "bf659d25d990acaa52eea808782bbd77ddf5f97260e6c7444f6014b0029fe41b"
       },
       {
         "path": "reference/sizes/step.ts",
-        "sha256": "7844b69d3a45de69e0451b527d44dfeb482c1781fb1165114d7e5dd224830fd4"
+        "sha256": "e7a9993858e5e80bef601c7273fb88db905d8007d0da7f624bed09411dd8ce55"
       },
       {
         "path": "reference/sizes/store.ts",
@@ -578,11 +582,11 @@
       },
       {
         "path": "reference/sizes/whole-building.ts",
-        "sha256": "195bed84e57170c1488d90b78ffaea3af3675f0167e4562458fa14fbc80cbffa"
+        "sha256": "f189026ee4a28f929aef580a1de5d3cdb3b4edeef685dd50a67dd0bf42d493b9"
       },
       {
         "path": "reference/sizes/whole-moves.ts",
-        "sha256": "54aa0017f7712e6e4d9e76ba103f47275bb5b63545829b1bff7d08a3cc44444f"
+        "sha256": "2a70bd9bd4b50089721b225b887b1bef5aeb17c7223e4e505886792733eaf7c6"
       }
     ],
     "form": 1,
@@ -637,7 +641,7 @@
     {
       "bucket": "2006",
       "items": 649,
-      "sha256": "c39cc1c449b2db4db709fb856dca65b33c9674f8dbf3a4d17023b705203ba74c"
+      "sha256": "ba8af4e946454b227e44b78074bd5e4921281bc9868afbde64bb8051d0f87f28"
     },
     {
       "bucket": "2007",
@@ -755,7 +759,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "be77753b1385a7fd",
+  "key": "477f2599f641fc5c",
   "lots": [
     {
       "bucket": "0",
@@ -765,7 +769,7 @@
     {
       "bucket": "1",
       "items": 32695,
-      "sha256": "b705cebfcae7b5cab99ce36784ff0d9263d5a70a490c932ab647784bbcc7a445"
+      "sha256": "9568a02fa82e84927e97de6a6e20b5d823bb451961bc2b4a0f61dd1e1431e31a"
     },
     {
       "bucket": "2",
@@ -775,12 +779,12 @@
     {
       "bucket": "3",
       "items": 16295,
-      "sha256": "3151772092d8fe9e939f5d639dae0c55b448ce4930b12e127387685b3a3727a8"
+      "sha256": "f1256cc552b185272665a20ca17d80e81353e5828de972d72e4148a8022ddb14"
     },
     {
       "bucket": "4",
       "items": 7267,
-      "sha256": "e4a4224edb6a056f8f370910a06b9a8984d6f930019db3adadf38c2e90411a9c"
+      "sha256": "5e704a33c99eab6bb6b5602a8398cdb858ea61e43b8ba289c3c09a11df8d905c"
     },
     {
       "bucket": "5",
@@ -790,17 +794,17 @@
     {
       "bucket": "6",
       "items": 22825,
-      "sha256": "3eb488ebc6d00a2501e8295b7edea9ff7d858defea6c9065683b20c8ea3cd834"
+      "sha256": "b3470d7b73ffc0bfaecc5634ed047fc8a1f21c5a6e19deea91899b868fd8ce27"
     },
     {
       "bucket": "7",
       "items": 10415,
-      "sha256": "5696c65ba017b6486141a559876991a7f8bb58aa75adeb2b70ff7869c64315cb"
+      "sha256": "4b2831a32b188a46e3c3efd79708c72ea5dd5b691ff7eb6087d429aa8c86f16c"
     },
     {
       "bucket": "8",
       "items": 155,
-      "sha256": "6c008bd1d0d4bb69a2d7bfbf8cad8847ac8e50fb8b9396021e1bc1871866cf41"
+      "sha256": "72c5f2f501b8a7190a3368d144b6c33e458e7eb726628f77b2726472eb3f47a5"
     },
     {
       "bucket": "9",
@@ -1040,22 +1044,22 @@
       "sha256": "abc62ec78f0e9f383b34920321007d7457567cc317f93a235b55c186168fb116"
     }
   ],
-  "spreads": "115c2ce071034bc920994fc8ebb9789912d35bff84b4ceae627f75a88d451006",
+  "spreads": "22309abb7ba821db7ae1195ec6897623d2546c209ae7b973eb377b095dc55d9b",
   "things": [
     {
       "bucket": "2000",
       "items": 735,
-      "sha256": "d8bf1d98e09dc561b1dd736454ebe0cf3860ced5f2c0a97512c2d98f17301e80"
+      "sha256": "6f88b611670d7783f04f7437545537ebb4bf512f65d5d3fcf81f65e17ec63b39"
     },
     {
       "bucket": "2001",
       "items": 562,
-      "sha256": "ae13f2f51cd0c69a171c55d9c6e2a889f18197e0dd253d86d4c20bcbe04225b3"
+      "sha256": "d139349c93f1f81cbee3f54d11ad836707b31683ac6bbfa08f01b72942d0d652"
     },
     {
       "bucket": "2002",
       "items": 416,
-      "sha256": "b023f26db1e1b5b230207d9b2e576f58ebd154f8fff43fd316069b92da31f96e"
+      "sha256": "843bc96e749231e2e15626459bce65f48fc60d17002edd9873f402422c2d6cf8"
     },
     {
       "bucket": "2003",
@@ -1065,12 +1069,12 @@
     {
       "bucket": "2004",
       "items": 369,
-      "sha256": "ef22f73f988502c970303d2e6360eea54e27c9bce5e57bc8cc8896bf10e462d4"
+      "sha256": "eec42a729754bb2e4cdb292c5924a8bd3c391a8b1fbf7e25f3018b622c5f0bd4"
     },
     {
       "bucket": "2005",
       "items": 496,
-      "sha256": "2fdd8732649c53386e6cfcad5d44bc62291fc877f1b66612a31e7624c56e03a0"
+      "sha256": "53ba149e8ac2c445c9d1af5f2219a5313b774edb42b529fe06684df3ec08ae98"
     },
     {
       "bucket": "2006",
@@ -1080,7 +1084,7 @@
     {
       "bucket": "2007",
       "items": 286,
-      "sha256": "101eef18dc71bfcb9edd647b50f5c86bdc29c289f6171cd10d1dbf05e3e6980d"
+      "sha256": "494648884cbfae7b21499939bc02b6c734a4ea770af1c3e0f04a3a2b1f805b16"
     },
     {
       "bucket": "2008",
@@ -1090,7 +1094,7 @@
     {
       "bucket": "2009",
       "items": 139,
-      "sha256": "24dea454ee6a6bcc8e3daaf30e0f254903cc818534709696c3b37021a3f7f95f"
+      "sha256": "abe415ef3bb59a3e9eb13ca1893855c6655add7db95f7419a448c78405551a0c"
     },
     {
       "bucket": "2010",
@@ -1100,22 +1104,22 @@
     {
       "bucket": "2011",
       "items": 105,
-      "sha256": "2f4f14a1cdf438a7d4dfa4da1e8673f9ae57d68f7c36b260b4aacae8f48fc639"
+      "sha256": "de9722dafc89c5448ede9daa28849a92e181ed7acbf488ff484b047c2d80deb0"
     },
     {
       "bucket": "2012",
       "items": 245,
-      "sha256": "6eef6f9d3b975f110611e4d7095a8547a518c2591b3f9892d87434cbc3571b19"
+      "sha256": "ec63981703c1bfc76b2ee73fcac8432ef40d5155839368e357f561622574fbbb"
     },
     {
       "bucket": "2013",
       "items": 271,
-      "sha256": "fff7592c8dfa4d8c5b49a61fb2547fcb57fa5fd4ea8dac2c48d23875ce84100a"
+      "sha256": "940d92763e329f44f96fa9824d0eaf9c0cb6361c10e4d040c34bca6a1f3fe44c"
     },
     {
       "bucket": "2014",
       "items": 355,
-      "sha256": "47eedc9bc7bafebf0cf2cdb535421ad4f3e69ad14ab120a4479312d6afc8142f"
+      "sha256": "5c8167c53275e51fd4ea957ab77979387b2c77a49aea47e5865c68ecfd7b6e2f"
     },
     {
       "bucket": "2015",
@@ -1125,22 +1129,22 @@
     {
       "bucket": "2016",
       "items": 316,
-      "sha256": "3bc54761af72211263f85e62b6b9e74fa59fe259640857062232bfa05e5e8272"
+      "sha256": "b3258de64c9069fb1f84fd2e9b0d27d7819a39e8614dd98e8e5c9f4d98d5792a"
     },
     {
       "bucket": "2017",
       "items": 229,
-      "sha256": "6e021c6d0c0bc0d462c602fbc7e861a55c06ed9c4563aaf2d69aec3200cc8fcb"
+      "sha256": "11d00c512d71811582d402dccc90c8f219cf6c83f3a7333805fe6fe509a080f6"
     },
     {
       "bucket": "2018",
       "items": 296,
-      "sha256": "0d37a999f1b3109b45b0d8279714843ffb765b0fd90e133e1f8cdae4dc2fefbc"
+      "sha256": "038f0a7746b69c3b39f90ce5e6885202198f75a1334b0c745ff9ed872df17311"
     },
     {
       "bucket": "2019",
       "items": 417,
-      "sha256": "a4a6101a1abcd5976745a0c6ae354e0e40a92ac631afdf981070a30a04eea2e2"
+      "sha256": "2746ce76ca8934f60dc7fba8c25e14cb765cf9506e30e2c743b4527e10078a55"
     },
     {
       "bucket": "2020",
@@ -1155,7 +1159,7 @@
     {
       "bucket": "2022",
       "items": 292,
-      "sha256": "e4af90f727903ecf0fbbf59a12a1ef0b53697950b36d74c143456c7d7aab7d3b"
+      "sha256": "dd778d53f1f551dd56cb1652aa8d93b402b9ba2a9f8e1947db110eb96291fc66"
     },
     {
       "bucket": "2023",
@@ -1180,7 +1184,7 @@
     {
       "bucket": "other",
       "items": 11189,
-      "sha256": "61167067292b12274e9e951b6129ab2c423f039121d98a9fd659ce949417b8dd"
+      "sha256": "6faa16bf12d1aca570dc373bc022ffea687f57899a82f9dba5c23165321c7c52"
     }
   ]
 }
