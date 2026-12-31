@@ -192,19 +192,19 @@ function saved(file: string): HomesLines {
 }
 
 /** Exits 0 when written or nothing differs, 1 when something differs. */
-export async function run(args: string[], io: Io): Promise<number> {
+export async function run(args: string[], io: Io, linesOf = homesLines): Promise<number> {
   const [option, file] = args;
   if (args.length !== 2 || (option !== '--out' && option !== '--against')) {
     io.err(USAGE);
     return 2;
   }
   if (option === '--out') {
-    writeJson(file, homesLines(REPO_ROOT));
+    writeJson(file, linesOf(REPO_ROOT));
     io.out(`written: ${file}`);
     return 0;
   }
   const before = saved(file);
-  const found = differences(before, homesLines(REPO_ROOT));
+  const found = differences(before, linesOf(REPO_ROOT));
   for (const line of found) io.out(line);
   if (found.length === 0) io.out('no difference');
   return found.length === 0 ? 0 : 1;

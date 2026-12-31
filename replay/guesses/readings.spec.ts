@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runs } from '../score/score';
 import { theRecord } from '../record/sites';
 import { HOMES_FAMILIES } from '../commands/selftest';
@@ -112,9 +112,13 @@ describe('the kept guesses', () => {
 describe('the guesses on the committed record', () => {
   const repoRoot = resolve(import.meta.dirname, '../..');
   const { history, context } = theRecord(repoRoot);
+  let whole: Runs[];
+  beforeAll(() => {
+    whole = makeGuesses(repoRoot, history, context, [1, 2]);
+  }, 120_000);
 
   it('give the pace model work space too, beside its own lines', () => {
-    const [drawn, model] = makeGuesses(repoRoot, history, context, [1, 2]);
+    const [drawn, model] = whole;
     const work = [...model.cells.keys()].filter((key) => key.startsWith('work/'));
     expect(new Set(work.map((key) => key.split('|')[0]))).toEqual(
       new Set(['work/authorised-all', 'work/irregular-all-authorised'])
@@ -122,10 +126,9 @@ describe('the guesses on the committed record', () => {
     expect(work).toHaveLength(21 + 2);
     expect(model.cells.has('pace/homes-authorised|2005')).toBe(true);
     for (const key of work) expect(drawn.cells.has(key)).toBe(true);
-  }, 60_000);
+  });
 
   it('are the same on the flows alone, as the self-test asks for them, as in whole', () => {
-    const whole = makeGuesses(repoRoot, history, context, [1, 2]);
     for (const [part, families] of [
       ['pace', HOMES_FAMILIES],
       ['work', ['work']]

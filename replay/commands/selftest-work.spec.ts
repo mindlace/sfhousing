@@ -8,7 +8,7 @@ import type { Runs } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { approval } from '../test/work';
 import type { Check } from './selftest-shared';
-import { workSelftests } from './selftest-work';
+import { workChecks, workSelftests } from './selftest-work';
 
 const YEARS = Array.from({ length: 21 }, (_, i) => 2005 + i);
 
@@ -56,15 +56,15 @@ const recordYears = (record: ReplayedHistory): Runs => ({
   cells: drawnLines(record, CONTEXT, SEEDS).cells,
   cannotSay: []
 });
-const checksOf = (
-  record: ReplayedHistory,
-  guesses = [recordYears(record)],
-  truth = measure(record, CONTEXT, ['work'])
-) => workSelftests(record, CONTEXT, guesses, truth);
+const truthOf = (record: ReplayedHistory) => measure(record, CONTEXT, ['work']);
+const checksOf = (record: ReplayedHistory) =>
+  workSelftests(record, CONTEXT, [recordYears(record)], truthOf(record));
 const outcomes = (checks: Check[]) => Object.fromEntries(checks.map((c) => [c.name, c.passed]));
 
 describe('the self-test of work space', () => {
-  const told = checksOf(telling);
+  const truth = truthOf(telling);
+  const drawn = recordYears(telling);
+  const told = workSelftests(telling, CONTEXT, [drawn], truth);
 
   it('passes each engine on a record that shows its fault', () => {
     expect(outcomes(told)).toEqual({
@@ -91,19 +91,19 @@ describe('the self-test of work space', () => {
   });
 
   it('fails independent projects on a record with no buildings', () => {
-    expect(outcomes(checksOf(historyOf([]))).independent).toBe(false);
+    const none = historyOf([]);
+    expect(workChecks(none, CONTEXT, [], truthOf(none)).independent().passed).toBe(false);
   });
 
   it('fails the record when its score is not exact', () => {
-    const truth = measure(flat, CONTEXT, ['work']);
-    expect(checksOf(telling, [recordYears(telling)], truth)[0].passed).toBe(false);
+    expect(workChecks(telling, CONTEXT, [], truthOf(flat)).record().passed).toBe(false);
   });
 
   it('fails the finished buildings where a cell of the record has no figure of theirs', () => {
     // Its low is 0, so nothing else tells of it.
     const more = { line: 'work/office-given-back', cell: 'none such', value: 1, low: 0, high: 1 };
-    const truth = [...measure(telling, CONTEXT, ['work']), { ...more, n: 1 }];
-    const got = checksOf(telling, [recordYears(telling)], truth)[6];
+    const withMore = [...truth, { ...more, n: 1 }];
+    const got = workChecks(telling, CONTEXT, [], withMore)['all-finished']();
     expect(got.passed).toBe(false);
     expect(got.says).toContain('work/office-given-back 0 in 5 of 6 cells');
   });
@@ -126,7 +126,7 @@ describe('the self-test of work space', () => {
       ...telling,
       projects: [...telling.projects, { id: 'project:late', things: project }]
     };
-    const got = checksOf(late)[1];
+    const got = workChecks(late, CONTEXT, [], truthOf(late))['shuffled-years']();
     expect(got.passed).toBe(false);
     expect(got.says).toMatch(/^work\/authorised-all [0-9] of 21 inside; .*, outside; /);
     expect(got.says).toMatch(/largest difference 0\.0[3-9]\d*, limit 0\.03$/);
@@ -136,10 +136,8 @@ describe('the self-test of work space', () => {
     const cells = new Map(
       YEARS.map((year) => [`work/authorised-all|${year}`, Array<number>(10).fill(1e9)])
     );
-    const got = checksOf(telling, [
-      recordYears(telling),
-      { id: 'pace-model', cells, cannotSay: [] }
-    ])[3];
+    const guesses = [drawn, { id: 'pace-model', cells, cannotSay: [] }];
+    const got = workChecks(telling, CONTEXT, guesses, truth)['average-year']();
     expect(got.passed).toBe(false);
     expect(got.says).toMatch(/than pace-model better on work\/authorised-all/);
   });

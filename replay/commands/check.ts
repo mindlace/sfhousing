@@ -14,13 +14,13 @@ const CHECKS: ((repoRoot: string) => string[])[] = [
   (repoRoot) => startProblems(repoRoot)
 ];
 
-export async function run(args: string[], io: Io): Promise<number> {
+export async function run(args: string[], io: Io, checks = CHECKS): Promise<number> {
   if (args.length > 0) {
     io.err('check takes nothing');
     return 2;
   }
   const repoRoot = resolve(import.meta.dirname, '../..');
-  const stale = CHECKS.flatMap((check) => check(repoRoot));
+  const stale = checks.flatMap((check) => check(repoRoot));
   // The self-test reads the committed files, so only current ones are worth it.
   const problems = stale.length > 0 ? stale : await selftestProblems(repoRoot);
   for (const problem of problems) io.err(problem);

@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readJson, writeJson } from '../../reference/lib/store';
-import { main } from '../cli';
-import { differences, homesLines, type HomesLines } from './homes-lines';
+import { main, type Io } from '../cli';
+import { differences, homesLines, run, type HomesLines } from './homes-lines';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 /** The first reading of the whole history, with nothing kept, takes minutes. */
@@ -185,15 +185,16 @@ describe('the committed history', () => {
   const file = join(dir, 'lines.json');
   let held: HomesLines;
 
-  async function ran(...args: string[]) {
+  async function told(command: (io: Io) => Promise<number>) {
     const out: string[] = [];
     const err: string[] = [];
-    const code = await main(['homes-lines', ...args], {
-      out: (l) => out.push(l),
-      err: (l) => err.push(l)
-    });
+    const code = await command({ out: (l) => out.push(l), err: (l) => err.push(l) });
     return { code, out, err };
   }
+  /** The command as it is typed, which reads the whole history. */
+  const ran = (...args: string[]) => told((io) => main(['homes-lines', ...args], io));
+  /** The command on the lines read already. */
+  const ranOnHeld = (...args: string[]) => told((io) => run(args, io, () => held));
 
   beforeAll(() => {
     held = homesLines(REPO_ROOT);
@@ -254,12 +255,13 @@ describe('the committed history', () => {
   it(
     'saves the lines and compares them with no difference, then names one',
     async () => {
-      expect((await ran('--out', file)).code).toBe(0);
+      expect((await ranOnHeld('--out', file)).code).toBe(0);
+      // Read a second time, the history gives the same lines.
       expect(await ran('--against', file)).toEqual({ code: 0, out: ['no difference'], err: [] });
       const saved = readJson<HomesLines>(file)!;
       const [thing, kind] = Object.entries(saved.kinds)[0];
       writeJson(file, { ...saved, kinds: { ...saved.kinds, [thing]: 'other' } });
-      expect(await ran('--against', file)).toEqual({
+      expect(await ranOnHeld('--against', file)).toEqual({
         code: 1,
         out: [`kinds ${thing} other -> ${kind}`],
         err: []

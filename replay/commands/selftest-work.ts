@@ -55,6 +55,32 @@ function worseOn(scores: LineScore[], ids: string[]): { passed: boolean; says: s
   };
 }
 
+function shuffledYearsCheck(scores: LineScore[]): Check {
+  const pace = lineOf(scores, 'work/authorised-all');
+  const follows = ['work/irregular-all-authorised', 'follows-last'] as const;
+  const sizes = sharesNear(lineOf(scores, 'work/buildings-by-size'), SIZE_WITHIN);
+  return {
+    name: 'shuffled-years',
+    passed: share(pace) < 0.5 && cellOf(scores, ...follows)?.inside === false && sizes.passed,
+    says: [
+      count(pace),
+      cellSays(scores, ...follows),
+      `work/buildings-by-size largest difference ${shown(sizes.largest)}, limit ${SIZE_WITHIN}`
+    ].join('; ')
+  };
+}
+
+function independentCheck(scores: LineScore[]): Check {
+  const largest = ['work/largest-share', '10%'] as const;
+  const ratio = ['work/irregular-all-authorised', 'variance-ratio'] as const;
+  return {
+    name: 'independent',
+    passed: cellOf(scores, ...largest)?.inside === true,
+    // The ratio is told and not judged: buildings with nothing in common may give the record's.
+    says: [cellSays(scores, ...largest), `not judged: ${cellSays(scores, ...ratio)}`].join('; ')
+  };
+}
+
 /**
  * The average year misses the pace of all work space and of offices by more than a draw of the
  * record's own years does, and beats neither guess on any flow by year.
@@ -135,48 +161,32 @@ function allFinishedCheck(scores: LineScore[]): Check {
 }
 
 /**
- * The seven checks of work space. `truth`: the readings of the family scored against. Of the
- * guesses only the flows by year are read.
+ * The seven checks of work space by name, each worked out when it is asked for. `truth`: the
+ * readings of the family scored against. Of the guesses only the flows by year are read.
  */
-export function workSelftests(
+export function workChecks(
   record: ReplayedHistory,
   context: MeasureContext,
   guesses: Runs[],
   truth: Reading[]
-): Check[] {
+) {
   const run = (engine: Engine, beside: Runs[] = []) =>
     scored(engine, truth, context, ['work'], beside);
-  const recordYears = guesses.filter(({ id }) => id === RECORD_YEARS);
 
-  const shuffled = run(shuffledYears(record));
-  const pace = lineOf(shuffled, 'work/authorised-all');
-  const follows = ['work/irregular-all-authorised', 'follows-last'] as const;
-  const sizes = sharesNear(lineOf(shuffled, 'work/buildings-by-size'), SIZE_WITHIN);
-
-  const drawn = run(independent(record));
-  const largest = ['work/largest-share', '10%'] as const;
-  const ratio = ['work/irregular-all-authorised', 'variance-ratio'] as const;
-
-  return [
-    recordCheck(run(recordEngine(record)), truth),
-    {
-      name: 'shuffled-years',
-      passed: share(pace) < 0.5 && cellOf(shuffled, ...follows)?.inside === false && sizes.passed,
-      says: [
-        count(pace),
-        cellSays(shuffled, ...follows),
-        `work/buildings-by-size largest difference ${shown(sizes.largest)}, limit ${SIZE_WITHIN}`
-      ].join('; ')
+  return {
+    record: () => recordCheck(run(recordEngine(record)), truth),
+    'shuffled-years': () => shuffledYearsCheck(run(shuffledYears(record))),
+    independent: () => independentCheck(run(independent(record))),
+    'average-year': () => averageYearCheck(run(averageYear(record), guesses), guesses),
+    'uses-exchanged': () => {
+      const recordYears = guesses.filter(({ id }) => id === RECORD_YEARS);
+      return usesExchangedCheck(run(usesExchanged(record), recordYears));
     },
-    {
-      name: 'independent',
-      passed: cellOf(drawn, ...largest)?.inside === true,
-      // The ratio is told and not judged: buildings with nothing in common may give the record's.
-      says: [cellSays(drawn, ...largest), `not judged: ${cellSays(drawn, ...ratio)}`].join('; ')
-    },
-    averageYearCheck(run(averageYear(record), guesses), guesses),
-    usesExchangedCheck(run(usesExchanged(record), recordYears)),
-    evenFloorsCheck(run(evenFloors(record))),
-    allFinishedCheck(run(allFinished(record)))
-  ];
+    'even-floors': () => evenFloorsCheck(run(evenFloors(record))),
+    'all-finished': () => allFinishedCheck(run(allFinished(record)))
+  };
 }
+
+/** All seven, in that order. */
+export const workSelftests = (...given: Parameters<typeof workChecks>): Check[] =>
+  Object.values(workChecks(...given)).map((check) => check());

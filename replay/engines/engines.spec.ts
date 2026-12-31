@@ -7,12 +7,13 @@ import { floorOf } from '../lib/floor';
 import type {
   Engine,
   EngineState,
+  Family,
   FloorJob,
   OfficeApproval,
   ReplayedHistory,
   Thing
 } from '../lib/form';
-import { measure } from '../measures';
+import { FAMILIES, measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { approval, job, workThings } from '../test/work';
@@ -360,13 +361,17 @@ describe('independent projects', () => {
   });
 
   it('get a finding on at most 1 line in 10 against themselves under other seeds', () => {
+    // This record says no floor, so each line of work space would be a tie that tells nothing.
+    const homes = (Object.keys(FAMILIES) as Family[]).filter((f) => f !== 'work');
     const runs = (first: number) =>
       runsOf(
         `from ${first}`,
         Array.from({ length: 100 }, (_, i) =>
           engine.run(NO_START, NO_MARKET, 252, first + i, NO_LAWS)
         ),
-        CONTEXT
+        CONTEXT,
+        false,
+        homes
       );
     const verdicts = scoreRuns(truth, runs(1), [runs(1001)])
       .map((s) => s.against['from 1001'].verdict)
