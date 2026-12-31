@@ -28,7 +28,10 @@ export interface Sizes {
 const files: z.ZodType<FileEntry[]> = z.array(
   z.strictObject({ bucket: z.string(), items: z.number(), sha256: z.string() })
 );
-/** The key, the files of each folder of rows and the spreads' hash; its other fields are not read here. */
+/**
+ * The key, the files of each folder of rows and the spreads' hash; its other fields are not read
+ * here.
+ */
 const manifestSchema = z.object({
   ...{ key: z.string(), spreads: z.string() },
   ...{ things: files, jobs: files, projects: files, lots: files }

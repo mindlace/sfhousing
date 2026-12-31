@@ -4,8 +4,8 @@
  * the sizes; no step reads them, so they are in no key.
  *
  * They were a blind test once: of the first sizes, 27 of 33 buildings and 16 of 20 jobs were inside
- * the low and high, with 5 and 13 more of no size. The rules were then mended with the misses in hand, so what
- * `sizes known` prints since is no blind test.
+ * the low and high, with 5 and 13 more of no size. The rules were then mended with the misses in
+ * hand, so what `sizes known` prints since is no blind test.
  */
 import { z } from 'zod';
 import { readHandFile } from '../history/hand-file';

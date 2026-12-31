@@ -39,7 +39,6 @@ export interface DemolitionSources extends BuildingSources {
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 const isEnded = (s: ThingSummary): boolean => s.thing.values.state === 'ended';
 export const idsOfLots = (lots: string[]): string[] => lots.map((lot) => `lot:${lot}`);
-/** The flags in the order of the form, each once. */
 
 /** A column that is floor, or none of it: some of the small ones hold the count of homes. */
 export const isFloor = (squareFeet: number): boolean =>

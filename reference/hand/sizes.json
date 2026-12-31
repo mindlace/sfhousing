@@ -1335,7 +1335,7 @@
       "low": 5044,
       "high": 8500,
       "measure": "gross",
-      "built": true,
+      "built": false,
       "documents": [
         {
           "title": "San Francisco Planning Commission packet, case 2011.0094C",
@@ -1355,7 +1355,7 @@
         }
       ],
       "page": null,
-      "why": "The annex on Washington Street. The plan's table has 7,233 for four homes; one reading takes that whole, the other takes about 1,300 of garage out. Three homes were built, 5,044 inside the walls on the roll: the low. The made size was of the main building at 1800 Van Ness Avenue."
+      "why": "The annex on Washington Street. The plan's table has 7,233 for four homes; one reading takes that whole, the other takes about 1,300 of garage out. Three homes were built, 5,044 inside the walls on the roll: the low. The made size was of case 2004.0339, the older plan for the site, with senior housing."
     },
     {
       "thing": "permit:201304043755",
@@ -1537,7 +1537,7 @@
         }
       ],
       "page": null,
-      "why": "The hotel of 32 stories: the builder, the roll and the energy report have one figure, with two levels below ground in it, and the low leaves room for a garage there. The made size was of an earlier plan of 39 stories with homes in it."
+      "why": "The hotel of 32 stories: the builder, the roll and the energy report have one figure, with two levels below ground in it, and the low leaves room for a garage there. The made size was the hotel of an earlier plan of 39 stories, 433,000, and 337,407 of offices, which the case gives and nothing explains."
     },
     {
       "thing": "permit:200509273964",
@@ -1785,7 +1785,7 @@
       "low": 2000,
       "high": 3970,
       "measure": "gross",
-      "built": true,
+      "built": false,
       "documents": [
         {
           "title": "San Francisco Planning Commission packet, case 2015-007917CUA",
@@ -1847,7 +1847,7 @@
       "low": 697500,
       "high": 1027500,
       "measure": "gross",
-      "built": true,
+      "built": false,
       "documents": [
         {
           "title": "Findings on the event center, project description",
@@ -1877,7 +1877,7 @@
       "low": 11550,
       "high": 75000,
       "measure": "gross",
-      "built": true,
+      "built": false,
       "documents": [
         {
           "title": "Findings on the event center, project description",
@@ -1907,7 +1907,7 @@
       "low": 527657,
       "high": 644915,
       "measure": "gross",
-      "built": true,
+      "built": false,
       "documents": [
         {
           "title": "San Francisco Planning Commission packet, case 2014-002701OFA",
@@ -1933,7 +1933,7 @@
       "low": 34339,
       "high": 59469,
       "measure": "gross",
-      "built": true,
+      "built": false,
       "documents": [
         {
           "title": "San Francisco Planning Commission packet, case 2014-002701OFA",
@@ -2029,7 +2029,7 @@
       "thing": "permit:200711097802",
       "part": "total",
       "use": "medical",
-      "squareFeet": 224920,
+      "squareFeet": 213000,
       "low": 200000,
       "high": 251500,
       "measure": "gross",
@@ -2057,7 +2057,7 @@
         }
       ],
       "page": null,
-      "why": "1600 Owens Street: the middle of the energy report's 221,660 and Planning's 245,500; the roll has 250,884. The operator's master plan has 219,000, 210,337 of it medical and the rest its shops. It was approved as offices and laboratories and finished as medical offices."
+      "why": "1600 Owens Street, nine stories, by the energy report: 221,660. The operator's master plan has 219,000, 210,337 of it medical and the rest its shops, and the engineer 220,000; the roll has 250,884. The 245,500 of Planning's case was the ten-story plan of 2006, of laboratories and offices."
     },
     {
       "thing": "permit:200711097802",
@@ -2091,7 +2091,7 @@
         }
       ],
       "page": null,
-      "why": "1600 Owens Street: the middle of the energy report's 221,660 and Planning's 245,500; the roll has 250,884. The operator's master plan has 219,000, 210,337 of it medical and the rest its shops. It was approved as offices and laboratories and finished as medical offices."
+      "why": "1600 Owens Street, nine stories, by the energy report: 221,660. The operator's master plan has 219,000, 210,337 of it medical and the rest its shops, and the engineer 220,000; the roll has 250,884. The 245,500 of Planning's case was the ten-story plan of 2006, of laboratories and offices."
     }
   ]
 }

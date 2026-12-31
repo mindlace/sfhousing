@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { wholeJobs, type WholeJob } from '../history/whole-jobs';
 import type { FloorUse } from '../lib/uses';
 import type { Role } from './figures';
-import { jobSizeSchema, type ByUse, type JobSize } from './form';
+import { jobSizeSchema, type Amount, type ByUse, type JobSize } from './form';
 import type { JobSources, Said } from './job-work';
 import { floorGroups, readJobs, type JobRead } from './jobs';
+import { rangeOfSum } from './range';
 import type { Rooms } from './rooms';
 import {
   alteration,
@@ -923,6 +924,27 @@ describe('what a job moves', () => {
     expect(job.moved[1].amount).toMatchObject({ low: 0, high: 30_000 });
     expect(job.removed.office).toMatchObject({ low: 10_000, high: 50_000 });
     expect(job.removed.retail).toMatchObject({ low: 0, high: 40_000 });
+  });
+
+  it('takes what one use lost to two for figures and no shares, so that doubt of them is told', () => {
+    // As in 201312305291: each use that grew says how much, and all of it is the whole building.
+    const members = [
+      work({}, change('industrial', 'institutional,retail')),
+      columns({ industrial: 24_000 }, { industrial: 0, institutional: 22_900, retail: 1_100 })
+    ];
+    const rolls = [run(LOT, 24_000, { built: 1910 })];
+    const job = jobsOf(members, { ...ofCase, rolls, whole: { [A]: 'no' } })[A];
+    const amounts = job.moved.flatMap((m) => m.amount ?? []);
+    expect(amounts).toMatchObject([
+      { squareFeet: 22_900, low: 0, mark: 'stated' },
+      { squareFeet: 1_100, low: 0, mark: 'stated' }
+    ]);
+    const sure: Amount = {
+      ...{ squareFeet: 9_000, low: 8_000, high: 10_000 },
+      ...{ mark: 'stated', source: 'planning', from: ['a'] }
+    };
+    // None of the doubted floor is in the low.
+    expect(rangeOfSum([amounts, sure], spreads).low).toBeLessThan(sure.squareFeet);
   });
 
   it("reaches the words that Planning's moves are far from", () => {

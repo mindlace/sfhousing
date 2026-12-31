@@ -143,14 +143,18 @@ export function planningOf(
   const falls = changed.flatMap(({ use, by }) => (by < 0 ? [{ use, by: -by }] : []));
   const grows = changed.filter(({ by }) => by > 0);
   const [lost, made] = [sum(falls.map((f) => f.by)), sum(grows.map((g) => g.by))];
-  const part = (squareFeet: number, share: Part['share'], ...of: Use[]): Part => ({
-    squareFeet: settled(squareFeet, share !== undefined),
-    source: 'planning',
-    from: of.flatMap((use) =>
-      (['before', 'after'] as const).flatMap((side) => idsOfColumns(planningCase, side, [use]))
-    ),
-    ...(share && { share })
-  });
+  /** Of a share whose least and most are one, as where one use grew, the columns say how much. */
+  const part = (squareFeet: number, ends: Part['share'], ...of: Use[]): Part => {
+    const share = ends && ends.high - ends.low >= 1 ? ends : undefined;
+    return {
+      squareFeet: settled(squareFeet, share !== undefined),
+      source: 'planning',
+      from: of.flatMap((use) =>
+        (['before', 'after'] as const).flatMap((side) => idsOfColumns(planningCase, side, [use]))
+      ),
+      ...(share && { share })
+    };
+  };
   /** `whole` of the uses that changed the one way, in proportion; nothing says how it is shared. */
   const sharedOut = (whole: number, among: typeof falls, isShare: boolean): Parts => {
     const all = sum(among.map((x) => x.by));

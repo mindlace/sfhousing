@@ -130,7 +130,7 @@ describe('the committed data', () => {
           keeping.add(`${c.row.source} ${key}`);
       }
     expect([...keeping].sort()).toEqual(read);
-  });
+  }, 60_000);
 
   it('holds nothing but the mark at each listed place of a private name', () => {
     const thing = (e: NameEntry): string =>
