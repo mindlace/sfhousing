@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   mkdirSync,
@@ -263,7 +264,8 @@ describe('solids command on a copy of the mini fixture', () => {
       'stage1_triangles',
       'replaced',
       'vertices',
-      'indices'
+      'indices',
+      'mesh'
     ]);
     expect(await cols(SOLIDS_FILES.fronts)).toEqual([
       'parcel_id',
@@ -300,6 +302,16 @@ describe('solids command on a copy of the mini fixture', () => {
        ) WHERE pos <> want`
     );
     expect(unordered).toBe(0);
+  });
+
+  it('names each piece by its mesh: the sha256 of its vertices, then its indices', async () => {
+    const rows = await db.all<{ vertices: Uint8Array; indices: Uint8Array; mesh: string }>(
+      `SELECT vertices, indices, mesh
+       FROM read_parquet(${q(fileOf(c, solidsEntry(c), SOLIDS_FILES.pieces))})`
+    );
+    expect(rows.length).toBeGreaterThan(10);
+    for (const { vertices, indices, mesh } of rows)
+      expect(mesh).toBe(createHash('sha256').update(vertices).update(indices).digest('hex'));
   });
 
   it('draws b14 from its shape, bpier on no lot and b06 closed round its courtyard', async () => {

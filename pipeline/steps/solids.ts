@@ -1,6 +1,7 @@
 // `npm run pipeline -- solids [--fixture]`: mesh every building's render boxes on each lot into one
 // closed solid and lock them as the `building-solids` artifact. The render boxes are build's own
 // (the locked building-boxes artifact through 76_render_boxes.sql); `build` only reads the solids.
+import { createHash } from 'node:crypto';
 import {
   closeSync,
   existsSync,
@@ -181,7 +182,8 @@ const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER'
   centre_x: 'INTEGER', centre_y: 'INTEGER', tile_x: 'INTEGER', tile_y: 'INTEGER',
   open_edges: 'INTEGER', outside_vertices: 'INTEGER', triangles: 'INTEGER',
   prism_triangles: 'INTEGER', prism_triangles_no_ground: 'INTEGER',
-  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
+  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR',
+  mesh: 'VARCHAR'}`;
 const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', fit_reason: 'VARCHAR',
   model_reason: 'VARCHAR', model_past_m: 'DOUBLE',
   model_overlaps: 'STRUCT(bid VARCHAR, area_m2 DOUBLE)[]',
@@ -219,7 +221,8 @@ function pieceRow(p: ArtifactPiece): Record<string, unknown> {
     stage1_triangles: p.stage1Triangles,
     replaced: p.replaced,
     vertices: vertices.toString('base64'),
-    indices: indices.toString('base64')
+    indices: indices.toString('base64'),
+    mesh: createHash('sha256').update(vertices).update(indices).digest('hex')
   };
 }
 
