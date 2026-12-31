@@ -579,10 +579,10 @@ const legend = (engine: string): string[] => [
   ...inRows(`with no size ${COUNT_WORDS.unsized}`, 2, 15),
   `  estimated    ${COUNT_WORDS.estimated}`,
   ...inRows(
-    `Under each line, ${engine} is judged against each guess. Better or worse needs a ` +
-      "difference at least half as wide as the record's range and more than chance between " +
-      'runs gives; else it is no finding. A side that draws at random needs 5 runs to be ' +
-      'compared.',
+    `Under each line, ${engine} is judged against each guess. Better or worse needs the same ` +
+      'answer with the record at its figure, at the low and at the high of its range, each by ' +
+      'more than chance between runs gives; else it is no finding. A side that draws at random ' +
+      'needs 5 runs to be compared.',
     2
   )
 ];
