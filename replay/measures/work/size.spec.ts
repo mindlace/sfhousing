@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { REACH } from '../../../reference/sizes/range';
 import { exactly, floorOf } from '../../lib/floor';
 import type { FloorIn, Thing } from '../../lib/form';
 import { building, cellOf, CONTEXT, historyOf, type Days } from '../../test/make';
@@ -47,6 +48,54 @@ describe('the sizes of buildings with work space', () => {
       ...{ value: 1, n: 3, unsized: 1 }
     });
     expect(cellOf(got, 'work/largest-share', '1%')).toMatchObject({ value: 1, n: 3, unsized: 1 });
+  });
+
+  it('ranges the shares by where chance would put the buildings with no total', () => {
+    const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const things = [2000, 3000, 6000, 7000].map((office) => authorised(floorOf({ office })));
+    things.push(...Array.from({ length: 4 }, () => authorised(none)));
+    // Of the four, two would be in the group, and one more or less by one standard error.
+    const got = cellOf(readings(things), 'work/buildings-by-size', '1,000-4,999')!;
+    expect(got).toMatchObject({ value: 0.5, n: 8, unsized: 4 });
+    expect(got.low).toBeCloseTo((2 + 2 - REACH) / 8, 10);
+    expect(got.high).toBeCloseTo((2 + 2 + REACH) / 8, 10);
+    const empty = cellOf(readings(things), 'work/buildings-by-size', '500,000+');
+    expect(empty).toMatchObject({ value: 0, low: 0, high: 0 });
+    const alone = readings(things, { ...CONTEXT, ranges: false });
+    expect(cellOf(alone, 'work/buildings-by-size', '1,000-4,999')).toMatchObject({
+      ...{ value: 0.5, low: 0.5, high: 0.5 }
+    });
+  });
+
+  it('puts no more buildings in a group than have no total', () => {
+    const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const things = [2000, 6000].map((office) => authorised(floorOf({ office })));
+    // One building, half in the group: chance reaches 0.64 either way, and it is there or not.
+    const got = cellOf(
+      readings([...things, authorised(none)]),
+      'work/buildings-by-size',
+      '1,000-4,999'
+    );
+    expect(got).toMatchObject({ value: 0.5, low: 1 / 3, high: 2 / 3 });
+  });
+
+  it('ranges the largest share by the buildings with no size, each at the middle size', () => {
+    const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const partly: FloorIn = {
+      ...none,
+      uses: ['office', 'retail'],
+      byUse: { office: exactly(500) }
+    };
+    const things = [6000, 4000].map((office) => authorised(floorOf({ office })));
+    const [of, unsized] = [(r: Thing[]) => cellOf(readings(r), 'work/largest-share', '1%'), none];
+    // 6,000 of 10,000, and of 15,000 with one more of 5,000.
+    expect(of([...things, authorised(unsized)])).toMatchObject({ value: 0.6, low: 0.4, high: 0.6 });
+    // What is known of it is kept: 6,000 of 15,500 with it at 5,500, and of 10,500 without.
+    expect(of([...things, authorised(partly)])).toMatchObject({
+      ...{ value: 6000 / 10_500, low: 6000 / 15_500, n: 3, unsized: 1 }
+    });
+    const alone = readings([...things, authorised(none)], { ...CONTEXT, ranges: false });
+    expect(cellOf(alone, 'work/largest-share', '1%')).toMatchObject({ low: 0.6, high: 0.6 });
   });
 
   it('gives the largest 1% of 40 buildings as the largest one', () => {

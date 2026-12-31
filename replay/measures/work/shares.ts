@@ -6,6 +6,7 @@
 import type { FloorUse } from '../../../reference/lib/uses';
 import { rangeOfSum } from '../../../reference/sizes/range';
 import { WINDOW, yearOf } from '../../lib/days';
+import { exactly } from '../../lib/floor';
 import {
   eventOf,
   type FloorSize,
@@ -14,6 +15,7 @@ import {
   type ReplayedHistory,
   type Thing
 } from '../../lib/form';
+import { quantile } from '../../score/crps';
 import { ranged, yearsOf } from '../ranges';
 import { floorItems, type Counted } from './counted';
 
@@ -29,12 +31,14 @@ export const shareOf = (part: number, whole: number): number | null =>
 /**
  * What `read` finds of the buildings authorised in the years measured, as recorded. It is ranged by
  * reading them again at the low and at the high of their sizes, and by reading those that any
- * claimed day puts in the years, and those that every claimed day keeps there.
+ * claimed day puts in the years, and those that every claimed day keeps there. `unsized`: what else
+ * the recorded ones may read as, for those of them that have no size.
  */
 export function readAuthorised(
   history: ReplayedHistory,
   context: MeasureContext,
-  read: Reader
+  read: Reader,
+  unsized: ((things: Thing[]) => Reading[])[] = []
 ): Reading[] {
   const years = new Set(yearsOf(context));
   const inYears = (day: string): boolean => years.has(yearOf(day));
@@ -54,6 +58,7 @@ export function readAuthorised(
   return ranged(own, [
     read(recorded, 'low'),
     read(recorded, 'high'),
+    ...unsized.map((readAgain) => readAgain(recorded)),
     read(maybe, 'squareFeet'),
     read(surely, 'squareFeet')
   ]);
@@ -73,6 +78,20 @@ export const behind = (items: Counted[]): Pick<Reading, 'n' | 'unsized' | 'estim
 });
 
 export const sizeAt = ({ sizes }: Counted, end: End): number => sum(sizes.map((s) => s[end]));
+
+/**
+ * These with the middle size of the sized ones of `line` added to each that lacks a size, as the
+ * high of a flow has it. With no sized one there is no middle, and they stay as they are.
+ */
+export function atMiddle(items: Counted[], line: Counted[]): Counted[] {
+  const sized = line
+    .filter((i) => i.sizes.length > 0 && !i.unsized)
+    .map((i) => sizeAt(i, 'squareFeet'))
+    .sort((a, b) => a - b);
+  if (sized.length === 0) return items;
+  const middle = exactly(quantile(sized, 0.5));
+  return items.map((i) => (i.unsized ? { ...i, sizes: [...i.sizes, middle], unsized: false } : i));
+}
 
 function floorAt(items: Counted[], end: End, { spreads }: MeasureContext): number {
   if (end === 'squareFeet' || !spreads) return sum(items.map((i) => sizeAt(i, end)));

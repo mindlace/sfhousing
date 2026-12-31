@@ -82,6 +82,22 @@ describe('what stood where work space was built', () => {
   });
 });
 
+describe('buildings with no size on a known site', () => {
+  it('ranges the share of floor by each at the middle size, on the site it stands on', () => {
+    const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const got = readings([
+      on('housing', floorOf({ office: 1000 })),
+      on('industrial', floorOf({ office: 3000 })),
+      on('commercial', none),
+      on('commercial', none)
+    ]);
+    // Two of 2,000 more, on sites of shops.
+    const share = (use: string) => cellOf(got, 'work/stood-before-floor', use);
+    expect(share('commercial')).toMatchObject({ value: 0, low: 0, high: 0.5, n: 4, unsized: 2 });
+    expect(share('industrial')).toMatchObject({ value: 0.75, low: 0.375, high: 0.75 });
+  });
+});
+
 describe('work space replaced by homes', () => {
   const down = (floor: FloorIn, day: Days = '2012-05-01'): Thing =>
     building({ kind: 'demolition', events: { completed: day }, floor });

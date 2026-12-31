@@ -11,11 +11,20 @@ import {
   type MeasureContext,
   type Project,
   type Reading,
-  type ReplayedHistory
+  type ReplayedHistory,
+  type Thing
 } from '../../lib/form';
 import { reading } from '../ranges';
-import { floorItems, flowReadings, isWithoutHomes } from './counted';
-import { behind, holding, readAuthorised, shareOf, shareOfFloor } from './shares';
+import { floorItems, flowReadings, isWithoutHomes, type Counted } from './counted';
+import {
+  atMiddle,
+  behind,
+  holding,
+  readAuthorised,
+  shareOf,
+  shareOfFloor,
+  type End
+} from './shares';
 
 const EARLIER_USES: readonly EarlierUse[] = [
   'vacant-or-parking',
@@ -35,31 +44,39 @@ const line = (id: string, title: string, manyRecords: boolean, needs: CannotSay[
   needs: ['floor-area', ...needs]
 });
 
-/** By what the site held; a building whose site is unknown is in no share. */
-const stoodBefore = (history: ReplayedHistory, context: MeasureContext): Reading[] =>
-  readAuthorised(history, context, (things, end) => {
-    const known = things.filter((thing) => thing.site?.earlierUse);
-    const withoutHomes = known.filter(isWithoutHomes);
-    const working = behind(holding(known, WORK_USES));
-    return [
-      ...EARLIER_USES.map((use) => {
-        const part = withoutHomes.filter((thing) => thing.site!.earlierUse === use).length;
-        const share = shareOf(part, withoutHomes.length);
-        return reading('work/stood-before', use, share, withoutHomes.length);
-      }),
-      ...EARLIER_USES.map((use) => {
-        const part = known.filter((thing) => thing.site!.earlierUse === use);
-        const rest = known.filter((thing) => thing.site!.earlierUse !== use);
-        const share = shareOfFloor(
-          holding(part, WORK_USES),
-          holding(rest, WORK_USES),
-          end,
-          context
-        );
-        return { ...reading('work/stood-before-floor', use, share, 0), ...working };
-      })
-    ];
-  });
+/**
+ * By what the site held; a building whose site is unknown is in no share. `withUnsized` takes one
+ * that lacks a size at the middle size of those that have theirs.
+ */
+function stoodBefore(
+  things: Thing[],
+  end: End,
+  context: MeasureContext,
+  withUnsized = false
+): Reading[] {
+  const known = things.filter((thing) => thing.site?.earlierUse);
+  const withoutHomes = known.filter(isWithoutHomes);
+  const working = holding(known, WORK_USES);
+  const floorOn = (test: (use: EarlierUse) => boolean): Counted[] => {
+    const items = holding(
+      known.filter((thing) => test(thing.site!.earlierUse!)),
+      WORK_USES
+    );
+    return withUnsized ? atMiddle(items, working) : items;
+  };
+  return [
+    ...EARLIER_USES.map((use) => {
+      const part = withoutHomes.filter((thing) => thing.site!.earlierUse === use).length;
+      const share = shareOf(part, withoutHomes.length);
+      return reading('work/stood-before', use, share, withoutHomes.length);
+    }),
+    ...EARLIER_USES.map((use) => {
+      const [part, rest] = [floorOn((held) => held === use), floorOn((held) => held !== use)];
+      const share = shareOfFloor(part, rest, end, context);
+      return { ...reading('work/stood-before-floor', use, share, 0), ...behind(working) };
+    })
+  ];
+}
 
 /** Whether it holds a building with homes that was authorised, on any day of the history. */
 const putsUpHomes = ({ things }: Project): boolean =>
@@ -113,7 +130,9 @@ export const sites: FamilyModule = {
     )
   ],
   read: (history, context) => [
-    ...stoodBefore(history, context),
+    ...readAuthorised(history, context, (things, end) => stoodBefore(things, end, context), [
+      (things) => stoodBefore(things, 'squareFeet', context, true)
+    ]),
     ...replacedByHomes(history, context)
   ]
 };
