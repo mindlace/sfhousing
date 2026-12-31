@@ -46,8 +46,10 @@ function limitsAt(squareOn: boolean, zoom: number): typeof LIMITS {
   if (!squareOn || zoom > 13) return LIMITS;
   return zoom === 13 ? { ...LIMITS, truss: 25 } : { cable: 30, rope: 35, truss: 45 };
 }
-/** A part that changes fewer pixels is not judged. */
+/** Far out, a part that changes fewer pixels is not judged. */
 const JUDGED_PX = 40;
+/** The zoom from which every kind is judged, however few its pixels. */
+const ALL_JUDGED_FROM = 14;
 /** The zoom from which each is in sight, and the fewest pixels it then changes: none is gone. */
 const IN_SIGHT_FROM = { cable: 11, rope: 13, truss: 12 };
 const IN_SIGHT_PX = 20;
@@ -216,7 +218,7 @@ export function steadinessTests(bridge: SteadyBridge): void {
           const frames = await compared(at, whole, lacking(mesh, kind));
           const pixels = changedPx(frames);
           expect(pixels, `${kind}: pixels`).toBeGreaterThanOrEqual(IN_SIGHT_PX);
-          if (pixels < JUDGED_PX) continue;
+          if (zoom < ALL_JUDGED_FROM && pixels < JUDGED_PX) continue;
           expect(shimmerPct(frames, WIDTH), `${kind}: shimmer`).toBeLessThanOrEqual(
             limitsAt(bearing === squareBearing, zoom)[kind]
           );

@@ -102,7 +102,8 @@ const BRIDGES: Bridge[] = [
         over: ['mid-span', 0]
       }),
       {
-        // both bridges are behind the camera: what their models cost where nobody sees them
+        // the Golden Gate is behind the camera and the Bay Bridge beside the picture: what their
+        // models cost where nobody sees them
         name: 'pan over downtown, looking south, zoom 15.5',
         from: { center: [LNG - 0.006, LAT], zoom: 15.5, pitch: 60, bearing: 180 },
         to: { center: [LNG + 0.006, LAT], zoom: 15.5, pitch: 60, bearing: 180 }

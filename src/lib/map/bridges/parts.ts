@@ -195,6 +195,8 @@ export class BridgeBuilder {
     const rings = section(acrossM / 2, deepM / 2);
     const half = Math.min(acrossM, deepM) / 2;
     // as far both ways: grown by its own section, a flat bar would hide what is beside it from afar
+    // The shader fades a faint part by its thin side's real width over the drawn one, and the wide
+    // side grows by less than that: seen on its wide side, a faint flat bar is drawn too faint.
     const grown = section(half, half);
     for (let k = 1; k < path.length; k++)
       for (let i = 0; i < 4; i++) {

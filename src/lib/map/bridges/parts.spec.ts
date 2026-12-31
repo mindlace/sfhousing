@@ -196,15 +196,19 @@ describe('BridgeBuilder shapes', () => {
     expect(new Set(mesh.thin.leastPx)).toEqual(new Set([1]));
   });
 
-  it('a flat bar is widened as far one way as the other', () => {
+  // the wide side ends 0.25 past the thin one: half of what one is wider than the other
+  it.each([
+    ['across', 0.9, 0.4, 3.25, 3],
+    ['deep', 0.4, 0.9, 3, 3.25]
+  ])('a bar wide %s is widened as far one way as the other', (_, acrossM, deepM, toY, toZ) => {
     const { positions, thin } = made('truss', (b) =>
       b.bar(
         [
           [0, 0, 0],
           [10, 0, 0]
         ],
-        0.9,
-        0.4
+        acrossM,
+        deepM
       )
     );
     // as the shader moves a vertex, for a least width of 6 m
@@ -213,9 +217,8 @@ describe('BridgeBuilder shapes', () => {
       return [0, 1, 2].map((c) => positions[v * 3 + c] + thin.axis[v * 4 + c] * (grow - 1));
     });
     const most = (c: number) => Math.max(...widened.map((at) => Math.abs(at[c])));
-    expect(most(2)).toBeCloseTo(3, 5);
-    // 0.25 past it: what the wide side is wider than the thin one, half
-    expect(most(1)).toBeCloseTo(3.25, 5);
+    expect(most(1)).toBeCloseTo(toY, 5);
+    expect(most(2)).toBeCloseTo(toZ, 5);
   });
 
   it('a solid part has no thin data', () => {
