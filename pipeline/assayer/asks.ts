@@ -3,18 +3,13 @@ import { join } from 'node:path';
 import type { Duck } from '../lib/duck.js';
 import { shapeMesh } from '../lib/towers/join.js';
 import {
+  drawnTwice,
   parseShapeFile,
   type Comparison,
   type DrawnBy,
   type ShapeFile
 } from '../lib/towers/shape.js';
-import {
-  replacedBy,
-  siteOf,
-  todayPieces,
-  type RawFiles,
-  type TowerSite
-} from '../lib/towers/site.js';
+import { replacedBy, siteOf, todayPieces, type TowerSite } from '../lib/towers/site.js';
 import { buildingsAt, gridCorners, smallFits } from '../steps/towers-building.js';
 import {
   alsoDrawn,
@@ -24,6 +19,7 @@ import {
   findBuilding,
   linesToModel,
   newFile,
+  readShape,
   Refused,
   shapeFileNames,
   shapesIn,
@@ -34,13 +30,20 @@ import { bytesOf, cornersOf } from './corners.js';
 import { foldFile } from './fold-file.js';
 import { reviewBeside, reviewHold } from './review.js';
 import { writeVerdict, type GivenVerdict } from './review-file.js';
-import { scoreHeld, writeScore, type Measured, type ScoreHeld } from './score-file.js';
+import {
+  scoreHeld,
+  staleScores,
+  writeScore,
+  type Measured,
+  type ScoreFiles,
+  type ScoreHeld,
+  type StaleScores
+} from './score-file.js';
 import { sharedGround, type SharedGround } from './shared-ground.js';
 
-export interface WorkerOptions extends RawFiles {
+export interface WorkerOptions extends ScoreFiles {
   /** The folder of the city's tables. */
   cityDir: string;
-  repoRoot: string;
   /** The process that a worker ends with; without it, the one that started the worker. */
   startedBy?: number;
 }
@@ -62,7 +65,9 @@ export type Ask =
       frame: ShapeFile['frame'];
       want: ('today' | 'model')[];
     }
-  | { kind: 'score-hold'; towersDir: string; name: string; text: string; stale: boolean }
+  | { kind: 'score-hold'; towersDir: string; name: string; text: string }
+  /** Reads the files of those names as they are now, or with no names every file. */
+  | { kind: 'score-stale'; towersDir: string; names: string[] }
   | {
       kind: 'score-write';
       towersDir: string;
@@ -215,20 +220,49 @@ async function meshes(
   };
 }
 
-/**
- * Refuses a file whose building another draws too. With `stale`, `why` is what makes its comparison
- * out of date, or null when there is nothing to do; without, the file is to be scored.
- */
+/** Refuses a file whose building another draws too. */
 async function scoreHold(
   o: WorkerOptions,
   db: Duck,
-  { towersDir, name, text, stale }: AskOf<'score-hold'>
+  { towersDir, name, text }: AskOf<'score-hold'>
 ): Promise<Answered<ScoreHeld>> {
   const file = parseShapeFile(text, name);
   const files = new Map<string, DrawnBy>(shapesIn(towersDir).files).set(file.bid, file);
   const twice = alsoDrawn(files, file.bid);
-  if (twice.length) throw new Refused(`${twice.join('\n')}: no score`, 1);
-  return { answer: await scoreHeld(o, db, file, stale) };
+  if (twice.length) throw new Refused(noScore(twice), 1);
+  return { answer: await scoreHeld(o, db, file) };
+}
+
+const noScore = (problems: readonly string[]): string => `${problems.join('\n')}: no score`;
+
+/** Which files have to be scored again, by the files' names; one that cannot be is told apart. */
+async function scoreStale(
+  o: WorkerOptions,
+  db: Duck,
+  { towersDir, names }: AskOf<'score-stale'>
+): Promise<Answered<StaleScores>> {
+  const files = new Map<string, ShapeFile>();
+  const failed: StaleScores['failed'] = [];
+  const asked = names.length ? new Set(names) : shapeFileNames(towersDir).values();
+  for (const name of [...asked].sort())
+    try {
+      files.set(name, readShape(towersDir, name));
+    } catch (error) {
+      failed.push({ name, why: (error as Error).message });
+    }
+  // every file is read already when all are asked about
+  const drawn = new Map<string, DrawnBy>(names.length ? shapesIn(towersDir).files : []);
+  for (const file of files.values()) drawn.set(file.bid, file);
+  const twice = drawnTwice(drawn);
+  for (const [name, { bid }] of files) {
+    const own = twice.filter(({ bids }) => bids.includes(bid)).map(({ problem }) => problem);
+    if (!own.length) continue;
+    failed.push({ name, why: noScore(own) });
+    files.delete(name);
+  }
+  const scores = await staleScores(o, db, files);
+  const inOrder = [...failed, ...scores.failed].sort((a, b) => (a.name < b.name ? -1 : 1));
+  return { answer: { stale: scores.stale, failed: inOrder } };
 }
 
 async function fold(
@@ -289,7 +323,9 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
     case 'meshes':
       return meshes(ask.want.includes('today') ? await withFits(o) : o, db, ask);
     case 'score-hold':
-      return scoreHold(ask.stale ? await withFits(o) : o, db, ask);
+      return scoreHold(o, db, ask);
+    case 'score-stale':
+      return scoreStale(await withFits(o), db, ask);
     case 'score-write':
       return { answer: { line: await writeScore(await withFits(o), db, ask) } };
     case 'fold':

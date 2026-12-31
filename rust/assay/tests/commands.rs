@@ -643,6 +643,94 @@ fn a_file_whose_scores_are_out_of_date_says_why_and_the_others_nothing() {
 }
 
 #[test]
+fn why_is_asked_once_for_many_files_or_for_all() {
+    let (place, server) = place();
+    for name in ["L1_a", "L1_b", "L1_c"] {
+        place.write_shape(name, shape(&[BOX]));
+    }
+    let mut gone = shape(&[BOX]);
+    gone["isGone"] = true.into();
+    place.write_shape("L1_gone", gone);
+    let told = "L1_gone.json: the data has no building of that id\n";
+    let out = "L1_a.json: not scored\nL1_b.json: not scored\nL1_c.json: not scored\n";
+    assert_eq!(
+        server.done("score --why"),
+        (1, out.to_owned(), told.to_owned())
+    );
+    assert_eq!(lines(&place.at("asks")), ["score-stale"]);
+
+    // one that is not there leaves the others to be told
+    let (code, out, err) = server.done("score a other c --why");
+    assert_eq!(
+        (code, out.as_str()),
+        (1, "L1_a.json: not scored\nL1_c.json: not scored\n")
+    );
+    assert!(err.starts_with("other has no shape file"), "{err}");
+    let asks = lines(&place.at("asks"));
+    assert_eq!(asks[1..], ["find", "find", "find", "score-stale"]);
+    // and none at all are not all
+    let (code, out, _) = server.done("score other another --why");
+    assert_eq!((code, out.as_str()), (1, ""));
+}
+
+/// All of the city's in one would pass what a worker may take.
+#[test]
+fn a_worker_is_asked_about_fifty_files_at_a_time() {
+    let (place, server) = place();
+    for n in 0..101 {
+        place.write_shape(&format!("L1_b{n:03}"), shape(&[BOX]));
+    }
+    let (code, out, err) = server.done("score --why");
+    assert_eq!((code, err.as_str()), (0, ""));
+    let all: String = (0..101)
+        .map(|n| format!("L1_b{n:03}.json: not scored\n"))
+        .collect();
+    assert_eq!(out, all);
+    assert_eq!(lines(&place.at("asks")), ["score-stale"; 3]);
+}
+
+#[test]
+fn the_client_asks_once_which_scores_are_old_and_then_for_each_of_those() {
+    let place = Place::new(6);
+    write_survey(&place);
+    let _server = place.server_for_client();
+    let mut scored = shape(&[BOX]);
+    scored["comparison"] = json!({ "points": 1 });
+    place.write_shape("L1_done", scored);
+    place.write_shape("L1_a", shape(&[BOX]));
+    place.write_shape("L1_b", shape(&[BOX]));
+    let asked = || {
+        let asks = lines(&place.at("asks"));
+        let of = |kind: &str| asks.iter().filter(|ask| *ask == kind).count();
+        [of("score-stale"), of("score-hold"), of("score-write")]
+    };
+    let (code, out, err) = client(&place, "score --stale --dry-run", None, None);
+    assert_eq!((code, err.as_str()), (0, ""), "{out}");
+    let head = "L1_a.json: not scored\nL1_b.json: not scored\n2 to score\nL1_a.json: on ";
+    assert!(out.starts_with(head), "{out}");
+    assert_eq!(out.lines().count(), 5, "{out}");
+    assert_eq!(asked(), [1, 2, 2]);
+
+    // one that cannot be asked about is told, and the others are scored
+    let mut gone = shape(&[BOX]);
+    gone["isGone"] = true.into();
+    place.write_shape("L1_gone", gone);
+    let (code, out, err) = client(&place, "score --stale", None, None);
+    assert_eq!(code, 1);
+    assert_eq!(err, "L1_gone.json: the data has no building of that id\n");
+    assert!(out.contains("\n2 to score\n"), "{out}");
+    assert_eq!(asked(), [2, 4, 4]);
+
+    let (code, out, _) = client(&place, "score --stale a done", None, None);
+    assert_eq!((code, out.as_str()), (0, "0 to score\n"));
+    assert_eq!(asked(), [3, 4, 4]);
+    // of one alone its own refusal is all there is
+    let (code, out, err) = client(&place, "score --stale gone", None, None);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert!(err.starts_with("L1_gone.json: "), "{err}");
+}
+
+#[test]
 fn a_building_with_no_file_is_scored_as_it_is_today() {
     let (place, server) = place();
     let (code, out, err) = server.done("score made");

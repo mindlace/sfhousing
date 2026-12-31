@@ -26,7 +26,8 @@ const options: WorkerOptions = {
   rawDir: join(MINI, 'raw'),
   byName: true,
   cityDir: join(folder(), 'city'),
-  repoRoot: process.cwd()
+  repoRoot: process.cwd(),
+  keptDir: null
 };
 let db: Duck;
 beforeAll(async () => {

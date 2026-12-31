@@ -131,14 +131,29 @@ pub fn all(worktree: &Path) -> Result<Vec<(String, String)>> {
     for entry in fs::read_dir(&folder).map_err(Error::at(&folder))? {
         let name = entry.map_err(Error::at(&folder))?.file_name();
         let name = name.to_string_lossy().into_owned();
-        let bid = name.strip_suffix(".json").and_then(|of| of.split_once('_'));
-        if let Some((_, bid)) = bid {
+        if let Some(bid) = bid_of(&name) {
             let bid = bid.to_owned();
             found.push((name, bid));
         }
     }
     found.sort();
     Ok(found)
+}
+
+/// The building that a file's name gives.
+pub fn bid_of(name: &str) -> Option<&str> {
+    let (_, bid) = name.strip_suffix(".json")?.split_once('_')?;
+    Some(bid)
+}
+
+/// A line that says something of a file or a building, its name first and once.
+pub fn told_of(name: &str, why: &str) -> String {
+    let why = why.trim_end();
+    if why.starts_with(name) {
+        format!("{why}\n")
+    } else {
+        format!("{name}: {why}\n")
+    }
 }
 
 /// What the evidence is read by.

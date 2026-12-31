@@ -195,6 +195,10 @@ export async function siteOf(
   return site;
 }
 
+/** The roof fits that today's shapes are made with, null for none. */
+export const fitsFileOf = (o: RawFiles): string | null =>
+  o.roofFitsFile ?? roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);
+
 /** The pieces `solids` makes of the buildings today, no shape file read, in the order given. */
 export async function todayPieces(
   db: Duck,
@@ -209,7 +213,7 @@ export async function todayPieces(
 async function piecesOfOne(db: Duck, o: RawFiles, bid: string): Promise<ArtifactPiece[]> {
   const rows = await renderRows(db, bid, bid);
   const lots = await lotsOf(db, bid, bid);
-  const fitsParquet = o.roofFitsFile ?? roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);
+  const fitsParquet = fitsFileOf(o);
   const fits = fitsParquet
     ? (await fitsOf(db, fitsParquet, bid, bid)).fits
     : new Map<string, FitRow>();

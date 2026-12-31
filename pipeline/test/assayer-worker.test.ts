@@ -1,6 +1,7 @@
 // The assayer's Node worker on the mini fixture: the process and its frames, then each ask.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
+  cpSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -24,9 +25,12 @@ import { readShape, shapesIn } from '../assayer/buildings';
 import { checkShape } from '../assayer/check';
 import type { ReviewHeld } from '../assayer/review';
 import { replaceShape, type Packet } from '../assayer/review-file';
+import type { StaleScores } from '../assayer/score-file';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { openDuck, type Duck } from '../lib/duck';
-import { entryHash } from '../lib/lock';
+import { entryHash, readLock, writeLock } from '../lib/lock';
+import { SOLIDS_ID } from '../lib/solids/artifact';
+import { comparisonHashes, staleComparison } from '../lib/towers/comparison';
 import { pointsHash } from '../lib/towers/review';
 import {
   formatShapeFile,
@@ -35,9 +39,10 @@ import {
   type Point2,
   type ShapeFile
 } from '../lib/towers/shape';
-import { siteOf, surveyLock, type TowerSite } from '../lib/towers/site';
+import { replacedBy, siteOf, surveyLock, todayPieces, type TowerSite } from '../lib/towers/site';
 import { volume } from '../lib/towers/surface';
 import { LIDAR_ID } from '../sources/lidar';
+import { solidsCommand } from '../steps/solids';
 import { openCity, smallFits } from '../steps/towers-building';
 import { MINI } from './helpers';
 
@@ -67,7 +72,8 @@ const options: WorkerOptions = {
   rawDir: join(MINI, 'raw'),
   byName: true,
   cityDir: join(folder(), 'city'),
-  repoRoot: process.cwd()
+  repoRoot: process.cwd(),
+  keptDir: null
 };
 const workers: Worker[] = [];
 /** Processes that a test's failure would leave. */
@@ -677,6 +683,144 @@ describe('the other asks', () => {
       `${NAME}: changed while it was reviewed, so nothing is written`
     );
     expect(readFileSync(path, 'utf8')).toBe(formatShapeFile(made));
+  });
+});
+
+describe('which scores are old', () => {
+  const other = (bid: string, over: Partial<ShapeFile> = {}): [string, ShapeFile] => {
+    const lot = `35120${bid.slice(1)}`;
+    return [`${lot}_${bid}.json`, boxFile({ bid, lots: [lot], ...over })];
+  };
+  const hashesOf = async (file: ShapeFile) =>
+    comparisonHashes(
+      options,
+      file,
+      await siteOf(db, file.bid, replacedBy(file)),
+      await todayPieces(db, options, [file.bid, ...replacedBy(file)])
+    );
+  /** The file as a score leaves it. */
+  const scored = async (file: ShapeFile): Promise<ShapeFile> => {
+    const errors = { wallM: 1, roofM: 1, triangles: 12 };
+    const hashes = await hashesOf(file);
+    return {
+      ...file,
+      comparison: { hashes, points: 9, trees: null, today: errors, model: errors }
+    };
+  };
+  const folderOf = (files: [string, ShapeFile][]): string => {
+    const towersDir = folder();
+    for (const [name, file] of files) writeFileSync(join(towersDir, name), formatShapeFile(file));
+    return towersDir;
+  };
+  /** What an ask answers, and what it says of the plain shapes. */
+  const asked = async (towersDir: string, names: string[], o: Partial<WorkerOptions> = {}) => {
+    const said: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((line) => void said.push(line));
+    try {
+      const ask: Ask = { kind: 'score-stale', towersDir, names };
+      const { answer: given } = await answer({ ...options, ...o }, db, ask);
+      return { given: given as StaleScores, said };
+    } finally {
+      spy.mockRestore();
+    }
+  };
+  const guesses = [{ what: 'a roof', why: 'no point there' }];
+  /** b14 in date with b13 in it, b10 scored before a change, b06 never scored. */
+  const three = async (): Promise<[string, ShapeFile][]> => {
+    const [name, b10] = other('b10', { lots: ['3512010', '3512011'] });
+    return [
+      other('b06'),
+      [name, { ...(await scored(b10)), guesses }],
+      [NAME, await scored(boxFile({ replaces: [{ bid: 'b13' }] }))]
+    ];
+  };
+
+  it('names those that are, each with why, as each file by itself is told', async () => {
+    const files = await three();
+    const { given } = await asked(folderOf(files), []);
+    expect(given).toEqual({
+      stale: [
+        { name: '3512006_b06.json', bid: 'b06', why: 'not scored' },
+        { name: '3512010_b10.json', bid: 'b10', why: 'scored before a change of its shape' }
+      ],
+      failed: []
+    });
+    for (const [name, file] of files) {
+      const why = staleComparison(file, await hashesOf(file));
+      expect(given.stale.find((one) => one.name === name)?.why ?? null).toBe(why);
+    }
+  });
+
+  it('answers for those it is asked about alone', async () => {
+    const { given } = await asked(folderOf(await three()), [NAME, '3512006_b06.json']);
+    expect(given.stale.map(({ bid }) => bid)).toEqual(['b06']);
+  });
+
+  it('tells which cannot be asked about, and answers for the others', async () => {
+    const files = await three();
+    const [lost, gone] = [other('lost'), other('b04', { replaces: [{ bid: 'gone' }] })];
+    // two that draw b05
+    const twice = [other('b05'), other('b03', { replaces: [{ bid: 'b05' }] })];
+    const towersDir = folderOf([...files, lost, gone, ...twice]);
+    writeFileSync(join(towersDir, '3512001_b01.json'), '{');
+    const { given } = await asked(towersDir, []);
+    expect(given.stale.map(({ bid }) => bid)).toEqual(['b06', 'b10']);
+    const both = '3512003_b03.json: it replaces b05, which 3512005_b05.json draws: no score';
+    expect(given.failed).toEqual([
+      { name: '3512001_b01.json', why: expect.stringMatching(/^3512001_b01\.json: /) },
+      { name: '3512003_b03.json', why: both },
+      {
+        name: '3512004_b04.json',
+        why: expect.stringMatching(/replaces gone, and the data has no/)
+      },
+      { name: '3512005_b05.json', why: both },
+      { name: lost[0], why: 'lost: the data has no building of that id' }
+    ]);
+    // the other file that draws it is seen when only one is asked about, too
+    const { given: one } = await asked(towersDir, ['3512005_b05.json']);
+    expect(one).toEqual({ stale: [], failed: [{ name: '3512005_b05.json', why: both }] });
+  });
+
+  it('makes each plain shape once', async () => {
+    const towersDir = folderOf(await three());
+    const keptDir = join(folder(), 'kept');
+    const first = await asked(towersDir, [], { keptDir });
+    expect(first.said).toEqual(['solids: 0 kept, 4 made, 0 checked again']);
+    const again = await asked(towersDir, [], { keptDir });
+    expect(again.said).toEqual(['solids: 4 kept, 0 made, 0 checked again']);
+    expect(again.given).toEqual(first.given);
+  });
+
+  it('takes the shapes that `solids` kept, whichever file the fits are read from', async () => {
+    const dir = folder();
+    const [lockPath, keptDir] = [join(dir, 'sources.lock.json'), join(dir, 'kept')];
+    writeLock(lockPath, {
+      sources: readLock(options.lockPath).sources.filter(({ id }) => id !== SOLIDS_ID)
+    });
+    cpSync(options.rawDir, join(dir, 'raw'), { recursive: true });
+    const quiet = () => {};
+    const run = { lockPath, rawDir: join(dir, 'raw'), byName: true, repoRoot: options.repoRoot };
+    expect(await solidsCommand({ ...run, fixture: true, keptDir, out: quiet, err: quiet })).toBe(0);
+    const towersDir = folderOf(await three());
+    for (const roofFitsFile of [undefined, await smallFits(options, options.cityDir)]) {
+      const { said } = await asked(towersDir, [], { keptDir, roofFitsFile });
+      expect(said).toEqual(['solids: 4 kept, 0 made, 0 checked again']);
+    }
+  });
+
+  it('holds a score that is written to the same hashes', async () => {
+    const [name, file] = [NAME, boxFile()];
+    const towersDir = folderOf([[name, file]]);
+    const errors = { wallM: 1, roofM: 1, triangles: 12 };
+    await asked(towersDir, []); // nothing is written by it
+    expect(readFileSync(join(towersDir, name), 'utf8')).toBe(formatShapeFile(file));
+    await answer(options, db, {
+      ...{ kind: 'score-write', towersDir, name, text: formatShapeFile(file), trees: null },
+      ...{ measured: { points: 9, versions: { today: errors, model: errors } }, dryRun: false }
+    });
+    const { comparison } = parseShapeFile(readFileSync(join(towersDir, name), 'utf8'), name);
+    expect(comparison!.hashes).toEqual(await hashesOf(file));
+    expect((await asked(towersDir, [])).given).toEqual({ stale: [], failed: [] });
   });
 });
 

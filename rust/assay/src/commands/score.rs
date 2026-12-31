@@ -10,14 +10,20 @@ use super::times::Stage;
 use super::trees::{Listed, left_out};
 use super::words::Part;
 use super::{Answer, Job, Stop};
-use crate::Ask;
+use crate::{Ask, shape_file};
 
-/// What `score-hold` answers.
+/// What `score-stale` answers.
 #[derive(Deserialize)]
-struct Held {
-    why: Option<String>,
-    #[serde(flatten)]
-    listed: Listed,
+struct Stale {
+    stale: Vec<OfFile>,
+    /// Those that cannot be asked about.
+    failed: Vec<OfFile>,
+}
+
+#[derive(Deserialize)]
+struct OfFile {
+    name: String,
+    why: String,
 }
 
 /// What `score-write` answers.
@@ -33,22 +39,15 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         if part == Part::Whole {
             return of_today(job, building);
         }
-        let bid = &found.bid;
-        let why = format!("{bid} has no shape file: run scripts/assay new {bid}");
-        return Err(Stop::asked_wrongly(why));
+        return Err(no_file(&found.bid));
     };
     let (name, text) = (file.name.clone(), file.text.text.clone());
     let hold = Ask::ScoreHold {
         towers_dir: job.towers_dir(),
         name: name.clone(),
         text: text.clone(),
-        stale: part == Part::Why,
     };
-    let (Held { why, listed }, _) = job.ask(&hold)?;
-    if part == Part::Why {
-        let line = why.map(|why| format!("{name}: {why}\n"));
-        return Ok(Answer::of(line.unwrap_or_default()));
-    }
+    let (listed, _): (Listed, _) = job.ask(&hold)?;
 
     let (placed, _turn) = job.place(found, Some(file))?;
     let Some(cut) = job.model(&placed)? else {
@@ -89,6 +88,64 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
         }
         _ => format!("{line}\n"),
     }))
+}
+
+/// How many files a worker is asked about at once, of the 60 s of processor time and the 1 GB it may
+/// have. Making the plain shapes of 50 took 19 s and 971 MB at the most, over all the city's files;
+/// all of them in one ask passed 1 GB.
+const FILES_AT_ONCE: usize = 50;
+
+fn no_file(bid: &str) -> Stop {
+    Stop::asked_wrongly(format!(
+        "{bid} has no shape file: run scripts/assay new {bid}"
+    ))
+}
+
+/// Why the comparison of each building's file is out of date, or with no buildings of every file: a
+/// line a file, its name first, and nothing of one in date. Those that cannot be asked about are
+/// told as errors, with code 1; nothing is measured.
+pub fn why(job: &Job, buildings: &[String]) -> Result<Answer, Stop> {
+    let mut names = Vec::new();
+    let mut err = String::new();
+    for building in buildings {
+        let named = job.find(building).and_then(|found| {
+            let none = || no_file(&found.bid);
+            found.name.ok_or_else(none)
+        });
+        match named {
+            Ok(name) => names.push(name),
+            Err(Stop::Refused { why, .. }) if buildings.len() > 1 => {
+                err += &shape_file::told_of(building, &why);
+            }
+            Err(why) => return Err(why),
+        }
+    }
+    if buildings.is_empty() {
+        // code 1 is for files that are named: here nothing is told of any
+        let all = shape_file::all(&job.request.worktree);
+        let all = all.map_err(|why| Stop::Failed(why.to_string()))?;
+        names = all.into_iter().map(|(name, _)| name).collect();
+    }
+    let told = |files: Vec<OfFile>| -> String {
+        let line = |OfFile { name, why }: &OfFile| shape_file::told_of(name, why);
+        files.iter().map(line).collect()
+    };
+    let mut out = String::new();
+    for names in names.chunks(FILES_AT_ONCE) {
+        if (job.gone)() {
+            return Err(Stop::Gone);
+        }
+        let ask = Ask::ScoreStale {
+            towers_dir: job.towers_dir(),
+            names: names.to_vec(),
+        };
+        let (Stale { stale, failed }, _) =
+            job.ask(&ask).map_err(|why| Stop::Failed(why.to_string()))?;
+        out += &told(stale);
+        err += &told(failed);
+    }
+    let code = i32::from(!err.is_empty());
+    Ok(Answer { code, out, err })
 }
 
 /// What a LiDAR top of 0.0 is, when the report has one: the measure takes no point for the ground.

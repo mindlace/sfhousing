@@ -40,7 +40,11 @@ pub enum Ask {
         towers_dir: PathBuf,
         name: String,
         text: String,
-        stale: bool,
+    },
+    /// Of the files of those names, or with no names of every file. The worker reads them.
+    ScoreStale {
+        towers_dir: PathBuf,
+        names: Vec<String>,
     },
     ScoreWrite {
         towers_dir: PathBuf,
@@ -99,6 +103,7 @@ impl Ask {
             Ask::Check { .. } => "the mesh check",
             Ask::Meshes { .. } => "the making of the meshes",
             Ask::ScoreHold { .. } => "the reading of what a score is held to",
+            Ask::ScoreStale { .. } => "the search for scores that are out of date",
             Ask::ScoreWrite { .. } => "the writing of a score",
             Ask::Fold { .. } => "the folding of a shape file",
             Ask::ReviewHold { .. } => "the reading of what a review is held to",
@@ -200,14 +205,18 @@ mod tests {
             towers_dir: "/t".into(),
             name: "a.json".into(),
             text: "{}".into(),
-            stale: true,
         };
         assert_eq!(
             to_value(hold).unwrap(),
-            json!({
-                "kind": "score-hold", "towersDir": "/t", "name": "a.json", "text": "{}",
-                "stale": true
-            })
+            json!({ "kind": "score-hold", "towersDir": "/t", "name": "a.json", "text": "{}" })
+        );
+        let stale = Ask::ScoreStale {
+            towers_dir: "/t".into(),
+            names: vec!["a.json".into()],
+        };
+        assert_eq!(
+            to_value(stale).unwrap(),
+            json!({ "kind": "score-stale", "towersDir": "/t", "names": ["a.json"] })
         );
         let beside = Ask::ReviewBeside {
             towers_dir: "/t".into(),

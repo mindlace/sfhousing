@@ -879,7 +879,7 @@ cp target/debug/assay "$7/release/assay"
           expect(code).toBe(1);
           expect(err).toMatch(/^3512001_b01\.json: /m);
           expect(err).toMatch(/^3512006_b06\.json: .*replaces gone/m);
-          expect(err).toMatch(/^3512999_lost\.json: no building/m);
+          expect(err).toMatch(/^3512999_lost\.json: .*no building/m);
           expect(err).toMatch(/^3512010_b10\.json: .*/m);
           expect(inFile()).toBeDefined();
         }

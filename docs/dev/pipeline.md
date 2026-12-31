@@ -169,6 +169,7 @@ A step that works on one building at a time (`boxes` and `solids`) keeps each bu
 - **`--force`** of a step makes every result again and writes over what was kept.
 - Every run prints `<step>: <n> kept, <m> made, <s> checked again`. A run that was stopped goes on from the results it wrote.
 - **`npm run pipeline -- cache kept`** prints what each step keeps, its size and how many results no run has used for 30 days, then the size of `roofs-work/`, which it never clears. `cache kept --clean` removes those results (`KEEP_DAYS`) and temporary files over a day old. A result that is used is marked so at most once a day, by its file's time.
+- The assayer reads and writes the results of `solids` too, for the scores of the hand-made models ([assayer.md](assayer.md#the-score)). It makes no sample.
 - A step skipped through its index (`<step>: reused <key>`) does not mark its results, so after 30 days of that `--clean` removes them and the next change makes every one again.
 
 ## The build's parts

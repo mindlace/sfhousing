@@ -183,8 +183,10 @@ It takes its turns in [the line](#the-line) as `try` does, and gives them back w
 
 `scripts/assay score <id>… | --all | --stale [--dry-run]` holds today's shape and the file's to the same points and writes what it finds into the file's `comparison`, which decides whether the model is drawn ([the comparison](towers.md#the-comparison)). For a building with no shape file it prints today's shape alone.
 
-- The worker is asked twice. `score-hold` tells whether the comparison is out of date and which places the review lists, the trees apart; `score-write` takes the measures, works out the hashes and writes the file, or with `--dry-run` only gives the line.
-- `--stale` skips what is in date. For the others it prints why, then measures them.
+- For each file the worker is asked twice. `score-hold` tells which places the review lists, the trees apart; `score-write` takes the measures, works out the hashes and writes the file, or with `--dry-run` only gives the line.
+- `--stale` skips what is in date. For the others it prints why, then `<n> to score`, then measures them. The client asks once for all of them (`score [<id>…] --why`, its own word), and the server asks a worker about 50 files at a time (`score-stale`): all of the city's in one ask pass 1 GB. A file that cannot be asked about is told as an error, the others are scored, and the exit code is 1.
+- **The plain shapes.** A comparison is held to the shape that `solids` makes of the building and of those it replaces. The workers take these from the store that `solids` keeps, `kept/solids/` in the shared cache, under the same keys ([Kept results](pipeline.md#kept-results)), and keep there what they had to make. For all 2,375 files `--stale` took 23 s with every shape kept and under 3 minutes with none. The server's log says how many were kept and made. None is made again to be checked: each run of `solids` does that.
+- **After a change of the code or the lock** a server that runs answers no more: the change gives another version, and that one's server reads its own copy. The copy's code gives the same keys as the worktree's.
 - **Trees.** Where the review excuses any, the places are found on the shape and the cloud that `review` has (`commands/trees.rs`), and the points over them are taken out (`without_places`, `rust/measure`). The cloud without them is made anew and not kept. A tree that is not found again is an error: exit 1.
 - `try` measures by the same code but leaves nothing out: whoever makes a model has no review of it.
 

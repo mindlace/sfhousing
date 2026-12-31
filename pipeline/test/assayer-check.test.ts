@@ -35,7 +35,7 @@ beforeAll(async () => {
     repoRoot: process.cwd(),
     fixture: true
   };
-  options = { ...mini, cityDir };
+  options = { ...mini, cityDir, keptDir: null };
   db = await openCity(mini, cityDir);
 });
 afterAll(() => {

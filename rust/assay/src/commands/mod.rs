@@ -42,7 +42,7 @@ use crate::{
     weight_of, write_png,
 };
 use times::{Stage, Times};
-use words::{Asked, Command, Review, Score};
+use words::{Asked, Command, Part, Review, Score};
 
 pub const NO_EVIDENCE: &str = "no survey evidence (LiDAR)";
 /// How far past the footprint a shape is measured and drawn. A cloud's grid spans its model, which
@@ -323,6 +323,11 @@ pub fn run(job: &Job) -> Result<Answer, Stop> {
         },
         Command::New { building } => new::run(job, building),
         Command::List { building, json } => list::run(job, building.as_deref(), *json),
+        Command::Score(Score {
+            buildings,
+            part: Part::Why,
+            ..
+        }) => score::why(job, buildings),
         Command::Score(Score {
             buildings,
             dry_run,

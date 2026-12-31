@@ -23,6 +23,8 @@ import { assayerInputs, filesUnder, INPUTS_FILE } from '../assayer/inputs';
 import { prepare } from '../assayer/prepare';
 import { readFrames, writeFrame } from '../assayer/worker';
 import { copyFiles } from '../lib/copy-file';
+import { keptCodeHash } from '../lib/kept-code';
+import { TODAY_WORK_CODE } from '../lib/solids/today';
 import { MINI } from './helpers';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -78,7 +80,8 @@ describe('the copy', () => {
       rawDir: resolve(MINI, 'raw'),
       byName: true,
       cityDir: join(work, 'city'),
-      repoRoot: code
+      repoRoot: code,
+      keptDir: null
     };
     const worker = spawn(
       process.execPath,
@@ -99,6 +102,12 @@ describe('the copy', () => {
       worker.kill();
       renameSync(`${tree}-away`, tree);
     }
+  });
+
+  it('keeps plain shapes under the hash that `solids` keeps them under', () => {
+    // the copy is younger than this process
+    const now = Date.now() + 60_000;
+    expect(keptCodeHash(tree, TODAY_WORK_CODE, now)).toBe(keptCodeHash(ROOT, TODAY_WORK_CODE, now));
   });
 
   it('keeps the bytes and the right to run a program', () => {

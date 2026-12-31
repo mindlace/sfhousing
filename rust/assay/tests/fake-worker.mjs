@@ -193,11 +193,23 @@ const kinds = {
     });
     return [{ corners: made.map((mesh) => mesh.length / 3) }, bytesOf(made.flat())];
   },
-  'score-hold'({ name, text, stale }) {
-    const file = parsed(name, text);
-    return [
-      { why: stale && !file.comparison ? 'not scored' : null, trees: file.trees ?? [], others: [] }
-    ];
+  'score-hold'({ name, text }) {
+    return [{ trees: parsed(name, text).trees ?? [], others: [] }];
+  },
+  'score-stale'({ towersDir, names }) {
+    const [stale, failed] = [[], []];
+    for (const name of names.length ? names : readdirSync(towersDir).sort())
+      try {
+        const file = parsed(name, readFileSync(join(towersDir, name), 'utf8'));
+        if (file.isGone) failed.push({ name, why: 'the data has no building of that id' });
+        else if (!file.comparison) {
+          const bid = name.slice(name.indexOf('_') + 1, -'.json'.length);
+          stale.push({ name, bid, why: 'not scored' });
+        }
+      } catch (error) {
+        failed.push({ name, why: error.message });
+      }
+    return [{ stale, failed }];
   },
   'score-write'({ towersDir, name, text, measured, trees, dryRun }) {
     if (readFileSync(join(towersDir, name), 'utf8') !== text)
