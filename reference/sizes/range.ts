@@ -28,6 +28,9 @@ function spreadsOf(source: SizeSource, s: Spreads): Partial<Record<SizeClass, Sp
       return one(s.share);
     case 'planning-share-stated':
       return one(s.statedShare);
+    case 'shape-share':
+    case 'footprint-share':
+      return one(s.lotShare);
     case 'ground-floor':
       return one(s.groundFloor);
     case 'office-allocation':
@@ -45,7 +48,8 @@ function spreadsOf(source: SizeSource, s: Spreads): Partial<Record<SizeClass, Sp
 
 /**
  * What a source gives, in square feet that compare with Planning's. A `value` is in square feet but
- * for a shape, which is a volume in cubic metres; of a ground floor it is the footprint. `by` is
+ * for a shape, which is a volume in cubic metres; of a ground floor it is the footprint, and of a
+ * part of a shape or a footprint the part as it is already turned. `by` is
  * the spread of a source that is read of something else than what `spreadsOf` has.
  */
 export function squareFeetOf(

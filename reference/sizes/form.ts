@@ -12,7 +12,9 @@ export const SIZE_SOURCES = [
   'planning-share-stated',
   'roll',
   'shape',
+  'shape-share',
   'footprint',
+  'footprint-share',
   // a use of it
   'office-allocation',
   'words',

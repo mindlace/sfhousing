@@ -163,10 +163,16 @@ describe("a finished building's total", () => {
     const sizes = sizesOf(two, { cases: {} });
     // 10,764 square feet by 3 and 1 stories; the spread of such a part is 0.8 to 1.25.
     expect(sizes[A]).toMatchObject({
-      total: { squareFeet: 8_073, low: 6_458, high: 10_091, source: 'shape', mark: 'estimated' },
+      total: {
+        squareFeet: 8_073,
+        low: 6_458,
+        high: 10_091,
+        source: 'shape-share',
+        mark: 'estimated'
+      },
       flags: ['lot-shared']
     });
-    expect(sizes[B].total).toMatchObject({ squareFeet: 2_691, source: 'shape' });
+    expect(sizes[B].total).toMatchObject({ squareFeet: 2_691, source: 'shape-share' });
     // Its own, not a share's of a figure.
     const wide = { ...spreads, lotShare: { ...spreads.lotShare, low: 0.5, high: 2 } };
     const [first] = sizesOfBuildings(buildingSources(two, { cases: {} }), wide);
@@ -501,7 +507,7 @@ describe("the permit's cost beside a size read off the lot", () => {
     const two = [building(), building({ id: '201301010002' })];
     const part = sizesOf(two, costing(100_000, { cases: {}, rolls: [] }));
     expect(part[A]).toMatchObject(aside);
-    expect(part[B]).toMatchObject({ total: { source: 'shape' }, flags: ['lot-shared'] });
+    expect(part[B]).toMatchObject({ total: { source: 'shape-share' }, flags: ['lot-shared'] });
     const low = sizeOf({ stories: 5 }, null, costing(200_000, { rolls: [], shapes: [LOW] }));
     expect(low).toMatchObject(aside);
   });

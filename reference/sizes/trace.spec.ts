@@ -109,7 +109,8 @@ describe('traceSizes', () => {
     expect(faultsOf(sizes, from)).toEqual([
       `lot:0001001: its floor is given to ${BUILDING} and ${other}`
     ]);
-    sizes.things.set(other, { ...own, thing: other, flags: ['lot-shared'] });
+    const part = { ...own.total!, source: 'shape-share' as const };
+    sizes.things.set(other, { ...own, thing: other, total: part });
     expect(faultsOf(sizes, from)).toEqual([]);
   });
 

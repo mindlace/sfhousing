@@ -216,6 +216,21 @@ describe('rangeOfSum', () => {
     expect(off.high / off.value).toBeLessThan(1.01);
   });
 
+  it("gives a part of a lot's shape the lean of such parts, and not the shape's", () => {
+    const leaning = {
+      ...spreads,
+      lotShare: spread(0.5, 1.25, 0.8, { n: 10_000, truthOverSizes: 1.5 })
+    };
+    const over = (source: 'shape' | 'shape-share' | 'footprint-share') => {
+      const sizes = Array(10_000).fill({ ...amount(10_000, 'shape-share'), source });
+      const { value, high } = rangeOfSum(sizes, leaning);
+      return high / value;
+    };
+    expect(over('shape')).toBeLessThan(1.1);
+    expect(over('shape-share')).toBeGreaterThan(1.2);
+    expect(over('footprint-share')).toBe(over('shape-share'));
+  });
+
   it('gives shares no lean, since they add up to the figure they are of', () => {
     const shares = Array(10_000).fill(amount(10_000, 'planning-share'));
     const sum = rangeOfSum(shares, spreads);

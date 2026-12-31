@@ -142,11 +142,10 @@ function caseFaults(sizes: Sizes, { things }: SizeSources['history']): string[] 
 /** No lot's floor on the roll or by its shape is two live buildings' whole. */
 function lotFaults(sizes: Sizes, { things }: SizeSources['history']): string[] {
   const held = new Map<string, string>();
-  return [...sizes.things.values()].flatMap(({ thing, side, total, flags }) => {
+  return [...sizes.things.values()].flatMap(({ thing, side, total }) => {
     const isWhole =
       side === 'after' &&
       (total?.source === 'roll' || total?.source === 'shape') &&
-      !flags.includes('lot-shared') &&
       things.get(thing)?.thing.values.state !== 'ended';
     if (!isWhole) return [];
     return total.from.flatMap((lot) => {

@@ -236,14 +236,13 @@ function shapeTotal(b: BuildingInputs, spreads: Spreads): Amount | null {
   const of = { class: b.class, spreads, from: idsOfLots(b) };
   if (!b.lotShared) return amountFrom({ value, source, ...of });
   const part = Math.max(1, Math.round(squareFeetOf(value, source, b.class, spreads)));
-  return {
-    ...amountFrom({ value: part, source: 'planning-share', ...of, by: spreads.lotShare }),
-    source
-  };
+  return amountFrom({ value: part, source: `${source}-share`, ...of });
 }
 
 /** What is read off a building's lots, and may be of something else there. */
-const OFF_THE_LOT: ReadonlySet<string> = new Set(['roll', 'shape', 'footprint']);
+const OFF_THE_LOT: ReadonlySet<string> = new Set([
+  ...['roll', 'shape', 'shape-share', 'footprint', 'footprint-share']
+]);
 
 /** The flags in the order of the form, each once. */
 const inOrder = (flags: Flag[]): Flag[] => FLAGS.filter((f) => flags.includes(f));
@@ -265,12 +264,13 @@ interface ReadFor extends Pick<Looked, 'source' | 'gives'> {
 /**
  * The building's total from the first source that gives one, its range moved to any other that
  * disagrees. Of a finished one: Planning or its share, the roll, the shape, footprint times
- * stories, and with none of them its words. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
- * Planning, its words. A share by the homes or stories that are stated comes after the roll and the
- * shape: it is no source for a building that has either. A size read off the lot that the permit's
- * cost speaks against is of something else there, and no source; another source is only flagged. A
- * roll with too much or too little housing a home is no source either, where the shape fits them.
- * `looked` says of each source, in that order, what it gave and why it was used or not.
+ * stories, and with none of them its words. Of an open one: Planning, its words, the roll that
+ * shows it standing. Of an ended one: Planning, its words. A share by the homes or stories that are
+ * stated comes after the roll and the shape: it is no source for a building that has either. A size
+ * read off the lot that the permit's cost speaks against is of something else there, and no source;
+ * another source is only flagged. A roll with too much or too little housing a home is no source
+ * either, where the shape fits them. `looked` says of each source, in that order, what it gave and
+ * why it was used or not.
  */
 export function totalOf(
   b: BuildingInputs,
@@ -284,7 +284,8 @@ export function totalOf(
   const shape = isFinished ? shapeTotal(b, spreads) : null;
   const isOutside = (a: Amount): boolean =>
     isOutsideBand(b, splitByUse(b, a, spreads).byUse.housing?.squareFeet, spreads);
-  const footprint = shape?.source === 'footprint' ? shape : null;
+  const ownShape = b.volume !== null ? shape : null;
+  const footprint = b.volume === null ? shape : null;
   const noFootprint: Why | null =
     footprint && isTooLow(b, spreads)
       ? 'volume-too-low'
@@ -293,7 +294,6 @@ export function totalOf(
         : null;
   const planned = floor && isTotal ? amount(floorSum(floor), planningSource, floor.from) : null;
   const isStated = planned?.source === 'planning-share-stated';
-  const ownShape = shape?.source === 'shape' ? shape : null;
   const roll = b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b));
   const inForm = wordsTotal(b, spreads);
   const words = isFinished ? null : inForm;
@@ -369,13 +369,12 @@ export function totalOf(
   // been a twentieth to 1.35 times the better.
   const { size, disagree } = reach(
     first,
-    others.filter((o) => o.source !== 'footprint' && o.source !== 'planning-share-stated')
+    others.filter((o) => o !== footprint && o.source !== 'planning-share-stated')
   );
   if (disagree) flags.push('disagree');
   if (isApart(first)) flags.push('cost-apart');
   if ((first === roll || first === ownShape) && isOutside(first)) flags.push('lot-outside-band');
-  if (b.lotShared && (first.source === 'shape' || first.source === 'footprint'))
-    flags.push('lot-shared');
+  if (b.lotShared && first === shape) flags.push('lot-shared');
   return { total: size, flags: inOrder(flags), looked };
 }
 
