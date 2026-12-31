@@ -50,6 +50,10 @@
     {
       "part": "entrance canopy",
       "why": "It stood here before models had a boundary. Not looked at since."
+    },
+    {
+      "part": "north wall",
+      "why": "the points show its flat top at 5.3 to 6.2 m from y 18 to 19.6, along its whole length; it holds the terrace behind the tower, and the lot ends at y 17.5"
     }
   ],
   "shape": {

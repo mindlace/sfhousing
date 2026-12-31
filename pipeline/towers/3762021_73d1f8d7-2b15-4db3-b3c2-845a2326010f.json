@@ -10,37 +10,32 @@
   "frame": {"crs":"EPSG:7131","origin":[52640.119,27383.49],"angle":44.8},
   "shape": {
     "solids": [
-      {"name":"hall base","levels":[{"z":0,"rect":[-11.35,-12.2,6.1,11.9]},{"z":6.8}]},
-      {"name":"rear strip","levels":[{"z":0,"rect":[-11.35,11.8,6.1,12.3]},{"z":6.5}]},
+      {"name":"hall base","levels":[{"z":0,"rect":[-11.35,-12.2,5.95,11.9]},{"z":6.8}]},
+      {"name":"rear strip","levels":[{"z":0,"rect":[-11.35,11.8,5.95,12.3]},{"z":6.5}]},
       {"name":"sawtooth south","levels":[{"z":0,"rect":[-11.35,-11.7,5.95,-4.15]},{"z":6.84},{"z":10.03,"rect":[-11.35,-5.35,5.95,-5.25]}]},
       {"name":"sawtooth middle","levels":[{"z":0,"rect":[-11.35,-3.65,5.95,3.85]},{"z":6.84},{"z":10.03,"rect":[-11.35,2.6,5.95,2.7]}]},
       {"name":"sawtooth north","levels":[{"z":0,"rect":[-11.35,4.3,5.95,11.85]},{"z":6.84},{"z":10.03,"rect":[-11.35,10.55,5.95,10.65]}]},
-      {"name":"street parapet","levels":[{"z":0,"rect":[-11.35,-12.2,6.1,-11.9]},{"z":7.65}]},
-      {"name":"side aisle","levels":[{"z":0,"rect":[6,-12.2,11.4,12.3]},{"z":7.1},{"z":7.1,"rect":[6.7,-12.2,11.4,12.3]},{"z":9.38,"rect":[11.05,-12.2,11.4,12.3]}]},
-      {"name":"aisle street parapet low","levels":[{"z":0,"rect":[6,-12.2,9,-11.8]},{"z":8.35}]},
-      {"name":"aisle street parapet high","levels":[{"z":0,"rect":[8.9,-12.2,11.4,-11.8]},{"z":9.65}]},
-      {"name":"aisle rear parapet low","levels":[{"z":0,"rect":[6,11.7,9,12.3]},{"z":8.2}]},
-      {"name":"aisle rear parapet high","levels":[{"z":0,"rect":[8.9,11.7,11.4,12.3]},{"z":9.5}]}
+      {"name":"street parapet","levels":[{"z":0,"rect":[-11.35,-12.2,5.95,-11.9]},{"z":7.65}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "16d2a53c757b0b2ac4d35b199fd3353b72bd860ccf6c009fc18977c11bbf4826",
+      "shape": "d9812a3d07e4bc39a1f0f99a79ba6c41038a19f857daefcde13fbe5b1a773130",
       "today": "b49246d39168865df64d852777f4d6adc6774bc48733547d5267ac860b60ec57",
       "points": "65e29acf6259f3961544ef038325ef73501926723fdf6d5ad38ebb976f5c644c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 30777,
+    "points": 30111,
     "trees": null,
     "today": {
       "wallM": 0.097,
-      "roofM": 0.1,
+      "roofM": 0.073,
       "triangles": 256
     },
     "model": {
       "wallM": 0.117,
-      "roofM": 0.054,
-      "triangles": 152
+      "roofM": 0.055,
+      "triangles": 100
     }
   }
 }

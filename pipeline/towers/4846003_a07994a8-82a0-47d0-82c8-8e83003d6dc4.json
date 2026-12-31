@@ -13,11 +13,6 @@
       "why": "The points show the roofs and little of what stands under them"
     },
     {
-      "what": "east annex",
-      "value": "solid to the ground",
-      "why": "The points show its roof, not whether its sides are open"
-    },
-    {
       "what": "canopy thickness",
       "value": "0.3 m at its low edge",
       "why": "Its underside is not in the points"
@@ -41,8 +36,7 @@
       {"name":"east shed","levels":[{"z":0,"outline":[[-0.4,-19.2],[18.1,-19.2],[18.1,-5.9],[-0.4,-5.9]]},{"z":3.75},{"z":5.3,"outline":[[-0.4,-6],[18.1,-6],[18.1,-5.9],[-0.4,-5.9]]}]},
       {"name":"yard deck","box":[-6.3,2.6,0,-0.3,9,4.4]},
       {"name":"yard roof","levels":[{"z":0,"outline":[[-6.3,8.8],[-0.3,8.8],[-0.3,18],[-6.3,18]]},{"z":4.8},{"z":5.75,"outline":[[-6.3,8.8],[-0.3,8.8],[-0.3,8.9],[-6.3,8.9]]}]},
-      {"name":"south canopy","levels":[{"z":3.05,"outline":[[-11.1,-20.6],[-0.3,-20.6],[-0.3,-12.6],[-11.1,-12.6]]},{"z":3.35},{"z":4.35,"outline":[[-11.1,-12.7],[-0.3,-12.7],[-0.3,-12.6],[-11.1,-12.6]]}]},
-      {"name":"east annex","levels":[{"z":0,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-14.9],[18,-14.9]]},{"z":2.15},{"z":2.5,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-19.099999999999998],[18,-19.099999999999998]]}]}
+      {"name":"south canopy","levels":[{"z":3.05,"outline":[[-11.1,-20.6],[-0.3,-20.6],[-0.3,-12.6],[-11.1,-12.6]]},{"z":3.35},{"z":4.35,"outline":[[-11.1,-12.7],[-0.3,-12.7],[-0.3,-12.6],[-11.1,-12.6]]}]}
     ]
   },
   "review": {
@@ -76,22 +70,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c4e98861c02a16715f47c215d046732b07baea7545390202ec0947fb0a696d12",
+      "shape": "6fe8eba4cbd4cf532dcb73e71f2904ae59e6090be8b7a4c80eec7ebd1fcb23a3",
       "today": "7f73c0c6a7070f19bac0c0263f6a92d3b553375633eec4725b97988cb47ba122",
       "points": "63fa894c5a202bb7e48add2f1f897213c77700fd9433ebf1c9276d6f1c19feb3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 136654,
+    "points": 133195,
     "trees": null,
     "today": {
       "wallM": 0.33,
-      "roofM": 0.248,
+      "roofM": 0.221,
       "triangles": 566
     },
     "model": {
       "wallM": 0.171,
-      "roofM": 0.143,
-      "triangles": 152
+      "roofM": 0.129,
+      "triangles": 136
     }
   }
 }

@@ -43,11 +43,6 @@
       "why": "the LiDAR gives their tops; read from the 1974 photo"
     },
     {
-      "what": "the strip along the south side, 2.2 m wide and 8.6 to 18.8 m tall: whose it is",
-      "value": "drawn, to the mapped footprint",
-      "why": "the footprint takes it in and the LiDAR has its roofs, but the hotel ends at the wall north of it; it looks like the neighbour"
-    },
-    {
       "what": "where the light court ends below, and its floors under 16 m",
       "value": "7 m",
       "why": "the neighbour stands before it"
@@ -304,38 +299,31 @@
       {"name":"penthouse, north-west","box":[-1.7,4.3,50.8,1.3,8.04,53.5]},
       {"name":"upper penthouse","box":[1,4.12,50.8,8.42,8.04,54.63]},
       {"name":"upper penthouse, parapet","levels":[{"z":54.4,"outline":[[4.9,4.12],[8.42,4.12],[8.42,8.04],[4.9,8.04],[4.9,7.74],[8.12,7.74],[8.12,4.42],[4.9,4.42]]},{"z":55.25}]},
-      {"name":"low roof behind","box":[-12.7,-6.12,0,-9.17,8.04,7.55]},
-      {"name":"low roof, kerb","box":[-12.7,-0.7,0,-11.45,8.04,8.2]},
-      {"name":"low roof, kerb south","box":[-12.7,-6.12,0,-11.5,-0.7,9.55]},
-      {"name":"low roof, north kerb","box":[-12.7,7.1,0,-9.5,8.04,8.3]},
-      {"name":"strip south, west","box":[-12.7,-8.35,0,-0.5,-6.12,8.6]},
-      {"name":"strip south, west, high edge","box":[-12.7,-8.35,0,-0.5,-7.55,9.25]},
-      {"name":"strip south, west, block","box":[-12.7,-8.35,0,-11.6,-7.4,12.7]},
-      {"name":"strip south, west, parapet","box":[-12.7,-6.4,0,-0.5,-6.02,9.6]},
-      {"name":"low roof, south parapet","box":[-12.7,-6.4,0,-9.17,-5.75,9.6]},
-      {"name":"strip south, east","box":[-0.5,-8.35,0,12.8,-6.12,15.92]},
-      {"name":"strip south, east, parapet","box":[-0.5,-6.45,0,4.95,-6.02,16.95]},
-      {"name":"strip south, sloped roof","levels":[{"z":15.5,"rect":[5,-8.1,12.4,-6.02]},{"z":15.92,"rect":[5,-8.1,12.1,-6.02]},{"z":18.82,"rect":[5,-8.1,6.6,-6.02]}]}
+      {"name":"low roof behind","box":[-12.55,-6.12,0,-9.17,8.04,7.55]},
+      {"name":"low roof, kerb","box":[-12.55,-0.7,0,-11.45,8.04,8.2]},
+      {"name":"low roof, kerb south","box":[-12.55,-6.12,0,-11.5,-0.7,9.55]},
+      {"name":"low roof, north kerb","box":[-12.55,7.1,0,-9.5,8.04,8.3]},
+      {"name":"low roof, south parapet","box":[-12.55,-6.12,0,-9.17,-5.75,9.6]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "b1e2fd8e7191fae0e7a264bd8afc9e9bf7cabff538c62db4078ecccbbd892074",
+      "shape": "442305cd0fa559616fc014f5f99e9199f8874309d01bbafc23234b3946773d63",
       "today": "4888c4853c16f29bed425f5d618ec77668e6155e7443b42efaeadb7ac6c7472a",
       "points": "09370a1793885ab822d468ac647ec5a539da767b6b123b2447f2b2a3b09ad940",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 71046,
+    "points": 70959,
     "trees": null,
     "today": {
-      "wallM": 0.331,
-      "roofM": 0.461,
+      "wallM": 0.321,
+      "roofM": 0.468,
       "triangles": 440
     },
     "model": {
-      "wallM": 0.084,
-      "roofM": 0.187,
-      "triangles": 5870
+      "wallM": 0.083,
+      "roofM": 0.182,
+      "triangles": 5652
     }
   }
 }

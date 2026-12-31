@@ -27,6 +27,12 @@
       ]
     }
   ],
+  "outside": [
+    {
+      "part": "link",
+      "why": "The outline stops at the south hall. The points and the City's 2023 photo show this roof run on to the building in the south, at 9.3 to 9.6 m."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"rect":[-15.1,-5.5,1.6,15.9]},{"z":5.8},{"z":6.15,"rect":[-15.1,5.4,1.6,5.5]}]},

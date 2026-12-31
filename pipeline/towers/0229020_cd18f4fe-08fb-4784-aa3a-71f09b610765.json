@@ -16,19 +16,9 @@
       "why": "the glass returns no points; read from the depth of the sill tops"
     },
     {
-      "what": "the inner end of the north slot between the wing and the sawtooth part",
-      "value": "1.85 m deep",
-      "why": "few points reach into it; drawn as the south slot, where they do"
-    },
-    {
       "what": "the building line under the east terrace, and the depth of the terrace edge",
       "value": "the mapped footprint at x 42.4 m; edge 2.25 m deep",
       "why": "the points stop at the edge; the photo shows an open space under it with a wall behind"
-    },
-    {
-      "what": "the underside of the west canopy and of the glass strip behind it",
-      "value": "5.4 m",
-      "why": "the points show only their tops"
     },
     {
       "what": "the posts of the street frame on the north side",
@@ -45,70 +35,11 @@
   "outside": [
     {
       "part": "terrace edge over the pavements",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 7",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame front",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 6",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 5",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 4",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 3",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame beam 7",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 2",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame beam 6",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame post 1",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame beam 5",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame beam 4",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame beam 3",
-      "why": "It stood here before models had a boundary. Not looked at since."
-    },
-    {
-      "part": "street frame beam 2",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the points show the terrace at 7.6 m out to x 46.5 along Battery Street, over the pavement"
     }
   ],
   "shape": {
     "solids": [
-      {"name":"west wing","levels":[{"z":0,"outline":[[-34.8,-14.5],[-6.4,-14.5],[-6.4,14.05],[-34.8,14.05]]},{"z":68.75},{"z":68.75,"outline":[[-34.8,-14.5],[-6.4,-14.5],[-6.4,14.05],[-34.8,14.05]],"holes":[[[-7.25,-13.65],[-7.25,13.2],[-33.95,13.2],[-33.95,-13.65]]]},{"z":69.75}]},
-      {"name":"link behind the slots","box":[-7,-12.6,0,-5,12.2,69.75]},
-      {"name":"rooms on the west roof","levels":[{"z":68,"outline":[[-12,-9.45],[-5,-9.45],[-5,9],[-12,9]]},{"z":75.48},{"z":75.48,"outline":[[-12,-9.45],[-5,-9.45],[-5,9],[-12,9]],"holes":[[[-5.35,-9.1],[-5.35,8.65],[-11.65,8.65],[-11.65,-9.1]]]},{"z":76.45}]},
       {"name":"south flat bay","levels":[{"z":0,"outline":[[-5.5,-14.42],[-0.33,-14.42],[-0.33,-12.77],[-0.83,-12.77],[-0.83,0],[-5.5,0]]},{"z":14.7},{"z":14.7,"outline":[[-5.5,-14.42],[-3.2,-14.42],[-3.2,-13.92],[-0.83,-13.92],[-0.83,0],[-5.5,0]]},{"z":76}]},
       {"name":"south flat bay sill 1","levels":[{"z":14.7,"outline":[[-3.2,-14.42],[-0.33,-14.42],[-0.33,-12.77],[-1.13,-12.77],[-1.13,-13.62],[-3.2,-13.62]]},{"z":15.6,"outline":[[-3.2,-14.17],[-0.58,-14.17],[-0.58,-12.77],[-1.13,-12.77],[-1.13,-13.62],[-3.2,-13.62]]},{"z":16.42,"outline":[[-3.2,-14.3],[-0.45,-14.3],[-0.45,-12.77],[-1.13,-12.77],[-1.13,-13.62],[-3.2,-13.62]]}]},
       {"name":"south flat bay sill 2","levels":[{"z":17.736,"outline":[[-3.2,-14.42],[-0.33,-14.42],[-0.33,-12.77],[-1.13,-12.77],[-1.13,-13.62],[-3.2,-13.62]]},{"z":18.636,"outline":[[-3.2,-14.17],[-0.58,-14.17],[-0.58,-12.77],[-1.13,-12.77],[-1.13,-13.62],[-3.2,-13.62]]},{"z":19.456,"outline":[[-3.2,-14.3],[-0.45,-14.3],[-0.45,-12.77],[-1.13,-12.77],[-1.13,-13.62],[-3.2,-13.62]]}]},
@@ -584,10 +515,6 @@
       {"name":"crown beam, north","box":[3.6,10.75,80.4,12.2,11.4,81]},
       {"name":"cooling tower on the crown","box":[5.45,4.5,76,9.9,10.3,81.4]},
       {"name":"plant room on the east roof","levels":[{"z":76,"outline":[[30.1,3.7],[36.4,3.7],[34.4,11],[32,11],[32,9.8],[30.1,9.8]]},{"z":78}]},
-      {"name":"plant on the west roof 1","box":[-18.9,6.4,68.5,-17.3,8.4,72.2]},
-      {"name":"plant on the west roof 2","box":[-19.2,1.3,68.5,-17.1,4.1,72.3]},
-      {"name":"plant on the west roof 3","box":[-19.2,-4.8,68.5,-17.1,-2,72.3]},
-      {"name":"plant beside the west roof rooms","box":[-13.4,-4.2,68.5,-11.5,1.9,73.3]},
       {"name":"base","box":[-0.4,-14.5,0,42.4,14.05,7.5]},
       {"name":"garden terrace","box":[-0.4,-14.5,6.8,44,14.05,7.92]},
       {"name":"terrace edge over the pavements","levels":[{"z":5.3,"outline":[[10.9,-16.8],[46.7,-16.8],[46.7,16.2],[33.6,16.2],[33.6,12],[40,12],[40,-12],[10.9,-12]]},{"z":7.55}]},
@@ -606,29 +533,27 @@
       {"name":"street frame post 6","box":[28.8,15.7,0,29.400000000000002,16.3,6.6]},
       {"name":"street frame beam 7","box":[32.9,13.8,6.1,33.5,15.9,6.6]},
       {"name":"street frame post 7","box":[32.9,15.7,0,33.5,16.3,6.6]},
-      {"name":"street frame front","box":[7.35,15.7,6.1,33.5,16.3,6.6]},
-      {"name":"west canopy","levels":[{"z":5.4,"outline":[[-40.95,15.15],[-40.55,10],[-40.25,5],[-40.15,0],[-40.25,-5],[-40.5,-10],[-40.85,-15.6],[-36.15,-16],[-36.05,-10],[-36.05,-5],[-36.05,0],[-36.05,5],[-36.05,10],[-36.3,15.5]]},{"z":5.73},{"z":5.73,"outline":[[-40.95,15.15],[-40.55,10],[-40.25,5],[-40.15,0],[-40.25,-5],[-40.5,-10],[-40.85,-15.6],[-36.15,-16],[-36.05,-10],[-36.05,-5],[-36.05,0],[-36.05,5],[-36.05,10],[-36.3,15.5]],"holes":[[[-37.337,11.932],[-37.609,12.307],[-38.05,12.45],[-38.491,12.307],[-38.763,11.932],[-38.763,11.468],[-38.491,11.093],[-38.05,10.95],[-37.609,11.093],[-37.337,11.468]],[[-37.167,8.932],[-37.439,9.307],[-37.88,9.45],[-38.321,9.307],[-38.593,8.932],[-38.593,8.468],[-38.321,8.093],[-37.88,7.95],[-37.439,8.093],[-37.167,8.468]],[[-36.987,5.952],[-37.259,6.327],[-37.7,6.47],[-38.141,6.327],[-38.413,5.952],[-38.413,5.488],[-38.141,5.113],[-37.7,4.97],[-37.259,5.113],[-36.987,5.488]],[[-36.887,2.932],[-37.159,3.307],[-37.6,3.45],[-38.041,3.307],[-38.313,2.932],[-38.313,2.468],[-38.041,2.093],[-37.6,1.95],[-37.159,2.093],[-36.887,2.468]],[[-36.857,-0.168],[-37.129,0.207],[-37.57,0.35],[-38.011,0.207],[-38.283,-0.168],[-38.283,-0.632],[-38.011,-1.007],[-37.57,-1.15],[-37.129,-1.007],[-36.857,-0.632]],[[-36.887,-3.188],[-37.159,-2.813],[-37.6,-2.67],[-38.041,-2.813],[-38.313,-3.188],[-38.313,-3.652],[-38.041,-4.027],[-37.6,-4.17],[-37.159,-4.027],[-36.887,-3.652]],[[-36.937,-6.218],[-37.209,-5.843],[-37.65,-5.7],[-38.091,-5.843],[-38.363,-6.218],[-38.363,-6.682],[-38.091,-7.057],[-37.65,-7.2],[-37.209,-7.057],[-36.937,-6.682]],[[-37.187,-9.268],[-37.459,-8.893],[-37.9,-8.75],[-38.341,-8.893],[-38.613,-9.268],[-38.613,-9.732],[-38.341,-10.107],[-37.9,-10.25],[-37.459,-10.107],[-37.187,-9.732]],[[-37.317,-12.268],[-37.589,-11.893],[-38.03,-11.75],[-38.471,-11.893],[-38.743,-12.268],[-38.743,-12.732],[-38.471,-13.107],[-38.03,-13.25],[-37.589,-13.107],[-37.317,-12.732]]]},{"z":7.65}]},
-      {"name":"glass strip behind the canopy","box":[-37,-14.5,5.4,-34,14.05,5.73]}
+      {"name":"street frame front","box":[7.35,15.7,6.1,33.5,16.3,6.6]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "8c66f5dc26532d85a73d953e6c8451c5fc95895074bea18a4434e5bf4c48c0e7",
-      "today": "ccf65756cdda95f2b2885ebbbf55ab31eba89d5e61713ea05454437dc673b780",
-      "points": "ef0d437c45806e9837095cf792ae628dafc628bf7d473c39e03d1f70b829f979",
+      "shape": "f26cc1dfa36aaba46d0dc7e22cff5b15e3b8cbe8ced43d64f3cbe8c1bfa7fbd9",
+      "today": "23f7c7fd02e2e68196f3bd726117b82c765bcc5999dfb79a704e50f51d156b51",
+      "points": "767ca49b073c7921564c13b9f6644a183b282467f34fbdf16a73c345c93f3c4b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 561866,
+    "points": 332216,
     "trees": null,
     "today": {
-      "wallM": 1.206,
-      "roofM": 2.065,
-      "triangles": 128
+      "wallM": 2.405,
+      "roofM": 2.043,
+      "triangles": 282
     },
     "model": {
-      "wallM": 0.191,
-      "roofM": 0.29,
-      "triangles": 12740
+      "wallM": 0.243,
+      "roofM": 0.333,
+      "triangles": 12170
     }
   }
 }

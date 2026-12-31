@@ -21,28 +21,38 @@
       "what": "roof slab thickness",
       "value": "0.3 m",
       "why": "the edge is thin in the points"
+    },
+    {
+      "what": "the seats",
+      "value": "one slope of 2.85 m over 7.6 m, ended at the level of the ground",
+      "why": "the points show the rows step down past it, into a bowl that lies under the ground the map draws"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48439.294,21356.786],"angle":-34.1},
   "shape": {
     "solids": [
-      {"name":"ground floor","levels":[{"z":0,"rect":[-10.15,-32.4,-5,23.3]},{"z":4.5}]},
-      {"name":"roof slab","box":[-11.4,-32.5,4.3,-3.9,23.4,4.55]},
-      {"name":"roof west fall","levels":[{"z":4.4,"rect":[-11.4,-32.5,-7.7,23.4]},{"z":4.55},{"z":4.8,"rect":[-11.4,-32.5,-11.3,23.4]}]},
-      {"name":"roof east fall","levels":[{"z":4.4,"rect":[-7.7,-32.5,-3.9,23.4]},{"z":4.55},{"z":4.8,"rect":[-4,-32.5,-3.9,23.4]}]},
-      {"name":"south parapet","box":[-11.4,-32.5,4.4,-3.9,-32.1,5.35]},
-      {"name":"north parapet","box":[-11.4,23,4.4,-3.9,23.4,5.35]},
-      {"name":"upper floor","levels":[{"z":4.5,"outline":[[-11.7,-17.8],[-5.7,-17.8],[-5.7,-15.7],[-3.5,-15.7],[-2.6,-12],[-2,-7.5],[-2,-3],[-2.5,1.5],[-3.6,6.5],[-6,6.5],[-6,8.7],[-11.7,8.7]]},{"z":8.8}]}
+      {"name":"ground floor","levels":[{"z":0,"rect":[-10.15,-32.23,-5,23.1]},{"z":5.16}]},
+      {"name":"roof slab","box":[-11.15,-32.33,4.96,-3.9,23.2,5.21]},
+      {"name":"roof west fall","levels":[{"z":5.06,"rect":[-11.15,-32.33,-7.7,23.2]},{"z":5.21},{"z":5.46,"rect":[-11.15,-32.33,-11.05,23.2]}]},
+      {"name":"roof east fall","levels":[{"z":5.06,"rect":[-7.7,-32.33,-3.9,23.2]},{"z":5.21},{"z":5.46,"rect":[-4,-32.33,-3.9,23.2]}]},
+      {"name":"south parapet","box":[-11.15,-32.33,5.06,-3.9,-31.93,6.01]},
+      {"name":"north parapet","box":[-11.15,22.8,5.06,-3.9,23.2,6.01]},
+      {"name":"upper floor","levels":[{"z":5.16,"outline":[[-11.53,-17.7],[-5.7,-17.7],[-5.7,-15.7],[-3.5,-15.7],[-2.6,-12],[-2,-7.5],[-2,-3],[-2.5,1.5],[-3.6,6.5],[-6,6.5],[-6,8.56],[-11.53,8.56]]},{"z":9.46}]},
+      {"name":"seats","levels":[{"z":0,"rect":[-5.4,-54.5,2.2,45.5]},{"z":2.85,"rect":[-5.4,-54.5,-5.2,45.5]}]},
+      {"name":"wall behind the seats, north","box":[-5.63,25,0,-5.3,37.7,4.45]},
+      {"name":"wall behind the seats, north end","box":[-5.63,39.3,0,-5.3,45.4,4.45]},
+      {"name":"wall behind the seats, south","box":[-5.13,-46.85,0,-4.8,-34.2,4.45]},
+      {"name":"wall behind the seats, south end","box":[-5.13,-54.25,0,-4.8,-48.6,4.45]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "6503a2449f976f17f7aa2ee9c684214cf98066f17dc24029a5c7e91b0640ac85",
+      "shape": "390c09e1830ddc96c02ca79ca40383e61625b38fad330b049670dc903d6129e7",
       "today": "5656b72dbc2778bb5a13ca1d07675e40d512b7f54f4a7332dd76696b726ac577",
       "points": "a506beaff3c75681c23946adb047abfe8ead4295f07d9ad013b828c769ac13f7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 223138,
+    "points": 222674,
     "trees": null,
     "today": {
       "wallM": 0.433,
@@ -50,9 +60,9 @@
       "triangles": 252
     },
     "model": {
-      "wallM": 1.138,
-      "roofM": 1.215,
-      "triangles": 132
+      "wallM": 0.774,
+      "roofM": 0.296,
+      "triangles": 240
     }
   }
 }

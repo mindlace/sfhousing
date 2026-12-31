@@ -16,47 +16,64 @@
       "what": "wall of the low north front",
       "value": "y 11.7 m",
       "why": "trees hide most of it"
+    },
+    {
+      "what": "south hall under its roof",
+      "value": "0.45 m over the ground of the map",
+      "why": "it stands on the lower yard to the south, so the map shows only its top"
+    },
+    {
+      "what": "fire escape on the south wall",
+      "value": "three landings 0.3 m thick, no rails or stairs",
+      "why": "open steelwork too thin to draw"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50306.173,27691.731],"angle":8.6},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"outline":[[-7.1,-15.6],[4.45,-15.6],[4.45,-2.7],[14.3,-2.7],[14.3,4.6],[10.4,4.6],[10.4,9.1],[-9.1,9.1],[-9.1,0.1],[-7.1,0.1]]},{"z":13.7}]},
-      {"name":"south parapet","box":[-7.1,-15.6,13,4.45,-15.2,14.4]},
-      {"name":"west parapet","box":[-7.1,-15.6,13,-6.7,0.1,14.4]},
-      {"name":"court parapet west","box":[4.1,-15.6,13,4.45,-2.4,14.4]},
-      {"name":"court parapet south","box":[4.1,-2.7,13,14.3,-2.35,14.4]},
-      {"name":"west parapet north","box":[-9.1,0.1,13,-8.7,6.7,14.4]},
-      {"name":"north tile roof","levels":[{"z":12.55,"outline":[[-9.2,6.6],[10.4,6.6],[10.4,10.15],[-9.2,10.15]]},{"z":12.8},{"z":14.7,"outline":[[-9.2,6.6],[10.4,6.6],[10.4,6.7],[-9.2,6.7]]}]},
-      {"name":"east tile roof","levels":[{"z":12.55,"outline":[[7.7,1.55],[14.3,1.55],[14.3,5.05],[7.7,5.05]]},{"z":12.8},{"z":14.65,"outline":[[7.7,1.55],[14.3,1.55],[14.3,1.65],[7.7,1.65]]}]},
-      {"name":"corner tile roof","levels":[{"z":12.9,"outline":[[7.65,1.55],[10.4,1.55],[10.4,6.7],[7.65,6.7]]},{"z":13.35},{"z":14.65,"outline":[[7.65,1.55],[7.75,1.55],[7.75,6.7],[7.65,6.7]]}]},
-      {"name":"stair house","box":[-5.5,-1.2,13,-1.4,2.7,16.25]},
-      {"name":"roof screen","box":[-5.5,-10.3,13,-5.2,-1.2,15.9]},
-      {"name":"roof screen south","box":[-5.5,-10.3,13,-0.3,-10,15.9]},
-      {"name":"roof plant","box":[-2.6,-10.3,13,-0.3,-8.7,15.9]},
-      {"name":"north east low wing","box":[10.4,4.6,0,14.3,9.9,6.6]},
-      {"name":"north front range","levels":[{"z":0,"outline":[[-0.9,9],[14.3,9],[14.3,11.7],[-0.9,11.7]]},{"z":6.2}]},
-      {"name":"north front tile roof","levels":[{"z":6.1,"outline":[[-0.9,9],[14.3,9],[14.3,12.1],[-0.9,12.1]]},{"z":6.35},{"z":7.3,"outline":[[-0.9,9.7],[14.3,9.7],[14.3,9.8],[-0.9,9.8]]}]}
+      {"name":"main block","levels":[{"z":0,"outline":[[-7.1,-15.6],[4.45,-15.6],[4.45,-2.7],[14.3,-2.7],[14.3,4.6],[10.4,4.6],[10.4,9.1],[-9.1,9.1],[-9.1,0.1],[-7.1,0.1]]},{"z":14.07}]},
+      {"name":"south parapet","box":[-7.1,-15.6,13.37,4.45,-15.2,14.77]},
+      {"name":"west parapet","box":[-7.1,-15.6,13.37,-6.7,0.1,14.77]},
+      {"name":"court parapet west","box":[4.1,-15.6,13.37,4.45,-2.4,14.77]},
+      {"name":"court parapet south","box":[4.1,-2.7,13.37,14.3,-2.35,14.77]},
+      {"name":"west parapet north","box":[-9.1,0.1,13.37,-8.7,6.7,14.77]},
+      {"name":"north tile roof","levels":[{"z":12.92,"outline":[[-9.2,6.6],[10.4,6.6],[10.4,10.15],[-9.2,10.15]]},{"z":13.17},{"z":15.07,"outline":[[-9.2,6.6],[10.4,6.6],[10.4,6.7],[-9.2,6.7]]}]},
+      {"name":"east tile roof","levels":[{"z":12.92,"outline":[[7.7,1.55],[14.3,1.55],[14.3,5.05],[7.7,5.05]]},{"z":13.17},{"z":15.02,"outline":[[7.7,1.55],[14.3,1.55],[14.3,1.65],[7.7,1.65]]}]},
+      {"name":"corner tile roof","levels":[{"z":13.27,"outline":[[7.65,1.55],[10.4,1.55],[10.4,6.7],[7.65,6.7]]},{"z":13.72},{"z":15.02,"outline":[[7.65,1.55],[7.75,1.55],[7.75,6.7],[7.65,6.7]]}]},
+      {"name":"stair house","box":[-5.5,-1.2,13.37,-1.4,2.7,16.62]},
+      {"name":"roof screen","box":[-5.5,-10.3,13.37,-5.2,-1.2,16.27]},
+      {"name":"roof screen south","box":[-5.5,-10.3,13.37,-0.3,-10,16.27]},
+      {"name":"roof plant","box":[-2.6,-10.3,13.37,-0.3,-8.7,16.27]},
+      {"name":"north east low wing","box":[10.4,4.6,0,14.3,9.9,6.97]},
+      {"name":"north front range","levels":[{"z":0,"outline":[[-0.9,9],[14.3,9],[14.3,11.7],[-0.9,11.7]]},{"z":6.57}]},
+      {"name":"north front tile roof","levels":[{"z":6.47,"outline":[[-0.9,9],[14.3,9],[14.3,12.1],[-0.9,12.1]]},{"z":6.72},{"z":7.67,"outline":[[-0.9,9.7],[14.3,9.7],[14.3,9.8],[-0.9,9.8]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[-0.95,-23.75],[12.4,-23.75],[12.4,-12.2],[4.4,-12.2],[4.4,-15.5],[-0.95,-15.5]]},{"z":0.45}]},
+      {"name":"south hall parapet south","box":[-0.95,-23.75,0,12.4,-23.35,1.12]},
+      {"name":"south hall parapet west","box":[-0.95,-23.75,0,-0.55,-15.5,1.12]},
+      {"name":"south hall parapet east","box":[12,-23.75,0,12.4,-12.2,1.12]},
+      {"name":"fire escape landing 1","box":[-3.2,-16.75,2.8,0.1,-15.5,3.1]},
+      {"name":"fire escape landing 2","box":[-3.2,-16.75,6.5,0.1,-15.5,6.8]},
+      {"name":"fire escape landing 3","box":[-3.2,-16.75,9.75,0.1,-15.5,10.05]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "97764f60a5939d51a983845cd6e03e14acc26c32f4c4dc85bebd2802ffda71c6",
+      "shape": "292f18f4fbeb848e5831d0fd62adf034e10fdfe35a4daca53fc877c1348efbad",
       "today": "12d035ebadbd6d7e7eea9059c45d2b7a445462c6baf23ad2eda039214e4802dd",
       "points": "cecd51e1403f3d6c5a9031041212704b1eead2f3069f95d2d115958faea5090d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 79728,
+    "points": 80557,
     "trees": null,
     "today": {
-      "wallM": 0.526,
-      "roofM": 0.294,
+      "wallM": 0.524,
+      "roofM": 0.295,
       "triangles": 422
     },
     "model": {
-      "wallM": 0.258,
-      "roofM": 0.486,
-      "triangles": 220
+      "wallM": 0.211,
+      "roofM": 0.261,
+      "triangles": 306
     }
   }
 }

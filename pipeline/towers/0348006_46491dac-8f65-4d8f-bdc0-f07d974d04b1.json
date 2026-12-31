@@ -38,6 +38,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51162.849,27459.92],"angle":9.4},
+  "outside": [
+    {
+      "part": "door canopy",
+      "why": "657 points show its flat top at 1.9 m out to y -24, and the photo of 2023 shows it over the pavement"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"tower core","box":[-0.95,-20.15,-1,20.8,1.75,49.2]},

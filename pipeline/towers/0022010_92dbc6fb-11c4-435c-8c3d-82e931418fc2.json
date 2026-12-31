@@ -44,9 +44,19 @@
       ]
     }
   ],
+  "outside": [
+    {
+      "part": "court side, south",
+      "why": "The outline leaves this low roof out. The points show it at 4.6 m between the light courts and the building's court side, and it stands against the building."
+    },
+    {
+      "part": "court side, north",
+      "why": "The outline leaves this low roof out. The points show it at 2.5 to 3 m, in one piece with the part of it the outline holds."
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"west building","levels":[{"z":0,"outline":[[-66.6,-42.8],[-25,-42.8],[-25,43.4],[-66.6,43.4],[-66.6,23.4],[-32.6,23.4],[-32.6,11.2],[-66.6,11.2],[-66.6,-9],[-32.6,-9],[-32.6,-21.2],[-66.6,-21.2]]},{"z":13.7}]},
+      {"name":"west building","levels":[{"z":0,"outline":[[-66.6,-42.8],[-25,-42.8],[-25,43.4],[-66.6,43.4],[-66.6,22.1],[-32.6,22.1],[-32.6,11.2],[-66.6,11.2],[-66.6,-10.6],[-32.6,-10.6],[-32.6,-21.2],[-66.6,-21.2]]},{"z":13.7}]},
       {"name":"north court garden deck","levels":[{"z":0,"outline":[[-61.8,11.2],[-32.6,11.2],[-32.6,22.6],[-61.8,22.6]]},{"z":3.5}]},
       {"name":"south court room","levels":[{"z":0,"outline":[[-41.2,-17],[-32.6,-17],[-32.6,-9],[-41.2,-9]]},{"z":3}]},
       {"name":"middle building, north","levels":[{"z":0,"outline":[[-25,2.9],[16.5,2.9],[16.5,19.9],[5.7,19.9],[5.7,25.1],[16.5,25.1],[16.5,42.6],[-25,42.6]],"holes":[[[-20.6,19.9],[-20.6,25.1],[-2.2,25.1],[-2.2,19.9]]]},{"z":11.9}]},
@@ -103,12 +113,12 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2e504e76e10c35fe1530ee63522bc502db6b0daf6d7bcbf7361624b6c7141bed",
+      "shape": "481e3aa52d7625118c72e0d67e587938c0817aeddb2f8fb8396255b808cc2336",
       "today": "dc59607ab04d4d438193c82a79a7453ba1bc6c75f7e64eead110ed12a9666588",
       "points": "809d2e3dd8ed59cb238a70995e8eb53cf246e66990b993485129d80f71dbe8a1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 695677,
+    "points": 696063,
     "trees": null,
     "today": {
       "wallM": 0.55,
@@ -117,8 +127,8 @@
     },
     "model": {
       "wallM": 0.305,
-      "roofM": 0.477,
-      "triangles": 622
+      "roofM": 0.471,
+      "triangles": 620
     }
   }
 }

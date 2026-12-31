@@ -21,6 +21,16 @@
       "what": "posts",
       "value": "0.3 m square, in pairs every 9.12 m, every second real pair",
       "why": "the rows follow the roof joints in the aerial, 4.56 m apart; half are left out to keep the shape light, and their size is not settled"
+    },
+    {
+      "what": "the pool behind the weir wall",
+      "value": "level with the terrace",
+      "why": "the water gives no points"
+    },
+    {
+      "what": "the edge of the terrace to the lower garden",
+      "value": "a straight wall down to the ground",
+      "why": "a cascade and ramps stand before it"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52241.068,27822.185],"angle":-45},
@@ -53,17 +63,34 @@
       {"name":"post","box":[-2.6,43.35,6,-2.3,43.65,10.8]},
       {"name":"post","box":[1.25,43.35,6,1.55,43.65,10.8]},
       {"name":"post","box":[-2.6,52.47,6,-2.3,52.77,10.8]},
-      {"name":"post","box":[1.25,52.47,6,1.55,52.77,10.8]}
+      {"name":"post","box":[1.25,52.47,6,1.55,52.77,10.8]},
+      {"name":"garden terrace","box":[-30,-43.7,0,-2.7,30.5,6.2]},
+      {"name":"terrace, north walk","box":[-35,30.4,0,-2.7,34.6,6]},
+      {"name":"garden beds","levels":[{"z":5.9,"rect":[-15.4,-43.7,-2.6,30.4]},{"z":6.25},{"z":6.95,"rect":[-4.6,-43.7,-2.6,30.4]}]},
+      {"name":"weir wall of the pool","box":[-30,-39,6,-28.7,28,6.5]},
+      {"name":"glass skylight","levels":[{"z":6,"outline":[[-7.04,25.42],[-8.78,27.16],[-11.22,27.16],[-12.96,25.42],[-12.96,22.98],[-11.22,21.24],[-8.78,21.24],[-7.04,22.98]]},{"z":7.6},{"z":9.1,"outline":[[-9.63,24.35],[-9.85,24.57],[-10.15,24.57],[-10.37,24.35],[-10.37,24.05],[-10.15,23.83],[-9.85,23.83],[-9.63,24.05]]}]},
+      {"name":"wall of the north walk","box":[-27.7,34.6,0,-2.7,35.5,6.25]},
+      {"name":"north bed","box":[-35,34.5,0,-27.6,38.5,6.8]},
+      {"name":"north terrace, landing","box":[-35,38.4,0,-17,41,3.3]},
+      {"name":"north terrace, front wall","box":[-33.6,40.7,0,-17,41.6,4.2]},
+      {"name":"north terrace, stair","box":[-27.7,35.4,0,-21.8,37.4,4.2]},
+      {"name":"north terrace, bed","box":[-21.9,35.4,0,-16.4,40.6,4.75]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,36.4,4.8]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,37.4,3.7]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,38.5,3.3]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,39.5,2.4]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,40.5,1.7]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,41.5,0.7]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "c0fd3482563a727e43a06c03ef44170698f52bbbdc64484f9aa395b80787691d",
+      "shape": "57628fab72f9d8005ba867b2271b2b1bc82acb72b6fed5227b8e3a97e395211c",
       "today": "8da8e6026e27593847461d3b15964c3e31cc103311fb7e3a022204bf688aac62",
       "points": "9cad51599457f1348b4522df3d26d183d6c8b442391d21f738157c1dd33c9486",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 325310,
+    "points": 325734,
     "trees": null,
     "today": {
       "wallM": 1.048,
@@ -71,9 +98,9 @@
       "triangles": 160
     },
     "model": {
-      "wallM": 1.947,
-      "roofM": 3.856,
-      "triangles": 694
+      "wallM": 0.479,
+      "roofM": 0.364,
+      "triangles": 964
     }
   }
 }

@@ -27,6 +27,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52537.177,28847.451],"angle":9.2},
+  "outside": [
+    {
+      "part": "entrance canopy",
+      "why": "the points show its flat top at 5.9 m out to y -19.1, and the photo of 2023 shows it over the pavement; the map steps back 0.6 m there"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"main shaft, glass, low","levels":[{"z":7.1,"outline":[[1,-15.45],[19.58,-15.45],[15.35,-7.89],[15.62,-7.73],[12.4,-1.98],[12.12,-2.13],[11.34,-0.74],[11.62,-0.58],[4.34,12.42],[-0.45,12.42],[-0.45,2],[-3,2],[-3,-14],[1,-14]]},{"z":22.4}]},

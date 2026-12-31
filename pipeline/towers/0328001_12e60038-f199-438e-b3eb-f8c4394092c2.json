@@ -29,7 +29,11 @@
   "outside": [
     {
       "part": "Market Street cornice and parapet, round the corner",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "The points show the cornice as far out as this, to x -29.6, y -46.2, at 47 m."
+    },
+    {
+      "part": "Ellis Street cornice",
+      "why": "The points show the cornice as far out as this, to x -38.4, at 47 m."
     }
   ],
   "shape": {

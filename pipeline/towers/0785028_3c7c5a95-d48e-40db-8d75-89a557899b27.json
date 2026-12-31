@@ -24,6 +24,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50456.331,27284.582],"angle":9.5},
+  "outside": [
+    {
+      "part": "link",
+      "why": "the photo shows the white roof with its skylight joined to the hall and running on south to the next building, and the points its roof at 4.4 m; the City's outline leaves it out"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.7,11,17.4]},{"z":7.2},{"z":7.2,"rect":[-11.6,-15.9,12.3,18.6]},{"z":8}]},
@@ -77,24 +83,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "53af97c4315feb38854ae53ef756c1c141987097a3a2547c0a1afa19b2eb41d9",
-      "today": "bbaf9e7f0b36fa0491addcabb63966aa7f7a0a088b672b9c5726ec25a1bb1a0f",
-      "points": "d0b92493defdd35b7a4d573a59c21e6abdd417f018b3f9c5e3ec0fa6a7aa24ab",
-      "trees": "194e7386ac6008a6e61900f2cf2d65b7c8f53e02be4a762fa16109280823f805"
+      "shape": "f2d0b579541a97d1f58080234750f18f4759191697c3361a0c5b437a4a03fc59",
+      "today": "78e8d3895bc7cd973eb9f5f5df3365366ca8d4f41a2d8f156add27e7d1b88984",
+      "points": "25841f3d61774ad659818072425936b56378040bfd474fc6f886d871a67b70d6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 75085,
-    "trees": {
-      "places": 1,
-      "points": 1851
-    },
+    "points": 76970,
+    "trees": null,
     "today": {
-      "wallM": 1.016,
-      "roofM": 0.479,
-      "triangles": 60
+      "wallM": 1.345,
+      "roofM": 0.805,
+      "triangles": 12
     },
     "model": {
-      "wallM": 1.048,
-      "roofM": 0.372,
+      "wallM": 1.236,
+      "roofM": 0.502,
       "triangles": 56
     }
   }

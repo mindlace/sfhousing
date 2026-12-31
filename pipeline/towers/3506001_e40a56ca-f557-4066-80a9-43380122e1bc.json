@@ -45,6 +45,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50819.583,26714.19],"angle":44.8},
+  "outside": [
+    {
+      "part": "east porch roof",
+      "why": "the points show its flat top at 5.6 m out to x 35.7, over the pavement; the map ends at the walls of the towers beside it"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west wing and foot of the north tower","levels":[{"z":0,"outline":[[-57.63,12.96],[-17.6,7.38],[33.02,7.38],[33.02,32.7],[-64.4,32.7],[-64.58,32]]},{"z":39.6}]},
