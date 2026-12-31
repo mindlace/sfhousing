@@ -200,6 +200,12 @@ describe('verifyRaw checks each file once', () => {
     expect(reads).toEqual([name, name]);
     expect(fs.readdirSync(dir)).not.toContain('.checked');
   });
+  it('goes on without a mark when none can be written', async () => {
+    const { dir, lock } = await one();
+    fs.writeFileSync(path.join(dir, '.checked'), 'no folder');
+    for (let run = 0; run < 2; run++) expect(await verifyRaw(lock, dir)).toEqual([]);
+    expect(reads).toHaveLength(2);
+  });
   it('takes a mark it cannot parse for none', async () => {
     const { dir, lock, mark } = await one();
     await verifyRaw(lock, dir);
