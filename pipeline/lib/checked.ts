@@ -31,10 +31,17 @@ export function wasChecked(rawDir: string, sha256: string, file: string): boolea
   return mark === markText(statSync(file, { bigint: true }));
 }
 
-/** Marks a file found right; `before` is its state from before it was read. */
+/**
+ * Marks a file found right; `before` is its state from before it was read. A mark only saves a
+ * reading: where none can be written (a full disk, a cache that cannot be written to), there is none.
+ */
 export function markChecked(rawDir: string, sha256: string, before: FileState): void {
-  mkdirSync(join(rawDir, CHECKED_DIR), { recursive: true });
-  writeFileAtomic(markOf(rawDir, sha256), markText(before));
+  try {
+    mkdirSync(join(rawDir, CHECKED_DIR), { recursive: true });
+    writeFileAtomic(markOf(rawDir, sha256), markText(before));
+  } catch {
+    // the file is read again next time
+  }
 }
 
 /** Takes the mark of a file found damaged away. */

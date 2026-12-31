@@ -835,9 +835,15 @@ describe('upload', () => {
       const { code, logs, puts } = await run(rawDir, [l.sources[0].files[0].archiveKey]);
       expect(code).toBe(1);
       expect(puts).toEqual([]);
-      expect(logs).toEqual([
-        expect.stringMatching(`^refusing to upload: ${l.sources[0].id}: sha256 mismatch for `)
-      ]);
+      expect(logs[0]).toMatch(`refusing to upload: ${l.sources[0].id}: sha256 mismatch for `);
+      // what to do, in its order
+      const said = logs.slice(1).join('\n');
+      const todo = ['delete', rawDir, 'fetch --restore', '--lidar', '--force', 'build --fresh'];
+      const at = [...todo, 'checks', 'upload <v>', 'docs/dev/pipeline.md'].map((w) =>
+        said.indexOf(w)
+      );
+      expect(at).not.toContain(-1);
+      expect(at).toEqual(at.toSorted((x, y) => x - y));
     });
     it('goes on when a file is archived and not on this machine', async () => {
       const rawDir = await checkedRaw();
@@ -853,7 +859,9 @@ describe('upload', () => {
       const { code, logs, puts } = await run(rawDir, [`data/${LIVE}/manifest.json`]);
       expect(code).toBe(1);
       expect(puts).toEqual([]);
-      expect(logs.join('\n')).toContain('a-source: sha256 mismatch');
+      expect(logs[0]).toContain('a-source: sha256 mismatch');
+      // the archive has no copy to restore it from
+      expect(logs.slice(1).join('\n')).toMatch(/delete.*\n?.*--force.*docs\/dev\/pipeline\.md/);
     });
     it('--local and a fixture version read nothing more', async () => {
       const rawDir = await checkedRaw();
