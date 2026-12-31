@@ -93,18 +93,18 @@
   },
   "lotShare": {
     "high": 1.596,
-    "low": 0.2203,
-    "middle": 0.7059,
-    "n": 24,
-    "truthOverSizes": 1.533
+    "low": 0.4217,
+    "middle": 0.7754,
+    "n": 18,
+    "truthOverSizes": 1.347
   },
   "moved": {
     "rollChange": {
-      "high": 2.386,
-      "low": 0.7836,
-      "middle": 1.022,
-      "n": 138,
-      "truthOverSizes": 0.8241
+      "high": 2.279,
+      "low": 0.671,
+      "middle": 1.01,
+      "n": 109,
+      "truthOverSizes": 0.8438
     }
   },
   "planning": {
