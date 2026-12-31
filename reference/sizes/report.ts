@@ -1,6 +1,7 @@
 /** `sizes report`: how many have a size and from what, and square feet by year and use. */
 import type { ThingSummary } from '../history/summary';
 import { FLOOR_USES, type FloorUse } from '../lib/uses';
+import { yearIn } from './common';
 import { keyOf } from './job-work';
 import {
   FLAGS,
@@ -16,9 +17,9 @@ import {
   type ThingSize
 } from './form';
 import { flagText, noneText, notCountedText, projectFlagText, sourceText } from './plain';
-import { asOne, rangeOfSum } from './range';
+import { rangeOfSum } from './range';
 import type { Sizes } from './read';
-import { completedOn, yearIn } from './spreads';
+import { completedOn } from './spreads';
 
 export interface Table {
   title: string;
@@ -223,7 +224,7 @@ interface Yearly {
   year: number | null;
   what: 'built' | 'added' | 'moved to' | 'moved from' | 'taken out' | 'demolished';
   floors: [FloorUse | 'parking', Amount][];
-  /** What it comes to without parking, as one: the uses of a building or a job err together. */
+  /** What it comes to without parking: the uses of a building or a job err together. */
   all: Amount[];
   unsized: boolean;
 }
@@ -254,23 +255,24 @@ function yearlyOf(rows: Row[], jobs: JobSize[], things: ReportFrom['things']): Y
       const isCounted = j.notCounted === undefined;
       const row = (what: Yearly['what'], floors: Yearly['floors'], unsized: boolean): Yearly[] => {
         const own = floors.flatMap(([use, a]) => (use === 'parking' ? [] : [a]));
-        const all = own.length > 0 ? [asOne(own)] : [];
-        return floors.length > 0 || unsized ? [{ year, what, floors, all, unsized }] : [];
+        return floors.length > 0 || unsized ? [{ year, what, floors, all: own, unsized }] : [];
       };
       const isMoveUnsized = j.moved.length > sized.length;
-      /** The floors by use, those of one use as one. */
-      const byUse = (of: Yearly['floors']): Yearly['floors'] =>
-        [...new Set(of.map(([use]) => use))].map((use) => [
-          use,
-          asOne(of.flatMap(([u, a]) => (u === use ? [a] : [])))
-        ]);
       // Floor that is told as moved has its size there.
       const isAddUnsized = added.length === 0 && !j.flags.includes('told-as-moved');
       return [
         ...row('added', added, isCounted && isAddUnsized && isOf('addsFloorArea')),
         ...row('taken out', removed, isCounted && removed.length === 0 && isOf('removesFloorArea')),
-        ...row('moved to', byUse(sized.map((m) => [m.to, m.amount])), isMoveUnsized),
-        ...row('moved from', byUse(sized.map((m) => [m.from, m.amount])), isMoveUnsized)
+        ...row(
+          'moved to',
+          sized.map((m) => [m.to, m.amount]),
+          isMoveUnsized
+        ),
+        ...row(
+          'moved from',
+          sized.map((m) => [m.from, m.amount]),
+          isMoveUnsized
+        )
       ];
     });
   return [...ofThings, ...ofJobs];
@@ -280,9 +282,10 @@ function byYear(all: Yearly[], spreads: Spreads): Table {
   const years = [...new Set(all.map((y) => y.year))].sort(
     (a, b) => (a ?? Infinity) - (b ?? Infinity)
   );
-  const cell = (amounts: Amount[]): string => {
-    if (amounts.length === 0) return '';
-    const { value, low, high } = rangeOfSum(amounts, spreads);
+  /** Of the amounts of each work, which err together. */
+  const cell = (works: Amount[][]): string => {
+    if (works.flat().length === 0) return '';
+    const { value, low, high } = rangeOfSum(works, spreads);
     return `${thousands(value)} (${thousands(low)} to ${thousands(high)})`;
   };
   const uses = [...FLOOR_USES, 'parking'] as const;
@@ -293,13 +296,13 @@ function byYear(all: Yearly[], spreads: Spreads): Table {
       WHATS.flatMap((what) => {
         const own = all.filter((y) => y.year === year && y.what === what);
         if (own.length === 0) return [];
-        const of = (use: FloorUse | 'parking'): Amount[] =>
-          own.flatMap((y) => y.floors.flatMap(([u, a]) => (u === use ? [a] : [])));
+        const of = (use: FloorUse | 'parking'): Amount[][] =>
+          own.map((y) => y.floors.flatMap(([u, a]) => (u === use ? [a] : [])));
         return [
           [
             ...[year === null ? 'not known' : String(year), what],
             ...uses.map((use) => cell(of(use))),
-            cell(own.flatMap((y) => y.all)),
+            cell(own.map((y) => y.all)),
             whole(own.length),
             whole(own.filter((y) => y.unsized).length)
           ]

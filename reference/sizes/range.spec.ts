@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { amountSchema, type Amount } from './form';
-import { amountFrom, rangeOfSum, reach, squareFeetOf, wholeFrom } from './range';
+import { amountFrom, asOne, rangeOfSum, reach, squareFeetOf, wholeFrom } from './range';
 import { both, spread, spreads } from './sources-fixture';
 
 const from = ['lot:0001001'];
@@ -170,6 +170,22 @@ describe('reach', () => {
   });
 });
 
+describe('asOne', () => {
+  it('adds up the sizes and their ends, and takes the source of the largest', () => {
+    const [large, small] = [amount(9_000, 'roll'), amount(1_000, 'planning')];
+    expect(asOne([small, large])).toEqual({
+      ...large,
+      squareFeet: 10_000,
+      low: large.low + small.low,
+      high: large.high + small.high
+    });
+  });
+
+  it('refuses no sizes: they have no source', () => {
+    expect(() => asOne([])).toThrow('no sizes');
+  });
+});
+
 describe('rangeOfSum', () => {
   const width = (r: { low: number; high: number }): number => r.high - r.low;
 
@@ -268,6 +284,70 @@ describe('rangeOfSum', () => {
       low: 990_000,
       high: 1_010_000
     });
+  });
+
+  describe('of floor that may not be there at all', () => {
+    const doubted = (a: Amount): Amount => ({ ...a, low: 0 });
+    const building = doubted(wholeFrom(amount(10_000, 'roll'), 'whole-building'));
+    const plan = doubted(amount(10_000, 'planning'));
+
+    it('takes all of it out of the low, however many there are', () => {
+      for (const one of [
+        building,
+        plan,
+        doubted(amount(10_000, 'words')),
+        doubted(amount(10_000, 'stories')),
+        doubted(amount(10_000, 'roll-change'))
+      ]) {
+        const { value, low, high } = rangeOfSum(Array(100).fill(one), spreads);
+        expect([value, low], one.source).toEqual([100 * one.squareFeet, 0]);
+        expect(high, one.source).toBe(
+          rangeOfSum(Array(100).fill({ ...one, low: 1 }), spreads).high
+        );
+      }
+    });
+
+    it('keeps the root of squares for the parts of a whole that is right', () => {
+      const parts: Amount[] = [
+        doubted(amount(10_000, 'planning-share-stated')),
+        { ...doubted(amount(10_000, 'roll')), mark: 'estimated' },
+        wholeFrom({ ...doubted(amount(10_000, 'roll')), mark: 'estimated' }, 'one-use'),
+        // Of several uses that fall and grow, how much of the one goes to the other.
+        { ...plan, mark: 'estimated' }
+      ];
+      for (const part of parts)
+        expect(rangeOfSum(Array(100).fill(part), spreads).low, part.source).toBeGreaterThan(
+          800_000
+        );
+    });
+
+    it('takes only that out of a mix, and leaves the rest its own range', () => {
+      const sure = Array(100).fill(amount(10_000, 'planning'));
+      const part = doubted(amount(10_000, 'planning-share-stated'));
+      const alone = rangeOfSum([...sure, part], spreads);
+      const mixed = rangeOfSum([...sure, part, building, plan], spreads);
+      expect(mixed.value).toBe(alone.value + 20_000);
+      expect(mixed.low).toBe(alone.low);
+    });
+
+    it('does so for sizes that err together: all in doubt as one, or a mix as a list', () => {
+      const both = [plan, doubted(amount(5_000, 'words'))];
+      const sure = Array(100).fill(amount(10_000, 'planning'));
+      const { low } = rangeOfSum(sure, spreads);
+      expect(rangeOfSum([...sure, asOne(both)], spreads).low).toBe(low);
+      expect(rangeOfSum([...sure, both], spreads).low).toBe(low);
+      const more = amount(10_000, 'planning');
+      expect(rangeOfSum([...sure, [more, plan]], spreads).low).toBe(
+        rangeOfSum([...sure, more], spreads).low
+      );
+    });
+  });
+
+  it('adds up what the sizes of a list are off by, since they err together', () => {
+    const own = [amount(10_000, 'planning'), amount(4_000, 'planning')];
+    expect(rangeOfSum([own], spreads)).toEqual(rangeOfSum([asOne(own)], spreads));
+    expect(rangeOfSum([own], spreads).low).toBeLessThan(rangeOfSum(own, spreads).low);
+    expect(rangeOfSum([[]], spreads)).toEqual({ value: 0, low: 0, high: 0 });
   });
 
   it('gives no sizes a sum of 0', () => {

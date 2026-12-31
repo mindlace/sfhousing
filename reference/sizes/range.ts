@@ -125,8 +125,13 @@ export const wholeFrom = (total: Amount, source: 'one-use' | 'whole-building'): 
   basis: total.basis ?? total.source
 });
 
-/** Sizes that err together, as those of one job do, as one: a plain sum, by its largest source. */
+/**
+ * Sizes that err together, as those of one job do, as one: a plain sum. The whole takes the source
+ * of its largest part, and that alone says how it leans and whether it may not be there; of parts
+ * that differ in that, give `rangeOfSum` the list. Throws on none, which have no source.
+ */
 export function asOne(amounts: Amount[]): Amount {
+  if (amounts.length === 0) throw new Error('no sizes to make one of');
   const add = (of: (a: Amount) => number): number => amounts.reduce((n, a) => n + of(a), 0);
   const [largest] = [...amounts].sort((a, b) => b.squareFeet - a.squareFeet);
   return {
@@ -172,28 +177,52 @@ function leanOf(source: SizeSource, spreads: Spreads): { down: number; up: numbe
   return lean;
 }
 
+/** Sources of the floor of a job or a plan, which a low of 0 says may be none. */
+const MAY_BE_NONE: readonly SizeSource[] = [
+  'planning',
+  'words',
+  'stories',
+  'roll-change',
+  'whole-building',
+  'by-hand'
+];
 /**
- * A sum of sizes. What separate sizes are off by is combined as the root of the sum of squares,
- * and what a source leans by is added straight; no more than all the lows, or all the highs.
+ * Whether a size may be no floor at all: a building that may not have moved whole, a plan beside
+ * another, floor that the cost denies or that another job may have made. The other sizes with a low
+ * of 0 are parts of a whole that is right, by a sharing that nobody states: of a case's floor before
+ * or a cleared lot over its demolitions, or of what several uses lost over those that grew. Those
+ * have a source of a building's, or are an estimate from a figure that is stated.
+ */
+const mayBeNone = ({ squareFeet, low, source, mark }: Amount): boolean =>
+  low === 0 &&
+  squareFeet > 0 &&
+  MAY_BE_NONE.includes(source) &&
+  !(source === 'planning' && mark === 'estimated');
+
+/**
+ * A sum of sizes; a list among them is of sizes that err together, as the uses of one building or
+ * the parts of one job do. What separate ones are off by is combined as the root of the sum of
+ * squares. What a source leans by is added straight, and floor that may not be there goes out of
+ * the low whole. No more than all the lows, or all the highs.
  */
 export function rangeOfSum(
-  amounts: Amount[],
+  amounts: (Amount | Amount[])[],
   spreads: Spreads
 ): { value: number; low: number; high: number } {
   const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
-  const value = sum(amounts.map((a) => a.squareFeet));
-  let [down, up] = [0, 0];
-  const bySource = new Map<SizeSource, number>();
-  for (const { source, basis = source, squareFeet } of amounts)
-    bySource.set(basis, (bySource.get(basis) ?? 0) + squareFeet);
-  for (const [source, own] of bySource) {
-    const lean = leanOf(source, spreads);
-    down += own * lean.down;
-    up += own * lean.up;
-  }
-  down += Math.sqrt(sum(amounts.map((a) => (a.squareFeet - a.low) ** 2)));
-  up += Math.sqrt(sum(amounts.map((a) => (a.high - a.squareFeet) ** 2)));
-  const low = Math.max(value - down, sum(amounts.map((a) => a.low)));
-  const high = Math.min(value + up, sum(amounts.map((a) => a.high)));
+  const together = amounts.map((a) => (Array.isArray(a) ? a : [a]));
+  const all = together.flat();
+  const sure = all.filter((a) => !mayBeNone(a));
+  const value = sum(all.map((a) => a.squareFeet));
+  const leanBy = new Map(all.map(({ source, basis = source }) => [basis, leanOf(basis, spreads)]));
+  const leans = (of: Amount[], way: 'down' | 'up'): number =>
+    sum(of.map(({ source, basis = source, squareFeet: n }) => n * leanBy.get(basis)![way]));
+  const apart = (off: (a: Amount) => number): number =>
+    Math.sqrt(sum(together.map((of) => sum(of.map(off)) ** 2)));
+  const none = sum(all.map((a) => (mayBeNone(a) ? a.squareFeet : 0)));
+  const down = none + leans(sure, 'down') + apart((a) => (mayBeNone(a) ? 0 : a.squareFeet - a.low));
+  const up = leans(all, 'up') + apart((a) => a.high - a.squareFeet);
+  const low = Math.max(value - down, sum(all.map((a) => a.low)));
+  const high = Math.min(value + up, sum(all.map((a) => a.high)));
   return { value: Math.round(value), low: Math.round(low), high: Math.round(high) };
 }

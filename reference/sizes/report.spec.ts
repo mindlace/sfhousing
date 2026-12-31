@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLAGS, NO_SIZES, PROJECT_FLAGS, SIZE_SOURCES, type ProjectSize } from './form';
 import { flagText, noneText, projectFlagText, sourceText } from './plain';
-import { asOne, rangeOfSum } from './range';
+import { rangeOfSum } from './range';
 import { linesOf, reportOf, type Table } from './report';
 import { ADDITION, allSources, BUILDING, madeCity } from './step-fixture';
 import { alteration, building, OFFICES, planning, spreads } from './sources-fixture';
@@ -107,7 +107,7 @@ describe('the report on the sizes', () => {
     const sizes = sizesFrom(from, spreads);
     const amounts = Object.values(sizes.jobs[0].added);
     expect(amounts).toHaveLength(2);
-    const { value, low, high } = rangeOfSum([asOne(amounts)], spreads);
+    const { value, low, high } = rangeOfSum([amounts], spreads);
     const of = (n: number): string => Math.round(n / 1000).toLocaleString('en-US');
     const cell = rowOf(table(tablesOf(from, sizes), YEARS), '2012', 'added')['All but parking'];
     expect(cell).toBe(`${of(value)} (${of(low)} to ${of(high)})`);
