@@ -193,6 +193,19 @@ export function isBuildingMissing(planningCase: ThingSummary, buildings: ThingSu
   return planned > MOST_HOMES * sum(homes.map(Number));
 }
 
+/**
+ * The one of several buildings whose homes are just those of Planning, where all of them have over
+ * 1.25 times as many: then its figure is of that one alone. Null where nothing says so.
+ */
+export function onlyOneOf(planningCase: ThingSummary, buildings: ThingSummary[]): number | null {
+  const planned = figureOf(planningCase, 'homesAppliedFor') ?? 0;
+  const homes = buildings.map(homesOf);
+  if (planned === 0 || homes.includes(null)) return null;
+  if (sum(homes.map(Number)) <= MOST_HOMES * planned) return null;
+  const at = homes.indexOf(planned);
+  return at >= 0 && homes.lastIndexOf(planned) === at ? at : null;
+}
+
 /** Planning's homes and those of its buildings may be this share apart and be the same. */
 const SAME_HOMES = 0.02;
 /** Whether Planning states homes, and as many as these buildings together. */

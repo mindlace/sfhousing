@@ -14,6 +14,7 @@ import {
   isBuildingMissing,
   isFarTogether,
   LEAST_COLUMN,
+  onlyOneOf,
   MANY_HOMES,
   planningFigures,
   statedWeight
@@ -85,14 +86,22 @@ const isMissingFor = (planningCase: ThingSummary, buildings: BuildingInputs[]): 
  * The buildings that share a case's figure: those of which it is the first case. A building with
  * another case first is sized by that one. Where the figure is for more homes than they have, the
  * buildings with no case at all are in it too, unless another case is short of homes as well: then
- * nothing says which of the two they are of.
+ * nothing says which of the two they are of. Where it is for just the homes of one, it is that
+ * one's alone.
  */
 function sharersOf(planningCase: ThingSummary, buildings: BuildingInputs[]): BuildingInputs[] {
   const holding = (c: ThingSummary) => buildings.filter((b) => b.cases[0] === c);
   const firsts = [...new Set(buildings.flatMap((b) => b.cases.slice(0, 1)))];
   const short = firsts.filter((c) => isMissingFor(c, holding(c)));
   const isShort = short.length === 1 && short[0] === planningCase;
-  return buildings.filter((b) => b.cases[0] === planningCase || (isShort && b.cases.length === 0));
+  const all = buildings.filter(
+    (b) => b.cases[0] === planningCase || (isShort && b.cases.length === 0)
+  );
+  const one = onlyOneOf(
+    planningCase,
+    all.map((b) => b.summary)
+  );
+  return one === null ? all : [all[one]];
 }
 
 /** The case whose figure a building is in, and the buildings that share it. */

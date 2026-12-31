@@ -331,6 +331,26 @@ describe('sharePlanning', () => {
     expect(planningOf(second, spreads)).toMatchObject({ floor: null, flags: [] });
   });
 
+  it('gives a figure for the homes of one of several to that one alone', () => {
+    const of = (planned: number, each: number[]) =>
+      several(
+        { 'floorAreaAfter:housing': 98_000, homesAppliedFor: planned },
+        each.map((n) => ({ ...homes, homes: n })),
+        { volumes: [4, 4] }
+      ).map((b) => planningOf(b, spreads));
+    const [first, second] = of(148, [148, 94]);
+    expect(first).toMatchObject({ source: 'planning', floor: { byUse: { housing: 98_000 } } });
+    expect(second).toMatchObject({ floor: null, flags: [], why: 'no-floor-of-it' });
+    // Of two alike nothing says which, and one a little apart may be another.
+    for (const each of [
+      [148, 148],
+      [146, 94]
+    ])
+      expect(of(148, each).map((p) => p.source)).toEqual(['planning-share', 'planning-share']);
+    // Within 1.25 times it is of both: the small one is a cottage behind.
+    expect(of(40, [40, 6]).map((p) => p.source)).toEqual(['planning-share', 'planning-share']);
+  });
+
   it('shares only among the buildings of which it is the first case', () => {
     const other = planning({ 'floorAreaAfter:housing': 90_000 }, { id: '2014.0002' });
     const from = buildingSources(
