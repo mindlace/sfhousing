@@ -39,6 +39,8 @@ In a reason, "yellow" and "cyan" are the colours of the two outlines on the read
 
 There is one answer for a set of outlines, and one for each `piece`.
 
+A building only the City has is asked about from 50 m² (`addMinM2`), but an `add` about a smaller one counts too. It is drawn when a point on it is in a neighborhood or on a City lot; `report.json` lists the others in `outsideTheCity` ([pipeline.md](../../docs/dev/pipeline.md), "Which outlines stand in the city").
+
 ## Where the first answers came from
 
 3,581 places were looked at in December 2026. `scripts/import-outline-answers.ts <look.json> --date <day>` turned the look's file into this table. The readers had other words for a building only the City has; the word stands at the start of the reason: `missing:` and `misplaced:` became `add`; `shed:`, `drawn:`, `none:` and `unclear:` became `not-add`. The script writes the whole file, so running it again removes every answer added since.
@@ -54,6 +56,8 @@ Three more looks followed on 29 and 30 December 2026, at what the first run of `
 The reader `cutlook` came after these, on 30 December 2026. It looked at the buildings that lost ground to a neighbour's outline, at those whose height changed much and at those that were dropped, on the photos of 2023 and 2025 and the survey's heights. Its 75 answers and 38 moves put back outlines that had slid onto a neighbour or had given way to a City outline drawn too wide.
 
 The reader `outlines-next` came on 31 December 2026, with the outlines that the makers and judges of the hand-made models had called wrong, each held to its model's plan, the survey and the photos of 2023 and 2025. It then searched the Overture outlines of 60 m² or more that the survey shows as open ground for buildings newer than the survey, and looked at those that had lost over 50 m²: 11 were such buildings and had given way to a site hut or to what stood there before. Those that had lost less were not looked at.
+
+The reader `city-edge` looked on the same day, on the photos of 2023 and 2025 and the survey's heights, at two garages that only the City has and that nobody had been asked about, since they are under 50 m², and changed how sure `gone` is for a building that is partly standing.
 
 Where a later look disagrees with an earlier answer, the later one stands here and the earlier row is gone. In a row that begins "the City's ... takes its place", an Overture outline goes because the City's outline of the same building was added. An open grandstand counts as a building.
 

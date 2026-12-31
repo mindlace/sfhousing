@@ -1286,7 +1286,7 @@ overture	city	choice	better	sure	reason	date	reader	seen	piece	to
 5897a7b8-fef6-425f-b9f4-a7b419197f58	201006.0010885	city		high	Follows walls and bays; cyan takes in side yard	2026-12-29	661-60	701725655609111ef1857c2076d195e8e26e93505deca9c817d7cda9295f82c9		
 58a1a98b-6ccd-4b09-a956-e13602209e1d		part		high	Low flat roof about 3.5 m up, set into C's side	2026-12-30	look12-F-24	1083a5090260aef33bc61a65fe626c3da5e7c4cd79450d4443dfaa098ed122da	-122.4229739,37.7993776,60.8	58a1a98b-6ccd-4b09-a956-e13602209e1d
 58a50234-e42f-45b1-b512-a1d0872d2f82	201006.0156166	overture		high	Yellow follows the whole building; cyan is a small corner box	2026-12-29	661-22	46ac4b54bafcb810f6579b67e79805bb8f59eeb562428683d90fe4601db933ab		
-58b486d9-b399-4372-b45b-6ddbb9989231	201006.0001218	gone		high	The 2025 photo shows it being pulled down	2026-12-31	outlines-next	4386b5e4a32ec894c7d53c3f21b4e995e94836a07cc224f421e9baee86cd8c23		
+58b486d9-b399-4372-b45b-6ddbb9989231	201006.0001218	gone		medium	The 2025 photo shows it being pulled down; two tanks, a deck and a stair block still stand	2026-12-31	city-edge	4386b5e4a32ec894c7d53c3f21b4e995e94836a07cc224f421e9baee86cd8c23		
 58cbf169-5135-4e38-959a-ed8ae20a1ac0		part		medium	Flat podium court and footbridge between A's wings, above the street	2026-12-30	look12-F-11	95a47d26940fbbb8650cd4fabf60bc0ebdc1b648b4697cb7f04fcc0e0faccba2	-122.3941233,37.7716464,98.2	58cbf169-5135-4e38-959a-ed8ae20a1ac0
 58deda6d-4e07-4e68-985e-1be4c5e071e6	201006.0016585	overture		low	Left wall slightly nearer to cyan	2026-12-29	661-44	8448204420d09d38f3e143ae48da82cc0171c0dac33cf23cb9b6ce575b7f7758		
 58e21cf1-9948-4337-9910-a40cdff227d4	201006.0109738	overture		high	Yellow leaves out the tiled front roof	2026-12-29	661-87	f858f0d787698dfa5a676d252ec5a523cf97cf84fa6efd73e1c1614eb532ed38		
@@ -4965,3 +4965,5 @@ fff7ee24-0dd4-4f41-9576-f87eba930760	201006.0115951	city		high	Yellow on both sh
 	201006.0160249	add		medium	Dark flat shed with lower light-roofed part, none drawn	2026-12-30	look12b-H-04	bedb167481e5bf60164e7985d878fea7475222710ccfa5b88018f35157719ac4		
 	201006.0160266	add		medium	missing: Two-part rear building, higher part about 5 m, not drawn	2026-12-29	661-88	3b4a3d05772c0bd22a8069315a1a94bedc23092c469422ef49362dfd0d4b8898		
 	201006.0160274	add		high	Small square roof by the road, red fits, none drawn	2026-12-30	look12b-H-04	528fca29bec79690cb8885493331f7265327bdc77d53704a5029b635a2021517		
+	201006.0160715	add		high	missing: garage with a white roof west of the house on lot 6651018, 6 m high, there in 2023 and 2025	2026-12-31	city-edge	1dbb9b797024b868148342a2360c33bfdc4bb5b57bd2901f3008412a8e33aa76		
+	201006.0161809	add		high	missing: back garage with a dark roof on lot 5612003, 3.5 m high, there in 2023 and 2025	2026-12-31	city-edge	35fcd3f05d767c9c756aa74726c5600381fba54bb4b1a8d5dde0d221bc43e67c		
