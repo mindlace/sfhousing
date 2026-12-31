@@ -1,0 +1,138 @@
+<article>
+  <header>
+    <h1>Redo only the buildings that changed</h1>
+    <p>When one outline, answer or hand-made model changes, the data pipeline works again only on what that change touches, and gives the same result as a full run.</p>
+  </header>
+
+  <aside data-kind="note"><strong>State</strong> The owner asked for this on 30 December 2026 and approved it the same day, with the part on checking files once. The first part, roofs by tile, was asked for directly and is being built already.</aside>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>Each step from the outlines to the map keeps one result for the whole city. When one building changes, every step starts from nothing. The roofs alone took 3.5 to 5.5 hours, though roofer needs about a second for one building.</p>
+    <p>This will hurt more soon. Moving the hand-made models means mending some of them one by one. The search for missing buildings will add and remove outlines many times. Later, people may ask for a better model of one building.</p>
+    <p>Much of the time is also plain waste, whatever changed:</p>
+    <ul>
+      <li><strong>Roofs</strong> read a list of every building in the city, 346 MB, two or three times for each of 531 tiles. That is about two hours of a full run. With only the tile's own buildings, the output of two tested tiles was identical.</li>
+      <li><strong>Roofs</strong>, after a stop, read all finished tiles again before the first new one: 70 minutes for 309 tiles.</li>
+      <li><strong>Heights</strong> visit buildings in order of their id, so they jump around the city and unpack the same laser tiles again and again: 38,441 times, where 987 would do. That is probably half of their 35 minutes.</li>
+    </ul>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals</h2>
+    <ul>
+      <li>One changed building costs minutes from its outline to a finished dataset, not hours.</li>
+      <li>A run after a change gives the same result as a full run.</li>
+      <li>A stopped run goes on where it stopped.</li>
+      <li>Editing a comment, or the text of one model's review, does not remake the city.</li>
+    </ul>
+    <p>Not goals:</p>
+    <ul>
+      <li>The simulation's own data stays one piece. It reads lots, homes and heights across the city.</li>
+      <li>A changed rule still remakes every building it applies to.</li>
+      <li>House fronts are left out (<a href="#sec-fronts">below</a>), so nothing is built for them.</li>
+    </ul>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <ul>
+      <li><strong>Keep each building's result, filed under what it was made from (picked).</strong> A run looks up every building. It computes those it does not find and puts the whole together in the usual order. A removed building cannot stay behind, because the run starts from today's list. A stopped run, another branch and a change that is taken back all find the earlier work.</li>
+      <li><strong>Pass a list of changed buildings from step to step and patch the last result.</strong> Less to store. But one building missing from the list leaves an old result in place with no sign of it, and a patched result depends on the order of past changes.</li>
+      <li><strong>Remove only the waste.</strong> The smallest change. A full run gets much shorter, but one building still costs a run of the city.</li>
+    </ul>
+  </section>
+
+  <section id="sec-design">
+    <h2>The design</h2>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 740 190" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">How one step finds, computes and joins the results of its buildings</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-list"><rect x="10" y="70" width="140" height="44"/><text x="80" y="92">today's buildings</text></g>
+        <g class="node" id="n-key"><rect x="200" y="70" width="140" height="44"/><text x="270" y="92">hash of the inputs</text></g>
+        <g class="node" id="n-kept"><rect x="400" y="15" width="140" height="44"/><text x="470" y="37">kept result</text></g>
+        <g class="node" id="n-new"><rect x="400" y="125" width="140" height="44"/><text x="470" y="147">compute and keep</text></g>
+        <g class="node result" id="n-out"><rect x="590" y="70" width="140" height="44"/><text x="660" y="92">the step's file</text></g>
+        <g class="edge" data-from="n-list" data-to="n-key"><path d="M150 92H198"/></g>
+        <g class="edge" data-from="n-key" data-to="n-kept"><path d="M340 84L398 44"/><text x="352" y="50">found</text></g>
+        <g class="edge" data-from="n-key" data-to="n-new"><path d="M340 100L398 140"/><text x="346" y="138">not found</text></g>
+        <g class="edge" data-from="n-kept" data-to="n-out"><path d="M540 37L588 82"/></g>
+        <g class="edge" data-from="n-new" data-to="n-out"><path d="M540 147L588 102"/></g>
+      </svg>
+      <figcaption>Each step, for each building or tile.</figcaption>
+    </figure>
+
+    <section id="sec-rule">
+      <h3>The rule that keeps it honest</h3>
+      <p>The danger is a result that is reused though something it depends on has changed. So the work on one building is one function, and that function is given everything it may use as one object. The hash is taken of that object. The function reads no city table and no file of its own, except laser tiles that the object names by their content.</p>
+      <p>The hash also covers the settings and the code that the function runs. A test compares each list of code files with what the function really imports, and fails when one is missing.</p>
+    </section>
+
+    <section id="sec-steps">
+      <h3>Step by step</h3>
+      <table id="tbl-steps">
+        <caption>What each step keeps. Full runs are from logs and reports; times for one building are estimates</caption>
+        <thead><tr><th scope="col">Step</th><th scope="col">Full run today</th><th scope="col">Kept for each</th><th scope="col">One changed building</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Outlines</th><td>22 to 24 min</td><td>group of touching buildings: its place in the survey</td><td>a few minutes</td></tr>
+          <tr><th scope="row">Heights (boxes)</th><td>35 min</td><td>building</td><td>seconds</td></tr>
+          <tr><th scope="row">Roofs</th><td>3.5 to 5.5 h</td><td>500 m tile, and each building's verdict</td><td>one to four tiles, a minute or a few</td></tr>
+          <tr><th scope="row">3D shapes (solids)</th><td>about 21 min without fronts</td><td>building</td><td>seconds</td></tr>
+          <tr><th scope="row">Scores of the hand-made models</th><td>32 min</td><td>model, as now</td><td>seconds</td></tr>
+          <tr><th scope="row">Map tiles</th><td>part of 7 min</td><td>large map tile</td><td>seconds a tile</td></tr>
+          <tr><th scope="row">The rest of the build</th><td>7 min for a model, 13 min for an outline, map tiles included</td><td>nothing new</td><td>as today, less the map tiles</td></tr>
+        </tbody>
+      </table>
+      <p>Steps that need the city's lots and outlines also load them first, in about a minute. Today each step does that for itself. They will share one loaded copy.</p>
+      <ul>
+        <li><strong>Outlines.</strong> Finding each building's place in the survey takes most of the time and does not depend on the readers' answers. It is kept apart, so an edited answer repeats only the choice between outlines and the settling of overlaps, both for the whole city. A changed source outline also moves the local offset of its neighbours, sometimes by millimetres. Those neighbours count as changed.</li>
+        <li><strong>Heights.</strong> Buildings are visited tile by tile, which shortens a full run too.</li>
+        <li><strong>Roofs.</strong> The tile is the smallest unit, because a building's laser points are cleaned together with its neighbours'. A building whose height changed gets a new verdict without running roofer.</li>
+        <li><strong>3D shapes.</strong> Each hand-made model counts as an input of its own building and of those it replaces, no longer as code. The model's review text counts only where it decides whether the model is drawn.</li>
+        <li><strong>Scores.</strong> Each model already carries the hashes of what it was scored on. Only models whose building, replaced buildings or neighbours within 12 m changed are asked.</li>
+      </ul>
+    </section>
+
+    <section id="sec-store">
+      <h3>The kept results</h3>
+      <p>They live in the shared cache on this machine, beside the present ones, and are never uploaded. Every worktree reads the same ones. A result is written under a temporary name and then renamed, so a stopped run leaves nothing half done. A command shows how much is kept and removes what no run has used for 30 days.</p>
+    </section>
+
+    <section id="sec-key">
+      <h3>The dataset's key</h3>
+      <p>The key does not change its form. It is already a hash of hashes: each step's finished file has its hash in the lock, and the key is made from those and from the code. The kept results never enter it. A step still joins them into one file and hashes that file once. So a run that uses kept results must write the same bytes as a run that has just made those same results. Then the key stays the same, and nothing is built or uploaded again.</p>
+    </section>
+
+    <section id="sec-checks">
+      <h3>Input files are checked once</h3>
+      <p>Today each step reads all its locked files again, up to 16 GB, to see that they are whole, and some steps do so twice. That is about 9 seconds a pass at best, by estimate, and more when the files come from the disk. Instead, the cache remembers that a file was checked, with its size and the time it was last written. A file is read again only when one of these differs. Before an upload, every file is read in full, as now.</p>
+    </section>
+  </section>
+
+  <section id="sec-proof">
+    <h2>How we know it is right</h2>
+    <ul>
+      <li><strong>Once for each step, before it is trusted:</strong> a real change that includes a cut, a join, a removed building and a model that replaces its neighbours. The step runs in full and incrementally, and every row is compared.</li>
+      <li><strong>In the tests:</strong> the same kinds of change on the small test city.</li>
+      <li><strong>In every run:</strong> a few hundred kept results, picked at random, are computed again. A difference stops the run and names the building.</li>
+    </ul>
+    <p>Roofer does not give exactly the same roof twice. So roofs are compared from the same roofer output, and a kept roof stays as it is until its tile changes.</p>
+  </section>
+
+  <section id="sec-fronts">
+    <h2>House fronts</h2>
+    <p>The owner is willing to drop them, and a new approach will replace them. This build leaves them out. The build step has one check that refuses data without fronts; that goes. The credit for the street photos and the sentence about fronts in About this model go too, as they would no longer be true. The code for making fronts stays until the owner has settled on the new approach.</p>
+    <p>This may save up to half an hour of the 3D shapes step, as well as the fronts step itself. The two runs compared had different numbers of models, so the real saving is not known.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <ol>
+      <li><strong>Roofs by tile.</strong> Under way. The stopped run goes on with it.</li>
+      <li><strong>Before the hand-made models are mended:</strong> heights in tile order and by building, 3D shapes by building, scores only where something changed. The mending repeats exactly these steps.</li>
+      <li><strong>Before the missing-buildings work:</strong> outlines, the shared copy of the city, and map tiles.</li>
+    </ol>
+    <aside data-kind="decision"><strong>My call</strong> The hand-made models are moved to their new places right after the roofs, without waiting for part 2. The move runs once and needs none of it.</aside>
+  </section>
+</article>
