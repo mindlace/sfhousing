@@ -666,6 +666,8 @@ Some banding stays where ribs are much thinner than a pixel, on Salesforce Tower
 
 ## House fronts: speed
 
+The live dataset has had no fronts since 30 December 2026 ([house-fronts.md](house-fronts.md)); this is of the time before.
+
 Not measured. By the owner's ruling of 2026-12-24 the fronts came without a speed test: they are tried on staging, and refined after that if need be. Every figure above predates them. They add 15.6 million triangles to zoom 15's tiles and double its bytes ([lot-solids.md](lot-solids.md), "Live build").
 
 ## Run slider switch (removed)

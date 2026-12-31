@@ -81,4 +81,17 @@ Some outlines stand metres beside their building: the survey did not tell where 
 - An Overture outline's move also moves its building parts, also where the City's outline is drawn.
 - `pipeline/.cache/outlines/report.json` lists `moved` (with `step`, what the move adds to the program's own), `staleMoves` (not made: the outline changed or is not in the data) and `unusedMoves` (made, but the outline is not drawn).
 
+## Still to draw
+
+`to-draw.tsv` lists what no answer can put right, as found by 31 December 2026: an outline to draw, a join across the two sources, or a building that neither source has. It is a list for people: no program reads it, and an edit asks for no new run. Take a row out when its building is right.
+
+| column                   | what it is                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `kind`                   | `draw`; `join` with the outline in `with`; `gap`, ground lost to a neighbour and kept by nobody; `missing`, no outline |
+| `outline`                | the building's id, empty for `missing`                                                                                 |
+| `lot`                    | its lot, where the look named one                                                                                      |
+| `at`                     | longitude, latitude: the outline's middle, the lot's for `missing`                                                     |
+| `missing_m2`, `extra_m2` | roof outside the outline and open ground inside it; empty where not measured                                           |
+| `note`                   | what is seen; x and y are metres in the frame of the building's hand-made shape (`pipeline/towers`)                    |
+
 The lock's `answers=` is a hash of both tables, so an edit of either asks for a new `npm run pipeline -- outlines`.

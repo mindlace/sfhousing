@@ -368,9 +368,9 @@ cover for a lot it did not flag; the rule does not read it.
 | 8702002  | r7   | Townsend/4th/King ROW Section | 0.214        | 0.32 to 0.21                |         0 | road     | none | The sidewalk round the block between Townsend, 4th and King                                                                               |
 | 8725003  | r7   | Mission Bay ROW Parcels       | 0.185        | 0.64 to 0.19                |         0 | road     | none | The sidewalk along 3rd St and round its corner, beside a garage                                                                           |
 
-`4591C180` is no longer flagged and is road all the same: a street's lanes and sidewalks. Its cover
-went from 0.02 to 0.06, past the 0.05 that r2s allows, because the outline of the building
-`b768d39e` runs 12 m² into it, past the roof. The dataset gives it no
+`4591C180` is no longer flagged and is road all the same: a street's lanes and sidewalks. Its
+rule's cover went from 0.024 to 0.060, past the 0.05 that r2s allows, because the outline of the
+building `b768d39e` runs 7 m² into it, past the roof. The dataset gives it no
 stories to build to, so nothing can be built there; it has no `road` row, which would stop the build
 once that outline is right.
 

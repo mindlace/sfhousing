@@ -153,7 +153,7 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 **Several numbers in one argument** count as many, in `ask`, `walls` and the options that take numbers: zsh does not split a variable, so `ask $ID height $p` gives `10 20` as one. An id and the folder of `--work` are never split.
 
-**The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey, moved on to the mapped footprint. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
+**The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey. A building's shift is 0 since the outlines stand at the survey ([outlines.md](outlines.md)), so the points are where they were measured. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
 
 ## A packet to judge a model by
 

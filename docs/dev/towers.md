@@ -150,9 +150,9 @@ One agent can model two or three small buildings side by side, and one reviewer 
 Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code that the owner accepted, and their files began as copies of them. `pipeline/test/towers-landmarks.test.ts` holds what may not change:
 
 - **Sutro Tower** keeps the model's shape, with one change the owner asked for (2026-12-25): the six arms past the top belt that hold the mast cables, where the model had one plain bar. Do not change it without asking the owner.
-- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new model stands up to 2 m off the footprint the points are moved to, so its packet shows it off the points on every side, and the comparison with today's shape is not a fair one: tell the reviewer, and the owner, whose `draw` it needs again. `"join": false` is only for a shape on one lot that the owner has reviewed, so drop it if the new one is cut or should be joined.
+- **Salesforce Tower and the Transamerica Pyramid** are open to better models: the owner wants the first's ribs and the second's deeply set windows. The test holds only that each stands where it stood: its centre and its top within 0.5 m. A new one needs the owner's `draw` again. `"join": false` is only for a shape on one lot that the owner has reviewed, so drop it if the new one is cut or should be joined.
 
-- All three stand where the LiDAR has them; other files stand on the mapped footprint, which the tools move the points onto. So `try` and `look` show these three 0.7 to 2 m off the points. That is the building's LiDAR shift, not a fault in the shape.
+- All three stand where the LiDAR has them, and since the outlines do too ([outlines.md](outlines.md)), so does every other file. The tools show them on the points.
 - Salesforce Tower's file replaces nothing: the transit centre (`4d399567`) stands partly on its lot and stays on the map. Sutro Tower's does not name `b2d8068d`, a shed on its lot and on 2719C011 that it has no shape for.
 
 ## The tests
@@ -164,10 +164,12 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code t
 
 `npx tsx scripts/tower-report.ts pipeline/sources.lock.json` tells which files keep today's shape and why. What was said of a building is in its file: `rg -l '"verdict": "fix"' pipeline/towers` lists those to mend, and the same with `unsure` or `worse` the others. `"by": "owner"` marks the owner's own.
 
+In dataset `2026-12-31-33121df4` 2,343 of the 2,369 files are drawn. The other 26 are no closer to the points than the plain shape and have no owner's `draw` in date; several are new since the outlines moved to the survey. The counts below are of the days they name.
+
 **Buildings that are not towers.** Every building of 5,000 m³ or more (drawn height times footprint) with neither a house front nor a tower file was looked at on 2026-12-24: 1,624 of them, leaving out four gantry cranes and three on no lot. 1,604 have a file, and 1,600 of those are drawn: 1,517 are closer to the LiDAR than the boxes' shape, and the owner accepted the other 83. The rest:
 
 - **The owner accepted 83 that were no closer than today's shape** (`draw` by the owner, 2026-12-25). With the trees that their reviews name left out, 22 are closer now, West Portal station among them, and 61 are not. The form is right in the pictures, but trees that no review excuses, a freeway or bridge deck overhead, cranes or a neighbour's roof stand in the points, and the boxes' shape draws them as building: the California Academy of Sciences and the sheds under the freeway decks are among them.
-- **Four are no closer and keep today's shape.** A reader found each right (`draw` by an agent), and they still lose with their trees left out: an open sand yard beside a warehouse (`4ca026ef`, walls, 1.147 against 0.545 m), the open yards of a zoo building (`b94732d6`, walls and roofs), a shed at Fort Scott whose roof error is as large as today's shape's, 0.061 m (`e7301746`), and a low building on lot 7083010 (`f48592ba`, roofs, 0.680 against 0.631 m). Each of the last two was closer while its trees counted.
+- **Four that an agent had found right and that lost** have the owner's `draw` since 2026-12-30. Three are drawn by it, no closer than today's shape: an open sand yard beside a warehouse (`4ca026ef`), the open yards of a zoo building (`b94732d6`) and a low building on lot 7083010 (`f48592ba`). The fourth, a shed at Fort Scott (`e7301746`), is closer now that the outlines stand at the survey.
 - **Four were unfinished in the 2023 points** (`c1f88146`, `5e17f033`, `e7588e9d`, `a8095eae`). Today's shape draws a tower crane as a shaft on some.
 - **Gone or not a building**: demolished or replaced since 2023, storage tanks, a tent, an open plaza under trees, the bridge tower.
 - **`4112d5fc`** is mapped about 14 m off the building, past the 8 m limit as it was, from the footprint alone. The limit counts from the lots too now: look at it again. **Battery Chamberlin** (`adb6f2a1`) is 3.7 m tall, and no point under 4 m is measured.
@@ -189,14 +191,12 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code t
 | 3732101 | 921 Howard Street               | the last 3 m of the podium                                       |
 | 0277025 | Saint Francis Memorial Hospital | the east edge of the terrace podium                              |
 
-**The tower's shape is right and no closer to the points.** These are drawn because the owner accepted them (2026-12-22 and 23). Each loses for a reason that is not in the shape.
+**The tower's shape is right and no closer to the points.** This one is drawn because the owner accepted it (2026-12-22 and 23). It loses for a reason that is not in the shape.
 
-| lot      | building         | loses on | why                                                                                                       |
-| -------- | ---------------- | -------- | --------------------------------------------------------------------------------------------------------- |
-| 8719A009 | Verde            | walls    | it was still being built when the LiDAR was flown in 2023: the points show its crane and stop at floor 18 |
-| 2724003  | Sutro Tower      | walls    | it stands where the LiDAR has it, not on the footprint that the points are moved to                       |
-| 3720009  | Salesforce Tower | walls    | the same                                                                                                  |
+| lot      | building | loses on | why                                                                                                       |
+| -------- | -------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| 8719A009 | Verde    | walls    | it was still being built when the LiDAR was flown in 2023: the points show its crane and stop at floor 18 |
 
-The owner also accepted the Transamerica Pyramid, One Maritime Plaza, which lost by the trees on its podium, and 350 Bush Street (`d0ab9cb6`), whose mapped ground takes in walls of the Russ Building. All three are closer than today's shape by now.
+The owner also accepted Sutro Tower and Salesforce Tower, which lost while the points were moved to the mapped footprint, the Transamerica Pyramid, One Maritime Plaza, which lost by the trees on its podium, and 350 Bush Street (`d0ab9cb6`), whose mapped ground takes in walls of the Russ Building. All five are closer than today's shape by now.
 
 All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names.
