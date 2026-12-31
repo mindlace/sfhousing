@@ -9,9 +9,10 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { boxesKey, lockFileFor, readBoxesIndex } from '../lib/boxes-index';
+import { importClosure } from '../lib/import-closure';
 import { withKeyLock } from '../lib/key-lock';
 import { BOXES_FILES, BOXES_ID, boxesInputsOf } from '../lib/lidar/artifact';
 import { canonicalJson, readLock, writeLock, type LockEntry } from '../lib/lock';
@@ -20,6 +21,7 @@ import { readLidarLock } from '../sources/lidar';
 import { boxesCommand, type BoxesCommandOpts } from '../steps/boxes';
 import { boxesReusing } from '../steps/boxes-reuse';
 import { MINI } from './helpers';
+import { tempRepo } from './helpers/temp-repo';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -251,6 +253,23 @@ describe('boxesReusing', () => {
     expect(await boxesReusing(opts(s, out), f.run)).toBe(0);
     expect(readBoxesIndex(s.indexDir, boxesKey(await inputsOf(s)))).toBeNull();
     expect(out.some((l) => l.startsWith('boxes: not indexed'))).toBe(true);
+  });
+
+  it('stops when the code of the step changed after the process started', async () => {
+    const s = setup();
+    const { dir: repoRoot } = tempRepo();
+    dirs.push(repoRoot);
+    for (const file of importClosure(process.cwd(), ['pipeline/steps/boxes-reuse.ts'])) {
+      mkdirSync(dirname(join(repoRoot, file)), { recursive: true });
+      cpSync(file, join(repoRoot, file));
+    }
+    const f = fake(s);
+    // the hash of the work's own code is given, so only the step's is looked at
+    await expect(boxesReusing(opts(s, [], { repoRoot, code: 'c' }), f.run)).rejects.toThrow(
+      /^pipeline\/.* changed since this command started: run it again$/
+    );
+    expect(f.state.calls).toBe(0);
+    expect(existsSync(s.indexDir)).toBe(false);
   });
 
   it('a second run for the same key waits, then reuses', async () => {

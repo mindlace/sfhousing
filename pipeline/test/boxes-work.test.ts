@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,7 @@ import { namedLidar, type NamedLidar, type NamedTile } from '../lib/lidar-named'
 import { bboxOf, deriveBoxes } from '../lib/lidar/derive';
 import { AT_SURVEY, derivationBbox } from '../lib/lidar/register';
 import { StreetIndex } from '../lib/lidar/streets';
-import { encodeLidarTile } from '../lib/lidar/tile';
+import { decodeLidarTile, encodeLidarTile } from '../lib/lidar/tile';
 import { canonicalJson } from '../lib/lock';
 import { runSql } from '../lib/sql';
 import { LIDAR_LOCK, lidarFilesOf, readLidarLock } from '../sources/lidar';
@@ -21,6 +22,9 @@ import { fpOf, rect, synthTile, type SynthScene } from './lidar-synth';
 const ROOT = process.cwd();
 const miniFiles = () =>
   lidarFilesOf(readLidarLock(LIDAR_LOCK.fixture), join(ROOT, MINI, 'raw'), true);
+
+const sha256Of = (path: string): string =>
+  createHash('sha256').update(readFileSync(path)).digest('hex');
 
 let db: Duck;
 let lidar: NamedLidar;
@@ -43,6 +47,24 @@ describe('the work on one building', () => {
     expect(() => boxesWork(lidar)({ ...rest, tiles: [] })).toThrow(/b01.*tile .* is not named/);
     const other: NamedTile[] = [['101_50', 'f'.repeat(64)]];
     expect(() => boxesWork(lidar)({ ...rest, tiles: other })).toThrow(/b01.*tile 101_50 .*sha256/);
+  });
+
+  it('reads no tile whose bytes are not those of the sha256 it is named with', () => {
+    const { path, sha256 } = miniFiles().get('101_50')!;
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-boxes-work-'));
+    try {
+      // one height of one cell, so that the tile still reads as a tile
+      const tile = decodeLidarTile(readFileSync(path));
+      tile.hagCm[0] += 1;
+      const changed = join(dir, '101_50.sfhl');
+      writeFileSync(changed, encodeLidarTile(tile));
+      const damaged = namedLidar(new Map([['101_50', { path: changed, sha256 }]]));
+      expect(() => boxesWork(damaged)(inputOf('b01'))).toThrow(
+        new RegExp(`b01.*${changed}.* sha256 ${sha256Of(changed)}, not ${sha256}`)
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('reads no file and no table: the work runs with only its object and the tiles', async () => {
@@ -94,10 +116,11 @@ describe('the work on one building', () => {
       const path = join(dir, 'tile.sfhl');
       writeFileSync(path, encodeLidarTile(synthTile(101, 50, scene)));
       const part = { id: 'p', buildingId: 'b1', shape: [[far]], heightM: 12, minHeightM: null };
-      const { roof } = boxesWork(namedLidar(new Map([['101_50', { path, sha256: 'a' }]])))({
+      const sha256 = sha256Of(path);
+      const { roof } = boxesWork(namedLidar(new Map([['101_50', { path, sha256 }]])))({
         ...{ footprint: fpOf([[ring]]), groupHasHeights: false, streets: [] },
         parts: [{ ...part, roofShape: null, roofHeightM: null }],
-        tiles: [['101_50', 'a']]
+        tiles: [['101_50', sha256]]
       });
       expect(roof).toMatchObject({ parts_checked: 1, parts_disputed: 0 });
     } finally {
@@ -112,10 +135,11 @@ describe('the work on one building', () => {
     try {
       const path = join(dir, 'tile.sfhl');
       writeFileSync(path, encodeLidarTile(synthTile(101, 50, scene)));
-      const own = namedLidar(new Map([['101_50', { path, sha256: 'a' }]]));
+      const sha256 = sha256Of(path);
+      const own = namedLidar(new Map([['101_50', { path, sha256 }]]));
       const input = (groupHasHeights: boolean): BoxesInput => ({
         ...{ footprint: fpOf([[ring]]), groupHasHeights, parts: [], streets: [] },
-        tiles: [['101_50', 'a']]
+        tiles: [['101_50', sha256]]
       });
       const alone = boxesWork(own)(input(false));
       expect(alone.hasHeights).toBe(false);
@@ -143,7 +167,7 @@ describe('the objects of a city', () => {
             const path = join(dir, `${tx}_${ty}.sfhl`);
             const flat = synthTile(tx, ty, { ground: () => 20, boxes: [] });
             writeFileSync(path, encodeLidarTile(flat));
-            return [`${tx}_${ty}`, { path, sha256: `${tx}${ty}` }];
+            return [`${tx}_${ty}`, { path, sha256: sha256Of(path) }];
           })
         )
       );

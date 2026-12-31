@@ -31,7 +31,7 @@ export async function boxesReusing(
   o: BoxesReuseOpts,
   run: (o: BoxesCommandOpts) => Promise<number> = boxesCommand
 ): Promise<number> {
-  // Before any wait: the code that runs is the code of now.
+  // Stops when the work's code changed since the process loaded it, as in the wait for a turn.
   const code = o.code ?? keptCodeHash(o.repoRoot, BOXES_WORK_CODE);
   const { indexDir, lockDeps, ...rest } = o;
   const cmd = { ...rest, code };
@@ -49,6 +49,8 @@ export async function boxesReusing(
   if (bad.length + badLidar.length > 0) return run(cmd);
 
   const key = boxesKey(boxesInputsOf(lock, lidarLock, await boxesCodeHash(o.repoRoot)));
+  // The key holds the step's code as it is now: stops, as above, when that is not what runs.
+  keptCodeHash(o.repoRoot, ['pipeline/steps/boxes-reuse.ts']);
   return withKeyLock(
     lockFileFor(indexDir, key),
     async () => {

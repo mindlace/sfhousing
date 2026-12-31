@@ -411,7 +411,10 @@ describe('with outlines that stand at the survey', () => {
     const dir = work();
     const path = join(dir, 'tile.sfhl');
     writeFileSync(path, encodeLidarTile(tile));
-    await boxesWith(placedOutlines, namedLidar(new Map([['101_50', { path, sha256: 'a' }]])));
+    await boxesWith(
+      placedOutlines,
+      namedLidar(new Map([['101_50', { path, sha256: await sha256File(path) }]]))
+    );
     expect(await fallbackOf('b01')).toBeNull();
     rmSync(dir, { recursive: true, force: true });
   });
@@ -509,7 +512,7 @@ describe('a city that changed', () => {
       for (let i = col(b.x0); i <= col(b.x1); i++) tile.hagCm[j * cells + i] = LIDAR_NODATA;
     const path = join(dir, 'hole.sfhl');
     writeFileSync(path, encodeLidarTile(tile));
-    const lidar = namedLidar(new Map([['101_50', { path, sha256: 'hole' }]]));
+    const lidar = namedLidar(new Map([['101_50', { path, sha256: await sha256File(path) }]]));
 
     const lines = await derive(own, { lidar });
     expect(lines).toHaveLength(2);
