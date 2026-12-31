@@ -8,10 +8,10 @@ import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
 import { USES } from '../lib/uses';
 import { blindKnown, readBlind, type BlindKnown } from './blind';
-import type { Amount, ByUse, JobSize, SizeClass, SizeSource } from './form';
+import type { Amount, ByUse, JobSize, SizeClass, SizeSource, Spreads } from './form';
 import { keyOf } from './job-work';
 import type { Sizes } from './read';
-import { classOf } from './spreads';
+import { classOf, lotSharedOf, partsHeld, type Clean, type SizeSources } from './spreads';
 import { cleanOf, readAllSources, reportsBy, sizesFrom, spreadsFrom, type At } from './step';
 
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
@@ -224,6 +224,15 @@ export function heldOut(
   return { rows: names.map((name) => rows.get(name)!), unsized };
 }
 
+/** The buildings that a spread of buildings was measured on: the clean ones, and the parts of lots. */
+export function measuredOn(
+  from: SizeSources,
+  clean: Pick<Clean, 'thing'>[],
+  spreads: Spreads
+): Set<string> {
+  return new Set([...clean, ...partsHeld(lotSharedOf(from), spreads)].map((c) => c.thing));
+}
+
 export interface PlanKnown {
   name: string;
   year: number;
@@ -280,7 +289,7 @@ export function knownSizes(at: At): KnownReport {
   return {
     buildings: readLargeBuildings(at.repoRoot).map((b) => buildingKnown(b, shown)),
     jobs: readLargeJobs(at.repoRoot).map((j) => jobKnown(j, stated.get(j.counted) ?? null, shown)),
-    heldOut: heldOut(shown, hidden, things, new Set(clean.map((c) => c.thing))),
+    heldOut: heldOut(shown, hidden, things, measuredOn(from.things, clean, spreads)),
     plan: downtownPlanCheck(at.repoRoot, at.dataDir, things).map((r) => planKnown(r, shown)),
     energy: [...shown.things.values()].flatMap((t) => {
       const reports = t.total ? reportsOf(t.thing).map((f) => f.squareFeet) : [];
@@ -330,6 +339,10 @@ function linesOfJobs(jobs: JobKnown[]): string[] {
   ];
 }
 
+/** What the readings said of the sizes that they were made blind to; no other result is blind. */
+const NOT_BLIND =
+  'the rules were mended after these were read, so this is no blind test. On the first sizes, ' +
+  'which were read blind: buildings 27 of 33 and 5 of no size, jobs 16 of 20 and 13 of no size';
 /** The blind readings, and those that are not inside by name. */
 function linesOfBlind(blind: BlindKnown[]): string[] {
   const line = (name: string, of: BlindKnown['of']): string => {
@@ -345,7 +358,7 @@ function linesOfBlind(blind: BlindKnown[]): string[] {
   const parts = (b: BlindKnown): string =>
     b.parts.map((p) => ` ${p.name} ${rangeText(p.made)}, read ${feet(p.read)}`).join(';');
   return [
-    `read blind ${blind.length}, held to the low and high:`,
+    `read blind ${blind.length}, held to the low and high; ${NOT_BLIND}`,
     line('buildings', 'building'),
     line('jobs', 'job'),
     ...blind

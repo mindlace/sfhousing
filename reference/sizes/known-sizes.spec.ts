@@ -7,12 +7,14 @@ import {
   heldOut,
   jobKnown,
   linesOfKnown,
+  measuredOn,
   planKnown,
   readLargeBuildings,
   type LargeBuilding
 } from './known-sizes';
 import { ADDITION, BUILDING, madeCity } from './step-fixture';
-import { spreads } from './sources-fixture';
+import { building, buildingSources, OFFICES, planning, spreads } from './sources-fixture';
+import { cleanBuildings } from './spreads';
 import { sizesFrom } from './step';
 
 const city = madeCity();
@@ -176,6 +178,29 @@ describe('the held-out check', () => {
     expect(unsized).toEqual({ 'homes-only': 0, other: 0 });
     expect(heldOut(shown, hidden, things, new Set([BUILDING])).rows[0].apart).toBe(0);
   });
+
+  it('counts as measured on every building that a spread of buildings rests on', () => {
+    // One on a lot of its own; two on one lot, of which one has a figure of Planning's alone.
+    const [one, two] = ['201301010001', '201301010002'];
+    const from = buildingSources(
+      [
+        building({ stories: 3 }),
+        building({ id: two, project: 'two', stories: 1 }),
+        planning(OFFICES)
+      ],
+      { rolls: [] }
+    );
+    expect([...measuredOn(from, [], spreads)]).toEqual([`permit:${one}`]);
+    const [clean] = cleanBuildings(buildingSources([building(), planning(OFFICES)]));
+    expect([...measuredOn(from, [{ ...clean, thing: 'permit:3' }], spreads)]).toEqual([
+      ...['permit:3', `permit:${one}`]
+    ]);
+    // Not one that the spread leaves out: its cost is far under what its part of the shape costs.
+    const costs = { [`permit:${one}`]: 1_000 };
+    expect([
+      ...measuredOn({ ...from, costs: new Map(Object.entries(costs)) }, [], spreads)
+    ]).toEqual([]);
+  });
 });
 
 describe('the outside lists', () => {
@@ -251,7 +276,9 @@ describe('the blind readings', () => {
     });
     const at = lines.findIndex((l) => l.startsWith('read blind'));
     expect(lines.slice(at)).toEqual([
-      'read blind 5, held to the low and high:',
+      'read blind 5, held to the low and high; the rules were mended after these were read, so this ' +
+        'is no blind test. On the first sizes, which were read blind: buildings 27 of 33 and 5 of ' +
+        'no size, jobs 16 of 20 and 13 of no size',
       '  buildings 0: inside 0 of 0 - that both size; no size here 0, none read 0, not told 0',
       '  jobs 5: inside 1 of 2 50.0% that both size; no size here 1, none read 1, not told 1',
       '  outside permit:2: added 700 (500 to 900), read 2,000',

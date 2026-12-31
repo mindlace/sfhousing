@@ -2,6 +2,10 @@
  * Buildings and jobs that agents sized from the records and public documents without a look at the
  * sizes made here (`reference/briefs/sizes-blind.md`), and how the made ones compare. They measure
  * the sizes; no step reads them, so they are in no key.
+ *
+ * They were a blind test once: of the first sizes, 27 of 33 buildings and 16 of 20 jobs were right,
+ * with 5 and 13 more of no size. The rules were then mended with the misses in hand, so what
+ * `sizes known` prints since is no blind test.
  */
 import { z } from 'zod';
 import { readHandFile } from '../history/hand-file';
@@ -67,8 +71,8 @@ const isIn = ({ squareFeet }: Pick<Range, 'squareFeet'>, { low, high }: Range): 
 
 /**
  * A made size against its reading: whether the square feet read lie in the made low and high. Of a
- * job that has to hold for each of the sums added, taken away and moved that either side has. The
- * rule was fixed before any reading was opened.
+ * job that has to hold for each of the sums added, taken away and moved that either side has. This
+ * comparison was fixed before any reading was opened; the sizes were not.
  */
 export function blindKnown(read: BlindReading, sizes: Sizes): BlindKnown {
   const { id, sized, drawn } = read;
