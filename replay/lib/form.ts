@@ -86,7 +86,8 @@ export interface FloorJob {
   adds: boolean;
   /**
    * It changes a use, garages and storage made into homes apart. A job of the record may do so and
-   * name no move: nobody could tell from which use to which.
+   * name no move: nobody could tell from which use to which. It may also have a move and no
+   * `chance.changes`: its sizes alone tell of the change, and it counts whole.
    */
   changes: boolean;
   /** The uses its building or part holds after the work; [] when nobody could tell. */
@@ -112,8 +113,8 @@ export interface OfficeApproval {
   /** The day it was finished; of several buildings, the first. */
   built: When | null;
   /**
-   * Of several buildings, the day the last was finished, null while one is not. Left out where all
-   * of it was finished at `built`, or nothing was.
+   * Of several buildings, the day the last was finished, null while one is not: after a cut before
+   * the first was, beside a `built` that is null too. Left out for all other approvals.
    */
   builtLast?: When | null;
   givenBack: When | null;
@@ -290,13 +291,22 @@ export interface FloorSpan {
   low: number;
   high: number;
 }
+export type SpanByUse = Partial<Record<FloorUse, FloorSpan>>;
 export interface StartFloor {
   uses: FloorUse[];
-  byUse: Partial<Record<FloorUse, FloorSpan>>;
+  byUse: SpanByUse;
+}
+/**
+ * A job as it stood on the day: what its permits filed by then tell, with no event after it. Its
+ * project is one under way, else null.
+ */
+export interface StartJob extends Omit<FloorJob, 'added' | 'moved' | 'chance'> {
+  added: SpanByUse;
+  moved: { from: FloorMove['from']; to: FloorMove['to']; size: FloorSpan | null }[];
 }
 /** `floor`: whether its sizes were known by the day; null when it has none. */
 export interface JobUnderWay {
-  job: FloorJob;
+  job: StartJob;
   floor: From | null;
 }
 /**
@@ -312,8 +322,14 @@ export interface StartLot {
   homes: Sourced<number> | null;
   stories: Sourced<number> | null;
   floorAreaSqft: Sourced<number> | null;
-  floorUse: Sourced<FloorUse> | null; // finer than `use`
-  floor: Sourced<FloorSpan> | null; // from the roll or another source
+  /** Finer than `use`, by the roll's code, also on a lot with homes; 'unknown' for a mixed lot. */
+  floorUse: Sourced<FloorUse> | null;
+  /**
+   * The roll's floor, else what a later demolition took down, else the shape of what stood there in
+   * 2023. The last two are 'carried-back' and tell of the time after the day: a shape, that its
+   * building stood until 2023. No engine may read that from it.
+   */
+  floor: Sourced<FloorSpan> | null;
   yearBuilt: Sourced<number> | null;
   lotAreaSqft: Sourced<number> | null;
   heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
@@ -345,7 +361,10 @@ export interface StartCounts {
   noSize: number;
   quiet: number;
   lotsNotOnRoll: number;
-  /** Buildings under way by where their floor is from, then plans, jobs and lots by their shape. */
+  /**
+   * Buildings under way by where their floor is from, then projects with a plan, jobs with a size
+   * and lots whose floor is that of a shape.
+   */
   floor: {
     recorded: number;
     carriedBack: number;
@@ -364,6 +383,27 @@ export interface CityState {
   office: OfficeOpening;
   counts: StartCounts;
 }
+
+/** The counts of a state with nothing in it. */
+export const noCounts = (): StartCounts => ({
+  buildingsUnderWay: 0,
+  notIssued: 0,
+  carriedBack: 0,
+  carriedBackHomes: 0,
+  fromPlanning: 0,
+  noSize: 0,
+  quiet: 0,
+  lotsNotOnRoll: 0,
+  floor: { recorded: 0, carriedBack: 0, none: 0, plans: 0, jobs: 0, lotsByShape: 0 }
+});
+/** The office balance where none is known. */
+export const noOffice = (day: IsoDay): OfficeOpening => ({
+  day,
+  smallSqft: 0,
+  largeSqft: 0,
+  lostSqft: 0,
+  approved: []
+});
 
 /** A lot as an engine gets it: without what tells which lots are retired later. */
 export type EngineLot = Omit<StartLot, 'outline' | 'onRoll'>;

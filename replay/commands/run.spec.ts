@@ -116,6 +116,8 @@ vi.mock('../start/state', () => ({
     rollYear: 2007,
     lots: [],
     underWay: [],
+    jobsUnderWay: [],
+    office: { day: '2005-01-01', smallSqft: 0, largeSqft: 0, lostSqft: 0, approved: [] },
     counts: { buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 }
   })
 }));

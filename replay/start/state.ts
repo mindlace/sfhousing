@@ -1,8 +1,19 @@
 import { join } from 'node:path';
+import type { OfficeOpening } from '../law/office-limit';
 import { readData } from '../lib/files';
-import type { CityState, IsoDay, StartLot, UnderWay } from '../lib/form';
+import type {
+  CityState,
+  IsoDay,
+  JobUnderWay,
+  Project,
+  StartCounts,
+  StartLot,
+  UnderWay
+} from '../lib/form';
 import { cmp } from '../lib/order';
 import { lotsOn } from '../lots/facts';
+import type { DatedFloor } from '../record/floor';
+import { jobsUnderWay, startFloor } from './floor';
 import { projectsUnderWay } from './sizes';
 import { startLots, type Undoing } from './undo';
 
@@ -10,39 +21,63 @@ import { startLots, type Undoing } from './undo';
 
 export const START_FOLDER = 'replay/data/start';
 
-/** What the start does not hold yet: the jobs under way, and the balance of the office limit. */
-const notHeld = (day: IsoDay): Pick<CityState, 'jobsUnderWay' | 'office'> => ({
-  jobsUnderWay: [],
-  office: { day, smallSqft: 0, largeSqft: 0, lostSqft: 0, approved: [] }
-});
+export interface StartSources extends Undoing {
+  floor: DatedFloor;
+  /** The balance of the office limit, given the projects under way. */
+  office: (underWay: Project[]) => OfficeOpening;
+}
 
-/** Reads no file: the lots, changes, roll and record are what the caller gives. */
-export function buildStart(o: Undoing): CityState {
-  const lots = startLots(o);
+/** Reads no file: the lots, changes, roll, record and floor are what the caller gives. */
+export function buildStart(o: StartSources): CityState {
+  const { day, record, floor: dated } = o;
+  const { lots, codes } = startLots(o);
   const rows = new Map(o.lots.map((l) => [l.lot, l]));
   const standing = new Set(lots.map((l) => l.lot));
-  const { underWay, counts } = projectsUnderWay(o.day, o.record, (lot) =>
-    lotsOn(lot, o.day, rows, o.changes).filter((then) => standing.has(then))
-  );
+  const lotsThen = (lot: string): string[] =>
+    lotsOn(lot, day, rows, o.changes).filter((then) => standing.has(then));
+  const { shapes, spreads } = dated;
+  const floor = startFloor({ day, lots, record, shapes, codes, lotsThen, spreads });
+  const { underWay, counts } = projectsUnderWay(day, record, lotsThen, dated);
+  const projects = underWay.map((u) => u.project);
+  const jobs = jobsUnderWay(day, record, { dated, lotsThen, underWay: projects });
   return {
-    day: o.day,
+    day,
     rollYear: o.rollYear,
-    lots,
+    lots: lots.map((lot, i) => ({ ...lot, ...floor.lots[i] })),
     underWay,
-    ...notHeld(o.day),
-    counts: { ...counts, lotsNotOnRoll: lots.filter((l) => !l.onRoll).length }
+    jobsUnderWay: jobs,
+    office: o.office(projects),
+    counts: {
+      ...counts,
+      lotsNotOnRoll: lots.filter((l) => !l.onRoll).length,
+      floor: {
+        ...counts.floor,
+        jobs: jobs.filter((j) => j.floor !== null).length,
+        lotsByShape: floor.byShape
+      }
+    }
   };
+}
+
+/** What the file of the state holds beside the lots and the work under way. */
+interface Head {
+  day: IsoDay;
+  rollYear: number;
+  office: OfficeOpening;
+  counts: StartCounts;
 }
 
 /** The committed state of 1 January `year`, its lots and projects in the order of their ids. */
 export function readStart(repoRoot: string, year: 2005): CityState {
   const dir = join(repoRoot, START_FOLDER);
-  const [head] = readData<Pick<CityState, 'day' | 'rollYear' | 'counts'>>(dir, 'state');
+  const [head] = readData<Head>(dir, 'state');
   if (head.day !== `${year}-01-01`) throw new Error(`${START_FOLDER}: holds ${head.day}`);
   return {
     ...head,
-    ...notHeld(head.day),
     lots: readData<StartLot>(dir, 'lots').sort((a, b) => cmp(a.lot, b.lot)),
-    underWay: readData<UnderWay>(dir, 'under-way').sort((a, b) => cmp(a.project.id, b.project.id))
+    underWay: readData<UnderWay>(dir, 'under-way').sort((a, b) => cmp(a.project.id, b.project.id)),
+    jobsUnderWay: readData<JobUnderWay>(dir, 'jobs-under-way').sort((a, b) =>
+      cmp(a.job.id, b.job.id)
+    )
   };
 }

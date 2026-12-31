@@ -15,6 +15,7 @@ const rollRow = (lot: string, homes: number, over: Partial<RollRow> = {}): RollR
   lot,
   homes,
   use: 'housing',
+  code: '',
   stories: null,
   floorAreaSqft: null,
   yearBuilt: null,

@@ -63,8 +63,23 @@ const EVENT_ORDER: readonly EventName[] = [
 /** The history holds no floor area. */
 const CANNOT_SAY: CannotSay[] = ['floor-area'];
 
-const whenOf = (when: ClaimWhen): When => ('day' in when ? when.day : String(when.year));
-const keyOfItem = (item: Evidence): string => `${item.about.type}:${item.about.id}`;
+export const whenOf = (when: ClaimWhen): When => ('day' in when ? when.day : String(when.year));
+export const keyOfItem = (item: Evidence): string => `${item.about.type}:${item.about.id}`;
+
+/** Puts one event of the history among those of its thing, which keep the first of each name. */
+export function takeEvent(events: Map<EventName, DatedEvent>, item: Evidence): void {
+  const name = EVENT_NAMES[item.values.event as HistoryEvent];
+  if (!name || !item.when) return;
+  const when = whenOf(item.when);
+  const before = events.get(name);
+  if (before && !isEarlier(when, before.when)) return;
+  // The claims for work begun are the on-site inspections: the first is the start, and the later
+  // visits are not other claims of that day. Sources do disagree about the other events.
+  const claimed =
+    name === 'work-began' ? [] : (JSON.parse(item.values.claimed) as ClaimWhen[]).map(whenOf);
+  const also = [...new Set(claimed)].filter((day) => day !== when).sort(cmp);
+  events.set(name, { name, when, also });
+}
 
 interface Gathered {
   kind: ThingKind;
@@ -116,17 +131,7 @@ function gather(repoRoot: string): Project[] {
 
   for (const item of items('events')) {
     const g = held.get(keyOfItem(item));
-    const name = EVENT_NAMES[item.values.event as HistoryEvent];
-    if (!g || !name || !item.when) continue;
-    const when = whenOf(item.when);
-    const before = g.events.get(name);
-    if (before && !isEarlier(when, before.when)) continue;
-    // The claims for work begun are the on-site inspections: the first is the start, and the later
-    // visits are not other claims of that day. Sources do disagree about the other events.
-    const claimed =
-      name === 'work-began' ? [] : (JSON.parse(item.values.claimed) as ClaimWhen[]).map(whenOf);
-    const also = [...new Set(claimed)].filter((day) => day !== when).sort(cmp);
-    g.events.set(name, { name, when, also });
+    if (g) takeEvent(g.events, item);
   }
 
   for (const item of items('figures')) {

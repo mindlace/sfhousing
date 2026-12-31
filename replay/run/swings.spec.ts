@@ -1,9 +1,11 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NO_START } from '../engines';
+import { officeLimit } from '../law/office-limit';
 import type { CityState, StartLot } from '../lib/form';
 import { readStart } from '../start/state';
 import { building } from '../test/make';
+import { job } from '../test/work';
 import { swingsText, type SwingsInput } from './report';
 import { inStep, movedStart, swingsBeside, swingsOf, usualOf } from './swings';
 
@@ -144,13 +146,17 @@ describe('movedStart', () => {
     figures: [{ name: 'stories', value: 3, when: null }],
     seenUntil: '2004-06-30'
   });
+  const held = job({ events: { 'permit-filed': ['2004-02-29', '2003-05-01'] } });
   const start: CityState = {
     day: '2005-01-01',
     rollYear: 2007,
     lots: [lot, { ...lot, lot: '0001002', yearBuilt: null, lastSale: '2004-02-29' }],
     underWay: [{ project: { id: 'p', things: [thing] }, quiet: false, sizes: [], plan: null }],
-    jobsUnderWay: [],
-    office: NO_START.office,
+    jobsUnderWay: [{ job: { ...held, added: {}, moved: [] }, floor: null }],
+    office: {
+      ...{ day: '2005-01-01', smallSqft: 300_000, largeSqft: 400_000, lostSqft: 100_000 },
+      approved: [{ id: 'office:2001-2002:2001.1', netSqft: 60_000, part: 'large', project: null }]
+    },
     counts: {
       ...NO_START.counts,
       buildingsUnderWay: 1
@@ -170,6 +176,19 @@ describe('movedStart', () => {
     ]);
     expect(things[0].figures.map((f) => f.when)).toEqual(['1985-02-28', null]);
     expect(things[0].seenUntil).toBe('1989-06-30');
+  });
+
+  it('moves the days of the jobs under way', () => {
+    expect(moved.jobsUnderWay[0].job).toMatchObject({
+      id: held.id,
+      events: [{ name: 'permit-filed', when: '1989-02-28', also: ['1988-05-01'] }]
+    });
+  });
+
+  it('moves the office opening to 1990 with the rest', () => {
+    // The balance, the space lost and the approvals are as they were.
+    expect(moved.office).toEqual({ ...start.office, day: '1990-01-01' });
+    expect(officeLimit(moved.office).left()).toEqual({ smallSqft: 300_000, largeSqft: 400_000 });
   });
 
   it('leaves no day of the committed start behind, whatever field holds it', () => {

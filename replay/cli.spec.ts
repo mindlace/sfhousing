@@ -27,19 +27,20 @@ describe("the replay's commands", () => {
     }
   });
 
+  // Each builds the start again, from every size and figure of the record.
   it('says every committed file is current', async () => {
     expect(await run('check')).toEqual({
       code: 0,
       out: ['replay: every committed file is current and the self-test passes'],
       err: []
     });
-  });
+  }, 60_000);
 
   it('fails check on a self-test that does not pass', async () => {
     selftest.failed = ['FAIL   record: none'];
     expect(await run('check')).toEqual({ code: 1, out: [], err: ['FAIL   record: none'] });
     selftest.failed = [];
-  });
+  }, 60_000);
 
   it('takes no argument to record, measures, selftest or check', async () => {
     expect((await run('check', 'x')).code).toBe(2);

@@ -8,7 +8,14 @@
 
 import { resolve } from 'node:path';
 import { WINDOW } from '../lib/days';
-import type { CityState, Laws, Market, ReplayedHistory } from '../lib/form';
+import {
+  noCounts,
+  noOffice,
+  type CityState,
+  type Laws,
+  type Market,
+  type ReplayedHistory
+} from '../lib/form';
 import { theRecord } from '../record/sites';
 import { averageYear } from './average-year';
 import { independent } from './independent';
@@ -25,18 +32,8 @@ export const NO_START: CityState = {
   lots: [],
   underWay: [],
   jobsUnderWay: [],
-  office: { day: WINDOW.from, smallSqft: 0, largeSqft: 0, lostSqft: 0, approved: [] },
-  counts: {
-    buildingsUnderWay: 0,
-    notIssued: 0,
-    carriedBack: 0,
-    carriedBackHomes: 0,
-    fromPlanning: 0,
-    noSize: 0,
-    quiet: 0,
-    lotsNotOnRoll: 0,
-    floor: { recorded: 0, carriedBack: 0, none: 0, plans: 0, jobs: 0, lotsByShape: 0 }
-  }
+  office: noOffice(WINDOW.from),
+  counts: noCounts()
 };
 
 export const NO_MARKET: Market = {

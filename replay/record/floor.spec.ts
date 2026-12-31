@@ -18,7 +18,7 @@ import type {
   FloorMove,
   ReplayedHistory
 } from '../lib/form';
-import { floorKey, recordFloor, type RecordFloor } from './floor';
+import { datedFloor, floorKey, recordFloor, type RecordFloor } from './floor';
 import { theRecord } from './sites';
 
 const REPO = resolve(import.meta.dirname, '../..');
@@ -211,6 +211,7 @@ const adds = (chance: number) => ({
   addsFloorArea: 'yes',
   addsFloorAreaChance: String(chance)
 });
+const ofAJob = f.figure('permit:201001010001', 'floorAreaAdded:office', 900, '2010-07-01');
 const twoYears = f.job(
   [
     altering(
@@ -237,7 +238,10 @@ const twoYears = f.job(
       { addsFloorArea: 'unsure', addsFloorAreaChance: '0.3', usesAfter: 'office' }
     )
   ],
-  { projects: ['case:2', 'case:1'], added: { office: amount(900) }, none: undefined }
+  {
+    ...{ projects: ['case:2', 'case:1'], none: undefined },
+    added: { office: amount(900, { from: [ofAJob] }) }
+  }
 );
 const notCounted = f.job([altering('201001010010', built, { changesUse: 'yes' })], {
   notCounted: 'no-change'
@@ -310,6 +314,12 @@ leftOut('201601010001', { adds_floor_area: 0.44, homes_from_garage: 0.54 }, '201
 leftOut('201601010002', { adds_floor_area: 0.45, changes_use: 0.45 }, null);
 leftOut('201701010001', { removes_floor_area: 0.4 }, '2018-03-01');
 leftOut('8706937', { changes_use: 0.41 }, '2006-03-01');
+// Its day of completion cannot be right.
+leftOut('201601010003', { adds_floor_area: 0.46 }, null);
+f.claims.push({
+  ...{ id: 'wrong:done', about: { type: 'permit', id: '201601010003' }, event: 'completed' },
+  ...{ when: { day: '2018-04-01' }, implausible: { rule: 'a-rule', reason: 'before its filing' } }
+});
 const unsureUse = { changesUse: 'unsure', changesUseChance: '0.35' };
 f.thing('permit:201801010001', 'alteration', { 'permit-completed': '2019-01-01' }, unsureUse);
 f.thing('permit:201801010002', 'unresolved', { 'permit-filed': '2018-01-01' }, unsureUse);
@@ -498,6 +508,38 @@ describe('the floor of a small record', () => {
     expect(floor.unsure.filter((u) => u.chance === 0.3)).toEqual([]);
   });
 
+  it('gives the days behind it: every figure of a plan, and those a size rests on', () => {
+    const { plans, figureDays, shapes } = datedFloor(root);
+    const said = plans.get(plan)!.map(({ use, value, when }) => `${use} ${value} ${when}`);
+    expect(said.sort()).toEqual([
+      'hotel 0 2004-02-01',
+      'office 8000 2006-05-01',
+      'office 9000 2004-02-01',
+      'retail 1000 2004-02-01'
+    ]);
+    expect(plans.get(bare)).toEqual([]);
+    expect([figureDays.get(early), figureDays.get(late)]).toEqual(['2004-02-01', '2006-05-01']);
+    expect(figureDays.get(ofAJob)).toBe('2010-07-01');
+    expect(shapes.size).toBe(0);
+  });
+
+  it('gives what each permit of a job tells by itself', () => {
+    expect(datedFloor(root).permits.get(twoYears)).toEqual([
+      {
+        ...{ id: 'permit:201001010001', filed: '2010-02-01', lots: ['0002002', '0001001'] },
+        ...{ uses: ['office', 'retail'], does: ['adds'] }
+      },
+      {
+        id: 'permit:201001010002',
+        filed: '2010-01-01',
+        lots: ['0001001'],
+        uses: [],
+        does: ['adds']
+      },
+      { id: 'permit:201001010003', filed: '2010-03-01', lots: [], uses: ['office'], does: [] }
+    ]);
+  });
+
   it('has another key when the evidence has', () => {
     const path = join(dataDir(root), 'evidence', 'manifest.json');
     const before = readJson<object>(path)!;
@@ -509,6 +551,7 @@ describe('the floor of a small record', () => {
 
   it('refuses to read as an engine runs', () => {
     expect(() => duringRun(() => recordFloor(root))).toThrow("the record's floor: an engine may");
+    expect(() => duringRun(() => datedFloor(root))).toThrow("the days of the record's floor: an");
   });
 });
 

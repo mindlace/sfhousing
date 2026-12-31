@@ -48,6 +48,10 @@ function middles(
   };
 }
 
+/** Whether a size is one of the estimates here, and no source gives it. */
+export const isEstimate = ({ from }: FloorSize): boolean =>
+  from.some((id) => id.startsWith('estimate:'));
+
 /** `times` the middle in whole square feet, with a low and a high on either side of it. */
 function estimated({ low, middle, high }: Middle, times: number, from: string): FloorSize {
   const squareFeet = Math.max(1, Math.round(times * middle));

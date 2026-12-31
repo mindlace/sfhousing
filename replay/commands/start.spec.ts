@@ -1,12 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NO_START } from '../engines';
 import { writeData } from '../lib/files';
-import type { CityState, Thing, UnderWay } from '../lib/form';
+import { noOffice, type CityState, type Thing, type UnderWay } from '../lib/form';
+import { readStart } from '../start/state';
 import { building, historyOf } from '../test/make';
-import { run, startProblems, startRows, underWayLines } from './start';
+import { officeLines, run, startInputs, startProblems, startRows, underWayLines } from './start';
 
 const state = (homes: number): CityState => ({
   day: '2005-01-01',
@@ -64,6 +65,37 @@ describe("the start state's check", () => {
     expect(startProblems(root, build)).toEqual(differs);
   });
 
+  it('writes all of the state, and reads it back', () => {
+    const whole: CityState = {
+      ...state(1),
+      jobsUnderWay: [
+        {
+          job: {
+            ...{ id: 'permit:1', project: null, lots: ['0001001'], events: [], uses: ['office'] },
+            ...{ adds: true, changes: false, moved: [] },
+            added: { office: { squareFeet: 900, low: 800, high: 1000 } }
+          },
+          floor: 'recorded'
+        }
+      ],
+      office: { ...noOffice('2005-01-01'), largeSqft: 385_861 }
+    };
+    writeData(join(root, 'replay/data/start'), startRows(whole), {});
+    expect(readStart(root, 2005)).toEqual(whole);
+  });
+
+  it('is made from the floor and the office files too', () => {
+    const { floor, office } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
+    expect(floor).toMatch(/^[0-9a-f]{16}$/);
+    expect(office.map(({ path }) => path).sort()).toEqual([
+      'reference/hand/office-allocations.json',
+      'reference/hand/offices-lost.json',
+      'replay/hand/office-approvals-2005.json',
+      'replay/record/office.ts',
+      'replay/start/office.ts'
+    ]);
+  });
+
   it('says when nothing is written', () => {
     expect(startProblems(root, build)).toEqual([
       'replay/data/start: nothing written; run npx tsx replay/cli.ts start'
@@ -78,6 +110,15 @@ describe("the start state's check", () => {
     }
     expect(said[0]).toBe('usage: npx tsx replay/cli.ts start [--year 2005..2025]');
   });
+});
+
+it('says what the office balance is', () => {
+  const approved = [{ id: 'office:1', netSqft: 60_000, part: 'large' as const, project: null }];
+  const office = { ...noOffice('2005-01-01'), smallSqft: 3, largeSqft: 4, lostSqft: 5, approved };
+  expect(officeLines(office)).toEqual([
+    'office balance small 3, large 4, lost and not yet back 5',
+    'office approvals held and not built 1, of 60000 square feet'
+  ]);
 });
 
 describe('what became of the projects under way', () => {
