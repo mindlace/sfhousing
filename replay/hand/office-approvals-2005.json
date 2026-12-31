@@ -1,0 +1,250 @@
+[
+  {
+    "case": "1988.287",
+    "address": "1501 Sloat",
+    "part": "small",
+    "squareFeet": 39000,
+    "heldOnTheDay": "no",
+    "why": "'revoked 12/00'"
+  },
+  {
+    "case": "1990.238",
+    "address": "350 Pacific",
+    "part": "small",
+    "squareFeet": 45718,
+    "heldOnTheDay": "no",
+    "why": "'revoked 12/00'"
+  },
+  {
+    "case": "1987.847",
+    "address": "601 Duboce",
+    "part": "small",
+    "squareFeet": 36000,
+    "heldOnTheDay": "no",
+    "why": "'revoked 12/00'"
+  },
+  {
+    "case": "1999.668",
+    "address": "38-44 Tehama",
+    "part": "small",
+    "squareFeet": 49950,
+    "heldOnTheDay": "no",
+    "why": "'reapproved as large project': the list approves 38-44 Tehama as large on 2001-11-08, case 2001.0444"
+  },
+  {
+    "case": "1999.821",
+    "address": "178 Townsend",
+    "part": "small",
+    "squareFeet": 49002,
+    "heldOnTheDay": "yes",
+    "why": "'9/4/08 CPC approves conversion to Residential (M17688) - Revoked on 1/23/09'"
+  },
+  {
+    "case": "1999.300",
+    "address": "272 Main",
+    "part": "small",
+    "squareFeet": 46500,
+    "heldOnTheDay": "yes",
+    "why": "'REVOCATION LETTER ISSUED 3/16/09'"
+  },
+  {
+    "case": "2000.552",
+    "address": "199 New Montgomery",
+    "part": "small",
+    "squareFeet": 49345,
+    "heldOnTheDay": "yes",
+    "why": "'revoked 1/6/05'"
+  },
+  {
+    "case": "2000.1269",
+    "address": "3433 Third",
+    "part": "small",
+    "squareFeet": 42000,
+    "heldOnTheDay": "yes",
+    "why": "'REVOCATION LETTER ISSUED 9/25/07'"
+  },
+  {
+    "case": "1999.795",
+    "address": "177 Townsend",
+    "part": "small",
+    "squareFeet": 46775,
+    "heldOnTheDay": "yes",
+    "why": "'revoked 1/6/05'"
+  },
+  {
+    "case": "2000.986",
+    "address": "150 Powell",
+    "part": "small",
+    "squareFeet": 39174,
+    "heldOnTheDay": "yes",
+    "why": "'Project converted to residential use (see Case No. 2006.1299)': that case was filed on 2006-10-23"
+  },
+  {
+    "case": "1998.281",
+    "address": "185 Berry",
+    "part": "small",
+    "squareFeet": 49500,
+    "heldOnTheDay": "yes",
+    "why": "'new approval 2005': the list has it on 2005-07-28, case 2005.0106"
+  },
+  {
+    "case": "2000.190",
+    "address": "201 Second",
+    "part": "small",
+    "squareFeet": 44500,
+    "heldOnTheDay": "not-said",
+    "why": "'converted to residential use', with no day. The case's events end with its approval in 2001. Its description says '5/17/04 - Revised Project - change from office to residential use' and 'Section 321 allocation revoked', which gives the day of the revision and not of the revoking: 2101 Bryant was revised on 12/26/02 and revoked on 1/10/05"
+  },
+  {
+    "case": "2000.660",
+    "address": "35 Hawthorne",
+    "part": "small",
+    "squareFeet": 40350,
+    "heldOnTheDay": "yes",
+    "why": "'converted to residential use - see 2004.0852': that case was approved on 2006-03-23"
+  },
+  {
+    "case": "2000.122",
+    "address": "48 Tehama",
+    "part": "small",
+    "squareFeet": 49300,
+    "heldOnTheDay": "yes",
+    "why": "'revoked at Planning Commission hearing on 6/9/11'"
+  },
+  {
+    "case": "2000.723",
+    "address": "639 Second",
+    "part": "small",
+    "squareFeet": 49500,
+    "heldOnTheDay": "yes",
+    "why": "'revoked 1/6/05'"
+  },
+  {
+    "case": "1999.423",
+    "address": "699 Second",
+    "part": "small",
+    "squareFeet": 49500,
+    "heldOnTheDay": "yes",
+    "why": "'revoked 1/10/05'"
+  },
+  {
+    "case": "2001.0050",
+    "address": "3251 18th Street",
+    "part": "small",
+    "squareFeet": 49500,
+    "heldOnTheDay": "yes",
+    "why": "'REVOCATION LETTER ISSUED 8/16/07'"
+  },
+  {
+    "case": "1984.274",
+    "address": "33 Columbus",
+    "part": "large",
+    "squareFeet": 81300,
+    "heldOnTheDay": "no",
+    "why": "'revoked 12/00'"
+  },
+  {
+    "case": "1984.199",
+    "address": "524 Howard",
+    "part": "large",
+    "squareFeet": 199965,
+    "heldOnTheDay": "no",
+    "why": "'reapproved in 1998 under Case No. 1998.843.'"
+  },
+  {
+    "case": "1994.105",
+    "address": "101 Second Street",
+    "part": "large",
+    "squareFeet": 386655,
+    "heldOnTheDay": "no",
+    "why": "'Reapproved in 1997 under Case No. 1997.484.'"
+  },
+  {
+    "case": "1998.843",
+    "address": "524 Howard",
+    "part": "large",
+    "squareFeet": 201989,
+    "heldOnTheDay": "yes",
+    "why": "'revoked 6/11 under Case No. 2011.0503'"
+  },
+  {
+    "case": "1998.268",
+    "address": "631 Folsom",
+    "part": "large",
+    "squareFeet": 170000,
+    "heldOnTheDay": "no",
+    "why": "'project converted to residential - allocation revoked 12/00.'"
+  },
+  {
+    "case": "1998.766",
+    "address": "535 Mission",
+    "part": "large",
+    "squareFeet": 252000,
+    "heldOnTheDay": "not-said",
+    "why": "'revoked and reapproved as residential', with no day. The case's events end with its approval in 2000. Its description says '3/30/04 - Change of approved project to residential use' and 'Section 321 allocation revoked upon revision to residential project', which gives no day for the revoking"
+  },
+  {
+    "case": "1998.635",
+    "address": "2101 Bryant",
+    "part": "large",
+    "squareFeet": 148000,
+    "heldOnTheDay": "yes",
+    "why": "'allocation revoked 1/10/05'"
+  },
+  {
+    "case": "2000.1295",
+    "address": "Mission Bay 26/2",
+    "part": "large",
+    "squareFeet": 145750,
+    "heldOnTheDay": "no",
+    "why": "'returned to cap for approval of 2002.0301': that case was approved on 2002-05-02"
+  },
+  {
+    "case": "1999.603",
+    "address": "555 Mission",
+    "part": "large",
+    "squareFeet": 499000,
+    "heldOnTheDay": "no",
+    "why": "'allocation revoked and reapproved under Case No. 2007.0798': a slip for 2001.0798, which the list approves on 2001-12-13; the case's own description says 'Revoked and reapproved as revised project, see Case No. 2001.0798BX'"
+  },
+  {
+    "case": "2000.277",
+    "address": "801 Market",
+    "part": "large",
+    "squareFeet": 112750,
+    "heldOnTheDay": "not-said",
+    "why": "'project abandoned per letter from sponsor', with no day. The case's events end with its approval in 2001"
+  },
+  {
+    "case": "2002.0301",
+    "address": "Mission Bay 42/4",
+    "part": "large",
+    "squareFeet": 80922,
+    "heldOnTheDay": "yes",
+    "why": "'revoked and reapproved as 2002.1216 (1600 Owens)': a slip for 2006.1216, the list's number for 1600 Owens, approved on 2006-11-02; the case's own description says 'Subsequently revoked and reapproved as 1600 Owens Street (see Case No. 2006.1216B)'. Case 2002.1216 is five homes on Church Street"
+  },
+  {
+    "case": "2002.0691",
+    "address": "499 Illinois/201-16th Street",
+    "part": "large",
+    "squareFeet": 429542,
+    "heldOnTheDay": "yes",
+    "why": "'revoked and reapproved as 2006.0384 (201 16th Street)': the list has it on 2006-04-06"
+  },
+  {
+    "case": "2001.1039",
+    "address": "55 9th Street",
+    "part": "large",
+    "squareFeet": 268000,
+    "heldOnTheDay": "yes",
+    "why": "'200408111247 issued 5/19/05 - Authorization REVOKED by Planning Commission Motion Nos. 17521 and 17522': after that permit"
+  },
+  {
+    "case": "2000.1229",
+    "address": "Pier 30-32",
+    "part": "large",
+    "squareFeet": 370000,
+    "heldOnTheDay": "yes",
+    "why": "'2/09 - 370,000 added back to cap'"
+  }
+]

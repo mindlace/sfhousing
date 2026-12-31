@@ -209,6 +209,13 @@ export default defineConfig({
     // `group --check` holds the committed groups to what the committed inputs give. Before the
     // reference/** rule: the first matching rule wins.
     { match: ['reference/data/**'], triggers: ['unit', 'reference', 'replay'] },
+    // The two hand files the replay reads too, its office approvals and the balance its start opens
+    // with: `replay check` holds the committed start to them. Before the reference/** rule: the
+    // first matching rule wins.
+    {
+      match: ['reference/hand/office-allocations.json', 'reference/hand/offices-lost.json'],
+      triggers: ['lint', 'check', 'unit', 'reference', 'replay']
+    },
     // reference/ is outside the dataset version (pipeline/lib/version.ts); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
