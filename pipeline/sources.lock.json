@@ -24,10 +24,10 @@
           "url": "derived:bridge-decks/unseen.json"
         },
         {
-          "archiveKey": "sources/a18134ccbd01e6facfad54a59b9887e722a4f8121d9185445c622d3e29bb5994.json",
+          "archiveKey": "sources/997c39cf1617a58727c16af33e6ed38fc9304be8fdb87af14c0fdff2e9bff5b1.json",
           "bytes": 500,
           "name": "bridge-decks/inputs.json",
-          "sha256": "a18134ccbd01e6facfad54a59b9887e722a4f8121d9185445c622d3e29bb5994",
+          "sha256": "997c39cf1617a58727c16af33e6ed38fc9304be8fdb87af14c0fdff2e9bff5b1",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -35,9 +35,9 @@
       "id": "bridge-decks",
       "label": "Bridge decks (USGS 3DEP LiDAR 2023 and OpenStreetMap)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-25T10:50:46.408Z",
+      "retrievedAt": "2026-12-31T13:55:08.497Z",
       "rowCount": 651,
-      "upstreamVersion": "decks/2 code=f16f8db3fc11 config=ca680b8e28a7 overture-roads=d38b501cd925 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "decks/2 code=458ac0e77a1d config=ca680b8e28a7 overture-roads=d38b501cd925 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [
@@ -106,10 +106,10 @@
           "url": "derived:building-roof-fits/fits.parquet"
         },
         {
-          "archiveKey": "sources/d1e2ee0aa4610facbebc81923ece56b2014c2500e347935b9b5ea29f32b8b5e0.json",
+          "archiveKey": "sources/729f1e1b4793edd6d394086bd8d3fd5aea0d97a8a8e5e4b00222d12bcff87028.json",
           "bytes": 685,
           "name": "building-roof-fits/inputs.json",
-          "sha256": "d1e2ee0aa4610facbebc81923ece56b2014c2500e347935b9b5ea29f32b8b5e0",
+          "sha256": "729f1e1b4793edd6d394086bd8d3fd5aea0d97a8a8e5e4b00222d12bcff87028",
           "url": "derived:building-roof-fits/inputs.json"
         }
       ],
@@ -117,9 +117,9 @@
       "id": "building-roof-fits",
       "label": "Building roof fits (roofer on the USGS 3DEP LiDAR)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-31T05:05:14.477Z",
+      "retrievedAt": "2026-12-31T13:54:31.796Z",
       "rowCount": 162295,
-      "upstreamVersion": "roof-fits/2 code=d6e771cdc2ba config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-outlines=1f31afb95a39 building-boxes=3ca8c2de1a42 overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
+      "upstreamVersion": "roof-fits/2 code=d6e771cdc2ba config=582a0f1e7b73 roofer=a157661dcc41 sample=0 building-outlines=1f31afb95a39 building-boxes=36f469eeceb3 overture-buildings=edc5682f2cd8 usgs-lidar-sf=75c8da13a523 sf-irg-2023=4ec7f69a3b74"
     },
     {
       "files": [
@@ -1823,10 +1823,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/0153cab9eb35e2221e644d9e0bfd50170cfed156f657e18ac52e151001399311.json",
+          "archiveKey": "sources/25200d26e3461b4f5d16ebb3d23e606612dae1db77199490435086f2a774ebdf.json",
           "bytes": 498,
           "name": "ground-surface/inputs.json",
-          "sha256": "0153cab9eb35e2221e644d9e0bfd50170cfed156f657e18ac52e151001399311",
+          "sha256": "25200d26e3461b4f5d16ebb3d23e606612dae1db77199490435086f2a774ebdf",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -1834,9 +1834,9 @@
       "id": "ground-surface",
       "label": "Ground surface (USGS 3DEP LiDAR 2023, USGS 1/3 arc-second and OpenStreetMap)",
       "license": "ODbL-1.0",
-      "retrievedAt": "2026-12-25T12:14:13.907Z",
+      "retrievedAt": "2026-12-31T13:58:43.666Z",
       "rowCount": 21233664,
-      "upstreamVersion": "ground/1 code=dfb91c67e809 config=8e6b4c2f6929 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe bridge-decks=e3b41a0b244c usgs-lidar-sf=75c8da13a523"
+      "upstreamVersion": "ground/1 code=929f6e64336a config=8e6b4c2f6929 protomaps-basemap=286c277ffabd usgs-3dep-13=e20d92e2cdbe bridge-decks=e3b41a0b244c usgs-lidar-sf=75c8da13a523"
     },
     {
       "files": [
