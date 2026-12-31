@@ -254,6 +254,55 @@ describe("Planning's floor before the work", () => {
     expect(s.flags).toEqual(['disagree']);
   });
 
+  it('is parted among the demolitions of the case that nothing else sizes', () => {
+    const both = { [A]: [CASE], [OTHER]: [CASE] };
+    const of = (
+      [one, two]: [Parameters<typeof demolition>[0], Parameters<typeof demolition>[0]],
+      columns: Record<string, number>,
+      o: Options = {},
+      ...more: Members
+    ) =>
+      sizesOf(
+        [
+          demolition(one),
+          demolition({ id: '201201010002', lots: '0001002', ...two }),
+          before(columns, { housing: 40_000 }),
+          ...more
+        ],
+        { cases: both, rolls: [], ...o }
+      );
+    const ids = (...columns: string[]) => columns.map((c) => `figure#${CASE}:floorAreaBefore:${c}`);
+    // Offices to the one that names them, evenly where two do; any part may be the whole.
+    const offices = of([{}, { uses: 'office,industrial' }], { office: 8_000, industrial: 5_000 });
+    const part = { mark: 'estimated', source: 'planning-share', low: 0, high: 13_000 };
+    expect(offices[A]).toMatchObject({
+      total: { ...part, squareFeet: 4_000, from: ids('office:8000', 'industrial:5000') },
+      flags: []
+    });
+    expect(offices[OTHER].total).toMatchObject({ ...part, squareFeet: 9_000 });
+    expect(uses(offices[OTHER])).toEqual({ office: 4_000, industrial: 5_000 });
+    // By the homes that both state.
+    const homes = (homesRemoved: number) => ({ uses: 'housing', figures: { homesRemoved } });
+    const flats = of([homes(3), homes(1)], { housing: 4_000, parking: 500 });
+    expect([A, OTHER].map((key) => flats[key].total?.squareFeet)).toEqual([3_000, 1_000]);
+    // All over both where the uses would leave one with nothing.
+    const plain = of([{}, { uses: '' }], { office: 8_000 });
+    expect([A, OTHER].map((key) => plain[key].total?.squareFeet)).toEqual([4_000, 4_000]);
+    // Less what the roll shows of the other.
+    const rolls = [run('0001002', 5_000, old)];
+    const rest = of([{}, {}], { office: 8_000 }, { rolls });
+    expect(rest[OTHER]).toMatchObject({ total: { squareFeet: 5_000, source: 'roll' } });
+    expect(rest[A].total).toMatchObject({ squareFeet: 3_000, low: 0, high: 3_750 });
+    // Too little is left to be floor; a use that stays; another work on what stood there.
+    expect(of([{}, {}], { office: 5_200 }, { rolls })[A].total).toBeNull();
+    expect(of([{}, {}], { housing: 40_000 })[A].total).toBeNull();
+    const third = alteration({ id: '201001010001' });
+    const cases = { ...both, [third[0].key]: [CASE] };
+    expect(of([{}, {}], { office: 8_000 }, { cases }, third)[A].total).toBeNull();
+    // Over 2,000 square feet a home: it is of more than these 4.
+    expect(of([homes(3), homes(1)], { housing: 9_000 })[A].total).toBeNull();
+  });
+
   it('is set aside where it is of more than the demolition', () => {
     const aside = { total: { squareFeet: 8_000, source: 'roll' }, flags: ['planning-set-aside'] };
     const two = demolition({ id: '201201010002', lots: '0001002' });
