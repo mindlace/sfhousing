@@ -1,0 +1,18 @@
+{
+  "pairs": [
+    {
+      "permits": ["permit:200605232239", "permit:201511203247"],
+      "why": "130 Turk Street. The permit of 2015 is to complete the work approved under the one of 2006, and repeats its fourth story and nine homes.",
+      "documents": [
+        {
+          "title": "Building permit 200605232239, San Francisco Department of Building Inspection permits",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200605232239"
+        },
+        {
+          "title": "Building permit 201511203247, San Francisco Department of Building Inspection permits",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201511203247"
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import { closure, importsOf as importsOfIn } from './lib/imports';
 import { EVIDENCE_ENTRIES } from './lib/key';
 import { PLUMBING } from './lib/plumbing';
 import { LOTS_ENTRIES } from './lots/key';
+import { SIZES_ENTRIES } from './sizes/key';
 
 const repoRoot = resolve(__dirname, '..');
 
@@ -88,7 +89,8 @@ describe("the record's boundaries", () => {
       ...LOTS_ENTRIES,
       ...GROUP_ENTRIES,
       ...HISTORY_THINGS_ENTRIES,
-      ...HISTORY_PROJECTS_ENTRIES
+      ...HISTORY_PROJECTS_ENTRIES,
+      ...SIZES_ENTRIES
     ];
     expect(closure(repoRoot, keyed)).not.toContain(ARCHIVE.file);
   });

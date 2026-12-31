@@ -211,6 +211,21 @@ describe('archive', () => {
     ]);
     expect(r2.store.has(`sources/${sha('page 1')}.json`)).toBe(false);
   });
+
+  it('archives the files of both locks', async () => {
+    const at = setup();
+    const page = 'energy page';
+    const file = { sha256: sha(page), archiveKey: `sources/${sha(page)}.json`, name: 'p.json' };
+    write(
+      join(at.repoRoot, 'reference/sizes/sources.lock.json'),
+      JSON.stringify({ sources: [{ id: 'sizes-src', files: [file] }] })
+    );
+    write(join(at.rawDir, sha(page)), page);
+    const r2 = fakeR2();
+    expect(await archiveCommand({ ...at, target: r2.target, ...lines().io })).toBe(0);
+    expect(r2.store.has(`sources/${sha('page 0')}.json`)).toBe(true);
+    expect(r2.store.has(file.archiveKey)).toBe(true);
+  });
 });
 
 describe('restore', () => {

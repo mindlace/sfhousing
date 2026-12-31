@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {
+      "files": [
+        {
+          "archiveKey": "sources/5db5606df097ef484d7a97f794301708d2f4799a90ecfce8ed1ad86a8ca318cc.json",
+          "bytes": 4907487,
+          "name": "datasf-energy-reports.page-000.json",
+          "sha256": "5db5606df097ef484d7a97f794301708d2f4799a90ecfce8ed1ad86a8ca318cc",
+          "url": "https://data.sfgov.org/resource/96ck-qcfe.json?%24select=parcel_number%2Cbenchmark_year%2Cfloor_area%2Cproperty_type%2Cyear_built%2Cbuilding_address&%24order=%3Aid&%24limit=50000&%24offset=0"
+        }
+      ],
+      "homepage": "https://data.sfgov.org/d/96ck-qcfe",
+      "id": "datasf-energy-reports",
+      "label": "DataSF Existing Buildings Energy Performance Ordinance Report",
+      "license": "PDDL",
+      "retrievedAt": "2026-12-30T03:23:52.878Z",
+      "rowCount": 30463,
+      "upstreamVersion": "Sat, 26 Dec 2026 01:05:54 GMT"
+    }
+  ]
+}

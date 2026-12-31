@@ -1,0 +1,2359 @@
+{
+  "readings": [
+    {
+      "id": "permit:1988176+permit:8706937",
+      "right": "yes",
+      "why": "a is the revision of b: the same addition (a is permit:1988176, b permit:8706937)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:1989175+permit:8815137",
+      "right": "yes",
+      "why": "the same vertical addition, 2 to 3 homes, two permits at a cost of 1 closed the same day (a is permit:1989175, b permit:8815137)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200004036151+permit:9907406S",
+      "right": "yes",
+      "why": "The first is the site permit for the new tower at 680 Mission; the second, filed while it was being built, is the structural frame of the same new building up to level 4, one part of that work.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200005099445+permit:200307119307",
+      "right": "yes",
+      "why": "The first is the site permit for a new office building; the later says it is a revision of that site permit to homes with fewer stories, filed before anything was completed, so one building takes the place of the other.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200005261202+permit:200311200696",
+      "right": "no",
+      "why": "The first erects the house at 660 Campbell; the later is a revision of the plans of its neighbour at 638 Campbell, which has a new-house permit of its own (200005261199) on the same lots; two houses.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200006233499+permit:200409305673",
+      "right": "no",
+      "why": "The first adds rooms on the ground floor of the old house and was completed in 2001; the second is a new-building permit filed three years after that for a three-story house, so each makes floor of its own.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200006304167+permit:200108135860",
+      "right": "yes",
+      "why": "b revises the framing of a's addition (a is permit:200006304167, b permit:200108135860)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200007256078+permit:200007256084",
+      "right": "no",
+      "why": "Two houses on one lot, at 1636 and 1634 Palou, each given its own full added story; filed the same day, both issued and completed, and each has its own later wall, correction and final permits that name it alone.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection permit record 200212183769 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200212183769"
+        },
+        {
+          "title": "Department of Building Inspection permit record 200212183771 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200212183771"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200008047056+permit:200105310438",
+      "right": "yes",
+      "why": "Both are the bathroom and closet or bedroom addition to the one house; the later says it revises 200008047056 and was filed before that permit was signed off, with the addition redrawn as a bedroom and bath with a porch.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200008127740+permit:200408161672",
+      "right": "yes",
+      "why": "The first is the new hotel with its restaurant; the second fits out the first-floor restaurant and kitchen, filed while the hotel was still being built and completed on the same day, so it is a part of the floor the first one makes (the small utility room on the roof is an extra).",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200010112600+permit:200102273042",
+      "right": "unsure",
+      "why": "The first fills in under a second-floor sunroom and adds baths; the later is a revision of it, but its Planning case describes it as partly filling in a light well on the south side, and nothing tells whether that floor was already in the first plans.",
+      "documents": [
+        {
+          "title": "Planning Department project record 2001.0547 (City open data, Planning Projects)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2001.0547"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200012208405+permit:200403299894",
+      "right": "yes",
+      "why": "b revises the nailing of a's addition (number mistyped) (a is permit:200012208405, b permit:200403299894)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200101200257+permit:9821147",
+      "right": "no",
+      "why": "The earlier remodels a warehouse to live/work with one home; the later builds new mezzanines in studio units and a literary center in a workshop building, floor of its own that the earlier does not name.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200101311039+permit:200407280068",
+      "right": "no",
+      "why": "A one-story restroom building in Golden Gate Park, completed in 2002, and the demolition of the Academy of Sciences buildings: different buildings on one very large lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200102162412+permit:200309255761",
+      "right": "no",
+      "why": "At the zoo, the first is a new hay storage barn; the later is an addition to the eagle enclosure, another structure.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200107204223+permit:200112215793",
+      "right": "no",
+      "why": "The earlier erects a new classroom building; the later cuts back the existing administration building of the same school; two buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200110019634+permit:200508029169",
+      "right": "no",
+      "why": "The first legalizes the ground-floor rear apartment, and its revision was completed in 2003; the second adds massage rooms in the garage and the commercial space, and the four homes stay four, so it is other floor and later work.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection, building permits: 200304212765",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200304212765"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200110100283+permit:200205146489",
+      "right": "no",
+      "why": "The first is a new recycling building on Tunnel Avenue; the later turns the basement of a house on Le Conte into a studio home.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200111072642+permit:200309255761",
+      "right": "unsure",
+      "why": "The earlier is a new one-story bird holding cage at the Zoo, never issued; the later adds an eagle enclosure to an existing two-story structure; nothing found says whether the one took the place of the other.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200111133007+permit:200305134447",
+      "right": "no",
+      "why": "The first replaces two bedrooms and adds a second floor; the second, though a revision of it by number, encloses a first-floor lightwell and extends the first-floor kitchen, which is other floor of the same house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200111133016+permit:200112185490",
+      "right": "yes",
+      "why": "b revises a: the same basement goes back to storage (a is permit:200111133016, b permit:200112185490)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200111153278+permit:200607247399",
+      "right": "no",
+      "why": "At the zoo, the first is a new giraffe barn; the later, filed years after, is a new exhibit pavilion, a different building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200111153289+permit:200305084117",
+      "right": "no",
+      "why": "One is the Zoo's hoofstock barn and the other its primate quarantine building; both were issued; two buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200206038072+permit:200605302699",
+      "right": "no",
+      "why": "A retail fit-out that drops a mezzanine, completed in 2002, and new heat detectors in treatment rooms of an office four years later: separate jobs in a large shopping building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200210159021+permit:200607247399",
+      "right": "no",
+      "why": "At the zoo, the first is a revision of the warehouse and shop permits that drops the shop building; the later is a new exhibit pavilion, a different building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200210159021+permit:9913542",
+      "right": "no",
+      "why": "The earlier erects an accessory building of office use at the Zoo; the later revises other permits, the first of them 200105300267 for a warehouse and shop, and drops the shop; another building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200210300369+permit:200301084826",
+      "right": "unsure",
+      "why": "a renews 200002252778 and b revises the same permit with longer dormers (a is permit:200210300369, b permit:200301084826)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200302268376+permit:200411108944",
+      "right": "no",
+      "why": "The first builds a new mezzanine and was completed in 2003; the second, filed over a year after that, expands the second floor that was there by then, so it makes floor of its own.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200306066520+permit:200306066522",
+      "right": "no",
+      "why": "Two new houses on one lot, at 554 and 558 Valley, of three and two stories, filed the same day and both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200306278285+permit:200502286406",
+      "right": "yes",
+      "why": "b revises an approved addition of the same house and deletes the third floor (a is permit:200306278285, b permit:200502286406)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200309094181+permit:200309094188",
+      "right": "no",
+      "why": "Filed on one day and both issued: building 7 and building 9 of one project, each a house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200312081854+permit:200312081856",
+      "right": "no",
+      "why": "Two new buildings of one project filed on one day, with different addresses, stories and homes (20 and 9), both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200404191654+permit:200503046818",
+      "right": "no",
+      "why": "The first is a new rear building of three homes at 261 Dolores; the later is the final inspection of permit 200302187705, which turned the ground floor of the building at 263-265 Dolores into a home.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200411139076+permit:200411139101",
+      "right": "no",
+      "why": "Filed on one day, both issued and both completed: a two-home building at 124 Mary Teresa and another at 228 Lauren.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200411139085+permit:200411139095",
+      "right": "no",
+      "why": "Two two-family houses filed on one day at 68 and at 9 Megan Drive, both completed: separate buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200504200393+permit:200504200405",
+      "right": "no",
+      "why": "Building 2 and building 14 of one project: separate houses, both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200505243256+permit:200602235305",
+      "right": "no",
+      "why": "rear building and front building of one lot, issued the same day and closed the same day (a is permit:200505243256, b permit:200602235305)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200509132691+permit:200512059521",
+      "right": "no",
+      "why": "The earlier builds out the unfinished basement; the later is an outward addition at the floors and bathroom remodels of the same house; other floor, each with its own permit.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200510125416+permit:200809171906",
+      "right": "no",
+      "why": "The first takes illegal living rooms out of the ground-floor commercial space at 1413 to 1415 Valencia and was completed in 2006; the second turns the office at 1417 into a cookie shop two years after that: later work of its own.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200512019255+permit:200706295627",
+      "right": "no",
+      "why": "b revises a and adds a mezzanine in the lower unit (a is permit:200512019255, b permit:200706295627)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200512281123+permit:200512281125",
+      "right": "no",
+      "why": "Building 24 and building 7 of one project: separate buildings with different numbers of homes, both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200512281123+permit:200512281132",
+      "right": "no",
+      "why": "Filed on one day, both issued and completed: building 24 with four homes and building 6 with eight.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200512281135+permit:200512281146",
+      "right": "no",
+      "why": "Building 25 (6 homes, three stories) and building 29 (107 homes, nine stories), filed on one day: different labels, different buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:200602235318+permit:200605081009",
+      "right": "yes",
+      "why": "The first remodels two floors and extends the mezzanine; the later is a revision only, by its number, that takes that same mezzanine extension out before the work was completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200604038097+permit:M203546",
+      "right": "yes",
+      "why": "The earlier adds a floor with a third home; the later, filed while that work was open, only asks for an address for that same third-floor home and makes no other floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200609253267+permit:200812168594",
+      "right": "yes",
+      "why": "b corrects the number of homes on a's addition (a is permit:200609253267, b permit:200812168594)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200610165080+permit:201009211298",
+      "right": "yes",
+      "why": "The first raises and extends the front house with a new third level, issued and never completed; the second calls itself a revision of it (the number differs by one digit) and has the same third-floor and rear additions, two stories to three, completed in 2012.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200611066915+permit:200708200280",
+      "right": "unsure",
+      "why": "The first adds a third floor and a three-story rear addition; the later is its revision and widens the second and third floors along both sides, and the records do not say whether that only redraws the first addition or adds strips of other floor to the existing house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200708281126+permit:200908044125",
+      "right": "yes",
+      "why": "Both turn the one existing store building on old lot 9 into a church, each form from retail to church; the later, filed before the first was finished, alters that same floor and enlarges the building, and both were signed off on one day.",
+      "documents": [
+        {
+          "title": "San Francisco Planning Department record 2008.0367, 5640 Mission St: expand a church",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2008.0367"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200708291243+permit:200711137944",
+      "right": "unsure",
+      "why": "The first turns the two-story garage into offices and was never issued; the second adds two stories with nine homes, but Planning describes its project as also holding ground-floor commercial space and parking in the existing building. Whether it took the place of the office plan for the two old floors, or only adds floor above them, is not said.",
+      "documents": [
+        {
+          "title": "Planning Department, project record 2005.1076",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2005.1076"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200710246359+permit:200804159704",
+      "right": "no",
+      "why": "The first upgrades the kindergarten north building and takes out its mezzanine; the later removes portable classrooms and restores the playfield.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200804169829+permit:200912283901",
+      "right": "no",
+      "why": "b revises a, but adds the two upper floors from office to homes; a is the ground floor (a is permit:200804169829, b permit:200912283901)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200804180055+permit:200912113062",
+      "right": "no",
+      "why": "The earlier is the rear addition, garage and remodel; the later turns another part of the crawl space into basement storage and carries it under the deck; further floor of the same house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200805061450+permit:200807247528",
+      "right": "no",
+      "why": "b revises a but works on the fourth floor and roof; a is the basement (a is permit:200805061450, b permit:200807247528)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200806275511+permit:200806275522",
+      "right": "no",
+      "why": "The first converts the old theater on Geary into a restaurant with one screen; the second, filed the same day, is a new building of 41 homes at 369 18th Avenue on the other part of the lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200808280279+permit:201111148848",
+      "right": "no",
+      "why": "The first closes a skylight opening over a second-floor bathroom; the later is a rear addition on the first floor and a larger living room, other floor of the same house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:200809151662+permit:200809232368",
+      "right": "no",
+      "why": "garage below and new level above of the same two flats, filed eight days apart (a is permit:200809151662, b permit:200809232368)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200912304034+permit:201407161443",
+      "right": "no",
+      "why": "The later revises the new building's permit to add a basement area below the garage, floor that the first plan did not have.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201003228661+permit:201202274914",
+      "right": "yes",
+      "why": "the same conversion to office with the same new roof, filed again (a is permit:201003228661, b permit:201202274914)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201006235111+permit:201207054115",
+      "right": "no",
+      "why": "A one-story restaurant building at 432 Octavia, completed in 2011, and a three-story retail and storage building at 489 Hayes filed a year after that: separate new buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201011175109+permit:201101279167",
+      "right": "yes",
+      "why": "Both turn the same basement into a two-bedroom home; the later says it is a revision of the first by number and both were completed on one day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201012166845+permit:201209119460",
+      "right": "unsure",
+      "why": "Both revise the one conversion of the building and the later names the earlier; but the earlier is the ground-floor clinic taking the child care space, and the later is kitchenettes, doors and access sizes with a lightwell infill, and nothing says whether it touches the clinic's floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201012227240+permit:201012227241",
+      "right": "no",
+      "why": "Two two-family houses filed on one day at 308 and at 330 Yale, each with its own inspections and both completed: separate buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201106309301+permit:201202013330",
+      "right": "no",
+      "why": "The first remodels the restaurant, fills in its entry and rebuilds its mezzanine; the later expands it into the adjacent building on 21st Avenue, which is other floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201107261096+permit:201309267817",
+      "right": "no",
+      "why": "The earlier erects the house at 72 Gold Mine; the later alters the house at 74, under construction by its own permit 201107261097; two houses.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201109144613+permit:201201112042",
+      "right": "no",
+      "why": "The first erects a new three-home building at 802 Steiner; the second takes down an addition and play equipment of the school at 940 Grove: different buildings and different work.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201109205048+permit:201201122172",
+      "right": "yes",
+      "why": "both obtain the final inspection of permit 9917899 (a is permit:201109205048, b permit:201201122172)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201203287066+permit:201506260097",
+      "right": "yes",
+      "why": "The later is a revision of the first site permit by number that cuts down the same rear additions and remodel; one set of additions was built and both were completed on one day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201204138273+permit:201207104469",
+      "right": "no",
+      "why": "The later revises the remodel, but the floor it makes is a lightwell infill at the second floor that the first does not name; the first legalizes space on the first floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201207174989+permit:201401176535",
+      "right": "no",
+      "why": "The first fills in a lightwell, extends the garage and encloses the fourth-floor deck; the second turns a first-floor storage room into a media room and adds windows, which is other floor of the same house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201207235508+permit:201402108156",
+      "right": "no",
+      "why": "The first adds a third story; the later is a rear pop-out at the second level and names the first as the separate permit for the third story.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201208086891+permit:201603141973",
+      "right": "no",
+      "why": "The later revises the new house's permit to fill in a light court that the first plan left open, so its floor is added to that of the first.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201208308633+permit:201309045936",
+      "right": "no",
+      "why": "b revises a but turns first-floor storage into a bedroom; a adds the third floor (a is permit:201208308633, b permit:201309045936)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201209119424+permit:201511041691",
+      "right": "no",
+      "why": "The first erects the house, completed in February 2015; the second, filed that November, changes the master plan to add an optional storage room beside the garage, which is added floor after the house was finished.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201210182361+permit:201405064989",
+      "right": "no",
+      "why": "The first remodels homes on the third and fourth stories of the Dolores Street building; the later is a new two-story house at 188 Quane on the same lot, filed after the first was completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201211295105+permit:201410108636",
+      "right": "yes",
+      "why": "a strips the empty tower and b revises its conversion to homes: one owner's project, on floors a cleared (a is permit:201211295105, b permit:201410108636)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201302150317+permit:201412093372",
+      "right": "no",
+      "why": "The earlier erects a new three-home building at 1470 McAllister; the later adds a ground-floor home to the older three-home building at 1480, inspected before steel was laid at 1470; two buildings.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection permit M553127, address for the added home of 201412093372 at 1480 to 1486 McAllister",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=M553127"
+        },
+        {
+          "title": "Department of Building Inspection permit 201302150309, decks of the existing building at 1480 to 1484 McAllister",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201302150309"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201303192528+permit:201312043374",
+      "right": "no",
+      "why": "The first makes a rear addition; the second, a revision of it, leaves that addition as it was, drops other work and adds a family room, bedroom and bath inside the existing garage level, which is other floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201304053893+permit:202102084227",
+      "right": "yes",
+      "why": "The later is a revision of the first site permit by number: the same vertical addition of three homes over the same shop, cut from four stories to three.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201305106623+permit:201405135626",
+      "right": "no",
+      "why": "rear building and front building of one house; a refers to the 2009 permit that b revises (a is permit:201305106623, b permit:201405135626)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201305207370+permit:201306179734",
+      "right": "unsure",
+      "why": "a sends the kitchen remodel to a separate permit and b, a month later, is that remodel, with work on the lower level too (a is permit:201305207370, b permit:201306179734)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201308235125+permit:201505146348",
+      "right": "no",
+      "why": "One is a garden cafe on the Music Concourse, finished before the other was filed; the other is a maintenance shed on John F. Kennedy Drive; two buildings of the park.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201309277933+permit:201412053180",
+      "right": "yes",
+      "why": "The first is the new building of 28 homes at 52 Innes Court; the second alters its site permit before construction to one more story and 36 homes, so it is the plan of the same building in its later form.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201310159231+permit:201712196913",
+      "right": "yes",
+      "why": "b revises rooms within a's whole-house remodel (a is permit:201310159231, b permit:201712196913)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201311262846+permit:201409095772",
+      "right": "unsure",
+      "why": "The later is a revision of the first by number and adjusts the same interior walls, but it also fills in a light well, which the first does not name (it encloses a center patio); the records do not tell whether that is the same floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201311262945+permit:201312315318",
+      "right": "no",
+      "why": "The earlier turns a garage of an existing building at 700 Brotherhood into a temporary design center; the later erects a new house at 307 Summit; two buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201312093626+permit:201705176840",
+      "right": "no",
+      "why": "The first encloses a deck at 425 Buena Vista East; the second fills in the upper patio of the unit at 435, one of eleven on the lot: different units.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201312305197+permit:201702280348",
+      "right": "no",
+      "why": "The first remodels the three homes and makes rooms in the attic; the later enlarges the separate one-story garage.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201403271860+permit:201901180801",
+      "right": "yes",
+      "why": "b recommences and completes a: the same two units (a is permit:201403271860, b permit:201901180801)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201408254602+permit:201502047434",
+      "right": "no",
+      "why": "The earlier builds a detached garage; the later extends the third story of the house over its patio; two buildings on one lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201410209377+permit:201805048216",
+      "right": "no",
+      "why": "The first erects the four-story core and shell; the second builds a mezzanine in suite 7 inside that shell, which is floor added to it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201411202155+permit:M589987",
+      "right": "yes",
+      "why": "The first is the interior demolition for the change of use from office to museum; the later restates that same change of use on the first floor to add an address, and permit 201403180973 is the one job both belong to.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection permit record 201403180973 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201403180973"
+        },
+        {
+          "title": "Planning Department project record 2014-000690PRJ (City open data, Planning Projects)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2014-000690PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201412022772+permit:201912230405",
+      "right": "yes",
+      "why": "b rewords a's description to match the drawings, no new work (a is permit:201412022772, b permit:201912230405)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201412053190+permit:201503171142",
+      "right": "no",
+      "why": "The earlier is a rear addition to the house; the later erects a separate garage building on the lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201412083220+permit:201412194128",
+      "right": "yes",
+      "why": "the same six hotel rooms filed twice in eleven days (a is permit:201412083220, b permit:201412194128)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201502198776+permit:201502269438",
+      "right": "no",
+      "why": "The first enlarges unit 2 into the garage; the second adds a fourth story for unit 4: different units and different floor of one building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201503181172+permit:201505277312",
+      "right": "yes",
+      "why": "b revises a: the same ground-floor rooms (a is permit:201503181172, b permit:201505277312)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201504143560+permit:201602220182",
+      "right": "no",
+      "why": "The first moves guest rooms, meeting rooms and a fitness center inside the hotel on Sutter; the later is a new building of six homes on Buchanan.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201504153735+permit:201504153737",
+      "right": "no",
+      "why": "Filed on one day: a new front building, and the renovation and extension of the existing rear house; two buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201510200287+permit:201608155061",
+      "right": "yes",
+      "why": "The first is a two-story rear addition; the second says it is a revision of it with a reduced scope, a one-story rear addition with the same deck, partitions and skylights, issued on the same day, and only the second was completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201601046310+permit:201806293399",
+      "right": "no",
+      "why": "The first is ground improvement on Treasure Island with no building; the later demolishes five old buildings for a wastewater plant.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201602028565+permit:202505297471",
+      "right": "yes",
+      "why": "b revises a: the same two levels added below the house (a is permit:201602028565, b permit:202505297471)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201604074202+permit:201607152491",
+      "right": "unsure",
+      "why": "The earlier remodels the whole inside and takes in the area behind the garage and a lightwell; the later adds to the top, rear and sides but also counts space made within the envelope; the records do not say whether that inside space is the earlier permit's.",
+      "documents": [
+        {
+          "title": "San Francisco Planning Department record 2016-004751PRL, 1436 Jefferson St: interior renovation, infill of light well, larger unit 1",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2016-004751PRL"
+        },
+        {
+          "title": "San Francisco Planning Department record 2016-005786PRJ, 1436 Jefferson Street: additions to top, rear and sides",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2016-005786PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201606079349+permit:201809059128",
+      "right": "no",
+      "why": "The first replaces a cleanroom on level 4 and works on the second floor; the second, two years later, refits the lobby with a mezzanine and the plazas: different floors.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201606230733+permit:201606230749",
+      "right": "no",
+      "why": "Two new houses on one lot, at 297 and 299 Sagamore, filed the same day and both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201609097348+permit:201912240655",
+      "right": "unsure",
+      "why": "The earlier is the rear addition with bedrooms; the later is a supplement that extends the ground floor to the rear 'as originally approved' and makes it a second home, while the planning record gives it a ground-floor addition of its own; not settled whether that floor was in the first plans.",
+      "documents": [
+        {
+          "title": "San Francisco Planning Department record 2016-013287PRJ, 2126 40th Ave: horizontal and vertical rear addition",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2016-013287PRJ"
+        },
+        {
+          "title": "San Francisco Planning Department record 2019-023211PRJ, 2126 40th Ave: second home at the ground floor with a ground-floor addition",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-023211PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201609137499+permit:201610140364",
+      "right": "yes",
+      "why": "Read in part 1 from public documents. (a is permit:201609137499, b permit:201610140364)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201611041967+permit:201902153075",
+      "right": "no",
+      "why": "The first adds three homes on the first floor; the second adds one more in the ground-floor parking and calls the first a separate permit, taking the count from 9 to 10.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201611152753+permit:201909091038",
+      "right": "no",
+      "why": "The first is a new house at 299 Franconia; the later cuts away the part of the neighboring house at 120 Brewster that stands over the lot line.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201611303820+permit:201710110911",
+      "right": "no",
+      "why": "The earlier erects the west building of a student residence; the later renovates the dining hall in an existing education building and adds a dining pavilion; other buildings of the campus.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201702028536+permit:202111293236",
+      "right": "yes",
+      "why": "The first is the site permit for the new two-family house; the second alters that approved site permit before construction and describes the whole house again, somewhat larger, with construction papers approved for both on the same day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201702109209+permit:201706129104",
+      "right": "yes",
+      "why": "b revises a: the same first floor made into rooms, another layout (a is permit:201702109209, b permit:201706129104)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201702179712+permit:201712055549",
+      "right": "yes",
+      "why": "The first is a new house with a basement; the later makes a second home on the basement and first floors of that same house, is supplemental to the first by number and was completed with it, so its floor is within the floor of the new house.",
+      "documents": [
+        {
+          "title": "Planning Department project record 2020-004913PRJ (City open data, Planning Projects)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2020-004913PRJ"
+        },
+        {
+          "title": "Planning Department project record 2020-001176PRJ (City open data, Planning Projects)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2020-001176PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201706300825+permit:202001091519",
+      "right": "no",
+      "why": "The earlier remodels the second floor and encloses a light court and was finished in 2017; the later turns storage on the lower floor into living space; later work on another floor.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201707252899+permit:201908027788",
+      "right": "yes",
+      "why": "The first turns ground-floor storage into four homes; the second is a revision of it after the Board of Appeals and makes three in the same storage space, both completed on the same day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201708023634+permit:201907297208",
+      "right": "no",
+      "why": "The first is building C, a new one-story shop and parking building; the later only corrects the use written for the child care center of permit 201709158742, a change of use and addition to another, existing building of two stories.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201712186738+permit:201811085363",
+      "right": "no",
+      "why": "The earlier remodels the house and fills in under the second floor; the later is a rear expansion at the first floor with a new bedroom, a further addition that the first does not name.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201803093272+permit:201803264545",
+      "right": "no",
+      "why": "Both are for unit 6. The first, a new porch, was never issued, and Planning ties it to a deck off the lower room that was built later, still under review in 2021; the second is an indoor laundry room, completed in 2018.",
+      "documents": [
+        {
+          "title": "Planning Department, project record 2021-000870PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2021-000870PRJ"
+        },
+        {
+          "title": "Department of Building Inspection, building permits: 201803093272",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201803093272"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201803133575+permit:201810112968",
+      "right": "no",
+      "why": "The first makes two homes on the ground floor; the later revises the separate seismic strengthening permit, makes no floor and names the first only as the one the light well infill is under. Another permit of the job also calls the two separate.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection permit record 201803073126 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201803073126"
+        },
+        {
+          "title": "Department of Building Inspection permit record 201812128170 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201812128170"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201805017864+permit:201901251260",
+      "right": "unsure",
+      "why": "b infills under the second floor and moves the same rear stair during a's remodel, closed the same day (a is permit:201805017864, b permit:201901251260)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201805048216+permit:201906042400",
+      "right": "no",
+      "why": "Mezzanines in two different spaces of one building: suite 7 and unit 2.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201805240090+permit:202103025621",
+      "right": "yes",
+      "why": "The first is a rear addition on two floors with a remodel; the second says it is a revision of it that makes the same addition smaller and turns more of the garage into rooms, both completed on the same day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201810163300+permit:201901301665",
+      "right": "no",
+      "why": "The first enlarges the third floor by dormers and rearranges the second; the later is a revision of it by number, but the floor it makes is a new bedroom suite in the storage space of the lower level, which the first does not have.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201901241154+permit:202102184855",
+      "right": "no",
+      "why": "The earlier renews the lobby and encloses plaza-level space for a new tenant; the later changes the occupancy of the existing second floor, fitted out for a tenant under 201911217868; other floor of the building.",
+      "documents": [
+        {
+          "title": "San Francisco Planning Department record 2015-006980PRJ, 300 Clay Street: lobby upgrade and enclosed plaza-level space",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-006980PRJ"
+        },
+        {
+          "title": "San Francisco Planning Department record 2019-022051PRL, 300 Clay St: interior fit-out at the second floor",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2019-022051PRL"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201902203381+permit:202512242606",
+      "right": "yes",
+      "why": "b revises a: the same addition kept to the rear (a is permit:201902203381, b permit:202512242606)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201903054412+permit:202111182753",
+      "right": "no",
+      "why": "A manufacturing space with a mezzanine at 605 20th Street, completed in 2020, and a lab and office in suites 213 and 214 at 2325 3rd Street a year later: different spaces in a large complex.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201904248872+permit:202211237166",
+      "right": "yes",
+      "why": "b alters a's site permit: the same addition, reduced (a is permit:201904248872, b permit:202211237166)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201905029519+permit:202205204673",
+      "right": "no",
+      "why": "The first makes rooms at the dormers and between the third-floor structures and was completed; the later turns commercial space on the first floor into a home.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201906032330+permit:202103106283",
+      "right": "yes",
+      "why": "The earlier erects the two-story house; the later, filed while it was being built, makes a second home on the first floor of that approved house, with no more stories and no addition named; both were finished on one day.",
+      "documents": [
+        {
+          "title": "San Francisco Planning Department record 2021-001919PRJ, 1322 Wayland St: second home at the first floor of the approved house",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2021-001919PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201906244234+permit:202003137093",
+      "right": "yes",
+      "why": "The first is a new house with a second home in it; the second is the permit for that second home, names the first, and was issued on the same day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201910033419+permit:202405242925",
+      "right": "no",
+      "why": "The first remodels the tower lobby with a small slab infill and a new stair and was completed; the later, filed afterwards, turns a lobby-level shop suite into an office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201910154444+permit:201910154448",
+      "right": "no",
+      "why": "Filed on one day and each naming the other: a new front building, and the lifting and enlarging of the existing rear house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201912038481+permit:202011038063",
+      "right": "yes",
+      "why": "Both are sprinkler permits for the new mezzanine of unit 1; the second calls itself a revision of the sprinklers there, with the same heads replaced on the same lines.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:201912179782+permit:201912179795",
+      "right": "no",
+      "why": "Building 3 and building 16 of one project: separate buildings with different numbers of homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201912179794+permit:201912179799",
+      "right": "no",
+      "why": "Filed on one day: building 15 with five homes and building 20 with six.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201912179796+permit:201912179799",
+      "right": "no",
+      "why": "Building 17 (8 homes) and building 20 (6 homes) of one project, filed on one day: different labels, different buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:201912300968+permit:202203099627",
+      "right": "no",
+      "why": "house and cottage of one music center, issued the same day (a is permit:201912300968, b permit:202203099627)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202002073890+permit:202009214667",
+      "right": "no",
+      "why": "The first adds to the existing two-home building; the later is a detached new home at the rear of the lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202010015654+permit:202104088185",
+      "right": "no",
+      "why": "The earlier adds two homes on the ground floor of the existing main building at 1116 and 1118 Shotwell; the later erects a separate three-home building at 1120.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202010196883+permit:202111182753",
+      "right": "no",
+      "why": "A tattoo salon and shop at 2455 3rd Street, completed in 2021, and a lab and office in suites 213 and 214 at 2325 3rd Street later that year: different spaces in a large complex.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202012140940+permit:202203311314",
+      "right": "no",
+      "why": "Read in part 1 from public documents. (a is permit:202012140940, b permit:202203311314)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202101212967+permit:202102084275",
+      "right": "no",
+      "why": "The first is the new house at 1234 Twin Peaks; the later is the added home inside the house next to it, at 1238, under permit 202101212968. The added home of the first house has a permit of its own, 202102084259.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection permit record 202102084259 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202102084259"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202103237126+permit:202103247221",
+      "right": "no",
+      "why": "Building A and building B on one lot, each naming the other as under a separate permit.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202106041728+permit:202309287603",
+      "right": "no",
+      "why": "Both enclose a balcony in the same tower, but the first is unit 1307 and the second unit 1405, on different condominium lots.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection, building permits: 202309287603",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202309287603"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202107013621+permit:202505307607",
+      "right": "no",
+      "why": "The first is the foundation and ground floor, to answer a notice of violation; the later says it does no work on the basement and first floor and adds at the rear and on the floors above.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202107295403+permit:202401184228",
+      "right": "no",
+      "why": "The earlier erects the house at 668 Hamilton; the later revises 202107295380, the new house at 672 Hamilton, and that house's second home; two houses.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202110180695+permit:202401184228",
+      "right": "no",
+      "why": "The first is the second home in the new house at 668 Hamilton, which goes with permit 202107295403; the second revises the house at 672 Hamilton and its own second home, permits 202107295380 and 202110180694, whose records name 672: two houses on one former lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202201045316+permit:202304034914",
+      "right": "no",
+      "why": "The first raises and adds to the existing two-home building; the later is a separate one-story accessory building on the same lot.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202203220569+permit:202203230710",
+      "right": "no",
+      "why": "Labels differ: the building of units 5-F and H and the building of units 4-B and D; two buildings of one project.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202203230657+permit:202203230712",
+      "right": "no",
+      "why": "Houses 3H and 4-D of one project, filed on one day: different labels, different buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202203230662+permit:202203230717",
+      "right": "no",
+      "why": "Unit 3M and unit 4-I and K of one project: separate houses, filed the same day under different labels.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202203230708+permit:202203230734",
+      "right": "no",
+      "why": "Labels differ: the building of units 4-A and C and the building of units 1A and 1B, filed on one day; two buildings of one project.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202203230716+permit:202203230734",
+      "right": "no",
+      "why": "House 4-H and the two-home building 1A and 1B of one project, filed on one day: different labels, different buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202203230734+permit:202203230738",
+      "right": "no",
+      "why": "Units 1A and 1B and units 1G and 1H of one project: separate two-home buildings, filed the same day under different labels.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202205254940+permit:202401315025",
+      "right": "no",
+      "why": "The earlier encloses a stairwell and was finished in 2023; the later, filed after that, is an addition and new rooms on the first floor; later work of its own.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202206216738+permit:202407106140",
+      "right": "no",
+      "why": "b revises a but enlarges the basement; a adds at the rear on the upper floors (a is permit:202206216738, b permit:202407106140)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202211106343+permit:202412106475",
+      "right": "no",
+      "why": "The first builds a second level inside the warehouse at 2200 Keith; the second is a paper change of use at 1560 Yosemite with no work: a different address on the lot and no floor of the first.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202212138226+permit:202401184181",
+      "right": "yes",
+      "why": "The first is a rear extension of the first floor; the later is a revision of it by number that makes that same extension deeper, before it was completed.",
+      "documents": [
+        {
+          "title": "Planning Department project record 2022-012520PRJ (City open data, Planning Projects)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2022-012520PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202212218914+permit:202605111051",
+      "right": "no",
+      "why": "The earlier makes a home inside the first floor of the existing building and was finished in 2023; the later erects a detached home in the rear.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202302011200+permit:202504073844",
+      "right": "yes",
+      "why": "b names a and consolidates it with the other permits for the same attic and remodel (a is permit:202302011200, b permit:202504073844)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202308084017+permit:202412025920",
+      "right": "yes",
+      "why": "b revises a (number mistyped): the same rear enlargement (a is permit:202308084017, b permit:202412025920)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202405061438+permit:202607315900",
+      "right": "no",
+      "why": "The first turns storage in the house into rooms and remodels its upper floors; the second is a new detached one-story home in the rear yard.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202405162277+permit:202410152964",
+      "right": "no",
+      "why": "The first extends both existing floors toward the rear; the later adds a third story and makes the house two homes, with no word of the rear extension.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202406215047+permit:202511250413",
+      "right": "no",
+      "why": "The earlier fills in a patio and a lightwell on the second floor; the later turns part of the first-floor garage into rooms; other floor of the same house.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202407055897+permit:202502059741",
+      "right": "yes",
+      "why": "The first expands and fills in the second floor over 1944 and 1948 Ocean; the second fits out both floors of the same joined space for child care. Planning keeps both permits in one project and puts the second-floor expansion under the second one, so the expansion is a part of what that one covers.",
+      "documents": [
+        {
+          "title": "Planning Department, project record 2024-007809PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2024-007809PRJ"
+        },
+        {
+          "title": "Planning Department, record 2024-005340PRL",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2024-005340PRL"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "works",
+          "of": 2301,
+          "taken": 60
+        }
+      ]
+    },
+    {
+      "id": "permit:202502039564+permit:202502039574",
+      "right": "no",
+      "why": "The first reuses the historic library building with side additions for nine of the homes of the project; the later is a new building of ten homes beside it, filed the same day.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202506037816+permit:202509266249",
+      "right": "no",
+      "why": "b revises a but converts the garage; a encloses the roof deck (a is permit:202506037816, b permit:202509266249)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202512121640+permit:202606123167",
+      "right": "no",
+      "why": "The earlier is the A wing of the new Plaza building; the later is Center B, made from the existing office building; two buildings of one project.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202606012227+permit:202606012229",
+      "right": "no",
+      "why": "A new three-story house with a second home, and the legalization of a home in the existing one-story rear garage, both opened on one day: separate buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202607175173+permit:202611020219",
+      "right": "no",
+      "why": "Read in part 1 from public documents. (a is permit:202607175173, b permit:202611020219)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202609158124+permit:202610279934",
+      "right": "no",
+      "why": "The first remodels the two homes and turns their first-story storage into rooms; the later is a new detached garage.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202609288684+permit:202610269877",
+      "right": "no",
+      "why": "Labels differ: building B1 with apartments and building B12, a single house; two buildings of one project.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:202609308815+permit:202611040323",
+      "right": "yes",
+      "why": "Read in part 1 from public documents. (a is permit:202609308815, b permit:202611040323)",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8207188+permit:8207191",
+      "right": "no",
+      "why": "Two new buildings filed on one day at 90 Bartlett, one of 2 homes and one of 8, both issued and completed: separate buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8408950+permit:8408952",
+      "right": "no",
+      "why": "Two new apartment buildings, of four homes at 380-382 Faxon and seven at 356-376 Faxon, filed the same day and both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8503856+permit:8702211",
+      "right": "no",
+      "why": "The first new building was completed in 1985; the later, filed in 1987, erects a one-story storage building, completed on its own; later work, not a second filing.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8513507+permit:8513526",
+      "right": "no",
+      "why": "Two prefabricated storage bins filed on one day with numbers of their own, both issued and completed on different days: separate structures.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8513517+permit:8513530",
+      "right": "no",
+      "why": "Two storage bins in the same words with permits of their own, filed the same day, both issued and each completed on a day of its own.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8513530+permit:8513534",
+      "right": "no",
+      "why": "Two prefabricated storage bins in the same words, filed on one day under numbers of their own, both issued and completed on different days; two bins.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8513699+permit:8513701",
+      "right": "no",
+      "why": "Two one-home buildings filed on one day at 494 Duboce and at 2 Steiner, both completed: separate buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:8924973+permit:8924980",
+      "right": "no",
+      "why": "Two new buildings on Portola, of four homes at number 200 and two at number 280, each issued and completed by itself.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9024634+permit:9024645",
+      "right": "no",
+      "why": "Filed on one day, both issued and completed: two two-home buildings, the later also at 157 Shipley and with a cost of its own.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9213291+permit:9216774",
+      "right": "no",
+      "why": "The seven-story building of 120 homes and the three-story building F of 5 homes in one project, both issued on one day and both completed: separate buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9321829S+permit:9601326",
+      "right": "yes",
+      "why": "The first is the site permit that turns the building at 667 Chenery into two homes over a shop; the later is a new building of two homes and shop space at the same address for a token cost, issued during that work and completed on the same day, so it restates the one building as new. A later record of the job also describes one building of two homes and a shop.",
+      "documents": [
+        {
+          "title": "Department of Building Inspection permit record 1996084 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=1996084"
+        },
+        {
+          "title": "Department of Building Inspection permit record 9616246 (City open data, Building Permits)",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=9616246"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "a building and a work",
+          "of": 663,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9806361+permit:9806364",
+      "right": "no",
+      "why": "Filed on one day: building 6 of block 2 with nine homes and building 9 of block 3 with twelve, both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9806366+permit:9806367",
+      "right": "no",
+      "why": "Building 11 (three stories, 12 homes) and building 12 (one story, no homes) of one project, filed on one day: different labels, different buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9815977+permit:9815990",
+      "right": "no",
+      "why": "Two new three-home buildings on one lot, one on Schwerin and one on Garrison, filed the same day and both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    },
+    {
+      "id": "permit:9904428+permit:9904431",
+      "right": "no",
+      "why": "Filed on one day: a six-home building at 600 to 618 Larch and a nine-home building at 661 to 695 Larch, both completed.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "buildings",
+          "of": 6488,
+          "taken": 40
+        }
+      ]
+    }
+  ]
+}
