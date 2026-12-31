@@ -51,14 +51,14 @@
     "hashes": {
       "shape": "0efc367911b6014dedc4b442ee3aac083fc9b387917a990c5e83b7d55d920df0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4ec1fff92c716a99481c9c94428d5e49a5a82c0aad0a0cb8a71de30b6a9e53c2"
+      "points": "562d2456215cecab09a2335e704775f47e58a3d0895b70e66999783b2e728277"
     }
   },
   "comparison": {
     "hashes": {
       "shape": "0efc367911b6014dedc4b442ee3aac083fc9b387917a990c5e83b7d55d920df0",
       "today": "03364295efc4edd5309f3b7212c937388b71ef3d5bb7e673e0e00ee329a92a04",
-      "points": "4ec1fff92c716a99481c9c94428d5e49a5a82c0aad0a0cb8a71de30b6a9e53c2",
+      "points": "562d2456215cecab09a2335e704775f47e58a3d0895b70e66999783b2e728277",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 83031,

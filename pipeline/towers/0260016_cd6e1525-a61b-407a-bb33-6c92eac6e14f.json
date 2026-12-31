@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "cd6e1525-a61b-407a-bb33-6c92eac6e14f",
-  "lots": ["0260001","0260016"],
+  "lots": ["0260016"],
   "sources": [
     "LiDAR",
     "City aerial p2023_rgb8cm",
@@ -325,28 +325,28 @@
       }
     ],
     "hashes": {
-      "shape": "c33f6274564386ff34ce5918a88df346b89f37c30947a6229ffb98e3dd0ac5b1",
+      "shape": "08c537fb1913d1e6cb7d92654c67dbd092e84378fcc39135aa3442474e2b5870",
       "outside": "53c5fdcbbcbe1bd52297e4408e0b0fcce7f45837e2b1cc8b26381765411f5a1c",
-      "points": "60babd248f9aadd0a20afebea1b05319bd1f67f0d2f69fa317c2bff9a9c48e34"
+      "points": "a625017d19c08fe4c3f9064794f4f29c116e856f61b6a77bd0fdd1ca1fcd6497"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "c33f6274564386ff34ce5918a88df346b89f37c30947a6229ffb98e3dd0ac5b1",
-      "today": "efb10c3b2647248d887614f41e6bec111fa35513635ce1fc6ba7700e9c6dbeee",
-      "points": "60babd248f9aadd0a20afebea1b05319bd1f67f0d2f69fa317c2bff9a9c48e34",
+      "shape": "08c537fb1913d1e6cb7d92654c67dbd092e84378fcc39135aa3442474e2b5870",
+      "today": "2807922092a74e4c40fa2a9db69a419f1f2f01c2f755704bf28a5a9d80f4fc93",
+      "points": "a625017d19c08fe4c3f9064794f4f29c116e856f61b6a77bd0fdd1ca1fcd6497",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 272827,
+    "points": 271874,
     "trees": null,
     "today": {
-      "wallM": 0.486,
-      "roofM": 0.833,
-      "triangles": 1662
+      "wallM": 0.472,
+      "roofM": 0.817,
+      "triangles": 1798
     },
     "model": {
-      "wallM": 0.154,
-      "roofM": 0.348,
+      "wallM": 0.142,
+      "roofM": 0.341,
       "triangles": 12240
     }
   }

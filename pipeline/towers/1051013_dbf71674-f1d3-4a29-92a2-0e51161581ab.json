@@ -42,19 +42,19 @@
     "hashes": {
       "shape": "9d59eae805a832b5af959d609b79b6561e4d25464a02d10d5db89b030aa1a5cc",
       "today": "fd854caf5b5ac1b90ac4f7db08f7726e19ac9961decdf5de72772b832a4d6999",
-      "points": "fc55a9aef22a2e284773f1c5feb149c6b3245480ced332ec1eb8c41b75054903",
+      "points": "3861ceb35e8972fd4bfab6d2c446bf536fcd7cee7385bd7c951f4b1232191520",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 108146,
+    "points": 107023,
     "trees": null,
     "today": {
-      "wallM": 0.915,
-      "roofM": 0.953,
+      "wallM": 0.934,
+      "roofM": 0.954,
       "triangles": 250
     },
     "model": {
-      "wallM": 0.202,
-      "roofM": 0.303,
+      "wallM": 0.185,
+      "roofM": 0.3,
       "triangles": 452
     }
   }
