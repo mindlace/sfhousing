@@ -12,7 +12,8 @@ const WITHOUT_HOMES: Omit<Whose, 'prefix'> = {
   needs: ['floor-area', 'buildings-without-homes']
 };
 const PARTS: FamilyModule[] = [
-  timeFamily({ ...WITHOUT_HOMES, prefix: 'work/time-' }),
+  // Few of them have a certificate on the record: nearly all are finished by their permit alone.
+  timeFamily({ ...WITHOUT_HOMES, prefix: 'work/time-' }, 'finished'),
   endingsFamily({ ...WITHOUT_HOMES, prefix: 'work/endings-' })
 ];
 

@@ -2,6 +2,7 @@ import { isWholeDay, monthsBetween } from '../lib/days';
 import {
   endingOf,
   eventOf,
+  finishedOf,
   hasHomes,
   type CannotSay,
   type EventName,
@@ -41,7 +42,8 @@ const ORDER: EventName[] = [
 interface Wait {
   id: string;
   from: EventName;
-  to: EventName;
+  /** 'finished': the certificate, else the permit's completion. */
+  to: EventName | 'finished';
   /** The title after the words that say whose waits they are. */
   says: string;
   /** The first year a wait may start in. */
@@ -49,7 +51,10 @@ interface Wait {
   needs: CannotSay[];
 }
 
-const WAITS: Wait[] = [
+/** The step the last wait ends at. */
+type LastStep = 'certificate' | 'finished';
+
+const FIRST_WAITS: Wait[] = [
   {
     id: 'filed-to-issued',
     from: 'permit-filed',
@@ -64,16 +69,17 @@ const WAITS: Wait[] = [
     says: 'authorised that had begun work, by months since',
     since: 2015,
     needs: ['event:work-began']
-  },
-  {
-    id: 'work-began-to-certificate',
-    from: 'work-began',
-    to: 'certificate',
-    says: 'with work begun that had a certificate, by months since',
-    since: 2015,
-    needs: ['event:work-began']
   }
 ];
+
+const lastWait = (to: LastStep): Wait => ({
+  id: `work-began-to-${to}`,
+  from: 'work-began',
+  to,
+  says: `with work begun that ${to === 'finished' ? 'were finished' : 'had a certificate'}, by months since`,
+  since: 2015,
+  needs: ['event:work-began']
+});
 
 /**
  * A building's wait, read with each of the claimed days. Null when it cannot be measured: a day
@@ -90,8 +96,9 @@ function spellsOf(
   if (start.when < context.from || start.when > context.until) return null;
   if (wait.since && start.when < `${wait.since}-01-01`) return null;
 
-  const reached = eventOf(thing, wait.to);
-  const later = ORDER.slice(ORDER.indexOf(wait.to) + 1);
+  const { to } = wait;
+  const reached = to === 'finished' ? finishedOf(thing) : eventOf(thing, to);
+  const later = to === 'finished' ? [] : ORDER.slice(ORDER.indexOf(to) + 1);
   if (!reached && later.some((name) => eventOf(thing, name))) return null;
 
   const ended = endingOf(thing);
@@ -130,10 +137,11 @@ function readWait(whose: Whose, history: ReplayedHistory, wait: Wait, context: M
   return ranged(read('recorded'), [read('longest'), read('shortest')]);
 }
 
-/** How long these buildings take from one step to the next. */
-export function timeFamily(whose: Whose): FamilyModule {
+/** How long these buildings take from one step to the next, the last of them `last`. */
+export function timeFamily(whose: Whose, last: LastStep = 'certificate'): FamilyModule {
+  const waits = [...FIRST_WAITS, lastWait(last)];
   return {
-    lines: WAITS.map(({ id, says, needs }) => ({
+    lines: waits.map(({ id, says, needs }) => ({
       id: whose.prefix + id,
       family: whose.family,
       title: `Share of ${whose.of} ${says}`,
@@ -142,7 +150,7 @@ export function timeFamily(whose: Whose): FamilyModule {
       needs: [...whose.needs, ...needs, 'building-lives']
     })),
     read(history, context) {
-      return WAITS.flatMap((wait) => readWait(whose, history, wait, context));
+      return waits.flatMap((wait) => readWait(whose, history, wait, context));
     }
   };
 }
