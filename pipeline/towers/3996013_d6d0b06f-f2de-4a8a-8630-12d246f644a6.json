@@ -23,15 +23,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The south wall stands about 1.5 to 2 m too far in along its whole 30 m: the points and both photos carry the grey roof on to y -17.3, against the south neighbour's parapet, and the model ends at y -15.8 and leaves an open slot there. The two vaults are otherwise right.",
+    "date": "2026-12-31",
+    "why": "The two low vaults side by side and the flat strip on the north stand as in the points and photos; today's shape is a flat box. The skylights are too small to matter.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2aff4ad421625c29353f9ae43ad74ee8014a80c6f8915f5bbce5af42f291ded4",
+      "shape": "e269f78e3d87807805490151d2c20a1d2cce866a39902457216b23c9607ec396",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e80a0382a97b04aaeb237822c245f45d182a7964d6fe3bbaa217e34405480d7f"
     }

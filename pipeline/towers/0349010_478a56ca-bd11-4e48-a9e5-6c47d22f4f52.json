@@ -51,30 +51,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block is right, but the rear is missing (patch 1): a low storey about 8 by 6 m and 4 to 5 m high behind the south wall (x -5.5 to 2.5, y -25 to -19), and the open stair beside it that climbs to about 15 m. The points and both photos show them.",
+    "date": "2026-12-31",
+    "why": "The narrow block with its slanted step on the east side, the skylights, the low rear part and the open back stair match the points and both photos.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 47.94,
-        "bounds": [
-          -5.47,
-          -24.66,
-          2.53,
-          -18.91
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.97
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "58806ee6c96395476357058d60ab5f4e295af553154b1cb8edb4c32d4a32abc2",
+      "shape": "967c77a047ff80648c46c5c610d3c032af56fd21648f0840bd597655514bbb0c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a77be6d9f3f473773a4f819487eaeb63105709d3199ff3c4a502eb68e0a817d3"
     }

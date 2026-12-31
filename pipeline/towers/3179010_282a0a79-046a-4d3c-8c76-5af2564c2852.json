@@ -40,10 +40,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The two flat-roofed entrance blocks between the middle hall and the wings are missing (patches 1 and 2, x -6 to 1, y 18 to 26 and -26 to -18, top at 10.1 m), and so are the small porches at the west ends of both end blocks (patches 4 and 5, x -33 to -30, 7.6 m); both photos show them and today's shape has them. Patch 3 is a tree.",
+    "date": "2026-12-31",
+    "why": "The bent long block, the raised middle hall, the low end wings and entrance blocks all match the points and photos; patch 1 is a tree over the hall's west edge. The small roof unit seems gone in 2025, too small to matter.",
     "evidence": "lidar",
     "excused": [
       {
@@ -61,66 +61,9 @@
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 67.94,
-        "bounds": [
-          -7.14,
-          17.8,
-          1.11,
-          26.3
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.89
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 65.5,
-        "bounds": [
-          -7.14,
-          -26.22,
-          1.11,
-          -18.2
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.68
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 22.44,
-        "bounds": [
-          -33.64,
-          -74.45,
-          -30.14,
-          -68.49
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.85
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 19.88,
-        "bounds": [
-          -33.39,
-          68.8,
-          -30.14,
-          74.3
-        ],
-        "named": {
-          "what": "open_ground",
-          "share": 0.62
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "236423490f90d8fb224ffc7a7f011b454abb7bfb93596e1e16d3f580b93e1d9d",
+      "shape": "35225c5fc4104a10588281dcf98cf5103f49992d739a0c5074d98ead76e71cd4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "258ba019a5e02e0adec96624457d65dc096a77356389694ca0e1927cb126a83e"
     }
@@ -130,18 +73,21 @@
       "shape": "35225c5fc4104a10588281dcf98cf5103f49992d739a0c5074d98ead76e71cd4",
       "today": "ae131278b850d1e63e479d3646f85052a337c0722c1768df44c29a6d40afd997",
       "points": "258ba019a5e02e0adec96624457d65dc096a77356389694ca0e1927cb126a83e",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cf87adb3cdd2b177e2af94b9132d952ded4c3dd7eff017cc2db492958f793ed3"
     },
-    "points": 514533,
-    "trees": null,
+    "points": 507518,
+    "trees": {
+      "places": 1,
+      "points": 6998
+    },
     "today": {
-      "wallM": 0.57,
-      "roofM": 0.592,
+      "wallM": 0.472,
+      "roofM": 0.556,
       "triangles": 388
     },
     "model": {
-      "wallM": 0.317,
-      "roofM": 0.252,
+      "wallM": 0.237,
+      "roofM": 0.219,
       "triangles": 214
     }
   }

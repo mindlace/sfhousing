@@ -40,30 +40,30 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low bowed roof, skylights and street parapets are right, but the north-west wall stands at y 5.2 while the points and both photos show the roof going on to the taller neighbour's wall at about y 6.2: a strip 1 m wide along the whole 37 m, with part of a skylight, is missing and leaves a slot between the two buildings on both streets. The rest of patch 1 is the neighbour's wall.",
+    "date": "2026-12-31",
+    "why": "The long block with its low hipped roof, skylights, street parapet and cornice is as in the points and photos, where today's roof has false lumps at both ends. Patch 1 is the parapet and roof edge of the taller building next door on the north, rightly left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "whose",
-        "areaM2": 32.19,
+        "areaM2": 15.5,
         "bounds": [
-          -18.81,
-          5.25,
-          -5.06,
+          -16.31,
+          6,
+          -5.56,
           7.25
         ],
         "named": {
           "what": "roof",
-          "share": 0.86
+          "share": 0.87
         }
       }
     ],
     "hashes": {
-      "shape": "b5c0fb0c9fa814aed17d714af0c5bbb71f9fccf851eb19855748b9cfa1e69a82",
+      "shape": "672351bbb825ba222ef513fe43b93d1f84709515760d52596efe52abfff4b3ee",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "994401fda2de1d4d5a42bed982c2fb05792ab9db0d078adff73b4dcce1d94dd6"
     }

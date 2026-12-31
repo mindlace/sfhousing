@@ -29,30 +29,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The gable roof and stepped street parapet are right, but the model takes a strip about 2 m wide along the whole +y side (y 11.8 to 14, patch 1) that is the next building's roof and ducts, and its +x wall stops at x 14.1 where the roof goes on to about x 15.5. Move both walls to the footprint and drop the strip.",
+    "date": "2026-12-31",
+    "why": "The low gabled shed with its stepped street parapet and four roof units stands as in the points and both photos; only the small round ridge vents are left out.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 61,
-        "bounds": [
-          -13.07,
-          11.76,
-          12.93,
-          13.76
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.95
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "8a2e69d24a6bfa4e94c4f0d173f3bca7d55da0e087db8d3c043918659385861e",
+      "shape": "e73186e2e897a08d049962a6bcd351954f7f6251a1092d1b4c92a6112d138358",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "6e6ffee6a9c6c798873b56dc1e56d10f2a5553b7ad886e97a37afd4508a7e53f"
     }

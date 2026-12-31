@@ -25,30 +25,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low front, the light gaps and the roof rooms are right, but patch 1 is the building's own roof: the rear wing is cut short by about 2.3 m at the back east of x 2 (y 17.6, wall at 19.9), and its 3 m wide, 10.6 m tall arm across the end of the east driveway (x 12.5 to 15.5, y 15 to 20) is missing. Photo, points and today's shape all show that arm.",
+    "date": "2026-12-31",
+    "why": "The low front hall, the taller rear wing with its two light gaps, the raised corner and the stair box match the points and both photos; the high points at the west corner are the neighbour's wall.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 36.81,
-        "bounds": [
-          2.56,
-          15.13,
-          15.12,
-          19.63
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.98
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "67476096bae8873a95c3ce30e334c3783bb5be623b92b160ff95b9c3c1155196",
+      "shape": "cd69788a2e4e183a3be64f92fce2e0e541909bd59c878c38d5f797015185aaff",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9899b2680b41860e5e18be84502abb79c4d0009a8572ecd55590388e95ca850c"
     }

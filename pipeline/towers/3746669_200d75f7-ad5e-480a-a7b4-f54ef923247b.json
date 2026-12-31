@@ -66,10 +66,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The block, court, corner terrace, skylight and roof houses all match the points, but the 2025 photo shows two new white plant units, each about 6 by 6 m and nearly as high as the roof houses, on the roof by the +y edge, just +x of the two roof houses there (about x -8 to -2 and x 28 to 34, y 28 to 34), which the model lacks. The rest is small: patch 1 is a tree in the court, patch 2 a shade sail over the terrace, patches 3 to 9 ducts and small plant.",
+    "date": "2026-12-31",
+    "why": "The block, its glazed roof, penthouses, small court and corner terrace all stand where the photos and points show them, and the two extra boxes are plant units that the 2025 photo shows. What is missing is ducts, small units, a tree in the court and a shade sail on the terrace, none of them seen from across the street.",
     "evidence": "lidar",
     "excused": [
       {
@@ -89,6 +89,26 @@
     ],
     "unexplained": [
       {
+        "kind": "extra",
+        "areaM2": 31.88,
+        "bounds": [
+          27.24,
+          27.03,
+          32.99,
+          33.03
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 31,
+        "bounds": [
+          -8.01,
+          27.03,
+          -2.51,
+          33.03
+        ]
+      },
+      {
         "kind": "missing",
         "areaM2": 17.5,
         "bounds": [
@@ -99,7 +119,7 @@
         ],
         "named": {
           "what": "open_ground",
-          "share": 0.47
+          "share": 0.53
         }
       },
       {
@@ -113,7 +133,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.84
+          "share": 0.82
         }
       },
       {
@@ -127,7 +147,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.88
+          "share": 0.89
         }
       },
       {
@@ -155,7 +175,7 @@
         ],
         "named": {
           "what": "open_ground",
-          "share": 0.36
+          "share": 0.37
         }
       },
       {
@@ -169,7 +189,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.83
+          "share": 0.88
         }
       },
       {
@@ -183,7 +203,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.99
+          "share": 0.98
         }
       },
       {
@@ -197,12 +217,12 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.97
+          "share": 0.98
         }
       }
     ],
     "hashes": {
-      "shape": "006e45ca14993d8774f838845b57cafe479ccfb8c9f19d7b95982f22b478188d",
+      "shape": "1e5a3ea39c2fa441e4ebb3db21ac5d97477f3e3fb0b433a1096a3da646c8a362",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "227fcc6880cdafd62bfe7b488338dedf5d565c839181d35eb9e0b7d23755336a"
     }
@@ -212,18 +232,21 @@
       "shape": "1e5a3ea39c2fa441e4ebb3db21ac5d97477f3e3fb0b433a1096a3da646c8a362",
       "today": "edf81f4c7e6081a86d28d51fd48cfca252a9334cfd6f887b56fc0401239310af",
       "points": "227fcc6880cdafd62bfe7b488338dedf5d565c839181d35eb9e0b7d23755336a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "bc80b7768e5e6ef7a15d8dc4835128b5f66175c6db2bdad263365f931e29c379"
     },
-    "points": 1110401,
-    "trees": null,
+    "points": 1108330,
+    "trees": {
+      "places": 1,
+      "points": 2043
+    },
     "today": {
-      "wallM": 0.406,
-      "roofM": 0.93,
+      "wallM": 0.411,
+      "roofM": 0.933,
       "triangles": 1320
     },
     "model": {
-      "wallM": 0.191,
-      "roofM": 0.321,
+      "wallM": 0.19,
+      "roofM": 0.326,
       "triangles": 510
     }
   }

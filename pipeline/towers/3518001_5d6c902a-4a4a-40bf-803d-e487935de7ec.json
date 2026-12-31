@@ -22,6 +22,20 @@
       {"name":"east parapet","box":[15.9,-15.7,4,16.6,14.6,5.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A low square corner building with a slightly dished flat roof behind a parapet, just as the points and both photos show; only small skylights and vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b881caee0b1b1026c6bcaed40f7bd7b7016e1f2ba03019a977fe813842a865b6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d98e8798022efa7ed1c9801874e5daef2fe4488c86c25baa412fd8b1bee0f529"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b881caee0b1b1026c6bcaed40f7bd7b7016e1f2ba03019a977fe813842a865b6",

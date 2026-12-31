@@ -29,15 +29,15 @@
     ]
   },
   "review": {
-    "verdict": "worse",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The model's south (-y) wall stands at y -31.9, about 2 m short of the taller building next door, along all 49 m: it leaves an open slot where the points and both photos show the roof and the high block running up to that building. Today's shape goes on to the neighbour and has the same roof and the same high block, so it is the nearer; the model adds only a small canopy and a roof step of a few decimetres.",
+    "date": "2026-12-31",
+    "why": "The low five-sided shed, its small roof step, the tall block in the south-west corner and the corner canopy stand on the points and both photos. The high line along the south is the taller neighbour's wall.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "3da621879164ad792f2a43edbb7c406f79e774e245524decb8864a17b17ff180",
+      "shape": "5dfd2bfa34329aa041aed039bf5bf19e2d29c661910c8573b8891caef50fcd62",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "444b6ee0793e27ffbf3cbe765daada944aa723572dceb70dcc57cd2c29daf1cf"
     }

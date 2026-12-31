@@ -29,30 +29,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The model is cut in the wrong places north and south: by both photos and the points the roof runs from the parapet at y 13.8 to the one at y -17.5, but the model stops at y -15.3, a 2 m slot on the street over the whole width (patch 1), and reaches 1.5 m on to the north neighbour's roof.",
+    "date": "2026-12-31",
+    "why": "A plain block in a row with a low vaulted roof, side parapets and a door canopy, as in the points and both photos. The red band 1 m wide along the south is the higher parapet of the next building in the row, which throws its shadow on this roof.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 74.19,
-        "bounds": [
-          -14.55,
-          -17.77,
-          14.02,
-          -15.52
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.87
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "221b8f3ebb615fb91b4a2f46a54a2894be287b29e8f0f7545b29638f3d3b5394",
+      "shape": "ccdb66ab1716ab24bd2f9f815da3aa580219a2e54e623c1827bddeedf202a583",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "11f5a016151d69a6b2196a8298486d852866c9a5650214bc35266558fd1d6c09"
     }

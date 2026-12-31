@@ -68,10 +68,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The seven-storey block, its three courts, the notches and roof houses are right, but the raised terraces along the whole +y street side (patches 1, 3 and 4, a deck 5.4 m up like the courts, from x -61 to 73) are missing. In both photos they run out from the wall at y 27 to planted edges near y 36, a one-storey base in front of the building that anyone in that street sees. The other patches are trees.",
+    "date": "2026-12-31",
+    "why": "The wedge with its three courts, the notch and drive, the penthouses and the planted street terraces all match the points and both photos; the patches are the trees in the big court and one on the street. Only balconies and a small slot near the tip are left out.",
     "evidence": "lidar",
     "excused": [
       {
@@ -127,7 +127,7 @@
         ],
         "named": {
           "what": "tree",
-          "share": 0.84
+          "share": 0.86
         }
       },
       {
@@ -141,56 +141,13 @@
         ],
         "named": {
           "what": "tree",
-          "share": 0.87
+          "share": 0.89
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 245.81,
-        "bounds": [
-          -60.98,
-          26.98,
-          18.27,
-          30.23
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.81
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 67.88,
-        "bounds": [
-          48.52,
-          27.73,
-          73.27,
-          30.23
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.95
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 33.31,
-        "bounds": [
-          27.52,
-          27.73,
-          37.52,
-          30.73
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.53
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "d4688ae59584640386973e5ee025b0f4fbd9b6e9d7ed2e40348e1fbea553a297",
+      "shape": "54d1cafcda75aabe1ff8a549bb46b6cdb57351197b997b57b6192dc840b80acb",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a023def11486fbf4af524ba8e8d79936068c6e68939a01a7f68ec4908b749c1c"
     }
@@ -200,18 +157,21 @@
       "shape": "54d1cafcda75aabe1ff8a549bb46b6cdb57351197b997b57b6192dc840b80acb",
       "today": "8566afc8a792c6e8d9a171b251e81a068e1bfb5856f199a4e4e1f46bb8fef8cb",
       "points": "a023def11486fbf4af524ba8e8d79936068c6e68939a01a7f68ec4908b749c1c",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "23d4e3a4258b4d91251010dde0de2efe37f90e252ce7387521df9b94f0c2c358"
     },
-    "points": 1086767,
-    "trees": null,
+    "points": 1026497,
+    "trees": {
+      "places": 5,
+      "points": 59894
+    },
     "today": {
-      "wallM": 2.348,
-      "roofM": 1.365,
+      "wallM": 2.2,
+      "roofM": 1.201,
       "triangles": 1452
     },
     "model": {
-      "wallM": 0.496,
-      "roofM": 0.604,
+      "wallM": 0.286,
+      "roofM": 0.403,
       "triangles": 540
     }
   }

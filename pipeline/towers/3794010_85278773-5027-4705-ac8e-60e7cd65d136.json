@@ -38,30 +38,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The model is too narrow: its -x wall stands at x -6.4 while the roof goes on to the taller neighbour's wall at about x -8.3, a full-height slot 1.5 to 2 m wide and 38 m long (patch 1 is this building's own roof, dark in the neighbour's shadow). The rear wall is also about 1 m short, and the stair house is cut to half its width.",
+    "date": "2026-12-31",
+    "why": "A plain block between its neighbours with a front cornice, a sloped stair head, two skylights and small roof units, all where the points and photos have them; the high points at one side are the taller neighbour's wall.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 12.63,
-        "bounds": [
-          -8.71,
-          12.81,
-          -6.71,
-          18.56
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.86
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "e93c6ad11aea57a27a904ef2f612fbc9d13b12c35751a6fdc2f7ed1328cb9543",
+      "shape": "dac19f3a094fbe8b6cfaf2c9db198a8a2bdce03913ef35ad6ce9d5345e7b4701",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "0051d6570028cc35d6f924c7364133fc69a5dc231d5296229389b5361fdbd4d8"
     }

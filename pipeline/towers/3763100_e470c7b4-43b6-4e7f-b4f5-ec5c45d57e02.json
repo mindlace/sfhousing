@@ -31,30 +31,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The model stands about 2 m too far north: its south wall is at y -11.2 while this building's roof goes on to the party wall at about y -13.3 (patch 1), so a 26 m long strip is missing and a slot opens beside the neighbour. On the north it takes in a strip up to 1.7 m wide of the next building's roof, past the party parapet at y 9.4.",
+    "date": "2026-12-31",
+    "why": "The curved roof, sloped down to the street, behind a low parapet, the low strip at the back and the three roof units all match the points and photos; the side walls stand at the parapets the photo shows and not at the skewed outline.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 47.06,
-        "bounds": [
-          -12.73,
-          -13.8,
-          5.77,
-          -11.55
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.97
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "655a367a9ec7d3fba510ed5404441f650e526234451f8845e45accb1437fb221",
+      "shape": "6102554416fa10d5fb87ac7dff28ed2ca9dd1dba6c55fa81b7067d7e6ff349c5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "93203f2d3b94976aee96e8070b65be1b5bbe1d5cad55b9ce426d9a6819251425"
     }

@@ -37,30 +37,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The west wall stands about 2 m too far in, at x -17: the points and the photo (patch 1) show this building's white roof going on to about x -19, against the darker neighbour, so the model leaves an open slot the full height of the building there on the street side. The rest, the roof, skylight, stair house and parapets, is right.",
+    "date": "2026-12-31",
+    "why": "The flat block with its parapets, ridged skylight, stair house and the wall on the south line is as in the points and photos. The raised piece of that wall at the west corner is the face of the neighbour's roof house, which stands right behind it.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 47.63,
-        "bounds": [
-          -19.78,
-          -7.16,
-          -17.28,
-          10.03
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.96
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "c09703f41620aa649130656d4e60781e47eb247011641c3c7e973995f0a0610d",
+      "shape": "494c1f36736dfffe6d19b1b2898f54bc45af3037d12a59f835ee1d5ef7351582",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "cbf0b36e7a66188699407880d8d6d556b82098a8ed7ae89aa64f7f34463f1541"
     }

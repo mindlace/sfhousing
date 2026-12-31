@@ -31,15 +31,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "Form and heights are right, but the whole block stands about 0.9 m too far to +x: its +x wall (x 8.0) lies inside the taller neighbour, whose wall the points put at x 7.2, and along the -x side a strip about 1 m wide and 45 m long of roof is left open as a slit between the party walls.",
+    "date": "2026-12-31",
+    "why": "A flat-roofed block with one slanted street front, a low parapet and a thin street canopy, as the points and photos show; the roof ducts are only roughly drawn. The 0.8 m shared with the neighbour's shape is within this building's own outline and roof edge.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c904aa0677f8829142022eefd341ccc63d1dd0195a94466d0097f331a8b3186f",
+      "shape": "05665a706802501e1f68587cdcef99442f943c46b0e4f967e720afb02562a78a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9a854e74db273666ccb575268fee3c7cda8194594ba268f933365a3b7f46c543"
     }

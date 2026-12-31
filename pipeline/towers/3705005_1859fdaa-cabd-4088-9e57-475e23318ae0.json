@@ -47,30 +47,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The tall core along the -x side stops 2.2 m short at its +y end (x -11.5 to -6, y 18.4 to 20.6): the survey has its roof, parapet and walls there at full height (39 m), standing out past the +y wall, and the model has it flush. The rest is right.",
+    "date": "2026-12-31",
+    "why": "The slab with cut corners, the taller service core along its back with the curved roof and the plant well, and the penthouse with its eaves match the points and both photos.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 10.94,
-        "bounds": [
-          -11.4,
-          18.37,
-          -6.4,
-          20.37
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.6
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "cc934ac92a0b756c0f22041d9f36bf6dffffb1b5d959047d255c4849b84507eb",
+      "shape": "5a063cdac9c94b1c6df6c35626aa8ff6352275b0afeabbeca76709c88a57d6a8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "78cb85853902b7481354e6daf8cffc10ff75885e3aa89f897470ae9927b27857"
     }

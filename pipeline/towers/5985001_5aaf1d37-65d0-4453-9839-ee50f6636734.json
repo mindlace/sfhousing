@@ -37,10 +37,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The three wings, hall and small gables are right, but the gabled link at the south-west (x -38 to -33, y -38 to -26, 7 m high), which runs on along the street to the next building in both photos, is cut off at y -26, leaving a 12 m gap.",
+    "date": "2026-12-31",
+    "why": "The school's three wings, the gabled hall, the small entry gables, the sloped roof edge to the north and the covered passage south are all right. Patch 1 is the lift tower of the building to the south, by its height and its place on that wall, and patch 2 is a tree.",
     "evidence": "lidar",
     "excused": [
       {
@@ -60,22 +60,22 @@
     ],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 82.63,
+        "kind": "whose",
+        "areaM2": 20.13,
         "bounds": [
-          -37.61,
+          -33.61,
           -38.51,
-          -26.11,
-          -27.01
+          -28.61,
+          -34.76
         ],
         "named": {
           "what": "roof",
-          "share": 0.68
+          "share": 0.91
         }
       }
     ],
     "hashes": {
-      "shape": "640b2d94f7db6bdc1125a4f926ac9b147e44cc406416d6d30d432332bde884e4",
+      "shape": "6e00b2db42066b46d689502836abe869513659068e50d70d8148c8353d749f02",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "0ff1c0af86d6c686992c9e535f044d1ac34d6b62190f1b17087b5240fcb2e2f8"
     }
@@ -85,18 +85,21 @@
       "shape": "6e00b2db42066b46d689502836abe869513659068e50d70d8148c8353d749f02",
       "today": "4e9b3a0a25b0fe2c65d58fe97d0d4c8a02b39cbd38e5d273e5fdc470ed616910",
       "points": "0ff1c0af86d6c686992c9e535f044d1ac34d6b62190f1b17087b5240fcb2e2f8",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "05ebbb4183301e8d84fca58250233a8986b3b60135307e73337b3bd67cd32acc"
     },
-    "points": 259853,
-    "trees": null,
+    "points": 259096,
+    "trees": {
+      "places": 1,
+      "points": 796
+    },
     "today": {
-      "wallM": 0.648,
-      "roofM": 0.822,
+      "wallM": 0.654,
+      "roofM": 0.821,
       "triangles": 316
     },
     "model": {
-      "wallM": 0.405,
-      "roofM": 0.171,
+      "wallM": 0.373,
+      "roofM": 0.161,
       "triangles": 374
     }
   }

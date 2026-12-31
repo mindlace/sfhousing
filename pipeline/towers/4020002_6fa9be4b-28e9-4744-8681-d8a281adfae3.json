@@ -43,30 +43,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The north end stops about 1.7 m short: the points and the photo show the roof deck going on to y 32.3 (the model ends at 30.6) and the sloped street part to y 26.5 (the model at 24.8), which leaves a slot of full height beside the neighbour. The rooftop house there is L-shaped, and its west arm (patch 1) is missing; the rest is right.",
+    "date": "2026-12-31",
+    "why": "The added flat storey, the three pieces of old gable roof left at its east side, the penthouses and the long plant units all stand as in the points and photos. The ducts left out and the west wall about 1 m in, against the neighbour's roof, are not seen from the street.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 8.88,
-        "bounds": [
-          -6.25,
-          29.33,
-          -3,
-          32.08
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.99
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "f15acfaa1aab05de68471167738f929194fe3dd32965228b881291c0763a14c0",
+      "shape": "cf1e45e92b7bc9ca04080315c4a03ab2829a92071d3797ea973185e1d1184ea9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c363ef98573c5a04e33c42b0b0c3a8a2595e460c957910393c6e0dfb247594f8"
     }

@@ -37,15 +37,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The gabled halls, parapets and roof plant are right, but the whole -x end stops at x -20 where the building runs on to x -21.5 against its neighbour, so a slot about 1.5 m wide stands open to the street and the end's gable parapet is missing.",
+    "date": "2026-12-31",
+    "why": "The two long gables, the shorter one set back behind the parking lot, with their stepped end parapets, roof units and the wall on the north line are as in the points and both photos; today's shape has broken roofs and a gash at one corner.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "95e17bdae39aab3053f70388aec33abc23539898320b6540516d25911921876d",
+      "shape": "e449dad7d00c61a2ed89e0491ec452ea63e0ad6edc46a824b1cd2c6fef770bc6",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3dca61d909ac600e8018ceb514b320560e6a7e8683a3ac76bd8ff1d86856fb1b"
     }

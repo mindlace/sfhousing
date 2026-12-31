@@ -29,40 +29,26 @@
     ]
   },
   "review": {
-    "verdict": "worse",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The whole lower front wing is missing (patch 1): 259 m2, about 8 m high with its steps, at x -10 to 14, y -30 to -17, on the corner of the two streets; the points and both photos show it as one building with the main block. Today's shape has the wing and the main block and lacks only the small shaft on the north side (patch 2), which the model has right, so it is the nearer.",
+    "date": "2026-12-31",
+    "why": "The tall hall with its sloped eaves, the lower front with two bays and the stairs match the points and both photos; patch 1 is a shaft as high as the hall and joined to it, which both photos show.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 259,
-        "bounds": [
-          -10.06,
-          -29.64,
-          13.94,
-          -17.64
-        ],
-        "named": {
-          "what": "roof",
-          "share": 1
-        }
-      },
       {
         "kind": "whose",
         "areaM2": 17.69,
         "bounds": [
           -3.81,
-          16.36,
+          16.23,
           1.19,
-          19.86
+          19.73
         ]
       }
     ],
     "hashes": {
-      "shape": "2633a84ce4186d5c0ec271c450155a8f8b72042d42c9c63e87cc80880216c1e5",
+      "shape": "42cd6253f1e8794341eceee4ca0fb804ac2aff1570fb3dae3ccf360349189a48",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ab654d333063e0bed06a65fefd18d07934b6a30ac11d4c1e07ee0acd9ef44585"
     }

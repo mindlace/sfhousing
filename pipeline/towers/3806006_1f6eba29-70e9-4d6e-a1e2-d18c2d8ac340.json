@@ -61,38 +61,38 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block, its court, stacks and side box are right, and the two tanks (patches 3 and 4) stand in the photo, but the long low duct is cut off at x -17: photo and points show it running on under the tree of patch 1 to x -36, 19 m further and about 2.5 m tall.",
+    "date": "2026-12-31",
+    "why": "The plant's box with its slot, the two flues, the low west annexe and the bent duct are right. Patches 1 and 2 are trees and 3 and 4 are the two white tanks both photos show; only the small box south of the tanks is drawn about 1 m wide where the photo has about 3 m.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 30.19,
+        "areaM2": 27.88,
         "bounds": [
-          -26.01,
+          -25.01,
           -16.92,
-          -17.01,
-          -13.67
+          -17.26,
+          -13.42
         ],
         "named": {
           "what": "tree",
-          "share": 1
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 12.25,
+        "areaM2": 11.44,
         "bounds": [
-          -5.51,
+          -5.26,
           -16.42,
           -2.01,
           -12.42
         ],
         "named": {
           "what": "tree",
-          "share": 0.82
+          "share": 0.89
         }
       }
     ],
@@ -119,7 +119,7 @@
       }
     ],
     "hashes": {
-      "shape": "403e952894a7cffe92de4da946c66525482aad378624f0e62f9bebf885dc136c",
+      "shape": "e86b2192b4abf1734e29507174682baeafd662b127f1ed48301a232a15ee668a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d2d9fc92901118a13775d91a9bcb9d05397e227537716977c33784e895c864ad"
     }
@@ -129,18 +129,21 @@
       "shape": "e86b2192b4abf1734e29507174682baeafd662b127f1ed48301a232a15ee668a",
       "today": "7072a42a602917240af4177d9d355aad405253c6c8b8700f73eaaa09eb5b8e4d",
       "points": "d2d9fc92901118a13775d91a9bcb9d05397e227537716977c33784e895c864ad",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "82e340c0b2157c825f97c8bc14633e3ade0f7afa505292528cd9b00df8172a2e"
     },
-    "points": 168085,
-    "trees": null,
+    "points": 161210,
+    "trees": {
+      "places": 2,
+      "points": 6989
+    },
     "today": {
-      "wallM": 0.896,
-      "roofM": 0.585,
+      "wallM": 0.464,
+      "roofM": 0.455,
       "triangles": 328
     },
     "model": {
-      "wallM": 0.715,
-      "roofM": 0.39,
+      "wallM": 0.263,
+      "roofM": 0.255,
       "triangles": 416
     }
   }

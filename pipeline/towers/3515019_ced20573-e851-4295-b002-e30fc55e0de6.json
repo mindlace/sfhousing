@@ -108,19 +108,19 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The parking deck, its rim, ramp and low +x corner block are right, but the 2025 photo shows a new white-roofed building with a fenced plant yard on and beside the deck's -x +y corner (about x -24 to -12, y 17 to 42), which the model lacks. The deck's short link to the building at -x (patch 1, about 8 by 5 m, 5.5 m high) is missing too; patch 2 is a tree.",
+    "date": "2026-12-31",
+    "why": "The parking deck with its low rim, the ramp that slopes to the street, the low south block and the link to the next building are right, and the two wings that stand over the points at the north-west corner are the white-roofed addition the 2025 photo shows. Today's shape has neither the addition nor a sloping ramp; the third place is a tree.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 19.19,
+        "areaM2": 18.81,
         "bounds": [
-          -17.53,
-          -3.6,
-          -14.56,
+          -17.47,
+          -3.35,
+          -14.72,
           3.65
         ],
         "named": {
@@ -131,22 +131,28 @@
     ],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 45.75,
+        "kind": "extra",
+        "areaM2": 130.19,
         "bounds": [
-          -23.28,
-          -10.44,
-          -15.28,
-          -4.6
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.98
-        }
+          -23.22,
+          22.65,
+          -14.72,
+          40.24
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 64.75,
+        "bounds": [
+          -16.97,
+          36.9,
+          -4.65,
+          43.15
+        ]
       }
     ],
     "hashes": {
-      "shape": "46a93a097eeccecd652644c293653cd5c7a735d513220c8bbd89568558f01d7a",
+      "shape": "f6e2200760eeda7b1788a8a89ebf9bb556a462f05c085f6d056ce9237e5ea209",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2e21b8912920f53b3444d8e45cc53413c4ef53f17d03b161af3dccd3cec8dfe4"
     }
@@ -156,18 +162,21 @@
       "shape": "f6e2200760eeda7b1788a8a89ebf9bb556a462f05c085f6d056ce9237e5ea209",
       "today": "87c5a94498341897fb55b8b2c92100a890f50adbdce3547d559b2092dbcecc8d",
       "points": "2e21b8912920f53b3444d8e45cc53413c4ef53f17d03b161af3dccd3cec8dfe4",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "c2b5574c5ecf7513d8be3156204e0355ba360a7bfd4a5c06fa9e2b78472af0b1"
     },
-    "points": 199485,
-    "trees": null,
+    "points": 197654,
+    "trees": {
+      "places": 1,
+      "points": 1845
+    },
     "today": {
-      "wallM": 0.628,
-      "roofM": 0.881,
+      "wallM": 0.317,
+      "roofM": 0.843,
       "triangles": 148
     },
     "model": {
-      "wallM": 0.618,
-      "roofM": 0.825,
+      "wallM": 0.379,
+      "roofM": 0.788,
       "triangles": 354
     }
   }

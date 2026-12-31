@@ -31,15 +31,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The full-height shaft on the south (-y) wall is missing: about 2.8 m wide and 2.5 m deep, up to z 9.3 m, at x -14.5 to -11.7, y -11 to -8.4. The points show its walls and its roof, both photos show it and today's shape has it; the rest of the building is right.",
+    "date": "2026-12-31",
+    "why": "The flat-roofed front block with its raised rim, the low-pitched hall behind it, the lower rear wing and the square shaft on the south side are all as the points and photos show; today's shape carries the pitched roof across the front block. The middle hall's walls stand at the roof edge, well under a metre out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "4fdd3a92698b9ab8c3383935a1eecd409c8a70dc2d220b98be431129493c7744",
+      "shape": "2114ce70b393029a614aca90887664b63e7e50c54b3aaa397285528121b2d46a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "152e5a466bd054775e88f07d46223cbacf42f472d264febc9b2412b23e03c5b2"
     }

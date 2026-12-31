@@ -49,41 +49,13 @@
     ]
   },
   "review": {
-    "verdict": "worse",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The church hall is right, but its bell tower (about 21 m, with a cross) and the ring-shaped covered walk at the north end are not there at all, though both photos show them standing. Today's shape has the hall as well as a rough tower and ring, so who knows the church would find it nearer; the model needs both parts added.",
+    "date": "2026-12-31",
+    "why": "The church's hall and hipped roof, the bell tower with its cross and the round open walk are all plainly right, where today's tower and walk are broken. Patch 1 is a real low link to the house next door, at the right height, drawn here though the map counts it to that house.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 52.19,
-        "bounds": [
-          3.54,
-          20.61,
-          10.12,
-          32.36
-        ],
-        "named": {
-          "what": "open_ground",
-          "share": 0.75
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 19.81,
-        "bounds": [
-          -5.71,
-          22.86,
-          3.54,
-          30.86
-        ],
-        "named": {
-          "what": "open_ground",
-          "share": 0.82
-        }
-      },
       {
         "kind": "whose",
         "areaM2": 23,
@@ -96,7 +68,7 @@
       }
     ],
     "hashes": {
-      "shape": "1fc4a0aaf36bc7260e0c0783c2a1ff29c492eebdd2bbb8830ebf8e304e8ad7aa",
+      "shape": "7008159c0e2b157ec9c55b8c09b17f98dff4ac1ad9dbad527ded4ff450034d1f",
       "outside": "eff1870b7b66bdfa5a1a1c98907460f4a157a6440560238cc37a1fe568792085",
       "points": "31ff5bea82d691681eb308e76fe0e899d3efa5b5e3fc8eb9a3b18204bcbb01d4"
     }

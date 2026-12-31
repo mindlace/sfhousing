@@ -56,10 +56,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The body, its split roofs, chimneys and stair tower are right, and patches 1 and 3 are tree crowns over the eaves. But the raised walkway from the stair landings to the next building (patch 2, about 11 m long, decks at 4.6 and 7.4 m), plain on both photos and in the points, is missing.",
+    "date": "2026-12-31",
+    "why": "The two sloped roofs with the lower strip between them, the chimneys, the stair tower and the thin two-deck walkway to the next building are all right, where today's shape is a flat block with a solid wall for the walkway. Both numbered places are tree crowns over the eaves, with plain roof below them in the photo.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
@@ -74,21 +74,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.89
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 28.25,
-        "bounds": [
-          9.53,
-          -31.15,
-          16.03,
-          -21.9
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.69
+          "share": 0.93
         }
       },
       {
@@ -102,12 +88,12 @@
         ],
         "named": {
           "what": "open_ground",
-          "share": 0.7
+          "share": 0.77
         }
       }
     ],
     "hashes": {
-      "shape": "d226d3ee44a12ad94d6943dacd5b2b56cd043941ffb6d7c302c63ab96629e6e4",
+      "shape": "f7a7ace500a4308cfd6fd7ad744f1d79e87018aecac35934df86fa1bf0c3fed8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3771252a1e6d586635243136cfb540ee00a6f0c4be90418b8ef1ac5b7a4d61f2"
     }

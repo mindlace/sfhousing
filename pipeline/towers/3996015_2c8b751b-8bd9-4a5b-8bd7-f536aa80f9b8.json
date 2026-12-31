@@ -27,30 +27,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The model stops at y -17.9, but the same flat roof goes on to about y -19.7, where the taller neighbour's wall stands: a strip about 2 m wide over the whole 30 m of the south side is missing (patch 1), which leaves an open slot to the street between two buildings that touch.",
+    "date": "2026-12-31",
+    "why": "A plain flat-roofed block, right in height and walls, with the low roof edge on the street sides. The high thin line along the south is the wall shared with the taller southern neighbour, which today's shape turns into a false hump; the skylights left out are half a metre high.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 71.19,
-        "bounds": [
-          -14.42,
-          -20.43,
-          14.08,
-          -18.18
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.69
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "d60c7a52cfc1e7fc805d19ce60b93d83c353ee6afe33e22b6cfdde045a2bc804",
+      "shape": "86b5e3d34bc92d41d89b6a684a84422603a17492079a382f97578423e3ecaca5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c580b2f8d2e1e41a886c66582a88e33c46b82826c4e775ff3bf952aff680275f"
     }

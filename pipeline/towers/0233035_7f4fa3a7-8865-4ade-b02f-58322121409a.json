@@ -333,64 +333,36 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The terraced slab, the wings and the crown with its drum are very well drawn and far nearer the building than today's shape, but the low roofed walk along the whole north foot is missing: its roof and open beams about 6.5 m up and the footbridge to the next podium (x -32 to 53, y 32 to 44, patches 1 and 4), which both photos and the points show. The blue patches 2 and 3 are the sloped glass roof the beams went through, which is right.",
+    "date": "2026-12-31",
+    "why": "The wedge-shaped hotel with its stepped terraces, the revolving crown on a core, the stair towers and the walk on beams are all there and match the points and photos. Both patches are the sloped glass roof over the walk, which the beams pass through; today's shape makes the crown a solid box.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 426.63,
-        "bounds": [
-          -20,
-          31.74,
-          39.25,
-          42.74
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.88
-        }
-      },
-      {
         "kind": "extra",
         "areaM2": 18.81,
         "bounds": [
-          -19,
-          31.74,
+          -18.75,
+          31.79,
           -10.75,
-          34.24
+          34.04
         ]
       },
       {
         "kind": "extra",
-        "areaM2": 8.38,
+        "areaM2": 8.69,
         "bounds": [
           -30,
-          31.49,
+          31.48,
           -26.75,
-          34.24
+          34.29
         ]
-      },
-      {
-        "kind": "missing",
-        "areaM2": 9.13,
-        "bounds": [
-          -32,
-          37.49,
-          -24.22,
-          38.74
-        ],
-        "named": {
-          "what": "crane_ship_or_vehicle",
-          "share": 0.33
-        }
       }
     ],
     "hashes": {
-      "shape": "a3aa923deef592b7cd517fe3b3a8028498a24f478cddf69b978f0e53cf7c8f17",
+      "shape": "99c99d8c3e29363d0aca64855ce256187684339bb2e17c104a764062dd3f7116",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a3989f8312e6158e32b999b009b7f3a9ae021e7a54b1f82b0df2085fdf4e98a2"
     }

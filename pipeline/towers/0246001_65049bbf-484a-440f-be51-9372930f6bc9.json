@@ -48,30 +48,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The block under the roof playground is right, but the wing along its -y side with a planted roof about 6.6 m high is missing (patch 1: x -7 to 22, y -18.6 to -12.8, some 190 m2). It stands in the points and in both photos.",
+    "date": "2026-12-31",
+    "why": "The low building with a play court on its roof, the long shelter on the street side, the small corner shelter and the planted strip at the back all stand where both photos show them; the leftover points are wire fences and basketball hoops.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 191.44,
-        "bounds": [
-          -6.46,
-          -18.61,
-          22.04,
-          -12.36
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.85
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "27688ea6eaecd08f13b7f1859188b4612acbf0e37327aef7d8247469992ea6b6",
+      "shape": "8d091d37257e3998cf84e413ace425074c2f2cba2bba78eae1b985ec038cfff7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "75b3ee5e2f004923b95f6f399e0d57a2419f4fcc8e8e19db7dd91bfbf5de3240"
     }

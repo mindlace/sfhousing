@@ -28,15 +28,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The gabled roof, its eaves and the walls are right, but on the east side facing the play yard the points show a closed-in stair or landing that the model leaves out: about 17 m long (y -5 to 12), 6 m high with a sloping south end, its face about 1.8 m out from the drawn wall and past the eaves.",
+    "date": "2026-12-31",
+    "why": "A low gabled hall with overhanging eaves and a stair and landing on its east side, as in the points and both photos; the rest is trees and shrubs.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c05d2bd998d8c4b4d23b99ac99b8319953cef19b1620cce2fd341f34d797b2ed",
+      "shape": "4ae22f928f63cb4284a1fd72acdf623d0bd4953434b831a835c16779f08505b7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "655f583a40f8e28ce4fbe5237e5929111bb698dd4fde03619a8a354bee853ef0"
     }

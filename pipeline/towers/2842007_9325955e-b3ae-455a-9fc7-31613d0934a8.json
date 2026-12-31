@@ -35,38 +35,42 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The four wings, the notches, the bowed middle, the roof storey with its plant and both open brick crowns follow the points and photos closely. Place 1 is the first 5 m of the low links and bridge to the next building, on that building's ground but at their true heights; place 2 is a roof duct.",
+    "date": "2026-12-31",
+    "why": "The four wings with their notches, the raised middle with its plant behind a parapet, the bowed bay and the two stair towers match the points and both photos; patches 1 and 2 are air ducts on the roof.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "whose",
-        "areaM2": 88.56,
+        "kind": "missing",
+        "areaM2": 17.63,
         "bounds": [
-          -31.02,
-          -5.17,
-          -26.02,
-          11.33
-        ]
+          23.92,
+          -1.52,
+          26.92,
+          5.83
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.95
+        }
       },
       {
         "kind": "missing",
-        "areaM2": 13.69,
+        "areaM2": 13.38,
         "bounds": [
-          28.23,
+          28.42,
           7.83,
-          34.48,
+          34.42,
           9.83
         ],
         "named": {
           "what": "roof",
-          "share": 0.67
+          "share": 0.69
         }
       }
     ],
     "hashes": {
-      "shape": "405008ee6408f6316ac4f95e0889d52163e0e255cc82dff4fba128dc03daa2c3",
+      "shape": "3dc16127425a072b1279ce04b4acbf88d97ad6332fbed159d83ba93ef58aa93a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ddb9c3f708002c7d6f9c36dda77b82f3f7fdfec349625086ddb22ad9d811cc2e"
     }

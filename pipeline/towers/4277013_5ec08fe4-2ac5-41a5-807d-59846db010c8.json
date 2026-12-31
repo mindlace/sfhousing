@@ -58,30 +58,30 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block is right, but the raised parking deck along its whole south side is missing (patch 1): about 60 by 15 m at 3.4 m up, with ramps and stairs, cars on it in both photos. It is a low storey of the building and is plain from the street; today's shape has it.",
+    "date": "2026-12-31",
+    "why": "The block with its parapet and the parking deck behind it, with the walls, the ramp and the stairwells, match the points and both photos; patch 1 is the trees that hang over the deck.",
     "evidence": "lidar",
-    "excused": [],
-    "unexplained": [
+    "excused": [
       {
         "kind": "missing",
-        "areaM2": 865,
+        "areaM2": 54.75,
         "bounds": [
-          -29.56,
-          -30.87,
-          28.69,
-          -15.62
+          -29.6,
+          -32.1,
+          -13.6,
+          -27.85
         ],
         "named": {
-          "what": "open_ground",
-          "share": 0.99
+          "what": "tree",
+          "share": 1
         }
       }
     ],
+    "unexplained": [],
     "hashes": {
-      "shape": "32ba8858dcf6f3eb8da99b8c7af012213ee2eea329dd7139b1da7f1f60960141",
+      "shape": "74ecf3dd68acd63596f42b4245b0acf446ff68a0906af17b15e6841edfb0cfe1",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a8197bcb5f2a9a0b8abf32a13dc3bf36ac6fbb6c75ebb66b0f4f853bdf6c8a7b"
     }
@@ -91,18 +91,21 @@
       "shape": "74ecf3dd68acd63596f42b4245b0acf446ff68a0906af17b15e6841edfb0cfe1",
       "today": "972c4c3595328bcf36a78aeaa3d93b3bef2271506c240aaa588389daf9198c20",
       "points": "a8197bcb5f2a9a0b8abf32a13dc3bf36ac6fbb6c75ebb66b0f4f853bdf6c8a7b",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "94944b9622b9a38aff5fe6faec3aa0fb688285b62c309f85de79635a4e1e73d5"
     },
-    "points": 266060,
-    "trees": null,
+    "points": 258109,
+    "trees": {
+      "places": 1,
+      "points": 7911
+    },
     "today": {
-      "wallM": 0.99,
-      "roofM": 0.441,
+      "wallM": 0.33,
+      "roofM": 0.378,
       "triangles": 368
     },
     "model": {
-      "wallM": 0.815,
-      "roofM": 0.291,
+      "wallM": 0.252,
+      "roofM": 0.227,
       "triangles": 284
     }
   }

@@ -32,15 +32,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The gabled hall with its pointed ends, side parapets and low flat end is right, but the flat-roofed entrance piece that goes on from the low end at the same height is missing: x 25 to 31, y -6 to 4, top at about 6 m, plain in both photos and in the points beside the model, and seen from the street on the +y side. Add it, open below if it is a canopy.",
+    "date": "2026-12-31",
+    "why": "The gabled hall with its pointed ends, the low flat block behind it, the raised wall on the south side and the flat entrance canopy all match the points and the photos; only the canopy's posts are a guess.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "46d78c3ea36b0acdb3f46876b16cd2d84444649b85a14a01dd35e8be1d101117",
+      "shape": "18984eed60a752d5bb8ebd4ce38f2514dc1be5303657b30be9030ece30b7c799",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ea8b35af63a80ad35573329520fec5bee52600ac6851bea61b6744ab030eaf91"
     }

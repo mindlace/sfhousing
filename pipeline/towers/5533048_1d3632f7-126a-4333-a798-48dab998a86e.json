@@ -40,15 +40,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The long gabled shed with its lower west aisle, raised roof and housings is right, but the raised platform along the street front is missing: about 2 m high, 2 m deep and 22 m long at the north half of the east side (x 8 to 10, y 8 to 31), clear in the points and the 2023 photo and drawn in today's shape.",
+    "date": "2026-12-31",
+    "why": "The long gabled shed with its flatter side aisle, the raised boxes on it, the low platform along the street and the roof units match the points and both photos; the red spots are trees.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "87f412e171c625421e132ced4a28ad8e784ede73c260527082b09157c05209d5",
+      "shape": "5dc9d855cfa38294c4a4f1ce30fff4048dde545dd8eaa84dad89afe4e8b3ad43",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b5e54847c368b84476a26bdb8c085b99107eabac0c372610bd5babc7c523ee25"
     }

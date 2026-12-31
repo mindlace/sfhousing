@@ -37,45 +37,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The south-east corner of the higher west block is cut out from ground to roof (x -14.1 to -11.6, y -15.8 to -10.3, 7.8 m high; patch 1): the points and both photos show the roof and its south wall going on to x -11.6. The rest, the low roof, the ducts, the plant and the corner pylon, is right, and patch 2 is the street tree.",
+    "date": "2026-12-31",
+    "why": "The higher west part, the low shed with its bent roof, the corner pylon and the roof plant with its ducts stand as the points and photos show. The high points along the east front are the street tree and those along the south side the neighbour's parapet.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 8,
-        "bounds": [
-          27.59,
-          -4.23,
-          29.84,
-          -0.73
-        ],
-        "named": {
-          "what": "tree",
-          "share": 1
-        }
-      }
-    ],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 15.25,
-        "bounds": [
-          -14.16,
-          -15.73,
-          -11.41,
-          -10.73
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.98
-        }
-      }
-    ],
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "9fc7ba752fad6692fcf5e2626960ece0a85da3281909470d582900e30fa99a6f",
+      "shape": "2e8583f22d49bf237aaf5525dec2784c36f3b52d096a4dd6a05d96c65701c9b5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "94786fdb6bf4adf1ec1dbb97a22f554da1ea574d4f7bb28cfbad3be5a54b01b0"
     }

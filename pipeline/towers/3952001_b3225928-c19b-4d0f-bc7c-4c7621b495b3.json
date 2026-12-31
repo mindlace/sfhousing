@@ -45,13 +45,13 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The three roof levels, the two sloped roof lights, the rows of skylights and the step in the plan all match the points and the photo. Only roof ducts, a small screened yard's equipment and a narrow awning on the west side are left out.",
+    "date": "2026-12-31",
+    "why": "The higher south-east block, the lower south-west part with two long sawtooth roofs and the north hall with its rows of skylights are as in the points and photos. Only a shallow awning about 1.3 m deep over the west pavement (y 0 to 14) is left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "78a5d758cc5357db86f47ace547d19701b74a7d570a4d79099491c0d81904733",
+      "shape": "e0dc5a8ad56e6a30565d3b2799f647828efdd9e245005d8c602f6171ef34952f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "6f3c92f5305a256d53c9a003346b5e125a439d4710ede333b2ff19536806791e"
     }

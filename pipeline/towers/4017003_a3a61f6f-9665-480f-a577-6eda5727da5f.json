@@ -20,26 +20,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low hall with its bent-down roof is right up to y 13, but the model adds two walls that are the neighbours': a slab 1.9 m thick and 19 to 22 m tall along the north, on the north neighbour's ground (patch 1), and a thin 13 m wall along the south; both should go.",
+    "date": "2026-12-31",
+    "why": "The low hall with its shallow gable and four sloped roof edges is the building of the points and the photos; only small roof units and skylights are left out. Its north slope rightly runs on past the outline to the neighbour's taller wall.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 103,
-        "bounds": [
-          -14.44,
-          11.53,
-          14.06,
-          14.8
-        ]
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "a5574dd44982fb952f0755eb4c42c7985354ce2d094e9e812bfb78dab3ca8f29",
+      "shape": "450f7d7615f5c9add0f0d8bc807459f7bc2325d22b3ad71b16260468fd547fdf",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "634acd9bb0d2875efb76edcfc469b2933e8eb0b6417574f7703a5596461ee38a"
     }

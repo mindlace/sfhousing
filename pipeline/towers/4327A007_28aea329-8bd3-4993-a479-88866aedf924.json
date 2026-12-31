@@ -31,30 +31,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main hall, the lower front wing and the side aisle are right, but patch 1 is a real part of the building that is missing: the low rear bay with its row of skylights, about 35 m long, 6 to 7 m deep and 5 m high, along the north side from x -5 to 30.",
+    "date": "2026-12-31",
+    "why": "The high shed, the lower strips on the north, east and south and the low street wing are all as in the points and photos; today's shape has them at one height.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 198.44,
-        "bounds": [
-          -4.65,
-          26.71,
-          29.48,
-          34.71
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.94
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "39c3632834b6d047fe5fa6a18f0695fb2f03b084d185f03bef38291af8952e34",
+      "shape": "f9ce4b18a5571e39200a9a061a8951375ecbe80d6aff91287e89fc16319a76fe",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f0e94984229fab27f98a5bf6aaa3d049b27015f45d5a31679cb63960f3f2566f"
     }

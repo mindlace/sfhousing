@@ -25,30 +25,30 @@
     ]
   },
   "review": {
-    "verdict": "worse",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "Patch 1 is the building's own roof: the model stops 4 m short along the whole west side and 7 m short along the south (274 m2 at 6.7 m), and it adds a 1.5 m wide, 9.7 m tall wall at x 11 to 12.3 that is the neighbour's. Today's low L-shaped block has the full extent and both roof levels.",
+    "date": "2026-12-31",
+    "why": "The low block with its raised L along the west and south, the lower roof and the stepped south-east corner match the points and both photos; patch 1 is a tree and the tall black points are the towers next door.",
     "evidence": "lidar",
-    "excused": [],
-    "unexplained": [
+    "excused": [
       {
         "kind": "missing",
-        "areaM2": 274.44,
+        "areaM2": 19.69,
         "bounds": [
-          -15.73,
-          -24.02,
-          4.02,
-          6.98
+          -1.83,
+          -24.62,
+          3.67,
+          -21.12
         ],
         "named": {
-          "what": "open_ground",
-          "share": 0.67
+          "what": "tree",
+          "share": 1
         }
       }
     ],
+    "unexplained": [],
     "hashes": {
-      "shape": "54798cf22d7ffc44c329260578573b0668913f94676701f478dad6f33eef86eb",
+      "shape": "dce340d7ca521e165811e020a2113a74f463fa7e51df4351807afa22e5b2e048",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7fc60e9a749c0ddf94b8da9a6b750738c09f25351107d526b39ea92aed1d09cd"
     }
@@ -58,18 +58,21 @@
       "shape": "dce340d7ca521e165811e020a2113a74f463fa7e51df4351807afa22e5b2e048",
       "today": "cccad8c9c0511b2ab96f83d780aa24e2509b20f09ea40fe4018768c39c6a4391",
       "points": "7fc60e9a749c0ddf94b8da9a6b750738c09f25351107d526b39ea92aed1d09cd",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "dbac98cd48b671a81c76424d4783d5b44f76323bde8b0c75ad6df18f19df8f42"
     },
-    "points": 104239,
-    "trees": null,
+    "points": 100169,
+    "trees": {
+      "places": 1,
+      "points": 4069
+    },
     "today": {
-      "wallM": 1.947,
-      "roofM": 0.313,
+      "wallM": 0.334,
+      "roofM": 0.273,
       "triangles": 156
     },
     "model": {
-      "wallM": 1.901,
-      "roofM": 0.276,
+      "wallM": 0.264,
+      "roofM": 0.236,
       "triangles": 84
     }
   }

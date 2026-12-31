@@ -71,30 +71,26 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The three-storey south block and the bridge that joins it are missing (patch 1, x -4 to 7, y -48 to -20, 10.9 m high); both photos, the points and today's shape have them. The photo of 2025 also seems to show the low east part carried on to the north corner (x 12 to 18, y 15 to 22), where the model has nothing.",
+    "date": "2026-12-31",
+    "why": "The main block, the west wing, the stair tower, the lower east side with its canopy and the south wing on its bridge all stand as the points show. Patch 1 is the low north corner part that the photo of 2025 shows and the survey is too old for.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 259.81,
+        "kind": "extra",
+        "areaM2": 40.25,
         "bounds": [
-          -4.4,
-          -48.47,
-          7.1,
-          -22.25
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.98
-        }
+          11.6,
+          15.25,
+          17.35,
+          22
+        ]
       }
     ],
     "hashes": {
-      "shape": "cdafb6d7264edbbfb4f4de5ebf953271d6a61c9b9e824a281ec98d270b598dce",
+      "shape": "12fabd9e6a8f72df54437baf409e739eda574e20c184f196ce6c34112f457efc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ea06acaa8259cc10912c8e19333430e974796c8ecac6e0b06012ca8eb9f333d8"
     }

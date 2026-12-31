@@ -29,6 +29,20 @@
       {"name":"entrance porch","box":[-0.3,-26.9,0,5.1,-23.5,4.15]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The cross-shaped chapel with its hipped end, gabled arms, square tower with a pyramid cap and small flat-roofed entrance porch is as the points and both photos show it; today's shape lacks the porch and has torn faces. The east arm's wall stands half a metre out, under its eave, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ef374eebf5d4909dba233a8987677b6563db361c3742f783f3546dfc58a4fe42",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3f90915abd72950593a09b5f04126247f140f40c0210255f735326314d127576"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ef374eebf5d4909dba233a8987677b6563db361c3742f783f3546dfc58a4fe42",

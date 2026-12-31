@@ -64,10 +64,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "Patch 2 is real and missing: a flat-roofed annex about 6 by 7.5 m and 5.5 m high in the inner corner on the water side, x 6.5 to 12.5, y -14 to -6, with a green roof in both photos. The rest fits; patch 1 is the low street stalls in front of the next building to the south and is rightly left out.",
+    "date": "2026-12-31",
+    "why": "The long hall with its hipped tile rim, the south wing with sign wall and pylon, the low green-roofed part and the street awning are as in the points and photos. Patch 1 is the low stall front along the next building to the south, rightly left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
@@ -82,26 +82,12 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.86
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 45.69,
-        "bounds": [
-          6.51,
-          -13.79,
-          12.36,
-          -6.29
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.87
+          "share": 0.8
         }
       }
     ],
     "hashes": {
-      "shape": "2ef255e2917b8249aa88676c65a91891c6f4681d25cf8778dac92057a87bd304",
+      "shape": "3c248f9b8c3b70dbd4cadc4653803975af92eaea06a340e30a66b55d8f65fc97",
       "outside": "cb1c99f803b2ee8d037771ae8544fb864be7f5c512da0d2562ef9ea70852641b",
       "points": "d02034897b047d16e68eb91488e9ed973177f259934a7447996e908cf361f05d"
     }

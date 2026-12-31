@@ -81,58 +81,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block, its sloped roof edge and the barrel skylights are right, but the covered entrance bridge is missing: a round-roofed tube about 3.5 m wide, 17 m long and up to 9.5 m high that runs from the south wall at x -6 over the tracks to the plaza (patch 1), in the points and both photos. Patches 2 and 3 are rooftop units 1.6 m high, of little weight.",
+    "date": "2026-12-31",
+    "why": "The stepped block with its sloped roof edge, the two barrel skylights, the roof plant and the round-topped entrance bridge on posts over the tracks are all as the points and photos show; today's bridge is a solid wall.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 70.69,
-        "bounds": [
-          -8.86,
-          -29.29,
-          -4.26,
-          -12.54
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.71
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 13.75,
-        "bounds": [
-          -4.51,
-          1.46,
-          0.24,
-          4.21
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.98
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 12.88,
-        "bounds": [
-          -2.76,
-          -8.29,
-          1.49,
-          -5.54
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.97
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "e695a109b62388d15bf47419bdef75fd67a0f6cd18bc11aeb51dd4c63c0d0627",
+      "shape": "9ebc92964c2a40adf5762267ad84ee046724f06f3f18b88abebf88942898bfbc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3fa0f6239f27f12a7bfc80f1c6f4fd56b24a538bbde92cb8272558798ae22461"
     }

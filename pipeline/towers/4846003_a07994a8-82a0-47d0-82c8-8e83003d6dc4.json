@@ -47,72 +47,30 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The two gabled halls, their lean-tos and the canopy are right, but the low sheds that run on from the -y wall of the +x hall are missing: corrugated roofs with skylights about 3 m high, x 12 to 17.5, y -37 to -19, standing in both photos (patches 1 and 4). Patches 2 and 3 are a stack or container in the yard and the neighbour's roof edge.",
+    "date": "2026-12-31",
+    "why": "The two gabled halls, the sloping roofs in front of them, the canopy, the roofed gap between the halls and the low shed at the south are where the points and both photos have them; today's shape has no canopy and a heap of broken faces in the yard. The numbered place is a narrow container-sized box with goods on it standing against the low shed in the yard.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 27.06,
-        "bounds": [
-          13.39,
-          -37.04,
-          17.39,
-          -30.79
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.81
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 12.06,
+        "areaM2": 11.13,
         "bounds": [
           9.64,
-          -26.29,
+          -26.42,
           11.64,
-          -20.79
+          -20.67
         ],
         "named": {
           "what": "crane_ship_or_vehicle",
-          "share": 0.68
-        }
-      },
-      {
-        "kind": "whose",
-        "areaM2": 8.88,
-        "bounds": [
-          15.84,
-          -29.04,
-          17.39,
-          -22.29
-        ],
-        "named": {
-          "what": "tree",
-          "share": 0.32
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 8.94,
-        "bounds": [
-          13.64,
-          -24.54,
-          15.89,
-          -20.29
-        ],
-        "named": {
-          "what": "open_ground",
-          "share": 0.34
+          "share": 0.58
         }
       }
     ],
     "hashes": {
-      "shape": "21fa9fd3ea3f9c4df04a818369da67d5d7c575436bd10419f4236933ec114398",
+      "shape": "f7276df428838e70f830e78ca1b45af0fc6a62a6f3c36a00cee01f027aca3f34",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "63fa894c5a202bb7e48add2f1f897213c77700fd9433ebf1c9276d6f1c19feb3"
     }

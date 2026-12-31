@@ -42,24 +42,13 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block with its parapet, the tower box, roof boxes and the low wing match the points and photos, where today's shape draws the wing at full height. Patch 1 is a slab at the same height beside the wing that opens on the neighbour's raised car park; the model takes it in on the neighbour's ground, but something of that height does stand there.",
+    "date": "2026-12-31",
+    "why": "The block with its parapet, street tower, roof house and the low east annex match the points and photos, where today's shape raises the annex to full height. The red band on the east is the edge of the raised parking deck next door.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 35.75,
-        "bounds": [
-          11.15,
-          14.84,
-          18.4,
-          19.59
-        ]
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",
+      "shape": "f874e4661193d0974eec6a2fe888654638d1c088f4fad31a5c40fc473e45eb50",
       "outside": "cb9f17ae36d3fb411a065759c24a9a1fb25f4bafe4e185a32cc53ee945b386b5",
       "points": "0f9959015e1aae65f619c5c718ca0cb3e2d8389e577401df2148d45903e796d9"
     }

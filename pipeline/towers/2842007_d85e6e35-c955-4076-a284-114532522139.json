@@ -74,44 +74,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block is good, but the whole north wing is missing: the link of 19 m height from y 50 to 88 with its cross arm and the lower green roofs beside it (854 m2, place 1), plain in the points and both photos. The glass entrance canopy on the west side (144 m2, place 2) is missing too.",
+    "date": "2026-12-31",
+    "why": "The long stepped wing, its tall cross block, roof court, north arm with the lower roofs and the open glass canopy at the entrance all match the points and both photos; today's shape draws the canopy as a solid block and fills the court.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 853.63,
-        "bounds": [
-          -14.42,
-          51.67,
-          19.08,
-          94.38
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.88
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 143.81,
-        "bounds": [
-          -25.42,
-          -3.37,
-          -17.17,
-          12.88
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.98
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "d0a735af0df6425bb9ac8e49228735b7fbb985744a195fc740dbc3d154d8699b",
+      "shape": "4e1cc41cf9295124a7c4875911cd01c7e8faee082fcc179ca2175963b9d477a3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "76b6818af72a3cf41ea8afc316330a0811baaad5d27988fcf631ab57055ed1bd"
     }

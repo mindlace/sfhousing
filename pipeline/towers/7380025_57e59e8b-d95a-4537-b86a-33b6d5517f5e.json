@@ -40,30 +40,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The one-storey flat-roofed wing with a cut corner on the east side of the pyramid roof (x 8 to 14, y -11 to -4, about 4 m high, with roof plant to 5 m) is missing; both photos and the points show it with walls and a parapet. The rest is right.",
+    "date": "2026-12-31",
+    "why": "The hipped hall with its small roof light, the octagonal wing, the flat middle and the low side blocks are all in place with the right roofs, and the sloped eave bands that today's shape lacks are there.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 38.63,
-        "bounds": [
-          7.75,
-          -10.93,
-          13.25,
-          -3.93
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.95
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "a54913e5f879eaee8d434eda277e68a76680c8e4e8f886adb1ca403d24cda448",
+      "shape": "54c73cd525937b7a8ff02bf6b2992e6fdf741df0a5ceba2b27c89d4d1260551d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f54266f795b2975536d1c3e4699ce9536cfb3b672a702d8443fd1d3028e7f074"
     }

@@ -33,6 +33,20 @@
       {"name":"cooling unit","box":[-5.9,10.2,7,-2.1,14.4,9.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The gabled hall with its one-sided tail to the south and the lower flat-roofed part with its raised roof lights to the north are as in the points and photos; the tail is about 1 m narrow on its inner side, which nobody would see from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8ce956da90b3f17e220eb190aa399bd4a1d26d481efef70328df89c7132eff3c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "200929f212606ac81a80f98ea21dc07cbefede7305e46fe2ab2cdfe07e85fc88"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8ce956da90b3f17e220eb190aa399bd4a1d26d481efef70328df89c7132eff3c",

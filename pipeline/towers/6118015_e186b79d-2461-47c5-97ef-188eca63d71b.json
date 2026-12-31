@@ -35,6 +35,20 @@
       {"name":"nave roof north","levels":[{"z":4.98,"rect":[5,6.2,33.5,6.6]},{"z":13.88,"rect":[5,0.25,33.5,0.35]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The steep gabled hall, its higher bay in the middle and the long flat-roofed wing are the building of the points and the photos, with clean roofs and the right overhang at the east end.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2587a5187a3a09199f739c1000bc210806c61baf1381ce5fd0c322b061b1a0f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "58a7da3f1e77a1fd81dbd743bee71d666241f9d52d64b9404babced89a75b2e7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2587a5187a3a09199f739c1000bc210806c61baf1381ce5fd0c322b061b1a0f0",

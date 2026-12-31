@@ -38,10 +38,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low gable roof with its eaves, the lean-to and the stair box are right and patch 1 is a tree, but the ledge that runs round the building at the upper floor, about 4.5 m up, is missing along the whole east (street) and north sides. The points show it 1 to 2 m out from the wall and past the roof's edge, about 20 m long on each side.",
+    "date": "2026-12-31",
+    "why": "The low-pitched roof with its overhang, the ledge round the east and north, the low front part and the small tower at the back all stand as the points and both photos show. Patch 1 is a tree over the roof; only low roof plant is left out.",
     "evidence": "lidar",
     "excused": [
       {
@@ -55,13 +55,13 @@
         ],
         "named": {
           "what": "tree",
-          "share": 0.96
+          "share": 0.95
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "b6bb953cea98c10d2b11df01be0b94afb1fd3a29e7560347fbc3507bf1e5c8a4",
+      "shape": "184828cfd63c1df81af151d15c79fec91851dccffd047f10e65abe436e9de1a1",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "23dae65f624326a352e4b1b9af55bed340e096e472a36a4c7d25240342a3ab61"
     }
@@ -71,18 +71,21 @@
       "shape": "184828cfd63c1df81af151d15c79fec91851dccffd047f10e65abe436e9de1a1",
       "today": "c3a8a6ee4492b1a40f5ab1af543c3a7a4623418ad9292e38cd93fa110b87e5c7",
       "points": "23dae65f624326a352e4b1b9af55bed340e096e472a36a4c7d25240342a3ab61",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "dd0f56133bf3f7ddb923932ab8283cbeb27b331331980e60dccc3d767659ab21"
     },
-    "points": 73413,
-    "trees": null,
+    "points": 68416,
+    "trees": {
+      "places": 1,
+      "points": 5029
+    },
     "today": {
-      "wallM": 1.621,
-      "roofM": 0.455,
+      "wallM": 0.499,
+      "roofM": 0.268,
       "triangles": 192
     },
     "model": {
-      "wallM": 1.405,
-      "roofM": 0.472,
+      "wallM": 0.111,
+      "roofM": 0.285,
       "triangles": 196
     }
   }

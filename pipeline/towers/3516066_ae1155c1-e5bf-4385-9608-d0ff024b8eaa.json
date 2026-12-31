@@ -16,15 +16,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low block is right on three sides, but its north-east end (+y) stops about 1.5 m short along the whole 23 m: the points and photos carry the roof on to the taller neighbour's wall, so the model leaves an open slot between two buildings that touch, seen from the street.",
+    "date": "2026-12-31",
+    "why": "Two joined low sheds with nearly flat, slightly hipped roofs, a valley between them and a small step on the east side, as the points and both photos show. The high points along the north side are the taller neighbour's wall.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "07ed47c66d4db863421be3070df3c3b79cece068cef0f1a8192d3357812fcc1e",
+      "shape": "ee0726696ab4820b98d57a35801f79b18e92d0f461e9e8bb04871e8835820373",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "620c14094804ce91db3e43b29425679572e6788fbff19700a5615b8c9e498e9e"
     }

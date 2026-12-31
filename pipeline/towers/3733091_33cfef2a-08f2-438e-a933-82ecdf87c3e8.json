@@ -35,15 +35,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The arched roof and its twelve slanted skylights are right, but the building stops about 1.4 m short along the whole -x side and the whole rear: the points and both photos carry the roof on to x about -11.8 and y about -13. The raised parapet along the -x side is missing with it, which leaves a gap to the neighbour on the street front.",
+    "date": "2026-12-31",
+    "why": "The curved roof, the street parapet and the twelve sawtooth skylights in four rows are as in the photos and points; only small roof machines are left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "51abb704cddb6a7af1c4e7aacc7abaf0838261fced4c8079c3ff6ac2fb716d83",
+      "shape": "eee84b445401dc29ee97f7090933f83c1a6ee5c5da976196974b9a6f0c3abe14",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "6453cdf4cb8e404be7e0e6d270942b2d6332eb6ab10601d2d9b43f9ba2fb3a58"
     }

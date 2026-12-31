@@ -40,30 +40,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block with its parapet and cornice is right, but the low wing along its whole back is not there: about 27 m long, 5 to 8 m deep and 5 m high, with a deck and a small roof on it, standing on the alley in both photos and in the points. It should be added at x -16 to 11, y -24 to -16.",
+    "date": "2026-12-31",
+    "why": "The box with its parapets and street cornice, the low rear wing with the walled box on its roof and the dock canopy all match the points and both photos; the red along two sides is trees. Today's shape cuts a false bay into the rear.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 172.94,
-        "bounds": [
-          -15.47,
-          -23.31,
-          10.53,
-          -16.06
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.94
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "dedeef039669700841ae97585760c1adc04c0da4d56ca1b97de9e4934c08f1ec",
+      "shape": "680cf38fdd9e330be80382611f425ac8eda7e9b0cd5e0eb5155bb0115d788a81",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2ff793061856e8071c60aee2cd3668586fd7b5bd075ee5e2f75cbcd93d387e75"
     }

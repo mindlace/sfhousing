@@ -390,6 +390,20 @@
       }
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The cathedral with its four curved sails that meet in a cross, the wide low roof over the panels, the entrance bridges and the low wing with its courts match the points and both photos; today's shape is a block with a cross on top.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9d53b5ca49884746ede65554241dbfa1fc2479519a9ae9cad2389e4abb027950",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "74a11a951ce97ada7772ee0b7e85aad63ab4a84469072ac5c8305b9d3a441556"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9d53b5ca49884746ede65554241dbfa1fc2479519a9ae9cad2389e4abb027950",

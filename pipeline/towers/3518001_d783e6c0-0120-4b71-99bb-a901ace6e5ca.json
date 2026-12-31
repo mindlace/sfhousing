@@ -41,15 +41,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The form is right (long bowed roof with parapets, taller block at the +y street), but the +x wall stands at x 8.5 while the tall block goes on to about x 9.7 against its neighbour, a full-height slot about 1.2 m wide at the street and 0.5 to 0.9 m further back; the -x wall is about 0.6 m over the line. The model should move or widen to +x.",
+    "date": "2026-12-31",
+    "why": "The taller front block and the long low hall with its curved roof match the points and both photos; the roof is rightly carried east to the next parapet, where the 2023 photo shows the same brown roof.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "8179bab36765f307771e3bac06a49a98df5169a31164e827e6a672a02697c069",
+      "shape": "0efc367911b6014dedc4b442ee3aac083fc9b387917a990c5e83b7d55d920df0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "4ec1fff92c716a99481c9c94428d5e49a5a82c0aad0a0cb8a71de30b6a9e53c2"
     }

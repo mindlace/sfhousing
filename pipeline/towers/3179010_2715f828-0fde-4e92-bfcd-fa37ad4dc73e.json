@@ -49,19 +49,19 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The wedge of roof at x -26 to -16, y -12 to -7 is missing: points and both photos show it at the same 8 m as the rest, about 10 m long, narrowing from 5 to 3 m. The main roof, eaves, roof boxes and entrance terrace are right, and patch 1 is trees.",
+    "date": "2026-12-31",
+    "why": "The flat-roofed wing, its roof units, the notched entrance and the tapering covered walk on the west match the points and photos. Patch 1 is trees, gone in 2025 with the roof under them as modeled; patch 2 is the open loading platform with bins below the walk's roof.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 72.31,
+        "areaM2": 72.69,
         "bounds": [
-          -9.31,
+          -9.33,
           -25.52,
-          4.44,
+          4.42,
           -19.02
         ],
         "named": {
@@ -73,21 +73,21 @@
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 67.31,
+        "areaM2": 11,
         "bounds": [
-          -27.31,
+          -27.33,
           -13.02,
-          -16.56,
-          -7.02
+          -22.83,
+          -10.77
         ],
         "named": {
           "what": "roof",
-          "share": 0.7
+          "share": 0.72
         }
       }
     ],
     "hashes": {
-      "shape": "476b12fd55aa9365751fa602575b54c69ae7efcd025f6e10169f5643286f0ba9",
+      "shape": "b9eaa2f1ce4bcc62a33793bca2f84044b1ab91706b62c8f9fac7b006cdec2fc7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "966bd8da1543f814df93a7b2a82fe3e03c33c2ef2c670c07ffc8fce1826e80df"
     }
@@ -97,18 +97,21 @@
       "shape": "b9eaa2f1ce4bcc62a33793bca2f84044b1ab91706b62c8f9fac7b006cdec2fc7",
       "today": "65f46a73d8cf0e877eae8371913af2205175118500d9084c54708e7eefdfbe2d",
       "points": "966bd8da1543f814df93a7b2a82fe3e03c33c2ef2c670c07ffc8fce1826e80df",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "562423f96ba49512dcfef9b20eb420dad86f7a36bbcaff42485782624cba58ba"
     },
-    "points": 140422,
-    "trees": null,
+    "points": 124319,
+    "trees": {
+      "places": 1,
+      "points": 16002
+    },
     "today": {
-      "wallM": 2.509,
-      "roofM": 0.504,
+      "wallM": 0.503,
+      "roofM": 0.158,
       "triangles": 168
     },
     "model": {
-      "wallM": 2.444,
-      "roofM": 0.556,
+      "wallM": 0.341,
+      "roofM": 0.212,
       "triangles": 270
     }
   }

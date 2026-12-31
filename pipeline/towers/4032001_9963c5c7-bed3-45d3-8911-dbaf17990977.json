@@ -36,10 +36,10 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The main block, its two roof boxes and the low west wing are right, and patches 2 and 3 are trees. Patch 1 is a real roof left out: a flat canopy about 13 by 9 m, some 4.2 m up, joining the west wing to the next building at x -32 to -19, y -6 to 4, plain in both photos and the points.",
+    "date": "2026-12-31",
+    "why": "The main block with two roof houses, the low west wing and the thin canopy with its opening stand as in the points and photos; patches 1 and 2 are trees. Today's shape raises wing and canopy to full height.",
     "evidence": "lidar",
     "excused": [
       {
@@ -53,7 +53,7 @@
         ],
         "named": {
           "what": "tree",
-          "share": 0.99
+          "share": 1
         }
       },
       {
@@ -71,24 +71,9 @@
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 118.25,
-        "bounds": [
-          -31.66,
-          -5.73,
-          -19.66,
-          3.52
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.9
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "d302b7547438677e8e04a1820fb3356178763b98baab907a34c62f588eea2e01",
+      "shape": "a6931c8303e1e18fc338ae6d32391115d4b0d10dd913c15f26482c8b7239007f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d6b9caa9b68e4fd46dc43d734f975bf962df31e17f36f996c8808217a85daefc"
     }
@@ -98,18 +83,21 @@
       "shape": "a6931c8303e1e18fc338ae6d32391115d4b0d10dd913c15f26482c8b7239007f",
       "today": "7cf6ee1e8c7940c8943cbd3d9437a28c9848f1cdae25b4edbddddeb4d3db88ae",
       "points": "d6b9caa9b68e4fd46dc43d734f975bf962df31e17f36f996c8808217a85daefc",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "2e65a83d1432f05ee77b16d9d581c9a11a10dc78cc31ce01b3bc473fda02a40a"
     },
-    "points": 124798,
-    "trees": null,
+    "points": 116372,
+    "trees": {
+      "places": 2,
+      "points": 8344
+    },
     "today": {
-      "wallM": 1.84,
-      "roofM": 1.046,
+      "wallM": 0.949,
+      "roofM": 0.86,
       "triangles": 68
     },
     "model": {
-      "wallM": 1.452,
-      "roofM": 0.41,
+      "wallM": 0.169,
+      "roofM": 0.204,
       "triangles": 168
     }
   }

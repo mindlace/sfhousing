@@ -24,18 +24,18 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low flat wing and the two-storey part that interlocks with it both stand in the photos at the drawn heights, the narrow north end (patch 2) too, and patch 1 is a street tree. The two-storey part (patches 2 and 3) is real but lies on ground the map gives to the neighbouring hall, so it is right only if the hall's shape does not draw it as well.",
+    "date": "2026-12-31",
+    "why": "A one-storey flat building with thin eaves, its two steps against the higher neighbour and the short raised parapet on the south front, as in both photos. Patch 1 is the street tree and the high line on the east side is the neighbour's parapet, which today's shape takes for a wall.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 44.75,
+        "areaM2": 45.06,
         "bounds": [
           -21.23,
-          -6.45,
+          -6.51,
           -17.48,
-          5.3
+          5.24
         ],
         "named": {
           "what": "tree",
@@ -43,30 +43,9 @@
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "on-neighbour",
-        "areaM2": 31.94,
-        "bounds": [
-          10.02,
-          16.3,
-          15.27,
-          24.05
-        ]
-      },
-      {
-        "kind": "whose",
-        "areaM2": 265.88,
-        "bounds": [
-          4.02,
-          -12.95,
-          15.27,
-          18.3
-        ]
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "bb4c98c1b7ea222c6a01e5467c804ba170963be75b3f2849c3cdd7627004c2f1",
+      "shape": "de1c5cc1baa65533bf9338ec6dad41f04566404e483d5d05e57b344e8f3691f0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7bf724c96fcae1cec68e8917d5af8ba837613c7d097c34b1b6669192c124bf5d"
     }
@@ -76,18 +55,21 @@
       "shape": "de1c5cc1baa65533bf9338ec6dad41f04566404e483d5d05e57b344e8f3691f0",
       "today": "26feeb3bd7dee4d41d0d293ad128380480849d7c948b05be4a15f994d4faadad",
       "points": "7bf724c96fcae1cec68e8917d5af8ba837613c7d097c34b1b6669192c124bf5d",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "0141d142880d80f25449cdbd489760c2ea8a7239483cfebc6efce7b80db295bd"
     },
-    "points": 65508,
-    "trees": null,
+    "points": 56166,
+    "trees": {
+      "places": 1,
+      "points": 9355
+    },
     "today": {
-      "wallM": 3.773,
-      "roofM": 3.684,
+      "wallM": null,
+      "roofM": 2.308,
       "triangles": 126
     },
     "model": {
-      "wallM": 3.752,
-      "roofM": 3.823,
+      "wallM": null,
+      "roofM": 2.593,
       "triangles": 80
     }
   }

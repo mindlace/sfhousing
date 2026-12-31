@@ -28,30 +28,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The model stops at y 32.4, about 7.5 m short of the building's north end at y 40 (patch 1), across the full width and height, and cuts the small roof house there in half; the points and both photos show the roof going on. The rest, with the penthouse and its square top, is right.",
+    "date": "2026-12-31",
+    "why": "The long flat block with its parapet, the brick tank house with its round-topped ends, the lift box beside it and the small north stair box stand as in the points and photos. Only the fire escape at the south end is left out.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 119.31,
-        "bounds": [
-          -7.05,
-          32.29,
-          7.95,
-          39.54
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.99
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "fae9eda4cafb9c3b3bbe8912741dad93501a440fb7187a48f285a13c98df6e8c",
+      "shape": "4ac697c20260872d2a8ab9f6170384b4f239670e780bce08d0ea35a0de05d72c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ca77810541ec83cadf8018076693f530b9e878b8f0eb0773703e1617ecdea26e"
     }

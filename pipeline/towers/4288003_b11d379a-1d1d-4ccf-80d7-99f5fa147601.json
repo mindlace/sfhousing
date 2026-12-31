@@ -40,30 +40,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The west wall stands about 2 m too far in along its whole length (patch 1 is this building's own roof and parapet by both photos), and the western half of the north wall stands over 1 m in, leaving a slot beside the neighbour; the parapet is missing on both. The rest, with the east canopy, is right.",
+    "date": "2026-12-31",
+    "why": "A long low shed with a slightly sloping roof, low parapets and a canopy over the east entrance, as the points and both photos show. Only small roof units, changed a little by 2025, are left out.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 57.63,
-        "bounds": [
-          -53.21,
-          -12.41,
-          -50.71,
-          14.59
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.79
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "42cc94791f94c06e5665e044df4442411290c53ed380b1223bd846fc9b96abea",
+      "shape": "2a567744896d637e48edcad5b2d55180f78d4f9feca13f88e3fc3faae521dd29",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "eb7d108bff71da8d2a15d9e221e5d32c99375c23f3e1e0f59bac3fe78bf13d96"
     }

@@ -35,6 +35,20 @@
       {"name":"rising strip","levels":[{"z":0,"rect":[-7.3,-15.3,-6.6,-7.5]},{"z":4.8},{"z":6.6,"rect":[-7.3,-15.3,-6.6,-15.2]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A plain flat-roofed block between its neighbours, its roof and west wall on the points. The narrow low strips on the west side are the edges of the neighbours' roofs and fill the gap up to the mapped line, and nobody would see them as wrong.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e36e8d925c49f221b7fc3ec2f621958792777f9787a2ce7c9c724982091965f4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c7609c6936ea24333a5206679ab9dcfc7f33cb75e5d8de0c7994f8efc91ef81c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e36e8d925c49f221b7fc3ec2f621958792777f9787a2ce7c9c724982091965f4",

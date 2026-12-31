@@ -30,15 +30,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "Along the whole north side the model carries a slab 2 m thick and up to 18 m high, and a low block behind it, which are the edge of the taller white building next door and its yard, not this house. The slab must go; the gabled front part, the flat rear roof with its parapet and the front cornice are right.",
+    "date": "2026-12-31",
+    "why": "The gabled front half with its flat street parapet and cornice and the lower rear with its roof terrace are as in the points and photos, where today's front roof is flat. The high points along the north are the taller building next door; the lumps on the terrace are furniture and planting.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5d756f54a04b32f74dd3f472d1f6db6f31673bddd01188ca2c199e6ff30d6211",
+      "shape": "6df64b2823c228eae3943cde4f72f346e8d31a24cc768d86fe5e12c27f7eb3bd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ea8caa51a2cfc466215dd423b30810c1e222c9756f81e61e1257f8b3d0f75d91"
     }

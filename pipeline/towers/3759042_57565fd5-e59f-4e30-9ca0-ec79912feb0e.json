@@ -78,25 +78,25 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The wavy cell block, the straight block and the roof plant are right and far better than today's, but the enclosed bridge from the +x end (x 46 to 62, y -9 to -6, top about 8 m) is cut off to a 1 m stub, and the photos of both years show it standing over the yard.",
+    "date": "2026-12-31",
+    "why": "The three-lobed jail with its long higher slab, round stair head, curved roof frames and raised bridge matches the points and both photos, where today's shape draws the bridge as a solid wall to the ground. What it leaves out at the far end of the bridge is the stair and lift tower against the Hall of Justice, and the 3.6 m place is a small equipment yard with a tree; neither is the jail itself.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 133.25,
+        "areaM2": 81.88,
         "bounds": [
-          47.2,
-          -17.1,
-          69.2,
+          61.95,
+          -17.6,
+          69.45,
           -4.85
         ],
         "named": {
           "what": "roof",
-          "share": 0.65
+          "share": 0.87
         }
       },
       {
@@ -110,7 +110,7 @@
         ],
         "named": {
           "what": "open_ground",
-          "share": 0.83
+          "share": 0.81
         }
       },
       {
@@ -124,12 +124,12 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.47
+          "share": 0.46
         }
       }
     ],
     "hashes": {
-      "shape": "0245510f78fa6e95b67aac9adc9deeeb14e9676dea008530b4d5f5a753c86970",
+      "shape": "ec9f1c858d318a8bc2e969a45154949272af08964a92ab2c7b2648f0a7a2c552",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "73c9d116740827f1ca70a420596a499229c1220a01ee5f5abe8f402ba9fa2531"
     }

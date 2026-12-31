@@ -63,30 +63,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The block, its roof ducts and houses are right, but the strip along the north side is missing: about 22 m long, 2 m wide and 10 m high from the west street back, the same roof and roof terrace going on in both photos and in the points. It leaves an open slot to the ground beside the lower neighbour, seen from the west street; the wall should go out to y 14.",
+    "date": "2026-12-31",
+    "why": "A flat-roofed block between two streets with its jog on the north side, the west stair box, the penthouse and the ducts, all as in the points and both photos. No wall is off by more than about half a metre.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 60.56,
-        "bounds": [
-          -24.59,
-          11.83,
-          -3.59,
-          14.33
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.9
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "98cd5354fed5c15779f8fadb3233076a009ecca7c4930ef0d5ec26b8d7202ddc",
+      "shape": "64f49af5bd8e0f550b5565a87b175053553b48e408cf189692545478ba1d4319",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fc86e0e2332bcee1e0e16b7501a5093d0bf828fff3de86bd8c2b343aa13cf4f6"
     }

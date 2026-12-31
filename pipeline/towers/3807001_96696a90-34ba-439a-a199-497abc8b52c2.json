@@ -78,20 +78,20 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The roofs and roof boxes are right and the numbered patches are trees, but the two beamed trellises at roof height on the entrance side (x 22 to 27, y -18 to -5 and 0 to 6.5), plain in the photo of 2025 with the trees gone and seen in the points too, are missing. The open beamed slot at x 18 to 22, y -5 to 0 is drawn as solid building.",
+    "date": "2026-12-31",
+    "why": "The low building's two roof levels, the yard on its west side, the beamed entrances and the two trellises on the east side stand as the photo of 2025 shows them. Patches 1 to 3 are trees over the trellises, gone or cut back by 2025.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 70,
+        "areaM2": 51.81,
         "bounds": [
-          22.31,
-          -17.83,
-          27.81,
-          -4.83
+          23.06,
+          -17.33,
+          28.06,
+          -7.08
         ],
         "named": {
           "what": "tree",
@@ -100,12 +100,12 @@
       },
       {
         "kind": "missing",
-        "areaM2": 25.31,
+        "areaM2": 16.75,
         "bounds": [
-          21.31,
-          2.67,
-          27.31,
-          7.17
+          21.15,
+          3.26,
+          25.48,
+          7.34
         ],
         "named": {
           "what": "tree",
@@ -114,12 +114,12 @@
       },
       {
         "kind": "missing",
-        "areaM2": 17.13,
+        "areaM2": 18.38,
         "bounds": [
           17.56,
-          -3.58,
-          21.7,
-          1.06
+          -3.83,
+          21.6,
+          0.96
         ],
         "named": {
           "what": "tree",
@@ -129,7 +129,7 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "50299b68a5120c41a97b46998fba78008b450568f7b4ee58640a6f9acc3bc371",
+      "shape": "79579ce701c4dd3df040f913a1a9d8f84faf5ca6d53cfef55207b38f24f8a491",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "534309515922c28b6b3604db3dc7391733d19ebc6e3210f8aadaa21c89f21673"
     }
@@ -139,18 +139,21 @@
       "shape": "79579ce701c4dd3df040f913a1a9d8f84faf5ca6d53cfef55207b38f24f8a491",
       "today": "55713ba5519e43854a87814fe30d2f3c4689b2e4c4f275a9ab8dcefaf2adb18f",
       "points": "534309515922c28b6b3604db3dc7391733d19ebc6e3210f8aadaa21c89f21673",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "61cabb4947909bc3680b5dea58e84ea3839c8f57105db79093540b83ac79d2a6"
     },
-    "points": 149719,
-    "trees": null,
+    "points": 140879,
+    "trees": {
+      "places": 3,
+      "points": 8803
+    },
     "today": {
-      "wallM": 1.072,
-      "roofM": 0.656,
+      "wallM": 0.372,
+      "roofM": 0.525,
       "triangles": 60
     },
     "model": {
-      "wallM": 0.926,
-      "roofM": 0.358,
+      "wallM": 0.313,
+      "roofM": 0.222,
       "triangles": 974
     }
   }
