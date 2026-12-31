@@ -212,6 +212,7 @@ export const spreads: Spreads = {
   shape: both(spread(0.5, 1, 1.6)),
   footprint: both(spread(0.8, 1.25, 2)),
   share: spread(0.8, 1.1, 1.25, { truthOverSizes: 0.8 }),
+  lotShare: spread(0.8, 1.1, 1.25),
   statedShare: spread(0.5, 1.1, 2, { truthOverSizes: 0.8 }),
   housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
   costPerFoot: {

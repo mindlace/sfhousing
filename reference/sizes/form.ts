@@ -188,6 +188,8 @@ export interface Spreads {
   footprint: Record<SizeClass, Spread>;
   /** A share that goes by the buildings' shapes. */
   share: Spread;
+  /** A building's part, by its stories, of the shape on a lot of several. */
+  lotShare: Spread;
   /** One that goes by what their permits state: the homes, or the stories. */
   statedShare: Spread;
   /** Of the buildings of 10 homes or more. */
@@ -367,6 +369,7 @@ export const spreadsSchema: z.ZodType<Spreads> = z.strictObject({
   shape: byClass(spread),
   footprint: byClass(spread),
   share: spread,
+  lotShare: spread,
   statedShare: spread,
   housingPerHome: band,
   costPerFoot: z.strictObject({ decades: z.record(z.string().regex(/^\d{3}0$/), band), all: band }),

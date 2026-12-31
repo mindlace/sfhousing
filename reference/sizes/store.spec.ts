@@ -93,6 +93,7 @@ describe('readSizes', () => {
     shape: pair,
     footprint: pair,
     share: spread,
+    lotShare: spread,
     statedShare: spread,
     housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
     costPerFoot: { decades: {}, all: { n: 100, holds: 0.98, low: 50, high: 500 } },

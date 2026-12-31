@@ -447,6 +447,20 @@ describe('comparisonsOf', () => {
     expect(of({})).toEqual([]);
   });
 
+  it("holds a building's part of the shape on a lot of several to its own case", () => {
+    const beside = (o: MadeBuilding) => building({ id: '201301010002', project: 'two', ...o });
+    const of = (other: MadeBuilding, more: Parameters<typeof sources>[1] = {}) =>
+      compare(sources([building({ stories: 3 }), beside(other), planning(OFFICES)], more))
+        .lotShared;
+    const [found, ...rest] = of({ stories: 1 }, { costs: { 'permit:201301010001': 90_000 } });
+    expect(found).toMatchObject({ class: 'other', volume: 3_000, planning: 10_000, cost: 90_000 });
+    expect(rest).toEqual([]);
+    // Alone on its lot, beside one that the flight does not show, or in a project with it.
+    expect(of({ lots: '0001002' })).toEqual([]);
+    expect(of({ completed: '2024-05-01' })).toEqual([]);
+    expect(of({ project: 'one' })).toEqual([]);
+  });
+
   it("holds the City's office entry to Planning's offices, where there is one approval", () => {
     const approved = { event: 'office-approved', squareFeet: 8_100 };
     const of = (list: { event: string; squareFeet: number }[]) =>
@@ -787,6 +801,7 @@ const more: Comparisons = {
       }
     ]
   })),
+  lotShared: [],
   groundFloor: held(1, 10).map(({ source, truth }) => ({ source: 10 * truth, truth: source })),
   words: held(0.5, 2),
   stories: held(1, 9),
@@ -1005,6 +1020,29 @@ describe('measureSpreads', () => {
     const none = measureSpreads(apart, { ...more, shared: [] });
     expect(none.share).toEqual({ ...few.share, n: 0 });
     expect(spreadsSchema.safeParse(none).error).toBeUndefined();
+  });
+
+  it("measures a part of a lot's shape apart from a share, where the cost could build it", () => {
+    const summary = made(building()[0]);
+    // 10,000 square feet by Planning; at 3.23 m a floor the parts are 0.2 to 2 of it.
+    const { heightPerFloor } = measureSpreads(apart, more);
+    const whole = (10_000 * heightPerFloor.other) / FOOT;
+    const parts = (n: number, cost: number | null) =>
+      ratios(0.2, 2, n).map((r) => ({
+        ...{ class: 'other' as const, volume: whole * r, planning: 10_000, cost, summary }
+      }));
+    const of = (lotShared: Comparisons['lotShared']) =>
+      measureSpreads(apart, { ...more, lotShared }).lotShare;
+    const own = of(parts(30, null));
+    expect(own).toMatchObject({ n: 30, middle: expect.closeTo(0.632, 2) });
+    expect(own.low).toBeCloseTo(0.2 * 10 ** 0.1, 1);
+    expect(linesOf(measureSpreads(apart, { ...more, lotShared: parts(30, null) }))).toContainEqual(
+      expect.stringMatching(/^a part of the shape on a lot of several: n 30 /)
+    );
+    // $100 a square foot at the least, over 4: $10,000 builds none of them.
+    expect(of([...parts(30, null), ...parts(9, 10_000)]).n).toBe(30);
+    // On few it is a share's: the shape's own.
+    expect(of([])).toMatchObject({ n: 0, middle: 1 });
   });
 
   it('gives the band of housing a home that holds the middle 98%', () => {

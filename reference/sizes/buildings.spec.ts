@@ -145,12 +145,16 @@ describe("a finished building's total", () => {
       building({ id: '201301010002', stories: 1, project: 'two' })
     ];
     const sizes = sizesOf(two, { cases: {} });
-    // 10,764 square feet by 3 and 1 stories; the share's spread is 0.8 to 1.25.
+    // 10,764 square feet by 3 and 1 stories; the spread of such a part is 0.8 to 1.25.
     expect(sizes[A]).toMatchObject({
       total: { squareFeet: 8_073, low: 6_458, high: 10_091, source: 'shape', mark: 'estimated' },
       flags: ['lot-shared']
     });
     expect(sizes[B].total).toMatchObject({ squareFeet: 2_691, source: 'shape' });
+    // Its own, not a share's of a figure.
+    const wide = { ...spreads, lotShare: { ...spreads.lotShare, low: 0.5, high: 2 } };
+    const [first] = sizesOfBuildings(buildingSources(two, { cases: {} }), wide);
+    expect(first.total).toMatchObject({ squareFeet: 8_073, low: 4_037, high: 16_146 });
   });
 
   it('shares a shape over the buildings that it shows, and no others', () => {

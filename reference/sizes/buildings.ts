@@ -20,11 +20,9 @@ import {
   approvalOf,
   classOf,
   columnsOf,
-  completedOn,
   figureOf,
   holdersOf,
   isAgreed,
-  isFlown,
   isTooLow,
   LEAST_COLUMN,
   partOf,
@@ -32,6 +30,7 @@ import {
   rollAfter,
   rollOfFinished,
   shapeAmong,
+  shownWith,
   type SizeSources
 } from './spreads';
 
@@ -106,20 +105,6 @@ export function buildingInputs(
     if (list && !casesOf.has(kept)) casesOf.set(kept, list);
   }
 
-  /** The finished buildings that the shape of a building's lots shows, over the lots they share. */
-  const shownWith = (key: string): ThingSummary[] => {
-    const flown = isFlown(completedOn(things.get(key)!));
-    const isShown = (other: string): boolean => {
-      const s = things.get(other)!;
-      return stateOf(s) === 'delivered' && isFlown(completedOn(s)) === flown;
-    };
-    const reached = new Set([key]);
-    for (const at of reached)
-      for (const lot of lotsOf(things.get(at)!))
-        for (const other of byLot.get(lot) ?? []) if (isShown(other)) reached.add(other);
-    return [...reached].map((k) => things.get(k)!);
-  };
-
   const usesOf = (key: string, s: ThingSummary): Pick<BuildingInputs, 'uses' | 'codeOnly'> => {
     const listed = (s.thing.values.usesAfter ?? '').split(',').filter(Boolean) as Use[];
     const uses = usesByRooms(listed, from.rooms.get(key) ?? 'not-said');
@@ -155,7 +140,7 @@ export function buildingInputs(
     const [state, lots, of] = [stateOf(s), lotsOf(s), classOf(uses)];
     // What stands on the lots of an ended one is another building.
     const isEnded = state === 'ended';
-    const shown = isEnded ? [] : shownWith(key);
+    const shown = isEnded ? [] : shownWith(things, byLot, key);
     const shape = isEnded ? NO_SHAPE : shapeAmong(from, s, shown);
     const words = statedFigures(s)
       .filter((f) => f.origin !== 'planning')
@@ -232,9 +217,11 @@ function shapeTotal(b: BuildingInputs, spreads: Spreads): Amount | null {
   if (value === null) return null;
   const of = { class: b.class, spreads, from: idsOfLots(b) };
   if (!b.lotShared) return amountFrom({ value, source, ...of });
-  // Its part of what stands on its lots is no surer than any share.
   const part = Math.max(1, Math.round(squareFeetOf(value, source, b.class, spreads)));
-  return { ...amountFrom({ value: part, source: 'planning-share', ...of }), source };
+  return {
+    ...amountFrom({ value: part, source: 'planning-share', ...of, by: spreads.lotShare }),
+    source
+  };
 }
 
 /** What is read off a building's lots, and may be of something else there. */

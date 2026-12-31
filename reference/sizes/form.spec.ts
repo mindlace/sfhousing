@@ -201,6 +201,7 @@ describe('the other rows', () => {
       shape: pair,
       footprint: pair,
       share: spread,
+      lotShare: spread,
       statedShare: spread,
       housingPerHome: { n: 100, holds: 0.98, low: 300, high: 2_000 },
       costPerFoot: { decades: { '2010': dollars }, all: dollars },
