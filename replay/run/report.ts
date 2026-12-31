@@ -11,16 +11,18 @@ import type { OfficeLeft } from '../law/office-limit';
 import { monthAt, yearOf } from '../lib/days';
 import type { CannotSay, Family, StartCounts } from '../lib/form';
 import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
+import type { MeasuredLine } from '../measures/unit';
 import { START_BAR, type Comparison } from '../start/compare';
 import {
+  COUNT_WORDS,
   countSaid,
   inRows,
-  isSquareFeet,
+  sayOf,
   shown,
   thousands,
   titleRows,
-  WIDEST,
-  wrapped
+  wrapped,
+  type Say
 } from './figures';
 import { SWING_YEARS, type SwingRow } from './swings';
 import type { TotalRow } from './totals';
@@ -33,6 +35,8 @@ export interface ReportInput {
   seeds: number;
   months: number;
   start: StartCounts;
+  /** All of them, also those with no size. */
+  jobsUnderWay: number;
   /** What may still be approved under the office limit. */
   office: OfficeLeft;
   startYear: number;
@@ -133,7 +137,8 @@ function cellData(cell: CellScore, runs: number) {
 type CellData = ReturnType<typeof cellData>;
 
 function lineData(score: LineScore) {
-  const { line, recordCells } = score;
+  const { recordCells } = score;
+  const line: MeasuredLine = score.line;
   const missing =
     recordCells === 0
       ? null
@@ -145,8 +150,8 @@ function lineData(score: LineScore) {
   return {
     id: line.id,
     title: line.title,
-    /** Whether its figures and its scores are square feet. */
-    squareFeet: isSquareFeet(line),
+    /** What its figures and its scores are in; null for a count, a share or a ratio. */
+    unit: line.unit ?? null,
     recordCells,
     /** Set when the record has values and the engine none; `cannotSay` empty: it gives nothing. */
     missing,
@@ -241,11 +246,29 @@ function modelData<Term extends string>(
   return { note: FITTED_NOTE, lines };
 }
 
-/** The work under way whose floor by use an engine is given, and that known only from later. */
-const startFloor = ({ floor }: StartCounts) => [
-  { what: 'buildings', known: floor.recorded, heldBack: floor.heldBack },
-  { what: 'jobs on standing buildings', known: floor.jobs, heldBack: floor.jobsHeldBack },
-  { what: 'plans of projects with only a Planning case', known: floor.plans, heldBack: null }
+/**
+ * How much of the work under way has a floor by use that the engine is given, one known only from
+ * later, and none.
+ */
+const startFloor = ({ floor }: StartCounts, jobs: number) => [
+  {
+    what: 'buildings',
+    known: floor.recorded,
+    heldBack: floor.heldBack,
+    notKnown: floor.none
+  },
+  {
+    what: 'jobs on standing buildings',
+    known: floor.jobs,
+    heldBack: floor.jobsHeldBack,
+    notKnown: jobs - floor.jobs - floor.jobsHeldBack
+  },
+  {
+    what: 'plans of projects with only a Planning case',
+    known: floor.plans,
+    heldBack: null,
+    notKnown: null
+  }
 ];
 
 export function reportData(r: ReportInput) {
@@ -275,7 +298,7 @@ export function reportData(r: ReportInput) {
       carriedBack: start.carriedBack,
       carriedBackHomes: start.carriedBackHomes,
       noSize: start.noSize,
-      floor: startFloor(start),
+      floor: startFloor(start, r.jobsUnderWay),
       office: { smallSqft: r.office.smallSqft, largeSqft: r.office.largeSqft },
       check: {
         met: r.startGap <= START_BAR,
@@ -340,7 +363,7 @@ const idRows = (ids: string[]): string[] =>
 /**
  * The rows of a table: the cell, the record, its range, the middle, the 80% of runs, whether it is
  * inside, the score and what is to say of it. A column is wider than usual where one of its entries
- * needs it. What is said of a score stands under its row where the row would be too wide.
+ * needs it. What is said of a score stands under its row, which has no room for it.
  */
 function tableRows(table: string[][]): string[] {
   const wide = (column: number, usual: number, gap: number) =>
@@ -351,13 +374,9 @@ function tableRows(table: string[][]): string[] {
     const row =
       `  ${r[0].padEnd(cell)}${r[1].padStart(record)}  ${r[2].padEnd(range)}` +
       `${r[3].padStart(middle)}  ${r[4].padEnd(most)}${r[5].padEnd(11)}${r[6]}`;
-    if (!r[7]) return row;
-    const whole = `${row}, ${r[7]}`;
-    return whole.length <= WIDEST ? whole : [row, `    ${r[7]}`];
+    return r[7] ? [row, `    ${r[7]}`] : row;
   });
 }
-
-type Say = (value: number | null) => string;
 
 function cellRow(c: CellData, say: Say): string[] {
   const short = c.runsWithValue < c.runs ? `${c.runsWithValue} of ${c.runs} runs` : '';
@@ -379,12 +398,15 @@ function cellRow(c: CellData, say: Say): string[] {
   ];
 }
 
-/** The records behind each cell that has some of no size. */
-function unsizedRows(cells: CellData[]): string[] {
-  const held = cells.filter((c) => (c.unsized ?? 0) > 0);
+/** The records behind each cell where some have no size or an estimated one. */
+function behindRows(cells: CellData[]): string[] {
+  const held = cells.filter((c) => (c.unsized ?? 0) + (c.estimated ?? 0) > 0);
   if (held.length === 0) return [];
   const pieces = held.map((c, i) => `${c.cell}: ${countSaid(c)}${i < held.length - 1 ? ';' : ''}`);
-  return ['  behind the record, where some have no size:', ...wrapped(pieces, 4)];
+  return [
+    '  behind the record, where some have no size or an estimated one:',
+    ...wrapped(pieces, 4)
+  ];
 }
 
 /** The verdict on the engine against the guess `id`, naming both. */
@@ -422,14 +444,14 @@ function lineRows(engine: string, line: LineData): string[] {
     const cells = counted(line.recordCells, 'cell');
     return [...rows, ...inRows(`missing: ${why} (the record has ${cells})`, 2)];
   }
-  const say = line.squareFeet ? thousands : shown;
+  const say = sayOf(line, shown);
   return [
     ...rows,
     ...tableRows([
       ['cell', 'record', "record's range", 'middle', '80% of runs', 'record is', 'score', ''],
       ...line.cells.map((c) => cellRow(c, say))
     ]),
-    ...unsizedRows(line.cells),
+    ...behindRows(line.cells),
     line.meanScore === null
       ? `  no mean score for ${engine}: no cell is scored`
       : `  mean score of ${engine}: ${say(line.meanScore)} ` +
@@ -482,9 +504,9 @@ function startRows(start: Report['start']): string[] {
     `${size("buildings with later permits' figure", start.carriedBack)}, ` +
       `which is ${start.carriedBackHomes} homes`,
     size('buildings with no figure', start.noSize),
-    '  Floor by use known by that day, and held back since only a later source tells it:',
-    floor('', ['known', 'held back']),
-    ...start.floor.map((f) => floor(f.what, [f.known, f.heldBack ?? '-'])),
+    '  How many have a known floor by use (held back: known only from later, and not given):',
+    floor('', ['known', 'held back', 'not known']),
+    ...start.floor.map((f) => floor(f.what, [f.known, f.heldBack ?? '-', f.notKnown ?? '-'])),
     `  Office space the yearly limit still allows: ${thousands(start.office.smallSqft)} square feet ` +
       `in small buildings, ${thousands(start.office.largeSqft)} in large`,
     `  The 2007 state, built as the start is, against the 2015 roll: ` +
@@ -552,6 +574,9 @@ const legend = (engine: string): string[] => [
   "  score        how far the runs are from the record, in the line's own units. Lower is closer;",
   '               0 is every run on the record. A cell under half the runs have is not scored.',
   '  k            thousands of square feet',
+  "  n            what is behind the record's figure: buildings, jobs or approvals",
+  ...inRows(`  with no size ${COUNT_WORDS.unsized}`.trimStart(), 2, 15),
+  `  estimated    ${COUNT_WORDS.estimated}`,
   ...inRows(
     `Under each line, ${engine} is judged against each guess. Better or worse needs a ` +
       "difference at least half as wide as the record's range and more than chance between " +

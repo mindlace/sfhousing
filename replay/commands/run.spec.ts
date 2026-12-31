@@ -125,14 +125,14 @@ vi.mock('../start/state', () => ({
     rollYear: 2007,
     lots: [],
     underWay: [],
-    jobsUnderWay: [],
+    jobsUnderWay: Array.from({ length: 3 }, () => ({ job: { events: [] }, floor: null })),
     office: {
       ...{ day: '2005-01-01', lostSqft: 0, approved: [] },
       ...{ smallSqft: 314_714, largeSqft: 385_861 }
     },
     counts: {
       ...{ buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 },
-      floor: { recorded: 3, heldBack: 5, none: 0, plans: 0, jobs: 0, jobsHeldBack: 0 }
+      floor: { recorded: 3, heldBack: 5, none: 2, plans: 0, jobs: 1, jobsHeldBack: 1 }
     }
   })
 }));
@@ -169,7 +169,8 @@ describe('run', () => {
   it('says what the start has of floor and of office space', async () => {
     const got = await ran('tried', '--seeds', '2', '--json');
     const { floor, office } = JSON.parse(got.out).start;
-    expect(floor[0]).toEqual({ what: 'buildings', known: 3, heldBack: 5 });
+    expect(floor[0]).toEqual({ what: 'buildings', known: 3, heldBack: 5, notKnown: 2 });
+    expect(floor[1]).toMatchObject({ known: 1, heldBack: 1, notKnown: 1 });
     expect(office).toEqual({ smallSqft: 314_714, largeSqft: 385_861 });
   });
 

@@ -128,6 +128,7 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
     seeds: count,
     months: MONTHS,
     start: start.counts,
+    jobsUnderWay: start.jobsUnderWay.length,
     office: start.office,
     startYear: yearOf(start.day),
     recordKey: key,

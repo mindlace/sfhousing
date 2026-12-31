@@ -70,6 +70,7 @@ const input: ReportInput = {
       ...{ plans: 1757, jobs: 61, jobsHeldBack: 402, lotsByShape: 0 }
     }
   },
+  jobsUnderWay: 1478,
   office: { smallSqft: 314_714, largeSqft: 385_861 },
   startYear: 2005,
   recordKey: '0123456789abcdef',
@@ -395,7 +396,7 @@ describe('the report', () => {
       engineScore: 0
     });
     expect(data).not.toHaveProperty('floorArea');
-    expect(line.squareFeet).toBe(false);
+    expect(line.unit).toBeNull();
   });
 });
 
@@ -405,6 +406,7 @@ const workRecord: Reading[] = [
   { ...record(OFFICE, '2005', 632_193, 496_000, 1_987_652), n: 142, unsized: 10, estimated: 21 },
   { ...record(OFFICE, '2006', 4248), n: 3, unsized: 0, estimated: 0 },
   { ...record(OFFICE, '2007', 0), n: 0, unsized: 0, estimated: 0 },
+  { ...record(OFFICE, '2008', 292), n: 92, unsized: 0, estimated: 29 },
   record('work/buildings-authorised', '2005', 40),
   { ...record(VARIANCE, 'variance-ratio', 2.5), n: 145, unsized: 10 }
 ];
@@ -430,14 +432,24 @@ describe('work space in the report', () => {
     expect(under(OFFICE)).toMatch(
       /\n {2}2005 +632k +496k to 1988k +1000k +1000k to 1000k +inside +368k\n/
     );
-    expect(under(OFFICE)).toMatch(/\n {2}2006 +4\.25k +4\.25k to 4\.25k .* 0k\n/);
+    expect(under(OFFICE)).toMatch(/\n {2}2006 +4\.2k +4\.2k to 4\.2k .* 0k\n/);
     expect(under(OFFICE)).toContain(
-      'behind the record, where some have no size:\n' +
-        '    2005: n 142, 10 with no size, 21 estimated\n'
+      'behind the record, where some have no size or an estimated one:\n' +
+        '    2005: n 142, 10 with no size, 21 estimated; 2008: n 92, 29 estimated\n'
     );
     expect(under(OFFICE)).toContain('mean score of tried: 184k over 2 cells');
     expect(under(OFFICE)).toContain('both score: tried 368k, record-years 67.8k.');
     expect(got).toMatch(/\n {2}k +thousands of square feet\n/);
+  });
+
+  it('says what the counts behind a figure mean', () => {
+    const legend = got.slice(got.indexOf('How to read'), got.indexOf('\n== '));
+    expect(legend).toMatch(/\n {2}n +what is behind the record's figure/);
+    expect(legend.replace(/\s+/g, ' ')).toContain(
+      'with no size counted in n; what is not known is left out of the figure and allowed for in ' +
+        'the high (of a share or a ratio, in the range)'
+    );
+    expect(legend).toMatch(/\n {2}estimated +sized as others with about as many homes\n/);
   });
 
   it('shows a count and a ratio of work space as they are', () => {
@@ -449,7 +461,7 @@ describe('work space in the report', () => {
   it('holds the square feet whole in its data, with the counts', () => {
     const data = reportData({ ...input, scores: scoreRuns(workRecord, tried, [other]) });
     const line = data.families.flatMap((f) => f.lines).find((l) => l.id === OFFICE)!;
-    expect(line.squareFeet).toBe(true);
+    expect(line.unit).toBe('square feet');
     expect(line.cells[0]).toMatchObject({ record: 632_193, n: 142, unsized: 10, estimated: 21 });
   });
 
@@ -461,7 +473,7 @@ describe('work space in the report', () => {
 
   it('reports an engine with no floor as missing the family, never as 0', () => {
     const silent = workReport(runs('today', {}, CANNOT_SAY), other, { engine: { id: 'today' } });
-    expect(silent).toMatch(/\n {2}work +missing +missing +5 +- +- +- +\d+\n/);
+    expect(silent).toMatch(/\n {2}work +missing +missing +6 +- +- +- +\d+\n/);
     expect(under(OFFICE, silent)).toMatch(/^[^\n]+\n {2}missing: today cannot say how much floor/);
     expect(under(OFFICE, silent)).not.toMatch(/ 0k?\b/);
     const cannot = silent.slice(silent.indexOf('What cannot be said'));
@@ -473,18 +485,19 @@ describe('work space in the report', () => {
 
   it('says how much floor the start has under way', () => {
     const start = text.slice(text.indexOf('The start, '), text.indexOf('The 2007 state'));
-    expect(start).toMatch(/\n +known +held back\n/);
-    expect(start).toMatch(/\n +buildings +148 +532\n/);
-    expect(start).toMatch(/\n +jobs on standing buildings +61 +402\n/);
-    expect(start).toMatch(/\n +plans of projects with only a Planning case +1757 +-\n/);
+    expect(start).toContain('How many have a known floor by use');
+    expect(start).toMatch(/\n +known +held back +not known\n/);
+    expect(start).toMatch(/\n +buildings +148 +532 +415\n/);
+    expect(start).toMatch(/\n +jobs on standing buildings +61 +402 +1015\n/);
+    expect(start).toMatch(/\n +plans of projects with only a Planning case +1757 +- +-\n/);
     expect(start).toContain(
       'Office space the yearly limit still allows: 315k square feet in small buildings, 386k in large'
     );
     expect(reportData(input).start).toMatchObject({
       floor: [
-        { what: 'buildings', known: 148, heldBack: 532 },
-        { known: 61, heldBack: 402 },
-        { known: 1757, heldBack: null }
+        { what: 'buildings', known: 148, heldBack: 532, notKnown: 415 },
+        { known: 61, heldBack: 402, notKnown: 1015 },
+        { known: 1757, heldBack: null, notKnown: null }
       ],
       office: input.office
     });
