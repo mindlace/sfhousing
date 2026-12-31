@@ -575,7 +575,7 @@ const legend = (engine: string): string[] => [
   '               0 is every run on the record. A cell under half the runs have is not scored.',
   '  k            thousands of square feet',
   "  n            what is behind the record's figure: buildings, jobs or approvals",
-  ...inRows(`  with no size ${COUNT_WORDS.unsized}`.trimStart(), 2, 15),
+  ...inRows(`with no size ${COUNT_WORDS.unsized}`, 2, 15),
   `  estimated    ${COUNT_WORDS.estimated}`,
   ...inRows(
     `Under each line, ${engine} is judged against each guess. Better or worse needs a ` +
