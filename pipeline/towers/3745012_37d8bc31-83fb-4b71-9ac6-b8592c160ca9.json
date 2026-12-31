@@ -898,5 +898,25 @@
         "levels": [{"z":23,"holes":[[[44.56,-5.61],[46.56,-5.61],[46.58,2.99],[44.58,2.99]]],"outline":[[43.66,-6.41],[47.06,-6.41],[47.08,3.69],[43.68,3.69]]},{"z":26.6}]
       }
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f27b6c796fc0ceaa51cd22c0b02a58c941bca16f66529105a363371e07e167bf",
+      "today": "b667edd7b6f56259a455dae34926da6c53d71a292efdc8a3373c5b0461f17889",
+      "points": "75d65bae90533c68e905293e4e311c86964483b81470043103766dbfe420e23b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 591798,
+    "trees": null,
+    "today": {
+      "wallM": 0.48,
+      "roofM": 0.661,
+      "triangles": 2694
+    },
+    "model": {
+      "wallM": 0.226,
+      "roofM": 0.365,
+      "triangles": 14986
+    }
   }
 }

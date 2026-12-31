@@ -47,5 +47,25 @@
         "levels": [{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.07},{"z":7.32,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]
       }
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b61017d43b2f948accb7cf06e93df1b21546e1f24c342de9a40d06a9228a5ce8",
+      "today": "bc65ffd59b1e6d453482ee5a1f2884b317e428f5d2baff57612332181f2640ad",
+      "points": "b9119dbc35f3e3697b7ca340bd2a5aa58baddffd9d35ac0e2c13c6b62b864091",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 284407,
+    "trees": null,
+    "today": {
+      "wallM": 3.954,
+      "roofM": 1.061,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 3.986,
+      "roofM": 1.132,
+      "triangles": 166
+    }
   }
 }

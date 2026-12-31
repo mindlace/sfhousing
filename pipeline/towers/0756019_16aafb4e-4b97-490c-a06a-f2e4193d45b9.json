@@ -125,5 +125,25 @@
         "label": "roof plant"
       }
     ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5bcc69f5023a0d35e76fc37948649a34809f7d40fa06819e3e52fd84e5169530",
+      "today": "3adf16a31d17bbb4cf97800d9ef77e08f8904266122f56a57b14ee18863135b3",
+      "points": "0e81fc0962ce74d7d0d0fcee568f61a931bc72e458d0d4836cc2d2e8827d0ac8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91613,
+    "trees": null,
+    "today": {
+      "wallM": 0.339,
+      "roofM": 0.521,
+      "triangles": 446
+    },
+    "model": {
+      "wallM": 0.248,
+      "roofM": 0.475,
+      "triangles": 544
+    }
   }
 }

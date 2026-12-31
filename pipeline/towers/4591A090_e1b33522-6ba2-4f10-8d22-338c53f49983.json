@@ -36,20 +36,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "374cc5b919109e4447def97eac588f6ad4d22461f21220996b17720328c885c3",
-      "today": "e971eec3383d37df0cb18a42a24d7440e39ce107d56a3355a83a909b892a9807",
-      "points": "4a5ec5f70d9fd054573e9a8072319924cf5b875eccb4140c931a1ca118a0165c",
+      "shape": "07d4a822c86b47c11661e33fc76ba85f4c07efc926cd85eca1f0f59399d0b26d",
+      "today": "81a324fe8fd501d135484efe7454ecfdf2eff06bfc956ba4a103709b1280e83e",
+      "points": "c9caeacd8a566caded3d1542a8f2ba67a824e4e38a30b2fe9d567f935ee9aa12",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103665,
+    "points": 103057,
     "trees": null,
     "today": {
-      "wallM": 1.286,
-      "roofM": 0.181,
-      "triangles": 28
+      "wallM": 0.416,
+      "roofM": 0.085,
+      "triangles": 56
     },
     "model": {
-      "wallM": 0.086,
+      "wallM": 0.09,
       "roofM": 0.028,
       "triangles": 92
     }
