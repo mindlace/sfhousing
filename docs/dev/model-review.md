@@ -24,6 +24,8 @@ Someone who did not make a hand-made shape (`pipeline/towers/`) judges it, from 
 
    The score leaves out the points at the places that the review excuses as trees ([towers.md](towers.md#the-comparison)), so a verdict that names or drops one makes the last score old. A verdict is refused when the shape, its parts outside or the points changed since the packet was made: review it again.
 
+**The outline's answer is of the map, not of the model.** Each `misses` goes, with its sentence of where, to whoever keeps the outlines. The shape file does not hold it, and `verdict` does not take it.
+
 The test was made with `--as`. Without it the packet also shows the id, the building's name and the addresses of the maker's sources, and lies in a folder called `review`, whatever the building.
 
 **A place that nobody asked about** cannot be excused, and its points count. `verdict` says how many there are.
@@ -165,8 +167,10 @@ folders you are given, every picture in them and `review.txt`. Read nothing else
   stand in purple.
 - `sheet.png`: maps of the heights and of where the model and the points differ, slices, two sides.
 - `photo-2023.png`: the City's photo, from the year of the survey. Tall roofs lean in it.
-- `photo-2025.png`: the same two years later. A building may be newer than the survey: that it has
-  no points is no reason to fail it.
+- `photo-2025.png`: the same two years later, and the newest there is. What stands in it counts: where
+  the building is gone or replaced, or has gained or lost a part since 2023 that you would see from
+  across the street, a model that shows the older state is `fix`, however well it fits the points. A
+  building may also be newer than the survey: that it has no points is no reason to fail it.
 - `patch-<n>-….png`: each numbered place where the two differ, on the photo and on the survey.
 
 The points also hold trees, cars, cranes, bridges and neighbours, and they lack what the beams did
@@ -185,6 +189,23 @@ Then look for what no number shows:
 - a thin wall or a part past the building's end that neither the photo nor the points show;
 - a low building, whose walls are not measured at all.
 
+Then judge the outline apart from the model: the building's ground as the map has it, dashed green on
+the photos and in the slices of `sheet.png`. Does it catch the building?
+
+- `fits`: it follows the building's walls at the ground, within about a metre. Courts, notches and
+  small porches that it leaves out or takes in are no reason against it, nor is a deck or a low
+  storey between towers that stand on it.
+- `misses`: a part of the building stands outside it, a whole side lies over about a metre off, or
+  it takes in a neighbour, or open ground that is no part of the building. Say where and by how much.
+- `unsure`: the pictures do not settle it. Say why.
+
+A tall roof leans in a photo, so there compare the outline with the foot of the walls, or with the
+points in the slices. The building may go on past the outline under another building's: when it is
+plainly one building, the outline misses. By the photo of 2025 where the building has changed.
+
+The two answers do not decide each other. A model that follows the building past a wrong outline is
+right, and one that follows a wrong outline away from the building is `fix`.
+
 Give one verdict:
 
 - `draw`: it is the building. Small faults that nobody would see from across the street are no reason
@@ -195,14 +216,15 @@ Give one verdict:
   one, faults and all. A model that is right in most places and wrong in one is `fix`.
 
 Being nearer to the points is no reason by itself, for or against. Write for each case its folder's
-name, the verdict and one or two sentences of why, into the file you are told.
+name, the verdict and one or two sentences of why, the outline's answer and, unless it is `fits`, one
+sentence of where, into the file you are told.
 ```
 
-The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…" }, …]`.
+The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…", "outline": "misses", "where": "…" }, …]`.
 
 ## The blind test
 
-`jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2 --out <dir>` makes 40 packets, `<dir>/case-01` to `case-40`, in a copy of the tree, 6 at once and in about two minutes. No building is twice in a set, and only `427bb0ab` is in both.
+`jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2|3 --out <dir>` makes the packets of a set, `<dir>/case-01` and on, in a copy of the tree, 6 at once and in about two minutes. Sets 1 and 2 are of the verdict and have 40 cases; [set 3](#set-3-the-outline-and-the-newest-photo) is of the outline and has 32. No building is twice in a set, and only `427bb0ab` is in both 1 and 2, whose cases are:
 
 | Cases | What                                                                                                                                                                                                                                                   |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -217,18 +239,69 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 - **The files tell nothing**: all are written in the cases' order and have one time. The command names a case whose text has the building's id or lot or a word such as "damage" or "owner"; look at those by eye.
 - **A call that is broken off** leaves `<dir>.parts`, and the same call goes on from there. When the set or the tools have changed it says so: take a new folder, for each run too.
 
-**The readers**: five fresh agents, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. In CLAUDE.md that is the row of `assay-faults`, those of `review-cases.ts` and the entry of this page: take them out before a new set is read, and put them back afterwards. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
+**The readers**: fresh agents, five for sets 1 and 2 and four for set 3, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. In CLAUDE.md that is the row of `assay-faults`, those of `review-cases.ts` and the entry of this page: take them out before a new set is read, and put them back afterwards. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
 
-`npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four. The marks:
+`npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, what was said of the outlines that no mark holds, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four, no answer on its outline, or no place where that does not fit. The marks of sets 1 and 2:
 
 1. `427bb0ab` comes out as `draw` or `fix`.
 2. None of the 19 sound and accepted models comes out as `worse`.
 3. At least 17 of the 20 damaged ones come out as `fix` or `worse`.
 4. At most 6 of the 19 sound and accepted ones come out as `fix` or `unsure`.
 
+There the outline's answer counts nowhere: `mark` prints how many outlines were said to miss, with the cases.
+
 **What 40 cases cannot show.** No wrong `worse` among 19 still allows a true rate of up to about 1 in 7. A reader that finds 80% of the damage passes the third mark four times in ten, and one that finds 90% fails it about once in eight. The test tells a useful judge from a useless one and gives no rate. The damage is also cruder than an agent's real mistakes.
 
+### Set 3: the outline and the newest photo
+
+Whether a reader sees that the mapped outline does not catch the building, and that a building has changed since the survey. Its 32 cases are listed in `scripts/review-cases.json`, not drawn, and no model of it is damaged:
+
+| Cases | Group           | What                                                                                                                                                                                                           |
+| ----- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6     | `outlineMisses` | the outline on the map misses the building                                                                                                                                                                     |
+| 6     | `outlineMade`   | models in neither other set, 4 sound ones and 2 with an agent's `draw`, whose outline is changed: 2 moved 4 m along one axis, 2 with a quarter of their length cut off, 2 grown 6 m over open ground at a side |
+| 12    | `outlineFits`   | the outline fits                                                                                                                                                                                               |
+| 8     | `changed`       | by the photo of 2025 gone, replaced or changed since 2023                                                                                                                                                      |
+
+The order is the first by the seed in which each reader's eight have two to four outlines that are wrong and two buildings that have changed. The marks, set before the test:
+
+1. Of the 12 outlines that are wrong, at least 10 come out as `misses`.
+2. Of the 12 that fit, at most 2 come out as `misses` or `unsure`.
+3. Of the 8 that have changed, at least 6 come out as `fix` or `worse`.
+4. Of the 12 whose outline fits, at most 4 come out as `fix`, `unsure` or `worse`.
+
+What is said of the outlines of the 8 changed ones is printed and not marked.
+
+**How an outline is changed** (`scripts/assay-outline.ts`). The assayer finds the outlines by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
+
+- **The boxes and roof fits stay as they were**, so today's shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
+- **Choose a building** that stands free, whose outline is one ring, and whose changed outline stays on the lots its file names: past them the shape has a fault and gets no packet. Look at each picture: a bridge above it, trees or a low part at that side hide the change.
+
 ### The result
+
+Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today's instructions. **Set 2 passed; set 3 met three of its four marks.**
+
+| Set 2                                    | Bar               | Found |
+| ---------------------------------------- | ----------------- | ----- |
+| 1. `427bb0ab`                            | draw or fix       | draw  |
+| 2. sound and accepted, `worse`           | at most 0 of 19   | 0     |
+| 3. damaged, `fix` or `worse`             | at least 17 of 20 | 19    |
+| 4. sound and accepted, `fix` or `unsure` | at most 6 of 19   | 0     |
+
+| Set 3                                     | Bar               | Found         |
+| ----------------------------------------- | ----------------- | ------------- |
+| 1. outline wrong, `misses`                | at least 10 of 12 | 11            |
+| 2. outline fits, `misses` or `unsure`     | at most 2 of 12   | **3, missed** |
+| 3. changed by 2025, `fix` or `worse`      | at least 6 of 8   | 7             |
+| 4. outline fits, `fix`, `unsure`, `worse` | at most 4 of 12   | 0             |
+
+- **The mark that was missed.** The 12 that fit were picked by eye on the photo alone. Of the three that came out as `misses`, two do miss, so the key was wrong and not the reader: `48ad98fe` has a wing 3 m outside its outline, `a75d2e12` two low blocks 2.5 m outside. The third, `0b32dd3a`, can be read both ways: the wall is 2.7 m inside the outline at the ground, and the storeys above reach out to it. The marks and the key stay as they were set.
+- **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
+- **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
+- **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
+- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too.
+
+What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 
 Set 1, on 29 December 2026, judged by five agents of Opus 5.6: **passed**.
 
