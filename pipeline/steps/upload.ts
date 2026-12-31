@@ -285,6 +285,20 @@ async function copyChecked(f: SourceFile, copy: string): Promise<void> {
   if (copied.sha256 !== f.sha256) throw new Error('changed since the upload checked it: rebuild');
 }
 
+/** Whether a line of `verifyRaw` is of a file that is there with other bytes. */
+const isDamage = (problem: string): boolean => problem.includes('sha256 mismatch');
+const REPAIR_DOC = 'docs/dev/pipeline.md, "A damaged raw file"';
+
+/**
+ * What is wrong with the raw files of both locks, each read in full whatever its mark says: the
+ * dataset was made from them. A file that is not on this machine is left to `archiveSources`.
+ */
+async function damagedRaw(a: UploadArgs): Promise<string[]> {
+  const sources = [...a.lock.sources, ...(a.lidarLock?.sources ?? [])];
+  const problems = await verifyRaw({ sources }, a.rawDir, { full: true });
+  return problems.filter(isDamage);
+}
+
 /**
  * Puts the lock's files that the private archive lacks, none over one that is there, and gives how
  * many; null when it refused or failed, and has said why. Of the LiDAR lock it puts every tile that
@@ -333,10 +347,15 @@ async function archiveSources(
       ...todo
         .filter(({ file }) => badKey(file.archiveKey))
         .map(({ entry, file }) => `${entry.id}: invalid key '${file.archiveKey}'`),
-      ...(await verifyRaw({ sources: missing }, a.rawDir))
+      ...(await verifyRaw({ sources: missing }, a.rawDir, { full: true }))
     ];
     if (problems.length > 0) {
       for (const p of problems) log(`refusing to archive: ${p}`);
+      if (problems.some(isDamage))
+        log(
+          `the archive has no copy of a damaged file: delete it from ${a.rawDir} and run the step ` +
+            `that made it again with --force. See ${REPAIR_DOC}`
+        );
       return null;
     }
   }
@@ -516,6 +535,20 @@ export async function upload(a: UploadArgs): Promise<number> {
     }
   } catch (e) {
     return refuse(e);
+  }
+
+  if (live && !a.local) {
+    const damaged = await damagedRaw(a);
+    for (const p of damaged) log(`refusing to upload: ${p}`);
+    if (damaged.length > 0) {
+      log('the dataset may be made from the damaged bytes, so restoring the file is not enough:');
+      log(`1. delete it from ${a.rawDir}, where its name is the expected sha256`);
+      log('2. npm run pipeline -- fetch --restore (with --lidar for a file of the LiDAR lock)');
+      log('3. run again with --force the steps that read it');
+      log('4. npm run pipeline -- build --fresh, then checks <v> and upload <v>');
+      log(`see ${REPAIR_DOC}`);
+      return 1;
+    }
   }
 
   /** A public file of the dataset: `name` gives its type. */

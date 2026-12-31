@@ -19,9 +19,16 @@ const tsFilesUnder = (root: string): string[] =>
 
 const under = (target: string, dir: string): boolean => target.startsWith(`${dir}/`);
 
-/** The record, the plumbing and the market terms: what all of replay/ may read. */
+/** The record, the sizes, the plumbing and the market terms: what all of replay/ may read. */
 const ANYWHERE_DIRS = ['replay', 'reference/lib', 'reference/history'];
-const ANYWHERE_FILES = [...PLUMBING, 'pipeline/enrichment/market.json'];
+const ANYWHERE_FILES = [
+  ...PLUMBING,
+  'pipeline/enrichment/market.json',
+  // The sizes as they are committed, their form and what several add up to.
+  'reference/sizes/read.ts',
+  'reference/sizes/form.ts',
+  'reference/sizes/range.ts'
+];
 /** Today's engine, which only replay/today/ may import. */
 const ENGINE_DIRS = ['src', 'scripts'];
 /** What a spec also reads, to hold these boundaries. */
@@ -111,7 +118,7 @@ const GIVEN = `${START}, ${MARKET} and laws`;
 /** What no engine may import a value from, and what its run is given in its place. */
 const ANSWERS: [target: RegExp, instead: string][] = [
   [/^replay\/record\//, START],
-  [/^reference\/(history\/|lib\/(store|evidence|build)$)/, START],
+  [/^reference\/(history\/|sizes\/|lib\/(store|evidence|build)$)/, START],
   [/^replay\/lots\/(roll|parcels)$/, START],
   [/^replay\/sales\//, `${START}, with each lot's lastSale`],
   [/^replay\/market\/(series|gather|office|hotels-and-shops)$/, MARKET],
@@ -165,6 +172,19 @@ describe("the replay's boundaries", () => {
       'replay/x.ts -> pipeline/lib/version'
     ]);
     expect(from('replay/x.ts', '../pipeline/enrichment/market.json')).toEqual([]);
+  });
+
+  it('lets the replay import read.ts, and no engine', () => {
+    for (const name of ['read', 'form', 'range']) {
+      const file = `reference/sizes/${name}`;
+      expect(from('replay/x.ts', `../${file}`)).toEqual([]);
+      const text = 'import { a } from ' + `'../../${file}';`;
+      for (const engine of ['replay/engines/x.ts', 'replay/today/x.ts'])
+        expect(answersIn(engine, text)).toEqual([`${engine} imports ${file}: use ${START}`]);
+    }
+    expect(from('replay/x.ts', '../reference/sizes/step')).toEqual([
+      'replay/x.ts -> reference/sizes/step'
+    ]);
   });
 });
 
@@ -250,6 +270,7 @@ describe('what an engine cannot reach', () => {
     ["the record's own files", '../../reference/lib/store', START],
     ["the history's manifests", '../../reference/history/store', START],
     ['the history of a project or a thing', '../../reference/history/read', START],
+    ['the sizes', '../../reference/sizes/read', START],
     ['the claims of the record', '../../reference/lib/evidence', START],
     ['the sources read into claims', '../../reference/lib/build', START],
     ['a later law', '../law/office-rules', 'laws.officeLimit(at)'],

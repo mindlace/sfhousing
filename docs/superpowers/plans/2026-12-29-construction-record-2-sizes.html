@@ -1,0 +1,776 @@
+<article>
+  <header>
+    <h1>Construction record, part 2: the sizes, with their low and high. Implementation Plan</h1>
+    <p>A size by use for each building, demolition and job of the history, with its source, stated or estimated, and a measured low and high; or the reason there is none.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> A new committed step, <code>reference/data/sizes/</code>, that gives each building, demolition and job at most one size by use, and that part 4 reads through one function, <code>readSizes</code>.</p>
+    <p><strong>Architecture:</strong> A new folder, <code>reference/sizes/</code>, stands after the history and changes nothing in it. One command reads the raw tax rolls and building shapes into a small committed extract. Three questions to Jev settle what the history leaves open: which Planning case is of a permit's own work, which figures and permits measure the same floor, and how a hotel's rooms are let. A pure step then makes the sizes from committed files only, so signoff can check it.</p>
+    <p><strong>Tech Stack:</strong> TypeScript run by tsx, zod, Vitest, <code>@duckdb/node-api</code> for parquet, Jev (<code>jev-1.14.0</code>), DataSF's SODA API for one new source.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-28-all-construction-record-design.html</code>, the section "The sizes", its lines in "How we know it is right", and item 2 of the order. Parts 1 and 3 are merged. Part 4 (the start, the replay's lines, the guesses) reads what this makes.</p>
+    <table id="tbl-order">
+      <caption>Order, and what can run at the same time</caption>
+      <thead><tr><th scope="col">Stage</th><th scope="col">Tasks</th><th scope="col">Note</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>1</td><td>Alone: the form, the store and the command table that the rest build on.</td></tr>
+        <tr><th scope="row">2</th><td>2, 3, 4, 5, 6</td><td>Side by side. Each owns its own files; each adds one line to the table in <code>reference/sizes/cli.ts</code>, merged by hand.</td></tr>
+        <tr><th scope="row">3</th><td>7</td><td>After 4, 5 and 6. Its four readings run side by side, each by a reader who has seen no answer.</td></tr>
+        <tr><th scope="row">4</th><td>8, 11</td><td>Side by side. 8 needs 2 and 4; 11 needs 1.</td></tr>
+        <tr><th scope="row">5</th><td>9, 10</td><td>Side by side after 8. 9 owns <code>buildings.ts</code>, 10 owns <code>jobs.ts</code> and <code>demolitions.ts</code>.</td></tr>
+        <tr><th scope="row">6</th><td>12, 13, 14</td><td>One after another: the step, the data run on settled code, the docs.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-measured">
+    <h2>What was measured on 29 December 2026</h2>
+    <p>Read from the committed data at <code>74b737c65</code>, the locked tax rolls (2007 to 2025) and the locked building shapes. "Spread" is the middle 80% of a source divided by Planning's figure. The scripts were scratch work and are not kept; Task 8 measures all of it again in code.</p>
+    <table id="tbl-measured">
+      <caption>The spec's figures against today's data</caption>
+      <thead><tr><th scope="col">What</th><th scope="col">Spec</th><th scope="col">Today</th><th scope="col">What the plan does</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mixed and non-housing buildings completed 2005 to 2025</th><td>633</td><td>674 (427 mixed, 247 other), and 47 with no use found. The history now judges uses.</td><td>Counts from the history.</td></tr>
+        <tr><th scope="row">With a total from Planning, the roll or the shape</th><td>605, 99% of cost</td><td>639, 95% of cost; 659 and 98.6% with footprint times stories. Planning alone reaches 398, 64% of cost. Most of the rest were finished after the flight.</td><td>The bar in Task 13 is 95%, not 99%.</td></tr>
+        <tr><th scope="row">Roll against Planning</th><td>0.63 to 1.25</td><td>0.65 to 1.25 where Planning has a column for every use of the building (142); <strong>0.63 to 4.91 where it has none for one of them</strong> (81)</td><td>Agrees once Planning's figure is whole. See the next row.</td></tr>
+        <tr><th scope="row">Planning's columns cover every use of the building</th><td>Not said</td><td>Not for 104 of 279 non-housing buildings, 31% of their cost. For 23 the homes have no column: the roll is 2.8 times Planning there, and the shape 4 times.</td><td>With homes and no housing column, Planning gives no total (Task 9).</td></tr>
+        <tr><th scope="row">Shape, height per floor</th><td>4.0 m; 0.66 to 1.55</td><td>4.0 m; 0.72 to 1.41 (173), for non-housing. <strong>For buildings of homes only it is 3.4 m</strong>, and 0.51 to 1.69 once shapes too low for the stories are left out.</td><td>One height for homes only, one for the rest, measured by the step (Task 8).</td></tr>
+        <tr><th scope="row">Footprint times stories</th><td>1.21 times high</td><td>1.32 times high (0.91 to 1.99) for non-housing, 1.12 for homes only</td><td>Measured by class.</td></tr>
+        <tr><th scope="row">Each source's own error, from the three-way comparison (log scale)</th><td>To be measured</td><td>Non-housing: Planning 0.16, roll 0.20, shape 0.19. Homes only: Planning 0.47, <strong>roll 0.00</strong>, shape 0.67: the method breaks there.</td><td>Only Planning's width comes from it, and never less than a floor (Task 8).</td></tr>
+        <tr><th scope="row">Held-out check: inside the low and high, Planning hidden</th><td>About eight in ten</td><td>84% by the roll (246), 81% by the shape (296)</td><td>Holds with widths taken against Planning.</td></tr>
+        <tr><th scope="row">Shops' floor by footprint</th><td>0.40, up to three times off</td><td>0.35 (0.09 to 1.04) on 169 buildings</td><td>Measured by the step.</td></tr>
+        <tr><th scope="row">Non-housing demolitions with a size before</th><td>73%</td><td>68% since 2005; 77% of those filed since 2008, as the roll starts in 2007</td><td>None needed.</td></tr>
+        <tr><th scope="row">Office allocation within 25% of Planning</th><td>74% of 23</td><td>82% of 17 (single-building projects)</td><td>Kept as the second check.</td></tr>
+        <tr><th scope="row">Added stories times footprint, against words</th><td>"High"</td><td><strong>2.25 times high</strong> (1.0 to 12) on 352</td><td>Scaled down by the measured middle, with that width.</td></tr>
+        <tr><th scope="row">Roll after less roll before, against words</th><td>Fourth source, no figure</td><td><strong>1.7 times high</strong> (0.98 to 11.9) on 448. It would size 3,844 of 6,779 additions.</td><td>Kept, scaled, marked estimated, with that width.</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-counts">
+      <caption>Other counts the tasks rest on</caption>
+      <thead><tr><th scope="col">What</th><th scope="col">Count</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Buildings in the history: delivered, open, ended; of each, with a Planning total</th><td>8,179, 1,375, 3,330; 1,153, 735, 360</td></tr>
+        <tr><th scope="row">Alterations that change floor or use; permits with two or more floor figures</th><td>30,212; 592</td></tr>
+        <tr><th scope="row">Permits with no sized case in their project and one on their lot; such pairs</th><td>4,285; 5,381. All sized pairs: 9,776 within a project, 6,941 on the lot only</td></tr>
+        <tr><th scope="row">Pairs on one lot filed within five years: two alterations; one or two buildings</th><td>2,332 (609 in one project); 7,163</td></tr>
+        <tr><th scope="row">Alterations filed while a building on their lot was under way</th><td>296</td></tr>
+        <tr><th scope="row">Converted figures whose use the building already held before the work</th><td>479 of 569</td></tr>
+        <tr><th scope="row">Hotel permits held; let in as a change</th><td>1,290 (211 of them unresolved); 345</td></tr>
+        <tr><th scope="row">Non-zero Planning columns under 100 and from 100 to 300 square feet; over 2 million</th><td>807, 289; 9</td></tr>
+        <tr><th scope="row">Of 79 job sizes corrected by hand, those that a source of their own project states within 2%</th><td>45. The other 34 rest on documents, or on a case not joined.</td></tr>
+        <tr><th scope="row">Delivered buildings whose shape is too low for their stories, or missing (of 2,038)</th><td>105</td></tr>
+        <tr><th scope="row">The extract: today's lots of the history; runs of equal roll years; shape pieces of the city</th><td>36,401; 57,873; 316,597 on 151,196 lots</td></tr>
+        <tr><th scope="row">Reading the whole committed history (1.3 million items)</th><td>2 s, 0.8 GB</td></tr>
+      </tbody>
+    </table>
+    <p>The shared cache holds every source but one. The rolls are <code>datasf-assessor-roll</code> and the shapes <code>building-solids</code> and <code>building-boxes</code>, all in <code>pipeline/sources.lock.json</code>. The replay's copy of the rolls is the same data and is not read. Only the energy reports (<code>96ck-qcfe</code>) are fetched, so the spec's "17% above Planning" was not checked.</p>
+  </section>
+
+  <section id="sec-findings">
+    <h2>What part 1 found, and where it is answered</h2>
+    <table id="tbl-findings">
+      <caption>Eleven findings</caption>
+      <thead><tr><th scope="col">Finding</th><th scope="col">Answer</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. A Planning case's size must reach its own building or job; cases not joined are found</th><td>Tasks 4, 9, 10. The join is for sizes only: the groups do not change.</td></tr>
+        <tr><th scope="row">2. Same floor or not, for each pair of permits</th><td>Tasks 5, 10</td></tr>
+        <tr><th scope="row">3. Figures of one permit never summed blindly</th><td>Tasks 5, 10</td></tr>
+        <tr><th scope="row">4. Converted to a use it already had</th><td>Tasks 5, 10. The use lists cannot settle it (479 of 569 figures name a use held before), so the question asks what that floor was before.</td></tr>
+        <tr><th scope="row">5. How a hotel's rooms are let</th><td>Tasks 6, 9, 10</td></tr>
+        <tr><th scope="row">6. Occupancy codes read as uses</th><td>Task 9: a use that only a code names gets no floor. The history's list is not changed.</td></tr>
+        <tr><th scope="row">7. Revisions of a building under way; a new building counted twice</th><td>Tasks 5, 9, 10</td></tr>
+        <tr><th scope="row">8. An override for sizes known to be wrong</th><td>Task 11</td></tr>
+        <tr><th scope="row">9. A third of the hotel permits let in may be no change</th><td>Tasks 6, 10: no change when the rooms are let the same way before and after and nothing else moves.</td></tr>
+        <tr><th scope="row">10. Planning columns that are not floor, are far under what was built, or are as approved</th><td>Task 9 sets the first aside. The second widens the high when another source disagrees. The third is in Planning's own width and is said in the docs; no task can turn an approved figure into a built one.</td></tr>
+        <tr><th scope="row">11. Hand readings with sizes must lean no bar or median</th><td>Task 11: they live in a file that only the last step reads. Tasks 7 and 8 test it.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Every line about homes reads the same before and after: <code>npx tsx replay/cli.ts homes-lines --against ~/.cache/sfhousing/replay/homes-before-sizes.json</code> prints no difference. Task 1 saves that file, since the branch on older descriptions may move a few answers first.</li>
+      <li>Nothing moves the dataset version: no file under <code>pipeline/</code> or <code>src/</code> changes, and <code>npm run pipeline -- version</code> prints the same at the end as at the start.</li>
+      <li>No computed figure enters the history. No file under <code>reference/history/</code>, <code>reference/lib/</code>, <code>reference/readers/</code>, <code>reference/group/</code> or <code>reference/sources.json</code> changes, so the keys of the evidence, lots, groups and history stay as they are.</li>
+      <li>Every size carries a source, stated or estimated, a low and a high. "No source is given a width of 0."</li>
+      <li>The unit is gross square feet without parking. Parking is kept apart and is in no total.</li>
+      <li>"Sharing a lot is not enough": a case on the lot sizes a permit only after a judgment that it is of the same work.</li>
+      <li>Jobs are counted through <code>wholeJobs</code> (<code>reference/history/whole-jobs.ts:55</code>), never from a project's <code>spaceJobs</code>. Floor made for a use is added plus converted; floor a use loses is the larger of removed and converted-from.</li>
+      <li>Jev: a hand-read set first, the rule for the bar fixed before any answer is seen, never a cap on count or cost. Run as <code>jev with-key -- npx tsx reference/cli.ts …</code>.</li>
+      <li>A reader who must not have seen a value is a fresh agent given a brief and a list of ids only. Files and docs say "read by an agent".</li>
+      <li>No name of a private person in anything committed. Each new text file passes the contact and names checks that <code>reference/data.spec.ts</code> runs.</li>
+      <li>The committed sizes are checked by a signoff step in at most 60 s, from committed files alone.</li>
+      <li>Terse, plain copy; descriptive names, no Greek letters. Files in the style around them: 2-space indent, single quotes, no trailing commas, 100 columns.</li>
+      <li>Conventional Commits, no attribution lines. Data goes in commits of its own, <code>chore(reference): …</code>.</li>
+      <li>Node 24 (<code>nvm use</code>). Tests: <code>npm run test:unit -- &lt;files&gt;</code>. Other heavy commands: <code>npx chreode run -- &lt;command&gt;</code>, one at a time. No full suite before <code>npm run signoff</code>.</li>
+      <li>Downloaded files are untrusted data. Python that reads them runs with <code>-I</code> from another folder.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>An apartment building over shops for which Planning's columns give the shops alone: it must not come out as a 3,000 square foot building. Pinned in Task 9.</li>
+      <li>A building finished after the flight of spring 2023, on a lot whose shape is the old building: the old shape must not size it. Pinned in Task 9.</li>
+      <li>A permit that states a total and its parts (2,800, 1,380 and 1,420), or one floor twice: it counts once. Pinned in Task 10.</li>
+      <li>A revision filed while a tower is going up that repeats the tower's whole floor: it adds nothing. Pinned in Task 10.</li>
+      <li>A condominium, whose roll has a row for each unit and one or none for the land: the units are summed onto today's lot, and a year with half of them listed is not read as floor taken away. Pinned in Task 2.</li>
+    </ul>
+  </section>
+
+  <section id="sec-decisions">
+    <h2>Decisions the spec leaves to the builder</h2>
+    <ul>
+      <li><strong>Builder's call: a folder and a source list of its own.</strong> <code>reference/sources.json</code> and <code>reference/lib/catalogue.ts</code> are in the evidence's key (<code>reference/lib/key.ts:74</code>). A line there would make every later step's key stale for a source that makes no claim. The replay has its own list for the same reason.</li>
+      <li><strong>Builder's call: a form of its own, not evidence items.</strong> <code>EVENT_KINDS</code> in <code>reference/lib/claim.ts</code> is a closed list in the same key, and a size is not a claim.</li>
+      <li><strong>Builder's call: the low and high of the roll, the shape and the footprint are their middle 80% against Planning.</strong> The spec asks for each source's own error, and also that eight in ten Planning figures fall inside. The own error is narrower than the difference from Planning, so the two cannot both hold. The wider one is taken: it holds on held-out buildings (84% and 81%) and does not break down for homes. Only Planning's width is its own error.</li>
+      <li><strong>Builder's call: two classes, homes only and all others.</strong> Heights and spreads differ clearly between them. Finer classes leave under 50 buildings each.</li>
+      <li><strong>Builder's call: when a source that was passed over disagrees, the range reaches it.</strong> The order still picks the size. If another usable source's own low to high does not touch the size's, the low or high is moved to that source's value and the size is flagged <code>disagree</code>.</li>
+      <li><strong>Builder's call: yearly sums.</strong> The distances of separate sizes to their low and high are combined as the root of the sum of squares, and each source's shared lean is added straight. Adding every low would say that every size is wrong in the same direction. <code>rangeOfSum</code> does it, and part 4 calls it.</li>
+      <li><strong>Builder's call: when the roll or the shapes in the build's lock change, <code>sizes --check</code> fails.</strong> Data products stay current as part of the change that makes them stale. The extract names the three locked files it was made from (the roll, <code>building-solids</code>, <code>building-boxes</code>); when one of them has moved on, the check exits 1, names it, and gives the commands to run: <code>sizes lots</code>, then <code>sizes</code>. Any other change of the lock does nothing.</li>
+      <li><strong>Builder's call: the roll and the shapes are read from the build's lock.</strong> <code>reference/history/area-check.ts:495</code> already does this for the roll. Reading the replay's copy would break the rule that <code>reference/</code> imports nothing of <code>replay/</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files created and changed; all of <code>reference/sizes/</code> is new, each file with its spec beside it</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>reference/sizes/form.ts</code>, <code>store.ts</code>, <code>read.ts</code></th><td>The forms, their files, and the one way to read them</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/sizes/cli.ts</code>, <code>reference/cli.ts</code></th><td>The table of <code>sizes …</code> commands; one dispatch line</td><td>1</td></tr>
+        <tr><th scope="row"><code>reference/sizes/extract.ts</code>, <code>mesh-volume.ts</code></th><td>Raw rolls and shapes to the committed extract</td><td>2</td></tr>
+        <tr><th scope="row"><code>reference/sizes/energy.ts</code>, <code>sources.json</code>, <code>sources.lock.json</code>; <code>reference/archive.ts</code></th><td>The energy reports: fetch, archive, read</td><td>3</td></tr>
+        <tr><th scope="row"><code>reference/sizes/case-of-work.ts</code>; <code>reference/rules/sizes-case-of-work.json</code></th><td>Whether a case is of a permit's own work</td><td>4</td></tr>
+        <tr><th scope="row"><code>reference/sizes/same-floor.ts</code>; <code>reference/rules/sizes-same-floor.json</code>, <code>sizes-figures.json</code></th><td>Which permits and which figures measure one floor</td><td>5</td></tr>
+        <tr><th scope="row"><code>reference/sizes/rooms.ts</code>; <code>reference/rules/sizes-rooms.json</code></th><td>How a hotel's rooms are let</td><td>6</td></tr>
+        <tr><th scope="row"><code>reference/briefs/sizes-*.md</code>, <code>reference/known/sizes-*.json</code>, <code>reference/data/sizes-answers/</code></th><td>Briefs, hand-read sets, Jev's answers</td><td>7</td></tr>
+        <tr><th scope="row"><code>reference/sizes/spreads.ts</code>, <code>range.ts</code></th><td>Heights, scales and widths from the data; the range of one size and of a sum</td><td>8</td></tr>
+        <tr><th scope="row"><code>reference/sizes/buildings.ts</code>, <code>planning.ts</code>, <code>split.ts</code></th><td>A building's total, Planning's figure and its shares, the split by use</td><td>9</td></tr>
+        <tr><th scope="row"><code>reference/sizes/jobs.ts</code>, <code>demolitions.ts</code></th><td>Floor added, removed and moved between uses; floor demolished</td><td>10</td></tr>
+        <tr><th scope="row"><code>reference/hand/sizes.json</code>, <code>reference/sizes/by-hand.ts</code></th><td>Sizes read in documents, over what the step finds</td><td>11</td></tr>
+        <tr><th scope="row"><code>reference/sizes/step.ts</code>, <code>key.ts</code>, <code>report.ts</code>, <code>known.ts</code>; <code>chreode.config.ts</code>, <code>replay/boundary.spec.ts</code>, <code>reference/boundary.spec.ts</code></th><td>The step, its check, the reports, the signoff step and the borders</td><td>12</td></tr>
+        <tr><th scope="row"><code>reference/data/sizes/</code></th><td>The extract, the sizes, the spreads, the manifests</td><td>2, 13</td></tr>
+        <tr><th scope="row"><code>docs/dev/reference-record.md</code>, <code>docs/dev/replay.md</code>, <code>CLAUDE.md</code>, <code>reference/data/NOTICE.md</code></th><td>The docs</td><td>14</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The form, the store and what part 4 reads</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/form.ts</code>, <code>store.ts</code>, <code>read.ts</code>, <code>cli.ts</code>, and <code>store.spec.ts</code>, <code>form.spec.ts</code></li>
+      <li>Modify: <code>reference/cli.ts</code> (one dispatch line, one part of <code>USAGE</code> at line 45)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>FloorUse</code> (<code>reference/lib/uses.ts</code>), <code>pack</code>, <code>unpack</code>, <code>writePrepared</code>, <code>yearOf</code>, <code>FileEntry</code> (<code>reference/lib/store.ts</code>).</li>
+      <li>Produces, the contract with part 4:
+        <pre><code data-lang="ts">export type SizeSource =
+  | 'planning' | 'planning-share' | 'roll' | 'shape' | 'footprint'        // a building's total
+  | 'office-allocation' | 'words' | 'ground-floor' | 'one-use'           // a use of it
+  | 'stories' | 'roll-change' | 'whole-building'                         // a job
+  | 'by-hand';
+export interface Amount {
+  squareFeet: number; low: number; high: number;      // low &lt; squareFeet &lt; high, unless squareFeet is 0
+  mark: 'stated' | 'estimated';
+  source: SizeSource;
+  from: string[];                                     // ids of history figures, answers, or lot:&lt;id&gt;
+}
+export type ByUse = Partial&lt;Record&lt;FloorUse, Amount&gt;&gt;;
+export type NoSize = 'no-source' | 'part-of-building-not-said' | 'buildings-missing' | 'no-lot';
+export type Flag = 'disagree' | 'planning-set-aside' | 'use-without-column' | 'code-only-use' | 'energy-far' | 'lot-shared';
+/** A building after its work, or a demolished one before it. */
+export interface ThingSize {
+  thing: string; side: 'after' | 'before';
+  total: Amount | null; byUse: ByUse; parking: Amount | null;
+  none?: NoSize; flags: Flag[];
+  /** The building whose floor this permit repeats; such a one has no size of its own. */
+  sameAs?: string;
+}
+export interface Move { from: FloorUse | 'parking'; to: FloorUse | 'parking'; amount: Amount | null; none?: NoSize }
+/** One job of floor area or use: the permits that make one floor. */
+export interface JobSize {
+  id: string;                                        // the counted permit
+  permits: string[]; projects: string[]; state: 'delivered' | 'open';
+  added: ByUse; removed: ByUse; moved: Move[];
+  none?: NoSize; flags: Flag[];
+  /** Set when it changes no floor of its own: it is in no total. */
+  notCounted?: 'floor-of-a-building' | 'no-change' | 'same-rooms';
+}
+/** What Planning gives a project as a whole: for projects under way with no building yet. */
+export interface ProjectSize { project: string; case: string; after: ByUse; before: ByUse }
+export interface LotShape { lot: string; squareFeet: number; low: number; high: number }
+export interface RollRun {
+  lot: string; first: number; last: number; floor: number; built: number; builtFirst: number;
+  stories: number; homes: number; parcels: number; useCodes: Record&lt;string, number&gt;;
+}
+export interface ShapePiece { lot: string; building: string; volume: number; footprint: number; top: number; afterFlight: boolean }
+
+// read.ts
+export interface Sizes {
+  things: Map&lt;string, ThingSize&gt;; jobs: JobSize[]; projects: Map&lt;string, ProjectSize&gt;;
+  lots: Map&lt;string, LotShape&gt;; spreads: Spreads;     // Spreads: Task 8
+}
+export function readSizes(dataDir: string): Sizes;
+// store.ts
+export function writeRows&lt;T&gt;(dir: string, rows: T[], idOf: (r: T) =&gt; string, before: FileEntry[]): FileEntry[];
+export function readRows&lt;T&gt;(dir: string, files: FileEntry[], schema: ZodType&lt;T&gt;): T[];
+// cli.ts
+export const SIZES_COMMANDS: Record&lt;string, (args: string[], at: { repoRoot: string; dataDir: string }) =&gt; Promise&lt;number&gt;&gt;;</code></pre>
+      </li>
+      <li>Files: <code>reference/data/sizes/{things,jobs,projects,lots}/&lt;bucket&gt;.ndjson.br</code>, <code>spreads.json</code>, <code>manifest.json</code>; the extract in <code>rolls/</code> and <code>shapes/</code> with <code>extract.json</code>. Buckets: the year of the id, or a lot's first digit. Lines are canonical JSON sorted by id, brotli quality 5.</li>
+    </ul>
+    <ol>
+      <li id="t1-s0"><input type="checkbox"> Save what must not move: <code>npx chreode run -- npx tsx replay/cli.ts homes-lines --out ~/.cache/sfhousing/replay/homes-before-sizes.json</code>, and the output of <code>npm run pipeline -- version</code> in the ledger.</li>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('refuses an amount whose low or high is the size itself', …);          // {squareFeet: 100, low: 100, high: 120}
+it('refuses a thing whose uses do not add up to its total', …);            // 1 square foot of rounding allowed
+it('refuses a thing with neither a total nor a reason', …);
+it('allows an amount of 0 with a low and high of 0', …);                   // a use stated as none
+it('writes the same bytes whatever the order of the rows', …);
+it('leaves alone a bucket whose rows did not change', …);
+it('refuses a bucket whose bytes are not what the manifest says', …);</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes</code>. Expected: FAIL, the modules are missing.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement the zod schemas in <code>form.ts</code> with the rules above, and <code>store.ts</code>, <code>read.ts</code>, <code>cli.ts</code>. <code>prepare</code> in <code>reference/lib/store.ts:35</code> takes evidence only, so <code>writeRows</code> makes its own <code>Prepared</code> and hands it to <code>writePrepared</code>.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the tests again, and <code>npx tsx reference/cli.ts sizes</code>. Expected: PASS; the usage and exit 2.</li>
+      <li id="t1-s5"><input type="checkbox"> Commit: <code>feat(reference): the form of a size, with its low and high</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The rolls and the shapes, by today's lot</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/extract.ts</code>, <code>mesh-volume.ts</code>, and their specs; <code>reference/data/sizes/rolls/</code>, <code>shapes/</code>, <code>extract.json</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>RollRun</code>, <code>ShapePiece</code>, <code>writeRows</code> (Task 1); <code>readLock</code>, <code>BUILD_LOCK_PATH</code>, <code>streamCsv</code>, as <code>reference/history/area-check.ts:495-545</code> uses them; <code>mapLot</code>, <code>lotFile</code>, <code>readLots</code> (<code>reference/lots/</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** `sizes lots`: reads the raw files, writes the extract. Exit 2 when the raw cache lacks one. */
+export async function lotsCommand(args: string[], at: { repoRoot: string; dataDir: string }): Promise&lt;number&gt;;
+export function readRolls(dataDir: string): Map&lt;string, RollRun[]&gt;;      // by lot, in order of years
+export function readShapes(dataDir: string): Map&lt;string, ShapePiece[]&gt;;
+export function rollAt(runs: RollRun[], year: number): RollRun | null;
+/** Files of the build's lock that differ from those the extract was made from. */
+export function extractBehind(repoRoot: string, dataDir: string): string[];
+// mesh-volume.ts
+export function meshVolume(p: { vertices: Uint8Array; indices: Uint8Array; centreY: number }): { volume: number; footprint: number; top: number };</code></pre>
+      </li>
+      <li>Rolls are kept for the lots of the history's buildings, demolitions and alterations. Shapes are kept for the whole city, since part 4 sizes start lots by them.</li>
+      <li>The mesh form is in <code>docs/dev/lot-solids.md</code>: 14 bytes a vertex (x and y as int32 on a grid of 2<sup>28</sup> steps round the world, z as uint16 in decimetres), uint32 indices. The volume is the sum of the signed prisms under the triangles. A piece with open edges, or with <code>fallback</code> set, takes volume and footprint from its <code>boxes</code>. <code>afterFlight</code> is <code>new_building</code> in <code>roofs.parquet</code> of <code>building-boxes</code>.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests, on rows and meshes made in the test
+        <pre><code data-lang="ts">it('gives a box of 10 by 20 by 6 metres 1,200 cubic metres on 200 square metres', …);   // within 1%
+it('gives a gabled roof half the volume of its box above the eaves', …);
+it('takes a piece with open edges from its boxes', …);
+it('sums the units of a condominium onto the land lot', …);              // 3 unit parcels, 1 lot, 1 run
+it('keeps one run for years that are the same, and a new run when the floor changes', …);
+it('marks a year with fewer parcels than the years on both sides as the same run', …);   // half the units listed
+it('takes the year built from parcels with floor area only', …);
+it('says which locked files the extract is behind on', …);</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/extract reference/sizes/mesh-volume</code>. Expected: FAIL.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement both files. Read parquet through <code>@duckdb/node-api</code>, a few thousand rows at a time.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests. Expected: PASS.</li>
+      <li id="t2-s5"><input type="checkbox"> Run <code>npx chreode run -- npx tsx reference/cli.ts sizes lots</code> twice. Expected: about 36,400 lots with rolls, about 58,000 runs, 151,196 lots with shapes; the second run changes no file. The folder is under 10 MB; if it is more, keep one shape row a building and lot.</li>
+      <li id="t2-s6"><input type="checkbox"> Commit the code (<code>feat(reference): the rolls and shapes by lot</code>), then the data (<code>chore(reference): the rolls and shapes by lot</code>).</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The City's energy reports, as a cross-check</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/energy.ts</code>, <code>energy.spec.ts</code>, <code>sources.json</code>, <code>sources.lock.json</code>; <code>reference/data/sizes/energy.json</code></li>
+      <li>Modify: <code>reference/archive.ts</code>, <code>reference/archive.spec.ts</code> (it archives this lock too)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>fetchSocrata</code> (<code>reference/lib/fetch.ts:49</code>), the lock helpers in <code>pipeline/lib/lock.ts</code>, <code>mapLot</code>.</li>
+      <li>Produces: <code>sizes fetch</code>, which fetches only what the lock lacks, and
+        <pre><code data-lang="ts">export interface EnergyFloor { lot: string; squareFeet: number; yearBuilt: number | null; type: string }
+export function readEnergy(dataDir: string): Map&lt;string, EnergyFloor[]&gt;;
+/** Whether the reports are far from a size: outside a third to three times it, after the measured lean. */
+export function energyFar(size: Amount, floors: EnergyFloor[], lean: number): boolean;</code></pre>
+      </li>
+      <li>First read the dataset's column list. Select the parcel, the floor area, the property type, the year built and the building's address. Leave out any column that can name a person.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('reads a report that names several parcels onto each of their lots once', …);
+it('counts a row with no floor area as skipped', …);
+it('calls 100,000 far from 350,000 and not from 250,000', …);            // lean 1
+it('archives the files of both locks', …);</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/energy reference/archive</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t3-s3"><input type="checkbox"> Run <code>npx tsx reference/cli.ts sizes fetch</code>, then <code>npx tsx reference/cli.ts archive</code>. Expected: one new source in the shared cache and in the archive.</li>
+      <li id="t3-s4"><input type="checkbox"> Commit: <code>feat(reference): the City's energy reports as a cross-check</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Which Planning case is of a permit's own work</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/case-of-work.ts</code>, <code>case-of-work.spec.ts</code>, <code>rules.ts</code>, <code>reference/rules/sizes-case-of-work.json</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>loadAllThings</code> (<code>reference/history/load.ts</code>), <code>recordView</code>, <code>AskJob</code>, <code>judgmentHash</code>, <code>readAnswerFolder</code>, <code>writeAnswerFolder</code> (<code>answer-folder.ts</code>), <code>askWanted</code>, <code>parseAskArgs</code>, <code>parseKnownArgs</code> (<code>ask.ts</code>), <code>sweepBars</code> (<code>bars.ts</code>).</li>
+      <li>Produces, and Tasks 5 and 6 follow the same pattern:
+        <pre><code data-lang="ts">export interface CasePair { thing: string; case: string; sameProject: boolean }
+/** Every sized case of the thing's project, and each on its lots filed from 10 years before to 2 after its permit. */
+export function casePairs(dataDir: string): CasePair[];
+export function caseWanted(pairs: CasePair[], things: Map&lt;string, ThingClaims&gt;, index: Index, table: SizesTable): AskJob[];
+/** By thing, the cases at or above the bar, latest approval first. In-project cases need only not be under `noBar`. */
+export function casesOfWork(dataDir: string, table: SizesTable): Map&lt;string, string[]&gt;;
+// rules.ts
+export interface SizesTable { version: number; model: 'jev-1.14.0'; guide: string; questions: Record&lt;string, Question&gt;; bars: Record&lt;string, number | null&gt; }
+export function readSizesTable(repoRoot: string, name: 'case-of-work' | 'same-floor' | 'figures' | 'rooms'): SizesTable;</code></pre>
+      </li>
+      <li>One question a pair, asked of both records whole (descriptions, days, stories, homes, Planning's columns): "Did this Planning case approve the building work that this permit carries out?" False: "The case is of other work on the lot, of an earlier or later project, or of a plan that was given up for this one."</li>
+      <li>Commands: <code>sizes case ask [--dry-run]</code>, <code>sizes case known [--sample]</code>. About 16,700 pairs, all asked.</li>
+      <li>The rule for the bar, fixed now: the lowest bar swept at which at least 95 of 100 pairs let in are right. A wrong join is far worse than none: joined by lot alone, one in ten was some 14 times too large. With no such bar, only in-project cases size anything. <code>noBar</code> is the highest bar under which at most 5 of 100 are right.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('pairs a permit with each sized case of its project', …);
+it('pairs it with a sized case on its lot in another project, by today\'s lot', …);
+it('leaves out a case filed 11 years before the permit', …);
+it('leaves out a case that states no floor', …);
+it('does not take a case on the lot with no answer', …);
+it('keeps an in-project case with no answer', …);
+it('puts the later approval first', …);</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/case-of-work</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t4-s3"><input type="checkbox"> Run <code>npx chreode run -- npx tsx reference/cli.ts sizes case ask --dry-run</code>. Expected: about 16,700 requests, none too large.</li>
+      <li id="t4-s4"><input type="checkbox"> Commit: <code>feat(reference): ask which Planning case is of a permit's work</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Which permits and which figures measure one floor</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/same-floor.ts</code>, <code>same-floor.spec.ts</code>, <code>figures.ts</code>, <code>figures.spec.ts</code>, <code>reference/rules/sizes-same-floor.json</code>, <code>sizes-figures.json</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: as Task 4; <code>wholeJobs</code>, <code>StatedAreas</code>; the answers of <code>reference/data/area-words/</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** Two permits that may make the same floor: of one job, or on one lot and filed within five years. */
+export function floorPairs(dataDir: string): { a: string; b: string; kind: 'works' | 'building-and-work' | 'buildings' }[];
+export function sameFloor(dataDir: string, table: SizesTable): (a: string, b: string) =&gt; 'yes' | 'no' | 'unsure';
+export interface Stated { id: string; permit: string; side: AreaSide; use: FloorUse; squareFeet: number; origin: 'planning' | 'words' | 'list' }
+export type Relation = 'same' | 'part-of' | 'apart';
+export function relationOf(dataDir: string, table: SizesTable): (a: Stated, b: Stated) =&gt; Relation | null;
+/** What a figure is of, where the question finds it differs from its side in the history. */
+export function roleOf(dataDir: string, table: SizesTable): (f: Stated) =&gt; { side: AreaSide; before: FloorUse | 'parking' | null };
+/** The figures of one floor, once: of two that are the same the first by origin (planning, list, words); a part goes when its whole is there. */
+export function onceEach(figures: Stated[], relation: (a: Stated, b: Stated) =&gt; Relation | null): Stated[];</code></pre>
+      </li>
+      <li>Permit pairs, one question: "Do these two permits carry out the same building work, so that the floor each one makes or changes is the same floor?" False: "Each makes or changes floor of its own, even where they belong to one project." About 9,500 pairs, buildings on one lot too.</li>
+      <li>Figures, for each permit or job with two or more of them and each converted figure. For each pair a choice of <code>same</code>, <code>first_in_second</code>, <code>second_in_first</code>, <code>apart</code>. For each figure a choice of <code>added</code>, <code>removed</code>, <code>converted</code>, <code>whole_after</code>, <code>whole_before</code>. For each converted figure, what that floor was used for before: the seven uses, <code>parking</code> or <code>not_said</code>.</li>
+      <li>The rules for the bars, fixed now. Same floor: <code>sweepBars(…, 'nearest')</code>, so that floor lost and floor counted twice are about equal; a pair weighs its square feet, or the middle size of its kind when it states none. Between the bar and <code>unsureFromOf</code> the answer is <code>unsure</code>: the history's own join stands, and the low or high reaches the other reading. Figures: the likeliest choice, when its chance is at or above the <code>least-wrong</code> bar; under it, two figures are taken as the same floor when equal within 2%, else the larger alone counts.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('pairs two permits of one job whatever their days', …);
+it('pairs an alteration with a building on its lot filed two years before', …);
+it('counts a total and its parts once', …);                       // 2,800, 1,380, 1,420 -&gt; 2,800
+it('counts one floor stated twice once, by Planning\'s figure', …);  // words 1,646 and 1,646 -&gt; 1,646
+it('adds two figures that are apart', …);
+it('drops a finished size that was read as added', …);             // role whole_after
+it('takes the larger alone when no answer settles two figures', …);
+it('gives a converted figure the use it had before', …);</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/same-floor reference/sizes/figures</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t5-s3"><input type="checkbox"> Run <code>sizes floor ask --dry-run</code> and <code>sizes figures ask --dry-run</code>. Expected: about 9,500 and about 1,500 requests.</li>
+      <li id="t5-s4"><input type="checkbox"> Commit: <code>feat(reference): ask which permits and figures are of one floor</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: How a hotel's rooms are let</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/rooms.ts</code>, <code>rooms.spec.ts</code>, <code>reference/rules/sizes-rooms.json</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: as Task 4.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type Rooms = 'night' | 'homes' | 'both' | 'none' | 'not-said';
+/** Each permit held whose form or whose uses name a hotel, a motel or a residential hotel. */
+export function roomsWanted(dataDir: string): string[];
+export function roomsOf(dataDir: string, table: SizesTable): Map&lt;string, { before: Rooms; after: Rooms }&gt;;
+/** The uses with `hotel` and `housing` as the rooms say; the others as they were. */
+export function usesByRooms(uses: Use[], rooms: Rooms): Use[];</code></pre>
+      </li>
+      <li>Two questions, of the rooms before and after the work: "How are the building's rooms let?" <code>night</code>: "To guests by the night: a tourist hotel, motel or inn". <code>homes</code>: "To people who live there: a residential hotel, group housing, supportive housing or apartments". <code>both</code>: "Some of each, as separate rooms". <code>none</code>: "It has no rooms to let". A City shelter counts as <code>homes</code>. The guide says that nearly every hotel's form and occupancy code list both, and so settle nothing.</li>
+      <li>The rule for the bar, fixed now: <code>least-wrong</code>, each permit weighing 1. Under it the answer is <code>not-said</code>, and the uses stay as the history has them. No rule rests on the form's own field.</li>
+      <li>1,290 permits, all asked, the 211 unresolved ones too.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('asks a permit whose form alone names a hotel', …);
+it('takes housing off a hotel let by the night, and hotel off one let as homes', …);
+it('keeps both where both are let', …);
+it('leaves the uses alone where nothing is said', …);
+it('leaves shops in the building as they were', …);</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/rooms</code>. Expected: FAIL. Implement. Expected: PASS. Run <code>sizes rooms ask --dry-run</code>. Expected: 1,290 requests.</li>
+      <li id="t6-s3"><input type="checkbox"> Commit: <code>feat(reference): ask how a hotel's rooms are let</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The hand-read sets, then the answers, then the bars</h2>
+    <aside data-kind="warning"><strong>Readers who have not seen a value.</strong> Each set is read by a fresh agent that gets its brief and a list of ids and nothing else: no answer, no chance, no finding of part 1. The sets are read and committed before the first request is sent.</aside>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/briefs/sizes-case-of-work.md</code>, <code>sizes-same-floor.md</code>, <code>sizes-figures.md</code>, <code>sizes-rooms.md</code>; <code>reference/known/sizes-case-of-work.json</code>, <code>sizes-same-floor.json</code>, <code>sizes-figures.json</code>, <code>sizes-rooms.json</code>; <code>reference/data/sizes-answers/{case,floor,figures,rooms}/</code></li>
+      <li>Modify: the <code>bars</code> of the four rule files; <code>reference/data.spec.ts</code> (the contact and names checks read the new files)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the <code>ask</code> and <code>known</code> commands of Tasks 4, 5 and 6; <code>readHandFile</code> (<code>reference/history/hand-file.ts:10</code>).</li>
+      <li>Each set is a list of <code>{ id(s), right: 'yes' | 'no' | 'unsure' or the choice, why, documents, drawn }</code>. <code>drawn: []</code> marks a case picked by hand; it moves no bar, as in <code>reference/known/space.json</code>.</li>
+    </ul>
+    <table id="tbl-sets">
+      <caption>What is drawn, by a fixed seed, before any answer</caption>
+      <thead><tr><th scope="col">Set</th><th scope="col">Drawn</th><th scope="col">From part 1, joined as <code>drawn: []</code></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Case of the work</th><td>150: 50 in one project, 100 on the lot only, half of each with a building</td><td>The nine jobs whose case was not joined (ranks 2, 5, 14, 23, 28, 31, 33, 42, 43)</td></tr>
+        <tr><th scope="row">Same floor</th><td>150: 60 pairs of alterations, 50 of a building and an alteration, 40 of buildings</td><td>The 90 pairs two readers read blind, where both agree. They were picked from the joins and the unsettled pairs, not from all pairs, so they move no bar</td></tr>
+        <tr><th scope="row">Figures</th><td>100 permits and jobs with two or more figures, 50 converted figures</td><td>The faults found among the 200 jobs</td></tr>
+        <tr><th scope="row">Rooms</th><td>100: 50 let in as a change, 50 not</td><td>The 50 hotel readings</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the briefs in the form of <code>reference/briefs/space.md</code>: what is read, what each answer means, "an <code>unsure</code> is a good reading", name no person. Draw the lists with <code>known --sample</code>.</li>
+      <li id="t7-s2"><input type="checkbox"> Have the four sets read, each by its own reader. Commit them: <code>chore(reference): hand-read sets for the sizes' questions</code></li>
+      <li id="t7-s3"><input type="checkbox"> Run the four <code>ask</code> commands, one after another: <code>jev with-key -- npx tsx reference/cli.ts sizes case ask</code>, then <code>floor</code>, <code>figures</code>, <code>rooms</code>. Expected: every request answered, 0 refused.</li>
+      <li id="t7-s4"><input type="checkbox"> Run each <code>known</code>. Set the bars it prints by the rules fixed in Tasks 4, 5 and 6. If fewer than 15 cases of a set lie within 0.2 of its bar, draw 40 more there, have a new reader read them blind, and set the bar once more; then it stands.</li>
+      <li id="t7-s5"><input type="checkbox"> Write the test that holds it
+        <pre><code data-lang="ts">it.each(SETS)('%s: the bar in the rules is the one its hand-read set gives', …);
+it('a case picked by hand moves no bar', …);                 // sweep with and without `drawn: []`: equal
+it('no size read by hand is in any set', …);                 // the sets have no square feet</code></pre>
+        Run it. Expected: PASS.</li>
+      <li id="t7-s6"><input type="checkbox"> Report the misses at each bar in the ledger. Commit: <code>chore(reference): answers and bars for the sizes' questions</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The heights, the scales and the widths, measured</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/spreads.ts</code>, <code>range.ts</code>, and their specs</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>readRolls</code>, <code>readShapes</code> (Task 2), <code>casesOfWork</code> (Task 4).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type SizeClass = 'homes-only' | 'other';
+/** One source against Planning: its middle, its 10th and 90th centile, on n buildings. */
+export interface Spread { n: number; middle: number; low: number; high: number }
+export interface Spreads {
+  heightPerFloor: Record&lt;SizeClass, number&gt;;          // metres
+  planning: Record&lt;SizeClass, { ownError: number }&gt;;   // on a log scale
+  roll: Record&lt;SizeClass, Spread&gt;; shape: Record&lt;SizeClass, Spread&gt;; footprint: Record&lt;SizeClass, Spread&gt;;
+  share: Spread; groundFloor: Spread;
+  added: { words: Spread; stories: Spread; rollChange: Spread };
+  allocation: Spread; energy: Spread;
+}
+/** One building that has Planning's figure and nothing else that could blur it. */
+export interface Clean { thing: string; class: SizeClass; planning: number; roll: number | null; volume: number | null; footprintStories: number | null }
+export function cleanBuildings(…): Clean[];
+export function measureSpreads(clean: Clean[], more: { … }): Spreads;
+// range.ts
+export function amountFrom(o: { value: number; source: SizeSource; class: SizeClass; spreads: Spreads; from: string[] }): Amount;
+export function reach(size: Amount, others: Amount[]): { size: Amount; disagree: boolean };
+export function rangeOfSum(amounts: Amount[], spreads: Spreads): { value: number; low: number; high: number };</code></pre>
+      </li>
+      <li>A clean building is delivered, alone on its lots, the one live building of its project, with a case of its own work, a column for each of its uses and over 1,000 square feet. The shape also needs a completion by 2022 and a mean height of at least 1.7 m a story.</li>
+      <li>A stated value stays as stated: its range is value / high to value / low of its spread. A shape is volume over the class's height, and that height is the one that brings the middle to 1. A footprint, added stories and a roll change are divided by their middle.</li>
+      <li>Planning's own error is half of (its squared difference from the roll, plus from the shape, less the roll's from the shape), each from the middle 80%. It is never less than the smallest of the three differences over the square root of 2. The width is 1.28 times it, on a log scale.</li>
+      <li><code>share</code> is measured on projects of two or more buildings that each stand alone on a lot: a building's share of Planning's figure against its roll.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('finds the height that brings the middle building to Planning\'s figure', …);
+it('leaves out a building with homes and no housing column', …);
+it('leaves out a shape too low for its stories', …);
+it('gives a roll of 100,000 the range 80,000 to 153,846 at a spread of 0.65 to 1.25', …);
+it('gives no source a width of 0, whatever the three-way comparison finds', …);   // roll and shape equal on every building
+it('moves the low to a source whose range does not touch it, and says so', …);
+it('leaves the range alone when the other source\'s range touches it', …);
+it('gives 100 equal sizes a narrower range than their lows and highs added up', …);
+it('never reads the sizes read by hand', …);                                      // the module does not import by-hand</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/spreads reference/sizes/range</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t8-s3"><input type="checkbox"> Print the measured spreads on the committed data with <code>sizes spreads</code> and hold them against the table in <a href="#sec-measured">what was measured</a>. Expected: heights within 0.2 m of 4.0 and 3.4, the ends of the roll's and shape's spreads within 0.1. A larger difference is explained in the ledger before going on.</li>
+      <li id="t8-s4"><input type="checkbox"> Commit: <code>feat(reference): measure how far off each source of a size is</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Buildings</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/planning.ts</code>, <code>buildings.ts</code>, <code>split.ts</code>, and their specs</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>amountFrom</code>, <code>reach</code>, <code>Spreads</code> (Task 8); <code>casesOfWork</code> (4); <code>sameFloor</code> (5); <code>roomsOf</code>, <code>usesByRooms</code> (6); <code>rollAt</code> (2); the project's <code>floorAreaCase</code>, <code>coversBuildings</code>, <code>officeAllocated</code> (<code>reference/history/projects.ts:166</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface PlanningFloor { case: string; byUse: Partial&lt;Record&lt;Use, number&gt;&gt;; parking: number; from: string[] }
+/** Planning's figure for the building, or null with why it is set aside. */
+export function planningFloor(b: BuildingInputs): { floor: PlanningFloor } | { setAside: 'no-case' | 'homes-without-column' | 'not-floor' };
+export function sharePlanning(floor: PlanningFloor, buildings: BuildingInputs[]): Map&lt;string, PlanningFloor&gt; | 'buildings-missing';
+export function totalOf(b: BuildingInputs, spreads: Spreads): { total: Amount | null; none?: NoSize; flags: Flag[] };
+export function splitByUse(b: BuildingInputs, total: Amount, spreads: Spreads): { byUse: ByUse; flags: Flag[] };
+export function buildingSizes(at: { dataDir: string; repoRoot: string }, spreads: Spreads): ThingSize[];</code></pre>
+      </li>
+    </ul>
+    <p>The spec's order for a total stands: Planning or its share, the roll, the shape, footprint times stories, none. These rules fill what it leaves open.</p>
+    <ul>
+      <li>Two building permits of one floor (Task 5, <code>yes</code>) are one building: the delivered one keeps the size, else the later. The other gets <code>sameAs</code> and no size.</li>
+      <li>The case is the latest approved one of the building's own work. With homes in the building and no housing column, Planning gives no total. With another use and no column, the total stands, that use has no amount, and the size is flagged <code>use-without-column</code>.</li>
+      <li>A column under 300 square feet in a new building is not floor. Nor is a total outside a third to three times both the roll and the shape, when those two are within 1.5 times of each other. Both are flagged <code>planning-set-aside</code>.</li>
+      <li>Shares go by shape or, for a building with none, by footprint times stories, both turned to square feet by Task 8's scales so that they compare. A building is missing from the history when Planning's homes are over 1.25 times those of the project's buildings.</li>
+      <li>The roll is the first after the completion on which the year built is no earlier than the year before the filing. It counts only alone on its lots.</li>
+      <li>The shape needs a completion by 31 December 2022 and the height test of Task 8. On a lot that holds several of the history's buildings it is divided by their stories, takes the <code>share</code> spread and is flagged <code>lot-shared</code>. After the flight only a piece marked <code>afterFlight</code> gives a footprint.</li>
+      <li>The split is the spec's: Planning, the office allocation, a figure in words, one use, the ground floor, else <code>unknown</code>. The rooms of Task 6 decide between hotel and housing first. A use that only an occupancy code names gets no floor and is flagged <code>code-only-use</code>.</li>
+      <li>The uses always add up to the total. A use's amount from words above the total is cut to it. When the ground floor's high is above the total, the total is its high.</li>
+      <li>An open building is sized by Planning or its words, else by the roll when that shows it standing (floor, and a year built no earlier than its filing), else <code>none</code>. 300 Toni Stone is one: no source gives its completion. An ended building has Planning, its words or <code>none</code>.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('takes Planning\'s figure before the roll and the shape', …);
+it('does not size apartments over shops by a case that gives the shops alone', …);   // retail 3,000; roll 42,000 -&gt; 42,000, roll
+it('keeps Planning\'s total when only the shops have no column', …);
+it('does not size a building finished in 2024 by the shape of the old one', …);       // no roll -&gt; none
+it('sets aside a column of 37 square feet', …);                                       // the count of homes
+it('sets aside a total five times the roll and the shape', …);
+it('widens the high to a roll far above Planning, and says they disagree', …);        // 91,300 against 230,000
+it('shares 400,000 over two buildings by their shapes, adding up to 400,000', …);
+it('gives the offices of a project to the one building whose permit names them', …);
+it('does not share when Planning has 300 homes and the buildings 120', …);
+it('passes over the roll of a lot with two buildings', …);
+it('puts a hotel let by the night under hotel, though its form lists housing', …);
+it('gives no floor to industrial that only code S-2 names', …);
+it('counts a building filed again under a second permit once', …);
+it('gives shops 0.35 of the footprint, estimated, with the measured low and high', …);
+it('leaves a mixed building with no split under unknown', …);
+it('sizes an open building by a roll that shows it standing', …);              // 300 Toni Stone, 319,000
+it('gives an ended building with no Planning figure no size, with a reason', …);</code></pre>
+      </li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/planning reference/sizes/buildings reference/sizes/split</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t9-s3"><input type="checkbox"> Commit: <code>feat(reference): a size by use for each building</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Additions, changes of use and demolitions</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/jobs.ts</code>, <code>demolitions.ts</code>, and their specs</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>wholeJobs</code>; <code>sameFloor</code>, <code>roleOf</code>, <code>relationOf</code>, <code>onceEach</code> (Task 5); <code>roomsOf</code> (6); <code>casesOfWork</code> (4); <code>totalOf</code> (9); <code>amountFrom</code> (8).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** The permits of the jobs, by the floor they make: a job of two floors parts, two jobs of one floor join. */
+export function floorGroups(jobs: WholeJob[], same: (a: string, b: string) =&gt; 'yes' | 'no' | 'unsure'): string[][];
+export function jobSizes(at: { dataDir: string; repoRoot: string }, spreads: Spreads): JobSize[];
+export function demolitionSizes(at: { dataDir: string; repoRoot: string }, spreads: Spreads): ThingSize[];</code></pre>
+      </li>
+    </ul>
+    <ul>
+      <li><strong>Not counted.</strong> A job whose floor is a building's own (Task 5, <code>yes</code> with a building) is <code>floor-of-a-building</code>. One whose only change is between hotel and housing, with the rooms let the same way before and after, is <code>same-rooms</code>. One whose only figures are converted from a use to the same use is <code>no-change</code>. Each stays in the file with its reason.</li>
+      <li><strong>Added</strong>, the spec's order: Planning after less before of a case of this work; a figure in words, by <code>roleOf</code> and <code>onceEach</code>; added stories times footprint; the change between the rolls, alone on the lot with no other job or building there between the two years; none. The two estimates are divided by their middles.</li>
+      <li>Planning's figures are read use by use. When one use falls and another grows, the smaller of the two is a move and only the rest is added or removed.</li>
+      <li><strong>Moved</strong>: Planning or words. When every use of the building changes, the building's size moves, source <code>whole-building</code>. When part of it changes and nothing says how much, <code>part-of-building-not-said</code>. The use before comes from the figure's answer, else from the one use that left, else <code>unknown</code>.</li>
+      <li>Homes made from a garage or storage move from <code>parking</code> to housing and add nothing.</li>
+      <li>A job that adds and moves keeps both, each from its own figures. Work beside a new building keeps the floor lost in the old one, and never the new one's.</li>
+      <li><strong>Demolished</strong>: Planning's figure before, of a case of this work; else the last roll before the permit's work, up to its completion year; else none. A lot where another building also stood is flagged <code>lot-shared</code>, and the roll is not used.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('counts a total with its parts once', …);                                // 2,800, 1,380, 1,420 -&gt; 2,800
+it('adds nothing for a revision of a tower under way that repeats its floor', …);
+it('parts a job whose permits make two floors, and adds both', …);
+it('joins two jobs of one floor and counts it once', …);
+it('reads "change of use of an existing 9,000 sf building" as 9,000 moved', …);
+it('counts no change for a shop made into a shop', …);
+it('counts no change for a hotel whose rooms are let as before', …);
+it('moves the whole building when every use changes', …);
+it('gives no size when part of a building changes and nothing says how much', …);
+it('moves a garage made into a home from parking, and adds nothing', …);
+it('splits offices 100 to 20 and hotel 0 to 90 into 80 moved and 10 added', …);
+it('scales added stories by the measured middle', …);
+it('does not use the rolls when a second job finished between them', …);
+it('takes the last roll before the work for a building taken down', …);
+it('gives a job of unsure floor a low or high that reaches the other reading', …);</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/jobs reference/sizes/demolitions</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t10-s3"><input type="checkbox"> Commit: <code>feat(reference): the floor each job adds, removes and moves</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: Sizes read by hand</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/hand/sizes.json</code>, <code>reference/sizes/by-hand.ts</code>, <code>by-hand.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface HandSize {
+  thing: string;                                       // permit:&lt;id&gt;, a building, a demolition or any permit of a job
+  part: 'total' | 'added' | 'removed' | 'moved';
+  use: FloorUse; usedBefore?: FloorUse | 'parking';
+  squareFeet: number; low: number; high: number;
+  measure: 'gross' | 'Planning Code gross' | 'net new' | 'not said';
+  built: boolean;                                      // as built, not as approved
+  documents: string[]; page: string | null; why: string;
+}
+export function readHandSizes(repoRoot: string): HandSize[];
+/** Lays the hand sizes over the made ones, source `by-hand`; throws on one that names no size. */
+export function layOver(things: ThingSize[], jobs: JobSize[], hand: HandSize[]): void;</code></pre>
+      </li>
+      <li>The first entries are the job sizes that part 1's readers corrected. For 34 of the 79 no source of their own project states the size. Those go in now, less any that a held case in another project states, which is Task 4's to find. The rest go in only where Task 13 finds the step still wrong.</li>
+      <li>The low and high are the lowest and highest that the documents give, or 10% either way when one document gives one figure.</li>
+    </ul>
+    <aside data-kind="warning"><strong>A second reader who has not seen the size.</strong> Each entry is read again from its documents by a fresh agent that gets the permit and the documents and not the figure. Where the two are over 10% apart, the range covers both, and <code>why</code> says so.</aside>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('puts a hand size in place of the made one and keeps the other uses', …);
+it('refuses an entry with no document', …);
+it('refuses an entry whose thing is not in the history', …);
+it('names none of the 15 large buildings', …);                    // they test the step
+it('is imported by step.ts and known.ts alone', …);               // no spread, bar or middle can read it</code></pre>
+      </li>
+      <li id="t11-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes/by-hand</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t11-s3"><input type="checkbox"> Write the 34 entries, have them read a second time, and commit: <code>feat(reference): sizes read in documents, over the made ones</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: The step, its check and its reports</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/step.ts</code>, <code>key.ts</code>, <code>report.ts</code>, <code>known.ts</code>, and their specs</li>
+      <li>Modify: <code>chreode.config.ts:301</code> (a step after <code>reference:history</code>), <code>reference/cli.ts:96</code> (<code>key --files sizes</code>), <code>reference/boundary.spec.ts</code>, <code>replay/boundary.spec.ts:24,112</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: everything above; <code>closure</code>, <code>hashFiles</code>, <code>keyOf</code>, as <code>reference/history/key.ts</code> uses them.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const SIZES_ENTRIES = ['reference/sizes/step.ts'];
+/** The history's two keys, the extract's files, the four answer folders, the rules, the hand sizes and the code. */
+export function sizesInputs(repoRoot: string, dataDir: string): SizesInputs;
+export function makeSizes(at: { repoRoot: string; dataDir: string }, o?: { hand?: boolean; hide?: 'planning' }): Sizes;
+/** What fails a size: an id that is in no input, uses that do not add up, a thing left out, a job counted twice. */
+export function traceSizes(sizes: Sizes, at: { repoRoot: string; dataDir: string }): string[];
+export function knownSizes(at: { repoRoot: string; dataDir: string }): KnownReport;</code></pre>
+      </li>
+      <li><code>sizes [--check]</code> makes the sizes, or says that the committed ones are not what the inputs give (exit 1). It exits 1 too when <code>extractBehind</code> names a file, and says to run <code>sizes lots</code>, then <code>sizes</code>.</li>
+      <li><code>sizes report [--markdown]</code>: by class and state, how many have a size, by source, with their cost, the median width, each reason for none and each flag; by year, square feet by use built, added, moved and demolished, with <code>rangeOfSum</code>.</li>
+      <li><code>sizes known</code>: the 15 large buildings and the 200 read jobs with the hand sizes left out; the held-out check with Planning hidden; the Downtown Plan's buildings; the energy reports.</li>
+      <li><code>sizes show &lt;permit:id&gt;</code>: one size with every source considered and why each was passed over.</li>
+      <li>In the replay's border, <code>reference/sizes/read</code>, <code>form</code> and <code>range</code> join what all of <code>replay/</code> may import, and <code>reference/sizes/</code> joins <code>ANSWERS</code>, so an engine may not read it.</li>
+    </ul>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('gives every building and demolition of the history a size or a reason', …);
+it('puts every permit of every whole job in one job size', …);
+it('fails a size whose source id is in no input', …);
+it('says which file is not what the inputs give, and writes nothing', …);
+it('exits 1 and names the commands when the build\'s lock has newer shapes', …);
+it('makes nothing again when the key is the same', …);
+it('hides Planning from the total, and still reads its columns for the split', …);
+it('lets the replay import read.ts, and no engine', …);</code></pre>
+      </li>
+      <li id="t12-s2"><input type="checkbox"> Run <code>npm run test:unit -- reference/sizes reference/boundary reference/cli replay/boundary</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t12-s3"><input type="checkbox"> Add the step <code>{ label: 'reference:sizes', run: 'npx tsx reference/cli.ts sizes --check', when: ['reference', 'dataset'] }</code> (the lock's rule triggers <code>dataset</code>) and run <code>npm run signoff -- --dry-run</code>. Expected: the plan names it.</li>
+      <li id="t12-s4"><input type="checkbox"> Commit: <code>feat(reference): make and check the sizes</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: The data run, held to what is known</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/data/sizes/{things,jobs,projects,lots}/</code>, <code>spreads.json</code>, <code>manifest.json</code>, <code>reference/sizes/committed.spec.ts</code></li>
+      <li>Modify: <code>reference/hand/sizes.json</code>, and the owning file of any rule found wrong</li>
+    </ul>
+    <p>A miss below is traced to its cause. A cause in the rules is fixed for every record, with a test. Only a cause in a source goes to the hand sizes, and it stays a miss in <code>sizes known</code>.</p>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Run <code>npx chreode run -- npx tsx reference/cli.ts sizes</code>, then <code>sizes --check</code> under <code>/usr/bin/time -l</code>. Expected: exit 0 twice; the check within 60 s.</li>
+      <li id="t13-s2"><input type="checkbox"> Run <code>sizes report</code>. Expected: a total for at least 95% of the mixed and non-housing buildings completed 2005 to 2025, and of their cost; at least 95% of buildings of homes only; at least 65% of the non-housing demolitions.</li>
+      <li id="t13-s3"><input type="checkbox"> Run <code>sizes known</code>. Expected:
+        <ul>
+          <li>each of the 15 large buildings with the right uses and a known size inside its low and high. Three of them are jobs and one is still open in the history. In the trial, the hotel at 888 Howard (Planning 771,407, documents 430,000 to 487,900) and 1100 Van Ness (roll 496,104, documents 250,000) missed. The spec asks for all 15: each miss left is named with its cause in the docs and the report to the owner;</li>
+          <li>with Planning hidden, 75 to 85% of Planning's figures inside the low and high, for each class. Outside that, the class's spread is wrong: find why;</li>
+          <li>the Downtown Plan's office buildings no further off than <code>history area check</code> has them today;</li>
+          <li>of the 200 read jobs, more right than the 88 of part 1. The count is reported and is no gate.</li>
+        </ul>
+      </li>
+      <li id="t13-s4"><input type="checkbox"> Read by a fresh agent who has not seen the sizes: 40 buildings and 40 jobs drawn by seed (10 from each quarter of cost), sized from their records and public documents. Then compare. Expected: 7 in 10 or more of those that could be sized are inside the low and high. Report the rest by cause.</li>
+      <li id="t13-s5"><input type="checkbox"> Write <code>committed.spec.ts</code> with the results as fixed facts: the coverage, the held-out share within 75 to 85%, each large building, and that 1345 Turk's and 98 Pennsylvania's revisions add no floor. Run it. Expected: PASS.</li>
+      <li id="t13-s6"><input type="checkbox"> Run <code>npx tsx reference/cli.ts history --check</code>, <code>npx tsx replay/cli.ts homes-lines --against ~/.cache/sfhousing/replay/homes-before-sizes.json</code> and <code>npm run pipeline -- version</code>. Expected: exit 0; no difference; the version of the start.</li>
+      <li id="t13-s7"><input type="checkbox"> Commit: <code>chore(reference): sizes by use for the construction record</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: The docs, and the end</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/reference-record.md</code>, <code>docs/dev/replay.md</code>, <code>CLAUDE.md</code>, <code>reference/data/NOTICE.md</code></li>
+    </ul>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> In <code>reference-record.md</code> add "Sizes": what is given, the order of sources, the measured spreads, what sets Planning aside, jobs and what is not counted, the four questions with their bars, the hand sizes, every command, what makes the files stale. Correct "Sizes per job are not made here" and the keys table (line 907). Say what stays unknown: figures as approved and not as built; open and ended buildings; 300 Toni Stone, which has no completion in any source and only the roll of 2025 for a size.</li>
+      <li id="t14-s2"><input type="checkbox"> In <code>replay.md</code> say what part 4 reads: <code>readSizes</code> and <code>rangeOfSum</code>, <code>projects</code> for work under way with no building, <code>lots</code> for start lots with no roll area, and that jobs with <code>notCounted</code> are in no total.</li>
+      <li id="t14-s3"><input type="checkbox"> Add the <code>sizes</code> rows to <code>CLAUDE.md</code>'s commands, the energy reports and rolls to <code>NOTICE.md</code>. Run <code>npm run lint</code>. Expected: PASS. Commit: <code>docs: the sizes of the construction record</code></li>
+      <li id="t14-s4"><input type="checkbox"> Run <code>npm run signoff</code>. Expected: every step passes, <code>reference:sizes</code> within 60 s. The history page and the dataset need no rebuild, as neither reads the sizes: say so in the PR.</li>
+    </ol>
+  </section>
+
+  <section id="sec-coverage">
+    <h2>Where each line of the spec is built</h2>
+    <table id="tbl-coverage">
+      <caption>Spec to task</caption>
+      <thead><tr><th scope="col">Spec</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">At most one size by use, with source, mark, low and high</th><td>1, 12</td></tr>
+        <tr><th scope="row">Where a total comes from; shares; the split by use</th><td>9</td></tr>
+        <tr><th scope="row">Demolitions, additions, changes of use</th><td>10</td></tr>
+        <tr><th scope="row">Low and high measured; the three-way comparison; no width of 0</th><td>8</td></tr>
+        <tr><th scope="row">The office allocation as a second check</th><td>8 (<code>allocation</code>), 13</td></tr>
+        <tr><th scope="row">The energy reports flag and never size</th><td>3, 12</td></tr>
+        <tr><th scope="row">The 15 large buildings; Planning hidden; the Downtown Plan</th><td>12, 13</td></tr>
+        <tr><th scope="row">What part 4 needs: sizes under way, start lots by shape, the record's range, the count with no size</th><td>1, 8 and 12 (<code>projects</code>, <code>lots</code>, <code>rangeOfSum</code>, <code>none</code>)</td></tr>
+        <tr><th scope="row">The start of 2005, the replay's lines, the guesses</th><td>Part 4</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-open">
+    <h2>Open questions</h2>
+    <aside data-kind="question"><strong>1. Should a planned building with no Planning figure get an estimate from its homes?</strong> For 631 of 1,375 open buildings and 2,966 of 3,330 ended ones neither Planning nor a description states the floor. The spec's order ends at "none", so this plan leaves them unknown and counts them. Part 4's lines for floor authorised, and work under way in 2005, will feel it. Recommended: leave them unknown here, and decide in part 4's plan, where the need can be measured. An estimate from homes would be a new source with a spread of its own.</aside>
+    <aside data-kind="question"><strong>2. For buildings of homes only, should the roll come before Planning?</strong> The spec puts Planning first for all. For homes-only buildings the three-way comparison puts nearly all of the error on Planning (0.47) and the shape (0.67) and none on the roll, though it also breaks down there, so this is weak evidence. Recommended: keep the spec's order. The wide range says how unsure it is, and homes, not floor, are what the record is judged on there.</aside>
+  </section>
+</article>
