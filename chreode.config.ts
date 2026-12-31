@@ -330,7 +330,7 @@ export default defineConfig({
       when: ['reference', 'dataset']
     },
     // The replay's committed files are what its commands give from their inputs, and its score
-    // tells the engines made to pass and to fail apart (`selftest`; about 40 seconds in all).
+    // tells the engines made to pass and to fail apart (`selftest`; about 45 seconds in all).
     { label: 'replay:check', run: 'npx tsx replay/cli.ts check', when: ['replay'] },
     { label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },

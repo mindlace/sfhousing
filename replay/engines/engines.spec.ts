@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { importsOf } from '../../reference/lib/imports';
 import { guessCode } from '../guesses/readings';
+import { floorOf } from '../lib/floor';
 import type {
   Engine,
   EngineState,
@@ -114,11 +115,76 @@ describe('a history of the record’s buildings moved or drawn', () => {
   });
 });
 
-describe('an average year', () => {
-  it('cannot say floor, which its buildings do not have', () => {
-    const history = averageYear(record).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
-    expect(history.projects.flatMap((p) => p.things).some((t) => t.floor)).toBe(false);
-    expect(history.cannotSay).toContain('floor-area');
+describe('the floor of an average year', () => {
+  const floors = (homes: number, day: string, byUse: Parameters<typeof floorOf>[0]): Thing =>
+    building({
+      homes,
+      events: { authorised: day, completed: day },
+      floor: floorOf(byUse)
+    });
+  // 42 buildings without homes and 42 with, of which 21 hold a shop, all in two of the years.
+  const made = historyOf(
+    [2006, 2015].flatMap((year) =>
+      Array.from({ length: 21 }, (_, i) => [
+        floors(0, `${year}-03-01`, { office: 1000 * (i + 1), unknown: 10 }),
+        floors(4, `${year}-04-01`, i % 2 ? { housing: 4000 } : { housing: 4000, retail: 500 })
+      ]).flat()
+    )
+  );
+  const history = averageYear(made).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+  const readings = measure(history, CONTEXT);
+  const values = (line: string) => [
+    ...new Set(readings.filter((r) => r.line === `work/${line}`).map((r) => r.value))
+  ];
+
+  it('gives every year the mean square feet of each use, authorised and completed', () => {
+    for (const step of ['authorised', 'completed']) {
+      // 462,000 square feet of offices in 21 years.
+      expect(values(`${step}-office`)).toEqual([22_000]);
+      expect(values(`${step}-unknown`)).toEqual([20]);
+      expect(values(`${step}-housing`)).toEqual([8000]);
+      expect(values(`${step}-all`)).toEqual([values(`${step}-retail`)[0]! + 22_000]);
+    }
+    expect(values('authorised-retail')[0]).toBeCloseTo((22 * 500) / 21, 0);
+  });
+
+  it('gives every year the mean number of buildings that hold a use besides housing', () => {
+    // Two without homes and one with a shop.
+    expect(values('buildings-authorised')).toEqual([3]);
+    expect(values('buildings-completed')).toEqual([3]);
+  });
+
+  it('says the floor of buildings, and nothing of what becomes of them', () => {
+    expect(history.cannotSay).not.toContain('floor-area');
+    expect(history.cannotSay).not.toContain('buildings-without-homes');
+    expect(history.cannotSay).toContain('building-lives');
+  });
+
+  it('leaves its buildings with homes as they are without it', () => {
+    const bare = {
+      ...made,
+      projects: made.projects.map((p) => ({
+        ...p,
+        things: p.things.map(({ floor: _floor, ...thing }) => thing)
+      }))
+    };
+    const homes = (of: ReplayedHistory) =>
+      measure(of, CONTEXT).filter((r) => /^(pace|size|irregularity)/.test(r.line));
+    const without = averageYear(bare).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+    expect(homes(history)).toEqual(homes(without));
+  });
+});
+
+describe('the floor of independent projects', () => {
+  it('is that of the buildings drawn', () => {
+    const own = building({ events: { authorised: '2010-05-01' }, floor: floorOf({ office: 900 }) });
+    const history = independent(historyOf([own])).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+    const drawn = history.projects.flatMap((p) => p.things);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.every((t) => t.floor === own.floor || t.floor?.total?.squareFeet === 900)).toBe(
+      true
+    );
+    expect(history.cannotSay).not.toContain('floor-area');
   });
 });
 
@@ -476,7 +542,6 @@ describe('the average year', () => {
       'kinds/stalled',
       'kinds/building-ended',
       'kinds/several-buildings',
-      'kinds/new-homes-unknown',
       'sites/second-try'
     ])
       expect(values(line)).toEqual([]);

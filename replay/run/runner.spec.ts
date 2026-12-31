@@ -10,8 +10,11 @@ import { readHotelsAndShops } from '../market/hotels-and-shops';
 import { readOffice } from '../market/office';
 import { recordedMarket } from '../market/recorded';
 import { costIndexValues, readSeries, type SeriesPoint } from '../market/series';
+import { datedFloor, recordFloor } from '../record/floor';
+import { officeApprovals } from '../record/office';
 import { readRecord } from '../record/read';
 import { readSales } from '../sales/by-lot';
+import { officeOpening } from '../start/office';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { EngineFailed, runEngine, SEEDS } from './runner';
 
@@ -147,6 +150,19 @@ describe('running an engine', () => {
       () => readOffice(repoRoot),
       () => readHotelsAndShops(repoRoot),
       () => [...rollPages(repoRoot)]
+    ]) {
+      expect(() => ran(engine(() => void read()))).toThrow(
+        /engine tried, seed 1: .*an engine may not read this as it runs/
+      );
+    }
+  });
+
+  it('stops an engine that asks for the floor of the record or for what the City approved', () => {
+    for (const read of [
+      () => recordFloor(repoRoot),
+      () => datedFloor(repoRoot),
+      () => officeApprovals(repoRoot, record),
+      () => officeOpening(repoRoot, [])
     ]) {
       expect(() => ran(engine(() => void read()))).toThrow(
         /engine tried, seed 1: .*an engine may not read this as it runs/

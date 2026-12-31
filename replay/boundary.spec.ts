@@ -268,6 +268,7 @@ describe('what an engine cannot reach', () => {
     ['the sales by lot', '../sales/by-lot', `${START}, with each lot's lastSale`],
     ['the record', '../record/read', START],
     ['the record with its sites', '../record/sites', START],
+    ['the floor of the record', '../record/floor', START],
     ['the office approvals', '../record/office', START],
     ['what was held under the office limit', '../start/office', START],
     ["the record's own files", '../../reference/lib/store', START],

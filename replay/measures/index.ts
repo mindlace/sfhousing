@@ -29,20 +29,20 @@ export const FAMILIES: Record<Family, FamilyModule> = {
   work
 };
 
-const families = (): FamilyModule[] => Object.values(FAMILIES);
+const NAMES = Object.keys(FAMILIES) as Family[];
 
 export function allLines(): MeasuredLine[] {
-  return families().flatMap((family) => family.lines);
+  return NAMES.flatMap((name) => FAMILIES[name].lines);
 }
 
 /**
- * Cuts at `context.until`, then reads every family, or the one named. A line the history cannot say
+ * Cuts at `context.until`, then reads every family, or those named. A line the history cannot say
  * is left out. The history must cover the context's window: a year it does not cover reads as 0.
  */
 export function measure(
   history: ReplayedHistory,
   context: MeasureContext,
-  only?: Family
+  families: readonly Family[] = NAMES
 ): Reading[] {
   const held = cut(history, context.until);
   const unsaid = new Set(
@@ -50,7 +50,7 @@ export function measure(
       .filter((line) => line.needs.some((need) => history.cannotSay.includes(need)))
       .map((line) => line.id)
   );
-  return (only ? [FAMILIES[only]] : families())
-    .flatMap((family) => family.read(held, context))
+  return families
+    .flatMap((name) => FAMILIES[name].read(held, context))
     .filter((r) => !unsaid.has(r.line));
 }

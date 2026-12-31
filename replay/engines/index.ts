@@ -18,6 +18,7 @@ import {
 } from '../lib/form';
 import { theRecord } from '../record/sites';
 import { averageYear } from './average-year';
+import { allFinished, evenFloors, usesExchanged } from './faults';
 import { independent } from './independent';
 import type { AskedData, ListedEngine } from './listed';
 import { shuffledYears } from './moved-years';
@@ -67,6 +68,9 @@ export const ENGINES: Record<string, (data?: AskedData) => Promise<ListedEngine>
   'shuffled-years': from(shuffledYears),
   independent: from(independent),
   'average-year': from(averageYear),
+  'uses-exchanged': from(usesExchanged),
+  'even-floors': from(evenFloors),
+  'all-finished': from(allFinished),
   today: today(true),
   'today-without-cases': today(false)
 };

@@ -1,6 +1,13 @@
 /** How close an engine's runs come to the record, line by line and cell by cell. */
 
-import type { CannotSay, Line, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
+import type {
+  CannotSay,
+  Family,
+  Line,
+  MeasureContext,
+  Reading,
+  ReplayedHistory
+} from '../lib/form';
 import { pick, seeded } from '../lib/random';
 import { allLines, measure } from '../measures';
 import { crps, quantile } from './crps';
@@ -240,12 +247,14 @@ function differsAt(one: Reading[], other: Reading[]): string | null {
 /**
  * Measures each history. One that is the same object as an earlier one is not measured again, and
  * none is kept once measured. With `sameEveryRun`, a history measuring unlike the first throws.
+ * `families`: those measured, all of them when not given.
  */
 export function runsOf(
   id: string,
   histories: Iterable<ReplayedHistory>,
   context: MeasureContext,
-  sameEveryRun?: boolean
+  sameEveryRun?: boolean,
+  families?: readonly Family[]
 ): Runs {
   const measured = new WeakMap<ReplayedHistory, Reading[]>();
   // Only the values of a run are read, and a sum's range takes time.
@@ -253,7 +262,7 @@ export function runsOf(
   const runs: Reading[][] = [];
   const cannotSay = new Set<CannotSay>();
   for (const history of histories) {
-    const readings = measured.get(history) ?? measure(history, valuesOnly);
+    const readings = measured.get(history) ?? measure(history, valuesOnly, families);
     measured.set(history, readings);
     const differs = sameEveryRun && runs.length > 0 ? differsAt(runs[0], readings) : null;
     if (differs !== null) {

@@ -66,6 +66,6 @@ export async function run(args: string[], io: Io): Promise<number> {
   const { history, context } = theRecord(resolve(import.meta.dirname, '../..'));
   const only = asked === 'all' ? undefined : asked;
   const lines = allLines().filter((line) => !only || line.family === only);
-  for (const row of tables(lines, measure(history, context, only))) io.out(row);
+  for (const row of tables(lines, measure(history, context, only && [only]))) io.out(row);
   return 0;
 }
