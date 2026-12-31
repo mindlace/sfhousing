@@ -9,11 +9,15 @@
 //     where `move` needs it.
 //
 //   npx tsx scripts/move-shapes.ts move before.json [--ids <old-to-new.json>] [--towers <dir>]
-//       [--dry-run]
+//       [--heights <json>] [--dry-run]
 //     With the new outlines, boxes and roofs locked: writes each file once, with its origin, its id
 //     (`--ids`: an object from old ids to new ones), what it replaces, its lots, its name and, when
 //     it carries over, its review's hashes. Prints what it did as JSON. Exit 1, nothing written,
 //     when a file cannot go with its building, 2 when it cannot run. A second run changes nothing.
+//     A model's heights change as much as its ground did, the other way (raise-shape.ts). Files that
+//     were moved before this did so get it now, but not one that was edited since or judged since:
+//     `--heights`, an object from ids to true or false, says that one's heights are to be moved all
+//     the same, or never.
 //
 // What moved is kept in pipeline/outlines/moved-shapes.json, by the building's id of now, one line
 // each (`MovedShape`):
@@ -21,8 +25,10 @@
 //   oldBid         the id before, when `--ids` gave another
 //   lots           { before, after }, when they changed
 //   replaces       { before, after }, when it changed
-//   groundMovedM   metres that the building's ground, and so the model, rose (or sank, below 0),
-//                  when over 0.05
+//   groundMovedM   metres that the building's ground rose (or sank, below 0), from 0.02 on
+//   heightsMovedM  metres that were added to the model's heights for it, so that it did not rise or
+//                  sink with its ground
+//   heightsLeft    why they were not, so that it did
 //   footprint      { beforeM2, lostM2, wonM2, share } of a file with a review: the footprint as the
 //                  survey has it before, what it lost and won, over 5 m² together, and their share
 //                  of the footprint before
@@ -60,6 +66,7 @@ import {
 import { replacedBy, siteOf, type RawFiles, type TowerSite } from '../pipeline/lib/towers/site.js';
 import { openCity } from '../pipeline/steps/towers-building.js';
 import { ringOps } from '../src/lib/solids/rings.js';
+import { NotRaised, raiseShape } from './raise-shape.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const RECORD = join(ROOT, 'pipeline/outlines/moved-shapes.json');
@@ -88,8 +95,8 @@ const CARRIED_OFF_THE_POINTS: ReadonlySet<string> = new Set([
 const POINTS_MOVED_M = 0.002;
 /** Ground that a footprint lost and won: less is not told. */
 const FOOTPRINT_CHANGED_M2 = 5;
-/** A ground height that moved by less is not told. */
-const GROUND_MOVED_M = 0.05;
+/** A ground height that moved by less moves no heights: it is given to 1 cm, and rounds. */
+const GROUND_MOVED_M = 0.02;
 /** A split-off building with more of its ground than this under the shape is part of the shape. */
 const UNDER_PLAN = 0.5;
 
@@ -140,10 +147,13 @@ export interface MovedShape {
   lots?: BeforeAfter<string[]>;
   replaces?: BeforeAfter<Replaced[]>;
   groundMovedM?: number;
+  heightsMovedM?: number;
+  heightsLeft?: string;
   footprint?: FootprintChange;
   review: 'carried' | 'lapsed' | 'none';
   owner?: true;
-  pending?: { before: string; after: string };
+  /** `again`: the file had been moved, and only its heights are to be. */
+  pending?: { before: string; after: string; again?: true };
 }
 /** By the building's id of now. */
 export type Moved = Record<string, MovedShape>;
@@ -385,6 +395,8 @@ export interface MoveOptions {
   before: Before;
   /** From old ids to new ones. */
   ids?: Readonly<Record<string, string>>;
+  /** By the ids of now: whether to move the heights of a file that is left otherwise, or never. */
+  heights?: Readonly<Record<string, boolean>>;
   dryRun?: boolean;
   /** Called before each file is written, with its name. */
   beforeWrite?: (name: string) => void;
@@ -405,8 +417,8 @@ export interface MoveReport {
   left: { file: string; why: string }[];
   /** The reviews that do not count any more; `owner`: the verdict is the owner's. */
   reviewAgain: { file: string; why: string; owner?: true }[];
-  /** The models that rose or sank with their ground. */
-  ground: { file: string; movedM: number; owner?: true }[];
+  /** The models whose ground rose or sank, and why the heights of one were `left` as they were. */
+  ground: { file: string; movedM: number; left?: string; owner?: true }[];
   /** The files with a review whose footprint changed, the largest share first. */
   footprints: ({ file: string; owner?: true } & FootprintChange)[];
   /** The landmarks whose reviews carried over, and how far the points moved under them. */
@@ -429,6 +441,8 @@ interface Planned extends OnDisk {
   lapses: string | null;
   /** How far the points moved under the model. */
   pointsMovedM: number;
+  /** An earlier run had moved the file, and only its heights are moved. */
+  again?: true;
 }
 
 function readFolder(dir: string): OnDisk[] {
@@ -461,6 +475,29 @@ function rename(dir: string, from: string, to: string): void {
   execFileSync('git', ['mv', '--', from, to], { cwd: dir });
 }
 
+/** The file as it was before it was moved, but for its review. */
+function asListed(file: ShapeFile, entry: MovedShape): ShapeFile {
+  const { oldBid: bid = file.bid, from, lots, replaces } = entry;
+  const old = { ...file, bid, lots: lots?.before ?? file.lots };
+  const placed = { ...old, frame: { ...file.frame, origin: from } };
+  return replaces ? replacing(placed, replaces.before) : placed;
+}
+
+type Heights = Pick<MovedShape, 'groundMovedM' | 'heightsMovedM' | 'heightsLeft'>;
+
+/** The file over ground that rose by `roseM`: its heights the other way, or as they are, and why. */
+function overGround(file: ShapeFile, roseM: number, stays = false): [ShapeFile, Heights] {
+  if (Math.abs(roseM) < GROUND_MOVED_M) return [file, {}];
+  if (stays) return [file, { groundMovedM: roseM, heightsLeft: 'told to' }];
+  try {
+    const raised = raiseShape(file, -roseM);
+    return [raised, { groundMovedM: roseM, heightsMovedM: -roseM }];
+  } catch (e) {
+    if (!(e instanceof NotRaised)) throw e;
+    return [file, { groundMovedM: roseM, heightsLeft: e.message }];
+  }
+}
+
 /** A problem for each building that two of the files draw, as they will be. */
 function claimedTwice(files: readonly ShapeFile[]): string[] {
   const byBid = Map.groupBy(files, ({ bid }) => bid);
@@ -476,7 +513,8 @@ function claimedTwice(files: readonly ShapeFile[]): string[] {
  * the first is written: throws `Stopped` with all that is wrong.
  */
 export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
-  const { db, o, city, towersDir, recordPath, before, ids = {}, dryRun, beforeWrite } = options;
+  const { db, o, city, towersDir, recordPath, before, dryRun, beforeWrite } = options;
+  const { ids = {}, heights = {} } = options;
   const idOf = (bid: string): string => (Object.hasOwn(ids, bid) ? ids[bid] : bid);
   const onDisk = readFolder(towersDir);
   const record = readRecord(recordPath);
@@ -510,7 +548,10 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
         : [];
     });
     const settled = withoutGone(withSplits(placed, splits), city.outlines);
-    let made = withLots(settled, city.lots);
+    const roseM = toMillimetre(now.groundM - listed.groundM);
+    const stays = heights[settled.bid] === false;
+    const [raised, ofGround] = overGround(withLots(settled, city.lots), roseM, stays);
+    let made = raised;
 
     const [was, is] = [file, made].map(({ frame }) => frame.origin);
     const pointsMovedM = Math.hypot(
@@ -526,11 +567,10 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     }
     const madeText = formatShapeFile(made);
     const read = parseShapeFile(madeText, shapeFileName(made));
-    if (!same(read.shape, file.shape) || !same(read.described, file.described))
+    if (!same(read.shape, made.shape) || !same(read.described, made.described))
       throw new Error(`${name}: its shape would change`);
 
-    const [rose, oldReplaces] = [toMillimetre(now.groundM - listed.groundM), file.replaces ?? []];
-    const newReplaces = made.replaces ?? [];
+    const [oldReplaces, newReplaces] = [file.replaces ?? [], made.replaces ?? []];
     const entry: MovedShape = {
       from: file.frame.origin,
       to: made.frame.origin,
@@ -539,13 +579,49 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
       ...(!same(oldReplaces, newReplaces) && {
         replaces: { before: oldReplaces, after: newReplaces }
       }),
-      ...(Math.abs(rose) > GROUND_MOVED_M && { groundMovedM: rose }),
+      ...ofGround,
       ...(footprint && { footprint }),
       review: file.review ? (lapses === null ? 'carried' : 'lapsed') : 'none',
       ...(file.review?.by === 'owner' && { owner: true as const })
     };
     return { ...disk, text, made, madeText, entry, lapses, pointsMovedM };
   }
+
+  /** Of a file that was moved, whether its ground is to be seen to yet, and its new entry and text. */
+  async function planAgain(disk: OnDisk, done: MovedShape): Promise<Planned | MovedShape | null> {
+    const { file, text } = disk;
+    const told = Object.hasOwn(heights, file.bid) ? heights[file.bid] : undefined;
+    if (done.heightsMovedM !== undefined || (done.heightsLeft && !told)) return null;
+    const oldBid = done.oldBid ?? file.bid;
+    const listed = Object.hasOwn(before.was, oldBid) ? before.was[oldBid] : undefined;
+    const now = city.ground.get(file.bid);
+    if (!listed || !now) return null;
+    const roseM = toMillimetre(now.groundM - listed.groundM);
+    if (Math.abs(roseM) < GROUND_MOVED_M) return null;
+    const { heightsLeft: _left, ...entry } = done;
+    const leave = (heightsLeft: string) => ({ ...entry, groundMovedM: roseM, heightsLeft });
+
+    const hashes = async (one: ShapeFile) =>
+      reviewHashes(o, one, await siteOf(db, one.bid, replacedBy(one)));
+    const inDate = !!file.review && isReviewed(file, await hashes(file));
+    if (!told) {
+      if (shapeHash(asListed(file, done)) !== listed.shape)
+        return leave('edited since it was moved');
+      if (inDate && done.review !== 'carried') return leave('judged since it was moved');
+    }
+    const [raised, ofGround] = overGround(file, roseM, told === false);
+    if (ofGround.heightsLeft !== undefined) return { ...entry, ...ofGround };
+    const made = inDate
+      ? { ...raised, review: { ...file.review!, hashes: await hashes(raised) } }
+      : raised;
+    const again = { lapses: null, pointsMovedM: 0, again: true as const };
+    return {
+      ...{ ...disk, text, made, madeText: formatShapeFile(made) },
+      ...{ entry: { ...entry, ...ofGround }, ...again }
+    };
+  }
+  /** Files that keep their text and get another entry. */
+  const reentered: { name: string; bid: string; entry: MovedShape }[] = [];
 
   const bids = new Set(onDisk.map(({ file }) => file.bid));
   for (const disk of onDisk) {
@@ -566,7 +642,19 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     const pending = entry?.pending;
     const isWritten = pending?.after === sha256(text) && pending.before !== pending.after;
     if (isWritten) written.push(file.bid);
-    if (isWritten || (done && !pending)) {
+    const isAgain = pending?.again && pending.before === sha256(text);
+    if (done && !isWritten && (!pending || isAgain)) {
+      const { pending: _pending, ...entry } = done;
+      if (isAgain) delete entry.heightsMovedM;
+      const next = await planAgain(disk, entry);
+      if (next && 'made' in next) {
+        planned.push(next);
+        finals.push(next.made);
+        continue;
+      }
+      if (next) reentered.push({ name, bid, entry: next });
+    }
+    if (isWritten || (done && (!pending || isAgain))) {
       report.already++;
       finals.push(file);
       continue;
@@ -606,22 +694,37 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
   if (!problems.length) problems.push(...claimedTwice(finals));
   if (problems.length) throw new Stopped(problems);
 
-  if (dryRun) report.record = Object.fromEntries(planned.map((one) => [one.made.bid, one.entry]));
-  else if (planned.length || written.length) {
+  if (dryRun)
+    report.record = Object.fromEntries([
+      ...planned.map((one) => [one.made.bid, one.entry] as const),
+      ...reentered.map(({ bid, entry }) => [bid, entry] as const)
+    ]);
+  else if (planned.length || written.length || reentered.length) {
     for (const bid of written) delete record[bid].pending;
-    for (const { made, text, madeText, entry } of planned)
-      record[made.bid] = { ...entry, pending: { before: sha256(text), after: sha256(madeText) } };
+    for (const { bid, entry } of reentered) record[bid] = entry;
+    for (const { made, text, madeText, entry, again } of planned) {
+      const hashes = { before: sha256(text), after: sha256(madeText) };
+      record[made.bid] = { ...entry, pending: { ...hashes, ...(again && { again }) } };
+    }
     // before any file: a run that stops from here on is gone on with by what the entries say
     writeRecord(recordPath, record);
   }
+  const tellGround = (file: string, { groundMovedM, heightsLeft, owner }: MovedShape) => {
+    if (groundMovedM === undefined) return;
+    const left = heightsLeft !== undefined && { left: heightsLeft };
+    report.ground.push({ file, movedM: groundMovedM, ...left, ...(owner && { owner }) });
+  };
+  for (const { name, entry } of reentered) tellGround(name, entry);
   for (const one of planned) {
-    const { name, text, file, made, madeText, entry, lapses, pointsMovedM } = one;
+    const { name, text, file, made, madeText, entry, lapses, pointsMovedM, again } = one;
     const owner = entry.owner && { owner: entry.owner };
     const newName = shapeFileName(made);
     if (!dryRun) {
       beforeWrite?.(name);
       if (readFileSync(join(towersDir, name), 'utf8') !== text) {
-        delete record[made.bid];
+        if (again) delete record[made.bid].heightsMovedM;
+        else delete record[made.bid];
+        delete record[made.bid]?.pending;
         report.left.push({ file: name, why: 'edited while the files were moved' });
         continue;
       }
@@ -630,12 +733,15 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
       record[made.bid] = entry;
     }
     report.files++;
+    tellGround(newName, entry);
+    if (again) {
+      if (!same(made.review, file.review)) report.carried++;
+      continue;
+    }
     if (!same(entry.from, entry.to)) report.moved++;
     if (entry.review === 'carried') report.carried++;
     if (name !== newName) report.renamed.push({ from: name, to: newName });
     if (lapses !== null) report.reviewAgain.push({ file: newName, why: lapses, ...owner });
-    if (entry.groundMovedM !== undefined)
-      report.ground.push({ file: newName, movedM: entry.groundMovedM, ...owner });
     if (entry.footprint) report.footprints.push({ file: newName, ...entry.footprint, ...owner });
     if (entry.review === 'carried' && CARRIED_OFF_THE_POINTS.has(file.bid))
       report.landmarks.push({ file: newName, pointsMovedM: toHundredth(pointsMovedM), ...owner });
@@ -660,7 +766,8 @@ function originAt({ bid, frame }: ShapeFile, before: Point2, now: Point2): Point
 }
 
 const USAGE = `usage: move-shapes.ts list [--towers <dir>]
-       move-shapes.ts move <before.json> [--ids <old-to-new.json>] [--towers <dir>] [--dry-run]`;
+       move-shapes.ts move <before.json> [--ids <old-to-new.json>] [--towers <dir>]
+           [--heights <json>] [--dry-run]`;
 
 export async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -668,12 +775,14 @@ export async function main(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       ids: { type: 'string' },
+      heights: { type: 'string' },
       towers: { type: 'string', default: TOWERS_DIR },
       'dry-run': { type: 'boolean', default: false }
     }
   });
   const [mode, beforePath] = positionals;
-  const isList = mode === 'list' && positionals.length === 1 && !values.ids && !values['dry-run'];
+  const ofMove = values.ids ?? values.heights ?? values['dry-run'];
+  const isList = mode === 'list' && positionals.length === 1 && !ofMove;
   if (!isList && !(mode === 'move' && positionals.length === 2)) {
     console.error(USAGE);
     return 2;
@@ -690,6 +799,7 @@ export async function main(argv: string[]): Promise<number> {
       `${beforePath}: no ground heights or footprints: make it with move-shapes.ts list`
     );
   const ids = values.ids ? (readJson(values.ids) as Record<string, string>) : {};
+  const heights = values.heights ? (readJson(values.heights) as Record<string, boolean>) : {};
 
   const o = {
     lockPath: join(ROOT, 'pipeline/sources.lock.json'),
@@ -704,7 +814,7 @@ export async function main(argv: string[]): Promise<number> {
     const said = before
       ? JSON.stringify(
           await moveShapes({
-            ...{ db, o, towersDir, before, ids, dryRun: values['dry-run'] },
+            ...{ db, o, towersDir, before, ids, heights, dryRun: values['dry-run'] },
             city: await readNewCity(db, o),
             recordPath: RECORD
           }),
