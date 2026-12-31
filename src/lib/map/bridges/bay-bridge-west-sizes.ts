@@ -523,11 +523,10 @@ export const SIZES = {
     x: [-1440.3, 1444.4] as Pair
   },
   ropeWidth: {
-    source: 'guess',
-    from: "the plan's 0.068 for a group; H389 draws four ropes of 0.057 each",
-    across: 0.068
+    source: 'drawing',
+    from: 'H389: four ropes of 2 1/4 in at a panel point, drawn as one bar as thick as one of them',
+    across: 0.057
   },
-  ropeLeast: { source: 'fit', from: 'a shorter rope is left out', length: 0.5 },
   trussNodes: { source: 'scan', from: 'BB 7: every diagonal was found', spans: nodeSpans },
   trussEnds: {
     source: 'scan',

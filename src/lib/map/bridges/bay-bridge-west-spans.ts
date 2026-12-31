@@ -67,11 +67,11 @@ export function ropeLines(): { side: Side; foot: Point; head: Point }[] {
   return SIDES.flatMap((side) => {
     const line = cableLine(side).map(([x, , z]): Pair => [x, z]);
     const y = side * SIZES.cable.y;
-    return SIZES.trussNodes.spans.flatMap(inner).flatMap((x) => {
+    return SIZES.trussNodes.spans.flatMap(inner).map((x) => {
       const foot: Point = [x, y, roadZ(x) - SIZES.trussTop.below];
       // on the line as it is drawn, not on the parabola
       const head: Point = [x, y, heightOn(line, x)];
-      return head[2] - foot[2] < SIZES.ropeLeast.length ? [] : [{ side, foot, head }];
+      return { side, foot, head };
     });
   });
 }

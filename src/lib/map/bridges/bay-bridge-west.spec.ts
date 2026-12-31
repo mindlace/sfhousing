@@ -717,13 +717,15 @@ describe('the ropes', () => {
             .filter((d) => d > 0)
         );
         expect(nearest, `${name} ${way}`).toBeGreaterThan(11.5);
-        expect(nearest, `${name} ${way}`).toBeLessThan(11.85);
+        expect(nearest, `${name} ${way}`).toBeLessThan(11.8);
       }
   });
 
   it('each reach from the truss to the cable and are drawn', () => {
     const truss = onlyParts(mesh, ['truss']);
     const loose: string[] = [];
+    const ropesAt = ropeLines().map((r) => r.foot[0]);
+    const offRope = (x: number): number => Math.min(...ropesAt.map((at) => Math.abs(x - at)));
     for (const { name, side } of SIDES) {
       const drawn = onlyParts(mesh, [`${name} ropes`]);
       const line = cableLine(side);
@@ -732,23 +734,16 @@ describe('the ropes', () => {
         if (!isInside(truss, foot)) loose.push(`${name} ${x} foot`);
         if (!(Math.abs(head[2] - lineZ(line, x)) < 0.05)) loose.push(`${name} ${x} head`);
         if (!(head[2] - z > 0.5)) loose.push(`${name} ${x} short`);
-        if (!isInside(drawn, [x + 0.01, y + 0.01, (z + head[2]) / 2]))
-          loose.push(`${name} ${x} not drawn`);
+        for (const at of [z + 0.05, (z + head[2]) / 2, head[2] - 0.05])
+          if (!isInside(drawn, [x + 0.01, y + 0.01, at])) loose.push(`${name} ${x} bare at ${at}`);
       }
-      // 0.068 m across
-      const xs = new Set(pointsOf(`${name} ropes`).map(([x]) => x - ropeNear(x)));
-      expect(Math.max(...[...xs].map(Math.abs)), name).toBeCloseTo(0.034, 3);
+      // 0.057 m across
+      const halves = pointsOf(`${name} ropes`).map(([x]) => offRope(x));
+      expect(Math.max(...halves), name).toBeCloseTo(0.0285, 3);
     }
     expect(loose).toEqual([]);
-    // a ray through the whole truss for every rope
-  }, 60_000);
+  });
 });
-
-/** The X of the rope nearest to x. */
-function ropeNear(x: number): number {
-  const all = ropeLines().map((r) => r.foot[0]);
-  return all.reduce((best, at) => (Math.abs(at - x) < Math.abs(best - x) ? at : best), all[0]);
-}
 
 describe('the stiffening truss', () => {
   const truss = () => onlyParts(mesh, ['truss']);
