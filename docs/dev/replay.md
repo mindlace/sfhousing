@@ -253,9 +253,9 @@ These leave out what has no size, so they are low. What counts and how a range i
 - **That an engine with no finding on work space is no better.** The record is tried with all its
   cells high at once and all low at once, the furthest off it can be. On 45 of the 81 lines that
   hides even an engine that is right. The other way round, a finding can fail at a mix of high and
-  low cells: none on homes does. On work space 3 of 105 do in more than 5% of random draws:
-  `into-retail` and `into-medical` of `shuffled-years`, and `completed-institutional` of
-  `average-year`, each a line of four cells.
+  low cells: none on homes does. On work space 20 of 105 can, and 3 of them do in more than 5% of
+  random draws: `into-retail` and `into-medical` of `shuffled-years`, and `completed-institutional`
+  of `average-year`, each a line of four cells.
 - **That garages became as much housing as it says.** 2,242 of the 3,303 jobs have an estimated
   size.
 - **That it has changes of use right.** Three in four moves into a use have no size (1,166 of
@@ -281,9 +281,10 @@ Before you learn from it, read what the start
    marks all floor carried back alike, because which kind it is tells what became of the lot
    ([below](#floor-on-the-lots)). Nor does a rule read anything from a building, plan or job under
    way that has no floor.
-5. **No rule finds empty land by `use` or `floorAreaSqft` alone.** City Hall is `vacant-or-parking`
-   by both. Go by `floor` and `floorUse`. Where both are null on a lot called vacant, a large
-   building may still stand there ([below](#what-the-start-does-not-know-or-has-wrong)).
+5. **No rule finds empty land by `use` or `floorAreaSqft` alone.** City Hall has `use`
+   `vacant-or-parking` and `floorAreaSqft` 0. Go by `floor` and `floorUse`. Where both are null on a
+   lot called vacant, a large building may still stand there
+   ([below](#what-the-start-does-not-know-or-has-wrong)).
 6. **No engine reads a date from an id.** Ids hold real years (`case:2004.0055`, `permit:2004…`),
    also when the start is moved to 1990. Nothing in the code or the tests prevents it; the review of
    every engine must check it.
@@ -317,10 +318,10 @@ run(start: EngineState, market: Market, months: number, seed: number, laws: Laws
      housing among its uses.
    - **A job** adds floor to a standing building or changes its use, and stands in `jobs`, not among
      the things: `added` by use, and `moved` from one use to another. Set `adds` and `changes` too,
-     and `uses`, what the building holds after the work: the counts of jobs go by `adds` and
-     `changes`, so a job with `moved` and `changes: false` is missing from the count of changes with
-     no error. A garage made into homes is no change of use. A job of the start that the engine
-     finishes gets the start's square feet as sizes, by `exactly`.
+     and `uses`, what the building holds after the work: the count of changes goes by `changes`, so
+     a job with `moved` and `changes: false` is missing from it with no error, and a job that adds
+     floor of no known size is counted by `adds`. A garage made into homes is no change of use. A
+     job of the start that the engine finishes gets the start's square feet as sizes, by `exactly`.
    - **An office approval** has its day, its square feet, what was built or given back, and when.
 4. Ask `market.month(at, city)` once a month, in order. `city` is what the run has built so far. The
    recorded market ignores it; a market that answers building can use it later. **Asking for later
@@ -341,9 +342,12 @@ run(start: EngineState, market: Market, months: number, seed: number, laws: Laws
      raw cache and the record throw (`replay/lib/during-run.ts`). A refusal that an engine catches,
      of a file or of a later law, still fails its run. A run may not be async.
    - Before that, `boundary.spec.ts` holds `replay/engines/` and `replay/today/` to it: they import
-     no value from the readers of those, nor a data file. Two files may each do one thing:
-     `engines/index.ts` hands the record to the engines that test the score, and `today/engine.ts`
-     reads how lots were redrawn. A new folder of engines goes into the test's list.
+     no value from the readers of those, nor a data file. Nor do they from the start's own readers
+     (`start/state`, `start/standing`, `start/office`), which give what a run's start leaves out, or
+     from `replay/commands/` and `replay/guesses/`, which read the whole record. Two files may each
+     do one thing: `engines/index.ts` hands the record to the engines that test the score, and
+     `today/engine.ts` reads how lots were redrawn. A new folder of engines goes into the test's
+     list.
    - The code of those folders and of `replay/law/` may not name `node:fs` or a way to the history,
      the sales by lot or the City's list of office approvals, and nothing an engine imports may lead
      to `replay/sales/` or `replay/market/gather.ts`.
@@ -459,7 +463,10 @@ engine should learn from. 61,039 of the 153,686 lots have a day.
 
 Each lot has `floor`, in square feet with a low and a high, and `floorUse`: the use by the roll's
 code, finer than `use`, and given also on a lot with homes. A lot that the roll calls mixed or
-miscellaneous is `unknown`.
+miscellaneous is `unknown`. Every lot in use has a `floorUse`. It is null only where the roll says
+nothing of a building: on a lot with no use, and on a vacant one with no floor. A lot in use only
+for the homes that a later demolition took down has `housing`: a null would tell that a house was
+taken down.
 
 The roll gives the floor of 142,687 lots. Where it gives none, the floor is **carried back**, on
 4,260 lots with 114.3 million square feet:
@@ -780,9 +787,9 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
   use, and so do 393 of the 671 demolitions. 29 buildings with homes and a known total, 2.95 million
   square feet, have no part of it told as housing: they stay out of its line.
 - **Sizes are of what was approved more than of what was built.** Of the buildings finished in 2005
-  to 2025, 644 have Planning's figure whole, 33.5 of 73.1 million square feet. For 243 of them,
-  about 3 million, no roll or shape bears it out and nobody has read them: it may be of a campus or
-  an older plan.
+  to 2025, 644 have Planning's figure whole, 33.5 of 73.1 million square feet. For 243 of the
+  buildings that Planning's figure sizes, whole or as a share, about 3 million, no roll or shape
+  bears it out and nobody has read them: it may be of a campus or an older plan.
 - **Shapes read low.** 409 of the buildings finished in 2005 to 2025 are sized by a shape, whole or
   in part: 13.2 of 73.1 million square feet. Homes read by shape are about 14% low. The most
   doubtful is 2455 Golden Gate Avenue (`permit:201008068321`), a school building of 2014: 719,170,
@@ -805,9 +812,9 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
     authorised hold it. In 17 finished buildings it comes to about 125,000 too much.
   - **A roll that sums an older building on the lot.** 63 sizes, 2.0 million square feet, of which
     about 0.7 million is the older floor; 15 of them were finished in 2005 to 2025, about 133,000 of
-    303,000. 720 Mission Street (`permit:200308202605`) has the 167,176 of two other buildings on
-    its lot of today. The record has no completion for it, so it too is in the lines of floor
-    authorised alone.
+    303,000. 720 Mission Street (`permit:200308202605`) has 167,176: the roll adds an older building
+    of 104,176 (1906) to 63,000 of 2008. The permit's own building has no completion in the record,
+    so it too is in the lines of floor authorised alone.
 - **Some approvals have a day that misleads.** 654 Minnesota Street may be of 2007 or 2008. 1455
   Third Street and two more (373,487 square feet) and 5M (633,500) are of several buildings, and
   count as built with the first; the low of the share built goes by the last.
