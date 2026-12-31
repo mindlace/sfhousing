@@ -115,22 +115,24 @@ const THING_STEPS: Record<
 };
 
 /**
- * The floor of these uses that jobs added to standing buildings. A use the job names and gives no
- * size of is one it lacks; with none named, what it added is of unknown use.
+ * The uses of the floor a job adds: those with a size, or with none the one use the job names. The
+ * uses it names are its building's after the work, so with several nobody can tell which was added.
+ * Where all it added is of unknown use, that floor may be of any it names.
  */
+function usesAdded({ adds, added, uses: named }: FloorJob): FloorUse[] {
+  const sized = FLOOR_USES.filter((use) => (added[use]?.squareFeet ?? 0) > 0);
+  if (sized.length === 1 && sized[0] === 'unknown') return [...new Set([...named, ...sized])];
+  if (sized.length > 0) return sized;
+  if (!adds || Object.keys(added).length > 0) return [];
+  return named.length === 1 ? named : ['unknown'];
+}
+
+/** The floor of these uses that jobs added to standing buildings. */
 function addedItems(jobs: FloorJob[], uses: readonly FloorUse[]): Counted[] {
   return jobs.flatMap((job): Counted[] => {
     const event = finishedOf(job);
-    if (!event) return [];
-    const chance = job.chance?.adds ?? 1;
-    const { adds, added, uses: named } = job;
-    const held = FLOOR_USES.filter((use) => {
-      const size = added[use];
-      return size ? size.squareFeet > 0 : adds && named.includes(use);
-    });
-    if (held.length === 0 && adds && Object.keys(added).length === 0) held.push('unknown');
-    const part = partOf({ uses: held, byUse: added, total: null }, uses);
-    return part ? [{ event, chance, ...part }] : [];
+    const part = event && partOf({ uses: usesAdded(job), byUse: job.added, total: null }, uses);
+    return part ? [{ event, chance: job.chance?.adds ?? 1, ...part }] : [];
   });
 }
 

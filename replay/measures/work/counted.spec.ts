@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WORK_USES, type FloorUse } from '../../../reference/lib/uses';
+import { FLOOR_USES, WORK_USES } from '../../../reference/lib/uses';
 import { amountFrom, rangeOfSum } from '../../../reference/sizes/range';
 import { readSizes } from '../../../reference/sizes/read';
 import { exactly, floorOf } from '../../lib/floor';
@@ -352,21 +352,34 @@ describe('what counts as floor', () => {
     expect(floorItems(history, 'added', ['housing', ...WORK_USES])).toEqual([]);
   });
 
-  it('takes a job that adds floor as lacking each use it names and gives no size of', () => {
+  it('takes a job that adds floor of no size as lacking the one use it names, else unknown', () => {
     const events = { completed: '2012-02-01' };
-    const items = (o: Omit<Partial<FloorJob>, 'events'>, use: FloorUse) =>
-      floorItems(historyOf([], { jobs: [job({ events, ...o })] }), 'added', [use]);
-    const lacking = [{ sizes: [], unsized: true }];
-    const toHome = { adds: true, uses: ['housing' as const] };
-    expect(items(toHome, 'housing')).toMatchObject(lacking);
-    expect(items(toHome, 'unknown')).toEqual([]);
-    const overShop = {
-      added: { housing: exactly(500) },
-      uses: ['housing', 'retail'] as FloorUse[]
-    };
-    expect(items(overShop, 'housing')).toMatchObject([{ sizes: [exactly(500)], unsized: false }]);
-    expect(items(overShop, 'retail')).toMatchObject(lacking);
-    expect(items({ uses: ['office'], changes: true }, 'office')).toEqual([]);
+    const lackingOf = (o: Omit<Partial<FloorJob>, 'events'>) =>
+      FLOOR_USES.filter((use) =>
+        floorItems(historyOf([], { jobs: [job({ events, ...o })] }), 'added', [use]).some(
+          (item) => item.unsized
+        )
+      );
+    expect(lackingOf({ adds: true, uses: ['housing'] })).toEqual(['housing']);
+    expect(lackingOf({ adds: true, uses: ['housing', 'retail'] })).toEqual(['unknown']);
+    expect(lackingOf({ adds: true, uses: [] })).toEqual(['unknown']);
+    expect(lackingOf({ changes: true, uses: ['office'] })).toEqual([]);
+    // Its uses are those of the building: homes added over a shop are no shop added.
+    const added = { housing: exactly(500) };
+    expect(lackingOf({ added, uses: ['housing', 'retail'] })).toEqual([]);
+    expect(lackingOf({ added: { ...added, unknown: exactly(90) }, uses: ['retail'] })).toEqual([]);
+  });
+
+  it('lets each use a job names reach what it added of unknown use alone', () => {
+    const added = { unknown: exactly(1_000_000) };
+    const events = { completed: '2012-02-01' };
+    const history = historyOf([], { jobs: [job({ events, added, uses: ['office', 'retail'] })] });
+    const read = (uses: Parameters<typeof floorItems>[2]) =>
+      yearOfItems(floorItems(history, 'added', uses), 2012);
+    for (const uses of [['office'], ['retail'], WORK_USES] as const)
+      expect(read(uses)).toMatchObject({ value: 0, low: 0, high: 1_000_000, unsized: 1 });
+    expect(read(['unknown'])).toMatchObject({ value: 1_000_000, high: 1_000_000, unsized: 0 });
+    expect(read(['hotel'])).toMatchObject({ high: 0, n: 0 });
   });
 
   it('counts each job that changes a use, also one that names no move', () => {
