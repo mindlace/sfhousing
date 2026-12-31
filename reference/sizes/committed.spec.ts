@@ -70,7 +70,7 @@ describe('the committed sizes', () => {
     expect(
       near(
         all((j) => Object.values(j.added)),
-        8_497_515
+        8_497_216
       ),
       'added'
     ).toBeLessThan(0.02);
