@@ -37,6 +37,7 @@ const mount = (o: Partial<Scene> = {}) =>
 interface Bar {
   kind: PartKind;
   acrossM: number;
+  deepM?: number;
   zM?: number;
   northM?: number;
   westM?: number;
@@ -45,14 +46,16 @@ interface Bar {
 /** Bars lying east to west, 400 m long, at z 60 unless told. */
 function bars(...all: Bar[]): BridgeMesh {
   const b = new BridgeBuilder();
-  all.forEach(({ kind, acrossM, zM = 60, northM = 0, westM = -200, eastM = 200 }, i) => {
+  all.forEach((bar, i) => {
+    const { kind, acrossM, deepM = acrossM, zM = 60 } = bar;
+    const { northM = 0, westM = -200, eastM = 200 } = bar;
     b.part(`bar ${i}`, kind).bar(
       [
         [westM, northM, zM],
         [eastM, northM, zM]
       ],
       acrossM,
-      acrossM
+      deepM
     );
   });
   return b.finish();
@@ -214,6 +217,21 @@ describe('the thin parts of a model', () => {
     const both = column(m);
     expect(Math.max(...alone.map((pixel) => diff(pixel, LAND)))).toBeGreaterThan(2);
     both.forEach((pixel, row) => expect(diff(pixel, alone[row])).toBeLessThanOrEqual(2));
+  });
+
+  it('a truss behind a rope shows through it', async () => {
+    const m = await mount();
+    const rope: Bar = { kind: 'rope', acrossM: ROPE_M };
+    // so wide that it lies evenly under the rope, and faint as it is flat
+    const truss: Bar = { kind: 'truss', acrossM: 150, deepM: ROPE_M, zM: 40 };
+    const undoRope = await put(m, bars(rope));
+    const ropeAlone = column(m);
+    await undoRope();
+    const undoTruss = await put(m, bars(truss));
+    const trussAlone = column(m);
+    await undoTruss();
+    await put(m, bars(rope, truss));
+    expectMixed(trussAlone, column(m), ropeAlone);
   });
 
   it('draws nearer solid parts over faint ones', async () => {
@@ -408,6 +426,106 @@ describe('the thin parts of a model', () => {
     m.layer!.setStructures(true);
     await m.settle();
     expect(changed(drawn, m.pixels())).toBe(0);
+  });
+
+  /** Each call of a frame: its indices, and whether it writes colour and blends. */
+  type Draw = [from: number, count: number, look: 'solid' | 'depth' | 'blended'];
+  function drawsOf(gl: WebGL2RenderingContext): Draw[] {
+    const calls: Draw[] = [];
+    const draw = gl.drawElementsInstanced.bind(gl);
+    vi.spyOn(gl, 'drawElementsInstanced').mockImplementation((mode, count, type, from, n) => {
+      const [colour] = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
+      const look = gl.getParameter(gl.BLEND) ? 'blended' : 'solid';
+      calls.push([from / 4, count, colour ? look : 'depth']);
+      draw(mode, count, type, from, n);
+    });
+    return calls;
+  }
+
+  // a bar is 36 indices
+  it.each<[string, PartKind[][], Draw[]]>([
+    [
+      'the trusses, then the ropes',
+      [['rope', 'cable', 'truss']],
+      [
+        [0, 36, 'solid'],
+        [36, 36, 'depth'],
+        [36, 36, 'blended'],
+        [72, 36, 'depth'],
+        [72, 36, 'blended']
+      ]
+    ],
+    [
+      'trusses alone',
+      [['cable', 'truss']],
+      [
+        [0, 36, 'solid'],
+        [36, 36, 'depth'],
+        [36, 36, 'blended']
+      ]
+    ],
+    [
+      'ropes alone',
+      [['rope', 'rope']],
+      [
+        [0, 72, 'depth'],
+        [0, 72, 'blended']
+      ]
+    ],
+    ['no faint part', [['cable']], [[0, 36, 'solid']]],
+    [
+      'the trusses of two models before the ropes of either',
+      [
+        ['truss', 'rope'],
+        ['truss', 'truss', 'rope']
+      ],
+      [
+        [0, 36, 'depth'],
+        [0, 72, 'depth'],
+        [0, 36, 'blended'],
+        [0, 72, 'blended'],
+        [36, 36, 'depth'],
+        [72, 36, 'depth'],
+        [36, 36, 'blended'],
+        [72, 36, 'blended']
+      ]
+    ]
+  ])('draws %s, the depth of each first', async (_, models, wanted) => {
+    const m = await mount();
+    for (const kinds of models)
+      await put(m, bars(...kinds.map((kind, i): Bar => ({ kind, acrossM: 1, northM: 90 * i }))));
+    const calls = drawsOf(glOf(m));
+    await m.frame();
+    expect(calls).toEqual(wanted);
+  });
+
+  it.each([
+    ['trusses', 1],
+    ['ropes', 2]
+  ])('writes colour again where the depth of the %s fails', async (_, failing) => {
+    const m = await mount();
+    const render = vi.spyOn(m.layer!, 'render');
+    await put(m, bars({ kind: 'truss', acrossM: 1 }, { kind: 'rope', acrossM: 1 }));
+    const [, input] = render.mock.lastCall!;
+    const gl = glOf(m);
+    const stateOf = () =>
+      [gl.COLOR_WRITEMASK, gl.BLEND, gl.DEPTH_WRITEMASK, gl.DEPTH_FUNC].map((name) =>
+        gl.getParameter(name)
+      );
+    const all = [true, true, true, true];
+    render.mockRestore();
+    m.layer!.render(gl, input);
+    expect(stateOf()).toEqual([all, false, true, gl.LEQUAL]);
+    const draw = gl.drawElementsInstanced.bind(gl);
+    let depths = 0;
+    vi.spyOn(gl, 'drawElementsInstanced').mockImplementation((...args) => {
+      const [colour] = gl.getParameter(gl.COLOR_WRITEMASK) as boolean[];
+      if (!colour && ++depths === failing) throw new Error('no depth');
+      draw(...args);
+    });
+    expect(() => m.layer!.render(gl, input)).toThrow('no depth');
+    expect(depths).toBe(failing);
+    expect(gl.getParameter(gl.COLOR_WRITEMASK)).toEqual(all);
   });
 
   it('a model with no row is not drawn for ghosts', async () => {

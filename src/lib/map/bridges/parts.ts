@@ -177,33 +177,44 @@ export class BridgeBuilder {
         this.#fail('the side of a bar turns over at a bend; give another up');
     }
     // the section square to the segment arriving at a node (leaving, at the first)
-    const rings = path.map((_, k) => {
-      const i = Math.max(k - 1, 0);
-      const across = sides[i];
-      const deep = cross(across, along[i]);
-      return [
-        [-1, -1],
-        [-1, 1],
-        [1, 1],
-        [1, -1]
-      ].map(([a, d]) => {
-        const offset = add(scale(across, (a * acrossM) / 2), scale(deep, (d * deepM) / 2));
-        return slide(offset, along[i], mitreAt(along, k));
+    const section = (halfAcross: number, halfDeep: number): Point[][] =>
+      path.map((_, k) => {
+        const i = Math.max(k - 1, 0);
+        const across = sides[i];
+        const deep = cross(across, along[i]);
+        return [
+          [-1, -1],
+          [-1, 1],
+          [1, 1],
+          [1, -1]
+        ].map(([a, d]) => {
+          const offset = add(scale(across, a * halfAcross), scale(deep, d * halfDeep));
+          return slide(offset, along[i], mitreAt(along, k));
+        });
       });
-    });
+    const rings = section(acrossM / 2, deepM / 2);
     const half = Math.min(acrossM, deepM) / 2;
+    // as far both ways: grown by its own section, a flat bar would hide what is beside it from afar
+    // The shader fades a faint part by its thin side's real width over the drawn one, and the wide
+    // side grows by less than that: seen on its wide side, a faint flat bar is drawn too faint.
+    const grown = section(half, half);
     for (let k = 1; k < path.length; k++)
       for (let i = 0; i < 4; i++) {
         const j = (i + 1) % 4;
-        const offsets = [rings[k - 1][i], rings[k - 1][j], rings[k][j], rings[k][i]];
+        const cornersOf = (of: readonly Point[][]) => [
+          of[k - 1][i],
+          of[k - 1][j],
+          of[k][j],
+          of[k][i]
+        ];
         const nodes = [path[k - 1], path[k - 1], path[k], path[k]];
         this.#face(
-          offsets.map((offset, c) => add(nodes[c], offset)),
-          offsets,
+          cornersOf(rings).map((offset, c) => add(nodes[c], offset)),
+          cornersOf(grown),
           half
         );
       }
-    this.#ends(path, rings, half);
+    this.#ends(path, rings, half, grown);
   }
 
   /** Smooth normals round it, flat ends. */
@@ -245,7 +256,12 @@ export class BridgeBuilder {
   /** The parts in order, faint ones last. */
   finish(): BridgeMesh {
     const faint = (part: Draft): boolean => FAINT.includes(part.kind);
-    const inOrder = [...this.#parts.filter((p) => !faint(p)), ...this.#parts.filter(faint)];
+    const rope = (part: Draft): boolean => part.kind === 'rope';
+    const inOrder = [
+      ...this.#parts.filter((p) => !faint(p)),
+      ...this.#parts.filter((p) => faint(p) && !rope(p)),
+      ...this.#parts.filter(rope)
+    ];
     const vertices = inOrder.reduce((n, p) => n + p.leastPx.length, 0);
     const indices = new Uint32Array(inOrder.reduce((n, p) => n + p.indices.length, 0));
     const positions = new Float32Array(vertices * 3);
@@ -256,8 +272,10 @@ export class BridgeBuilder {
     let vertex = 0;
     let from = 0;
     let faintFrom = indices.length;
+    let ropesFrom = indices.length;
     for (const part of inOrder) {
       if (faint(part)) faintFrom = Math.min(faintFrom, from);
+      if (rope(part)) ropesFrom = Math.min(ropesFrom, from);
       positions.set(part.positions, vertex * 3);
       normals.set(part.normals, vertex * 3);
       axis.set(part.axis, vertex * 4);
@@ -267,7 +285,7 @@ export class BridgeBuilder {
       vertex += part.leastPx.length;
       from += part.indices.length;
     }
-    return { positions, normals, indices, thin: { axis, leastPx, faintFrom }, parts };
+    return { positions, normals, indices, thin: { axis, leastPx, faintFrom, ropesFrom }, parts };
   }
 
   #current(): Draft {
@@ -290,7 +308,10 @@ export class BridgeBuilder {
     throw new Error(`bridge part ${this.#current().name}: ${why}`);
   }
 
-  /** A vertex; `halfM` is the half width of the thin thing it is `offset` from the axis of. */
+  /**
+   * A vertex; `halfM` is the half width of the thin thing it is `offset` from the axis of, or from
+   * beside the axis on the wide side of a flat bar.
+   */
   #vertex(at: Point, normal: Point, offset: Point, halfM: number): void {
     const part = this.#current();
     const thin = part.kind !== 'solid' && halfM > 0;
@@ -345,15 +366,20 @@ export class BridgeBuilder {
   }
 
   /** The flat ends of a bar or a tube. */
-  #ends(path: readonly Point[], rings: readonly Point[][], halfM: number): void {
+  #ends(
+    path: readonly Point[],
+    rings: readonly Point[][],
+    halfM: number,
+    grown: readonly Point[][] = rings
+  ): void {
     const last = path.length - 1;
-    const end = (k: number, offsets: readonly Point[]) =>
+    const end = (k: number, turned: (ring: readonly Point[]) => readonly Point[]) =>
       this.#face(
-        offsets.map((offset) => add(path[k], offset)),
-        offsets,
+        turned(rings[k]).map((offset) => add(path[k], offset)),
+        turned(grown[k]),
         halfM
       );
-    end(0, [...rings[0]].reverse());
-    end(last, rings[last]);
+    end(0, (ring) => [...ring].reverse());
+    end(last, (ring) => ring);
   }
 }

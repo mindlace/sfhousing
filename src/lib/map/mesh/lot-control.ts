@@ -38,6 +38,8 @@ export interface ThinParts {
   leastPx: Float32Array;
   /** Indices from here on are the parts that also grow fainter. */
   faintFrom: number;
+  /** Of those, from here on the ropes: drawn over the others. The length of `indices` for none. */
+  ropesFrom: number;
 }
 
 /** A mesh in local metres: x east, y north, z up, origin on the ground at the anchor. */

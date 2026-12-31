@@ -199,4 +199,4 @@ Sutro Tower, Salesforce Tower and the Transamerica Pyramid were models in code t
 
 The owner also accepted the Transamerica Pyramid, One Maritime Plaza, which lost by the trees on its podium, and 350 Bush Street (`d0ab9cb6`), whose mapped ground takes in walls of the Russ Building. All three are closer than today's shape by now.
 
-All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names.
+All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names. It needs none: the bridge's own model stands for it (`BRIDGE_BUILDINGS` in `pipeline/lib/towers/bridges.ts`; [decks.md](decks.md), "Made models").

@@ -29,8 +29,9 @@ export function truss(
     bottomAt(u: number): Point;
     section: TrussSection;
     /**
-     * The u of the chords' points, in order and from the first node to the last, `topAt` and
-     * `bottomAt` straight between them; without it, one at every node.
+     * The u of the chords' points, in order, `topAt` and `bottomAt` straight between them: the
+     * first and last are where the chords end, at the end nodes or a little past them; without
+     * it, one at every node.
      */
     chordJoints?: readonly number[];
     /** Draws the top chord, through `tops`, in place of its one bar. */

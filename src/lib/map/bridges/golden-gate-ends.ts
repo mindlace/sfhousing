@@ -1,7 +1,8 @@
 // The two ends: the arch over Fort Point, the pylons and the cable housings.
 import { roadZ, SIZES } from './golden-gate-sizes';
-import { ALONG_BRIDGE, between, webBars } from './golden-gate-viaducts';
+import { ALONG_BRIDGE, webBars } from './golden-gate-viaducts';
 import type { BridgeBuilder, Pair, Point } from './parts';
+import { between } from './sized';
 
 const SIDES = [1, -1] as const;
 const mirrored = ([near, far]: Pair, side: number): Pair => [side * near, side * far];

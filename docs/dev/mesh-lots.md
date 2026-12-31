@@ -116,57 +116,77 @@ Cleared draws the lot's boxes flat on the ground in the `replaced` colour, and n
 
 ## Made bridge models
 
-`src/lib/map/structures.ts`. `STRUCTURE_MODELS` is the table of bridges with a hand-made model: one row, the Golden Gate (`golden-gate-bridge`). A row names a deck's `structure`, a `load` that gives its `ModelMesh`, where its origin stands (`at`, `baseM` in NAVD88 metres), its bearing and scale, and whether the bridge's generated decks are drawn with it (`keep`) or give way to it (`replace`). The Golden Gate's `load` imports `bridges/golden-gate.ts` when asked, and `goldenGate()` builds the mesh from the table of sizes (`golden-gate-sizes.ts`, 38,952 triangles). How it is held to the laser scan: [decks.md](decks.md), "Made models".
+`src/lib/map/structures.ts`. `STRUCTURE_MODELS` is the table of bridges with a hand-made model: the Golden Gate (`golden-gate-bridge`) and the Bay Bridge's western span (`bay-bridge-west`). A row names a deck's `structure`, a `load` that gives its `ModelMesh`, where its origin stands (`at`, `baseM` in NAVD88 metres), its bearing and scale, and whether the bridge's generated decks are drawn with it (`keep`) or give way to it (`replace`). Each `load` imports its builder when asked (`bridges/golden-gate.ts`, `bridges/bay-bridge-west.ts`), which builds the mesh from its table of sizes (`golden-gate-sizes.ts`, 38,952 triangles; `bay-bridge-west-sizes.ts`, 39,852). How they are held to the laser scan: [decks.md](decks.md), "Made models".
 
-- **Coming and going.** The mesh layer tells `SimMap` which structures its decks are of (`onDecks(structures)`), once they and the ground are in, and `SimMap` calls `placeStructures`. A model whose structure has no decks is not loaded, and a second call (a layer added again) does nothing. A flat map places none. Each model is drawn once it is in, and with `replace`, `MeshLotsLayer.replaceDecks` takes its decks off in the same frame. If it fails to load or compile, one warning, and the decks stay as they are. The undo runs wherever the bridge roads go back on the ground (`returnBridges`) and when the map goes; a model still loading then never comes. With `replace` the bridge's roads stay off the ground: the model carries its own.
+- **Coming and going.** The mesh layer tells `SimMap` which structures its decks are of (`onDecks(structures)`), once they and the ground are in, and `SimMap` calls `placeStructures`. A model whose structure has no decks is not loaded, and a second call (a layer added again) does nothing. A flat map places none. The others are loaded and placed one at a time in the table's order, each but the first in a task of its own, so that the page runs between two builds; one that fails does not stop the next, but one whose load never settles holds back those after it. Each model is drawn once it is in, and with `replace`, `MeshLotsLayer.replaceDecks` takes its decks off in the same frame. If it fails to load or compile, one warning, and the decks stay as they are. The undo runs wherever the bridge roads go back on the ground (`returnBridges`) and when the map goes; a model still loading then never comes. With `replace` the bridge's roads stay off the ground: the model carries its own.
 - **The instance.** One `ModelRegistry` instance under `s:<structure>`, its lot field `MODEL_STRUCTURE_BIT` (0x20000000): it reads no texel, no row and no ground. It is in the `existing` colour, lit as any model, with no zoom fade and no fog, and is drawn only on a map with ground, as the decks are. It picks as `PICK_DECK_ID`.
-- **The frame.** x is east and y north of `at` (before the bearing and scale), in true metres on the WGS84 ellipsoid: PROJ's `+proj=aeqd +lat_0=<lat> +lon_0=<lng> +ellps=WGS84`. z is the height over `baseM` at each place, with no allowance for the Earth's curve. The Golden Gate's `at` is mid-span. Its x runs north along the bridge, to a bearing of 354.7053, and its y to the west, so `bearingDeg`, which turns the model's north, is 264.7053. A survey grid's north is not true north (UTM zone 10's is off by about 0.3° here): turn the model by the difference.
+- **The frame.** x is east and y north of `at` (before the bearing and scale), in true metres on the WGS84 ellipsoid: PROJ's `+proj=aeqd +lat_0=<lat> +lon_0=<lng> +ellps=WGS84`. z is the height over `baseM` at each place, with no allowance for the Earth's curve. The Golden Gate's `at` is mid-span. Its x runs north along the bridge, to a bearing of 354.7053, and its y to the west, so `bearingDeg`, which turns the model's north, is 264.7053. The Bay Bridge's `at` is the middle of its central anchorage; x runs to Yerba Buena, to 40.3652, y to the north-west, and `bearingDeg` is 310.3652. A survey grid's north is not true north (UTM zone 10's is off by about 0.3° here): turn the model by the difference.
 - **Laid out.** As it loads, `laidOut` moves each vertex level to where it belongs, and each thin part's axis with it. Unmoved, a model of 2 km would end up to 6.1 m from its place (9.3 m at 3 km), as other models' metres are a sphere's, all at the anchor's scale; over a building that is centimetres.
 - **Making one.** `bridges/parts.ts` (`BridgeBuilder`) makes the closed shapes, `truss.ts` a truss. Every vertex keeps its height: none is a foot. Near the ground a model is not drawn nearer as a deck is, so far out the drawn ground can cover what stands under about 10 m over it; leave a landing to the generated decks.
-- **Bench.** `__sfhMap.setBridgeModels(false)` draws no bridge model. Dev and e2e builds time `sfh-bridge-build`, `sfh-bridge-programs` and `sfh-bridge-place` as performance measures.
+- **Bench.** `__sfhMap.setBridgeModels(false)` draws no bridge model. Dev and e2e builds time `sfh-bridge-build:<structure>`, `sfh-bridge-programs:<structure>` and `sfh-bridge-place:<structure>` as performance measures; the second model's `programs` takes about no time, as the first has compiled them.
 
 ### Thin parts
 
 Cables and ropes are under a pixel wide from far off, and would break up and crawl. A mesh may carry `thin` (`ThinParts`):
 
-| Field       | Attribute | Holds, per vertex                                                                     |
-| ----------- | --------- | ------------------------------------------------------------------------------------- |
-| `axis`      | 4         | the offset from the part's axis (x, y, z) and the part's half width, metres; 0: solid |
-| `leastPx`   | 8         | the least width on the screen, device pixels                                          |
-| `faintFrom` | none      | the index from which the triangles are of faint parts                                 |
+| Field       | Attribute | Holds, per vertex                                                                      |
+| ----------- | --------- | -------------------------------------------------------------------------------------- |
+| `axis`      | 4         | the offset it is widened by (x, y, z) and the thin side's half width, metres; 0: solid |
+| `leastPx`   | 8         | the least width on the screen, device pixels                                           |
+| `faintFrom` | none      | the index from which the triangles are of faint parts                                  |
+| `ropesFrom` | none      | the index from which, of those, they are of ropes; the end when there are none         |
 
 The two attributes use the places of the tiles' `gradient` and `ground`.
 
 - **Least widths** (`LEAST_PX`, `parts.ts`): cable 1.5, brace 1, rope 1, truss 1. Only bars and tubes are widened.
-- **The width rule.** Where a part would be narrower on the screen than its least width, the vertex shader moves each of its vertices out from the part's axis until it is that wide. The pixel's size is taken at the depth of the axis.
-- **Faint parts** (`FAINT`: ropes and trusses) also grow fainter as they are widened: their alpha is the real width over the drawn width. The builder puts their triangles last.
+- **The width rule.** Where a part's thin side would be narrower on the screen than its least width, the vertex shader moves each vertex out by its offset until it is that wide. A tube's offset is from the part's axis. A bar's is that of a square bar of its thin side, so a flat bar grows as much one way as the other: grown by its own section, it would hide what is beside it from afar. The pixel's size is taken at the depth of the axis.
+- **Faint parts** (`FAINT`: ropes and trusses) also grow fainter as they are widened: their alpha is the thin side's real width over its drawn width. A flat bar's wide side grows by less than that, so seen on its wide side it is drawn too faint: at zoom 14, along the road, a Bay Bridge post (0.4 by 0.93 m) shows about 49% of its true strength, a Golden Gate post (0.5 by 0.9) about 62%. The builder puts their triangles last, the ropes' after the rest.
 - **Programs.** A model with thin parts is drawn by the model program compiled with `THIN`: solid, faint and pick. `prepareThin()` compiles them, before the model is registered, so a model whose programs fail is never placed. After a context loss the layer makes them again; if that fails it warns once (`map structures: …; bridges are not drawn`).
-- **The faint pass** (`#drawFaint`) comes after every solid thing (tiles, models, decks, sim solids), so that it blends over what lies behind, and before the sim and model ghosts, which it may hide. It draws the faint triangles' depth first, with no colour, then blends them. Where faint parts overlap, only the nearest shows, whatever their order. A pick draws the whole mesh, faint parts too.
+- **The faint pass** (`#drawFaint`) comes after every solid thing (tiles, models, decks, sim solids), so that it blends over what lies behind, and before the sim and model ghosts, which it may hide. It goes twice: the trusses, then the ropes over them. Each time the depth goes first, with no colour, then the triangles are blended. So of two trusses or two ropes one behind the other only the nearer shows, whatever their order, and a truss shows through the ropes before it. Drawn all at once, a faint rope hid the stronger truss behind it, and the gaps between the ropes moved with the map. A pick draws the whole mesh, faint parts too.
 
 ### Steadiness
 
-`bridges/golden-gate.gpu.svelte.spec.ts`, with the measures in `map/test/steadiness.ts`. The bridge is drawn over water (#C7D3D6) at 1280 by 800, pixel ratio 1, 4 samples, pitch 60, at bearings 300 and 265 (square on) and zooms 11 to 16. The map is moved by thirds of a pixel. A cable has no break, is at most 3 px wide and at least 1.3 px wide on average. **Shimmer** is how much of what a kind of part adds to the picture changes between the moves, summed over 8 by 8 pixel blocks. A kind that changes under 40 pixels is not judged; from zoom 11 (cables), 12 (trusses) and 13 (ropes) it must change at least 20, so that none vanishes unseen.
+`bridges/test/steady.ts` holds the test; `bridges/golden-gate.gpu.svelte.spec.ts` and `bridges/bay-bridge-west.gpu.svelte.spec.ts` call it, with the measures in `map/test/steadiness.ts`. A bridge is drawn over water (#C7D3D6) at 1280 by 800, pixel ratio 1, 4 samples, pitch 60, at a slanted bearing and square on (Golden Gate 300 and 265, Bay Bridge 345 and 310), zooms 11 to 16. The map is moved by thirds of a pixel. A cable has no break, is at most 3 px wide and at least 1.3 px wide on average. **Shimmer** is how much of what a kind of part adds to the picture changes between the moves, summed over 8 by 8 pixel blocks. From zoom 11 (cables), 12 (trusses) and 13 (ropes) a kind must change at least 20 pixels, so that none vanishes unseen. From zoom 14 every kind is judged; further out one that changes under 40 pixels is not.
 
 Limits: cables 18%, ropes 20%, trusses 20%. Square on they are wider at the far zooms, because so little of these parts shows there: trusses 45% at zooms 11 and 12 and 25% at zoom 13, cables 30% and ropes 35% at zooms 11 and 12.
 
 Shimmer in per cent, with the pixels changed in brackets; `-` is not judged. One run on an Apple graphics card; another card may sample differently.
 
-| Bearing | Zoom | Cables      | Ropes        | Trusses     | Limits, cable / rope / truss |
-| ------- | ---- | ----------- | ------------ | ----------- | ---------------------------- |
-| 300     | 11   | 10.4 (165)  | - (3)        | - (2)       | 18 / 20 / 20                 |
-| 300     | 12   | 11.4 (388)  | - (3)        | 14.5 (78)   | 18 / 20 / 20                 |
-| 300     | 13   | 11.6 (957)  | 14.2 (661)   | 14.3 (619)  | 18 / 20 / 20                 |
-| 300     | 14   | 9.0 (1983)  | 11.8 (3256)  | 9.3 (3053)  | 18 / 20 / 20                 |
-| 300     | 15   | 11.0 (3983) | 8.0 (10642)  | 7.4 (11413) | 18 / 20 / 20                 |
-| 300     | 16   | 10.7 (6209) | 10.0 (21227) | 6.4 (21369) | 18 / 20 / 20                 |
-| 265     | 11   | 18.2 (193)  | - (0)        | - (0)       | 30 / 35 / 45                 |
-| 265     | 12   | 15.8 (442)  | - (0)        | 38.4 (40)   | 30 / 35 / 45                 |
-| 265     | 13   | 9.7 (1129)  | 15.6 (101)   | 21.0 (747)  | 18 / 20 / 25                 |
-| 265     | 14   | 13.1 (2572) | 7.8 (3584)   | 7.6 (4086)  | 18 / 20 / 20                 |
-| 265     | 15   | 14.8 (4589) | 8.1 (8924)   | 5.6 (12263) | 18 / 20 / 20                 |
-| 265     | 16   | 15.6 (5925) | 9.9 (15175)  | 6.1 (20043) | 18 / 20 / 20                 |
+**Golden Gate**
 
-The app's map has bounds, which stop zooming out at about 11.93 over the bridge (at 1280 by 800). Its square-on view at zoom 11 is seen only with the bounds lifted, as in the test.
+| Bearing | Zoom | Cables      | Ropes       | Trusses     | Limits, cable / rope / truss |
+| ------- | ---- | ----------- | ----------- | ----------- | ---------------------------- |
+| 300     | 11   | 10.0 (166)  | -           | -           | 18 / 20 / 20                 |
+| 300     | 12   | 11.5 (391)  | -           | 12.7 (163)  | 18 / 20 / 20                 |
+| 300     | 13   | 11.6 (958)  | 7.3 (604)   | 9.6 (948)   | 18 / 20 / 20                 |
+| 300     | 14   | 9.2 (1988)  | 5.8 (3074)  | 7.3 (3479)  | 18 / 20 / 20                 |
+| 300     | 15   | 11.1 (3985) | 4.8 (10374) | 6.8 (11773) | 18 / 20 / 20                 |
+| 300     | 16   | 10.6 (6183) | 8.8 (20956) | 6.3 (21723) | 18 / 20 / 20                 |
+| 265     | 11   | 18.1 (196)  | -           | -           | 30 / 35 / 45                 |
+| 265     | 12   | 15.8 (445)  | -           | 28.0 (126)  | 30 / 35 / 45                 |
+| 265     | 13   | 9.6 (1131)  | 11.6 (71)   | 16.3 (1017) | 18 / 20 / 25                 |
+| 265     | 14   | 13.1 (2574) | 5.4 (3497)  | 6.9 (4372)  | 18 / 20 / 20                 |
+| 265     | 15   | 14.9 (4593) | 6.2 (8737)  | 6.3 (12579) | 18 / 20 / 20                 |
+| 265     | 16   | 15.5 (5899) | 9.3 (15043) | 6.0 (20273) | 18 / 20 / 20                 |
+
+**Bay Bridge, western span**
+
+| Bearing | Zoom | Cables      | Ropes       | Trusses     | Limits, cable / rope / truss |
+| ------- | ---- | ----------- | ----------- | ----------- | ---------------------------- |
+| 345     | 11   | 13.6 (236)  | -           | -           | 18 / 20 / 20                 |
+| 345     | 12   | 12.2 (533)  | -           | 15.0 (172)  | 18 / 20 / 20                 |
+| 345     | 13   | 11.4 (1347) | 11.8 (331)  | 10.6 (1016) | 18 / 20 / 20                 |
+| 345     | 14   | 10.1 (3093) | 7.1 (2420)  | 8.1 (4616)  | 18 / 20 / 20                 |
+| 345     | 15   | 10.7 (5584) | 6.6 (10336) | 6.1 (14421) | 18 / 20 / 20                 |
+| 345     | 16   | 12.5 (5632) | 7.4 (13164) | 6.5 (21463) | 18 / 20 / 20                 |
+| 310     | 11   | 20.9 (273)  | -           | -           | 30 / 35 / 45                 |
+| 310     | 12   | 15.5 (617)  | -           | 18.4 (100)  | 30 / 35 / 45                 |
+| 310     | 13   | 11.9 (1528) | 13.0 (69)   | 11.9 (1077) | 18 / 20 / 25                 |
+| 310     | 14   | 10.6 (3860) | 8.7 (2364)  | 7.8 (5104)  | 18 / 20 / 20                 |
+| 310     | 15   | 11.8 (5710) | 9.5 (6673)  | 7.0 (13724) | 18 / 20 / 20                 |
+| 310     | 16   | 15.5 (5503) | 10.5 (7698) | 6.7 (19108) | 18 / 20 / 20                 |
+
+The app's map has bounds, which stop zooming out at about 11.93 over the Golden Gate (at 1280 by 800). Its square-on view at zoom 11 is seen only with the bounds lifted, as in the test.
 
 ### Known limits
 

@@ -91,6 +91,23 @@ def run(name, start, end, *, past=(0, 0), joins=(None, None), level=1, crosses=(
   }
 
 
+def with_closers(runs):
+  """The runs, each with a `closedBy`: where a test gives none, any other run at an end closes it,
+  but no path a road or rail."""
+
+  def closers(k, end):
+    here = runs[k]['connectors'][-end]['id']
+    return [
+      [j]
+      for j, other in enumerate(runs)
+      if j != k
+      and any(c['id'] == here for c in other['connectors'])
+      and (other['kind'] != 'path' or runs[k]['kind'] == 'path')
+    ]
+
+  return [{'closedBy': [closers(k, 0), closers(k, 1)], **run} for k, run in enumerate(runs)]
+
+
 @pytest.fixture
 def decks_of(tmp_path):
   """(heights by run id, measured.json) of runs over a point cloud."""
@@ -100,7 +117,7 @@ def decks_of(tmp_path):
     path = tmp_path / 'points.las'
     write_las(path, x + X0, y + Y0, z, cls, np.ones(x.size), np.ones(x.size))
     usgs = write_usgs(tmp_path / 'usgs.tif', lambda lng, lat: np.zeros_like(lng))
-    request = {**NUMBERS, 'runs': runs, 'usgs': str(usgs), 'jobs': jobs}
+    request = {**NUMBERS, 'runs': with_closers(runs), 'usgs': str(usgs), 'jobs': jobs}
     found, measured, unseen, _ = heights.measure(request, LasSource([str(path)]))
     measure.unseen = unseen
     return {h['id']: h for h in found}, measured
@@ -228,6 +245,100 @@ def test_a_lower_deck_is_read_at_the_shoulder_7_5_m_down_and_falls_to_8_m_unseen
   found, _ = decks_of(runs, *points)
   assert column(found['under'], 'topM') == pytest.approx(12, abs=0.05)
   assert rules(found['under']) == {'lower'}
+
+
+def placed(side_m, down_m, y=0.5):
+  """A measured place, its axis along `y`."""
+  axis = [at[:2] for at in measured_line((-40, y), (240, y))]
+  return {'axis': axis, 'sideM': side_m, 'downM': down_m}
+
+
+def test_a_given_lower_deck_lies_as_far_down_as_it_is_said_to(decks_of):
+  runs, points = stacked()
+  runs[1]['placed'] = placed(9.3, 8.05)
+  # the truss's bottom chord, 9.3 m down: seen past the upper deck's edges and under it
+  chord = [surface((0, 200), y, 10.7, DECK) for y in ((-10, -8), (8, 10), (-2, 2))]
+  found, _ = decks_of(runs, *points, *chord)
+  assert column(found['over'], 'topM') == pytest.approx(20, abs=0.05)
+  assert column(found['under'], 'topM') == pytest.approx(20 - 8.05, abs=0.05)
+  assert rules(found['under']) == {'lower'}
+
+
+def test_a_given_lower_deck_lies_there_though_its_own_points_do_not_show_the_upper_one(decks_of):
+  # the upper deck is not class 17, and beside it the truss's bottom chord is
+  runs = [
+    run('over', (0, 0), (200, 0), level=2),
+    run('under', (0, 6), (200, 6), placed=placed(9.3, 8.05)),
+  ]
+  street = surface((-20, 220), (-24, -16), 0, STREET)
+  upper = surface((0, 200), (-8, 8), 18, OTHER)
+  chord = surface((0, 200), (7, 10), 8.7, DECK)
+  found, _ = decks_of(runs, street, upper, chord)
+  assert column(found['over'], 'topM') == pytest.approx(18, abs=0.05)
+  assert column(found['under'], 'topM') == pytest.approx(9.95, abs=0.05)
+  assert rules(found['under']) == {'lower'}
+
+
+def test_a_given_lower_deck_is_read_where_no_deck_is_over_it(decks_of):
+  runs, points = stacked()
+  runs[1] = run('under', (0, 0.5), (300, 0.5), placed=placed(9.3, 8.05))
+  deck = surface((200, 300), (-8, 8), 12.2, DECK)
+  found, _ = decks_of(runs, *points, deck)
+  assert column(found['under'], 'topM', 0, 180) == pytest.approx(11.95, abs=0.05)
+  assert column(found['under'], 'topM', 230, 300) == pytest.approx(12.2, abs=0.05)
+  assert rules(found['under'], 210, 300) == {'measured'}
+
+
+def test_given_sides_are_measured_from_the_axis_not_the_line(decks_of):
+  # the lines run east, so what is to their right has the lesser y
+  runs, points = stacked()
+  runs[0]['placed'] = placed(11.1, None, y=0)
+  runs[1]['placed'] = placed(9.3, 8.05, y=1.1)
+  found, _ = decks_of(runs, *points)
+  assert column(found['over'], 'leftM') == pytest.approx(11.1, abs=0.05)
+  assert column(found['over'], 'rightM') == pytest.approx(11.1, abs=0.05)
+  assert column(found['under'], 'leftM') == pytest.approx(9.9, abs=0.05)
+  assert column(found['under'], 'rightM') == pytest.approx(8.7, abs=0.05)
+  # the same road drawn the other way round
+  back = run('under', (200, 0.5), (0, 0.5), placed=placed(9.3, 8.05, y=1.1))
+  found, _ = decks_of([runs[0], back], *points)
+  assert column(found['under'], 'leftM') == pytest.approx(8.7, abs=0.05)
+  assert column(found['under'], 'rightM') == pytest.approx(9.9, abs=0.05)
+
+
+def test_given_sides_hold_past_the_end_of_the_axis(decks_of):
+  # the line leaves the axis by 1 in 50, and runs on for 40 m past the axis's end
+  _, points = stacked()
+  axis = [at[:2] for at in measured_line((0, 0), (160, 0))]
+  place = {'axis': axis, 'sideM': 11.1, 'downM': None}
+  found, _ = decks_of([run('over', (0, 0), (200, 4), placed=place)], *points)
+  along = column(found['over'], 'alongM')
+  assert column(found['over'], 'leftM') == pytest.approx(11.1 - along / 50, abs=0.05)
+  assert column(found['over'], 'rightM') == pytest.approx(11.1 + along / 50, abs=0.05)
+
+
+def test_a_given_lower_deck_may_be_as_short_as_a_gap_of_16_m(decks_of):
+  runs, points = stacked()
+  runs[1] = run('under', (0, 0.5), (184, 0.5), joins=(None, 'x'), placed=placed(9.3, 8.05))
+  gap = {'flagged': False, 'joined': True, 'level': 0, 'placed': placed(9.3, 8.05)}
+  runs.append(run('gap', (184, 0.5), (200, 0.5), joins=('x', None), **gap))
+  runs[2]['continues'] = [[1, 1], None]
+  chord = [surface((0, 200), y, 10.7, DECK) for y in ((-10, -8), (8, 10), (-2, 2))]
+  found, _ = decks_of(runs, *points, *chord)
+  for name in ('under', 'gap'):
+    assert column(found[name], 'topM') == pytest.approx(11.95, abs=0.05)
+    assert rules(found[name]) == {'lower'}
+
+
+def test_a_lower_deck_with_nothing_given_is_read_as_before(decks_of):
+  runs, points = stacked()
+  shoulders = [surface((0, 200), y, 12.5, DECK) for y in ((-10, -8), (8, 10))]
+  as_before, _ = decks_of(runs, *points, *shoulders)
+  assert column(as_before['under'], 'topM') == pytest.approx(12.5, abs=0.05)
+  for each in runs:
+    each['placed'] = None
+  found, _ = decks_of(runs, *points, *shoulders)
+  assert found == as_before
 
 
 def test_class_17_beats_the_shoulder_and_a_2_m_dip_is_turned_down(decks_of):
@@ -403,6 +514,46 @@ def test_the_road_past_an_end_is_followed_where_no_other_deck_goes_on(decks_of):
   assert after == []
 
 
+def test_a_ramp_that_keeps_its_way_down_has_its_road_read(decks_of):
+  # two decks meet 5 m up; the road beyond falls to 0 over 40 m
+  decks = [surface((0, 100), (-4, 4), 5, DECK), surface((0, 100), (-40, -4), 5, DECK)]
+  road = surface((100, 160), (-10, 10), lambda x, y: np.maximum(5 - (x - 100) / 8, 0), STREET)
+  runs = [
+    run('keeps', (0, 0), (100, 0), past=(0, 40), joins=(None, 'x'), closedBy=[[], []]),
+    run('ends', (0, -30), (100, 0), past=(0, 40), joins=(None, 'x'), closedBy=[[], [[0]]]),
+  ]
+  found, _ = decks_of(runs, *decks, road)
+  after = found['keeps']['approachTopM'][1]
+  assert len(after) == 20
+  assert after[-1] == pytest.approx(0, abs=0.1)
+  assert found['ends']['approachTopM'] == [[], []]
+  # they still share a height where they meet
+  assert found['keeps']['stations'][-1]['topM'] == found['ends']['stations'][-1]['topM']
+
+
+def test_an_end_opens_when_the_gap_that_closed_it_is_none(decks_of):
+  street = surface((-20, 280), (-20, 20), 0, STREET)
+  # both bridges come down to a street between them
+  top = lambda x, y: np.clip(np.abs(x - 130) - 30, 0, 70) / 10
+  decks = [surface(x, (-7, 7), top, DECK) for x in ((0, 100), (160, 260))]
+  runs = [
+    run('a', (0, 0), (100, 0), past=(0, 40), joins=(None, 'x'), closedBy=[[], [[1]]]),
+    run('gap', (100, 0), (160, 0), joins=('x', 'y'), flagged=False, level=0),
+    run('b', (160, 0), (260, 0), joins=('y', None)),
+  ]
+  runs[1]['continues'] = [[0, 1], [2, 0]]
+  found, _ = decks_of(runs, street, *decks)
+  assert not found['gap']['isBridge']
+  assert found['a']['approachTopM'][1] == pytest.approx([0] * 20, abs=0.2)
+  # a set of two closes nothing once one of the two is gone
+  runs[0]['closedBy'] = [[], [[1, 2]]]
+  found, _ = decks_of(runs, street, *decks)
+  assert len(found['a']['approachTopM'][1]) == 20
+  runs[0]['closedBy'] = [[], [[2]]]
+  found, _ = decks_of(runs, street, *decks)
+  assert found['a']['approachTopM'][1] == []
+
+
 def test_where_the_cloud_has_no_point_the_ground_is_the_usgs_elevation(decks_of):
   far = surface((-900, -800), (-10, 10), 0, STREET)
   found, _ = decks_of([run('a', (0, 0), (60, 0), past=(40, 40), crosses=[(30, 'road')])], far)
@@ -554,7 +705,7 @@ def test_the_files_are_the_same_whatever_the_jobs(tmp_path):
   for jobs in (1, 3):
     out = tmp_path / str(jobs)
     request = tmp_path / f'{jobs}.json'
-    fields = {'runs': runs, 'usgs': str(usgs), 'jobs': jobs, 'out': str(out)}
+    fields = {'runs': with_closers(runs), 'usgs': str(usgs), 'jobs': jobs, 'out': str(out)}
     request.write_text(json.dumps(NUMBERS | fields))
     assert heights.main(['--request', str(request), '--las', str(las)]) == 0
     written.append({f.name: f.read_bytes() for f in out.iterdir()})

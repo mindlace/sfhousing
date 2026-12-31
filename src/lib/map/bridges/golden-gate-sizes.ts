@@ -3,11 +3,7 @@
 // are golden-gate.md and published.md in docs/superpowers/design/2026-12-29-bridge-models/; SK is
 // the throwaway sketch beside them, so a number only it has is a guess.
 import type { Pair } from './parts';
-
-export interface Sized {
-  source: 'scan' | 'drawing' | 'decks' | 'fit' | 'guess';
-  from: string;
-}
+import { guessesOf, heightOn, type Sized } from './sized';
 
 /** A rectangle of a leg's stepped cross: |du| <= du, |v| from v0 to v1. */
 interface Step {
@@ -979,19 +975,7 @@ export const SIZES = {
 } satisfies Record<string, Sized & Record<string, unknown>>;
 
 /** The road at u, straight between the table's points and level past its ends. */
-export function roadZ(u: number): number {
-  const points = SIZES.road.line;
-  const next = points.findIndex(([at]) => at >= u);
-  if (next === 0) return points[0][1];
-  if (next < 0) return points[points.length - 1][1];
-  const [u0, z0] = points[next - 1];
-  const [u1, z1] = points[next];
-  return z0 + ((z1 - z0) * (u - u0)) / (u1 - u0);
-}
+export const roadZ = (u: number): number => heightOn(SIZES.road.line, u);
 
 /** Names of the groups that are guesses. */
-export function guesses(): string[] {
-  return Object.entries(SIZES)
-    .filter(([, group]) => group.source === 'guess')
-    .map(([name]) => name);
-}
+export const guesses = (): string[] => guessesOf(SIZES);

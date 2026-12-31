@@ -1,43 +1,24 @@
 // What of the Golden Gate's model is held to the scan, where, and what is left out. Every number is
 // typed from GG (docs/superpowers/design/2026-12-29-bridge-models/golden-gate.md), never read from
 // the model or its table: a wrong size there must not move the place it is looked for.
-import { guesses } from '../../src/lib/map/bridges/golden-gate-sizes';
+import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
+import { guesses, roadZ } from '../../src/lib/map/bridges/golden-gate-sizes';
 import type { Pair } from '../../src/lib/map/bridges/parts';
-import type { Box, Mask, PartCheck, Unlooked } from './fit';
-
-/** A check as it is typed here; its least `seen` comes from `SEEN`. */
-type Look = Omit<PartCheck, 'leastSeen'>;
+import { heightOn } from '../../src/lib/map/bridges/sized';
+import { both, checksOf, SOLID_M, STEELWORK_M, steps, type Look } from './boxes';
+import type { FittedBridge } from './bridge';
+import type { Box, Mask, Unlooked } from './fit';
 
 const TOWER_U = 640.21;
 const ENDS = [
   { name: 'south', side: -1 },
   { name: 'north', side: 1 }
 ] as const;
-const SOLID_M = 0.3;
-const STEELWORK_M = 0.5;
 /**
  * The points on open steelwork scatter by 0.1 to 0.2 (GG "Frame"). On members under a metre wide
  * the hidden inner side is told by a point on the outer one, so a point must count as on it.
  */
 const SCATTER_M = 0.2;
-
-/** A height between rows of (u, z), level past them. */
-function between(rows: readonly Pair[], u: number): number {
-  const next = rows.findIndex(([at]) => at >= u);
-  if (next === 0) return rows[0][1];
-  if (next < 0) return rows[rows.length - 1][1];
-  const [[u0, z0], [u1, z1]] = [rows[next - 1], rows[next]];
-  return z0 + ((z1 - z0) * (u - u0)) / (u1 - u0);
-}
-
-/** From `from` to `to` in steps of at most `step`. */
-function steps([from, to]: Pair, step: number): Pair[] {
-  const count = Math.ceil((to - from) / step - 1e-9);
-  return Array.from({ length: count }, (_, i): Pair => [
-    from + ((to - from) * i) / count,
-    from + ((to - from) * (i + 1)) / count
-  ]);
-}
 
 /** The road, GG "Frame" and 5c. */
 const ROAD: readonly Pair[] = [
@@ -63,7 +44,7 @@ const ROAD: readonly Pair[] = [
 /** Boxes under the road, `below` from the higher to the lower; both sides of the axis. */
 const underRoad = (u: Pair, v: Pair, [high, low]: Pair): Box[] =>
   steps(u, 20).map(([from, to]) => {
-    const roads = [between(ROAD, from), between(ROAD, to)];
+    const roads = [heightOn(ROAD, from), heightOn(ROAD, to)];
     return {
       u: [from, to],
       v,
@@ -187,12 +168,10 @@ const ropeChecks = [1, -1].map((side): Look => {
     // from over the rails to under the cable's bands
     boxes: ROPE_US.map((u): Box => {
       const v: Pair = side > 0 ? [13, 14.4] : [-14.4, -13];
-      return { u: [u - 0.9, u + 0.9], v, z: [between(ROAD, u) + 4.5, cableCentre(u) - 1.5] };
+      return { u: [u - 0.9, u + 0.9], v, z: [heightOn(ROAD, u) + 4.5, cableCentre(u) - 1.5] };
     }).filter(({ z }) => z[1] > z[0] + 1)
   };
 });
-
-const both = (u: Pair, v: Pair, z: Pair): Box => ({ u, v, z, eachSide: true });
 
 /** GG 5 and 5b: the arch, the pylons and what stands between them. */
 const endChecks: Look[] = [
@@ -326,7 +305,7 @@ const acrossLine = (places: readonly Pair[], out: number, z: Pair): Box[] =>
   ).map((box) => ({ ...box, u: box.v, v: box.u }));
 const overRoad =
   ([low, high]: Pair) =>
-  (u: number): Pair => [between(ROAD, u) + low, between(ROAD, u) + high];
+  (u: number): Pair => [heightOn(ROAD, u) + low, heightOn(ROAD, u) + high];
 const about = ([u, v]: Pair, out: number, z: Pair): Box => ({
   u: [u - out, u + out],
   v: [v - out, v + out],
@@ -537,8 +516,6 @@ const SEEN: Readonly<Record<string, number>> = {
   'north leg members, across the second bent': 70.0,
   'north leg members, across the third bent': 66.5
 };
-/** What a check may fall short of that, per cent. */
-const SEEN_LESS = 1;
 
 const LOOKS: readonly Look[] = [
   ...towerChecks,
@@ -554,13 +531,8 @@ const LOOKS: readonly Look[] = [
   ...viaductChecks
 ];
 
-export const CHECKS: readonly PartCheck[] = LOOKS.map((look) => ({
-  ...look,
-  leastSeen: (SEEN[look.name] - SEEN_LESS) / 100
-}));
-
 const whole: Pair = [-1310, 1310];
-export const MASKS: readonly Mask[] = [
+const MASKS: readonly Mask[] = [
   { why: 'the decks', u: whole, v: [-15, 15], overRoad: [-0.4, 1.7] },
   { why: 'the decks', u: [1078, 1093], v: [15, 18.2], overRoad: [-0.9, 1.7], eachSide: true },
   { why: 'vehicles', u: whole, v: [-9.7, 9.7], overRoad: [1.7, 4.5] },
@@ -703,7 +675,7 @@ export const MASKS: readonly Mask[] = [
 ];
 
 /** Sizes of the table that stand off the scan on purpose: the checks stop short of them. */
-export const BUILT_OFF: Readonly<Record<string, string>> = {
+const BUILT_OFF: Readonly<Record<string, string>> = {
   southHousingRoof: 'at 28.3 over the drawn ground, where the scan has 27.55',
   archFeetTop: 'the ledges under the arch at S1, at 9.7 over the drawn ground; 9.3 in the scan',
   northHousingTop: 'under the drawn slab, which hides it',
@@ -721,7 +693,7 @@ export const BUILT_OFF: Readonly<Record<string, string>> = {
  * Where a checked part's faces are in none of its boxes, and why. As tight as the part: one built
  * past its boxes and these is a fault.
  */
-export const UNLOOKED: readonly Unlooked[] = [
+const UNLOOKED: readonly Unlooked[] = [
   ...ENDS.flatMap(({ name, side }): Unlooked[] => {
     const u = (du: number): Pair => [side * TOWER_U - du, side * TOWER_U + du];
     return [
@@ -972,7 +944,7 @@ export const UNLOOKED: readonly Unlooked[] = [
   }
 ];
 
-export const NOT_CHECKED: Readonly<Record<string, string>> = {
+const NOT_CHECKED: Readonly<Record<string, string>> = {
   ...Object.fromEntries(guesses().map((name) => [name, 'a guess'])),
   'south tower bracing': 'the scan does not show it',
   'north tower bracing': 'the scan does not show it',
@@ -982,4 +954,46 @@ export const NOT_CHECKED: Readonly<Record<string, string>> = {
   'the ropes within 152 m of the middle': 'too short, among the rails',
   "the south viaduct's east truss, top chords, posts and bars": 'hidden by the deck and a walkway',
   "the north viaduct's middle and east trusses": 'hidden by the deck'
+};
+
+export const GOLDEN_GATE: FittedBridge = {
+  structure: 'golden-gate-bridge',
+  mesh: goldenGate,
+  roadZ,
+  // GG "Frame": the axis runs to a bearing of 354.7053
+  frame: { at: [-122.4785486, 37.8197541], turnDeg: 95.2947 },
+  scan: {
+    // the road's line from the south approach to the north one
+    line: [
+      [-122.47652, 37.80805],
+      [-122.47775, 37.8128],
+      [-122.4779, 37.814],
+      [-122.47922, 37.8255],
+      [-122.48, 37.8305],
+      [-122.4808, 37.8323]
+    ],
+    reachM: 75
+  },
+  trusses: [
+    'truss',
+    'truss ends at S2',
+    'arch truss',
+    'south viaduct truss',
+    'north viaduct truss'
+  ],
+  roads: [
+    {
+      name: 'road',
+      holds: (deck) => deck.paint === 'highway',
+      count: 2,
+      z: roadZ,
+      range: [-1300, 1300],
+      offM: 0.2
+    }
+  ],
+  checks: checksOf(LOOKS, SEEN),
+  masks: MASKS,
+  unlooked: UNLOOKED,
+  builtOff: BUILT_OFF,
+  notChecked: NOT_CHECKED
 };
