@@ -62,6 +62,20 @@
       {"name":"roof monitor","levels":[{"z":3.76,"outline":[[0,0],[4.2,0],[4.2,3.9],[0,3.9]]},{"z":5.26},{"z":6.56,"outline":[[0,3.8],[4.2,3.8],[4.2,3.9],[0,3.9]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The higher south half, the lower middle bays and the low-gabled north hall, with their parapets, match the points and photos. By 2025 only rooftop units and a small roof opening have changed, which the street does not show.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0f544cf58a269b1de660b180272868aee7ed34a1ebad55a2ceb28fe03eaab2a3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "688484555794db0f689780eaf6e23e43f6765ca2d5f1aba0ce3918b2e96e3220"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0f544cf58a269b1de660b180272868aee7ed34a1ebad55a2ceb28fe03eaab2a3",

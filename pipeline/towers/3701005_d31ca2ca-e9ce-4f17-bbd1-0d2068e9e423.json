@@ -46,29 +46,29 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The slab on its podium, the terrace edge, the roof plant and the stair shaft at the west end fit the points and the photo; patch 1 is a tree on the terrace. The podium's 1.1 m overlap with the neighbour is at a party line, where the photo shows the podium's strip running to about y 19.",
+    "date": "2026-12-30",
+    "why": "The long slab on its podium, with the roof house, the lift shaft at the west end and the parapets, lies on the points and has clean walls where today's are ragged. The patch is a tree on the podium's terrace, and the points outside the north-west wall are the neighbour's.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 20.06,
+        "areaM2": 20.5,
         "bounds": [
-          -39.67,
-          -12.75,
-          -34.92,
-          -8.75
+          -39.66,
+          -12.81,
+          -34.91,
+          -8.56
         ],
         "named": {
-          "share": 0.93,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.97
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "144ca9f658ca3d24b654b5a7f23241010e5c995c205af02e4f335c17ade78308",
-      "outside": "cee4b6124fdbc601b5fb861357e173d9b1e22537ff2c523922c06f21e92fe8b9",
+      "shape": "d3a79bcfeabf08900722ae9d5b2dd2c02e46964ea41b3dd744ecadaf1b0bf89c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "19a5530e41e49116ea25238b8ea4e2700cc54661e85ca9606d0814c7e6a2953f"
     }
   },
@@ -77,18 +77,21 @@
       "shape": "d3a79bcfeabf08900722ae9d5b2dd2c02e46964ea41b3dd744ecadaf1b0bf89c",
       "today": "0b90af4b34d9bf900bc289c8dd43c74130048eb61c7b13e5b58a91e6b59acfa4",
       "points": "19a5530e41e49116ea25238b8ea4e2700cc54661e85ca9606d0814c7e6a2953f",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "d5846cfb50e6140713564e0e0efe0e569fdb91e0d4f37b03e74f85062f338c29"
     },
-    "points": 320294,
-    "trees": null,
+    "points": 316415,
+    "trees": {
+      "places": 1,
+      "points": 3858
+    },
     "today": {
-      "wallM": 0.504,
-      "roofM": 0.369,
+      "wallM": 0.457,
+      "roofM": 0.342,
       "triangles": 1694
     },
     "model": {
-      "wallM": 0.323,
-      "roofM": 0.22,
+      "wallM": 0.269,
+      "roofM": 0.192,
       "triangles": 200
     }
   }

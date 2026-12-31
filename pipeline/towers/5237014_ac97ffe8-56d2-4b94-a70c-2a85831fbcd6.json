@@ -28,15 +28,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The main hall with its nearly flat roof and the lower gabled shed behind match the points and photos in plan, height and form. What differs is skylights, vents and trees by the east wall.",
+    "date": "2026-12-30",
+    "why": "The flat-roofed hall and the gabled shed behind it match the points and photos within centimetres; the red strip on the east side is trees. The low white lean-to west of the hall is left out, a separate low roof that does not change the building.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "9caa08e6732492ebbe5078af0312649c6f6f126d5f1168a48c9f3f694c571a20",
+      "shape": "c907c5164cd5344327ee5b1fa293ee433ee88667ee8736c4e8e0e368ad02f120",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "6d24498eaa7baf8d41de8ef29c0c785788f8193473ddd74abd983b6fd7fb290b"
+      "points": "c652ec4eedd0da63cca64b2bea3135a69e8afe3969fe24db0e74ff4a1b71f8b7"
     }
   },
   "comparison": {

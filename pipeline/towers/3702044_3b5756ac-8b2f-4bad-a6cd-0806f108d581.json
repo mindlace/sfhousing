@@ -277,15 +277,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The six terraces, the copper pyramid, the rear shaft with its windows and the low east strip all match the points and both photos. The dark points beside the terraces are the neighbour's party wall, and only the thin flagpole is left out; today's shape has none of the terraces.",
+    "date": "2026-12-30",
+    "why": "The stepped terraces down to the front, the pyramid, the set-back rear wall with its windows and the columned street front match the points and photos, where today's shape is one full-height box. The tall points along the -x edge are the neighbour's wall; only the flagpole is missing.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "f5c1716198179e1bd013f8eec91e4d40f118696a70dbf48b95aef2eafd0b20d3",
+      "shape": "d10336af34863fbed5f49e633957ebbdd5e09c14496c341bd4f45144ec5c369b",
       "outside": "4df59c99cc9969e5c8f40dd5316d870a05d29e9d37d5729700751b4651bcb8d1",
-      "points": "ab4a5184b04c660ee4a2886ec944a0f2b6b061b4ed906f637790366dd2b8342d"
+      "points": "3ba83842f660c0f897c1915d81ad609c9a177e414886b31e12637b0b4f5aa6e6"
     }
   },
   "comparison": {

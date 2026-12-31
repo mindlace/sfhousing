@@ -40,6 +40,20 @@
       {"name":"south west balcony 2","box":[-10.6,-16,7.89,-9.1,-14,8.19]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The block with its balcony recesses, the stair box and the raised terrace match the points and photos, where today's shape has false slopes. The model stops a few decimetres short of the joint with the -x neighbour and leaves out low terrace walls, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9c243a4eb3f3fd626b5ad8154b469157af80624151be2640d326267b5b30297d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c5a2015f7f745eeb0ca8caf04ecb00c85a5fc254f33038535818b7e4f9dcad7d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9c243a4eb3f3fd626b5ad8154b469157af80624151be2640d326267b5b30297d",

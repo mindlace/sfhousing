@@ -142,28 +142,13 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The barrel roof, the domed tower with its spire, the stepped terraces and the low +x base all match the points and the photo. Patch 1 is the edge of the building's own tower and roof, which the photo shows past the mapped footprint, so the map is off there, not the model.",
+    "date": "2026-12-30",
+    "why": "The office tower wrapped round the old corner building, with its long barrel roof, domed square turret and spire and the stepped front to the north, matches the points and photos closely. Today's shape lacks the spire, the barrel roof and the steps.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 22.81,
-        "bounds": [
-          -14.96,
-          -2.76,
-          -5.46,
-          -0.51
-        ],
-        "named": {
-          "share": 0.77,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "239eb000b8847917449fce6d6d3956fdfa5daea64b47cb2c57e9ecfa591ebcf8",
+      "shape": "e6f856d6802c4c030b75f4e0b61996b3332e2eb2e00036767fa1ba779610462d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e27239da51038dd63fc06c44f4e2bce5070c4fc93ba7172d86d331905fa19c9d"
     }

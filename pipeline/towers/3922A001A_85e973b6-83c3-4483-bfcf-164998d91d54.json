@@ -132,30 +132,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The hipped tower, tiled street roofs, monitors, sunken north roof, thin dock canopy and east sheds are all there and in place, where today's shape has flat blocks and false fingers at the dock. Patch 1 is a low roof box under 2 m high; the black band along the south is the taller neighbour's wall.",
+    "date": "2026-12-30",
+    "why": "The plant's hipped tower, tiled front roofs, roof levels, dock canopy and white east sheds are all there and on the points. Patch 1 is a small roof box; the high band on the south is the neighbour's taller wall.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 8.75,
+        "areaM2": 8.44,
         "bounds": [
-          5.05,
-          18.99,
-          7.61,
-          22.24
+          4.9,
+          18.96,
+          7.65,
+          22.21
         ],
         "named": {
-          "share": 0.73,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.59
         }
       }
     ],
     "hashes": {
-      "shape": "6f96279675bc96c2458331bd1bece407637832d8284d363414318998cba5be19",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "6b90336291a96223bea7072b0ba67ff588533a71523e0c13f80df0368835d31a"
+      "shape": "e5c516dcae131056b212f99e18d3aa1fe2df4337b84a8e8d7ec8ce0305f83055",
+      "outside": "d59e724bf6498db5c31daec13f0cf31a53a37af2e0b595810a0ef22ec71ccdbc",
+      "points": "1f0a343e6e2b03ca7b3327450d7b2a90ca315b22ea9d9123d7fbd221e04e5b8d"
     }
   },
   "comparison": {

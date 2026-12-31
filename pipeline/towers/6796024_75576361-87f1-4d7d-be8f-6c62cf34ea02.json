@@ -32,6 +32,35 @@
       {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,5.5]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tall hall is right, but the low wing along its -x side is missing (patch 1: a flat roof about 3 m high, x -23 to -11, y -28 to 10, some 300 m2, with a front on the street), plain in the points and both photos.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 313,
+        "bounds": [
+          -22.88,
+          -27.43,
+          -11.38,
+          8.57
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.96
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8849a5833b6698bdfe58c983a6ead839be1cec392082a614c8a8c3342ef5fde5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3d0e2ef2dccac8dc885bc13d14b5d32c5d647bca33ec759a4117409e22a2bc85"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8849a5833b6698bdfe58c983a6ead839be1cec392082a614c8a8c3342ef5fde5",

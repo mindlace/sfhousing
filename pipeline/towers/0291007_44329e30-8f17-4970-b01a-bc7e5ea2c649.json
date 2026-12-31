@@ -84,6 +84,35 @@
       {"name":"aerial frame brace east","bar":{"from":[3.75,16.65,178.65],"to":[0.2,20.35,178.65],"width":0.3}}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The L-shaped tower with its ribbed piers, the low banking hall with its terrace on the south, the low blocks in the court and the roof plant agree with the points and both photos. Patch 1 is the edge of the neighbour's round-ended tower leaning over the hall's east side.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 11.31,
+        "bounds": [
+          -0.44,
+          -38.9,
+          1.06,
+          -31.95
+        ],
+        "named": {
+          "what": "bridge_or_freeway",
+          "share": 0.52
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5f6d7468a3a445cd5b906b97d1195f1921d03c7effceefa4585813c9f6e0b690",
+      "outside": "6780271bec177cc43e288b52b7a0315a5be7943afd970afcd75003af3b2ca862",
+      "points": "a17b93c05e5837413325b3adbe7b87615d53f5833797f7b0dd160a4cb398d313"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5f6d7468a3a445cd5b906b97d1195f1921d03c7effceefa4585813c9f6e0b690",

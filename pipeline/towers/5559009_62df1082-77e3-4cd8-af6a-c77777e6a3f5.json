@@ -35,15 +35,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The hall with the raised ridge, the gable and single-slope roofs beside it, the flat north block and the two low south annexes match the points and the photo, and the yard clutter that today's shape draws as a building is rightly left out. The missing strip on the west is a covered gap about 1.2 m wide against the neighbour, and the red band round the north block is the neighbour's roof going on.",
+    "date": "2026-12-30",
+    "why": "The three sheds, the raised ridge, the single-slope middle bay and the low rooms at the south-east follow the points and photos closely, and the yard of trucks and gear in front is rightly left empty.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "0d9c0a2ec6f3b22853174ae92165611952867f555c882efefcaaa043c44064fa",
+      "shape": "8784598f24f83a5a5b871f1d115a2e5092f88ad06f82d7dd9911de879816b1da",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1f9abe6530f38e50ba884ff44000101be70724e9ddf661bc23a699a158e72d11"
+      "points": "3b81bdc6bb5e6809219cbe2d3e5a5f1fb721ef4b842fd911ef3b3c79835f5490"
     }
   },
   "comparison": {

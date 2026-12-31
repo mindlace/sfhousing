@@ -1046,36 +1046,50 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The stepped tower and its lower wing have the right heights, setbacks and window grid; today's shape is far too tall. Patches 1 and 2 are the stepped, glazed bays on the shaded +x side, which the photo shows and the beams missed; the thin red bands on the roofs are window-washing cranes and the one at -y is the neighbour's edge.",
+    "date": "2026-12-30",
+    "why": "The tower with its stepped, sloped glass bays and the lower wing match the points and photos, where today's tower is far too tall. Patches 1 and 2 are sloped glass bays that the beams go through, plain in the photo; patch 3 is window-cleaning gear parked on the roof track.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "extra",
-        "areaM2": 31,
+        "areaM2": 29.44,
         "bounds": [
-          14.75,
-          -8.81,
+          15.28,
+          -8.63,
           20.53,
-          1.44
+          1.27
         ]
       },
       {
         "kind": "no-points",
-        "areaM2": 10.94,
+        "areaM2": 11.88,
         "bounds": [
-          13.03,
-          -2.56,
-          17.66,
-          0.69
+          12.78,
+          -2.63,
+          17.58,
+          0.87
         ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.38,
+        "bounds": [
+          -9.72,
+          -14.05,
+          -8.22,
+          -6.45
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.73
+        }
       }
     ],
     "hashes": {
-      "shape": "0a417cbc0a3f01c073ae4bdb96bb458d7d40ec653a5b1444d2976f63171a8edb",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "59ac2c15a3c9f3f4c7c68df8e3c37ab744f172aaf452914bd71769dea76ad608"
+      "shape": "eff0968a7f7db4979206215e52119c5cd3b7d301ac32ab4f226ad53131373920",
+      "outside": "f4234a607aac099653e0eca69de39f2c2dc0886301e8cb392c19d5d341b02fa9",
+      "points": "9f6fb329e3bbab0ca347ca4c48d407fa5487531af98a6d561e51801c5159e9ec"
     }
   },
   "comparison": {

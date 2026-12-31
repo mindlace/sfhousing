@@ -35,13 +35,28 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "worse",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The deck at about 7 m is cut off at the mapped footprint: both photos show it running on about 4 m further west (x -10.7 to -15) and about 5 to 7 m further south (y -16.6 to about -23), with its skylights and edge wall, and the points are still at deck height where the model stops. Extend the deck to those edges; the hall roof itself is right, and the 9.7 m strip on the north-east looks like the edge of the building next door.",
+    "date": "2026-12-30",
+    "why": "Patch 1 is the building's own roof: the model stops 4 m short along the whole west side and 7 m short along the south (274 m2 at 6.7 m), and it adds a 1.5 m wide, 9.7 m tall wall at x 11 to 12.3 that is the neighbour's. Today's low L-shaped block has the full extent and both roof levels.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 274.44,
+        "bounds": [
+          -15.73,
+          -24.02,
+          4.02,
+          6.98
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.67
+        }
+      }
+    ],
     "hashes": {
       "shape": "54798cf22d7ffc44c329260578573b0668913f94676701f478dad6f33eef86eb",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

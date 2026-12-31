@@ -91,57 +91,58 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long parking garage has the right outline, rounded corner, stair towers and the two curved ramps in the roof, which today's shape lacks. The three patches are street trees; lamp posts, the low side parapet and a small triangular well between the ramps are too slight to matter.",
+    "date": "2026-12-30",
+    "why": "The long parking garage with its sloping roof deck, stair towers, paired circular ramps and rounded corner matches the points and photos; patches 1, 2 and 3 are the crowns of the street trees against the north-west wall.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 25.81,
+        "areaM2": 25.88,
         "bounds": [
-          -51.95,
-          23.2,
-          -41.2,
-          25.39
+          -51.93,
+          23.07,
+          -41.18,
+          25.32
         ],
         "named": {
-          "share": 0.9,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.77
         }
       },
       {
         "kind": "missing",
-        "areaM2": 19.69,
+        "areaM2": 20.44,
         "bounds": [
-          -83.2,
-          23.39,
-          -74.7,
-          25.39
+          -83.18,
+          23.07,
+          -74.68,
+          25.32
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.91
         }
-      },
+      }
+    ],
+    "unexplained": [
       {
         "kind": "missing",
         "areaM2": 8.13,
         "bounds": [
-          52.8,
-          23.39,
-          56.55,
-          25.39
+          52.82,
+          23.32,
+          56.57,
+          25.32
         ],
         "named": {
-          "share": 0.77,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.67
         }
       }
     ],
-    "unexplained": [],
     "hashes": {
       "shape": "8b479b7b05570fcef1af14cad09306394ed60763acb065e2537d23cd35fcaea1",
-      "outside": "cf3a733eab41f391bb99c5b0847908d546de05417f28c8b30fb7c5f9f09e24aa",
+      "outside": "a0d482feed83c23ac87cb4d89f4e440f6aa5cfb2606b664876aee519a9c5dad8",
       "points": "a230883f5ac357ecae6b606bca087cf9c7b9614d2bb110d5df28a5edb35758dd"
     }
   },
@@ -150,18 +151,21 @@
       "shape": "8b479b7b05570fcef1af14cad09306394ed60763acb065e2537d23cd35fcaea1",
       "today": "f1f09d411afa912ad2854260e022be55a2f786225c3b241f8b4af76fedc69be8",
       "points": "a230883f5ac357ecae6b606bca087cf9c7b9614d2bb110d5df28a5edb35758dd",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "04b6653001a4adbbe0b2a00731915e14b671b66ef44717942a1b6fd61a806b5b"
     },
-    "points": 1597710,
-    "trees": null,
+    "points": 1590739,
+    "trees": {
+      "places": 2,
+      "points": 6926
+    },
     "today": {
-      "wallM": 0.392,
-      "roofM": 0.573,
+      "wallM": 0.375,
+      "roofM": 0.566,
       "triangles": 784
     },
     "model": {
-      "wallM": 0.277,
-      "roofM": 0.238,
+      "wallM": 0.263,
+      "roofM": 0.229,
       "triangles": 944
     }
   }

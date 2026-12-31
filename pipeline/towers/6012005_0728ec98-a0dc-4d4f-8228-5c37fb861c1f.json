@@ -52,6 +52,20 @@
       {"name":"south canopy","box":[-5.1,-20.8,3.13,8.9,-19,3.63]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The big vault, the long curved-roof block, the flat strip between them, the stair ends, buttresses and curved canopy all match the points and photos. One small fault: the low roof at the north end stops 1.7 m short over its western half (x -10 to 0, y 22.3 to 24), beside the neighbour's narrow gap.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3d994f686a11d47ff758f866a075d4dfde9739cf4206841f821e022bad7b06b6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "71f69df2a0fbc252feae9d69695d97f368898219c5c4fd6031f2347770d4fd8b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3d994f686a11d47ff758f866a075d4dfde9739cf4206841f821e022bad7b06b6",

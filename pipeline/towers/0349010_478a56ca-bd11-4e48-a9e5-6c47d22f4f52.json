@@ -26,6 +26,35 @@
       {"name":"skylight south","levels":[{"z":17.53,"rect":[-1.9,-12,0.8,-9.3]},{"z":17.93},{"z":18.83,"rect":[-0.7,-10.8,-0.3999999999999999,-10.5]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main block is right, but the rear is missing (patch 1): a low storey about 8 by 6 m and 4 to 5 m high behind the south wall (x -5.5 to 2.5, y -25 to -19), and the open stair beside it that climbs to about 15 m. The points and both photos show them.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 47.94,
+        "bounds": [
+          -5.47,
+          -24.66,
+          2.53,
+          -18.91
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.97
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "58806ee6c96395476357058d60ab5f4e295af553154b1cb8edb4c32d4a32abc2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a77be6d9f3f473773a4f819487eaeb63105709d3199ff3c4a502eb68e0a817d3"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "58806ee6c96395476357058d60ab5f4e295af553154b1cb8edb4c32d4a32abc2",

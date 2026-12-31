@@ -77,37 +77,26 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The courtyard block with its wide eaves, roof houses, low south wing and court deck is right, where today's shape is one full-height block over the low wing too. Patch 1 is a gap in the survey: the photo shows the court's deck there; patch 2 is a street tree.",
+    "date": "2026-12-30",
+    "why": "The block round its deep court, the wide eaves, corner slots, roof boxes, the entrance court's deck with its dome, and the low annexe all match the points and photos, where today's shape puts a tall block in the court. Patch 1 is a street tree.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 8.19,
+        "areaM2": 8.5,
         "bounds": [
-          28.15,
-          33.97,
-          30.25,
-          37.72
+          28.06,
+          34.2,
+          30.31,
+          37.95
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.93
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "no-points",
-        "areaM2": 53.13,
-        "bounds": [
-          -4.25,
-          1.47,
-          -1,
-          16.47
-        ]
-      }
-    ],
+    "unexplained": [],
     "hashes": {
       "shape": "1d55382893d66473451cc06386a59f0579cc168a3219195bad6d370ab6600025",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -116,24 +105,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5a3423edacb965ebccbb4abb956b518ce8d30a3bd2119a7d28215d03fbfbd57e",
-      "today": "308263eebfcf10f7f0a430c5832d02588832a47f79baeba3dad4d10a47918fbf",
-      "points": "32d83f8dd615255b65f002ec251d10da590594268b91e3fc64a9eb0ff9cc0b77",
-      "trees": "1fd2c4cee0ffa29214193d62324601c7dac21f47f09b62b1627c038210cbb233"
+      "shape": "1d55382893d66473451cc06386a59f0579cc168a3219195bad6d370ab6600025",
+      "today": "a40caa4d39408127f70136514b65f0fbeade49c5cc4074e5b337783e89f26df1",
+      "points": "da7c5534d9d73706f26f7b77510eb93e645aea0bf8c53ecff72ef5a459f1a101",
+      "trees": "4659a32f8b074fc4422d8bf2d06dc8eb6b73053298c78ac5ef5afcc1237a3107"
     },
-    "points": 603520,
+    "points": 610201,
     "trees": {
       "places": 1,
-      "points": 1061
+      "points": 1109
     },
     "today": {
-      "wallM": 1.414,
-      "roofM": 1.597,
-      "triangles": 338
+      "wallM": 0.785,
+      "roofM": 0.981,
+      "triangles": 1640
     },
     "model": {
-      "wallM": 0.248,
-      "roofM": 0.235,
+      "wallM": 0.252,
+      "roofM": 0.249,
       "triangles": 1080
     }
   }

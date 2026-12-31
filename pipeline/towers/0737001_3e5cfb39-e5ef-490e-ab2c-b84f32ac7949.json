@@ -56,6 +56,20 @@
       {"name":"fire escape landing 3","box":[-3.2,-16.75,9.75,0.1,-15.5,10.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The L-shaped block with its tiled front slopes, roof boxes, low front bay and the low roof of the south hall match the points and both photos, and it is cleaner than today's broken front. The red bands along the walls are trees, planting and the neighbour.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "292f18f4fbeb848e5831d0fd62adf034e10fdfe35a4daca53fc877c1348efbad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cecd51e1403f3d6c5a9031041212704b1eead2f3069f95d2d115958faea5090d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "292f18f4fbeb848e5831d0fd62adf034e10fdfe35a4daca53fc877c1348efbad",

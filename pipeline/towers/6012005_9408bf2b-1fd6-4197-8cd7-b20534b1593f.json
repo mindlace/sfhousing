@@ -23,6 +23,20 @@
       {"name":"east stair","box":[21.7,-2.8,0,24,1.7,13.15]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The school block with its shallow bays, parapet and the two stair towers at its ends agrees with the points and both photos. Only roof hatches under 1.5 m high and a small aerial are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d8135f629ac45d3f5d918b4a179f2778013e7fc95dbe708843ac173b59bcc3a9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7c436daa48797a02f6a6c53632415f1207027333ad80b0ef4bdcbfea83bab2f5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d8135f629ac45d3f5d918b4a179f2778013e7fc95dbe708843ac173b59bcc3a9",

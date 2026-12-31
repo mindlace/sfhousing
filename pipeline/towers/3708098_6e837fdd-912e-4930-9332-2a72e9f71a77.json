@@ -95,39 +95,39 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The two wings, the court, the open loggia with its round column, the slanted drums and the penthouses match the points and photos. Patch 1 is the low glass roof in the court, which returns few points, and patch 2 is ducts and a roof unit; the points outside the south-west wall are planting.",
+    "date": "2026-12-30",
+    "why": "The court, the open corner with its round column, the two cut-off cylinders on the roof and the lower rear wing all stand as the points and photo show them. Patch 1 is the glass lean-to in the court, patch 2 low ducts on the roof.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "no-points",
-        "areaM2": 27,
+        "areaM2": 25.88,
         "bounds": [
-          10.43,
-          0.53,
-          12.43,
-          12.28
+          10.37,
+          0.55,
+          12.37,
+          12.3
         ]
       },
       {
         "kind": "missing",
-        "areaM2": 11.13,
+        "areaM2": 10.63,
         "bounds": [
-          -6.82,
-          16.53,
-          -1.07,
-          18.53
+          -6.88,
+          16.55,
+          -1.13,
+          18.55
         ],
         "named": {
-          "share": 0.77,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.91
         }
       }
     ],
     "hashes": {
-      "shape": "f5444bf3f1572e6afd114af4755a4bae9727537040bef6bd7141a5ee82442b4b",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "shape": "7bf02794c5ca24cfb27c0b9c2a9d4701229259abd1b2941a73897ad459e70be6",
+      "outside": "82a0c652c8a035fa13d30448ad275389067876f42aa1fa34faad9e277372a78e",
       "points": "1a911cff7556bf871d5e946a945208d696b1872d66187226af3d53c39ec7409f"
     }
   },

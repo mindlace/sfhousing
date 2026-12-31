@@ -101,15 +101,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The garage's stepped decks, stair heads, ramp and both open roof trellises stand where the photo and the points show them; today's shape has pits where the trellises are. The red bands along the west and south edges are about 1 m wide, and the slices show the walls themselves on the points.",
+    "date": "2026-12-30",
+    "why": "The parking garage's stepped decks, curved ramp, stair heads, trellises and parapets lie on the points and match both photos, where today's shape sinks a false pit into the roof in place of the large trellis. No patch is numbered; the red bands along the outer edges are thin and the walls there measure right.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "7949cee61403f8c268f8ba7804aaa13cad27e126bafe402dbe28d173c2b47198",
+      "shape": "a7773f1d595cc0270a11438cc4ad369618d7319cf3a0d5d0705ebcc1458ddb2d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "60a59084a81d5dde3e20772dc0905fe1114177bc0c6047d19969c2a8516e01a0"
+      "points": "c92f8b0684d9b937964a51608975b7af4b0ccdf4bf35f2f2ae9a6e099536c12f"
     }
   },
   "comparison": {

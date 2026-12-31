@@ -55,23 +55,55 @@
       {"name":"garden deck, south east walk","levels":[{"z":0,"outline":[[12.9,-18.34],[19.75,-17.9],[19.75,-17.2],[12.9,-17.2]]},{"z":5.86}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tower with its curved front, balconies, half-height slab on the +x side, roof screens, podium and street canopy matches the points and both photos. Patch 1 is a tree on the podium's terrace.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "whose",
+        "areaM2": 14.44,
+        "bounds": [
+          7.68,
+          -18.65,
+          12.68,
+          -15.65
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a466806973baf56f09251484e91380b737a564925f0023f04defe02fc08eff39",
+      "outside": "1430cf3e269e5b953e6e754c4afc2742f08d719a68beeee6af35a3e2f75ad2a0",
+      "points": "3148893befd3159cd7a5addcebe057d6f5e83487654549904504816f270d0911"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a466806973baf56f09251484e91380b737a564925f0023f04defe02fc08eff39",
       "today": "3be0d8880782d0d7b12439d17fce105e132b86c4858034d0a9553d70846f8f07",
       "points": "3148893befd3159cd7a5addcebe057d6f5e83487654549904504816f270d0911",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "41d7ae445d4be628ac0a9526853c38627cf466a3e6ec681f68508fb96ee7ce82"
     },
-    "points": 195178,
-    "trees": null,
+    "points": 193917,
+    "trees": {
+      "places": 1,
+      "points": 1264
+    },
     "today": {
-      "wallM": 0.601,
-      "roofM": 0.863,
+      "wallM": 0.586,
+      "roofM": 0.844,
       "triangles": 1196
     },
     "model": {
-      "wallM": 0.134,
-      "roofM": 0.386,
+      "wallM": 0.12,
+      "roofM": 0.355,
       "triangles": 10372
     }
   }

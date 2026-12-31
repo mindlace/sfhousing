@@ -64,23 +64,83 @@
       {"name":"seat wall 4","levels":[{"z":1.89,"outline":[[-10.59,-24.29],[-5.01,-18.71],[-5.58,-18.15],[-11.15,-23.72]]},{"z":4.49}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The five-storey block with its floor edges and roof room, the low terrace with its planter and the two bridges to the road are as the points and photos show, where today's shape raises the whole terrace to roof height. All three patches are trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 53.63,
+        "bounds": [
+          1.21,
+          -39.59,
+          8.96,
+          -32.09
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24,
+        "bounds": [
+          -16.38,
+          -44.68,
+          -11.04,
+          -37.34
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.75,
+        "bounds": [
+          -27.29,
+          3.91,
+          -20.29,
+          6.91
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ada6ed96bdf25f967b9e59bde720c82fa1a38863b673a5e5fb02263edf7ff164",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "28f5a8e33a4af45578dae277373c735fe849ab696c3a3454764f7ef9d3e8f895"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ada6ed96bdf25f967b9e59bde720c82fa1a38863b673a5e5fb02263edf7ff164",
       "today": "b901bffb1db769e6dd483a3163c406052eb0ca27967ac8c5829e883f2c82799e",
       "points": "28f5a8e33a4af45578dae277373c735fe849ab696c3a3454764f7ef9d3e8f895",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "fafdeca995df3edca75b6b5649a7720d425cedcf2f774a68f86ba456ee9d7226"
     },
-    "points": 315845,
-    "trees": null,
+    "points": 302359,
+    "trees": {
+      "places": 3,
+      "points": 13426
+    },
     "today": {
-      "wallM": 0.725,
-      "roofM": 0.779,
+      "wallM": 0.545,
+      "roofM": 0.659,
       "triangles": 240
     },
     "model": {
-      "wallM": 0.637,
-      "roofM": 0.495,
+      "wallM": 0.265,
+      "roofM": 0.247,
       "triangles": 998
     }
   }

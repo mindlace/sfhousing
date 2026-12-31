@@ -35,42 +35,63 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The flat-roofed plant hall with its deep slot, two tall vessels and roof boxes is right, and the open yard with tanks, boxes and ducts is far truer than today's full-height block over it. Both patches are trees; the ducts as solid blocks and the thin yard pipes left out are small.",
+    "date": "2026-12-30",
+    "why": "The main block, its court, stacks and side box are right, and the two tanks (patches 3 and 4) stand in the photo, but the long low duct is cut off at x -17: photo and points show it running on under the tree of patch 1 to x -36, 19 m further and about 2.5 m tall.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 34.38,
+        "areaM2": 30.19,
         "bounds": [
-          -24.92,
-          -17.48,
+          -26.01,
           -16.92,
-          -12.98
+          -17.01,
+          -13.67
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 17.19,
+        "areaM2": 12.25,
         "bounds": [
-          -4.42,
-          -17.98,
-          0.83,
-          -14.23
+          -5.51,
+          -16.42,
+          -2.01,
+          -12.42
         ],
         "named": {
-          "share": 0.95,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.82
         }
       }
     ],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 10.75,
+        "bounds": [
+          -34.76,
+          5.83,
+          -31.36,
+          9.23
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 10.31,
+        "bounds": [
+          -39.51,
+          5.9,
+          -36.26,
+          9.08
+        ]
+      }
+    ],
     "hashes": {
       "shape": "403e952894a7cffe92de4da946c66525482aad378624f0e62f9bebf885dc136c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -79,24 +100,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1250500143b3701615c2eadd0c1720759021fce1d02f0a19c3d11cdb3c140eb4",
-      "today": "8ecc0038da1da090bbd95f2502c13f06577e69a9c616b3fea436c2c01aa5ac6d",
-      "points": "e1dfb248a1309f635949489966fe8331517b6e6aba56596b2cb174bfc9dcbf83",
-      "trees": "9171aa3debb4fd8905120394358c5ebe329e9658a5126f47cf74d2bb2a97036c"
+      "shape": "403e952894a7cffe92de4da946c66525482aad378624f0e62f9bebf885dc136c",
+      "today": "7072a42a602917240af4177d9d355aad405253c6c8b8700f73eaaa09eb5b8e4d",
+      "points": "d2d9fc92901118a13775d91a9bcb9d05397e227537716977c33784e895c864ad",
+      "trees": "7cf8394608003125f04f6161fc3e578126f4c34a784d1d5f8f492e36f41f4ddb"
     },
-    "points": 229466,
+    "points": 161532,
     "trees": {
       "places": 2,
-      "points": 9572
+      "points": 7238
     },
     "today": {
-      "wallM": 1.403,
-      "roofM": 0.529,
-      "triangles": 28
+      "wallM": 0.464,
+      "roofM": 0.454,
+      "triangles": 328
     },
     "model": {
-      "wallM": 0.3,
-      "roofM": 0.416,
+      "wallM": 0.256,
+      "roofM": 0.244,
       "triangles": 408
     }
   }

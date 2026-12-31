@@ -344,30 +344,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The old E-shaped hotel with its courts and cornice, the low link and the thin tower with its bays and crown match the points and photos. Patch 1 is pipes and frames behind the tower's parapet, and the points high over the roof are steam.",
+    "date": "2026-12-30",
+    "why": "The old hotel's wings, courts and cornice, the bay-windowed tower with its crown and the podium between match the points and both photos. Patch 1 is pipes and plant behind the tower's parapet, and what stands higher is masts and flagpoles.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 16.38,
+        "areaM2": 14.31,
         "bounds": [
-          -30.52,
-          -34.81,
-          -23.88,
-          -32.31
+          -29.58,
+          -34.85,
+          -23.83,
+          -32.35
         ],
         "named": {
-          "share": 0.91,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.92
         }
       }
     ],
     "hashes": {
-      "shape": "fed5d808d5a2f1a7add19655b62045640ed1fc422f491fd28572cbb1e640a413",
-      "outside": "49aff5ffc1810609ca3ff8e3f779cc603139f79dbf92ee35854cb88b6b20dd4b",
-      "points": "9e1ade334fb742d102800503604b867913682f18245b546e36e25e71892a8b0b"
+      "shape": "99d7502aca1abf82c5ce83f8e456a4c581186368533d7646be1cd104afefb47e",
+      "outside": "9b526fff1ba77998e9e62f3419bdacbd179a816041bb05f2a3e00da7ba12e619",
+      "points": "50d01d679196e983146e8e75cc1f01e6b28d360feaebda94982cb04e02e42f81"
     }
   },
   "comparison": {

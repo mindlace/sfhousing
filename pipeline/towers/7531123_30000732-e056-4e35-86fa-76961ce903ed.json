@@ -47,46 +47,60 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The two sloped roofs with the flat strip between, the bays, the chimneys and the separate stair tower with its slanted roof match the points and the photo. Patches 1 and 2 are tree crowns over the eaves in the survey: ragged points well above a roof that the photo shows plain; only the small middle chimneys and a roof unit are left out.",
+    "date": "2026-12-30",
+    "why": "The body, its split roofs, chimneys and stair tower are right, and patches 1 and 3 are tree crowns over the eaves. But the raised walkway from the stair landings to the next building (patch 2, about 11 m long, decks at 4.6 and 7.4 m), plain on both photos and in the points, is missing.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 21.06,
+        "areaM2": 22.94,
         "bounds": [
-          7.16,
-          11.41,
-          10.48,
-          18.16
+          7.03,
+          10.93,
+          10.78,
+          17.85
         ],
         "named": {
-          "share": 0.88,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.89
         }
       },
       {
         "kind": "missing",
-        "areaM2": 16.06,
+        "areaM2": 28.25,
         "bounds": [
-          -11.77,
-          -4.09,
-          -8.27,
-          0.66
+          9.53,
+          -31.15,
+          16.03,
+          -21.9
         ],
         "named": {
-          "share": 0.77,
-          "what": "open_ground"
+          "what": "roof",
+          "share": 0.69
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.69,
+        "bounds": [
+          -11.72,
+          -3.9,
+          -8.47,
+          0.6
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.7
         }
       }
     ],
     "hashes": {
-      "shape": "dd22101d8217a4258a4a2b9b4f1997b361788f4eb1b29685f0b949ed5b9e0134",
+      "shape": "d226d3ee44a12ad94d6943dacd5b2b56cd043941ffb6d7c302c63ab96629e6e4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2d7e5ac60826b796e57ba02a972e7f35480e293a81c2be29437fd8cae600ad0a"
+      "points": "3771252a1e6d586635243136cfb540ee00a6f0c4be90418b8ef1ac5b7a4d61f2"
     }
   },
   "comparison": {

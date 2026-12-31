@@ -31,23 +31,55 @@
       {"name":"plant link, east","box":[5.7,12.2,10.74,8.8,14.3,14.34]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The block with its cut corner, the low shed on the west, both roof houses and the ducts stand as in the points and the photos. The one patch is a street tree over the east edge.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 12.38,
+        "bounds": [
+          14.71,
+          -9.81,
+          16.71,
+          -4.06
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d5a89b635248b20b33afe5c73a17b6c754fa4d653c684f92ad3b9a42efcc3c88",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5613177a968293867a94b901886290a52cbcb88dd04ed7fb925408f11292b1af"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d5a89b635248b20b33afe5c73a17b6c754fa4d653c684f92ad3b9a42efcc3c88",
       "today": "b3910c390c9496c221f276ef6a1d8a6c14995fe9c449f2ff07412ff33cb1f666",
       "points": "5613177a968293867a94b901886290a52cbcb88dd04ed7fb925408f11292b1af",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "a75f91ee97b7470038addd2cb1735f78bb8e838bbb5b96322373831098924a97"
     },
-    "points": 121869,
-    "trees": null,
+    "points": 120537,
+    "trees": {
+      "places": 1,
+      "points": 1319
+    },
     "today": {
-      "wallM": 0.235,
-      "roofM": 0.164,
+      "wallM": 0.234,
+      "roofM": 0.162,
       "triangles": 454
     },
     "model": {
-      "wallM": 0.187,
-      "roofM": 0.236,
+      "wallM": 0.17,
+      "roofM": 0.183,
       "triangles": 160
     }
   }

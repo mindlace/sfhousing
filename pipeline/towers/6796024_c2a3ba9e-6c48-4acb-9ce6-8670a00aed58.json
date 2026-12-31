@@ -28,23 +28,76 @@
       {"name":"front parapet","box":[-2.4,-12.7,0,4.7,-12.3,5.28]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low flat wing and the two-storey part that interlocks with it both stand in the photos at the drawn heights, the narrow north end (patch 2) too, and patch 1 is a street tree. The two-storey part (patches 2 and 3) is real but lies on ground the map gives to the neighbouring hall, so it is right only if the hall's shape does not draw it as well.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 44.75,
+        "bounds": [
+          -21.23,
+          -6.45,
+          -17.48,
+          5.3
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "on-neighbour",
+        "areaM2": 31.94,
+        "bounds": [
+          10.02,
+          16.3,
+          15.27,
+          24.05
+        ]
+      },
+      {
+        "kind": "whose",
+        "areaM2": 265.88,
+        "bounds": [
+          4.02,
+          -12.95,
+          15.27,
+          18.3
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "bb4c98c1b7ea222c6a01e5467c804ba170963be75b3f2849c3cdd7627004c2f1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7bf724c96fcae1cec68e8917d5af8ba837613c7d097c34b1b6669192c124bf5d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bb4c98c1b7ea222c6a01e5467c804ba170963be75b3f2849c3cdd7627004c2f1",
       "today": "26feeb3bd7dee4d41d0d293ad128380480849d7c948b05be4a15f994d4faadad",
       "points": "7bf724c96fcae1cec68e8917d5af8ba837613c7d097c34b1b6669192c124bf5d",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "f520bbfe6c662e3b892e52facd88ea6766a13032175b2624afc5fbda564f52d9"
     },
-    "points": 67975,
-    "trees": null,
+    "points": 58649,
+    "trees": {
+      "places": 1,
+      "points": 9335
+    },
     "today": {
-      "wallM": 3.794,
-      "roofM": 3.808,
+      "wallM": null,
+      "roofM": 2.905,
       "triangles": 126
     },
     "model": {
-      "wallM": 3.774,
-      "roofM": 2.403,
+      "wallM": null,
+      "roofM": 0.418,
       "triangles": 160
     }
   }

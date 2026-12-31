@@ -536,23 +536,69 @@
       {"name":"street frame front","box":[7.35,15.7,6.2,33.5,16.3,6.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The saw-toothed tower tapering east, with its stepped south bays, roof boxes and the terrace over the street storey, is as in the points and both photos; both patches are street trees. Today's shape is a plain slab at full height over the terrace.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 31.13,
+        "bounds": [
+          43.46,
+          -16.07,
+          47.47,
+          -8.32
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.5,
+        "bounds": [
+          45.15,
+          4.43,
+          47.47,
+          7.93
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "641adadb791933e2a425fcfc10a278de4475d3f26858f343eed5e06215990d0b",
+      "outside": "4c8c7d1f97b77dd12601a5b7ae3dbb63f3a3e20cfe728e13a3d96782b9dd8959",
+      "points": "767ca49b073c7921564c13b9f6644a183b282467f34fbdf16a73c345c93f3c4b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "641adadb791933e2a425fcfc10a278de4475d3f26858f343eed5e06215990d0b",
       "today": "23f7c7fd02e2e68196f3bd726117b82c765bcc5999dfb79a704e50f51d156b51",
       "points": "767ca49b073c7921564c13b9f6644a183b282467f34fbdf16a73c345c93f3c4b",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "6426c3bead579dba9f7f46af7adb0f297b1ff794e6d2105c4caa2babb0ecf4b8"
     },
-    "points": 332216,
-    "trees": null,
+    "points": 321012,
+    "trees": {
+      "places": 2,
+      "points": 11168
+    },
     "today": {
-      "wallM": 2.405,
-      "roofM": 2.043,
+      "wallM": 2.44,
+      "roofM": 2.039,
       "triangles": 282
     },
     "model": {
-      "wallM": 0.231,
-      "roofM": 0.291,
+      "wallM": 0.108,
+      "roofM": 0.219,
       "triangles": 12170
     }
   }

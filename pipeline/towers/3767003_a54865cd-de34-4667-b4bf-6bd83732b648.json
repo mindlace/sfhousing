@@ -20,6 +20,20 @@
       {"name":"roof","box":[-20.6,-10.3,0,21.1,10.3,6.84]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat-roofed box with a low parapet, as the points and both photos show; the tall points behind and the red strips at the edges are the neighbours' walls, and only small skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "889c24484fb584196da4383a948a9a75067bea814707dda0b7d92ce87e7454fb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cc6d8e81c4bb7c081ae6a298202b244b2b8021bba6adac37fe7141c406c775f0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "889c24484fb584196da4383a948a9a75067bea814707dda0b7d92ce87e7454fb",

@@ -47,30 +47,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The three roof levels, the higher street side and the skylights are as in the photo and points, and cleaner than today's shape. Patch 1 is the tree over the rear wing; the street wall stands about 0.6 m out, at the roof's edge, which is small.",
+    "date": "2026-12-30",
+    "why": "The low block with its higher street part, the lower south wing and the skylights match the points and both photos; the one patch is a tree over the south wing. Only a low strip about 1.5 m wide in the passage on the -x side is left undrawn, which nobody would see from the street.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 28.81,
+        "areaM2": 27.13,
         "bounds": [
-          -6.12,
-          -13.94,
-          2.88,
-          -10.19
+          -5.69,
+          -13.86,
+          2.81,
+          -10.11
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "15b40982f0c975cf718f7096541ef07ae91a2cb428a250d99d36f5c9b0ef6998",
+      "shape": "c7d0d9126b5aa19b2337a884c9854134447360e354c50a5cdbf831409657b238",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e38b0dcdd6ed8c39d29b2a026c9b6dd28e9af9d9f61aaf1845ff573acc9ddf48"
+      "points": "55c7e2c2ab399b16ebbc1d0537af8a7209e190e2d57fa8435b9c3196606e0429"
     }
   },
   "comparison": {
@@ -78,18 +78,21 @@
       "shape": "c7d0d9126b5aa19b2337a884c9854134447360e354c50a5cdbf831409657b238",
       "today": "ea7f20489386cce9f1721cd211a49c0aa900beeee39ca18729436ed753905af3",
       "points": "55c7e2c2ab399b16ebbc1d0537af8a7209e190e2d57fa8435b9c3196606e0429",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "3d540d79173dcbf8333aac56b9904fb72eab794979c855b5c56055471b782e35"
     },
-    "points": 68520,
-    "trees": null,
+    "points": 63956,
+    "trees": {
+      "places": 1,
+      "points": 4544
+    },
     "today": {
-      "wallM": 1.873,
-      "roofM": 0.656,
+      "wallM": 0.639,
+      "roofM": 0.55,
       "triangles": 388
     },
     "model": {
-      "wallM": 1.44,
-      "roofM": 0.397,
+      "wallM": 0.331,
+      "roofM": 0.273,
       "triangles": 192
     }
   }

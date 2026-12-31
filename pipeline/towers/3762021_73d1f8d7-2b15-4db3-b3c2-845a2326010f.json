@@ -18,6 +18,20 @@
       {"name":"street parapet","levels":[{"z":0,"rect":[-11.35,-12.2,5.95,-11.9]},{"z":7.68}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The three saw-tooth roofs and the low parapets at both ends match the points and both photos. The red band along the -x side is the lower neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "af4d20bf744f9169b9f599b3b88440ba6fdb2855f83df9fdc6b4f45ed4776b52",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "65e29acf6259f3961544ef038325ef73501926723fdf6d5ad38ebb976f5c644c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "af4d20bf744f9169b9f599b3b88440ba6fdb2855f83df9fdc6b4f45ed4776b52",

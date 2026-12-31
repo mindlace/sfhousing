@@ -50,6 +50,20 @@
       {"name":"skylight 5","levels":[{"z":5,"outline":[[7.8,-2.2],[11.4,-2.2],[11.4,11.8],[7.8,11.8]]},{"z":5.9},{"z":6.85,"outline":[[11.3,-2.2],[11.4,-2.2],[11.4,11.8],[11.3,11.8]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The one-storey box with its parapet, solar panels, rooftop units and four projecting signs matches the points and both photos; the red spots at the walls are street trees and signs.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "67aef6064bd0c404a5cf0c78dbf920301c77f69fc99c36a0c0cf03602e6efac5",
+      "outside": "4fff22676a16b3f6542b2837cfdbadf5c9925206be71c486ac3f79be5c2fb5ff",
+      "points": "e1bf63e096796172a562eb209d9aa6ecdcef85a520d731ca139648f646ff5d92"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "67aef6064bd0c404a5cf0c78dbf920301c77f69fc99c36a0c0cf03602e6efac5",

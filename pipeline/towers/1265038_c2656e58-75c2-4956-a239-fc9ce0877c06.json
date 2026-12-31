@@ -21,6 +21,20 @@
       {"name":"rear hall","box":[-8.9,-23.6,0,9.6,-17,5.14]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled hall with its curved north front, side parapets, ledge and low south wing match the points and photos closely; what stands over the south wing is trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4e5bbd4f2cf7d254775c5de4c3b2055a8bd6b80d810e5f66d318356317e28c1a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2e4937e66715b14974bc382af33955f2fc39516ac9f6538e0e39d697ad6ed13b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4e5bbd4f2cf7d254775c5de4c3b2055a8bd6b80d810e5f66d318356317e28c1a",

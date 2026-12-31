@@ -804,30 +804,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The slab tower with its window grid, corner bays, roof tanks and lift houses, and the parking deck with its sunken drive, agree with the points and the photos. Patch 1 is a slanting cloud of scattered points over the north roof house, probably steam or a flag, where the photo shows only the flat roofs that the model has.",
+    "date": "2026-12-30",
+    "why": "The tower stands where the points and photos have it, with its corner bays, roof boxes and cooling units, the low podium, the drive and the garage strip. Patch 1 is something loose above the roof box, most likely a flag, which neither photo shows as a part of the building; today's shape makes the tower about 6 m too wide.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 12.5,
+        "areaM2": 11.19,
         "bounds": [
-          9.24,
-          12.2,
-          13.24,
-          16.45
+          9.16,
+          12.47,
+          13.16,
+          16.72
         ],
         "named": {
-          "share": 0.97,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.97
         }
       }
     ],
     "hashes": {
-      "shape": "c58a767ef876481305fc4805ebd3551a02f0a73961ea0d33b44222883cc360af",
+      "shape": "11b007ff2af15a44f6337781bf7c189e36dbd2692cc5dfdde2731da594f66dc2",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "22e180fad896d77e4b43c84c9b94cf1d57066e5bd149a2abfbb0a74b05295f68"
+      "points": "faa2cfed739d1e1f131af9da945120912f16c1bcf2c2a3a984d9c6bacf1149e8"
     }
   },
   "comparison": {

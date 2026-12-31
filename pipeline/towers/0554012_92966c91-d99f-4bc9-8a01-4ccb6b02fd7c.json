@@ -271,6 +271,20 @@
       {"name":"chimney","box":[3.75,-16.25,42.87,5.5,-14.55,50.12]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The apartment tower with its steep tiled roof to the street, the light well, the two roof boxes and the low garage roof behind are as in the points and both photos. Today's shape has only broken lumps where the roof is.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f63798251d0386ced1e7a65909a3310614e2072bad10788f0f5a7da9355c9d6b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cbea728301868a1f5da8187daa8b3562e6037d3c90824f00d027429c3cc05bf4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f63798251d0386ced1e7a65909a3310614e2072bad10788f0f5a7da9355c9d6b",

@@ -46,6 +46,20 @@
       {"name":"low west structure","box":[-15.1,-8.5,0,-8.8,5.2,0.63]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The L of the building, its sloping roof, the two roof screens, the party wall with its high end and the low shed on the -x side (mapped as a separate building) match the points and both photos. Left out are the roof ducts and a small box of some 3 by 3 m against the rear wall at x -12.5 to -9, y -15 to -12, hidden from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fb7b5da4b75f53c1460aefab898098ace7ca49a756871f0ff0d44e420b3ca77c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e35e6e7b5bc81f37aa819598a2e8a33b18eb13b1f55bc250cb6d4ef5e377e724"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fb7b5da4b75f53c1460aefab898098ace7ca49a756871f0ff0d44e420b3ca77c",

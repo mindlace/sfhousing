@@ -21,6 +21,20 @@
       {"name":"front parapet","box":[15.25,-10.4,0,15.85,10.35,10.42]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat-roofed box with parapets on the two street sides, at the height and size the points show; the photos bear out the back wall a metre past the map. Only small rooftop units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "25bf4cd79cd44a2d1140772e937c8d61621ca62ff71a130422690a3f21b3b78e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "14dae32ee222f32ff077cda3a2080feacdc16280fca03612d1db8df28ef772a7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "25bf4cd79cd44a2d1140772e937c8d61621ca62ff71a130422690a3f21b3b78e",

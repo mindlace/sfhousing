@@ -31,13 +31,42 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "A plain block between neighbours with the right roof height, parapets, two penthouses and roof plant. The points outside the west wall are thin ledges at each floor and lower things beside it, not a missing volume; the street wall is under half a metre out, below its cornice.",
+    "date": "2026-12-30",
+    "why": "The model stops at y -12.1, but the points show the roof, the stair box and the windowed wall going on to about y -14 over the full 30 m of the -y side (patch 1), so a strip 2 m deep and 19 m high is missing. Patch 2 is the lower neighbour's roof.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 66.63,
+        "bounds": [
+          -15.45,
+          -14.53,
+          14.55,
+          -12.28
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.95
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 40.94,
+        "bounds": [
+          -13.68,
+          -15.53,
+          14.55,
+          -14.28
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.81
+        }
+      }
+    ],
     "hashes": {
       "shape": "b2535a6663288d22a065cc7181eff3561feab2b3d4234cfc4a881a751e7677ca",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

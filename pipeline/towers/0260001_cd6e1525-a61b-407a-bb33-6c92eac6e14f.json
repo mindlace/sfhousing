@@ -290,14 +290,43 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The U-shaped block with its light court, low rear part, cornices, penthouse and window grid follows the points and photo closely. The tall thin mast and ring of points above the east edge are in neither photo, so most likely a crane, and are rightly left out.",
+    "date": "2026-12-30",
+    "why": "The office block with its deep cornices, windowed fronts, rear light court and roof storey agrees with the points and both photos. Patches 1 and 2 are the face of the much taller neighbour on the east.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 9.63,
+        "bounds": [
+          17.13,
+          -5.67,
+          18.13,
+          2.05
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.58
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 10.13,
+        "bounds": [
+          16.38,
+          10.87,
+          17.88,
+          16.76
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.91
+        }
+      }
+    ],
     "hashes": {
       "shape": "c33f6274564386ff34ce5918a88df346b89f37c30947a6229ffb98e3dd0ac5b1",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outside": "53c5fdcbbcbe1bd52297e4408e0b0fcce7f45837e2b1cc8b26381765411f5a1c",
       "points": "60babd248f9aadd0a20afebea1b05319bd1f67f0d2f69fa317c2bff9a9c48e34"
     }
   },

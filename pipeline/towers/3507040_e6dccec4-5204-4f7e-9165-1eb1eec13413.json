@@ -211,23 +211,136 @@
       {"name":"plant enclosure","levels":[{"z":7,"outline":[[-28.2,-68.2],[-21.3,-68.2],[-21.3,-64.9],[-28.2,-64.9]]},{"z":10.53},{"z":10.53,"outline":[[-28.2,-68.2],[-21.3,-68.2],[-21.3,-64.9],[-28.2,-64.9]],"holes":[[[-27.8,-67.8],[-27.8,-65.3],[-21.7,-65.3],[-21.7,-67.8]]]},{"z":13.6}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The eight-sided tower with its raised crown screens, the lower street wing and the court deck with its low blocks are as in the points and both photos. Patches 1 and 2 are the walls of the building next door, 3 is the pool, the rest are trees on the deck; today's shape has false thin slabs there.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 42.81,
+        "bounds": [
+          -7.88,
+          -44.1,
+          -1.13,
+          -34.85
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.81,
+        "bounds": [
+          -0.63,
+          -39.1,
+          3.12,
+          -31.85
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.5,
+        "bounds": [
+          -18.13,
+          -42.35,
+          -14.13,
+          -38.16
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.85
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.75,
+        "bounds": [
+          -14.62,
+          -45.09,
+          -10.13,
+          -41.1
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.73
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 13.25,
+        "bounds": [
+          -18.88,
+          -73.6,
+          -17.63,
+          -64.1
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.89
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 17.56,
+        "bounds": [
+          5.37,
+          -54.35,
+          6.87,
+          -42.1
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.47
+        }
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 58.69,
+        "bounds": [
+          -20.13,
+          -54.85,
+          -3.88,
+          -51.6
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "13ac31efb68e464a1faf403d2063c9e0cf3db1e1c6a1e61c69baee4f1480a2b6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6e23aacc634189f8b1a4845290b9d0325f2b19abcc342629e561c0a18c5a4278"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "13ac31efb68e464a1faf403d2063c9e0cf3db1e1c6a1e61c69baee4f1480a2b6",
       "today": "3ee72a6c154ad8495c052112f73178fe262986c62cab800119bee42713f9dd7e",
       "points": "6e23aacc634189f8b1a4845290b9d0325f2b19abcc342629e561c0a18c5a4278",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "8f6bc9dc3983f7980eac5e06f48c1c6f44db38cd42c4f5eada04d6940ba39794"
     },
-    "points": 325736,
-    "trees": null,
+    "points": 315221,
+    "trees": {
+      "places": 4,
+      "points": 10317
+    },
     "today": {
-      "wallM": 1.803,
-      "roofM": 1.805,
+      "wallM": 1.775,
+      "roofM": 1.717,
       "triangles": 3728
     },
     "model": {
-      "wallM": 0.54,
-      "roofM": 0.72,
+      "wallM": 0.278,
+      "roofM": 0.597,
       "triangles": 5872
     }
   }

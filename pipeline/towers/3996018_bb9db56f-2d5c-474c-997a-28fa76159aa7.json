@@ -26,6 +26,20 @@
       {"name":"awning","levels":[{"z":7.74,"outline":[[-9.5,-17.4],[-4.8,-17.4],[-4.8,-16],[-9.5,-16]]},{"z":7.89},{"z":8.94,"outline":[[-9.5,-16.1],[-4.8,-16.1],[-4.8,-16],[-9.5,-16]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat-roofed corner block with a parapet and one awning, as the points and both photos show. Its north wall stands about 1 m past the mapped line, where the photo has the parapet against the lower neighbour, so it is right there.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "be2f539b6e570dbc579e86e498221d629f9d306a5e83b8851d0ff04b29fb0bf9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "203c9d574ea0ff15d62b64f00ec3f143caf7bce90e578b21691c219e2d5be022"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "be2f539b6e570dbc579e86e498221d629f9d306a5e83b8851d0ff04b29fb0bf9",

@@ -192,52 +192,43 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The banded tower with notched corners, recessed storey, crown and podium all match. Patch 1 is a small awning (about 20 m2) on the podium terrace, patches 2 and 3 are planter trees, and the red strips to the west and south are the raised garden next door.",
+    "date": "2026-12-30",
+    "why": "The banded tower with its notched corners, roof slab, plant box and podium agrees with the points and both photos. Patch 1 is the podium's west end, whose paved terrace the photo shows, patch 2 the low parking deck in shadow, and patch 3 a small canopy on the terrace.",
     "evidence": "lidar",
-    "excused": [
+    "excused": [],
+    "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 14.25,
+        "kind": "no-points",
+        "areaM2": 164.31,
         "bounds": [
-          -29.17,
-          -12.01,
-          -25.06,
-          -7.26
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
+          -30.25,
+          -11.66,
+          -25.5,
+          19.84
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 33.75,
+        "bounds": [
+          13.75,
+          -28.41,
+          25.25,
+          -25.66
+        ]
       },
       {
         "kind": "missing",
-        "areaM2": 8.94,
+        "areaM2": 19.06,
         "bounds": [
-          -28.81,
-          17.74,
-          -25.06,
-          20.24
+          -22.25,
+          1.59,
+          -19.75,
+          8.34
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
-        }
-      }
-    ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 19.75,
-        "bounds": [
-          -22.31,
-          1.49,
-          -19.81,
-          8.49
-        ],
-        "named": {
-          "share": 0.99,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.99
         }
       }
     ],
@@ -249,24 +240,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e07cf2b2516079ca8d783bbe5d87ef35d65dc381b3815b46feb982a39b0d63ef",
-      "today": "cc59b3507a380e178d592f5cd77c69d0470cefa12c2b5dcc41019d3767fca3c2",
-      "points": "6acd3bf7961817b84b6e68ba856261fc9aedaff2ae1970232c621fbfa899c874",
-      "trees": "2cd18b4903b24b9832371c0ca37b3d004bdfac20320f947c173d469a4f268e7d"
+      "shape": "5cd301e616ac49ed0d9171709dd7ea6be1126c99af4c9dc8d00529d8701130ef",
+      "today": "55d5453bee2edcf865b6f1f6c9863e5cbf095a6aeff6cfffffa2fa4a542db81e",
+      "points": "0cd99c464c626d9004e1885aea9b917fa2284925c7cdedffb2795cce76d23421",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 444082,
-    "trees": {
-      "places": 2,
-      "points": 4134
-    },
+    "points": 411557,
+    "trees": null,
     "today": {
-      "wallM": 1.055,
-      "roofM": 2.017,
-      "triangles": 816
+      "wallM": 0.943,
+      "roofM": 3.081,
+      "triangles": 72
     },
     "model": {
-      "wallM": 0.143,
-      "roofM": 0.304,
+      "wallM": 0.119,
+      "roofM": 0.277,
       "triangles": 6514
     }
   }

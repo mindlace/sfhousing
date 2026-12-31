@@ -343,6 +343,20 @@
       {"name":"garage, west wall","box":[-15.1,13,0,-14.7,20,2.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The apartment tower with its step, windows, fire escape, open parapet and gabled roof house, the low rear part and the garage row behind it agree with the points and both photos. The points left over are the neighbour's wall on the west, wires and planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a392bc0b73389dac7e99b2136d65d591e8d364875309a42e6dcf319bb02ac06c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b9130fcc6146b7aa281d54032ae16367ad6505cd8d72d1f802d3bf4160da57a6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a392bc0b73389dac7e99b2136d65d591e8d364875309a42e6dcf319bb02ac06c",

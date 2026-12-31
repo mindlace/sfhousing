@@ -46,25 +46,39 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The mapped footprint is off, and the model follows the real walls, light courts, street bays and solar arrays that the points and the photo show. Patch 1 is the next building's roof to the south; the wing further west is outside the mapped footprint and is missing from today's shape too.",
+    "date": "2026-12-30",
+    "why": "The street wing and the link behind it are right, but the building goes on west under the same roof as a second wing of the same height, and the model is cut off at x -14.6: that wing (patch 1 and on to about x -28, y -15 to over 25) is plain in both photos and missing. Patch 2 is the building next door.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 54.31,
+        "areaM2": 120.06,
         "bounds": [
-          -10.57,
+          -17.96,
+          -14.65,
+          -14.46,
+          17.85
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 54.75,
+        "bounds": [
+          -10.71,
           -17.65,
-          12.93,
+          12.79,
           -15.65
         ],
         "named": {
-          "share": 0.96,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.91
         }
       }
     ],

@@ -151,30 +151,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The row of stepped gabled houses has its ridges, chimneys, north bays and south terraces where the photos and points have them, and is much cleaner than today's broken roofs. Patch 1 is the tall tree at the east end; the blue bits along the eaves are narrow and small.",
+    "date": "2026-12-30",
+    "why": "The stepped row of gabled houses, their front bays and notches, chimneys, lower front wings and rear terraces lie on the points, where today's roofs are broken into slabs and wedges. The one patch is a tall tree over the east end.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 17.5,
+        "areaM2": 17.44,
         "bounds": [
-          36.56,
-          -4.76,
-          39.06,
-          2.09
+          36.35,
+          -4.83,
+          39.1,
+          2.03
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "f7c34482f958eb57db32130a619df709aac547d3a242b3a5f602b4639413d226",
+      "shape": "76de81b76830437af4bc10d5776d5df96a900d8229e11e9c010e02d5ab64bf88",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a92fb964cf09cc49ffacd51ccd19447edfc5158ff88cba76ce3e7d7d4be8a9f2"
+      "points": "11ae20f9703d0e7e18d774eda2946d6f0068877375f575f277881c5eff0ef8b5"
     }
   },
   "comparison": {
@@ -182,18 +182,21 @@
       "shape": "76de81b76830437af4bc10d5776d5df96a900d8229e11e9c010e02d5ab64bf88",
       "today": "57a7c3602c0ee9fcacd0f08418dea244e890dc7d4f3b92b0dc917750860d79c4",
       "points": "11ae20f9703d0e7e18d774eda2946d6f0068877375f575f277881c5eff0ef8b5",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "4b961f2ab503cfd81d7df8e23890f2bf9fa52c0c50006f83b8ca39ae694aa977"
     },
-    "points": 162134,
-    "trees": null,
+    "points": 158022,
+    "trees": {
+      "places": 1,
+      "points": 4138
+    },
     "today": {
-      "wallM": 1.108,
-      "roofM": 1.252,
+      "wallM": 0.702,
+      "roofM": 1.223,
       "triangles": 1818
     },
     "model": {
-      "wallM": 0.765,
-      "roofM": 0.274,
+      "wallM": 0.398,
+      "roofM": 0.225,
       "triangles": 822
     }
   }

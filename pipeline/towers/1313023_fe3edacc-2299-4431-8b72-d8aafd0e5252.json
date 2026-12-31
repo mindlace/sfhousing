@@ -51,6 +51,35 @@
       {"name":"outside stair, lower","box":[-10.5,16.8,0,-8.1,19,6.58]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The three-storey south block and the bridge that joins it are missing (patch 1, x -4 to 7, y -48 to -20, 10.9 m high); both photos, the points and today's shape have them. The photo of 2025 also seems to show the low east part carried on to the north corner (x 12 to 18, y 15 to 22), where the model has nothing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 259.81,
+        "bounds": [
+          -4.4,
+          -48.47,
+          7.1,
+          -22.25
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "cdafb6d7264edbbfb4f4de5ebf953271d6a61c9b9e824a281ec98d270b598dce",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ea06acaa8259cc10912c8e19333430e974796c8ecac6e0b06012ca8eb9f333d8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cdafb6d7264edbbfb4f4de5ebf953271d6a61c9b9e824a281ec98d270b598dce",

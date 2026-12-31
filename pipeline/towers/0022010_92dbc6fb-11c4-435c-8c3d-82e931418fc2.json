@@ -85,30 +85,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The three west wings, the light wells, the curved roof screen and corner, the low east building with its yard and the two pyramid roofs are all there. Patch 1 is a piece of rooftop equipment, and the points along the east side are awnings and trees.",
+    "date": "2026-12-30",
+    "why": "The three white wings, the middle block with its six light wells and curved roof screen, and the low east halls with their corner turrets and court agree with the points and both photos. Patch 1 is one of many plant units on the roof.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 8.56,
+        "areaM2": 8.63,
         "bounds": [
-          -30.64,
-          -7.07,
-          -27.64,
-          -4.25
+          -30.59,
+          -7.04,
+          -27.59,
+          -4.23
         ],
         "named": {
-          "share": 0.99,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.99
         }
       }
     ],
     "hashes": {
-      "shape": "c5b298a9ca81e0e1cfed916b216f90a1a802dd054f50b25e8a1dbab14b22b2ba",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4f809aae766e26043703d62065b188715e2139a064de07138bada5db6ee9d1df"
+      "shape": "a20f9b9b58b717e9e21a9edf6260a7a07968aead5ef4617dcddea15e298de9b5",
+      "outside": "c1f06d74fe4c5d4e7ec4237bad788f35c481e96a4be18eee0f5fc73dfbf44400",
+      "points": "809d2e3dd8ed59cb238a70995e8eb53cf246e66990b993485129d80f71dbe8a1"
     }
   },
   "comparison": {

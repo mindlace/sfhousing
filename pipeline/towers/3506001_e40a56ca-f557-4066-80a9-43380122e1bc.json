@@ -120,6 +120,20 @@
       {"name":"east porch roof","box":[29,-1.95,5.1,35.7,7.6,5.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two towers, the long wedge-shaped wing with its open corner deck, the old bakery front with its clock tower and the roofs all sit on the points and match both photos; no patch is numbered and no wall shows a band.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d6230a1a37b1a8fdc8e68a21fc9cadbed96d31091d0307bf29d0e6d974b5db65",
+      "outside": "79ff5128b59304105a24dc469eab6e07622a4ab51ab8f130ffee6ce82529a8f5",
+      "points": "7562c95911457952367ee21e1b7053b9068dd30f56be8d394b746431661e84b4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d6230a1a37b1a8fdc8e68a21fc9cadbed96d31091d0307bf29d0e6d974b5db65",

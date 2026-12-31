@@ -45,6 +45,35 @@
       {"name":"wall behind the seats, south end","box":[-5.13,-54.25,0,-4.8,-48.6,4.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A stadium's stand with its press box: the curved upper storey, the low wings, the back walls and the sloping seats all follow the points and the photo, where today's shape is a flat block. Patch 1 is the separate white shed behind the stand; the lowest rows left out lie under the map's ground.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 16.19,
+        "bounds": [
+          -7.78,
+          39.65,
+          -5.57,
+          46.61
+        ],
+        "named": {
+          "what": "roof",
+          "share": 1
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "390c09e1830ddc96c02ca79ca40383e61625b38fad330b049670dc903d6129e7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a506beaff3c75681c23946adb047abfe8ead4295f07d9ad013b828c769ac13f7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "390c09e1830ddc96c02ca79ca40383e61625b38fad330b049670dc903d6129e7",

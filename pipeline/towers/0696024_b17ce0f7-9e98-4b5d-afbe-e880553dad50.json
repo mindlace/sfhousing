@@ -29,6 +29,20 @@
       {"name":"unit","box":[5.7,-6.7,16.7,9.1,-3.8,18.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The wedge-shaped block with its rounded raised corner, north stair wing, roof house and screens agrees with the points and both photos. The entrance canopy on the north-west is drawn about 1 m too shallow and square instead of curved, a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "edb192944b875f1ed1df4b5d14739dbed080884545549bae82fd5fa65fb1ee70",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "26a06b26c74d901a1f8441e852f6cfe65dcd36eee649b94bbef1628b55c7c47e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "edb192944b875f1ed1df4b5d14739dbed080884545549bae82fd5fa65fb1ee70",

@@ -26,6 +26,31 @@
       {"name":"bridge","levels":[{"z":3.24,"outline":[[-19.31,14.39],[-7.4,11.31],[-6.4,15.19],[-18.31,18.27]]},{"z":5.89}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The school block, its raised south-east part, stair tower and stepped north end match the points and photos, and patch 1 is a real raised bridge to the next building. The low roofs a metre or two over the yard on the west and north are left out, which nobody would miss from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 44.25,
+        "bounds": [
+          -18.54,
+          12,
+          -7.54,
+          17.25
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "2a4621a2624994814fb25bcf0568b52d76a98ff7a2491c83d5c438d7f9da39be",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0fc85dfc49ca4141fedf9b2eaac58bb713774bd0ce98977278a0a194ee56d520"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2a4621a2624994814fb25bcf0568b52d76a98ff7a2491c83d5c438d7f9da39be",

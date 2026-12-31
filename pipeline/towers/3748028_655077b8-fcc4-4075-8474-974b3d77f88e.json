@@ -364,17 +364,17 @@
     "verdict": "draw",
     "by": "agent",
     "date": "2026-12-30",
-    "why": "Both towers with their setbacks, balconies and slatted roof frames, the garden building between them and the low terraces match the points and the photo, while today's shape carries the towers' height over the terraces. All six patches are trees on the terraces and the garden; only thin masts are left out.",
+    "why": "Both towers with their setbacks, curved corners, balconies and slatted roof frames, and the garden podium between them, match the points and photos; all six patches are trees and hedges on the terraces.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 89.94,
+        "areaM2": 105.25,
         "bounds": [
-          44.18,
-          -17.47,
-          47.49,
-          9.78
+          10.82,
+          19.47,
+          31.82,
+          25.22
         ],
         "named": {
           "what": "tree",
@@ -383,40 +383,12 @@
       },
       {
         "kind": "missing",
-        "areaM2": 106.88,
+        "areaM2": 89.88,
         "bounds": [
-          10.68,
-          19.53,
-          31.68,
-          25.28
-        ],
-        "named": {
-          "what": "tree",
-          "share": 0.99
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 70.13,
-        "bounds": [
-          -5.57,
-          12.53,
-          5.43,
-          21.53
-        ],
-        "named": {
-          "what": "tree",
-          "share": 0.99
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 47.75,
-        "bounds": [
-          40.93,
-          13.28,
-          47.68,
-          21.78
+          44.32,
+          -16.78,
+          47.57,
+          9.72
         ],
         "named": {
           "what": "tree",
@@ -425,12 +397,26 @@
       },
       {
         "kind": "missing",
-        "areaM2": 50,
+        "areaM2": 69.31,
         "bounds": [
-          -7.07,
-          -1.47,
-          1.18,
-          7.03
+          -5.68,
+          12.47,
+          5.32,
+          21.47
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 43.75,
+        "bounds": [
+          41.06,
+          14.47,
+          47.57,
+          21.72
         ],
         "named": {
           "what": "tree",
@@ -439,24 +425,38 @@
       },
       {
         "kind": "missing",
-        "areaM2": 12.63,
+        "areaM2": 48.06,
         "bounds": [
-          -57.32,
-          -8.72,
-          -54.82,
-          -3.22
+          -7.18,
+          -0.78,
+          1.07,
+          7.13
         ],
         "named": {
           "what": "tree",
-          "share": 0.97
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9,
+        "bounds": [
+          -57.18,
+          -8.78,
+          -54.93,
+          -4.78
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "1bb6f95f58e12d3931a01ecc7a242e7f0d44553f9c7ab9a634e57387b4f8745f",
+      "shape": "78aa92a1922225e568cbd9c1f1f1fc0455152aab78287de22b2ff76374e3451b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a8f62e841b3099f9ecec2702d105ce011f1a2d5b65aef0b30557802a28705a55"
+      "points": "49794358885c4f1c121dd0e1c049fd8227fed38e3d28f6954adfe074471182cf"
     }
   },
   "comparison": {
@@ -464,18 +464,21 @@
       "shape": "78aa92a1922225e568cbd9c1f1f1fc0455152aab78287de22b2ff76374e3451b",
       "today": "a5702102931a36f2cbdb401467d4113c487f298383459a9989afb4fe14b2912d",
       "points": "49794358885c4f1c121dd0e1c049fd8227fed38e3d28f6954adfe074471182cf",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "da0ea105ed5d7a2fbe0a33a1df2efada058bf02ee4cb8649927baff2930ff71c"
     },
-    "points": 768732,
-    "trees": null,
+    "points": 712062,
+    "trees": {
+      "places": 6,
+      "points": 56390
+    },
     "today": {
-      "wallM": 1.332,
-      "roofM": 2.062,
+      "wallM": 1.283,
+      "roofM": 2.022,
       "triangles": 8152
     },
     "model": {
-      "wallM": 0.314,
-      "roofM": 0.759,
+      "wallM": 0.154,
+      "roofM": 0.276,
       "triangles": 10338
     }
   }

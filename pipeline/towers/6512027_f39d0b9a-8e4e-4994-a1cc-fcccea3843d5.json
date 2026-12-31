@@ -35,15 +35,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The west block with sloped roof ends, the tiled roof round the flat middle and the gabled east hall with its two small towers match the points and photos. The red bands at the west and north are street trees and eaves, and the 0.8 m overlap with the south neighbour is too small to see.",
+    "date": "2026-12-30",
+    "why": "The hall with its sloped roof ends, the tiled middle block with the sunk flat roof and the gabled east wing with its corner turrets are as in the points and both photos. Patch 1 is an open play yard on the higher ground behind, with tables and trees, which today's shape wrongly fills with building.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 351.75,
+        "bounds": [
+          -6.78,
+          -43.99,
+          7.97,
+          -8.24
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.61
+        }
+      }
+    ],
     "hashes": {
-      "shape": "361c9a0e41621ac93ca985af460ba6266d1a6e226336c09c476c659eeaa60dca",
+      "shape": "e3192130767d656821a80a754e23ffa136210893d355e8a994bc39e4dfd50cb0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "63d1aa958f91ce8a5950530d7202d505177313ed8f5cb6bef5d1fe610b0fa49f"
+      "points": "69fac3d9085df77febe0ccfaa84d6d8d927ffcab185590bc26f2a4e60ff7c48b"
     }
   },
   "comparison": {

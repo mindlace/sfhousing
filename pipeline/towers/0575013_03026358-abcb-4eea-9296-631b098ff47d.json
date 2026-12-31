@@ -52,30 +52,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The L of the school, its cornices, the low north strip, the bay to the yard and the taller south block fit the points and the photo. Patch 1 is an open outside stair on the east end, flights and landings without walls, so leaving it out does not change the building's form.",
+    "date": "2026-12-30",
+    "why": "The L of the school, its taller south block, the lower link and the low storey on the street side are as in the points and both photos. Patch 1 is an open outside stair on the east end, light flights and rails about 2.5 m deep, left out on purpose.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 16.81,
+        "areaM2": 17.5,
         "bounds": [
-          27.45,
-          0.23,
-          29.95,
-          6.23
+          27.3,
+          0.22,
+          30.05,
+          6.32
         ],
         "named": {
-          "share": 0.84,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.96
         }
       }
     ],
     "hashes": {
-      "shape": "66795052c7dde167b3ce4d8964d576989e1245f9f1c14a22f358cfc3636f5db7",
+      "shape": "c449ec11cf82d2901889be8a87e83639dddda9b8b38e3b40d7531d0c8969db6f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "59a910a1f3aba6feae765a93a5060c544b79a194dae22ffd0fca688fe3574b1a"
+      "points": "3731c57819724921109ac111579ad4b5ac10dc55e5ef3cb5362a445fbf07b6cf"
     }
   },
   "comparison": {

@@ -40,6 +40,35 @@
       {"name":"west canopy","box":[-16.4,-13.6,2.93,-15,7,3.33]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The arched hall with its four roof monitors is good, but the flat-roofed wing along its whole east side is missing (patch 1): about 6 by 20 m, roof at about 7 to 8 m with a long air unit on it, between the hall and the walkway in both photos.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 153.19,
+        "bounds": [
+          15.55,
+          -14.38,
+          22.3,
+          7.37
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "a95c4e12c1058e38ce48cd060d494647b31dc2771387eae1768762a984de2ab0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2b1a9a6f65cc578e2a7f07a3ec7322098c228f84a21bd7cc315989e77d0006fc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a95c4e12c1058e38ce48cd060d494647b31dc2771387eae1768762a984de2ab0",

@@ -47,6 +47,20 @@
       {"name":"south block","levels":[{"z":0,"outline":[[-10.8,-24.1],[-5.2,-24.1],[-5.2,-19.6],[-10.8,-19.6]]},{"z":11.32},{"z":13.09,"outline":[[-10.8,-19.7],[-5.2,-19.7],[-5.2,-19.6],[-10.8,-19.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The body, its split roofs, bays, end stairs and the stair tower on the -y side, which today's shape lacks, match the points and both photos. What stands higher is tree crowns; the left-out chimneys are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dcf0fd59816a8c07a1c6d3adbda4a8e68a624262ac68fbaa9f52aed55212f622",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d16626ea1298be55dd911de7eaaf292713f65be574ca8058b5621df8daacb8f5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dcf0fd59816a8c07a1c6d3adbda4a8e68a624262ac68fbaa9f52aed55212f622",

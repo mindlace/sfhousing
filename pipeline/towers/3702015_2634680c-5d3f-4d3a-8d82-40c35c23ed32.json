@@ -618,38 +618,38 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The thin slab with its folded roof sheet, the slanting screen, the open garden, the fins and the folded plaza roof are all there and lie on the points, where today's shape is a plain box. Patch 1 is the building's own screen, which stands just over the lower neighbour's edge in the photo, and patch 2 is a street tree.",
+    "date": "2026-12-30",
+    "why": "The slab with its folded steel roof and screen, the open garden, the window boxes, the end stairs, the fins and the folded plaza roof all follow the points and the photos; today's is a plain block. Patch 1 is a street tree and patch 2 the narrow ledge of the screen over the neighbour's roof, a matter of a metre or two at 67 m up.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 9.13,
+        "areaM2": 10.56,
         "bounds": [
-          46.78,
-          -52.59,
-          49.05,
-          -48.84
+          46.68,
+          -52.9,
+          49.18,
+          -48.4
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [
       {
         "kind": "whose",
-        "areaM2": 112.69,
+        "areaM2": 19.38,
         "bounds": [
-          -44.47,
-          -17.09,
-          -11.72,
-          -13.84
+          -43.07,
+          -16.9,
+          -34.82,
+          -14.9
         ],
         "named": {
-          "share": 0.56,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.53
         }
       }
     ],
@@ -661,25 +661,25 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ecd1791cf753dedfa5b3bc00c1a7923094b280c2687e9f58cbb00979805f1954",
-      "today": "2e2cfcce73ba7375ede20e11b5ffdef4ea5d3239942a96a5bdf5e280ffd088b6",
-      "points": "ba53c3b3fcdb9b6fc16b8edaa5c4862d855e69f9334eb45eb37b1952c04f600b",
-      "trees": "8d248f5d9983cb2911878676c44c95428863b1fdaa02b9f6f2b86b9ab0d49db8"
+      "shape": "21590454d60c0cb7ad2325ca69d15dca66c3236392eb0cfda6b70dcaf5199c84",
+      "today": "14bc53213f168af7a4abc172972e36874f17317adbbe9b2cde27ffdb35c346b1",
+      "points": "f8d0ff9b4336357549b48ba7d7e98fb5b56075c498ddf35e990a33b09a489261",
+      "trees": "00a3ea6145c46d4c05f924f3de806bca30e3b65367879569a2e07e04554d216d"
     },
-    "points": 656509,
+    "points": 659479,
     "trees": {
       "places": 1,
-      "points": 1448
+      "points": 1641
     },
     "today": {
-      "wallM": 1.303,
-      "roofM": 0.851,
-      "triangles": 2980
+      "wallM": 0.902,
+      "roofM": 0.854,
+      "triangles": 3008
     },
     "model": {
-      "wallM": 0.168,
-      "roofM": 0.122,
-      "triangles": 21410
+      "wallM": 0.162,
+      "roofM": 0.12,
+      "triangles": 21422
     }
   }
 }

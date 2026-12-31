@@ -32,6 +32,35 @@
       {"name":"entrance bridge","box":[-0.9,-19.3,3.38,2.6,-10,4.08]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main block, its cornice, parapet and roof boxes are right, but the entrance bridge on the street side stops at y -19.3, some 2 m short of the pavement at y -21.5 (patch 1), and lacks the walls along both its sides, about 1.8 m over its deck. Both stand in the points and photos, right at the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.13,
+        "bounds": [
+          -1.27,
+          -22.47,
+          3.23,
+          -19.47
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.84
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "bf31a349b4376d2502995ce891811e5a534164403ee27cac963048ea9a816d36",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8f66514a5c8ed576d6d2b6d15d7b2502f176fd4df143dd16d6839cc49a655882"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bf31a349b4376d2502995ce891811e5a534164403ee27cac963048ea9a816d36",

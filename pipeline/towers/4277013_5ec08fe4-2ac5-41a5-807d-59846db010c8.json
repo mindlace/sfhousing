@@ -22,6 +22,35 @@
       {"name":"roof plant","box":[2.1,4.3,12.24,4.2,7.7,14.64]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main block is right, but the raised parking deck along its whole south side is missing (patch 1): about 60 by 15 m at 3.4 m up, with ramps and stairs, cars on it in both photos. It is a low storey of the building and is plain from the street; today's shape has it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 865,
+        "bounds": [
+          -29.56,
+          -30.87,
+          28.69,
+          -15.62
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.99
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "32ba8858dcf6f3eb8da99b8c7af012213ee2eea329dd7139b1da7f1f60960141",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a8197bcb5f2a9a0b8abf32a13dc3bf36ac6fbb6c75ebb66b0f4f853bdf6c8a7b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "32ba8858dcf6f3eb8da99b8c7af012213ee2eea329dd7139b1da7f1f60960141",

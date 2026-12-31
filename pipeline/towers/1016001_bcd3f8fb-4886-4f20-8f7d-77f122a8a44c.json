@@ -87,128 +87,128 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The hospital's wings, heights, court, low terraces and penthouses are all in place, and better than today's shape, which raises the south terraces to full height. Patches 2 to 8 are roof ducts and machines and patch 1 is an open trellis on the terrace; the slanted wall by the south-west court stands about 0.8 m in, too little to see.",
+    "date": "2026-12-30",
+    "why": "All the hospital's wings, its court, low decks and roof houses stand where the points and both photos have them. Patches 2 to 8 are ducts and plant on the roofs about 2 m high, and patch 1 a stair and trellis at the side of the low deck; the slanted wall that is 0.8 m in is too small a fault to see.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 14.5,
+        "areaM2": 17.25,
         "bounds": [
-          15.4,
-          -27.73,
-          17.4,
-          -20.48
+          15.56,
+          -28.14,
+          17.56,
+          -20.64
         ],
         "named": {
-          "share": 0.98,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
         "areaM2": 22.38,
         "bounds": [
-          40.65,
-          -17.48,
-          43.4,
-          -9.02
+          40.56,
+          -17.51,
+          43.31,
+          -9.05
         ],
         "named": {
-          "share": 1,
-          "what": "roof"
+          "what": "roof",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 17,
+        "areaM2": 25.06,
         "bounds": [
-          20.51,
+          -61.69,
+          5.74,
+          -54.44,
+          11.74
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.75
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          20.34,
           -15.23,
-          24.8,
-          -10.09
+          25.03,
+          -10.04
         ],
         "named": {
-          "share": 0.79,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.56
         }
       },
       {
         "kind": "missing",
-        "areaM2": 23.88,
+        "areaM2": 19.13,
         "bounds": [
-          -61.44,
-          5.77,
-          -54.6,
-          11.77
+          -14.69,
+          17.24,
+          -7.94,
+          19.96
         ],
         "named": {
-          "share": 0.48,
-          "what": "open_ground"
+          "what": "roof",
+          "share": 0.83
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.31,
+        "areaM2": 18.5,
         "bounds": [
-          -14.64,
-          17.27,
-          -8.06,
-          19.77
+          -8.21,
+          10.24,
+          -1.69,
+          14.01
         ],
         "named": {
-          "share": 0.73,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.88
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.94,
+        "areaM2": 9.63,
         "bounds": [
-          -8.1,
-          10.52,
-          -1.6,
-          14.27
+          -3.19,
+          15.24,
+          -0.94,
+          19.99
         ],
         "named": {
-          "share": 0.93,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 10.63,
+        "areaM2": 9.94,
         "bounds": [
-          8.65,
-          18.52,
-          11.15,
-          22.77
+          8.56,
+          18.74,
+          11.06,
+          22.74
         ],
         "named": {
-          "share": 0.79,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 8,
-        "bounds": [
-          10.15,
-          14.02,
-          12.4,
-          17.27
-        ],
-        "named": {
-          "share": 0.92,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.86
         }
       }
     ],
     "hashes": {
-      "shape": "4b3825e493871a115eb89dd2cf9b5bc0005df0d3def3f235752e2a8cdf290070",
+      "shape": "d469106815a5c923ec1cc88d441a2210b7a97c32bb93c78c994602b668a12e1d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b0517729688882db030ece533d9b37c38b9972f2f03508b3fcef216764a60790"
+      "points": "21ab98eb5a0267cc20e0b1d823fcc93bcf1993cadc9602fa4b0cd196e54ab52d"
     }
   },
   "comparison": {

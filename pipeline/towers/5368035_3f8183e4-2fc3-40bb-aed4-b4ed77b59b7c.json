@@ -43,6 +43,20 @@
       {"name":"yard frame","levels":[{"z":0,"rect":[-14.8,-18.4,-9.1,-14.6]},{"z":6.66}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two halls, the gabled piece, the higher south block and the roofed link to the building in the south match the points and photos. The covered yard frame at the south-west corner is drawn as a solid block, but its size and height are right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "1dbdb5afe098bb647ed6772b3b20b555d3cd62493e55d41bab448a12994fb72f",
+      "outside": "c9cdff2fb349f7d296d22c039ccbe964243244a78002602c43c3019672e37796",
+      "points": "7991c955358eb311e321d2bbd32636e5a867132441e1631492a5c2162c6e4544"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "1dbdb5afe098bb647ed6772b3b20b555d3cd62493e55d41bab448a12994fb72f",

@@ -107,29 +107,14 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tower with its notched corners, window bands, set-back roof storey and low terrace behind fits the points and the photos. Patch 1 is the edge of the neighbour tower to the north; the blind wall low on the west side is where the next building stands against it.",
+    "date": "2026-12-30",
+    "why": "The shaft with its notched corners, the rows of sills, the set-back top storey, the street canopy and the low terrace and wall behind all match the points and photos; today's shape has the top nearly as wide as the shaft. The bands along the terrace's edges are the neighbours' walls.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 25.81,
-        "bounds": [
-          -4.7,
-          19.22,
-          11.3,
-          20.72
-        ],
-        "named": {
-          "share": 0.89,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "e489dae6b4f2cc4ea606f54518f2f31ffed4c0a6c0058e75ba4c00b0388a6987",
-      "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
+      "shape": "22c8676ddb4d9f54f6a0314abefbd577e4bb49e9d53a8e405397c5d528b0245a",
+      "outside": "176fc3525f8ffbc7a913be78f10721438fcb20934eeacf3d4c04c1bf53b6a109",
       "points": "d3720463dfbf603017cd9c90da6a60649b619e873fddce44c81cee0b74b655a1"
     }
   },

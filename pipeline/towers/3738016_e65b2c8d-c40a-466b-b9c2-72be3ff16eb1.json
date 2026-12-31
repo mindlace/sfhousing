@@ -321,52 +321,51 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tower with its floor ledges, open crown frame with the round hole, penthouse, sky decks and the podium with its terrace roof match the points and photos. Patches 1 and 2 are planting on the podium terrace, and patch 3 is a similar rough low clump in the shade beside the tower, most likely planting too.",
+    "date": "2026-12-30",
+    "why": "The Solaire: the tower with its floor shelves, corner crown, roof cap with the round hole and the stacked sky decks, and the podium with its terrace, all as in the photo and the points. Patches 1 and 2 are planting on the podium terrace, patch 3 machines on the roof.",
     "evidence": "lidar",
-    "excused": [
+    "excused": [],
+    "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 20.19,
+        "areaM2": 17.75,
         "bounds": [
-          -3.95,
-          5.51,
-          0.8,
-          11.01
+          2.78,
+          5.56,
+          6.11,
+          10.9
         ],
         "named": {
-          "share": 0.77,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.69
         }
       },
       {
         "kind": "missing",
-        "areaM2": 16.56,
+        "areaM2": 18.75,
         "bounds": [
-          2.8,
-          6.01,
-          6.23,
-          11.01
+          -3.73,
+          5.56,
+          0.78,
+          11.06
         ],
         "named": {
-          "share": 0.77,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.45
         }
-      }
-    ],
-    "unexplained": [
+      },
       {
         "kind": "missing",
-        "areaM2": 8.5,
+        "areaM2": 8.94,
         "bounds": [
-          7.97,
-          2.44,
-          10.8,
-          5.26
+          -7.97,
+          -11.94,
+          -5.47,
+          -8.44
         ],
         "named": {
-          "share": 0.66,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.85
         }
       }
     ],
@@ -378,24 +377,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b42e2633e2d74c0bc3a17f244efe2a03877f28b5aeccb08c4f91caf5ccf49f24",
-      "today": "9d167ee856b2e456de780f652f8bff1a361ad379dd7a6fce35f77b4b1cba5cc4",
-      "points": "740ee6839deab4bc52fb7b4b3b1b99f67bdf19fc0941f1a5d37f5dc06ef5bbc6",
-      "trees": "49bda52a21d724ee3030411d762b56dd31d1034c7a32c28a3deda4b4c96431cc"
+      "shape": "d97e42606051fa332d0319c768c712fbdab5253de35e08f99f3f2c0194ca293b",
+      "today": "3ecc6f827979d67e3d62ff95a91674e3163f05593f137a23dea95cfef13ee6c9",
+      "points": "fb4e45415a07e362c8bbc7be83c13e553a9fd6c0f765115440f1c74da169dc31",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 455112,
-    "trees": {
-      "places": 2,
-      "points": 5789
-    },
+    "points": 459882,
+    "trees": null,
     "today": {
-      "wallM": 1.502,
-      "roofM": 2.691,
-      "triangles": 224
+      "wallM": 1.335,
+      "roofM": 2.764,
+      "triangles": 326
     },
     "model": {
-      "wallM": 0.168,
-      "roofM": 0.318,
+      "wallM": 0.206,
+      "roofM": 0.413,
       "triangles": 4744
     }
   }

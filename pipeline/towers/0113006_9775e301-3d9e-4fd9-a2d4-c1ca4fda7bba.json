@@ -30,22 +30,22 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The flat west half and the hipped east half behind one parapet are as in the photo, and patch 1 is a tree that hangs over the north edge. The west wall is about 0.6 m short of the points, too little to see, and today's shape is shorter still.",
+    "date": "2026-12-30",
+    "why": "A low box with parapets, a flat west roof and a hipped raised east roof, as in the points and photos; patch 1 is a tree over the roof, and the west wall about 0.6 m too far in would not be seen from across the street.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 30.69,
+        "areaM2": 30.19,
         "bounds": [
-          -12.28,
-          11.71,
-          -3.53,
-          15.46
+          -12.01,
+          11.69,
+          -3.51,
+          15.44
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       }
     ],
@@ -61,7 +61,7 @@
       "shape": "0d619368093bcf93e4993c7424e5db58784f2c640e0d565fb5714bb8a5698138",
       "today": "969fd8a6ccdfd94cc2ece20a5b30ffbd2afefe4d7262f590d89cbfe90918e588",
       "points": "d956761c43847ea69b14c582bb9076214a2585f7fb2338eb85a24a01402cebbd",
-      "trees": "2c8c38a29667f93efbb0050b56ee7f9dfc30a561e8895ae5bfd4c8727ca7ee37"
+      "trees": "9c4ed3a223722ce6dd7a813716ce10fd2f86f3379dfb0b4a3fc974d663235f4e"
     },
     "points": 106286,
     "trees": {

@@ -29,6 +29,20 @@
       {"name":"solar middle","levels":[{"z":24.1,"rect":[9,-1.8,18.5,0.5]},{"z":24.9},{"z":26.5,"rect":[9,0.4,18.5,0.5]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two offset slabs, their slots, parapets, lift box and four tilted solar arrays match the points and both photos, and more cleanly than today's shape.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f98e2be83474accba583ce72fd362682338d6fdde4361fdb98a54551fc01e085",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "36859cf6ecec5f341f144fcafbbaa35c3cf19c8115864bc38b83b4e9e0101afa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f98e2be83474accba583ce72fd362682338d6fdde4361fdb98a54551fc01e085",

@@ -778,6 +778,20 @@
       {"name":"stair flight","bar":{"from":[-5.4,-9.1,49.55],"to":[-2.6,-9.1,52.85],"width":0.75}}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The stepped tower with its corner turrets and crown, the two lower wings and the low rear blocks match the points closely, where today's shape is a plain shaft far too tall. The 2025 photo shows a crane and works open at the crown, under way and not a finished change; the rest stands as modelled.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b51de0b0db4aa2fb87918eacc5f9eef3e03a9a0db107549ba7c62cc2c892d9cc",
+      "outside": "d671c3a483b0cce4329fd49a582176d0040482fc70b1d499265865e3d373ed2e",
+      "points": "631c14659f8681d08a4681745a3068dd138604e9dabc4560ef55efabe8a5b0ba"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b51de0b0db4aa2fb87918eacc5f9eef3e03a9a0db107549ba7c62cc2c892d9cc",

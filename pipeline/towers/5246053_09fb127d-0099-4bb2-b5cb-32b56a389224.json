@@ -37,15 +37,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The gabled shed, the flat-roofed hall and its raised front strip match the points and the photo, where today's shape has a false ridge block. Only the small corner block at the south-east is about 1.5 m short, with a thin wall over it left out.",
+    "date": "2026-12-30",
+    "why": "The wide gabled shed and the flat hall beside it, with its lower strip at the back and raised front part, lie on the points to a few tenths of a metre; today's shape turns the gable into a stepped plateau. Only the little block at the front corner (x 42 to 47, y -35 to -20) is a metre or so rough.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2bb8b7e5bed2b60b0f17a8c9108c167f0c515c52ef8037c12ab370a612a2f964",
+      "shape": "510339ab731d1a4fc4eeffa0eccf81135503d4164d1ac2281f7c2ae7afa57419",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0c856ac62a8bc71286bb1f04d165a995587efd79e4f35b9016ea54345070c5b6"
+      "points": "9793a3f8b5b01f0eb2f10af7d43f35b688d7c9dfb46c1c1fb162d58fab357e80"
     }
   },
   "comparison": {

@@ -54,25 +54,10 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long roof with its sunken strip, chimneys, side bays and south stair part agrees with the points and the photo; the patch is a tree. The link to the north building is real in both, and its overlap with the neighbour's shape is that same link drawn twice.",
+    "date": "2026-12-30",
+    "why": "The roof planes, chimneys, stepped corner bays and south stair end match the points and photos, and the link to the next building at the north end is real in both photos. The long red bands are planting along the walls and a tree at the south-east corner.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 11.19,
-        "bounds": [
-          8.37,
-          -14.95,
-          10.87,
-          -10.45
-        ],
-        "named": {
-          "share": 0.98,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [],
     "hashes": {
       "shape": "030237cdb78a8d451840efd2623650d1465f92f8d9abd4de0f3944183b7655cc",
@@ -82,24 +67,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2f56fde289f428e41152e7e9c52a060322390b30bd0ad5f90619ce5fd2fe8db3",
-      "today": "cb2d509038e30db2a88dbb7eaab554e19cd056e416b4359fed7194ca44ef90e7",
-      "points": "47838b4a4bcf23d90607debab4824c327a5ca1e2bb93ba61c9e960baaac5a159",
-      "trees": "7c2046512f26c90720539b312f05cec9c4e4ba87ac596db9263d2ff175da86c7"
+      "shape": "030237cdb78a8d451840efd2623650d1465f92f8d9abd4de0f3944183b7655cc",
+      "today": "60734398941693a6567e7627081e808d0dd7cab9bd955b7ebbfaa370bf242996",
+      "points": "5325d20521e64e7af8f0e5574ae922707b4362801a9e9fb6dd5307196558d15b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 102643,
-    "trees": {
-      "places": 1,
-      "points": 2339
-    },
+    "points": 98309,
+    "trees": null,
     "today": {
-      "wallM": 1.368,
-      "roofM": 0.543,
-      "triangles": 548
+      "wallM": 0.47,
+      "roofM": 0.347,
+      "triangles": 676
     },
     "model": {
-      "wallM": 0.173,
-      "roofM": 0.148,
+      "wallM": 0.169,
+      "roofM": 0.145,
       "triangles": 388
     }
   }

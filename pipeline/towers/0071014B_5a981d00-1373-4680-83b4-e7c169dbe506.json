@@ -165,6 +165,20 @@
       {"name":"north gallery roof","box":[0.5,1.05,32.35,2.15,6.7,32.65]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Street front, cornice, light well, rear galleries and stairs, roof boxes and the tall flue all stand in the points and photos. The points above and past the -y side are the taller neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "28d12ad826a40cdbf361390aa9718eadca2a194ec30bedda963d54e081514663",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ba9a4e5af95b4c200bd6c513ff5233893b45bfcb4c944d880c462f80e9c7905f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "28d12ad826a40cdbf361390aa9718eadca2a194ec30bedda963d54e081514663",

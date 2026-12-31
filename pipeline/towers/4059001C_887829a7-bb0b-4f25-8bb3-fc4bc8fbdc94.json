@@ -43,6 +43,20 @@
       {"name":"west wing parapet, north","box":[-10.2,-7.05,0,-5.7,-6.7,6.5]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The model fits the points of 2023 well (the tall wall at -x is the neighbour's), but the photo of 2025 shows a new grey-roofed part of about 8 by 9 m against the hall's +y wall, x -13.5 to -5.5, y 14 to 23, where trucks stood in 2023; by its shadow it is about as high as the hall, and it shows over the open yard from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "bae746c1b678640fa790e18fd9cff2ce744e40ba2d46732874381afd39b67829",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a0ba985385ea63d19b0ce77983e6c01ed27d6f57777a1c974adf410e5c18d40d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bae746c1b678640fa790e18fd9cff2ce744e40ba2d46732874381afd39b67829",

@@ -31,6 +31,35 @@
       {"name":"south shed","levels":[{"z":0,"rect":[-0.8,-30.9,14.05,-4.6]},{"z":5.49},{"z":5.49,"rect":[-0.8,-30.9,14.8,-4.9]},{"z":5.73},{"z":6.14,"rect":[-0.8,-30.9,-0.6,-4.9]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two bow roofs and the flat shed are right, but the flat-roofed part joined to the south end of the west hall is missing (patch 1): about 16 by 7 m at 7.4 m up, with two skylights, x -17 to -1, y -35 to -28, in both photos. The model leaves a gap there down to the ground; the rest of the patch is a walled yard with stored goods.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 165.19,
+        "bounds": [
+          -16.56,
+          -34.9,
+          11.19,
+          -27.9
+        ],
+        "named": {
+          "what": "roof",
+          "share": 1
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "3d956af6256d397ee252d7416a5ff72fb7f27af4e0991f4a12864c8e4d5917b1",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b49e4a53d64bc7e49984a8e460ca290edc80053b28ec0329cb4c83908b9819df"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3d956af6256d397ee252d7416a5ff72fb7f27af4e0991f4a12864c8e4d5917b1",

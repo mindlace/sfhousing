@@ -905,178 +905,136 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The bent slab, the two front wings, the low rear blocks, the terrace, balconies and roof parts all match the points and both photos. Patch 7 is a tree on the terrace in front of the left wing, like the excused patches; the maker's guesses at the ground floor are small.",
+    "date": "2026-12-30",
+    "why": "The bar, two front wings, two low rear blocks and planted terrace all stand where the points and photos have them; all nine patches, the unexcused 6 too, are trees on the terrace.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 82.69,
+        "areaM2": 74.5,
         "bounds": [
-          -5.86,
-          -28.33,
-          10.89,
-          -22.58
+          -5.87,
+          -27.89,
+          10.92,
+          -22.64
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 48,
+        "areaM2": 47.19,
         "bounds": [
-          18.89,
-          -25.33,
-          26.39,
-          -18.33
+          18.92,
+          -25.39,
+          26.42,
+          -18.14
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 36.38,
+        "areaM2": 30.81,
         "bounds": [
-          11.14,
-          22.92,
-          22.14,
-          26.67
+          6.92,
+          -21.68,
+          12.67,
+          -15.39
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 31.63,
-        "bounds": [
-          -31.11,
-          -27.58,
-          -23.61,
-          -23.33
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 27.69,
-        "bounds": [
-          31.64,
-          19.88,
-          35.89,
-          26.17
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 31.5,
-        "bounds": [
-          6.89,
-          -21.58,
-          13.14,
-          -15.33
-        ],
-        "named": {
-          "share": 0.98,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 19.94,
-        "bounds": [
-          2.39,
-          23.67,
-          9.14,
-          26.92
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 13.94,
-        "bounds": [
-          1.89,
-          -12.58,
-          4.89,
-          -7.08
-        ],
-        "named": {
-          "share": 0.99,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 27.5,
-        "bounds": [
-          -19.91,
-          -20.83,
-          -12.36,
-          -17.08
-        ],
-        "named": {
-          "share": 0.98,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 12.81,
-        "bounds": [
-          -21.86,
-          -26.58,
-          -17.86,
-          -23.08
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "whose",
-        "areaM2": 14.69,
+        "areaM2": 26.56,
         "bounds": [
-          -15.11,
-          -26.58,
-          -9.86,
-          -23.83
+          -30.83,
+          -26.89,
+          -23.58,
+          -23.14
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          1.92,
+          -12.89,
+          4.92,
+          -7.17
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 27.94,
+        "bounds": [
+          -19.85,
+          -20.89,
+          -12.33,
+          -17.12
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 13.19,
+        "bounds": [
+          -22.08,
+          -26.64,
+          -17.83,
+          -23.14
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 15,
+        "bounds": [
+          -15.08,
+          -26.64,
+          -9.83,
+          -23.89
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 21.44,
+        "areaM2": 21.5,
         "bounds": [
-          -31.86,
-          -21.58,
-          -26.36,
-          -17.58
+          -31.83,
+          -21.64,
+          -26.33,
+          -17.64
         ],
         "named": {
-          "share": 0.59,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.62
         }
       }
     ],
@@ -1088,25 +1046,25 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3ef6ab31e14047ee3721e2ea527afc1a7cb53acfe8fa4a2f001508a8927677e1",
-      "today": "707fb5ff6ddf0fa3770615e888539caff56bbc5755fced621ccfb2cd81d4ca35",
-      "points": "98112fd0d368f39adc54ef4d76317c474bd0731f1002ece6e51e62d3056ad00d",
-      "trees": "384eb8d195c13f35091bc846e31a8e495e14fcc4aab9b63661c39ecd654459f5"
+      "shape": "7932fe87a35ac555cfda6ab23e55519d713adb1571cf2b0c90914579107b2468",
+      "today": "1e47f3178dd0deef06b53947b244111d10e63fa9e61b674b7a9869e7d3768bef",
+      "points": "4073557f7be5e09664d2963f83af7c25cde4b38577401d653fc99a5cbdbceebd",
+      "trees": "d16df61c8311ce380ec3817c7e6a61c1b1a003c0d4dfdc804188fb4081de6d2a"
     },
-    "points": 370084,
+    "points": 321717,
     "trees": {
-      "places": 11,
-      "points": 46273
+      "places": 8,
+      "points": 32332
     },
     "today": {
-      "wallM": 0.788,
-      "roofM": 1.863,
-      "triangles": 160
+      "wallM": 0.708,
+      "roofM": 1.95,
+      "triangles": 1098
     },
     "model": {
-      "wallM": 0.196,
-      "roofM": 0.467,
-      "triangles": 14770
+      "wallM": 0.161,
+      "roofM": 0.334,
+      "triangles": 14768
     }
   }
 }

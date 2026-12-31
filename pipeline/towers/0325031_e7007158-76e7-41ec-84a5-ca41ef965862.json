@@ -1237,50 +1237,50 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Tower, domed corner, podium court, bridge and the block round the pool deck match the points and photos. Patch 1 is the pool, 2 a tent that is gone in the 2025 photo, 4 a small stair head on the podium roof, 5 a palm; none matters from the street.",
+    "date": "2026-12-30",
+    "why": "The slab tower, the domed corner, the wings round the court, the bridge and the pool deck are as in the points and both photos; today's shape has the north wing far too high. Patch 2 is a white tent on the tower's roof in 2023, gone in 2025; 1 is the pool, 4 a small stair on the inner deck, the rest trees.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 13.63,
+        "areaM2": 13.19,
         "bounds": [
-          22.22,
+          22.47,
           11,
           25.72,
           15.25
         ],
         "named": {
-          "share": 0.85,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.81
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.81,
+        "areaM2": 9.25,
         "bounds": [
-          -3.28,
-          10.45,
-          -0.28,
-          13.5
+          25.71,
+          18,
+          27.97,
+          22
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.79
         }
       },
       {
         "kind": "missing",
         "areaM2": 9.13,
         "bounds": [
-          37.22,
-          -23.75,
-          40.22,
-          -20.75
+          -3.3,
+          10.25,
+          -0.28,
+          13.5
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
@@ -1289,7 +1289,7 @@
         "kind": "no-points",
         "areaM2": 52.25,
         "bounds": [
-          24.22,
+          24.4,
           0.75,
           34.72,
           5.5
@@ -1297,7 +1297,7 @@
       },
       {
         "kind": "missing",
-        "areaM2": 359.69,
+        "areaM2": 359.19,
         "bounds": [
           -61.78,
           -30,
@@ -1305,8 +1305,8 @@
           -13.5
         ],
         "named": {
-          "share": 0.98,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.99
         }
       },
       {
@@ -1319,22 +1319,8 @@
           -30.75
         ],
         "named": {
-          "share": 0.92,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 10.69,
-        "bounds": [
-          25.22,
-          17.75,
-          27.97,
-          22
-        ],
-        "named": {
-          "share": 0.66,
-          "what": "tree"
+          "what": "roof",
+          "share": 0.86
         }
       }
     ],
@@ -1346,24 +1332,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f94405bcf4c9a704556363731d1f71063d28d5271dc667e2659ba8266d305745",
+      "shape": "731dbef8e5b044c05b8b52ae361e213bffae4850b0b0ec991e1deee4b824e3e0",
       "today": "8c048a1415755356adc415699079f1eb0d4278b2d1dfb8a635167949bed98f94",
       "points": "e42db81e4974380495225d55c7e2ab0a00c4f4d93051f28d66f00611470e3009",
-      "trees": "352eec7a5b2f99c5a0b948faca20ab475e2de4499f643dc57aa003ea803c006f"
+      "trees": "7cc46e8539535bde343338abda50d60fcda256daa4203052707a6da697e7e2cd"
     },
-    "points": 1290393,
+    "points": 1290069,
     "trees": {
       "places": 3,
-      "points": 4783
+      "points": 5096
     },
     "today": {
-      "wallM": 0.987,
-      "roofM": 2.332,
+      "wallM": 0.993,
+      "roofM": 2.321,
       "triangles": 724
     },
     "model": {
-      "wallM": 0.118,
-      "roofM": 0.338,
+      "wallM": 0.114,
+      "roofM": 0.325,
       "triangles": 24438
     }
   }

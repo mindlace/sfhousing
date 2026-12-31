@@ -83,23 +83,80 @@
       {"name":"planted steps","box":[-16.5,35.4,0,-2.7,41.5,0.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The garden terrace with its long covered walk on posts, glass dome, planted steps and curved pool edge agrees with the points and both photos. Patch 1 is the pool, whose water gives no points, and patches 2 and 3 are trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 41.13,
+        "bounds": [
+          -8.84,
+          24.57,
+          -3.09,
+          32.78
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.79
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.31,
+        "bounds": [
+          -14.59,
+          17.28,
+          -10.34,
+          22.03
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 165.31,
+        "bounds": [
+          -29.09,
+          -27.97,
+          -25.09,
+          15.03
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "8749633dcee7d4e204ac46d031cf3aaab14d16a571eecf48f25b9901d6b0eecc",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9cad51599457f1348b4522df3d26d183d6c8b442391d21f738157c1dd33c9486"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8749633dcee7d4e204ac46d031cf3aaab14d16a571eecf48f25b9901d6b0eecc",
       "today": "8da8e6026e27593847461d3b15964c3e31cc103311fb7e3a022204bf688aac62",
       "points": "9cad51599457f1348b4522df3d26d183d6c8b442391d21f738157c1dd33c9486",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "0b1b10a4a3009932da83b73187c86c508fe4b3904726e2c63fd13f6a7457a574"
     },
-    "points": 325734,
-    "trees": null,
+    "points": 318038,
+    "trees": {
+      "places": 2,
+      "points": 7665
+    },
     "today": {
-      "wallM": 1.048,
-      "roofM": 1.12,
+      "wallM": 0.977,
+      "roofM": 1.112,
       "triangles": 160
     },
     "model": {
-      "wallM": 0.433,
-      "roofM": 0.36,
+      "wallM": 0.316,
+      "roofM": 0.295,
       "triangles": 1004
     }
   }

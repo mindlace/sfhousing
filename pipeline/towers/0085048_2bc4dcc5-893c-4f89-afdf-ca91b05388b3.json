@@ -24,6 +24,20 @@
       {"name":"plant east","box":[4.1,-17.4,12.8,9.8,-10.2,13.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long flat block with its notched south-west corner and the two boxes on the roof is as in the points and both photos, with cleaner boxes than today's. The red along the west and south walls is the hillside, plants and a stair rail outside the walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6b71761e8a911530b291a14202cdf3348d81fe710586dea4c7a4c33972e667f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d7f56663f8544833a21c8da6045c3153c18df69d1c9d0eb75fa43b219ff5f9ec"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6b71761e8a911530b291a14202cdf3348d81fe710586dea4c7a4c33972e667f0",

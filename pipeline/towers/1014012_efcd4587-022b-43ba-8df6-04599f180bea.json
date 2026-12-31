@@ -64,44 +64,59 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Four gabled and hipped wings round the court, the covered ways, cross roofs and the small polygonal bay are all as in the photo, where today's are flat blocks. Both patches are the trees at the north-east; the walls 0.3 to 0.8 m off are set in under the eaves.",
+    "date": "2026-12-30",
+    "why": "The four gabled wings round the court, the covered ways, stair box and hipped front match the points and both photos. Patches 1 and 2 are tree crowns, patch 3 is the raised yard and a small landing between two wings; walls 0.3 to 0.8 m out under the eaves would not be noticed.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 8.13,
+        "areaM2": 9.19,
         "bounds": [
-          24.54,
-          12.5,
-          27.54,
-          15.25
+          24.16,
+          12.52,
+          27.66,
+          15.27
         ],
         "named": {
-          "share": 0.96,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.97
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.38,
+        "areaM2": 9.56,
         "bounds": [
-          12.54,
-          13,
-          16.29,
-          15.5
+          12.41,
+          13.02,
+          16.16,
+          15.52
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       }
     ],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.25,
+        "bounds": [
+          -18.84,
+          14.77,
+          -15.09,
+          17.02
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.76
+        }
+      }
+    ],
     "hashes": {
-      "shape": "10d6567724b3eb787b49f93e8ebcfdfda3bbf8426b49103b61d7319e7c304ea0",
+      "shape": "da7936ac7481fdf37de5102875769aaab96f19abaa5dd197a5ea12afeaa81792",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f578e2a8d157246eebaf6d9f61cddca75c44b858847eae1b0ee3832cf038cebc"
+      "points": "a1c8cc3efcf500a0f5059a9c5bc3216e2fac300ecc0c2fb4ccc1645c8d83aa4a"
     }
   },
   "comparison": {
@@ -109,18 +124,21 @@
       "shape": "da7936ac7481fdf37de5102875769aaab96f19abaa5dd197a5ea12afeaa81792",
       "today": "aa25aca2854f38cfe12bb0e04209b23455ac6e91a86591b980be6426e81ebe1d",
       "points": "a1c8cc3efcf500a0f5059a9c5bc3216e2fac300ecc0c2fb4ccc1645c8d83aa4a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "1be030f73b395a5022aedfdb2af09e9e0660a84abcb5d09b266c8c4c0201da52"
     },
-    "points": 212213,
-    "trees": null,
+    "points": 209508,
+    "trees": {
+      "places": 2,
+      "points": 2704
+    },
     "today": {
-      "wallM": 0.47,
-      "roofM": 0.3,
+      "wallM": 0.431,
+      "roofM": 0.283,
       "triangles": 1088
     },
     "model": {
-      "wallM": 0.54,
-      "roofM": 0.15,
+      "wallM": 0.378,
+      "roofM": 0.113,
       "triangles": 472
     }
   }

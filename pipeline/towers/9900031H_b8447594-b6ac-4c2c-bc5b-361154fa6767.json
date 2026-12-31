@@ -66,6 +66,20 @@
       {"name":"rear canopy","levels":[{"z":4.7,"outline":[[-29.923,-101.077],[-7.509,-103.038],[-7.195,-99.451],[-29.61,-97.49]]},{"z":5.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The pier shed with its eight roof monitors, the bulkhead across its end, the raised gable over the arch and the rear canopy all match the points and both photos. Only the flagpole is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "61d912fc8b91eafe20a655e103e43e0a2543e934f9aa2b69885463c05743b39e",
+      "outside": "b784b00be339aa5522e78cf389803cc9789258af9d35ef040734a8932616727c",
+      "points": "5e73981966ebc0e391d08fb171813530ab7e28ecddef5a6b0e1255dc9bfbcf92"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "61d912fc8b91eafe20a655e103e43e0a2543e934f9aa2b69885463c05743b39e",

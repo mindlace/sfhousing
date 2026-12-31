@@ -497,6 +497,20 @@
       {"name":"corner canopy","box":[7.9,7.9,4.04,18.6,18.35,4.36]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The clover-shaped tower with its ring screen and roof box, the balcony stacks at the four corners and the curved loggias near the top is what the points and photos show, and a much truer top than today's. Nothing is missing or added that would be seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "413dc9614660f4b614dfa2d35660c3c47026f15096eeb6331465d143bd7c3c21",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8849a9cc77a25925bc53937aa486594061a084e808a6576ec07f3cdb0539e785"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "413dc9614660f4b614dfa2d35660c3c47026f15096eeb6331465d143bd7c3c21",

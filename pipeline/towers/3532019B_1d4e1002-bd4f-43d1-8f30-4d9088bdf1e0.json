@@ -85,15 +85,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The domed church with its cross-shaped roofs and apse, the bell tower, the court, the chapel with its lantern and the tiled block with four small roof pavilions all match the points and photos, where today's shape is a drum on flat boxes. The walls that are off are 0.3 to 0.8 m, mostly behind eaves and trees.",
+    "date": "2026-12-30",
+    "why": "The domed church with its apse and corner turrets, the court with its walks, the bell tower and the tiled range with four roof lanterns are as in the points and both photos. The walls marked off are under 0.9 m in, below eaves; today's north range is one flat slab.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1332d6c25c23b856af3b1f2a79d6c1cea5d05542ed558e30964ea08a52713d54",
+      "shape": "fb6b42b66de33d6ce7bb27703810e08d1aaa8989312caec34bcc1067c407557b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "cd53bb90c49b47b74242bbb522870de3ed9a5c5636036d4eb6a309e23147b19b"
+      "points": "63cb5425d08812d1bad921bae811daac708f2c26861e39eb34692bd3d62095d2"
     }
   },
   "comparison": {

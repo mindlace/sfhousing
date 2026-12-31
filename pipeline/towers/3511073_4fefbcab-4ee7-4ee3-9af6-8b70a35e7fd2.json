@@ -39,15 +39,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tall L-shaped block, the lower east wing and the low strips with the cut corner match the points and the photo. The overlap with the neighbour is only a 0.4 m party wall; the thin braces on the low roof are left out and are small.",
+    "date": "2026-12-30",
+    "why": "The tall flat block through the lot, the lower wing to the side street and the single storey along the car park stand at the right places and heights in points and photos. Only the thin braces over the low roof are left out, and the 0.4 m shared with the neighbour's shape cannot be seen.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1e08d076e00cc4c590e13009be237768165b233f236b27b2847269f4bcb997b5",
+      "shape": "fc65fb7ca89ad8d2f45734d1ed8530713e724133155e7902866836b74c44e499",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ad975b2ab22d9055d45fe91a0435ab94f0095fd7a533d79db6b47cee04a3b5fc"
+      "points": "5c7577bf84c27b1bb091f7a0359e8c6173b5fbd1ee837db92b08e62bcf8013fa"
     }
   },
   "comparison": {

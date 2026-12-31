@@ -177,13 +177,13 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Tower outline, cornices, penthouses, fire escape and windows fit the points and photo; the low strip on the west and south only fills ground where the neighbours' roofs stand. Only the thin roof mast is left out.",
+    "date": "2026-12-30",
+    "why": "Shaft, cornices, windows, fire escape and penthouses match the points and photos. The red band along the -x wall is the lower neighbour's roof at about 25 m, and only the thin roof mast is left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c0e59d111415eb60b3069fb4d16836146abb5ea670bd3ea9effb609d92b003de",
+      "shape": "14d00bfb5ab9b88353d13e135061f02389970da65a43a663f432ad15671bae32",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "466817f4b6dd88662dbe0ea9c2fe5f85ccca8fb7e3af6cb06149981b8051051e"
     }

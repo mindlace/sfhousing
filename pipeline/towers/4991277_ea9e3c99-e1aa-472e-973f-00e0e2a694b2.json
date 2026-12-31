@@ -36,37 +36,23 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The notched block, stair heads, west entrance part and low terrace match the points and the photo; today's lacks the west part. Patches 1 and 2 are the edge of the next building to the +x side, and the red band at -y is the retaining wall against the hill.",
+    "date": "2026-12-30",
+    "why": "The flat block with its shallow bays, the entrance part and two roof boxes stand as in the points and photos, on the low terrace it shares with its walls. Patch 1 is a small brown-roofed shed at the street, apart from the building, and the red band to the south is the hill's retaining wall.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "whose",
-        "areaM2": 15.5,
+        "kind": "missing",
+        "areaM2": 22.06,
         "bounds": [
-          20.33,
-          -16.32,
-          21.58,
-          -6.32
+          -27.04,
+          12.95,
+          -23.54,
+          18.94
         ],
         "named": {
-          "share": 0.83,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "whose",
-        "areaM2": 15.56,
-        "bounds": [
-          20.33,
-          -4.32,
-          21.58,
-          5.93
-        ],
-        "named": {
-          "share": 0.81,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.53
         }
       }
     ],

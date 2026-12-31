@@ -65,29 +65,29 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The triangular block with its rounded corner, cornices, three-sided court with the wavy west wall and roof houses fits the points and the photo. Patch 1 is a low glass or flat roof 2 m higher on the floor of the court, not seen from the street; the open steel frames beside the penthouse are small.",
+    "date": "2026-12-30",
+    "why": "The wedge with its round corner, cornices, three-sided light court and roof houses lies on the points and matches both photos. Patch 1 is plant on the low roof at the bottom of the court, which nobody sees from the street.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 13.13,
+        "areaM2": 12.94,
         "bounds": [
           2.6,
-          0.9,
+          0.89,
           7.1,
-          4.4
+          4.39
         ],
         "named": {
-          "share": 0.69,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.73
         }
       }
     ],
     "hashes": {
-      "shape": "7acf795e5b96640d8d0e3e490be71d993a7002a63060b32c5f960699e43f66ed",
-      "outside": "715c69c0e30b2afaa30bf6e7749521830f10d1aedb99797caa2485655ecab884",
+      "shape": "67fdc8e9015efe3d7cf1b16b97c0c748ec7eddeeea69523407d1a05bb5da6744",
+      "outside": "d56378c28d152872c8227ea70c9fe05cb0a11dff05ce8a9dd6ad50a9b71009b1",
       "points": "b121b227a74e77eb3e7ace30ba2494c7d677a38e519996673911d88ab038932a"
     }
   },

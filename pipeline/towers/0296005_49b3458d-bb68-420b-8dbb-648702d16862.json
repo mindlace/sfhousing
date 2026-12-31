@@ -306,6 +306,31 @@
       {"name":"low roof, south parapet","box":[-12.55,-6.12,0,-9.17,-5.75,9.54]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hotel tower with its light court, deep street cornice, fire escape and roof boxes all agree with the points and both photos. Patch 1 is the cornice's return over the lower neighbour, which the points and the photo show.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 13.63,
+        "bounds": [
+          8.73,
+          -8.2,
+          14.23,
+          -5.95
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "87ffd31328416a39e4ea92271e6322eab758852f861d6093daf0ad50a98de1f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "09370a1793885ab822d468ac647ec5a539da767b6b123b2447f2b2a3b09ad940"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "87ffd31328416a39e4ea92271e6322eab758852f861d6093daf0ad50a98de1f0",

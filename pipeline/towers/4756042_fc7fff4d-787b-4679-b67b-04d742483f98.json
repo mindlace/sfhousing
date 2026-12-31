@@ -26,6 +26,20 @@
       {"name":"lean-to","box":[3.3,14.4,0,17.1,17.6,3.88]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Two gabled sheds at right angles and the lean-to at the front stand at the right places, heights and slopes, as both photos show. The stray points over the low shed's edge are the neighbours' gable ends.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6005c37a1c504d8cf9b97f5898033e171758cca83720a12b4499587f4ee6c0ed",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f43fa120b5071e987f65ffab4eab70de7c8cc60d71312e145164bb12cac0ebf4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6005c37a1c504d8cf9b97f5898033e171758cca83720a12b4499587f4ee6c0ed",

@@ -29,6 +29,20 @@
       {"name":"east terrace","box":[13.5,-8.1,0,17.4,7.2,1.18]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled house with its wide flat dormer to the south and the shaped gable of the entrance to the north is as the points and both photos show it, cleaner than today's shape. The low east terrace is there in the photo too.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "03fa472dc93511c4a369ee96a1277dabea24b0ed0beb42aae04d918ad01fca6d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "82db62fcc8d03a6c12330e944643494b795fed74a12e24dd918bba0eab1d4d7a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "03fa472dc93511c4a369ee96a1277dabea24b0ed0beb42aae04d918ad01fca6d",

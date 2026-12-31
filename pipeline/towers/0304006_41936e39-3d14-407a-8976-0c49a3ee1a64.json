@@ -59,6 +59,20 @@
       {"name":"yard west of the tower","box":[-13.3,1.05,0,-10.1,4.95,4.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The slab tower with its rows of bays front and back, stepped roof, penthouse and planted terrace to the north matches the points and both photos; the red spots on the terrace are trees and the tall strip to the east is a neighbour's.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b020bc94e59446eeed8ef214834630bdc56d9992ca7166d84ba481e5fafaa1f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "63035787e55ade5fd5543df717a63c705742621d9bb1bf473ba2870ff35a2338"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b020bc94e59446eeed8ef214834630bdc56d9992ca7166d84ba481e5fafaa1f0",

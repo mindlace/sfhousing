@@ -645,39 +645,11 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Outline, both light courts, roof parts, cornice and window rhythm match the points and the photos. Patches 1 and 2 are the taller neighbours' walls on a map that is off by some 3 m, 3 and 4 are the glass skylight in the east court that the beams went through, and 5 is low clutter or a neighbour's part in the alley, not this building.",
+    "date": "2026-12-30",
+    "why": "The Mills Building with its two light courts, cornice, window rows and roof rooms, all on the points and the photo. Patches 1 and 2 are the glass skylight in the east court, which the beams go through; the high points at the edges are the taller neighbours.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 164.13,
-        "bounds": [
-          36.03,
-          -23.1,
-          44.53,
-          19.65
-        ],
-        "named": {
-          "share": 0.93,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "whose",
-        "areaM2": 29.63,
-        "bounds": [
-          -38.97,
-          23.9,
-          -21.22,
-          25.4
-        ],
-        "named": {
-          "share": 0.79,
-          "what": "roof"
-        }
-      },
       {
         "kind": "extra",
         "areaM2": 33.81,
@@ -697,26 +669,12 @@
           25.03,
           -1.35
         ]
-      },
-      {
-        "kind": "missing",
-        "areaM2": 11.5,
-        "bounds": [
-          16.03,
-          19.15,
-          21.78,
-          21.15
-        ],
-        "named": {
-          "share": 0.44,
-          "what": "bridge_or_freeway"
-        }
       }
     ],
     "hashes": {
-      "shape": "783aee5a59e5c88f9bdc9fde5ddd367480a576233563a497ee179165069fcac6",
+      "shape": "c4bf5aaae715230b501f6c4bdd82b4600b82aa49ef42f395e7814232ea0ede63",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8bbe58b1c4c6829ff35ff2751fe7b7bea4552abc7a17b7091470e1ae7a5e3f8f"
+      "points": "4696f18c4ec3218b8541f3e27aadea90aa43a3c0e7688910886a48de518122d1"
     }
   },
   "comparison": {
