@@ -5,8 +5,8 @@ import { REACH } from '../../../reference/sizes/range';
 import type { FamilyModule, Line, Reading, Thing } from '../../lib/form';
 import { largest, SHARES } from '../irregularity';
 import { reading } from '../ranges';
-import { isWithoutHomes } from './counted';
-import { atMiddle, behind, holding, readAuthorised, shareOf, sizeAt, type End } from './shares';
+import { isWithoutHomes, middlesOf } from './counted';
+import { behind, holding, readAuthorised, shareOf, sizeAt, withGain, type End } from './shares';
 
 /** A group of sizes by its name and the square feet all of its buildings are under. */
 const SIZES: [name: string, under: number][] = [
@@ -48,10 +48,10 @@ function bySize(things: Thing[], end: End, chance: number | null = null): Readin
   });
 }
 
-/** `withUnsized` takes a building that lacks a size at the middle size of those that have theirs. */
+/** `withUnsized` adds what each building that lacks a size may gain. */
 function largestShare(things: Thing[], end: End, withUnsized = false): Reading[] {
   const working = holding(things, WORK_USES);
-  const items = withUnsized ? atMiddle(working, working) : working;
+  const items = withUnsized ? withGain(working, middlesOf(working)) : working;
   const sizes = items.map((item) => sizeAt(item, end)).filter((sqft) => sqft > 0);
   return SHARES.map((percent) => ({
     ...reading('work/largest-share', `${percent}%`, largest(sizes, percent), 0),

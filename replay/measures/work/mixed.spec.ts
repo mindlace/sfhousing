@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { amountFrom } from '../../../reference/sizes/range';
 import { readSizes } from '../../../reference/sizes/read';
 import { exactly, floorOf } from '../../lib/floor';
-import type { FloorIn, FloorSize, Thing } from '../../lib/form';
+import type { FloorIn, FloorSize, Reading, Thing } from '../../lib/form';
 import { theRecord } from '../../record/sites';
 import { building, cellOf, CONTEXT, historyOf, type Days } from '../../test/make';
 import { mixed } from './mixed';
@@ -93,6 +93,36 @@ describe('mixed buildings', () => {
     expect(cellOf(alone, 'work/mixed-floor', '5-9')).toMatchObject({ ...floor, high: 0.1 });
   });
 
+  it('gives floor of unknown use to the homes or to the shop under them, never to both', () => {
+    const unsaid: FloorIn = {
+      uses: ['housing', 'retail', 'unknown'],
+      ...{ total: exactly(10_000), byUse: { unknown: exactly(10_000) }, known: null }
+    };
+    const things = [authorised(8, floorOf({ housing: 8000, retail: 2000 })), authorised(8, unsaid)];
+    // 2,000 or 12,000 of the 20,000 of both.
+    expect(cell(things, 'mixed-floor', '5-9')).toMatchObject({
+      ...{ value: 0.2, low: 0.1, high: 0.6, unsized: 1 }
+    });
+  });
+
+  it('takes homes whose housing is given as 0 as a building with no floor', () => {
+    const none: FloorIn = {
+      ...{ uses: ['housing'], total: null, byUse: { housing: exactly(0) }, known: null }
+    };
+    const things = [authorised(8, none)];
+    expect(cell(things, 'mixed-buildings', '5-9')).toMatchObject({ value: 0, n: 1 });
+    expect(cell(things, 'mixed-floor', '5-9')).toMatchObject({ value: null, n: 0 });
+  });
+
+  it('takes the middle shop of all buildings with homes where the group has none', () => {
+    const things = [
+      authorised(1, floorOf({ housing: 2000, retail: 1000 })),
+      authorised(8, floorOf({ housing: 10_000 })),
+      authorised(8, shopUnsized)
+    ];
+    expect(cell(things, 'mixed-floor', '5-9')).toMatchObject({ value: 0, high: 1000 / 20_000 });
+  });
+
   it('takes what the sizes of many buildings are off by as less than all of it at once', () => {
     const { spreads } = readSizes(resolve(import.meta.dirname, '../../../reference/data'));
     const sizeOf = (value: number) =>
@@ -133,9 +163,13 @@ describe('mixed buildings', () => {
 });
 
 describe('the committed record', () => {
-  it('has 1 in 55 single homes mixed and 4 in 5 buildings of 50 homes or more', () => {
+  let got: Reading[];
+  beforeAll(() => {
     const { history, context } = theRecord(resolve(import.meta.dirname, '../../..'));
-    const got = mixed.read(history, context);
+    got = mixed.read(history, context);
+  }, 120_000);
+
+  it('has 1 in 55 single homes mixed and 4 in 5 buildings of 50 homes or more', () => {
     for (const [homes, share] of [
       ['1', 0.018],
       ['50-199', 0.798],

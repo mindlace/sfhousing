@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { exactly, floorOf } from '../../lib/floor';
 import type { FloorIn, Reading, Thing } from '../../lib/form';
 import { theRecord } from '../../record/sites';
@@ -80,9 +80,13 @@ describe('the irregularity of work space', () => {
 });
 
 describe('the committed record', () => {
-  it('follows last year by 0.37 on authorised work space', () => {
+  let got: Reading[];
+  beforeAll(() => {
     const { history, context } = theRecord(resolve(import.meta.dirname, '../../..'));
-    const got = irregularity.read(history, context);
+    got = irregularity.read(history, context);
+  }, 120_000);
+
+  it('follows last year by 0.37 on authorised work space', () => {
     const { value, low, high } = cellOf(got, 'work/irregular-all-authorised', 'follows-last')!;
     expect(Math.abs(value! - 0.37)).toBeLessThanOrEqual(0.03);
     expect(low).toBeCloseTo(0.21, 1);

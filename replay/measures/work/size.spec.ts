@@ -79,23 +79,32 @@ describe('the sizes of buildings with work space', () => {
     expect(got).toMatchObject({ value: 0.5, low: 1 / 3, high: 2 / 3 });
   });
 
-  it('ranges the largest share by the buildings with no size, each at the middle size', () => {
+  it('ranges the largest share by the buildings with no size, each at the middle of its use', () => {
     const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const sized = [{ office: 6000 }, { office: 4000 }, { retail: 1000 }];
+    const things = sized.map((byUse) => authorised(floorOf(byUse)));
+    const largest = (more: FloorIn, context = CONTEXT) =>
+      cellOf(readings([...things, authorised(more)], context), 'work/largest-share', '1%');
+    // 6,000 of 11,000, and of 16,000 with offices of 5,000 more.
+    expect(largest(none)).toMatchObject({ value: 6000 / 11_000, low: 6000 / 16_000 });
+    // What is known of it is kept, and it gains a shop of 1,000.
     const partly: FloorIn = {
       ...none,
       uses: ['office', 'retail'],
       byUse: { office: exactly(500) }
     };
-    const things = [6000, 4000].map((office) => authorised(floorOf({ office })));
-    const [of, unsized] = [(r: Thing[]) => cellOf(readings(r), 'work/largest-share', '1%'), none];
-    // 6,000 of 10,000, and of 15,000 with one more of 5,000.
-    expect(of([...things, authorised(unsized)])).toMatchObject({ value: 0.6, low: 0.4, high: 0.6 });
-    // What is known of it is kept: 6,000 of 15,500 with it at 5,500, and of 10,500 without.
-    expect(of([...things, authorised(partly)])).toMatchObject({
-      ...{ value: 6000 / 10_500, low: 6000 / 15_500, n: 3, unsized: 1 }
+    expect(largest(partly)).toMatchObject({
+      ...{ value: 6000 / 11_500, low: 6000 / 12_500, n: 4, unsized: 1 }
     });
-    const alone = readings([...things, authorised(none)], { ...CONTEXT, ranges: false });
-    expect(cellOf(alone, 'work/largest-share', '1%')).toMatchObject({ low: 0.6, high: 0.6 });
+    // No more than its total leaves.
+    expect(largest({ ...partly, total: exactly(700) })).toMatchObject({ low: 6000 / 11_700 });
+    // Floor of unknown use is the floor of the offices it holds.
+    const unsaid: FloorIn = {
+      ...{ uses: ['office', 'unknown'], total: exactly(3000), byUse: { unknown: exactly(3000) } },
+      known: null
+    };
+    expect(largest(unsaid)).toMatchObject({ value: 6000 / 11_000, low: 6000 / 14_000 });
+    expect(largest(none, { ...CONTEXT, ranges: false })).toMatchObject({ low: 6000 / 11_000 });
   });
 
   it('gives the largest 1% of 40 buildings as the largest one', () => {

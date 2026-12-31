@@ -1,6 +1,6 @@
 /** Buildings with homes that hold another use, and the share of their floor that it takes. */
 
-import { FLOOR_USES } from '../../../reference/lib/uses';
+import { FLOOR_USES, WORK_USES } from '../../../reference/lib/uses';
 import {
   hasHomes,
   homesOf,
@@ -12,13 +12,14 @@ import {
 } from '../../lib/form';
 import { reading } from '../ranges';
 import { HOMES } from '../size';
+import { middlesOf, type Counted, type Place } from './counted';
 import {
-  atMiddle,
   behind,
   holding,
   readAuthorised,
   shareOf,
   shareOfFloor,
+  withGain,
   type End
 } from './shares';
 
@@ -34,21 +35,59 @@ const line = (id: string, title: string): Line => ({
   needs: ['floor-area']
 });
 
+/** The floor of buildings in other uses, and in housing. */
+interface Split {
+  other: Counted[];
+  housing: Counted[];
+}
+
+/** The buildings with a size for each use they hold. */
+function splitOfSized(own: Thing[]): Split {
+  const sized = own.filter((thing) => !holding([thing], FLOOR_USES)[0]?.unsized);
+  return { other: holding(sized, OTHER_USES), housing: holding(sized, ['housing']) };
+}
+
+/**
+ * All the buildings, each that lacks a size with what it may gain. Where homes have no size and the
+ * building has floor on `unknown`, that floor is all of the `side` named, so that it counts once.
+ */
+function splitOfAll(own: Thing[], side: keyof Split, middles: Map<Place, number>): Split {
+  const isOpen = (thing: Thing): boolean => {
+    const [homes] = holding([thing], ['housing']);
+    return homes?.unsized === true && homes.unsaid > 0;
+  };
+  const [open, others] = [own.filter(isOpen), own.filter((thing) => !isOpen(thing))];
+  const openHomes = holding(open, ['housing']);
+  return {
+    other: [
+      ...withGain(holding(others, OTHER_USES), middles),
+      ...holding(open, side === 'other' ? OTHER_USES : WORK_USES)
+    ],
+    housing: [
+      ...withGain(holding(others, ['housing']), middles),
+      ...(side === 'housing' ? withGain(openHomes, middles) : openHomes)
+    ]
+  };
+}
+
 /**
  * Whether a building is mixed needs no size. The share of floor is over the buildings with a size
  * for each use they hold, and one whose floor another permit holds is neither in it nor unsized.
- * `withUnsized` takes in the others, with the middle size of the group where one lacks a size.
+ * `side` takes in the others too, as `splitOfAll` has them: by the middle sizes of their group, and
+ * of all buildings with homes for a use that has no size in the group.
  */
 function readMixed(
   things: Thing[],
   end: End,
   context: MeasureContext,
-  withUnsized = false
+  side?: keyof Split
 ): Reading[] {
+  const withHomes = things.filter(hasHomes);
+  const ofAll = middlesOf(holding(withHomes, FLOOR_USES));
   const groups = HOMES.map(([cell], group) => ({
     cell,
-    own: things.filter(
-      (thing) => hasHomes(thing) && HOMES.findIndex(([, most]) => homesOf(thing)! <= most) === group
+    own: withHomes.filter(
+      (thing) => HOMES.findIndex(([, most]) => homesOf(thing)! <= most) === group
     )
   }));
   return [
@@ -57,15 +96,12 @@ function readMixed(
       return reading('work/mixed-buildings', cell, share, own.length);
     }),
     ...groups.map(({ cell, own }) => {
-      const sized = own.filter((thing) => !holding([thing], FLOOR_USES)[0].unsized);
-      const [other, housing] = [OTHER_USES, ['housing'] as const].map((uses) =>
-        withUnsized ? atMiddle(holding(own, uses), holding(sized, uses)) : holding(sized, uses)
-      );
+      const all = holding(own, FLOOR_USES);
+      const { other, housing } = side
+        ? splitOfAll(own, side, new Map([...ofAll, ...middlesOf(all)]))
+        : splitOfSized(own);
       const share = shareOfFloor(other, housing, end, context);
-      return {
-        ...reading('work/mixed-floor', cell, share, own.length),
-        ...behind(holding(own, FLOOR_USES))
-      };
+      return { ...reading('work/mixed-floor', cell, share, own.length), ...behind(all) };
     })
   ];
 }
@@ -77,6 +113,7 @@ export const mixed: FamilyModule = {
   ],
   read: (history, context) =>
     readAuthorised(history, context, (things, end) => readMixed(things, end, context), [
-      (things) => readMixed(things, 'squareFeet', context, true)
+      (things) => readMixed(things, 'squareFeet', context, 'other'),
+      (things) => readMixed(things, 'squareFeet', context, 'housing')
     ])
 };

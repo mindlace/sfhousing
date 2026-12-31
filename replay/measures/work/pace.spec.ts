@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { exactly, floorOf } from '../../lib/floor';
-import type { CannotSay, FloorIn, ReplayedHistory, Thing } from '../../lib/form';
+import type { CannotSay, FloorIn, Reading, ReplayedHistory, Thing } from '../../lib/form';
 import { theRecord } from '../../record/sites';
 import { building, cellOf, CONTEXT, historyOf } from '../../test/make';
 import { job } from '../../test/work';
@@ -129,8 +129,11 @@ describe('the flows of floor', () => {
 });
 
 describe('the committed record', () => {
-  const { history, context } = theRecord(resolve(import.meta.dirname, '../../..'));
-  const got = pace.read(history, context);
+  let got: Reading[];
+  beforeAll(() => {
+    const { history, context } = theRecord(resolve(import.meta.dirname, '../../..'));
+    got = pace.read(history, context);
+  }, 120_000);
   const millionsOf = (...lines: string[]): number =>
     got
       .filter((r) => lines.includes(r.line))

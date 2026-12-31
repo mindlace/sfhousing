@@ -15,14 +15,14 @@ import {
   type Thing
 } from '../../lib/form';
 import { reading } from '../ranges';
-import { floorItems, flowReadings, isWithoutHomes, type Counted } from './counted';
+import { floorItems, flowReadings, isWithoutHomes, middlesOf, type Counted } from './counted';
 import {
-  atMiddle,
   behind,
   holding,
   readAuthorised,
   shareOf,
   shareOfFloor,
+  withGain,
   type End
 } from './shares';
 
@@ -45,8 +45,8 @@ const line = (id: string, title: string, manyRecords: boolean, needs: CannotSay[
 });
 
 /**
- * By what the site held; a building whose site is unknown is in no share. `withUnsized` takes one
- * that lacks a size at the middle size of those that have theirs.
+ * By what the site held; a building whose site is unknown is in no share. `withUnsized` adds
+ * what each that lacks a size may gain.
  */
 function stoodBefore(
   things: Thing[],
@@ -57,12 +57,13 @@ function stoodBefore(
   const known = things.filter((thing) => thing.site?.earlierUse);
   const withoutHomes = known.filter(isWithoutHomes);
   const working = holding(known, WORK_USES);
+  const middles = middlesOf(working);
   const floorOn = (test: (use: EarlierUse) => boolean): Counted[] => {
     const items = holding(
       known.filter((thing) => test(thing.site!.earlierUse!)),
       WORK_USES
     );
-    return withUnsized ? atMiddle(items, working) : items;
+    return withUnsized ? withGain(items, middles) : items;
   };
   return [
     ...EARLIER_USES.map((use) => {

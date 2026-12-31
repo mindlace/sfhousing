@@ -15,9 +15,8 @@ import {
   type ReplayedHistory,
   type Thing
 } from '../../lib/form';
-import { quantile } from '../../score/crps';
 import { ranged, yearsOf } from '../ranges';
-import { floorItems, type Counted } from './counted';
+import { floorItems, gainOf, type Counted, type Place } from './counted';
 
 /** Which of its three numbers a size is read by. */
 export type End = 'squareFeet' | 'low' | 'high';
@@ -80,18 +79,20 @@ export const behind = (items: Counted[]): Pick<Reading, 'n' | 'unsized' | 'estim
 export const sizeAt = ({ sizes }: Counted, end: End): number => sum(sizes.map((s) => s[end]));
 
 /**
- * These with the middle size of the sized ones of `line` added to each that lacks a size, as the
- * high of a flow has it. With no sized one there is no middle, and they stay as they are.
+ * These with what each that lacks a size may gain, as the high of a flow has it. A line that counts
+ * floor on `unknown` has already counted that floor whole, and what the item lacks is in it.
  */
-export function atMiddle(items: Counted[], line: Counted[]): Counted[] {
-  const sized = line
-    .filter((i) => i.sizes.length > 0 && !i.unsized)
-    .map((i) => sizeAt(i, 'squareFeet'))
-    .sort((a, b) => a - b);
-  if (sized.length === 0) return items;
-  const middle = exactly(quantile(sized, 0.5));
-  return items.map((i) => (i.unsized ? { ...i, sizes: [...i.sizes, middle], unsized: false } : i));
-}
+export const withGain = (items: Counted[], middles: Map<Place, number>): Counted[] =>
+  items.map((item) => {
+    if (!item.unsized) return item;
+    const gain = item.places.includes('unknown') ? 0 : gainOf(item, middles);
+    return {
+      ...item,
+      sizes: [...item.sizes, exactly(gain)],
+      places: [...item.places, item.lacks[0]],
+      ...{ lacks: [], unsized: false }
+    };
+  });
 
 function floorAt(items: Counted[], end: End, { spreads }: MeasureContext): number {
   if (end === 'squareFeet' || !spreads) return sum(items.map((i) => sizeAt(i, end)));
