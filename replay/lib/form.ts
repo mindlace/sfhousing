@@ -366,8 +366,8 @@ export type EngineState = Omit<CityState, 'lots'> & { lots: EngineLot[] };
 /** The block of a lot id; '' for the few ids that name none. */
 export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
 
-export function eventOf(thing: Thing, name: EventName): DatedEvent | null {
-  return thing.events.find((e) => e.name === name) ?? null;
+export function eventOf({ events }: Pick<Thing, 'events'>, name: EventName): DatedEvent | null {
+  return events.find((e) => e.name === name) ?? null;
 }
 
 export function figureOf(thing: Thing, name: FigureName): number | null {
@@ -383,9 +383,9 @@ export function hasHomes(thing: Thing): boolean {
   return (homesOf(thing) ?? 0) > 0;
 }
 
-/** First certificate, else the permit's completion. */
-export function finishedOf(thing: Thing): DatedEvent | null {
-  return eventOf(thing, 'certificate') ?? eventOf(thing, 'completed');
+/** First certificate, else the permit's completion; of a thing or a job. */
+export function finishedOf(work: Pick<Thing, 'events'>): DatedEvent | null {
+  return eventOf(work, 'certificate') ?? eventOf(work, 'completed');
 }
 
 /** 'withdrawn' or 'ended', the earlier. */

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CannotSay, Reading } from '../lib/form';
 import { seeded } from '../lib/random';
-import { allLines } from '../measures';
+import { allLines, FAMILIES } from '../measures';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { coverage, runsOf, scoreRuns, type Runs } from './score';
 
@@ -296,6 +296,18 @@ describe('the runs of an engine', () => {
     expect(got.cells.get('pace/homes-authorised|2010')).toEqual([3, 0, 7]);
     expect(got.cells.get('size/buildings|2-4')).toEqual([1, null, 0]);
     expect(got.cannotSay).toEqual(['floor-area']);
+  });
+
+  it('are measured for their values alone, with no range', () => {
+    const read = vi.spyOn(FAMILIES.work, 'read');
+    try {
+      runsOf('engine', [made(3)], CONTEXT);
+      expect(read.mock.calls.map(([, context]) => context)).toEqual([
+        { ...CONTEXT, ranges: false }
+      ]);
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it('gives a history that comes again the same numbers', () => {

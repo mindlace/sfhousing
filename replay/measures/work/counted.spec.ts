@@ -1,16 +1,25 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { WORK_USES } from '../../../reference/lib/uses';
+import { WORK_USES, type FloorUse } from '../../../reference/lib/uses';
 import { amountFrom, rangeOfSum } from '../../../reference/sizes/range';
 import { readSizes } from '../../../reference/sizes/read';
 import { exactly, floorOf } from '../../lib/floor';
-import type { FloorByUse, FloorIn, FloorSize, MeasureContext, Thing } from '../../lib/form';
+import type {
+  FloorByUse,
+  FloorIn,
+  FloorJob,
+  FloorSize,
+  MeasureContext,
+  Thing
+} from '../../lib/form';
 import { building, CONTEXT, historyOf, type NamedEvents } from '../../test/make';
 import { job } from '../../test/work';
 import {
   floorItems,
   flowReadings,
+  gainOf,
   isWithoutHomes,
+  middlesOf,
   moveItems,
   type Counted,
   type FloorStep
@@ -144,9 +153,72 @@ describe('what counts as floor', () => {
     const shopAndOffice = floor({ office: exactly(8000) }, ['office', 'retail']);
     const history = historyOf([authorised('2010-05-01', shopAndOffice)]);
     const [all] = floorItems(history, 'authorised', WORK_USES);
-    expect(all).toMatchObject({ sizes: [exactly(8000)], unsized: true });
+    expect(all).toMatchObject({ sizes: [exactly(8000)], unsized: true, lacks: ['retail'] });
     expect(floorItems(history, 'authorised', ['office'])[0].unsized).toBe(false);
     expect(floorItems(history, 'authorised', ['retail'])[0].sizes).toEqual([]);
+  });
+
+  describe('the high of a building with no size for a use it names', () => {
+    const sized = [
+      authorised('2010-05-01', floorOf({ office: 10_000 })),
+      authorised('2010-05-01', floorOf({ office: 10_000, retail: 3000 })),
+      ...[2000, 3000, 3000].map((retail) => authorised('2010-05-01', floorOf({ retail })))
+    ];
+    /** What it adds to the high of a year in which nothing else stands. */
+    const gain = (of: FloorIn, uses: Parameters<typeof floorItems>[2]): number => {
+      const history = historyOf([...sized, authorised('2015-05-01', of)]);
+      const { value, high } = yearOfItems(floorItems(history, 'authorised', uses), 2015);
+      return high! - value!;
+    };
+
+    it('gains the middle of each use it lacks, the same on every line', () => {
+      const both = floor({}, ['office', 'retail']);
+      expect(gain(both, ['office'])).toBe(10_000);
+      expect(gain(both, ['retail'])).toBe(3000);
+      expect(gain(both, WORK_USES)).toBe(13_000);
+    });
+
+    it('tells the gain of one building over a set of uses', () => {
+      const items = (things: Thing[]) => floorItems(historyOf(things), 'authorised', WORK_USES);
+      const middles = middlesOf(items(sized));
+      expect([...middles]).toEqual([
+        ['office', 10_000],
+        ['retail', 3000]
+      ]);
+      const [lacking] = items([authorised('2015-05-01', floor({}, ['office', 'retail']))]);
+      expect(gainOf(lacking, middles)).toBe(13_000);
+      expect(gainOf(items(sized)[0], middles)).toBe(0);
+    });
+
+    it('gains no more in all than its known total leaves', () => {
+      const housing = exactly(20_000);
+      const left = (squareFeet: number): FloorIn => ({
+        ...floor({ housing }, ['housing', 'office', 'retail']),
+        total: exactly(20_000 + squareFeet)
+      });
+      expect(gain(left(11_000), WORK_USES)).toBe(11_000);
+      expect(gain(left(11_000), ['office'])).toBe(10_000);
+      expect(gain(left(2000), ['office'])).toBe(2000);
+      expect(gain(left(0), WORK_USES)).toBe(0);
+      expect(gain(left(90_000), WORK_USES)).toBe(13_000);
+    });
+
+    it('reaches all its floor of unknown use, on each line and once on all work space', () => {
+      for (const unknown of [exactly(750_000), exactly(400)]) {
+        const housing = exactly(9000);
+        const of: FloorIn = {
+          ...floor({ housing, unknown }, ['housing', 'office', 'retail', 'unknown']),
+          total: exactly(9000 + unknown.squareFeet)
+        };
+        for (const uses of [['office'], ['retail'], WORK_USES] as const)
+          expect(gain(of, uses)).toBe(unknown.squareFeet);
+        const history = historyOf([...sized, authorised('2015-05-01', of)]);
+        const reading = (use: 'unknown' | 'office') =>
+          yearOfItems(floorItems(history, 'authorised', [use]), 2015);
+        expect(reading('unknown')).toMatchObject({ value: unknown.squareFeet, unsized: 0 });
+        expect(reading('office')).toMatchObject({ value: 0, low: 0, unsized: 1 });
+      }
+    });
   });
 
   it('lowers the low by a permit that is right by a chance of 0.6', () => {
@@ -278,6 +350,41 @@ describe('what counts as floor', () => {
     const history = historyOf([], { jobs: [job({ events, adds: true }), job({ events })] });
     expect(floorItems(history, 'added', ['unknown'])).toMatchObject([{ sizes: [], unsized: true }]);
     expect(floorItems(history, 'added', ['housing', ...WORK_USES])).toEqual([]);
+  });
+
+  it('takes a job that adds floor as lacking each use it names and gives no size of', () => {
+    const events = { completed: '2012-02-01' };
+    const items = (o: Omit<Partial<FloorJob>, 'events'>, use: FloorUse) =>
+      floorItems(historyOf([], { jobs: [job({ events, ...o })] }), 'added', [use]);
+    const lacking = [{ sizes: [], unsized: true }];
+    const toHome = { adds: true, uses: ['housing' as const] };
+    expect(items(toHome, 'housing')).toMatchObject(lacking);
+    expect(items(toHome, 'unknown')).toEqual([]);
+    const overShop = {
+      added: { housing: exactly(500) },
+      uses: ['housing', 'retail'] as FloorUse[]
+    };
+    expect(items(overShop, 'housing')).toMatchObject([{ sizes: [exactly(500)], unsized: false }]);
+    expect(items(overShop, 'retail')).toMatchObject(lacking);
+    expect(items({ uses: ['office'], changes: true }, 'office')).toEqual([]);
+  });
+
+  it('counts each job that changes a use, also one that names no move', () => {
+    const events = { completed: '2012-02-01' };
+    const garage = { from: 'parking' as const, to: 'housing' as const, size: exactly(600) };
+    const jobs = [
+      job({ events, changes: true, chance: { changes: 0.7 } }),
+      job({ events, moved: [garage] }),
+      job({ events, moved: [garage], changes: true }),
+      job({ events, moved: [{ from: 'office', to: 'retail', size: exactly(900) }] })
+    ];
+    const history = historyOf([], { jobs });
+    expect(moveItems(history, {})).toMatchObject([
+      { sizes: [], unsized: true, chance: 0.7 },
+      { sizes: [], unsized: true, chance: 1 },
+      { sizes: [exactly(900)], unsized: false, chance: 1 }
+    ]);
+    expect(moveItems(history, { to: 'housing' })).toEqual([]);
   });
 
   it('widens a high by the permits the record is unsure of, each by its chance', () => {
