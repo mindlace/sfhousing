@@ -5,6 +5,7 @@ import { shapeMesh } from '../lib/towers/join.js';
 import {
   drawnTwice,
   parseShapeFile,
+  shapeFileName,
   type Comparison,
   type DrawnBy,
   type ShapeFile
@@ -12,6 +13,7 @@ import {
 import { replacedBy, siteOf, todayPieces, type TowerSite } from '../lib/towers/site.js';
 import { buildingsAt, gridCorners, smallFits } from '../steps/towers-building.js';
 import {
+  allShapeNames,
   alsoDrawn,
   begunShapes,
   bidOf,
@@ -243,21 +245,27 @@ async function scoreStale(
 ): Promise<Answered<StaleScores>> {
   const files = new Map<string, ShapeFile>();
   const failed: StaleScores['failed'] = [];
-  const asked = names.length ? new Set(names) : shapeFileNames(towersDir).values();
-  for (const name of [...asked].sort())
+  for (const name of [...new Set(names.length ? names : allShapeNames(towersDir))].sort())
     try {
       files.set(name, readShape(towersDir, name));
     } catch (error) {
       failed.push({ name, why: (error as Error).message });
     }
-  // every file is read already when all are asked about
-  const drawn = new Map<string, DrawnBy>(names.length ? shapesIn(towersDir).files : []);
-  for (const file of files.values()) drawn.set(file.bid, file);
-  const twice = drawnTwice(drawn);
-  for (const [name, { bid }] of files) {
-    const own = twice.filter(({ bids }) => bids.includes(bid)).map(({ problem }) => problem);
-    if (!own.length) continue;
-    failed.push({ name, why: noScore(own) });
+  // by file: what is in a file may be of another building than its name says
+  const inFolder = new Map<string, DrawnBy>(shapesIn(towersDir).all.map((f) => [f.name, f]));
+  for (const [name, file] of files) inFolder.set(name, file);
+  const namesOf = Map.groupBy(inFolder.keys(), (name) => inFolder.get(name)!.bid);
+  const twice = drawnTwice(new Map([...inFolder.values()].map((file) => [file.bid, file])));
+  for (const [name, file] of files) {
+    const fits = shapeFileName(file);
+    const others = namesOf.get(file.bid)!.filter((other) => other !== name);
+    const problems = [
+      ...(name === fits ? [] : [`its building and lots make the name ${fits}`]),
+      ...(others.length ? [`building ${file.bid} has the file ${others.join(', ')} too`] : []),
+      ...twice.filter(({ bids }) => bids.includes(file.bid)).map(({ problem }) => problem)
+    ];
+    if (!problems.length) continue;
+    failed.push({ name, why: noScore(problems) });
     files.delete(name);
   }
   const scores = await staleScores(o, db, files);

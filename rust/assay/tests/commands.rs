@@ -690,6 +690,58 @@ fn a_worker_is_asked_about_fifty_files_at_a_time() {
 }
 
 #[test]
+fn a_batch_that_ends_its_worker_is_asked_again_in_halves() {
+    let place = Place::new(6);
+    write_survey(&place);
+    let _server = place.server_for_client();
+    for n in 0..101 {
+        let mut file = shape(&[BOX]);
+        if ![0, 7, 40, 100].contains(&n) {
+            file["comparison"] = json!({ "points": 1 });
+        }
+        if n == 7 {
+            file["exitAbove"] = 0.into();
+        }
+        if n == 40 {
+            file["exitAbove"] = 9.into();
+        }
+        place.write_shape(&format!("L1_b{n:03}"), file);
+    }
+    let (code, out, err) = client(&place, "score --stale --dry-run", None, None);
+    assert_eq!(code, 1);
+    assert_eq!(err.lines().count(), 1, "{err}");
+    assert!(
+        err.starts_with("L1_b007.json: the worker ended during "),
+        "{err}"
+    );
+    let old = ["b000", "b040", "b100"].map(|bid| format!("L1_{bid}.json: not scored\n"));
+    assert!(
+        out.starts_with(&format!("{}3 to score\nL1_b000.json: on ", old.concat())),
+        "{out}"
+    );
+    assert_eq!(out.lines().count(), 7, "{out}");
+}
+
+#[test]
+fn a_worker_that_ends_at_every_file_is_not_asked_about_all_of_them() {
+    let (place, server) = place();
+    for n in 0..101 {
+        let mut file = shape(&[BOX]);
+        if n > 49 {
+            file["exitAbove"] = 0.into();
+        }
+        place.write_shape(&format!("L1_b{n:03}"), file);
+    }
+    let (code, out, err) = server.done("score --why");
+    assert_eq!((code, out.lines().count()), (1, 50));
+    assert_eq!(err.lines().count(), 9, "{err}");
+    assert!(
+        err.ends_with("a worker failed at 8 files in a row: 43 more were not asked about\n"),
+        "{err}"
+    );
+}
+
+#[test]
 fn the_client_asks_once_which_scores_are_old_and_then_for_each_of_those() {
     let place = Place::new(6);
     write_survey(&place);

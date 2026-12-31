@@ -65,16 +65,20 @@ function workCode(repoRoot: string): string {
 type HashesNow = Comparison['hashes'] | { problem: string };
 
 /**
- * What a comparison of each file would be held to now, by building, or why that cannot be told. A
- * plain shape comes from the store that `solids` keeps, under the same key, or is made and kept. None
- * is made again to be checked: each run of `solids` does that.
+ * What a comparison of each file would be held to now, by the file's name, or why that cannot be
+ * told. Each is of another building. A plain shape comes from the store that `solids` keeps, under
+ * the same key, or is made and kept. None is made again to be checked: each run of `solids` does
+ * that.
  */
 async function hashesNow(
   o: ScoreFiles,
   db: Duck,
-  files: readonly ShapeFile[]
+  named: ReadonlyMap<string, ShapeFile>
 ): Promise<Map<string, HashesNow>> {
-  const sites = await sitesOf(db, new Map(files.map((file) => [file.bid, replacedBy(file)])));
+  const files = [...named.values()];
+  const replaced = new Map(files.map((file) => [file.bid, replacedBy(file)]));
+  if (replaced.size < files.length) throw new Error('two of the files are of one building');
+  const sites = await sitesOf(db, replaced);
   const drawnBy = (file: ShapeFile) => [file.bid, ...replacedBy(file)];
   const bids = files.flatMap(drawnBy);
   const keeper = keeperFor({ keptDir: o.keptDir, out: (line) => console.error(line) });
@@ -92,13 +96,13 @@ async function hashesNow(
       : [];
     const hasPieces = new Set(rows.map(({ bid }) => bid));
     return new Map(
-      files.map((file): [string, HashesNow] => {
+      [...named].map(([name, file]): [string, HashesNow] => {
         const site = sites.get(file.bid)!;
-        if ('problem' in site) return [file.bid, site];
+        if ('problem' in site) return [name, site];
         const today = drawnBy(file)
           .filter((bid) => hasPieces.has(bid))
           .flatMap((bid) => unpackPieces(plain.read(bid)));
-        return [file.bid, comparisonHashes(o, file, site, today)];
+        return [name, comparisonHashes(o, file, site, today)];
       })
     );
   } finally {
@@ -118,10 +122,10 @@ export async function staleScores(
   db: Duck,
   files: ReadonlyMap<string, ShapeFile>
 ): Promise<StaleScores> {
-  const now = await hashesNow(o, db, [...files.values()]);
+  const now = await hashesNow(o, db, files);
   const scores: StaleScores = { stale: [], failed: [] };
   for (const [name, file] of files) {
-    const hashes = now.get(file.bid)!;
+    const hashes = now.get(name)!;
     if ('problem' in hashes) {
       scores.failed.push({ name, why: hashes.problem });
       continue;
@@ -174,7 +178,7 @@ export async function writeScore(
   const site = await siteOf(db, file.bid, replacedBy(file));
   const beyond = pastFallback(await shapeMesh(file), spaceOf(site, file.frame));
   if (beyond) throw new Refused(`${name}: ${beyond.why}: no score`, 1);
-  const hashes = (await hashesNow(o, db, [file])).get(file.bid)!;
+  const hashes = (await hashesNow(o, db, new Map([[name, file]]))).get(name)!;
   if ('problem' in hashes) throw new Error(hashes.problem);
   const comparison: Comparison = {
     hashes,

@@ -19,6 +19,8 @@
 //   refuse  what to refuse the ask with
 //   trap    true: refuse, and end with 70 when the next ask comes, as after a trap of the mesh library
 //
+// A `score-stale` ends it with 3 when more files than `exitAbove` are asked about with one that has it.
+//
 // A `check` of one without boxes is answered with { ok, lines: [its id] } and the bytes 1, 2, 3.
 import {
   appendFileSync,
@@ -201,6 +203,7 @@ const kinds = {
     for (const name of names.length ? names : readdirSync(towersDir).sort())
       try {
         const file = parsed(name, readFileSync(join(towersDir, name), 'utf8'));
+        if (names.length > (file.exitAbove ?? Infinity)) process.exit(3);
         if (file.isGone) failed.push({ name, why: 'the data has no building of that id' });
         else if (!file.comparison) {
           const bid = name.slice(name.indexOf('_') + 1, -'.json'.length);

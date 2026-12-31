@@ -110,7 +110,7 @@ export async function groundsOf(db: Duck, bids: readonly string[]): Promise<Map<
 export async function sharedGround(
   db: Duck,
   towersDir: string,
-  { files, unread }: FolderShapes,
+  { files, unread }: Omit<FolderShapes, 'all'>,
   file: ShapeFile,
   site: TowerSite
 ): Promise<{ shared: SharedGround[]; unread: string[] }> {

@@ -282,7 +282,8 @@ describe('keepEach', () => {
     const run = await keepEach(keeper, { step: 'boxes', code: 'c', items: some(1), work });
     writeFileSync(files()[0], '{"twi');
     expect(() => run.read('b00')).toThrow(
-      'boxes: the kept result of b00 does not parse: run it again with --force'
+      `boxes: the kept result of b00 does not parse: remove ${files()[0]} and run the same ` +
+        'command again, which makes it anew'
     );
   });
 });

@@ -95,6 +95,11 @@ pub enum Ask {
 }
 
 impl Ask {
+    /// Whether it takes a few hundred megabytes, so that it gets no worker that is large already.
+    pub(crate) fn needs_room(&self) -> bool {
+        matches!(self, Ask::ScoreStale { .. })
+    }
+
     /// What the worker does, as an error names it.
     pub(crate) fn work(&self) -> &'static str {
         match self {

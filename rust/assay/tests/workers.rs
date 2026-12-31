@@ -10,7 +10,7 @@ use std::sync::mpsc::channel;
 use std::thread;
 use std::time::Duration;
 
-use assay::{City, Reply, WorkerError, WorkerLimits, Workers};
+use assay::{Ask, City, Reply, WorkerError, WorkerLimits, Workers};
 use common::{Gate, PATIENCE, check, fake_worker, folder, is_alive, lines, wait_until};
 use serde::Deserialize;
 use serde_json::json;
@@ -169,6 +169,26 @@ fn a_worker_above_the_soft_limit_is_replaced_between_jobs() {
     assert!(!is_alive(&first));
     assert!(workers.pids().is_empty());
     assert_ne!(answered(&workers, json!({})), first);
+}
+
+#[test]
+fn an_ask_that_needs_room_gets_a_fresh_worker_when_the_last_is_large() {
+    let stale = Ask::ScoreStale {
+        towers_dir: "/none".into(),
+        names: vec!["L1_none.json".into()],
+    };
+    // any worker is over the one and none over the other
+    for (roomy_bytes, is_same) in [(1, false), (900_000_000, true)] {
+        let workers = workers(WorkerLimits {
+            roomy_bytes,
+            ..limits()
+        });
+        let first = answered(&workers, json!({}));
+        assert_eq!(answered(&workers, json!({})), first, "others take it");
+        workers.ask::<serde_json::Value>(&stale).unwrap();
+        assert_eq!(is_alive(&first), is_same);
+        assert_eq!(workers.pids().len(), 1);
+    }
 }
 
 #[test]

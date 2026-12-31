@@ -781,6 +781,58 @@ describe('which scores are old', () => {
     expect(one).toEqual({ stale: [], failed: [{ name: '3512005_b05.json', why: both }] });
   });
 
+  it.each(['3512001_b01.json', '3512099_b99.json'])(
+    'does not judge a file by a copy of it under the name %s',
+    async (copy) => {
+      const file = boxFile();
+      const old = { ...file, guesses, comparison: (await scored(file)).comparison };
+      const towersDir = folderOf([[NAME, old], [copy, await scored(file)], other('b06')]);
+      const own = `building b14 has the file ${copy} too: no score`;
+      const misnamed =
+        `its building and lots make the name ${NAME}\n` +
+        `building b14 has the file ${NAME} too: no score`;
+      const failed = [
+        { name: copy, why: misnamed },
+        { name: NAME, why: own }
+      ].sort((a, b) => (a.name < b.name ? -1 : 1));
+      const stale = [{ name: '3512006_b06.json', bid: 'b06', why: 'not scored' }];
+      for (const names of [[], [NAME, copy, stale[0].name], [copy, NAME, stale[0].name]])
+        expect((await asked(towersDir, names)).given).toEqual({ stale, failed });
+      // the copy is seen when it is in no batch of the file's, too
+      expect((await asked(towersDir, [NAME])).given).toEqual({
+        stale: [],
+        failed: [{ name: NAME, why: own }]
+      });
+    }
+  );
+
+  it('tells of two files that differ by the lot in their names alone', async () => {
+    const file = await scored(boxFile());
+    const towersDir = folderOf([
+      [NAME, file],
+      ['3512099_b14.json', file]
+    ]);
+    const { given } = await asked(towersDir, []);
+    expect(given.stale).toEqual([]);
+    expect(given.failed.map(({ name }) => name)).toEqual([NAME, '3512099_b14.json']);
+  });
+
+  it('says how a kept shape that is damaged is made again', async () => {
+    const towersDir = folderOf([[NAME, await scored(boxFile())]]);
+    const keptDir = join(folder(), 'kept');
+    await asked(towersDir, [], { keptDir });
+    const [kept] = readdirSync(keptDir, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name));
+    writeFileSync(kept, '{"twi');
+    await expect(asked(towersDir, [], { keptDir })).rejects.toThrow(
+      `remove ${kept} and run the same command again, which makes it anew`
+    );
+    rmSync(kept);
+    const { given } = await asked(towersDir, [], { keptDir });
+    expect(given).toEqual({ stale: [], failed: [] });
+  });
+
   it('makes each plain shape once', async () => {
     const towersDir = folderOf(await three());
     const keptDir = join(folder(), 'kept');

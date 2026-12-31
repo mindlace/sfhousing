@@ -10,7 +10,7 @@ use super::times::Stage;
 use super::trees::{Listed, left_out};
 use super::words::Part;
 use super::{Answer, Job, Stop};
-use crate::{Ask, shape_file};
+use crate::{Ask, WorkerError, shape_file};
 
 /// What `score-stale` answers.
 #[derive(Deserialize)]
@@ -92,8 +92,11 @@ pub fn run(job: &Job, building: &str, dry_run: bool, part: Part) -> Result<Answe
 
 /// How many files a worker is asked about at once, of the 60 s of processor time and the 1 GB it may
 /// have. Making the plain shapes of 50 took 19 s and 971 MB at the most, over all the city's files;
-/// all of them in one ask passed 1 GB.
+/// all of them in one ask passed 1 GB. A batch that passes a limit all the same is asked in halves.
 const FILES_AT_ONCE: usize = 50;
+/// When the worker fails at so many files in a row, each asked about by itself, it is no fault of
+/// theirs and the rest are not asked about.
+const MOST_FAILURES: usize = 8;
 
 fn no_file(bid: &str) -> Stop {
     Stop::asked_wrongly(format!(
@@ -103,7 +106,7 @@ fn no_file(bid: &str) -> Stop {
 
 /// Why the comparison of each building's file is out of date, or with no buildings of every file: a
 /// line a file, its name first, and nothing of one in date. Those that cannot be asked about are
-/// told as errors, with code 1; nothing is measured.
+/// told as errors, with code 1, as is a file at which the worker fails; nothing is measured.
 pub fn why(job: &Job, buildings: &[String]) -> Result<Answer, Stop> {
     let mut names = Vec::new();
     let mut err = String::new();
@@ -131,7 +134,9 @@ pub fn why(job: &Job, buildings: &[String]) -> Result<Answer, Stop> {
         files.iter().map(line).collect()
     };
     let mut out = String::new();
-    for names in names.chunks(FILES_AT_ONCE) {
+    let mut failures = 0;
+    let mut left: Vec<&[String]> = names.chunks(FILES_AT_ONCE).rev().collect();
+    while let Some(names) = left.pop() {
         if (job.gone)() {
             return Err(Stop::Gone);
         }
@@ -139,10 +144,32 @@ pub fn why(job: &Job, buildings: &[String]) -> Result<Answer, Stop> {
             towers_dir: job.towers_dir(),
             names: names.to_vec(),
         };
-        let (Stale { stale, failed }, _) =
-            job.ask(&ask).map_err(|why| Stop::Failed(why.to_string()))?;
-        out += &told(stale);
-        err += &told(failed);
+        match (job.ask::<Stale>(&ask), names) {
+            (Ok((Stale { stale, failed }, _)), _) => {
+                failures = 0;
+                out += &told(stale);
+                err += &told(failed);
+            }
+            (Err(why @ WorkerError::Refused { .. }), _) => {
+                return Err(Stop::Failed(why.to_string()));
+            }
+            (Err(why), [name]) => {
+                failures += 1;
+                err += &shape_file::told_of(name, &why.to_string());
+                let unasked: usize = left.iter().map(|names| names.len()).sum();
+                if failures == MOST_FAILURES && unasked > 0 {
+                    err += &format!(
+                        "a worker failed at {failures} files in a row: {unasked} more were not \
+                         asked about\n"
+                    );
+                    break;
+                }
+            }
+            (Err(_), names) => {
+                let (first, second) = names.split_at(names.len() / 2);
+                left.extend([second, first]);
+            }
+        }
     }
     let code = i32::from(!err.is_empty());
     Ok(Answer { code, out, err })

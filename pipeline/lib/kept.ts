@@ -128,7 +128,8 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
         return JSON.parse(text) as R;
       } catch (cause) {
         throw new Error(
-          `${step}: the kept result of ${id} does not parse: run it again with --force`,
+          `${step}: the kept result of ${id} does not parse: remove ${fileOf(key)} and run the ` +
+            'same command again, which makes it anew',
           { cause }
         );
       }
