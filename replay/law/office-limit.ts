@@ -78,9 +78,10 @@ export interface OfficeLimit {
    * One project's office space lost: called for a conversion at its first certificate of
    * occupancy, and for a demolition at its completed permit.
    *
-   * Space taken off its project's `netSqft` and passed here too is credited twice: a demolition
-   * from April 2024, when it may first be taken off, and a conversion from October 2024, when space
-   * lost first comes back. Nothing here sees it: the caller chooses one.
+   * All space passed here, of any year, waits for the period of October 2024, the first in which
+   * space lost comes back. If it was also taken off its project's `netSqft`, it is then credited a
+   * second time: a conversion of any year, and a demolition for a project approved from April 2024,
+   * since none was taken off before. Nothing here sees it: the caller chooses one.
    */
   lose(sqft: number): void;
 }

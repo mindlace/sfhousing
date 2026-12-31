@@ -14,6 +14,14 @@ describe('floor as an engine writes it', () => {
     });
   });
 
+  it('refuses a number that is no size', () => {
+    for (const none of [-1, NaN, Infinity]) {
+      expect(() => exactly(none)).toThrow(`${none} is no size`);
+      expect(() => floorOf({ housing: 9000, office: none })).toThrow('is no size');
+    }
+    expect(exactly(0).squareFeet).toBe(0);
+  });
+
   it('leaves out a use of 0 and adds up the rest', () => {
     expect(floorOf({ housing: 9000, retail: 1000, office: 0 })).toEqual({
       uses: ['housing', 'retail'],

@@ -6,8 +6,10 @@ import type { FloorByUse, FloorIn, FloorSize } from './form';
 /**
  * Square feet an engine means as it says them: no range, and no lean when many are added up. A size
  * read by hand is the one source that leans nowhere (reference/sizes/range.ts); it names no figure.
+ * Throws unless the number is finite and at least 0.
  */
 export function exactly(squareFeet: number): FloorSize {
+  if (!(squareFeet >= 0) || squareFeet === Infinity) throw new Error(`${squareFeet} is no size`);
   return {
     squareFeet,
     low: squareFeet,

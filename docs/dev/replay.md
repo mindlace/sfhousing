@@ -224,7 +224,7 @@ run(start: EngineState, market: Market, months: number, seed: number, laws: Laws
    recorded market ignores it; a market that answers building can use it later. **Asking for later
    months ahead of time is looking ahead**: the law follows the last month asked for. Today's engine
    asks for the whole market first.
-5. `laws.officeLimit(at)` gives [the office limit](#the-office-limit) in force in a month. Ask for a
+5. `laws.officeLaw(at)` gives [the office limit](#the-office-limit) in force in a month. Ask for a
    month after the market has given it: a later month is refused, and so is any month before October
    1985, when there was no limit.
 6. A start lot's `lastSale` is the latest sale before the start that is
