@@ -804,8 +804,8 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
   holds both Mission Bay towers. They count as two buildings and one floor, so the lines of size see
   one very large one.
 - **Some sizes hold floor that they should not.** Two kinds are known:
-  - **A case's figure for a whole site where an older building stays.** The 23 that were found by
-    reading cases are given by hand
+  - **A case's figure for a whole site where an older building stays.** Reading cases found 18, and
+    five more whose size was wrong in another way; all 23 are given by hand
     ([reference-record.md](reference-record.md#sizes-read-by-hand)). That is no full count: no field
     tells such a case, so others may be left. 1727 Wallace Avenue (`permit:202408289673`) may be
     one: nobody can tell what 3,850 of its 9,100 square feet are.

@@ -118,7 +118,7 @@
       },
       {
         "path": "reference/hand/sizes.json",
-        "sha256": "567087312cd92ebbadd8baaa1d73fd2abce330dc470000cd582bbd048e3d5a61"
+        "sha256": "68c766f97ba33e7bccb60867a91c7fb48be5b9d85f8d2c816bd95fcbea33819b"
       },
       {
         "path": "reference/history/answer-folder.ts",
@@ -759,7 +759,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "084e662f5e9c22f1",
+  "key": "80328b902da5a74f",
   "lots": [
     {
       "bucket": "0",
