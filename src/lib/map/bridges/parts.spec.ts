@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BridgeBuilder, type PartKind, type Point } from './parts';
-import { isInside, onlyParts, volume, unmatchedEdges } from './test/surface';
+import { BridgeBuilder, type Pair, type PartKind, type Point } from './parts';
+import { crossesBox, isInside, onlyParts, volume, unmatchedEdges } from './test/surface';
 
 const made = (kind: PartKind, draw: (b: BridgeBuilder) => void) => {
   const b = new BridgeBuilder().part('one', kind);
@@ -329,6 +329,15 @@ describe('surface checks', () => {
     expect(isInside(two(), [1.5, 1.4, 1.3])).toBe(true);
     expect(isInside(two(), [0.5, 0.4, 0.3])).toBe(true);
     expect(isInside(two(), [5, 1.4, 1.3])).toBe(false);
+  });
+
+  it('counts the triangles that reach into a box, not those that touch it', () => {
+    const crossing = (x: Pair, y: Pair, z: Pair) => crossesBox(two(), { x, y, z });
+    // the bar runs through it, with no corner inside: two triangles on each of its four sides
+    expect(crossing([12, 13], [-2, 2], [-2, 2])).toBe(8);
+    expect(crossing([12, 13], [0.5, 2], [-2, 2])).toBe(0);
+    expect(crossing([12, 13], [-0.2, 0.2], [-0.2, 0.2])).toBe(0);
+    expect(crossing([-1, 0.5], [0.5, 0.6], [0.5, 0.6])).toBeGreaterThan(0);
   });
 
   it('keeps one part with its data', () => {

@@ -1,6 +1,6 @@
 // What the bridge specs ask of a mesh.
 import type { ModelMesh } from '../../mesh/lot-control';
-import type { BridgeMesh, BridgePart, Point } from '../parts';
+import type { BridgeMesh, BridgePart, Pair, Point } from '../parts';
 
 const corner = (mesh: ModelMesh, i: number): Point => {
   const v = mesh.indices[i] * 3;
@@ -16,6 +16,8 @@ const cross = (a: Point, b: Point): Point => [
 
 /** Corners closer than this are one point: each face has vertices of its own. */
 const SAME_POINT_M = 0.005;
+/** How far into a box a triangle must reach to be in it. */
+const TOUCHES_M = 0.001;
 
 /**
  * The edges with more triangles running one way along them than the other, corners taken together
@@ -81,6 +83,33 @@ export function onlyParts(mesh: BridgeMesh, names: readonly string[]): BridgeMes
     },
     parts
   };
+}
+
+/**
+ * How many triangles reach into a box: those with something left once cut to its six sides. One
+ * that only touches it does not count.
+ */
+export function crossesBox(mesh: ModelMesh, box: { x: Pair; y: Pair; z: Pair }): number {
+  const sides = [box.x, box.y, box.z].flatMap(([low, high], axis) => [
+    (p: Point) => p[axis] - low - TOUCHES_M,
+    (p: Point) => high - p[axis] - TOUCHES_M
+  ]);
+  let count = 0;
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    let left = [corner(mesh, t), corner(mesh, t + 1), corner(mesh, t + 2)];
+    for (const inward of sides)
+      left = left.flatMap((p, i) => {
+        const next = left[(i + 1) % left.length];
+        const [here, there] = [inward(p), inward(next)];
+        const kept = here > 0 ? [p] : [];
+        if (here > 0 === there > 0) return kept;
+        const share = here / (here - there);
+        const cut = p.map((v, axis) => v + (next[axis] - v) * share);
+        return [...kept, [cut[0], cut[1], cut[2]] as Point];
+      });
+    if (left.length) count++;
+  }
+  return count;
 }
 
 // a direction no face of a model is likely to lie along

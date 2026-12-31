@@ -1,8 +1,8 @@
 // The viaducts at both ends: their line, their trusses and the legs under them.
 import { roadZ, SIZES } from './golden-gate-sizes';
 import type { BridgeBuilder, Pair, Point } from './parts';
+import { between } from './sized';
 
-export const between = (a: number, b: number, share: number): number => a + (b - a) * share;
 const mix = (a: Point, b: Point, share: number): Point => [
   between(a[0], b[0], share),
   between(a[1], b[1], share),
