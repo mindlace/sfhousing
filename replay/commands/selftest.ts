@@ -1,20 +1,36 @@
-/** Proves on the real record that the score can fail: engines with known faults must show them. */
+/**
+ * Proves on the real record that the score can fail: engines with known faults must show them. The
+ * checks of homes are here and those of work space in selftest-work.ts; each part measures only its
+ * own families, and the command runs them as two processes side by side.
+ */
 
-import { resolve } from 'node:path';
+import { execFile } from 'node:child_process';
+import { join, resolve } from 'node:path';
 import type { Io } from '../cli';
-import { NO_LAWS, NO_MARKET, NO_START } from '../engines';
 import { averageYear } from '../engines/average-year';
 import { independent } from '../engines/independent';
 import { shuffledYears } from '../engines/moved-years';
 import { recordEngine } from '../engines/record';
 import { makeGuesses } from '../guesses/readings';
-import type { Engine, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
-import { measure } from '../measures';
+import type { Engine, Family, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
+import { FAMILIES, measure } from '../measures';
 import { theRecord } from '../record/sites';
 import { SEEDS } from '../run/runner';
-import { runsOf, scoreRuns, type LineScore, type Runs } from '../score/score';
-
-const MONTHS = 252;
+import type { Runs } from '../score/score';
+import {
+  cellOf,
+  cellSays,
+  checkLine,
+  count,
+  lineOf,
+  recordCheck,
+  scored,
+  share,
+  sharesNear,
+  shown,
+  type Check
+} from './selftest-shared';
+import { workSelftests } from './selftest-work';
 
 /**
  * How far a size share of the years in the wrong order may be from the record's. One history has no
@@ -23,56 +39,8 @@ const MONTHS = 252;
  */
 const SIZE_WITHIN = 0.01;
 
-export interface Check {
-  name: string;
-  passed: boolean;
-  says: string;
-}
-
-function scored(engine: Engine, truth: Reading[], context: MeasureContext): LineScore[] {
-  function* histories() {
-    for (const seed of SEEDS) yield engine.run(NO_START, NO_MARKET, MONTHS, seed, NO_LAWS);
-  }
-  return scoreRuns(truth, runsOf(engine.id, histories(), context, engine.sameEveryRun), []);
-}
-
-const lineOf = (scores: LineScore[], id: string): LineScore =>
-  scores.find((s) => s.line.id === id)!;
-const cellOf = (scores: LineScore[], id: string, cell: string) =>
-  lineOf(scores, id).cells.find((c) => c.cell === cell);
-
-const shown = (value: number | null | undefined): string =>
-  value === null || value === undefined ? '-' : String(Number(value.toFixed(3)));
-
-/** A cell's record beside the engine's 80% range, and whether it is inside. */
-function cellSays(scores: LineScore[], id: string, cell: string): string {
-  const got = cellOf(scores, id, cell);
-  const where = got?.inside === true ? 'inside' : got?.inside === false ? 'outside' : 'unscored';
-  return (
-    `${id} ${cell}: record ${shown(got?.record.value)}, ` +
-    `runs ${shown(got?.low80)} to ${shown(got?.high80)}, ${where}`
-  );
-}
-
-/**
- * Whether every share the record has is within SIZE_WITHIN of the middle of the runs, and the
- * largest difference; null when no share has both.
- */
-export function sizesNear({ cells }: LineScore): { passed: boolean; largest: number | null } {
-  const held = cells.filter((c) => c.record.value !== null);
-  const apart = held.flatMap((c) =>
-    c.middle === null ? [] : Math.abs(c.middle - c.record.value!)
-  );
-  const largest = apart.length > 0 ? Math.max(...apart) : null;
-  return {
-    passed: largest !== null && apart.length === held.length && largest <= SIZE_WITHIN,
-    largest
-  };
-}
-
-const share = ({ inside, scored }: LineScore): number => inside / scored;
-const count = (line: LineScore): string =>
-  `${line.line.id} ${line.inside} of ${line.scored} inside`;
+/** Every family but that of work space. */
+export const HOMES_FAMILIES = (Object.keys(FAMILIES) as Family[]).filter((f) => f !== 'work');
 
 /**
  * The average year is worse than each guess on every pace line it scores. A score it could win by
@@ -84,15 +52,10 @@ function averageYearCheck(
   truth: Reading[],
   guesses: Runs[]
 ): Check {
-  const engine = averageYear(record);
-  const history = engine.run(NO_START, NO_MARKET, MONTHS, SEEDS[0], NO_LAWS);
-  const runs = runsOf(
-    engine.id,
-    SEEDS.map(() => history),
-    context,
-    engine.sameEveryRun
+  const ofPace = truth.filter((r) => r.line.startsWith('pace/'));
+  const pace = scored(averageYear(record), ofPace, context, ['pace'], guesses).filter(
+    (s) => s.line.family === 'pace'
   );
-  const pace = scoreRuns(truth, runs, guesses).filter((s) => s.line.family === 'pace');
   const against = guesses.map(({ id }) => {
     const held = pace.filter((s) => s.meanCrps !== null);
     const compared = held.filter((s) => s.against[id].verdict !== 'not compared');
@@ -121,24 +84,21 @@ function averageYearCheck(
   };
 }
 
-/** `truth`: the readings scored against, the record's own unless a test gives others. */
+/** The four checks of homes. `truth`: the readings scored against, the record's own by default. */
 export function selftests(
   record: ReplayedHistory,
   context: MeasureContext,
   guesses: Runs[],
-  truth: Reading[] = measure(record, context)
+  truth: Reading[] = measure(record, context, HOMES_FAMILIES)
 ): Check[] {
-  const run = (engine: Engine) => scored(engine, truth, context);
+  const run = (engine: Engine) => scored(engine, truth, context, HOMES_FAMILIES);
 
   const exact = run(recordEngine(record));
-  const cells = exact.flatMap((s) => s.cells).filter((c) => c.crps !== null);
-  const off = cells.filter((c) => c.crps !== 0 || !c.inside).length;
-  const valued = truth.filter((r) => r.value !== null).length;
 
   const shuffled = run(shuffledYears(record));
   const pace = lineOf(shuffled, 'pace/homes-authorised');
   const follows = ['irregularity/homes-authorised', 'follows-last'] as const;
-  const sizes = sizesNear(lineOf(shuffled, 'size/buildings'));
+  const sizes = sharesNear(lineOf(shuffled, 'size/buildings'), SIZE_WITHIN);
 
   const drawn = run(independent(record));
   const drawnSizes = lineOf(drawn, 'size/buildings');
@@ -146,11 +106,7 @@ export function selftests(
   const ratio = ['irregularity/homes-authorised', 'variance-ratio'] as const;
 
   return [
-    {
-      name: 'record',
-      passed: cells.length > 0 && cells.length === valued && off === 0,
-      says: `${cells.length} of ${valued} cells scored, ${off} not exact and inside`
-    },
+    recordCheck(exact, truth),
     {
       name: 'shuffled-years',
       passed:
@@ -177,30 +133,78 @@ export function selftests(
   ];
 }
 
-export const checkLine = ({ name, passed, says }: Check): string =>
-  `${passed ? 'pass ' : 'FAIL '}  ${name}: ${says}`;
+const PARTS = ['homes', 'work'] as const;
+type Part = (typeof PARTS)[number];
 
-/** The four checks on the committed record. */
-function committedChecks(repoRoot: string): Check[] {
+/** The checks of one part on the committed record. */
+function committedChecks(repoRoot: string, part: Part): Check[] {
   const { history, context } = theRecord(repoRoot);
-  const truth = measure(history, context);
-  const guesses = makeGuesses(repoRoot, history, context, SEEDS);
-  return selftests(history, context, guesses, truth);
+  const truth = measure(history, context, part === 'work' ? ['work'] : HOMES_FAMILIES);
+  const guesses = makeGuesses(repoRoot, history, context, SEEDS, {
+    families: [part === 'work' ? 'work' : 'pace'],
+    readings: truth
+  });
+  return (part === 'work' ? workSelftests : selftests)(history, context, guesses, truth);
 }
 
-/** The lines of the checks that do not pass, for `check`. */
-export function selftestProblems(repoRoot: string): string[] {
-  return committedChecks(repoRoot)
-    .filter((c) => !c.passed)
-    .map(checkLine);
+/** What the process of one part printed, and its exit code. */
+export interface PartRun {
+  part: string;
+  code: number;
+  out: string[];
+  err: string[];
 }
 
-export async function run(args: string[], io: Io): Promise<number> {
-  if (args.length > 0) {
-    io.err('selftest takes nothing');
+/** Runs each part as a process of its own, side by side. */
+function inProcesses(repoRoot: string): Promise<PartRun[]> {
+  const linesOf = (text: string): string[] => text.split('\n').filter((line) => line !== '');
+  return Promise.all(
+    PARTS.map((part) => {
+      const cli = ['--import', 'tsx', join(repoRoot, 'replay/cli.ts')];
+      return new Promise<PartRun>((done) => {
+        execFile(
+          process.execPath,
+          [...cli, 'selftest', '--part', part],
+          { cwd: repoRoot, maxBuffer: 2 ** 26 },
+          (error, out, err) => {
+            // One that was killed has no exit code.
+            const code = !error ? 0 : typeof error.code === 'number' ? error.code : 1;
+            done({ part, code, out: linesOf(out), err: linesOf(err) });
+          }
+        );
+      });
+    })
+  );
+}
+
+/** The lines of the checks that do not pass, for `check`, and why a part could not say. */
+export async function selftestProblems(
+  repoRoot: string,
+  runParts = inProcesses
+): Promise<string[]> {
+  return (await runParts(repoRoot)).flatMap(({ part, code, out, err }) => {
+    const failed = out.filter((line) => line.startsWith('FAIL'));
+    if (code === 0 || failed.length > 0) return failed;
+    const why = err.length > 0 ? err : [`stopped with exit code ${code}`];
+    return why.map((line) => `selftest --part ${part}: ${line}`);
+  });
+}
+
+export async function run(args: string[], io: Io, runParts = inProcesses): Promise<number> {
+  const repoRoot = resolve(import.meta.dirname, '../..');
+  const [flag, name, ...rest] = args;
+  if (args.length === 0) {
+    const parts = await runParts(repoRoot);
+    for (const { out } of parts) for (const line of out) io.out(line);
+    for (const { err } of parts) for (const line of err) io.err(line);
+    return Math.max(...parts.map(({ code }) => code));
+  }
+  const part = PARTS.find((p) => p === name);
+  if (flag !== '--part' || !part || rest.length > 0) {
+    io.err(`usage: npx tsx replay/cli.ts selftest [--part ${PARTS.join(' | ')}]`);
     return 2;
   }
-  const checks = committedChecks(resolve(import.meta.dirname, '../..'));
+  const checks = committedChecks(repoRoot, part);
   for (const check of checks) io.out(checkLine(check));
   return checks.every((c) => c.passed) ? 0 : 1;
 }

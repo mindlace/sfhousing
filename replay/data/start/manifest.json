@@ -1,23 +1,29 @@
 {
   "files": [
     {
+      "bucket": "jobs-under-way",
+      "items": 2507,
+      "sha256": "f12d00f1be1b65a9b72cdc8b795f31cf2bbaf3644e291264be227f1896b3da10"
+    },
+    {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "9cbceaaa392de02e79f025797d4655176fd15ef38c69096ad4ba64e33593f254"
+      "sha256": "4ef1f0a844da649e2609e428a0a0d16f711f153d5399a8b3d722f5ca5abda34b"
     },
     {
       "bucket": "state",
       "items": 1,
-      "sha256": "bf3ae818e54d4db06469043093a0b2ed74789fdd590f88037e05591f9a5b600f"
+      "sha256": "63fd42d33ccbefadceb2ab046be44ea0cb7283c94ee78fac126351a859881a98"
     },
     {
       "bucket": "under-way",
       "items": 23628,
-      "sha256": "7ee914297ccaef974157f24d630338020b8ddca765b2d878457c42714d6a8929"
+      "sha256": "bb57bc61e5e4dc6de8754b9c50129f05ce5774ac8b0d15c52fdc68192d2d0a4c"
     }
   ],
   "inputs": {
     "day": "2005-01-01",
+    "floor": "a85ecea932aacab7",
     "history": {
       "projects": "27ac54a8091b6850",
       "things": "44bddb78b491a1e3"
@@ -37,11 +43,43 @@
       },
       {
         "path": "replay/data/lots/roll-2007.ndjson.br",
-        "sha256": "ec86518975be32073794b4fdca4212d919257c845fdb6a7bea6a2a89b05c27a9"
+        "sha256": "746ae49c2149eb33d879bd54a8d938f33ae11b318b75d1fbe6f8c8e43066400e"
+      },
+      {
+        "path": "replay/data/lots/roll-2015.ndjson.br",
+        "sha256": "18ac2ca1d8e2f2aaab35318ce6a598ba8cda892ac19a8c205f7d68110665ee2f"
       }
     ],
-    "rollYear": 2007
+    "office": [
+      {
+        "path": "reference/hand/office-allocations.json",
+        "sha256": "f9371f95d0f5cbdb4cd7b16c75edfe1a3a084561f27510be3143f9b51c1d37d7"
+      },
+      {
+        "path": "reference/hand/offices-lost.json",
+        "sha256": "13042d85666b766eb6c0f5a3313d5979fc1719e9b0b73b3d3ca4bc44b7672dcd"
+      },
+      {
+        "path": "replay/hand/office-approvals-2005.json",
+        "sha256": "5783c87d96fdb7cface547df076731826fe357c1c17d3fe8b040dfc447a7dea1"
+      },
+      {
+        "path": "replay/record/office.ts",
+        "sha256": "a8fa26d5f311033105822f6c1c9e2c66a71cf563b70e4e6b8206bf3f2881fb89"
+      },
+      {
+        "path": "replay/start/office.ts",
+        "sha256": "50d86f1bbf07b3fea1ebb28fbf25e96377083015782a970cfe7c038640558cb1"
+      }
+    ],
+    "rollYear": 2007,
+    "standing": [
+      {
+        "path": "replay/hand/standing-2005.json",
+        "sha256": "19c2972a6e63e56fd929aa7d4cbbe79c3fed336df644083b7fcae4bee8055f0f"
+      }
+    ]
   },
-  "key": "15d17a0a9bda4d0a",
+  "key": "24b5f828172fd47e",
   "schema": 1
 }

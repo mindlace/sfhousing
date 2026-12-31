@@ -27,10 +27,11 @@ function freeze(value: unknown): void {
 
 /**
  * The start state an engine gets: a copy, frozen, so that no seed changes the start of the next. It
- * is without the lots' `outline`, false for those retired since, and `onRoll`: most lots that are
- * not on the first roll, of 2007, were redrawn in the two years before it.
+ * is without the counts, which tell how much is known only from later, and without the lots'
+ * `outline`, false for those retired since, and `onRoll`: most lots that are not on the first roll,
+ * of 2007, were redrawn in the two years before it.
  */
-function givenTo(start: CityState): EngineState {
+function givenTo({ counts: _counts, ...start }: CityState): EngineState {
   const given = structuredClone({
     ...start,
     lots: start.lots.map(({ outline: _outline, onRoll: _onRoll, ...lot }) => lot)
@@ -41,7 +42,7 @@ function givenTo(start: CityState): EngineState {
 
 /** The law up to the month `reached` gives, null while the market has not been asked. */
 const lawsTo = (reached: () => Month | null): Laws => ({
-  officeLimit(at) {
+  officeLaw(at) {
     const last = reached();
     if (last === null || at > last) {
       const so = last === null ? 'has not been asked' : `has been asked only to ${last}`;

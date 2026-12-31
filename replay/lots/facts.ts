@@ -38,6 +38,8 @@ export interface RollRow {
   lot: string;
   homes: number;
   use: EarlierUse;
+  /** The use code of its largest parcel; '' for none. */
+  code: string;
   stories: number | null;
   floorAreaSqft: number | null;
   yearBuilt: number | null;

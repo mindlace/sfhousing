@@ -2,7 +2,6 @@ import {
   cut,
   type Family,
   type FamilyModule,
-  type Line,
   type MeasureContext,
   type Reading,
   type ReplayedHistory
@@ -15,6 +14,8 @@ import { pace } from './pace';
 import { sites } from './sites';
 import { size } from './size';
 import { time } from './time';
+import type { MeasuredLine } from './unit';
+import { work } from './work';
 
 export const FAMILIES: Record<Family, FamilyModule> = {
   pace,
@@ -24,27 +25,32 @@ export const FAMILIES: Record<Family, FamilyModule> = {
   time,
   endings,
   sites,
-  affordable
+  affordable,
+  work
 };
 
-const families = (): FamilyModule[] => Object.values(FAMILIES);
+const NAMES = Object.keys(FAMILIES) as Family[];
 
-export function allLines(): Line[] {
-  return families().flatMap((family) => family.lines);
+export function allLines(): MeasuredLine[] {
+  return NAMES.flatMap((name) => FAMILIES[name].lines);
 }
 
 /**
- * Cuts at `context.until`, then reads every family. A line the history cannot say is left out. The
- * history must cover the context's window: a year it does not cover reads as 0.
+ * Cuts at `context.until`, then reads every family, or those named. A line the history cannot say
+ * is left out. The history must cover the context's window: a year it does not cover reads as 0.
  */
-export function measure(history: ReplayedHistory, context: MeasureContext): Reading[] {
+export function measure(
+  history: ReplayedHistory,
+  context: MeasureContext,
+  families: readonly Family[] = NAMES
+): Reading[] {
   const held = cut(history, context.until);
   const unsaid = new Set(
     allLines()
       .filter((line) => line.needs.some((need) => history.cannotSay.includes(need)))
       .map((line) => line.id)
   );
-  return families()
-    .flatMap((family) => family.read(held, context))
+  return families
+    .flatMap((name) => FAMILIES[name].read(held, context))
     .filter((r) => !unsaid.has(r.line));
 }

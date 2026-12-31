@@ -32,10 +32,11 @@ describe('the measures', () => {
     expect(cellOf(readings, 'pace/homes-authorised', '2010')).toBeDefined();
   });
 
+  // Those of the family work are checked beside its lines.
   it('names what each line needs', () => {
     const needing = (need: CannotSay) =>
       allLines()
-        .filter((l) => l.needs.includes(need))
+        .filter((l) => l.family !== 'work' && l.needs.includes(need))
         .map((l) => l.id);
     expect(needing('event:work-began')).toEqual([
       'pace/homes-work-began',

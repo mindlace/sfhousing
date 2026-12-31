@@ -41,6 +41,8 @@ export const CANNOT_SAY: CannotSay[] = [
   'buildings-without-homes',
   'site:combined',
   'floor-area',
+  'floor-jobs',
+  'office-approvals',
   // Its demolitions are of homes alone, though it also builds where a shop stood.
   'demolitions-without-homes',
   // Each project it begins is one building.

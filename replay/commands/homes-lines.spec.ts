@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readJson, writeJson } from '../../reference/lib/store';
-import { main } from '../cli';
-import { differences, homesLines, type HomesLines } from './homes-lines';
+import { main, type Io } from '../cli';
+import { differences, homesLines, run, type HomesLines } from './homes-lines';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 /** The first reading of the whole history, with nothing kept, takes minutes. */
@@ -133,20 +133,68 @@ describe('the differences of two sets of homes lines', () => {
   });
 });
 
+describe('the lines of work space', () => {
+  const cells = (record: Record<string, string>): HomesLines => ({
+    ...empty(),
+    record,
+    guesses: { 'record-years': record, 'pace-model': {} }
+  });
+  const office = 'work/authorised-office';
+
+  it('takes a new line of work space for no difference, on the record and on a guess', () => {
+    const after = cells({ [`${office}|2005`]: 'value 1', [`${office}|2006`]: 'value 2' });
+    expect(differences(empty(), after)).toEqual([]);
+  });
+
+  it('still tells a new line of homes, a changed one and one that is gone', () => {
+    const before = cells({ 'pace/changed|2005': 'value 1', 'pace/gone|2005': 'value 1' });
+    const after = cells({
+      'pace/changed|2005': 'value 2',
+      'pace/new|2005': 'value 1',
+      [`${office}|2005`]: 'value 1'
+    });
+    const told = [
+      'pace/changed|2005 value 1 -> value 2',
+      'pace/gone|2005 value 1 -> absent',
+      'pace/new|2005 absent -> value 1'
+    ];
+    expect(differences(before, after)).toEqual([
+      ...told.map((line) => `record ${line}`),
+      ...told.map((line) => `guesses record-years ${line}`)
+    ]);
+  });
+
+  it('tells a changed line of work space that was saved', () => {
+    const before = cells({ [`${office}|2005`]: 'value 1', [`${office}|2006`]: 'value 1' });
+    // A year that a saved line did not have is a change of that line.
+    const after = cells({ [`${office}|2005`]: 'value 2', [`${office}|2007`]: 'value 1' });
+    const told = [
+      `${office}|2005 value 1 -> value 2`,
+      `${office}|2006 value 1 -> absent`,
+      `${office}|2007 absent -> value 1`
+    ];
+    expect(differences(before, after)).toEqual([
+      ...told.map((line) => `record ${line}`),
+      ...told.map((line) => `guesses record-years ${line}`)
+    ]);
+  });
+});
+
 describe('the committed history', () => {
   const dir = mkdtempSync(join(tmpdir(), 'homes-lines-'));
   const file = join(dir, 'lines.json');
   let held: HomesLines;
 
-  async function ran(...args: string[]) {
+  async function told(command: (io: Io) => Promise<number>) {
     const out: string[] = [];
     const err: string[] = [];
-    const code = await main(['homes-lines', ...args], {
-      out: (l) => out.push(l),
-      err: (l) => err.push(l)
-    });
+    const code = await command({ out: (l) => out.push(l), err: (l) => err.push(l) });
     return { code, out, err };
   }
+  /** The command as it is typed, which reads the whole history. */
+  const ran = (...args: string[]) => told((io) => main(['homes-lines', ...args], io));
+  /** The command on the lines read already. */
+  const ranOnHeld = (...args: string[]) => told((io) => run(args, io, () => held));
 
   beforeAll(() => {
     held = homesLines(REPO_ROOT);
@@ -207,12 +255,13 @@ describe('the committed history', () => {
   it(
     'saves the lines and compares them with no difference, then names one',
     async () => {
-      expect((await ran('--out', file)).code).toBe(0);
+      expect((await ranOnHeld('--out', file)).code).toBe(0);
+      // Read a second time, the history gives the same lines.
       expect(await ran('--against', file)).toEqual({ code: 0, out: ['no difference'], err: [] });
       const saved = readJson<HomesLines>(file)!;
       const [thing, kind] = Object.entries(saved.kinds)[0];
       writeJson(file, { ...saved, kinds: { ...saved.kinds, [thing]: 'other' } });
-      expect(await ran('--against', file)).toEqual({
+      expect(await ranOnHeld('--against', file)).toEqual({
         code: 1,
         out: [`kinds ${thing} other -> ${kind}`],
         err: []

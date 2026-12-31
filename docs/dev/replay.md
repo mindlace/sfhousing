@@ -6,11 +6,11 @@ month, and scores what it builds by December 2025 against the committed history
 one before it, for the engine whose rules will be learned from that history. The score gates no
 upload and no merge. The replay is outside the dataset version, and nothing in `src/`, `pipeline/`
 or `reference/` imports it. The design is `docs/superpowers/specs/2026-12-27-replay-design.html`;
-the market's offices, jobs, vacant homes and sales, and the office limit, are designed in
-`docs/superpowers/specs/2026-12-28-all-construction-record-design.html`.
+floor by use, the market's offices, jobs, vacant homes and sales, and the office limit are designed
+in `docs/superpowers/specs/2026-12-28-all-construction-record-design.html`.
 
 ```bash
-npx tsx replay/cli.ts run pace-model    # a guess: a few seconds, about 35 the first time
+npx tsx replay/cli.ts run pace-model    # a guess: about 13 seconds, 100 the first time
 npx tsx replay/cli.ts run today         # today's engine: about 5 minutes and 6 GB
 ```
 
@@ -18,31 +18,29 @@ npx tsx replay/cli.ts run today         # today's engine: about 5 minutes and 6 
 
 ## What it found
 
-Today's engine, dataset `2026-12-26-aa5f38e3`, run on 28 December 2026 with 100 seeds. It is listed
+Today's engine, dataset `2026-12-30-6c2c4397`, run on 31 December 2026 with 100 seeds. It is listed
 twice. `today` also starts with 480 projects that had only a Planning case in 2005;
 `today-without-cases` does not. The engine puts up about 305 buildings from those 480. In the record
 all 22,644 projects of that kind gave 106. **Read the two together:** what holds in only one of them
 is the cases' doing.
 
-**It is worse than both guesses** ([below](#the-two-guesses)) on 7 of the 8 pace lines it gives, in
-both versions; on the eighth, homes completed, there is no finding. It is worse than both on how
-irregular the years are, too. In the table a line is one measure and a cell one figure of it, such
-as one year. An honest engine has about 8 cells in 10 inside its range.
+**It is worse than both guesses** ([below](#the-two-guesses)) on all 8 pace lines it gives, in both
+versions. It is worse than both on how irregular the years are, too. And it says nothing of work
+space: every line of the family `work` is missing. In the table a line is one measure and a cell one
+figure of it, such as one year. An honest engine has about 8 cells in 10 inside its range.
 
-| Family       | Inside the runs' range, of cells scored |           | Better, worse, no finding against `record-years` |              |
-| ------------ | --------------------------------------- | --------- | ------------------------------------------------ | ------------ |
-|              | `today`                                 | without   | `today`                                          | without      |
-| Pace         | 68 of 168                               | 59 of 168 | 0, 7, 1                                          | the same     |
-| Irregularity | 1 of 9                                  | 1 of 9    | 0, 3, 0                                          | the same     |
-| Kinds        | 12 of 43                                | 10 of 43  | 0, 2, 1                                          | the same     |
-| Size         | 3 of 17                                 | 4 of 17   | 0, 3, 0                                          | the same     |
-| Time         | 0 of 5                                  | 0 of 5    | 0, 1, 0                                          | the same     |
-| Endings      | 28 of 90                                | 34 of 90  | 0, 6, 0                                          | the same     |
-| Sites        | 2 of 17                                 | 3 of 17   | 1, 3, 0                                          | the same     |
-| Affordable   | 87 of 186                               | 79 of 186 | 0, 11, 3                                         | the same [1] |
-
-[1] One line differs each way: affordable homes completed is worse in `today` only, the irregularity
-of affordable homes authorised in `today-without-cases` only.
+| Family       | Inside the runs' range, of cells scored |           | Better, worse, no finding against `record-years` |
+| ------------ | --------------------------------------- | --------- | ------------------------------------------------ |
+|              | `today`                                 | without   | both versions                                    |
+| Pace         | 68 of 168                               | 59 of 168 | 0, 8, 0                                          |
+| Irregularity | 1 of 9                                  | 1 of 9    | 0, 3, 0                                          |
+| Kinds        | 12 of 43                                | 10 of 43  | 0, 2, 1                                          |
+| Size         | 3 of 17                                 | 4 of 17   | 0, 3, 0                                          |
+| Time         | 0 of 5                                  | 0 of 5    | 0, 1, 0                                          |
+| Endings      | 28 of 90                                | 34 of 90  | 0, 6, 0                                          |
+| Sites        | 2 of 17                                 | 3 of 17   | 1, 3, 0                                          |
+| Affordable   | 87 of 186                               | 79 of 186 | 0, 12, 2                                         |
+| Work         | missing                                 | missing   | none compared                                    |
 
 ### What a new engine has to do better
 
@@ -59,12 +57,12 @@ is its middle run.
 | **Build small as well as large.** Buildings with one home   | 42%          | 11%          | 12%           |
 | Homes in buildings of 200 or more                           | 37%          | 49%          | 47%           |
 | **Be slow.** Permit issued within 6 months of filing        | 7%           | 28%          | 28%           |
-| Filed 2020 to 2024, still open after 5 years [2]            | 76%          | 36%          | 36%           |
-| **Leave things unfinished.** Stalled [2]                    | 8.0%         | 0.27%        | 0.35%         |
+| Filed 2020 to 2024, still open after 5 years [1]            | 76%          | 36%          | 36%           |
+| **Leave things unfinished.** Stalled [1]                    | 8.0%         | 0.27%        | 0.35%         |
 | **Try again.** A new filing within 5 years of an ending     | 15%          | 2.0%         | 0.9%          |
 | **Choose other sites.** Built where housing stood           | 47%          | 58%          | 53%           |
 
-[2] Part of this is the record's: it infers no endings, so a project that nobody closed stays open
+[1] Part of this is the record's: it infers no endings, so a project that nobody closed stays open
 in it. **Do not build an engine to copy that.**
 
 Why, where it is known:
@@ -91,7 +89,9 @@ them 59 and 56.5).
 **It also has to say more.** Today's engine gives nothing for 168 of the 211 cells of `kinds`. The
 record has, a year in 2021 to 2025: 224 alterations that add homes and 5 that remove them, 6 new
 buildings without homes and 6 whose homes are not known, 32 demolitions with a building after and 17
-without, 5 buildings on combined lots, and 5 projects that came to hold several buildings.
+without, 5 buildings on combined lots, and 5 projects that came to hold several buildings. And it
+gives nothing for the 936 cells of `work`: the record has 22.9 million square feet of work space
+authorised over the 21 years, beside 54.0 million of housing.
 
 What it does well: how much of the housing goes to few blocks. There it beats `record-years`.
 
@@ -131,21 +131,34 @@ The report prints all of it under "Concessions". The ones that matter most:
 - **Line and cell.** A line is one measure ("Homes authorised, by year"); a cell is one figure of it
   (2009). The first table counts them by family.
 - **Record's range.** The history often has rival days for one event. The range is what those days
-  could make the figure. Most ranges are a single number.
+  could make the figure, and for floor also what its sizes may be off by. Most ranges of homes are a
+  single number; those of floor are wide ([below](#floor-by-use)).
 - **Middle and 80% of runs.** The engine runs 100 times. The range leaves out the lowest and the
   highest tenth.
 - **Inside.** The record's range and the 80% range meet. An engine that is honest about what it does
   not know has about 8 cells in 10 inside. Far fewer: it is too sure of itself, or wrong. Nearly
   all: its range is too wide to be of use. Pace and irregularity have too few independent years to
-  judge by this.
+  judge by this, and work space has too few large buildings, whose sizes are not surely known.
 - **Score.** How far the runs are from the record, in the line's own units (homes a year, or a
   share). 0 is every run on the record. It charges for being off and for being vague, so a wide
   range cannot win by holding everything. (It is the continuous ranked probability score.)
-- **Better, worse.** A finding needs two things: a difference of at least half the width of the
-  record's range, and more than twice what drawing the 100 runs again would change by chance.
-  Otherwise it says **no finding**, which is not "as good as".
+- **Better, worse.** A finding needs the same answer with the record at its figure, with every cell
+  at the low end of its range and with every cell at the high end, each time by more than twice what
+  drawing the 100 runs again would change by chance there. Otherwise it says **no finding**, which
+  is not "as good as". An engine held to itself on other seeds gets a finding on at most 4 of 55
+  lines of homes and 2 of 81 of work. That shows only that chance between runs is not taken for a
+  finding.
+- **On work space "no finding" says little.** The rule can seldom show a better engine there, not
+  even a perfect one. An engine that gives the record's own values is better than `record-years` on
+  55 of 55 lines of homes, but on 36 of 81 of work space, and `work/completed-all` is among the
+  rest. Read an engine there by its own score beside the guess's as well
+  ([why](#what-a-good-score-does-not-show)).
 - **Missing.** What an engine cannot say is missing and says why. It is never 0. A cell that under
   half the runs have is not scored.
+- **`n`, `with no size`, `estimated`.** How many buildings, jobs or approvals are behind the
+  record's figure; how many of those lack a size for some of what the line counts, a part that is
+  not in the figure but in its high; and how many have a size that is an estimate. `k` is thousands
+  of square feet.
 - **Totals.** Near the end a report sets the engine's totals over the years beside the record's.
   They are printed to be looked up, and say nothing of skill.
 - **No total.** The families measure different things. Do not add them up, here or in a report.
@@ -153,7 +166,7 @@ The report prints all of it under "Concessions". The ones that matter most:
 ## The measures
 
 Only things with homes count, unless the line says otherwise; demolitions in `kinds` are of every
-building. The code is `replay/measures/`.
+building, and `work` is of all buildings. The code is `replay/measures/`.
 
 | Family       | What it holds                                                                                                                                                                                                                                                                                               |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -165,12 +178,54 @@ building. The code is `replay/measures/`.
 | Endings      | Of what was filed, and of what was authorised: the share finished, ended and still open after 1, 2, 5 and 10 years, by group of start years                                                                                                                                                                 |
 | Sites        | Share of projects on combined lots, by size; what stood there before; lot size; share of homes in the top 1, 5 and 10% of blocks; of the buildings that ended, the share on whose lots a permit was filed within 1, 2 and 5 years for another building with homes                                           |
 | Affordable   | Homes and buildings authorised and completed by year, and the irregularity lines, for buildings at least half affordable and for the rest                                                                                                                                                                   |
+| Work         | Floor by use, jobs on standing buildings, buildings that mix uses, the lives of buildings without homes, and office approvals: set out [below](#work-space)                                                                                                                                                 |
 
 **Stalled**: of the buildings authorised five years or more before the last day watched, those
 neither finished nor ended by that last day. A building finished in its eighth year is not stalled.
 **Combined**: several lots became one site; a change that drops more than 20 lots is a redrawn
-district and does not count. **Floor area** has a line in the report and no data: the replay does
-not read the record's sizes yet ([below](#floor-by-use-what-part-4-reads)).
+district and does not count.
+
+### Work space
+
+The family `work` has 83 lines, in square feet unless they are counts or shares. **Work space** is
+offices, shops, hotels, industrial, medical and institutional space together. Housing has lines of
+its own here, and so has `unknown`, floor whose use nobody could tell: it is never shared out among
+the others, and "all" leaves it out. Hotels, medical and institutional space have too few buildings
+to read by the year, so they go by group of years (2005 to 2009, 2010 to 2014, 2015 to 2019, 2020 to
+2025), as square feet a year.
+
+| Lines                                                                                                                                             | By                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Floor of each use, and all work space: authorised, completed, demolished, and added to standing buildings                                         | Year, or group of years     |
+| Buildings that hold a use other than housing, authorised, completed and demolished; jobs that add floor                                           | Year                        |
+| Floor moved into and out of each use; offices made into homes                                                                                     | Group of years              |
+| Garages and storage made into homes, in square feet; jobs that change a use otherwise, as a count                                                 | Year                        |
+| Of buildings with homes: the share that hold another use, and the share of their floor in other uses                                              | Homes in the building       |
+| Buildings without homes by size; the share of work space in the largest 1, 5 and 10% of the buildings that hold any                               | Size                        |
+| Irregularity of offices and of all work space, authorised and completed                                                                           | The three figures of homes  |
+| What stood on the site of a building without homes, by buildings and by floor; the share of the work space demolished whose place homes took      | Earlier use; group of years |
+| Buildings without homes: the three waits and the six lines of endings, as for homes. The last wait goes on to the finish, not the certificate [2] | Months or years since       |
+| Offices approved under the yearly limit; the share of that space built, given back, and given back for homes                                      | Year; years since, by group |
+
+[2] Of 293 such buildings finished in 2005 to 2025, 5 have a certificate. Like the wait of homes, it
+reads from 2015 on, on 115 buildings.
+
+What the record has, 2005 to 2025, in million square feet:
+
+| Use           | Authorised | Completed | Added | Demolished |
+| ------------- | ---------- | --------- | ----- | ---------- |
+| Housing       | 54.0       | 49.6      | 4.9   | 0.7        |
+| All work      | 22.9       | 19.5      | 1.4   | 5.0        |
+| Offices       | 12.3       | 10.5      | 0.5   | 1.1        |
+| Institutional | 3.5        | 3.1       | 0.6   | 1.1        |
+| Shops         | 3.3        | 2.9       | 0.2   | 1.1        |
+| Hotels        | 1.6        | 1.2       | 0.03  | 0.05       |
+| Industrial    | 1.5        | 1.1       | 0.1   | 1.7        |
+| Medical       | 0.8        | 0.7       | 0.01  | 0.01       |
+| Unknown       | 5.5        | 7.2       | 2.2   | 1.1        |
+
+These leave out what has no size, so they are low. What counts and how a range is made is under
+[Floor by use](#floor-by-use).
 
 ## What a good score does not show
 
@@ -181,27 +236,63 @@ not read the record's sizes yet ([below](#floor-by-use-what-part-4-reads)).
 - **That it decides month by month.** The market refuses a month asked for out of order. It cannot
   stop an engine from reading all 252 months first and then building. **The review of every engine
   must check that it decides each month with what was known that month.**
-- **That it reads no answers.** Ids hold real years (`case:2004.0055`, `permit:2004…`), also when
-  the start is moved to 1990. They are opaque: no engine may read a date from one. What the start
-  does not know of a lot is an answer too ([below](#the-start-the-city-on-1-january-2005)).
+- **That it reads no answers.** An id holds the real year of its filing, and what the start does not
+  know of a lot is an answer too. No engine may read either
+  ([rules](#rules-for-learning-from-the-record) 3 to 6).
 - **That it builds in the right places.** Limits are today's, so nothing is scored by neighborhood.
+- **That it has the floor of a year right.** The record's range for one year is, in the middle year,
+  0.35 of the figure for housing authorised, 0.87 for all work space and more than the figure itself
+  for offices. Most of it lies above, for buildings with no size. An engine may be far off and still
+  be inside. Offices authorised in 2016 are 632,000 square feet, with a range from 496,000 to
+  1,988,000, since floor of unknown use may be offices in each building that names them. Such a year
+  tells little of an engine.
+- **That it knows how irregular work space is.** Independent buildings of the record's sizes give a
+  variance ratio of 0.63 to 1.40 for all work space authorised, where the record has 1.36, and of
+  0.62 to 1.40 completed, where it has 1.64 but may have 1.20 to 2.98. So neither ratio can tell a
+  good rule from chance.
+- **That an engine with no finding on work space is no better.** The record is tried with all its
+  cells high at once and all low at once, the furthest off it can be. On 45 of the 81 lines that
+  hides even an engine that is right. The other way round, a finding can fail at a mix of high and
+  low cells: none on homes does. On work space 20 of 105 can, and 3 of them do in more than 5% of
+  random draws: `into-retail` and `into-medical` of `shuffled-years`, and `completed-institutional`
+  of `average-year`, each a line of four cells.
+- **That garages became as much housing as it says.** 2,242 of the 3,303 jobs have an estimated
+  size.
+- **That it has changes of use right.** Three in four moves into a use have no size (1,166 of
+  1,536), and 30 of the 69 offices made into homes have none. The count of such jobs, 1,758, may
+  truly be a fifth lower or three fifths higher.
 - **That it is better, when the difference is small.** 100 runs tell only clear differences apart,
   and the record is one path of a city that could have gone otherwise.
 
 ## Rules for learning from the record
+
+Before you learn from it, read what the start
+[does not know or has wrong](#what-the-start-does-not-know-or-has-wrong) and
+[the record's weaknesses](#the-records-weaknesses).
 
 1. Learn from every record. No year and no part of the city is set aside.
 2. No rule names a date, a place or a project. A law may: it has both. A shock reaches the engine
    through the market, or as an event given to the run and named in its notes.
 3. **No rule uses "unknown" as a fact about a lot.** It is often unknown because the lot was redrawn
    or built on in 2005 or 2006. Values marked `carried-back` are of a later day. Today's height and
-   use limits may be used, as no others are held: name them as a concession. The later sizes of
-   buildings under way may set how large those buildings are, and nothing else.
-4. Pace is a result. Learn from what sites and projects did. If a setting was chosen to match yearly
+   use limits may be used, as no others are held: name them as a concession. The later counts of
+   homes of buildings under way may set how large those buildings are, and nothing else.
+4. **No rule looks for which floors are estimates, or for how a floor came to be known.** The start
+   marks all floor carried back alike, because which kind it is tells what became of the lot
+   ([below](#floor-on-the-lots)). Nor does a rule read anything from a building, plan or job under
+   way that has no floor.
+5. **No rule finds empty land by `use` or `floorAreaSqft` alone.** City Hall has `use`
+   `vacant-or-parking` and `floorAreaSqft` 0. Go by `floor` and `floorUse`. Where both are null on a
+   lot called vacant, a large building may still stand there
+   ([below](#what-the-start-does-not-know-or-has-wrong)).
+6. **No engine reads a date from an id.** Ids hold real years (`case:2004.0055`, `permit:2004…`),
+   also when the start is moved to 1990. Nothing in the code or the tests prevents it; the review of
+   every engine must check it.
+7. Pace is a result. Learn from what sites and projects did. If a setting was chosen to match yearly
    totals, name it in `setToMatchPace`; the report prints it.
-5. Check that a rule is steady: learn it again with a few years left out, in turn. A term that
+8. Check that a rule is steady: learn it again with a few years left out, in turn. A term that
    changes sign is not a finding.
-6. Use the rule learned from everything, not one of those.
+9. Use the rule learned from everything, not one of those.
 
 ## Adding an engine
 
@@ -215,35 +306,54 @@ run(start: EngineState, market: Market, months: number, seed: number, laws: Laws
    files, but no reader of the answers (step 7). Only types may come from `reference/history/`, and
    only `replay/today/` may import `src/` (`replay/boundary.spec.ts`).
 2. Return a history: `from` (`start.day`), `until` (the last day of the run, `2025-12-31` here),
-   `projects` and `cannotSay`. A run that covers less than the window is refused.
+   `projects` and `cannotSay`, with `jobs` and `officeApprovals` if it says anything of them. A run
+   that covers less than the window is refused.
 3. A project is made of buildings, alterations, demolitions and Planning cases, each with dated
    events and figures, and each building's `site` (what stood there, lot area, combined or not).
    Take the years from `start.day`, so that it also runs from 1990. A project under way that goes on
    keeps the ids of its things: the totals tell by them what the start had.
+   - **Floor** goes on a building (after the work) or a demolition (before it) as `floor`, written
+     by `floorOf({ office: 40_000, retail: 2_000 })` (`replay/lib/floor.ts`). Plain numbers are
+     measured as written, with no range. A building without homes has no homes counted and no
+     housing among its uses.
+   - **A job** adds floor to a standing building or changes its use, and stands in `jobs`, not among
+     the things: `added` by use, and `moved` from one use to another. Set `adds` and `changes` too,
+     and `uses`, what the building holds after the work: the count of changes goes by `changes`, so
+     a job with `moved` and `changes: false` is missing from it with no error, and a job that adds
+     floor of no known size is counted by `adds`. A garage made into homes is no change of use. A
+     job of the start that the engine finishes gets the start's square feet as sizes, by `exactly`.
+   - **An office approval** has its day, its square feet, what was built or given back, and when.
 4. Ask `market.month(at, city)` once a month, in order. `city` is what the run has built so far. The
    recorded market ignores it; a market that answers building can use it later. **Asking for later
    months ahead of time is looking ahead**: the law follows the last month asked for. Today's engine
    asks for the whole market first.
-5. `laws.officeLimit(at)` gives [the office limit](#the-office-limit) in force in a month. Ask for a
+5. `laws.officeLaw(at)` gives [the office limit](#the-office-limit) in force in a month. Ask for a
    month after the market has given it: a later month is refused, and so is any month before October
    1985, when there was no limit.
-6. A start lot's `lastSale` is the latest sale before the start that is
-   [known](#the-start-the-city-on-1-january-2005). Do not learn from the day being known.
+6. Do not look for which floors of the start are estimates (rule 4 above). Nothing in the code
+   prevents it; **the review of every engine must check it.** A start lot's `lastSale` is the latest
+   sale before the start that is [known](#the-start-the-city-on-1-january-2005). Do not learn from
+   the day being known.
 7. **An engine does not open the answers**, as it runs or before, as its module loads or it is made:
-   the record, the sales after the start, the market's series and the office rules. It gets what it
-   may know of them from its `start`, its `market` and `laws`.
+   the record and its floor, the approvals and the City's office balance, the sales after the start,
+   the market's series and the office rules. It gets what it may know of them from its `start`, its
+   `market` and `laws`.
    - As it runs, the replay's readers of the committed files, the hand files, the cost index, the
      raw cache and the record throw (`replay/lib/during-run.ts`). A refusal that an engine catches,
      of a file or of a later law, still fails its run. A run may not be async.
    - Before that, `boundary.spec.ts` holds `replay/engines/` and `replay/today/` to it: they import
-     no value from the readers of those, nor a data file. Two files may each do one thing:
-     `engines/index.ts` hands the record to the engines that test the score, and `today/engine.ts`
-     reads how lots were redrawn. A new folder of engines goes into the test's list.
+     no value from the readers of those, nor a data file. Nor do they from the start's own readers
+     (`start/state`, `start/standing`, `start/office`), which give what a run's start leaves out, or
+     from `replay/commands/` and `replay/guesses/`, which read the whole record. Two files may each
+     do one thing: `engines/index.ts` hands the record to the engines that test the score, and
+     `today/engine.ts` reads how lots were redrawn. A new folder of engines goes into the test's
+     list.
    - The code of those folders and of `replay/law/` may not name `node:fs` or a way to the history,
      the sales by lot or the City's list of office approvals, and nothing an engine imports may lead
      to `replay/sales/` or `replay/market/gather.ts`.
 8. List in `cannotSay` what it leaves out, by the names of the type `CannotSay`. Never fill in a 0.
-   **What it leaves out and does not name is read as none.**
+   **What it leaves out and does not name is read as none.** For work space: `floor-area`,
+   `floor-jobs`, `office-approvals`, `buildings-without-homes`, `demolitions-without-homes`.
 9. Add `notes`: concessions, settings that match pace (`setToMatchPace`), events given. Add `reads`:
    what it takes of the start and the market. `sameEveryRun` if it draws nothing at random.
 10. Register it in `ENGINES` (`replay/engines/index.ts`) as a function that gives a promise of it:
@@ -255,12 +365,15 @@ The same start, market and seed must give the same history.
 
 Every report compares the engine with both. Each gives a spread, not one number.
 
-- **`record-years`** draws years from the record at random. It knows the record's own sizes, times
-  and endings, so there it is enough to come close. Inside: 285 of 344 cells with many records.
-- **`pace-model`** gives each year from the year before and the change in home price. It covers pace
-  and two irregularity lines. **It is the one to beat on pace.** It beats `record-years` on 7 of the
-  12 pace lines, with no finding on the other 5. It is fitted on the years it is scored on, so its
-  scores flatter it.
+- **`record-years`** draws years from the record at random, with all that began in them: homes,
+  floor, jobs and office approvals. It knows the record's own sizes, times and endings, so there it
+  is enough to come close. Inside: 285 of the 344 cells of kinds, size, time, endings and sites, and
+  848 of 926 of work space. A project or an approval that is moved to another year is watched no
+  longer than it was. Of the waits that need the day work began it says nothing.
+- **`pace-model`** gives each year from the year before and one thing the market shows. It covers
+  pace, two irregularity lines, and the same of all work space authorised. **It is the one to beat
+  on those.** It beats `record-years` on 6 of the 12 pace lines, with no finding on the other 6, and
+  on work space authorised. It is fitted on the years it is scored on, so its scores flatter it.
 
 | Mean score, lower is closer      | `today` | Without cases | `record-years` | `pace-model` |
 | -------------------------------- | ------- | ------------- | -------------- | ------------ |
@@ -274,36 +387,52 @@ Every report compares the engine with both. Each gives a spread, not one number.
 | Buildings demolished             | 10.4    | 9.6           | 7.9            | 8.1          |
 | Irregularity of homes authorised | 1.02    | 1.10          | 0.38           | 0.055 [3]    |
 | Irregularity of homes completed  | 0.91    | 1.00          | 0.42           | 0.090 [3]    |
+| Work space authorised, sq ft     | missing | missing       | 466,000        | 352,000      |
 
 [3] Over 2 of the 3 figures, since the pace model gives no variance ratio. On those 2, `today` has
 0.35 for homes authorised and 0.44 for homes completed: still worse, by less than the table shows.
 
-In the pace model a rise in home price goes with more building. That holds whichever years are left
-out for homes and buildings authorised, and for buildings filed, begun, completed, demolished and
-added. It changes sign for homes filed, begun, completed, demolished and added: for those, do not
-build on it. The report prints each term with its range.
+For homes, what the market shows is the change in home price. A rise goes with more building. That
+holds whichever years are left out for homes and buildings authorised, and for buildings filed,
+begun, completed, demolished and added. It changes sign for homes filed, begun, completed,
+demolished and added: for those, do not build on it. The report prints each term with its range.
+
+For work space it is the share of offices that stand empty as the year begins. The square root of a
+year's square feet is 1,456, less 34.1 for each point of vacancy, less 0.018 of last year's root
+(R² 0.39). With about five years left out in turn the vacancy term stays between -34.3 and -40.4.
+Last year's term changes sign (-0.242 to 0.107) and says nothing: once vacancy is in, a busy year
+does not foretell another. The guess covers all work space authorised and its irregularity, and no
+other line of work space.
 
 ## Can the score fail?
 
-`selftest` runs four engines whose faults are known, and `check` runs it before every signoff that
-touches the replay or the committed record.
+`selftest` runs seven engines whose faults are known and prints eleven lines, four on homes and
+seven on work space. `check` runs it before every signoff that touches the replay or the committed
+record.
 
-| Engine           | What it is                                          | What must happen                                                      |
-| ---------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
-| `record`         | The history itself                                  | Every cell exact                                                      |
-| `shuffled-years` | The history's years in a wrong order                | Fails on pace and on how a year follows the last; right on sizes      |
-| `independent`    | Projects of the right sizes, with nothing in common | Right on sizes and the largest buildings; fails on the variance ratio |
-| `average-year`   | The same average year each year                     | Worse than both guesses on every pace line it gives                   |
+| Engine           | What it is                                                                    | What must happen on homes                                             | What must happen on work space                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `record`         | The history itself                                                            | Every cell exact (781)                                                | Every cell exact (936)                                                                                         |
+| `shuffled-years` | The history's years in a wrong order                                          | Fails on pace and on how a year follows the last; right on sizes      | The same                                                                                                       |
+| `independent`    | Projects of the right sizes, with nothing in common                           | Right on sizes and the largest buildings; fails on the variance ratio | Right on the largest buildings. Its variance ratio is printed and not judged: chance gives what the record has |
+| `average-year`   | The same average year each year                                               | Worse than both guesses on every pace line it gives                   | Worse than `record-years` on all work space completed and on offices; better than a guess on no flow           |
+| `uses-exchanged` | The history, with offices, shops and industrial space exchanged               |                                                                       | Worse than `record-years` on each of the three, authorised and completed; exact on the sum and on mixed uses   |
+| `even-floors`    | The history, with a year's buildings all of the same work space               |                                                                       | Outside on the share of the largest 1, 5 and 10%; exact on the count of buildings                              |
+| `all-finished`   | The history, but no building without homes ends and no approval is given back |                                                                       | 0 in every cell of what ended and was given back, and outside wherever the record is surely above 0            |
+
+**Open.** Before a new engine is judged on work space, the ends of the range at which a finding is
+tried have to be looked at again: on work space all cells high at once hides engines that are
+better.
 
 ## 1990 to 2004
 
 `run <engine> --from 1990` runs the city of 2005, its dates moved back 15 years, under the market of
-1990 to 2004. Every day of the start moves by whole years, a lot's `lastSale` too. It compares the
-shape of the swings with the Census count of homes permitted, which is not in the history. The level
-says nothing: the city is the wrong one. **It is a description of one stretch of 15 years, with no
-verdict.** The history itself is only 0.68 in step with the Census (1 is perfect), so no engine
-built on it can be expected to do better. The low and the high are the three years with the lowest
-and the highest average, named by the middle one.
+1990 to 2004. Every day of the start moves by whole years: a lot's `lastSale`, the jobs under way
+and the office balance too. It compares the shape of the swings with the Census count of homes
+permitted, which is not in the history. The level says nothing: the city is the wrong one. **It is a
+description of one stretch of 15 years, with no verdict.** The history itself is only 0.68 in step
+with the Census (1 is perfect), so no engine built on it can be expected to do better. The low and
+the high are the three years with the lowest and the highest average, named by the middle one.
 
 | Figure (Census)                                                   | `today`       | Without cases             | `pace-model`  |
 | ----------------------------------------------------------------- | ------------- | ------------------------- | ------------- |
@@ -330,7 +459,85 @@ several parcels the last sale may be later than this. Null: none known. On a lot
 known day tells that it had not sold between the start and that roll: a small look ahead, which no
 engine should learn from. 61,039 of the 153,686 lots have a day.
 
-**The start check fails.** `start-check` builds the state of 2007 the same way, adds the history's
+### Floor on the lots
+
+Each lot has `floor`, in square feet with a low and a high, and `floorUse`: the use by the roll's
+code, finer than `use`, and given also on a lot with homes. A lot that the roll calls mixed or
+miscellaneous is `unknown`. Every lot in use has a `floorUse`. It is null only where the roll says
+nothing of a building: on a lot with no use, and on a vacant one with no floor. A lot in use only
+for the homes that a later demolition took down has `housing`: a null would tell that a house was
+taken down.
+
+The roll gives the floor of 142,687 lots. Where it gives none, the floor is **carried back**, on
+4,260 lots with 114.3 million square feet:
+
+| From                                                                                                                                         | Lots  | Million sq ft |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------- |
+| The shape of what stood there in spring 2023, when nothing says that it was built later                                                      | 3,143 | 84.8          |
+| What a later demolition took down                                                                                                            | 82    | 0.8           |
+| A source that states it, where the shape misleads or is not that of the day                                                                  | 4     | 1.7           |
+| **An estimate**: the usual floor of lots of the same use and stories and about as much ground. 578 lots are in use (15.5), 453 vacant (11.5) | 1,031 | 27.0          |
+
+- **The estimates are weak.** All floor carried back has one range: a figure is taken to be 0.62 to
+  1.87 times the truth. That holds for 80% of them together, but for 89% of the shapes, 79% of the
+  demolitions and 52% of the estimates. The demolitions were held to the roll of 2007, and 245 of
+  the 538 have their size from a tax roll themselves, so theirs flatters.
+- **A shape can leak what came later.** A lot takes none where a building or a demolition was
+  finished since the day, where a building was authorised and is not finished, where the roll of
+  2015 has a building of 2005 or later, where a job has added floor since, or where the roll of 2007
+  says nothing of a building (no use, or vacant with no year built).
+  `replay/hand/standing-2005.json` says, with a source each, which of 25 large lots had their
+  building on the day: 16 did, 3 did not, and of 6 nothing says.
+- **So a lot with no shape would be known for one that was built on.** That is why the others have
+  an estimate, with the same mark and range: every lot in use has a floor, and every vacant one with
+  a year built. None is given on 6,739 lots of which the roll says nothing. That is not to say that
+  nothing stood there.
+
+**An engine may not look for which floors are estimates.** They are not marked, but they can be
+found. A classifier given all fields of a lot tells an estimate from a shape with a score of 0.892
+(0.5 is chance, 1 certain), and with 0.806 when the floors are hidden from it. An engine that
+repeated the estimate's own rule could pick out 528 of the 578 on lots in use. 53% of those lots
+were built on or added to since, against 3.4% of the other lots in use with floor carried back. The
+floors also tell something of later work on the lots with floor carried back: a score of 0.809 with
+them and 0.725 without. Over all lots they tell nothing (0.733 and 0.731).
+
+### Floor under way
+
+A building, a job or a plan under way has a floor **only when Planning or the permit's own words had
+stated it by the day**. All others have none, alike.
+
+| Under way                                   | All    | With a floor | Held back: known only from later |
+| ------------------------------------------- | ------ | ------------ | -------------------------------- |
+| Buildings                                   | 1,095  | 100          | 580                              |
+| Jobs on standing buildings (`jobsUnderWay`) | 2,507  | 98           | 410                              |
+| Projects with only a Planning case (`plan`) | 22,644 | 1,757        | not counted                      |
+
+**Why later sizes are not carried back:** most work that has one was finished, so to have or to lack
+a size would tell an engine how the work ended. The start's counts say how many are held back, and
+an engine is not given them. So an engine has to guess how large these are from their use, homes and
+stories. 1,057 of the jobs were given up later; nothing in the start tells which.
+
+### The office balance on the day
+
+`office` is the balance of the [office limit](#the-office-limit) as it stood on 1 January 2005:
+
+| What                                                                 | Square feet |
+| -------------------------------------------------------------------- | ----------- |
+| Left for small projects                                              | 314,714     |
+| Left for large projects                                              | 385,861     |
+| Offices lost since 1986 that have not come back to the balance yet   | 337,010     |
+| Approved and not built, 36 approvals. Already taken off what is left | 6,735,421   |
+
+**It is not the balance the City prints today.** The City's list is corrected afterwards: approvals
+taken back later are out of its yearly tables, and one of 2002 is counted in a row of 2008. On the
+day they held their space. The printed balance would tell an engine which approvals fail. They are
+among the 36 here, and nothing says which. Two agents read the 31 approvals in question, each apart
+(`replay/hand/office-approvals-2005.json`). Where no document says when an approval was taken back,
+it is taken as held. A start made for another year has no balance.
+
+### The start check fails
+
+`start-check` builds the state of 2007 the same way, adds the history's
 work, and compares the homes added by 2015 with the 2015 roll. The bar is a gap of 0.1; the gap is
 **0.471** (the roll adds 5,757 homes, the history 3,046). It exits 1.
 
@@ -364,10 +571,18 @@ What this means for a score: engines are scored against the history, never the r
 from the roll, so do not trust the homes on a single lot, least of all in an old apartment building
 or in affordable housing.
 
-What the start does not know, or has wrong:
+### What the start does not know, or has wrong
 
 - **Homes unknown on 2,992 lots.** 1,221 lots are not on the roll at all. Most of them were redrawn
   into other lots in 2005 or 2006, before that first roll; land exempt from tax is another reason.
+- **Public buildings read as vacant land.** The roll calls untaxed buildings vacant, with no homes
+  and a floor of 0. City Hall (0787001) is one. 921 lots have `use` `vacant-or-parking` and
+  `floorAreaSqft` 0, while `floor` holds 52.9 million square feet (11.5 of them on the 453 lots with
+  an estimate) and `floorUse` says what for: 473 are institutional. On 5,375 more lots called vacant
+  `floor` and `floorUse` are null, and a large building may stand there all the same, as at Moscone
+  (3734091): 1,326 of them have a shape of 2023, 32.3 million square feet, some of it built since.
+  On the other 3,339 lots with floor carried back `floorAreaSqft` is null. **So go by `floor` and
+  `floorUse`, never by `use` or `floorAreaSqft` alone.**
 - **"Unknown" is no fact about a lot.** Values are missing most often where a lot was soon to be
   redrawn or built on, so a rule that uses the gap reads the answer. The file marks the lots off the
   roll (`onRoll`) and those retired since (`outline`). An engine is given neither mark, but it can
@@ -376,8 +591,12 @@ What the start does not know, or has wrong:
 - **Some old apartment buildings are far too low** on the roll of 2007. The table above names six.
 - **Sizes left out.** A count of homes the floor cannot hold (under 120 sq ft a home) is taken as
   unknown: 10 rows of 2007 with 8,762 homes. So is a height of more than 80 stories.
-- **Sizes from the future.** 422 buildings under way (4,192 homes) had no size by the day and carry
-  the one permitted later. 10 have none.
+- **Homes from the future.** 422 buildings under way (4,192 homes) had no count of homes by the day
+  and carry the one permitted later. 10 have none. 218 of the 422 were finished, so the mark tells
+  something of what came after.
+- **A building under way on a lot with no use, stories or year built was finished more often**, 80
+  to 87% against 48 to 66%: those values were forgotten because the lot was built on. No engine may
+  read that.
 - **70 buildings under way (1,792 homes) name no lot.** An engine cannot place them.
 - **Some lots are finished on the roll and open in the history**, for ever or for years. They stand
   and are under way at once. A lead for the record: completions it lacks.
@@ -536,18 +755,22 @@ the rule is applied.
 **The count.** A run keeps its own, `officeLimit(opening)` of `replay/law/office-limit.ts`. It is
 stepped once a month with the law of that month, and a period opens in October. It says which part a
 project falls in (small, large or exempt) and whether there is room, approves it, gives the space
-back when an approval is revoked, at any time, and takes in office space lost, which returns when the
-law allows. The affordable homes it is given are those with a **first construction document** that
-year, not those finished. Its spec holds the opening of a period (`openPeriod`) to the City's own
-balances, in six years from 1985 to 2026. From April 2024 a demolition may be taken off a project's
-new space or passed to the count as space lost: the caller chooses one, or it is credited twice.
+back when an approval is revoked, at any time, and takes in office space lost, which returns when
+the law allows. The affordable homes it is given are those with a **first construction document**
+that year, so homes permitted, not homes finished. Its spec holds the opening of a period
+(`openPeriod`) to the City's own balances, in six years from 1985 to 2026.
+
+**Do not credit space twice.** Offices that a project converts come off its new space under every
+law, and those it demolishes from April 2024. From the period of October 2024 on, space passed to
+the count as lost comes back to the large part, of whatever year it is. So space that was taken off
+its project and also passed as lost is credited a second time, for a conversion as for a demolition.
+Nothing in the code sees it: the caller chooses one.
 
 **It does not count** office space that needs no approval though the code takes it from the yearly
 figure (section 321(a)(2): on Port and redevelopment land, governments' own buildings, some exempt
 structures), Executive Park, or Central SoMa's cap and reserve.
 
-No opening balance for 2005 is held, nor the projects approved and not built by then: they come with
-part 4 of the construction record's spec.
+The balance a run starts with is [the start's](#the-office-balance-on-the-day).
 
 ## The record's weaknesses
 
@@ -555,95 +778,103 @@ part 4 of the construction record's spec.
   this, not the city.
 - Work begun has a day only from late 2014.
 - Alterations that add homes are known from 2005. In years before, a 0 is not a 0.
-- It reads homes alone. The history holds floor area by use, permits that change floor area or use,
-  and office approvals ([reference-record.md](reference-record.md#floor-area-and-use)); the replay
-  passes them by until part 4 of their spec, and the sizes made from them too (below). Past height
-  and use limits are not held. No homes figure moved when they came in, but `homes-lines` against
-  the record before them (29 December 2026) gives 217 lines, not none, on 79 projects: 79 first
-  heard of, 79 last heard of and 59 of state (43 from open to ended, 15 to delivered, 1 to delivered
-  in part). Each of the 79 is made of space alterations alone. The record held 79 of their 82
-  permits before, with nothing resolved, so those projects had no day and stood open; now they have
-  their permits' days and endings. `homes-lines` does not compare the ties between projects:
-  `tiedTo` grew on 504 old projects (on 492 of them only to new ones), `replaces` on 7, `replacedBy`
-  on 1 and `replacedWithin` on 4.
+- Past height and use limits are not held.
+- **21 buildings stand with no completed day**, on lots with 3,828,937 square feet on the roll (the
+  whole floor of those lots, which is more than theirs). They are open here for ever, 300 Toni Stone
+  (319,119) among them, and in no line of floor completed. None is filled in. They are listed by
+  `npx tsx reference/cli.ts history area missing`.
+- **Much has no size.** Of 825 buildings authorised that hold work space, 375 lack the size of some
+  use, and so do 393 of the 671 demolitions. 29 buildings with homes and a known total, 2.95 million
+  square feet, have no part of it told as housing: they stay out of its line.
+- **Sizes are of what was approved more than of what was built.** Of the buildings finished in 2005
+  to 2025, 644 have Planning's figure whole, 33.5 of 73.1 million square feet. For 243 of the
+  buildings that Planning's figure sizes, whole or as a share, about 3 million, no roll or shape
+  bears it out and nobody has read them: it may be of a campus or an older plan.
+- **Shapes read low.** 409 of the buildings finished in 2005 to 2025 are sized by a shape, whole or
+  in part: 13.2 of 73.1 million square feet. Homes read by shape are about 14% low. The most
+  doubtful is 2455 Golden Gate Avenue (`permit:201008068321`), a school building of 2014: 719,170,
+  somewhere between 451,000 and 1,705,000.
+- **Whole buildings that may not have moved.** Of the 61 that jobs of 2005 to 2025 may have turned
+  to another use, 0.86 million square feet, about 64 in 100 did. They are in the figure, and out of
+  the low.
+- **Two buildings told as one.** `permit:201606149952` repeats `permit:201606149954`, whose size
+  holds both Mission Bay towers. They count as two buildings and one floor, so the lines of size see
+  one very large one.
+- **Some sizes hold floor that they should not.** The lines of unknown use are too high most of all,
+  and then offices authorised in 2005. Three kinds are known:
+  - **Garages as space of unknown use**, though parking is in no total. 44 buildings hold 1,008,759
+    square feet. 17 of them were finished in 2005 to 2025, 457,192 of the 7.2 million of unknown use
+    completed; 14 were authorised then, 291,009 of 5.5 million. 28 demolished garages of those years
+    add 265,685, of 1.1 million. The largest is 1670 Owens Street (`permit:200801243180`), 252,167.
+  - **A case's figure for the whole building where part of it stood before.** The largest is 55
+    Ninth Street (`permit:200408111247`): 568,160 square feet of offices, of which 300,000 stood;
+    the City approved 268,000. It was given up in 2007 and never built, so only the lines of floor
+    authorised hold it. In 17 finished buildings it comes to about 125,000 too much.
+  - **A roll that sums an older building on the lot.** 63 sizes, 2.0 million square feet, of which
+    about 0.7 million is the older floor; 15 of them were finished in 2005 to 2025, about 133,000 of
+    303,000. 720 Mission Street (`permit:200308202605`) has 167,176: the roll adds an older building
+    of 104,176 (1906) to 63,000 of 2008. The permit's own building has no completion in the record,
+    so it too is in the lines of floor authorised alone.
+- **Some approvals have a day that misleads.** 654 Minnesota Street may be of 2007 or 2008. 1455
+  Third Street and two more (373,487 square feet) and 5M (633,500) are of several buildings, and
+  count as built with the first; the low of the share built goes by the last.
+- **What the City gives no permit for is not here**: federal land above all.
 
-## Floor by use: what part 4 reads
+## Floor by use
 
-The record now has the size of each building, demolition and job in square feet by use, made in
-[reference-record.md](reference-record.md#sizes). The replay reads none of it yet. Part 4 reads:
+The replay reads the record's sizes, in square feet by use
+([reference-record.md](reference-record.md#sizes)), and puts them on its buildings, demolitions and
+jobs (`replay/record/floor.ts`). Office approvals come from the City's list
+(`replay/record/office.ts`). What counts is said in one place, `replay/measures/work/counted.ts`,
+for the record and for every engine.
 
-- **`readSizes(dataDir)`** (`reference/sizes/read.ts`), with `reference/data`: `things` by id,
-  `jobs`, `projects` by project, `lots` by lot, `spreads`, and `key`, which a check for stale files
-  can hold on to. The step's code (`reference/sizes/step.ts` and what makes the sizes) is not
-  needed.
-- **`rangeOfSum(amounts, spreads)`** (`reference/sizes/range.ts`) for every total with a low and a
-  high. The uses of one building, or the parts of one job, go in as a list, since they are wrong
-  together. Adding the lows and the highs of many gives a range that is far too wide. Floor that may
-  not be there at all goes out of the low whole, so the low of a sum with flagged plans or doubtful
-  moves says little: sum those apart, and say so.
-- **`things` and `jobs`** for the floor finished, taken down, added, removed and moved each year.
-  Floor made for a use is added plus moved to it, floor lost is removed plus moved from it; moved
-  floor is neither built nor demolished.
-- **`projects`** for work under way that has no building yet.
-- **`lots`** for the lots of the start that have no area on the roll. A row is `squareFeet`, `low`
-  and `high` alone, no `Amount`, so `rangeOfSum` does not take it. It is what stood in spring 2023,
-  so a lot rebuilt since 2005 shows the new building. Every lot is read at 4.10 m a floor, that of
-  buildings with other uses than homes, so homes read about 14% low. Where several lots share one
-  outline, only the first has a row.
+**What counts:**
 
-How to join them to the history:
+- A building counts with its floor after the work, in the year it was authorised and in the year it
+  was completed. A demolition counts with the floor before it.
+- Two permits for one building are two buildings, and their floor counts once.
+- A job counts in the year its last permit was finished. The floor it makes is added; the floor it
+  gives another use is moved, and that is neither built nor demolished. A job whose floor is a
+  building's own is left out.
+- Refits do not count. Floor taken out by an alteration has no line: too few have a size.
+- Parking is in no total. A garage made into homes has a line of its own, apart from other changes
+  of use.
+- An office approval counts on its day, with its square feet. One that grew from small to large is
+  two, each on the day it was given. The Alexandria District's 1,122,980 square feet of 2008 are
+  five approvals of 2002 to 2007, and stand as those.
 
-- `things` have the history's ids (`permit:201910073785`) and no state or day: take both from the
-  history. A job's `id` and `permits` are numbers alone (`201910073785`), and it has its `state`.
-- **The sizes' jobs are not the history's.** 150 join several jobs of `wholeJobs`, and some of those
-  are parted, so 158 of the history's counted permits are no job's `id`. Look a job up by any of its
-  `permits`.
-- **23 finished jobs have permits completed in different years.** One rule has to say which year is
-  the job's; `sizes report` takes the last.
-- What counts and what does not (below) wants to be one function that every reader of the replay
-  shares, or two of them will differ.
+**What is estimated,** and marked so:
 
-What must not go into a total:
+- The housing of a building with homes and no known size: its homes times the middle square feet a
+  home of sized buildings with about as many. 289 of the 2,220 authorised.
+- A garage or storage made into homes with no known size: the middle of the sized ones that made
+  about as many homes. 2,242 of 3,303.
 
-- a job with `notCounted`: its floor is a building's, or keeps its use;
-- a thing with `sameAs`, which repeats another permit's building, or with the state `ended`, which
-  keeps its row;
-- `parking`, which is beside every total. What a job moves from `parking` is floor that no total
-  held.
+Everything else with no size is left out of the figure and allowed for in its high.
 
-What part 4 has to decide or work out:
+**How a range is made:**
 
-- **Plans beside a building.** 603 of the 3,840 plans are flagged `built-on-lot` or
-  `later-plan-on-lot`: the site may be used up, so the low is 0. Counting them all counts some floor
-  twice; counting none loses some.
-- **Plans given up have no row.** 30 cases were filed before 2005, ended after it and have no
-  building and no row, with 1.24 million square feet at Planning. The start counts such work as
-  under way in 2005. Their floor is in the history's figures.
-- **No figure at all.** An open building, or a garage made into homes, that no source sizes has no
-  estimate. `none` says why, and `cost-too-low` that floor is missing. For the 4,039 garages, an
-  estimate a home from those that state one is worth weighing.
-- **`unknown` use.** 7.2 million of the 73.1 million square feet built in 2005 to 2025 are in
-  buildings whose uses nothing splits. A score by use needs a line for it.
-- **Approved is not built.** 740 finished buildings, three tenths of all the floor of those sized,
-  have Planning's figure as approved, whole. Another 235 have a share of one, 5.8 million square
-  feet.
-- **Planning's figure alone is often of more than the building**: a campus, a whole case, a plan
-  given up. The large ones were read and mended by hand. 243 smaller ones of 2005 to 2025 stay as
-  they are, about 3 million square feet with no roll or shape within 1.5 times.
-- **Two towers told as one.** `permit:201606149952` is `sameAs` `permit:201606149954`, whose size by
-  hand holds both, so a count of buildings that leaves out `sameAs` loses one. Nobody has looked for
-  others.
+- Sizes are added with `rangeOfSum` (`reference/sizes/range.ts`), which takes their errors as
+  separate and each source's lean as shared. Adding the lows and the highs of many gives a range far
+  too wide.
+- What has no size raises the high by the middle size of each use it lacks, and by no more than a
+  known total leaves.
+- Floor of unknown use raises the high of each use its building names, by all of it.
+- Whether a permit adds floor or changes a use was judged, with a chance. The chance never moves the
+  figure. The low leaves out what is likely wrong, and the high takes in what is likely right among
+  the finished permits that could not be judged: about 620 that add floor, 1,040 garages and 1,100
+  changes of use.
 
 ## The files
 
-| Folder or file                             | Holds                                                              | Stale when                                                                                                                                     | Renew with                     |
-| ------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `replay/sources.json`, `sources.lock.json` | The replay's own sources and the hashes of what was fetched        | A source is added or should be newer                                                                                                           | `fetch`                        |
-| `replay/hand/`                             | Figures read by hand: asking rent, offices, hotels and shops       | A new report                                                                                                                                   | by hand                        |
-| `replay/data/lots/`                        | Lots, their changes, the rolls of 2007 and 2015, sites, last sales | The history changes, a source's lock changes, or `replay/lots/`, `lib/form.ts`, `lib/days.ts` and the like                                     | `lots` (needs the raw cache)   |
-| `replay/data/sales/`                       | Sales by lot and homes sold by year                                | A source's lock, or `sales/from-roll.ts`, `commands/sales.ts`, `lots/roll.ts` or `lots/parcels.ts` changes                                     | `sales` (needs the raw cache)  |
-| `replay/data/market/`                      | The series                                                         | A source's lock, the three hand files, the sales by year, the cost index, `replay/market/` (but `recorded.ts`) or `commands/market.ts` changes | `market` (needs the raw cache) |
-| `replay/data/start/`                       | The state of 1 January 2005                                        | The history, `replay/data/lots/`, or the code that builds it gives another result                                                              | `start`                        |
+| Folder or file                             | Holds                                                                                                                                                                                             | Stale when                                                                                                                                                                                      | Renew with                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `replay/sources.json`, `sources.lock.json` | The replay's own sources and the hashes of what was fetched                                                                                                                                       | A source is added or should be newer                                                                                                                                                            | `fetch`                        |
+| `replay/hand/`                             | Figures read by hand: asking rent, offices, hotels and shops; the approvals of 2005 and what stood then; the finished day of an approval that the City's list leaves out (`office-finished.json`) | A new report                                                                                                                                                                                    | by hand                        |
+| `replay/data/lots/`                        | Lots, their changes, the rolls of 2007 and 2015, sites, last sales                                                                                                                                | The history changes, a source's lock changes, or `replay/lots/`, `lib/form.ts`, `lib/days.ts` and the like                                                                                      | `lots` (needs the raw cache)   |
+| `replay/data/sales/`                       | Sales by lot and homes sold by year                                                                                                                                                               | A source's lock, or `sales/from-roll.ts`, `commands/sales.ts`, `lots/roll.ts` or `lots/parcels.ts` changes                                                                                      | `sales` (needs the raw cache)  |
+| `replay/data/market/`                      | The series                                                                                                                                                                                        | A source's lock, the three hand files, the sales by year, the cost index, `replay/market/` (but `recorded.ts`) or `commands/market.ts` changes                                                  | `market` (needs the raw cache) |
+| `replay/data/start/`                       | The state of 1 January 2005: `lots`, `under-way`, `jobs-under-way` and `state`, which holds the office balance                                                                                    | The history, the sizes, `replay/data/lots/`, the City's office lists, `standing-2005.json`, `office-approvals-2005.json` or their code changes, or the code that builds it gives another result | `start`                        |
 
 Renew what is stale in this order: `lots`, `sales`, `market`, `start`, and commit them together.
 `check` says which file is stale and what to run; signoff runs it (`replay:check`). The record as
@@ -655,19 +886,19 @@ assessor's roll is open data (PDDL).
 
 All are `npx tsx replay/cli.ts <command>`. Exit 0: ran. 1: failed. 2: could not run.
 
-| Command                                           | Does                                                                                                                                                                                                                                                                                                                       |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run <name> [--from 1990] [--seeds <n>] [--json]` | Runs an engine or a guess and reports, with the totals over the years. Names: `today`, `today-without-cases`, `record-years`, `pace-model`, and the four of `selftest`. Exit 0 whatever the score. `--seeds` for a trial, kept in its own file. `--json` prints the data. `record-years` and `record` cannot run from 1990 |
-| `run today --dataset <folder>` or `--version <v>` | The same with another dataset, also for `today-without-cases`. The default is the tree's version, read from staging                                                                                                                                                                                                        |
-| `check`                                           | Every committed file is current, and the self-test passes. About 40 seconds. A signoff step                                                                                                                                                                                                                                |
-| `selftest`                                        | The four engines with known faults. About 40 seconds                                                                                                                                                                                                                                                                       |
-| `start-check`                                     | The start check above, with its largest 20 lots. Exit 1 past the bar, as now                                                                                                                                                                                                                                               |
-| `record`                                          | How many projects and things the record holds                                                                                                                                                                                                                                                                              |
-| `measures`                                        | Every measure of the record, with its range and the records behind it                                                                                                                                                                                                                                                      |
-| `homes-lines --out <file>` or `--against <file>`  | Saves what the history, the measures and the two guesses say of homes, or compares today's with a saved file, to show that a change to the record moves no homes line. New floor areas, office approvals and projects with no homes are no difference. Exit 1 with a line for each difference                              |
-| `fetch [<id>...]`                                 | Fetches the sources, or those named, into the shared raw cache                                                                                                                                                                                                                                                             |
-| `lots`, `sales`, `market`                         | Write their folder of `replay/data/`, in this order, and `start` after them                                                                                                                                                                                                                                                |
-| `start [--year <y>]`                              | Writes `replay/data/start/`, and prints its counts and what became of the projects under way; for a later year only prints them                                                                                                                                                                                            |
+| Command                                           | Does                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `run <name> [--from 1990] [--seeds <n>] [--json]` | Runs an engine or a guess and reports, with the totals over the years. Names: `today`, `today-without-cases`, `record-years`, `pace-model`, and the seven of `selftest`. Exit 0 whatever the score. `--seeds` for a trial, kept in its own file. `--json` prints the data. `record-years`, `record`, `uses-exchanged`, `even-floors` and `all-finished` cannot run from 1990 |
+| `run today --dataset <folder>` or `--version <v>` | The same with another dataset, also for `today-without-cases`. The default is the tree's version, read from staging                                                                                                                                                                                                                                                          |
+| `check`                                           | Every committed file is current, and the self-test passes. About 45 seconds on an idle machine. A signoff step                                                                                                                                                                                                                                                               |
+| `selftest [--part homes\|work]`                   | The seven engines with known faults, eleven lines; or one part of them. About 40 seconds                                                                                                                                                                                                                                                                                     |
+| `start-check`                                     | The start check above, with its largest 20 lots. Exit 1 past the bar, as now                                                                                                                                                                                                                                                                                                 |
+| `record`                                          | How many projects, things, jobs and office approvals the record holds                                                                                                                                                                                                                                                                                                        |
+| `measures [--family <name>]`                      | Every measure of the record, or those of one family, with its range and the records behind it                                                                                                                                                                                                                                                                                |
+| `homes-lines --out <file>` or `--against <file>`  | Saves what the history, the measures and the two guesses say of homes, or compares today's with a saved file, to show that a change to the record moves no homes line. New floor areas, office approvals and projects with no homes are no difference. Exit 1 with a line for each difference                                                                                |
+| `fetch [<id>...]`                                 | Fetches the sources, or those named, into the shared raw cache                                                                                                                                                                                                                                                                                                               |
+| `lots`, `sales`, `market`                         | Write their folder of `replay/data/`, in this order, and `start` after them                                                                                                                                                                                                                                                                                                  |
+| `start [--year <y>]`                              | Writes `replay/data/start/`, and prints its counts, floor and office balance included, and what became of the projects under way; for a later year only prints them                                                                                                                                                                                                          |
 
 Run the two engines of today through the test queue:
 `npx chreode run -- npx tsx replay/cli.ts run today`.

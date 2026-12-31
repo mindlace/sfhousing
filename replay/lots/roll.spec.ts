@@ -40,6 +40,7 @@ describe('the roll', () => {
         lot: '0001001',
         homes: 2,
         use: 'housing',
+        code: 'SRES',
         stories: 4,
         floorAreaSqft: 2000,
         yearBuilt: 1925,
@@ -83,7 +84,7 @@ describe('the roll', () => {
     ]);
   });
 
-  it('takes the use of the parcel with the most floor area', () => {
+  it('takes the use and the code of the parcel with the most floor area', () => {
     const none = { number_of_units: '0.0', property_class_code: 'X' };
     const landLotOf = new Map([['0001002', '0001001']]);
     const rows = of(
@@ -93,7 +94,7 @@ describe('the roll', () => {
       ],
       landLotOf
     );
-    expect(rows).toMatchObject([{ use: 'commercial' }]);
+    expect(rows).toMatchObject([{ use: 'commercial', code: 'COMO' }]);
   });
 
   it('keeps each year apart, only what is asked for, and counts parcels with no file', () => {

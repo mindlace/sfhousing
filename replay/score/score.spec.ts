@@ -1,14 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CannotSay, Reading } from '../lib/form';
 import { seeded } from '../lib/random';
-import { allLines } from '../measures';
+import { allLines, FAMILIES } from '../measures';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { coverage, runsOf, scoreRuns, type Runs } from './score';
 
 const PACE = 'pace/homes-authorised';
 
-const record = (line: string, cell: string, value: number | null, low = value, high = value) =>
-  ({ line, cell, value, low, high, n: 1 }) satisfies Reading;
+const record = (
+  line: string,
+  cell: string,
+  value: number | null,
+  low: number | null = value,
+  high: number | null = value
+) => ({ line, cell, value, low, high, n: 1 }) satisfies Reading;
 
 /** Runs of one line, a list of each cell's values, one a run. */
 const runs = (
@@ -103,21 +108,47 @@ describe('a line', () => {
 });
 
 describe('against a guess', () => {
-  // The record's ranges are 4 and 2 wide, so a mean difference below 1.5 says nothing.
   const readings = [record(PACE, '2005', 10, 8, 12), record(PACE, '2006', 10, 9, 11)];
   const at = (x: number) => runs(PACE, { '2005': [x], '2006': [x] }, { sameEveryRun: true });
   const guess = { ...at(14), id: 'guess' };
 
-  const verdict = (engine: Runs) => scoreOf(readings, engine, [guess]).against.guess;
+  const verdict = (engine: Runs, of = readings) => scoreOf(of, engine, [guess]).against.guess;
 
-  it('says better or worse of a difference as large as half the range', () => {
+  it('says better or worse of a difference that stands at the value and at both ends', () => {
     expect(verdict(at(12.5))).toMatchObject({ meanCrps: 4, ownCrps: 2.5, verdict: 'better' });
     expect(verdict(at(15.5))).toMatchObject({ meanCrps: 4, ownCrps: 5.5, verdict: 'worse' });
   });
 
-  it("makes no finding of a difference smaller than the record's range", () => {
-    expect(verdict(at(12.6)).verdict).toBe('no finding');
-    expect(verdict(at(14)).verdict).toBe('no finding');
+  it('makes a finding of a small difference under a wide range, which does not hide it', () => {
+    const wide = [record(PACE, '2005', 10, 0, 13), record(PACE, '2006', 10, 0, 13)];
+    expect(verdict(at(13.5), wide).verdict).toBe('better');
+    expect(verdict(at(14.5), wide).verdict).toBe('worse');
+  });
+
+  it('makes no finding where one end of the range is for the engine and the other against', () => {
+    // The engine is nearer to 10 and to 8, the guess to 12.5.
+    const high = [record(PACE, '2005', 10, 8, 12.5), record(PACE, '2006', 10, 8, 12.5)];
+    expect(verdict(at(10), high).verdict).toBe('no finding');
+    // The guess is nearer to 14 and to 15, the engine to 11.5.
+    const low = [record(PACE, '2005', 14, 11.5, 15), record(PACE, '2006', 14, 11.5, 15)];
+    expect(verdict(at(10), low).verdict).toBe('no finding');
+  });
+
+  it('makes no finding of a tie at one end', () => {
+    // 12 and 14 are as far from 13.
+    const tied = [record(PACE, '2005', 10, 9, 13), record(PACE, '2006', 10, 9, 13)];
+    expect(verdict(at(12), tied).verdict).toBe('no finding');
+  });
+
+  it('takes the value of a cell with no low or high for them', () => {
+    const open = [record(PACE, '2005', 10, null, null), record(PACE, '2006', 10, 8, null)];
+    expect(verdict(at(12), open).verdict).toBe('better');
+    expect(verdict(at(16), open).verdict).toBe('worse');
+  });
+
+  it('gives the scores at the value of the record, whatever the range', () => {
+    const wide = [record(PACE, '2005', 10, 0, 30), record(PACE, '2006', 10, 0, 30)];
+    expect(verdict(at(12), wide)).toMatchObject({ ownCrps: 2, meanCrps: 4 });
   });
 
   it('makes no finding of a tie on a record with no range', () => {
@@ -156,6 +187,34 @@ describe("a finding and the runs' own noise", () => {
     const [off, near] = [noisy('off', 25, 1), noisy('near', 10, 2)];
     expect(verdict(off, near)).toBe('worse');
     expect(verdict(near, off)).toBe('better');
+  });
+
+  it('makes no finding where the difference at one end is no more than chance', () => {
+    const [far, near] = [noisy('far', 30, 1), noisy('near', 29, 2)];
+    const at = (high: number) => {
+      const ranged = years.map((year) => record(PACE, year, 10, 10, high));
+      return scoreOf(ranged, far, [near]).against.near.verdict;
+    };
+    expect(at(11)).toBe('worse');
+    // As far from the middle of the one as of the other.
+    expect(at(29.5)).toBe('no finding');
+  });
+
+  it('works the noise out at each end, where it may be more than at the value', () => {
+    // 100 runs spread evenly from -6 to 6: twice the noise is 0.19 at 0, and 0.70 far from them.
+    const spread = Array.from({ length: 100 }, (_, i) => -6 + (12 * (i + 0.5)) / 100);
+    const guess = runs(PACE, { '2005': spread }, { id: 'guess' });
+    const at = (value: number, high: number) =>
+      scoreOf(
+        [record(PACE, '2005', 0, 0, high)],
+        runs(PACE, { '2005': [value] }, { sameEveryRun: true }),
+        [guess]
+      ).against.guess.verdict;
+    // Worse by 0.6 at 0, and by 0.4 at 30: more than chance at 0, and less than chance at 30.
+    expect(at(1.6, 0)).toBe('worse');
+    expect(at(1.6, 30)).toBe('no finding');
+    // Worse by 0.25 at 0, and by 0.75 at 30: more than chance at both.
+    expect(at(1.25, 30)).toBe('worse');
   });
 
   it('gives the same verdicts when run twice', () => {
@@ -296,6 +355,18 @@ describe('the runs of an engine', () => {
     expect(got.cells.get('pace/homes-authorised|2010')).toEqual([3, 0, 7]);
     expect(got.cells.get('size/buildings|2-4')).toEqual([1, null, 0]);
     expect(got.cannotSay).toEqual(['floor-area']);
+  });
+
+  it('are measured for their values alone, with no range', () => {
+    const read = vi.spyOn(FAMILIES.work, 'read');
+    try {
+      runsOf('engine', [made(3)], CONTEXT);
+      expect(read.mock.calls.map(([, context]) => context)).toEqual([
+        { ...CONTEXT, ranges: false }
+      ]);
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it('gives a history that comes again the same numbers', () => {
