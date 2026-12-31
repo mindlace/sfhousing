@@ -16,10 +16,10 @@
   "frame": {"crs":"EPSG:7131","origin":[51725.842,25528.904],"angle":4.2},
   "shape": {
     "solids": [
-      {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.45},{"z":6.5,"rect":[-15.2,-0.05,15.2,0.05]}]},
-      {"name":"south wall","box":[-15.2,-7.65,0,15.2,-7.1,5.4]},
-      {"name":"north wall","box":[-15.2,7.1,0,15.2,7.65,5.85]},
-      {"name":"west parapet","box":[-15.2,-7.65,0,-14.8,7.65,5.6]}
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.39},{"z":6.44,"rect":[-15.2,-0.05,15.2,0.05]}]},
+      {"name":"south wall","box":[-15.2,-7.65,0,15.2,-7.1,5.34]},
+      {"name":"north wall","box":[-15.2,7.1,0,15.2,7.65,5.79]},
+      {"name":"west parapet","box":[-15.2,-7.65,0,-14.8,7.65,5.54]}
     ]
   },
   "review": {
@@ -46,7 +46,7 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "9c6c60e95d7fcde9f74f46780f38d594288b66f13f456b5c51b3967e34f60e4c",
+      "shape": "438abd18f972d42dbd131a25283be3eebf2b22f9130701f2b2e7617d4e7f8c09",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "5c6f4c52e9e09243a37d18ab9d1935a9e7ea9c7ef273e20b29ab68f5da199725"
     }

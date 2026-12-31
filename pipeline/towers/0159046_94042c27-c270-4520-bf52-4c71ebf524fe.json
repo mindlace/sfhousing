@@ -21,18 +21,18 @@
   "frame": {"crs":"EPSG:7131","origin":[51388.746,29239.046],"angle":9},
   "shape": {
     "solids": [
-      {"name":"hall","box":[-21.5,-11.1,0,21.3,9.5,15.2]},
-      {"name":"roof slab","box":[-22.9,-11.9,15.2,22.7,10.9,15.7]},
-      {"name":"roof parapet","levels":[{"z":15.7,"outline":[[-21.3,-10.8],[21,-10.8],[21,9.2],[-21.3,9.2]],"holes":[[[-20.8,-10.3],[-20.8,8.7],[20.5,8.7],[20.5,-10.3]]]},{"z":16.6}]},
-      {"name":"corner stair tower","box":[-23.1,-11.2,0,-13.6,-5.5,19.6]},
-      {"name":"penthouse","box":[-15.2,-8.6,15.7,0,4.9,19.6]},
-      {"name":"southeast corner wall","box":[15,-12.1,0,22.5,-8.7,15.2]},
-      {"name":"solar array","box":[5.4,-6,15.7,17.8,6.1,16.9]}
+      {"name":"hall","box":[-21.5,-11.1,0,21.3,9.5,15.22]},
+      {"name":"roof slab","box":[-22.9,-11.9,15.22,22.7,10.9,15.72]},
+      {"name":"roof parapet","levels":[{"z":15.72,"outline":[[-21.3,-10.8],[21,-10.8],[21,9.2],[-21.3,9.2]],"holes":[[[-20.8,-10.3],[-20.8,8.7],[20.5,8.7],[20.5,-10.3]]]},{"z":16.62}]},
+      {"name":"corner stair tower","box":[-23.1,-11.2,0,-13.6,-5.5,19.62]},
+      {"name":"penthouse","box":[-15.2,-8.6,15.72,0,4.9,19.62]},
+      {"name":"southeast corner wall","box":[15,-12.1,0,22.5,-8.7,15.22]},
+      {"name":"solar array","box":[5.4,-6,15.72,17.8,6.1,16.92]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "302e7b63c831baf77e9d5b56723c3e52b2ff25d5f598582ccc08b6e8b299bf45",
+      "shape": "96d1326c7c277a9fe6e80ddbd31bec60571e41a850869c6aa30a7bb0496c1fad",
       "today": "f18f8aa65406c9b1b0ec9fd096da6169d21b20ad41be30c8d6d559af56a3be66",
       "points": "65bee47b3f9c99549c4f87ad4b525dcc35d39dbdcad161732347d0991d720048",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -45,8 +45,8 @@
       "triangles": 200
     },
     "model": {
-      "wallM": 0.077,
-      "roofM": 0.115,
+      "wallM": 0.075,
+      "roofM": 0.112,
       "triangles": 152
     }
   }

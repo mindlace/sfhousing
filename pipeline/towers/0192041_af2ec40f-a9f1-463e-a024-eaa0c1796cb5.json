@@ -21,19 +21,19 @@
   "frame": {"crs":"EPSG:7131","origin":[51596.78,29048.695],"angle":9.1},
   "shape": {
     "solids": [
-      {"name":"block","levels":[{"z":0,"outline":[[-9.1,-17.7],[8.9,-17.7],[8.9,16.3],[-9.1,16.3]]},{"z":20.3}]},
-      {"name":"north chillers","box":[-8.8,11.9,19,3.9,16.1,23.2]},
-      {"name":"north frame","box":[-8.8,4.7,19,6.9,11.1,24.6]},
-      {"name":"south plant","box":[-8.8,-12.5,19,1.2,0,24]},
-      {"name":"cross plant","box":[-8.8,-7.1,19,6.5,-5.5,24.9]},
-      {"name":"corner screen, long side","box":[-8.8,-7.1,19,-7.6,1,26.6]},
-      {"name":"west ducts","box":[-8.8,0,19,-7.6,4.7,24.5]},
-      {"name":"inner duct","box":[-5.9,1,19,-3.7,4.7,24]},
-      {"name":"middle duct","box":[2.3,-5.5,19,4.4,4.7,23.8]},
-      {"name":"east units","box":[4.7,-5.5,19,7,3,23.3]},
-      {"name":"middle unit","box":[-3.3,0,19,2.3,3.5,21.8]},
-      {"name":"south duct","box":[0.2,-17.3,19,2.4,-12.5,22.8]},
-      {"name":"south-east duct","box":[1.2,-9,19,7.6,-7.1,22.4]}
+      {"name":"block","levels":[{"z":0,"outline":[[-9.1,-17.7],[8.9,-17.7],[8.9,16.3],[-9.1,16.3]]},{"z":20.21}]},
+      {"name":"north chillers","box":[-8.8,11.9,18.91,3.9,16.1,23.11]},
+      {"name":"north frame","box":[-8.8,4.7,18.91,6.9,11.1,24.51]},
+      {"name":"south plant","box":[-8.8,-12.5,18.91,1.2,0,23.91]},
+      {"name":"cross plant","box":[-8.8,-7.1,18.91,6.5,-5.5,24.81]},
+      {"name":"corner screen, long side","box":[-8.8,-7.1,18.91,-7.6,1,26.51]},
+      {"name":"west ducts","box":[-8.8,0,18.91,-7.6,4.7,24.41]},
+      {"name":"inner duct","box":[-5.9,1,18.91,-3.7,4.7,23.91]},
+      {"name":"middle duct","box":[2.3,-5.5,18.91,4.4,4.7,23.71]},
+      {"name":"east units","box":[4.7,-5.5,18.91,7,3,23.21]},
+      {"name":"middle unit","box":[-3.3,0,18.91,2.3,3.5,21.71]},
+      {"name":"south duct","box":[0.2,-17.3,18.91,2.4,-12.5,22.71]},
+      {"name":"south-east duct","box":[1.2,-9,18.91,7.6,-7.1,22.31]}
     ]
   },
   "review": {
@@ -45,14 +45,14 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "e67749a1b990ac754cd9f71427ed03de9c60802708ff8a53c8a502ad026f0cdb",
+      "shape": "d216df279ca7ef7424b563e390803aa6b4c4c08a2390f91db9db5a1fd8cfb9c3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "be1aba313fc1bbfc02d6370b90ee2b3d650cd53e0545ff74ca816f724defb9b8"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e67749a1b990ac754cd9f71427ed03de9c60802708ff8a53c8a502ad026f0cdb",
+      "shape": "d216df279ca7ef7424b563e390803aa6b4c4c08a2390f91db9db5a1fd8cfb9c3",
       "today": "a55a15f6db050befa8b8aa6fed3aa6169d7fbd50dd09dfa4ccf861fb250e8b20",
       "points": "be1aba313fc1bbfc02d6370b90ee2b3d650cd53e0545ff74ca816f724defb9b8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -65,8 +65,8 @@
       "triangles": 362
     },
     "model": {
-      "wallM": 0.361,
-      "roofM": 0.716,
+      "wallM": 0.358,
+      "roofM": 0.737,
       "triangles": 202
     }
   }

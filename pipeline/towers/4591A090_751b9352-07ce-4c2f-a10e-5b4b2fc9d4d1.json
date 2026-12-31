@@ -21,14 +21,14 @@
   "frame": {"crs":"EPSG:7131","origin":[55201.251,21786.992],"angle":-35.5},
   "shape": {
     "solids": [
-      {"name":"body","levels":[{"z":0,"rect":[-29.1,-5.8,29.5,5.5]},{"z":8.1}]},
-      {"name":"roof","levels":[{"z":7.9,"rect":[-29.3,-6.8,29.7,6.7]},{"z":8.2},{"z":8.8,"rect":[-29.3,-0.05,29.7,0.05]}]},
-      {"name":"porch","levels":[{"z":0,"rect":[-4.6,5,5,7.4]},{"z":4.65},{"z":5.5,"rect":[0.15,5,0.25,7.4]}]}
+      {"name":"body","levels":[{"z":0,"rect":[-29.1,-5.8,29.5,5.5]},{"z":8.06}]},
+      {"name":"roof","levels":[{"z":7.86,"rect":[-29.3,-6.8,29.7,6.7]},{"z":8.16},{"z":8.76,"rect":[-29.3,-0.05,29.7,0.05]}]},
+      {"name":"porch","levels":[{"z":0,"rect":[-4.6,5,5,7.4]},{"z":4.61},{"z":5.46,"rect":[0.15,5,0.25,7.4]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "a71677e165983dfa5b7844a706d8d0f20acd4bca3c53c9de1f635cbc4ccda6c9",
+      "shape": "502b27681eeb68d8c56cb983c395f885a3da8c4f2d536e1cf58d1c7f68730d30",
       "today": "5f8d48ef2479c4508e18ca9adefa3d3f73f783f2b3f4b71dcb76b0ea76e04d5a",
       "points": "dc9122d6ae132cb910154c43ea3cfbf340d36ff92f747f56507853a82002d9ac",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -41,8 +41,8 @@
       "triangles": 28
     },
     "model": {
-      "wallM": 0.129,
-      "roofM": 0.03,
+      "wallM": 0.127,
+      "roofM": 0.031,
       "triangles": 60
     }
   }

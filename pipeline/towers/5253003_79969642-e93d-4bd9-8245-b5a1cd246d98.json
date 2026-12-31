@@ -24,14 +24,14 @@
   ],
   "shape": {
     "solids": [
-      {"name":"shop","levels":[{"z":0,"outline":[[-8.9,-20.6],[22.3,-20.4],[22.3,10],[-20.77,9.7]]},{"z":5.5}]},
-      {"name":"raised roof","box":[-9,-13.7,4,16.7,2.9,7.45]},
-      {"name":"annex","levels":[{"z":0,"outline":[[-20.39,9],[-1.3,9],[-1.3,24.7],[-26.36,24.4]]},{"z":4.2}]}
+      {"name":"shop","levels":[{"z":0,"outline":[[-8.9,-20.6],[22.3,-20.4],[22.3,10],[-20.77,9.7]]},{"z":5.46}]},
+      {"name":"raised roof","box":[-9,-13.7,3.96,16.7,2.9,7.41]},
+      {"name":"annex","levels":[{"z":0,"outline":[[-20.39,9],[-1.3,9],[-1.3,24.7],[-26.36,24.4]]},{"z":4.16}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "687034771619fd547b61df9aa4247b0c683c795ac83d5115623fe2bb5c9784a7",
+      "shape": "568eca5f933154b2d4ec63cbf68262499f81e1f2c3ecf613af54df782faf809e",
       "today": "d1ca97e32bf215c2a8b6fbfe23108600a95de84675f87790f7539013a22da5a0",
       "points": "5e94e954735785757dc4e219b8ced7afc140cb0a4da046a21593c2bc291c41a9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -44,8 +44,8 @@
       "triangles": 180
     },
     "model": {
-      "wallM": 0.184,
-      "roofM": 0.313,
+      "wallM": 0.196,
+      "roofM": 0.32,
       "triangles": 44
     }
   }

@@ -36,23 +36,23 @@
   "frame": {"crs":"EPSG:7131","origin":[53378.02,25281.518],"angle":4.2},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-12,-15.5,11.5,15.3]},{"z":7.9},{"z":7.9,"rect":[-12,-15.5,11.9,15.4]},{"z":8.1},{"z":8.1,"rect":[-12,-15.5,11.9,15.4],"holes":[[[-11.7,-15.2],[11.3,-15.2],[11.3,14.9],[-11.7,14.9]]]},{"z":8.62}]},
-      {"name":"stair house","box":[5.9,3.6,0.5,11.4,9.7,11.52]},
-      {"name":"plant house","box":[-6.9,3.5,0.5,-3.7,8.1,10.9]},
-      {"name":"plant house, east part","box":[-3.7,3.5,0.5,-2.1,5.7,10.9]},
-      {"name":"roof units, north","box":[-11.4,6.3,0.5,-9.1,12.4,9.6]},
-      {"name":"roof units, middle","box":[-11.5,1,0.5,-4.5,2.7,9.2]},
-      {"name":"roof units, west","box":[-11.5,-9.8,0.5,-7,-7.8,9.3]},
-      {"name":"roof units, south","box":[-6.9,-14.4,0.5,-4.5,-10.3,9.5]},
-      {"name":"terrace screen, west","box":[-4.1,-15.3,0.5,-3.8,3.5,10.3]},
-      {"name":"terrace screen, south","box":[-4.1,-15.3,0.5,11.2,-15,10.3]},
-      {"name":"canopy, north-east","box":[1.7,15.2,3.4,11.5,16.3,3.8]},
-      {"name":"canopy, north-west","box":[-12,15.2,3.4,-8.8,16.2,3.8]}
+      {"name":"hall","levels":[{"z":0,"rect":[-12,-15.5,11.5,15.3]},{"z":7.74},{"z":7.74,"rect":[-12,-15.5,11.9,15.4]},{"z":7.94},{"z":7.94,"rect":[-12,-15.5,11.9,15.4],"holes":[[[-11.7,-15.2],[11.3,-15.2],[11.3,14.9],[-11.7,14.9]]]},{"z":8.46}]},
+      {"name":"stair house","box":[5.9,3.6,0.34,11.4,9.7,11.36]},
+      {"name":"plant house","box":[-6.9,3.5,0.34,-3.7,8.1,10.74]},
+      {"name":"plant house, east part","box":[-3.7,3.5,0.34,-2.1,5.7,10.74]},
+      {"name":"roof units, north","box":[-11.4,6.3,0.34,-9.1,12.4,9.44]},
+      {"name":"roof units, middle","box":[-11.5,1,0.34,-4.5,2.7,9.04]},
+      {"name":"roof units, west","box":[-11.5,-9.8,0.34,-7,-7.8,9.14]},
+      {"name":"roof units, south","box":[-6.9,-14.4,0.34,-4.5,-10.3,9.34]},
+      {"name":"terrace screen, west","box":[-4.1,-15.3,0.34,-3.8,3.5,10.14]},
+      {"name":"terrace screen, south","box":[-4.1,-15.3,0.34,11.2,-15,10.14]},
+      {"name":"canopy, north-east","box":[1.7,15.2,3.24,11.5,16.3,3.64]},
+      {"name":"canopy, north-west","box":[-12,15.2,3.24,-8.8,16.2,3.64]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "990960d389a697518c143c70345b0319ad7d10cedc6b07dc8991e16ab3d0e86a",
+      "shape": "258d68545eb735c1d34ced984c2abfeb8acbf94ed9942d27fb148ff4428bb1c1",
       "today": "48dee336aab0fc4e3e72e85c85862a00a5130f391c7c26692a1ec787ab578318",
       "points": "ccdfcee8187f8cc4b3ceec271cb3a3633a7c2bf507f9990b36e6321503fc9fda",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -65,8 +65,8 @@
       "triangles": 442
     },
     "model": {
-      "wallM": 0.385,
-      "roofM": 0.46,
+      "wallM": 0.37,
+      "roofM": 0.425,
       "triangles": 218
     }
   }

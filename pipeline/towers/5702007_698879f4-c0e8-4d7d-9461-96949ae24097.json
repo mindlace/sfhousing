@@ -21,14 +21,14 @@
   "frame": {"crs":"EPSG:7131","origin":[51248.059,22595.093],"angle":-4.1},
   "shape": {
     "solids": [
-      {"name":"walls","box":[-19.6,-20,0,20.1,21.4,8.9]},
-      {"name":"roof slab","box":[-20.6,-20.6,8.8,21.3,21.4,9.5]},
-      {"name":"skylight","levels":[{"z":9.4,"rect":[4,1,6.9,5.7]},{"z":10.4},{"z":11.2,"rect":[6.8,1,6.9,5.7]}]}
+      {"name":"walls","box":[-19.6,-20,0,20.1,21.4,8.87]},
+      {"name":"roof slab","box":[-20.6,-20.6,8.77,21.3,21.4,9.47]},
+      {"name":"skylight","levels":[{"z":9.37,"rect":[4,1,6.9,5.7]},{"z":10.37},{"z":11.17,"rect":[6.8,1,6.9,5.7]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "64b2c5b99864754d1581fe2358b86cac3e7271f1d20cee50795429c003b95612",
+      "shape": "c667d23d96c6535c8900572f88f3882a4c5c1f740d3923ef5ac7c96602d20968",
       "today": "f3005cf1464e424640698a3c6540287672c984460e98d3374aae8dcfbd6092e9",
       "points": "db982a806d62f206a715020f6377706a82ddaa0eaf0ff2add39ea5b21cdf0356",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -41,8 +41,8 @@
       "triangles": 12
     },
     "model": {
-      "wallM": 0.514,
-      "roofM": 0.163,
+      "wallM": 0.513,
+      "roofM": 0.145,
       "triangles": 48
     }
   }

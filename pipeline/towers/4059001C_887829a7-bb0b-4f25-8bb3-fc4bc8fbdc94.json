@@ -29,23 +29,23 @@
   ],
   "shape": {
     "solids": [
-      {"name":"hall","box":[-13.8,-7,0,10.75,14.8,3.85]},
-      {"name":"vaulted roof with sloped ends","levels":[{"z":3,"rect":[-12.95,-5.7,9.6,13.7]},{"z":3.9,"rect":[-12.95,-5.7,9.6,13.7]},{"z":4.9,"rect":[-11.32,-3.85,7.93,11.3]},{"z":5.6,"rect":[-10.18,-1.65,6.77,9]},{"z":6.05,"rect":[-9.44,0.7,6.02,6.8]},{"z":6.28,"rect":[-9.07,3.7,5.63,4.3]}]},
-      {"name":"hall parapet, north","box":[-13.8,14.4,0,10.75,14.8,4.65]},
-      {"name":"hall parapet, east","box":[10.3,-7,0,10.75,14.8,4.65]},
-      {"name":"hall parapet, west","box":[-13.8,-7,0,-13.4,14.8,4.65]},
-      {"name":"south building","box":[-5.9,-15.6,0,10.75,-6.7,8.6]},
-      {"name":"south parapet, north","box":[-5.9,-7.1,0,10.75,-6.7,9.45]},
-      {"name":"south parapet, west","box":[-5.9,-15.6,0,-5.5,-6.7,9.45]},
-      {"name":"south parapet, east","box":[10.35,-15.6,0,10.75,-6.7,9.75]},
-      {"name":"west wing","box":[-10.2,-15.6,0,-5.7,-6.7,5.8]},
-      {"name":"west wing parapet, west","box":[-10.2,-15.6,0,-9.85,-6.7,6.85]},
-      {"name":"west wing parapet, north","box":[-10.2,-7.05,0,-5.7,-6.7,6.85]}
+      {"name":"hall","box":[-13.8,-7,0,10.75,14.8,3.5]},
+      {"name":"vaulted roof with sloped ends","levels":[{"z":2.65,"rect":[-12.95,-5.7,9.6,13.7]},{"z":3.55,"rect":[-12.95,-5.7,9.6,13.7]},{"z":4.55,"rect":[-11.32,-3.85,7.93,11.3]},{"z":5.25,"rect":[-10.18,-1.65,6.77,9]},{"z":5.7,"rect":[-9.44,0.7,6.02,6.8]},{"z":5.93,"rect":[-9.07,3.7,5.63,4.3]}]},
+      {"name":"hall parapet, north","box":[-13.8,14.4,0,10.75,14.8,4.3]},
+      {"name":"hall parapet, east","box":[10.3,-7,0,10.75,14.8,4.3]},
+      {"name":"hall parapet, west","box":[-13.8,-7,0,-13.4,14.8,4.3]},
+      {"name":"south building","box":[-5.9,-15.6,0,10.75,-6.7,8.25]},
+      {"name":"south parapet, north","box":[-5.9,-7.1,0,10.75,-6.7,9.1]},
+      {"name":"south parapet, west","box":[-5.9,-15.6,0,-5.5,-6.7,9.1]},
+      {"name":"south parapet, east","box":[10.35,-15.6,0,10.75,-6.7,9.4]},
+      {"name":"west wing","box":[-10.2,-15.6,0,-5.7,-6.7,5.45]},
+      {"name":"west wing parapet, west","box":[-10.2,-15.6,0,-9.85,-6.7,6.5]},
+      {"name":"west wing parapet, north","box":[-10.2,-7.05,0,-5.7,-6.7,6.5]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "b5015b86d94ae8351afcb62d90a4902851cd41c30997754d82e4f9439b0f30f0",
+      "shape": "bae746c1b678640fa790e18fd9cff2ce744e40ba2d46732874381afd39b67829",
       "today": "7f9e4fa6de8df02e3c7aba799e380afef3365f0b498a6c8305fe3a71242270f9",
       "points": "a0ba985385ea63d19b0ce77983e6c01ed27d6f57777a1c974adf410e5c18d40d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -58,8 +58,8 @@
       "triangles": 264
     },
     "model": {
-      "wallM": 0.318,
-      "roofM": 0.444,
+      "wallM": 0.285,
+      "roofM": 0.245,
       "triangles": 136
     }
   }

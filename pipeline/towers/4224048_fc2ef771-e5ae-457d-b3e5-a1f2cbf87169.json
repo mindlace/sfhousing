@@ -16,7 +16,7 @@
   "frame": {"crs":"EPSG:7131","origin":[52986.432,24394.347],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-15.4],[15.22,-15.4],[15.22,15.6],[-15.3,15.6]]},{"z":10.8},{"z":12.05,"outline":[[-0.05,-15.4],[0.05,-15.4],[0.05,15.6],[-0.05,15.6]]}]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-15.4],[15.22,-15.4],[15.22,15.6],[-15.3,15.6]]},{"z":10.76},{"z":12.01,"outline":[[-0.05,-15.4],[0.05,-15.4],[0.05,15.6],[-0.05,15.6]]}]}
     ]
   },
   "review": {
@@ -28,14 +28,14 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b8a2e66fa4b17d6e244d560f2b7f01304245ee3e1d4dd6fb9eafe8ef55b0e6ec",
+      "shape": "b1f93c1fe10863b9cc6a93b1afcde8c5044fd70791ebad0203a61123a077a98a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "fad52c74003d4db9714fdc19167dee652cb349233769568bba9c5fa41f6f6525"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b8a2e66fa4b17d6e244d560f2b7f01304245ee3e1d4dd6fb9eafe8ef55b0e6ec",
+      "shape": "b1f93c1fe10863b9cc6a93b1afcde8c5044fd70791ebad0203a61123a077a98a",
       "today": "30d9917305354a0a709504a3aa81d83714fd5dad482dea7233f4b886fffc12b2",
       "points": "fad52c74003d4db9714fdc19167dee652cb349233769568bba9c5fa41f6f6525",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -49,7 +49,7 @@
     },
     "model": {
       "wallM": 0.17,
-      "roofM": 0.047,
+      "roofM": 0.029,
       "triangles": 20
     }
   }

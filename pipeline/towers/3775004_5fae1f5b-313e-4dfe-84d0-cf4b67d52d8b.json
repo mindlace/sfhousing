@@ -16,11 +16,11 @@
   "frame": {"crs":"EPSG:7131","origin":[52998.74,27600.653],"angle":44.8},
   "shape": {
     "solids": [
-      {"name":"walls and parapet","levels":[{"z":0,"rect":[-14.2,-10.6,15.9,10.4]},{"z":12.8},{"z":12.8,"rect":[-14.2,-10.6,15.9,10.4],"holes":[[[-13.5,-9.9],[15.3,-9.9],[15.3,9.8],[-13.5,9.8]]]},{"z":14.25}]},
-      {"name":"roof west","levels":[{"z":0,"rect":[-13.6,-10,2.5,9.9]},{"z":12.95},{"z":13.35,"rect":[-13.6,-10,-13.5,9.9]}]},
-      {"name":"roof east","levels":[{"z":0,"rect":[2.5,-10,15.4,9.9]},{"z":12.95},{"z":13.35,"rect":[15.3,-10,15.4,9.9]}]},
-      {"name":"west ledge","box":[-14.8,-10.6,0,-14.1,10.4,11.6]},
-      {"name":"stair head","box":[-1.2,6.6,12.8,2.6,10,16.45]}
+      {"name":"walls and parapet","levels":[{"z":0,"rect":[-14.2,-10.6,15.9,10.4]},{"z":12.72},{"z":12.72,"rect":[-14.2,-10.6,15.9,10.4],"holes":[[[-13.5,-9.9],[15.3,-9.9],[15.3,9.8],[-13.5,9.8]]]},{"z":14.17}]},
+      {"name":"roof west","levels":[{"z":0,"rect":[-13.6,-10,2.5,9.9]},{"z":12.87},{"z":13.27,"rect":[-13.6,-10,-13.5,9.9]}]},
+      {"name":"roof east","levels":[{"z":0,"rect":[2.5,-10,15.4,9.9]},{"z":12.87},{"z":13.27,"rect":[15.3,-10,15.4,9.9]}]},
+      {"name":"west ledge","box":[-14.8,-10.6,0,-14.1,10.4,11.52]},
+      {"name":"stair head","box":[-1.2,6.6,12.72,2.6,10,16.37]}
     ]
   },
   "review": {
@@ -32,14 +32,14 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "cc238bea2206f326ab4f02b6f963ed578ec64e3e67defda9931deeda52562b2a",
+      "shape": "89343f2fd18f7ddc4aecbb38f3c23a47779bc3d50dbf41c32302c17e70482368",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e898bacc4e9a8a69c7a4a6f66fab0f2c1a49684517a7842862cd438289e7dbbe"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "cc238bea2206f326ab4f02b6f963ed578ec64e3e67defda9931deeda52562b2a",
+      "shape": "89343f2fd18f7ddc4aecbb38f3c23a47779bc3d50dbf41c32302c17e70482368",
       "today": "a288b4dd3eec0dfcfa200601f10e2e161e976d9c91b30db450fff267450bf6ab",
       "points": "e898bacc4e9a8a69c7a4a6f66fab0f2c1a49684517a7842862cd438289e7dbbe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -52,8 +52,8 @@
       "triangles": 416
     },
     "model": {
-      "wallM": 0.276,
-      "roofM": 0.234,
+      "wallM": 0.275,
+      "roofM": 0.211,
       "triangles": 64
     }
   }

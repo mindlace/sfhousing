@@ -16,20 +16,20 @@
   "frame": {"crs":"EPSG:7131","origin":[51798.744,25781.461],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"south hall","levels":[{"z":0,"rect":[-13.1,-12,14.4,0.5]},{"z":5.1},{"z":5.4,"rect":[-0.75,-12,-0.6499999999999999,0.5]}]},
-      {"name":"north hall","levels":[{"z":0,"rect":[-13.1,1.7,14.4,12.1]},{"z":5.1},{"z":5.4,"rect":[-0.75,1.7,-0.6499999999999999,12.1]}]},
-      {"name":"west of the light well","levels":[{"z":0,"outline":[[-13.1,0.5],[-4,0.5],[-4,1.7],[-13.1,1.7]]},{"z":5.1},{"z":5.32,"outline":[[-4.1,0.5],[-4,0.5],[-4,1.7],[-4.1,1.7]]}]},
-      {"name":"east of the light well","levels":[{"z":0,"outline":[[1.1,0.5],[14.4,0.5],[14.4,1.7],[1.1,1.7]]},{"z":5.1},{"z":5.36,"outline":[[1.1,0.5],[1.2,0.5],[1.2,1.7],[1.1,1.7]]}]},
-      {"name":"light well floor","box":[-4,0.5,0,1.1,1.7,1.95]},
-      {"name":"south west corner","box":[-15.1,-12,0,-13.1,-1.4,5.25]},
-      {"name":"west court","box":[-15.1,-1.4,0,-13.1,3.9,1.95]},
-      {"name":"north parapet","box":[-15.1,11.3,0,15.3,12.1,6.6]},
-      {"name":"north parapet step","box":[-12.3,10.9,5,14.3,11.3,6.17]},
-      {"name":"south parapet","box":[-15.1,-12,0,15.3,-11,6.7]},
-      {"name":"south parapet centre","box":[-9,-12,5,8.4,-11,7.08]},
-      {"name":"east parapet","box":[14.3,-12,0,15.3,12.1,6.5]},
-      {"name":"west parapet","box":[-13.1,-1.9,5,-12.3,11.3,5.9]},
-      {"name":"court south parapet","box":[-15.1,-1.9,5,-13.1,-1.4,5.82]}
+      {"name":"south hall","levels":[{"z":0,"rect":[-13.1,-12,14.4,0.5]},{"z":5.15},{"z":5.45,"rect":[-0.75,-12,-0.6499999999999999,0.5]}]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-13.1,1.7,14.4,12.1]},{"z":5.15},{"z":5.45,"rect":[-0.75,1.7,-0.6499999999999999,12.1]}]},
+      {"name":"west of the light well","levels":[{"z":0,"outline":[[-13.1,0.5],[-4,0.5],[-4,1.7],[-13.1,1.7]]},{"z":5.15},{"z":5.37,"outline":[[-4.1,0.5],[-4,0.5],[-4,1.7],[-4.1,1.7]]}]},
+      {"name":"east of the light well","levels":[{"z":0,"outline":[[1.1,0.5],[14.4,0.5],[14.4,1.7],[1.1,1.7]]},{"z":5.15},{"z":5.41,"outline":[[1.1,0.5],[1.2,0.5],[1.2,1.7],[1.1,1.7]]}]},
+      {"name":"light well floor","box":[-4,0.5,0,1.1,1.7,2]},
+      {"name":"south west corner","box":[-15.1,-12,0,-13.1,-1.4,5.3]},
+      {"name":"west court","box":[-15.1,-1.4,0,-13.1,3.9,2]},
+      {"name":"north parapet","box":[-15.1,11.3,0,15.3,12.1,6.65]},
+      {"name":"north parapet step","box":[-12.3,10.9,5.05,14.3,11.3,6.22]},
+      {"name":"south parapet","box":[-15.1,-12,0,15.3,-11,6.75]},
+      {"name":"south parapet centre","box":[-9,-12,5.05,8.4,-11,7.13]},
+      {"name":"east parapet","box":[14.3,-12,0,15.3,12.1,6.55]},
+      {"name":"west parapet","box":[-13.1,-1.9,5.05,-12.3,11.3,5.95]},
+      {"name":"court south parapet","box":[-15.1,-1.9,5.05,-13.1,-1.4,5.87]}
     ]
   },
   "review": {
@@ -41,14 +41,14 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1c63f134fe3b954846343e27a76e0e9d5c654548471450e541cfface06a05e76",
+      "shape": "d89edc09886a7adcbd4879904fc1bb6538cd224667431559a2d9ac3b891155a8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ae65e05e37d546319dbd1cb36cfda355c2372b1af5fc9988686019da7b50e9ff"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "1c63f134fe3b954846343e27a76e0e9d5c654548471450e541cfface06a05e76",
+      "shape": "d89edc09886a7adcbd4879904fc1bb6538cd224667431559a2d9ac3b891155a8",
       "today": "90e4c967f23ba681be734afbbc72747b1f56ae73f778334a583a1836bfbdcf1e",
       "points": "ae65e05e37d546319dbd1cb36cfda355c2372b1af5fc9988686019da7b50e9ff",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -61,8 +61,8 @@
       "triangles": 394
     },
     "model": {
-      "wallM": 0.287,
-      "roofM": 0.333,
+      "wallM": 0.28,
+      "roofM": 0.322,
       "triangles": 158
     }
   }

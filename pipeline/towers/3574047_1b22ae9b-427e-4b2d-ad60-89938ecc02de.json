@@ -21,21 +21,21 @@
   "frame": {"crs":"EPSG:7131","origin":[50933.746,25485.753],"angle":4.8},
   "shape": {
     "solids": [
-      {"name":"hall","box":[-11.2,-15.2,0,11.3,15.2,8.4]},
-      {"name":"entrance canopy","box":[-5.5,15,5.2,-1.7,16.2,5.7]},
-      {"name":"roof fan 1","box":[-5.3,-12.4,8,-3.6,-10.9,9.9]},
-      {"name":"roof fan 2","box":[1,-12.9,8,2.8,-11.3,9.9]},
-      {"name":"roof fan 3","box":[3.9,-12.3,8,5.8,-11.1,9.9]},
-      {"name":"roof fan 4","box":[3.1,-14.7,8,5,-13.4,9.9]},
-      {"name":"roof fan 5","box":[-1.4,-3.1,8,0.2,-1.8,9.9]},
-      {"name":"roof fan 6","box":[1.3,-3.6,8,3.2,-2.1,9.9]},
-      {"name":"roof fan 7","box":[0,-1.3,8,2,0.4,9.1]},
-      {"name":"east curb","box":[10.4,-15.2,8,10.9,14.5,8.75]}
+      {"name":"hall","box":[-11.2,-15.2,0,11.3,15.2,8.38]},
+      {"name":"entrance canopy","box":[-5.5,15,5.18,-1.7,16.2,5.68]},
+      {"name":"roof fan 1","box":[-5.3,-12.4,7.98,-3.6,-10.9,9.88]},
+      {"name":"roof fan 2","box":[1,-12.9,7.98,2.8,-11.3,9.88]},
+      {"name":"roof fan 3","box":[3.9,-12.3,7.98,5.8,-11.1,9.88]},
+      {"name":"roof fan 4","box":[3.1,-14.7,7.98,5,-13.4,9.88]},
+      {"name":"roof fan 5","box":[-1.4,-3.1,7.98,0.2,-1.8,9.88]},
+      {"name":"roof fan 6","box":[1.3,-3.6,7.98,3.2,-2.1,9.88]},
+      {"name":"roof fan 7","box":[0,-1.3,7.98,2,0.4,9.08]},
+      {"name":"east curb","box":[10.4,-15.2,7.98,10.9,14.5,8.73]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "69c519d0ca7e6c4c5b874ad716fdc60db8d07be39eed43a6b3479573162d7c7a",
+      "shape": "08631b531c0e2114d81a76d6d128685ee7999f5ccda689d826fb1c79367b6e29",
       "today": "a6219a9775ef2af751c7af80a01f73a0edbff4cebe3e7479641f5aadadc9d8c1",
       "points": "95eda77ed5f70f7179a67c1c7f9aecede0b6e0825f79a58d34be90085953870f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -48,8 +48,8 @@
       "triangles": 122
     },
     "model": {
-      "wallM": 0.126,
-      "roofM": 0.041,
+      "wallM": 0.131,
+      "roofM": 0.046,
       "triangles": 158
     }
   }

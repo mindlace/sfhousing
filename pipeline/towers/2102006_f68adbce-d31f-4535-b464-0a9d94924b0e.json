@@ -21,21 +21,21 @@
   "frame": {"crs":"EPSG:7131","origin":[44426.947,24108.116],"angle":3.4},
   "shape": {
     "solids": [
-      {"name":"north hall","box":[-2.2,0.8,0,6.9,17.9,6.8]},
-      {"name":"north-west wing","box":[-15,0.8,0,-2.2,10.5,5.3]},
-      {"name":"north-east wing","levels":[{"z":0,"outline":[[6.9,0.8],[13.4,0.8],[13.4,4.7],[11.9,4.7],[11.9,13.3],[13.4,13.3],[13.4,17.9],[6.9,17.9]]},{"z":5.05}]},
-      {"name":"terrace","box":[6.9,0.8,0,14.8,17.9,1.9]},
-      {"name":"terrace front wall","box":[14.4,2,0,14.8,17.9,3.8]},
-      {"name":"hipped hall","levels":[{"z":0,"rect":[-2.3,-16.6,7,0.8]},{"z":10.05},{"z":11.35,"rect":[2.25,-12.1,2.35,-4]}]},
-      {"name":"flat upper floor","box":[-7.4,-16.6,0,-2.3,0.8,9.8]},
-      {"name":"south-east wing","box":[7,-16.6,0,14.8,0.8,6.85]},
-      {"name":"parapet, north","box":[7,0.3,6,14.8,0.8,8.3]},
-      {"name":"parapet, south","box":[7,-16.6,6,14.8,-16.1,8.3]},
-      {"name":"parapet, east","box":[14.3,-16.6,6,14.8,0.8,8.3]},
-      {"name":"rear step","box":[-10.5,-16.6,0,-7.4,0.8,4.95]},
-      {"name":"rear stair","box":[-10.5,-2.7,0,-7.4,0.8,7.35]},
-      {"name":"rear low wing","box":[-13.6,-16.6,0,-10.5,-4.2,4.8]},
-      {"name":"rear court","box":[-13.6,-4.2,0,-10.5,0.8,2]}
+      {"name":"north hall","box":[-2.2,0.8,0,6.9,17.9,6.61]},
+      {"name":"north-west wing","box":[-15,0.8,0,-2.2,10.5,5.11]},
+      {"name":"north-east wing","levels":[{"z":0,"outline":[[6.9,0.8],[13.4,0.8],[13.4,4.7],[11.9,4.7],[11.9,13.3],[13.4,13.3],[13.4,17.9],[6.9,17.9]]},{"z":4.86}]},
+      {"name":"terrace","box":[6.9,0.8,0,14.8,17.9,1.71]},
+      {"name":"terrace front wall","box":[14.4,2,0,14.8,17.9,3.61]},
+      {"name":"hipped hall","levels":[{"z":0,"rect":[-2.3,-16.6,7,0.8]},{"z":9.86},{"z":11.16,"rect":[2.25,-12.1,2.35,-4]}]},
+      {"name":"flat upper floor","box":[-7.4,-16.6,0,-2.3,0.8,9.61]},
+      {"name":"south-east wing","box":[7,-16.6,0,14.8,0.8,6.66]},
+      {"name":"parapet, north","box":[7,0.3,5.81,14.8,0.8,8.11]},
+      {"name":"parapet, south","box":[7,-16.6,5.81,14.8,-16.1,8.11]},
+      {"name":"parapet, east","box":[14.3,-16.6,5.81,14.8,0.8,8.11]},
+      {"name":"rear step","box":[-10.5,-16.6,0,-7.4,0.8,4.76]},
+      {"name":"rear stair","box":[-10.5,-2.7,0,-7.4,0.8,7.16]},
+      {"name":"rear low wing","box":[-13.6,-16.6,0,-10.5,-4.2,4.61]},
+      {"name":"rear court","box":[-13.6,-4.2,0,-10.5,0.8,1.81]}
     ]
   },
   "review": {
@@ -47,14 +47,14 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5c95a8ee4d533d5a0bc93a5040dc6d7ae56465df6ae062fc1a476067673810e0",
+      "shape": "6479dc6f56661c561a8cb1567bfc4e16fbdb689fa1a3c49b5d1eaa8b38ad92ee",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "642f385f4490942578fed3f40ddee15fcfd5f2363d65c069110d46a40ccf19d0"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "5c95a8ee4d533d5a0bc93a5040dc6d7ae56465df6ae062fc1a476067673810e0",
+      "shape": "6479dc6f56661c561a8cb1567bfc4e16fbdb689fa1a3c49b5d1eaa8b38ad92ee",
       "today": "ca8f7535610211dba7b616807d163a936dbbbf8d19fd653459321f74b56c0cf3",
       "points": "642f385f4490942578fed3f40ddee15fcfd5f2363d65c069110d46a40ccf19d0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -67,9 +67,9 @@
       "triangles": 404
     },
     "model": {
-      "wallM": 0.225,
-      "roofM": 0.266,
-      "triangles": 160
+      "wallM": 0.191,
+      "roofM": 0.188,
+      "triangles": 162
     }
   }
 }

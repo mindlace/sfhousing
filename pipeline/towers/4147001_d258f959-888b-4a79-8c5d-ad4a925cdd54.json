@@ -16,13 +16,13 @@
   "frame": {"crs":"EPSG:7131","origin":[51384.013,24805.301],"angle":4.2},
   "shape": {
     "solids": [
-      {"name":"building","levels":[{"z":0,"outline":[[-7.6,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2]]},{"z":11.35}]},
-      {"name":"street parapet","levels":[{"z":11.2,"outline":[[7.3,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2],[-7.6,15.8],[7.3,15.8]]},{"z":12.1}]}
+      {"name":"building","levels":[{"z":0,"outline":[[-7.6,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2]]},{"z":11.33}]},
+      {"name":"street parapet","levels":[{"z":11.18,"outline":[[7.3,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2],[-7.6,15.8],[7.3,15.8]]},{"z":12.08}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "22c7225d2385ac3378eacc8c83aac619ad6cf2b552684a537751750e13bdb610",
+      "shape": "fe3653de930f81d22d22787fcdfc9e492b9abbed621676948d2718a9504855ec",
       "today": "4cc8cf89f07d8ab039d2757166f71e2d40ae2771cc0ffa877d21882ca39d7a44",
       "points": "d61f0f2b34f120cbd844087027e392dcf119251793a07d3dfbde5af30205115d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -35,8 +35,8 @@
       "triangles": 242
     },
     "model": {
-      "wallM": 0.436,
-      "roofM": 0.413,
+      "wallM": 0.439,
+      "roofM": 0.412,
       "triangles": 24
     }
   }

@@ -16,18 +16,18 @@
   "frame": {"crs":"EPSG:7131","origin":[53097.571,27330.499],"angle":45},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-13.4,-37.6,13.3,38.6]},{"z":8.95}]},
-      {"name":"west parapet","box":[-13.4,-37.6,8,-12.9,38.6,10.4]},
-      {"name":"south parapet","box":[-13.4,-37.6,8,13.3,-37,9.9]},
-      {"name":"south parapet, west end","box":[-13.4,-37.6,8,-9.6,-37,10.7]},
-      {"name":"south parapet, east end","box":[10,-37.6,8,13.3,-37,10.7]},
-      {"name":"north parapet","box":[-13.4,38.2,8,6.6,38.6,9.9]},
-      {"name":"stair head","levels":[{"z":8,"outline":[[11.3,-31],[13.3,-31],[13.3,-24.7],[11.3,-24.7]]},{"z":9.05},{"z":11.6,"outline":[[11.3,-27.2],[13.3,-27.2],[13.3,-24.7],[11.3,-24.7]]}]}
+      {"name":"hall","levels":[{"z":0,"rect":[-13.4,-37.6,13.3,38.6]},{"z":8.92}]},
+      {"name":"west parapet","box":[-13.4,-37.6,7.97,-12.9,38.6,10.37]},
+      {"name":"south parapet","box":[-13.4,-37.6,7.97,13.3,-37,9.87]},
+      {"name":"south parapet, west end","box":[-13.4,-37.6,7.97,-9.6,-37,10.67]},
+      {"name":"south parapet, east end","box":[10,-37.6,7.97,13.3,-37,10.67]},
+      {"name":"north parapet","box":[-13.4,38.2,7.97,6.6,38.6,9.87]},
+      {"name":"stair head","levels":[{"z":7.97,"outline":[[11.3,-31],[13.3,-31],[13.3,-24.7],[11.3,-24.7]]},{"z":9.02},{"z":11.57,"outline":[[11.3,-27.2],[13.3,-27.2],[13.3,-24.7],[11.3,-24.7]]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "b4dbb9b92c51922ef2eef4266fdb662c86ec0bd4673a08fbbd0cdb1da7520e0e",
+      "shape": "335eb94a56a002239e75f7ed7072e1ec53d0610c48d795cd5483f56754b13174",
       "today": "3417c2b3124584c5b5cb13e3ba21d2ed5fa0b203a6cf98fa554f7b8a9f7706f5",
       "points": "a7b76c3e5186ce6f7cb73ae77aeb8ee84991cdb7a4b646db0165895fec7ce050",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -40,8 +40,8 @@
       "triangles": 76
     },
     "model": {
-      "wallM": 0.256,
-      "roofM": 0.306,
+      "wallM": 0.259,
+      "roofM": 0.316,
       "triangles": 76
     }
   }

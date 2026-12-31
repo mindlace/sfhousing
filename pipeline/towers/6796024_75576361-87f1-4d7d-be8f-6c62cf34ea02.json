@@ -21,20 +21,20 @@
   "frame": {"crs":"EPSG:7131","origin":[49305.024,21416.554],"angle":-31},
   "shape": {
     "solids": [
-      {"name":"south roof edge","box":[-11.2,-28.4,9.7,10.7,-27.9,10.05]},
-      {"name":"hall","box":[-11.2,-28.05,0,10.7,27.7,10.05]},
-      {"name":"north base","box":[-11.2,27.5,0,10.7,28.9,1.8]},
-      {"name":"north roof edge","box":[-11.2,27.5,9.7,10.7,28.9,10.05]},
-      {"name":"north west fin","box":[-11.2,27.5,0,-10.8,28.9,10.05]},
-      {"name":"north east fin","box":[10.3,27.5,0,10.7,28.9,10.05]},
-      {"name":"west skylight","box":[-9.8,-18.5,9.5,-8,23.3,10.4]},
-      {"name":"east skylight","box":[7.6,-18.5,9.5,9.2,23.3,10.4]},
-      {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,4.8]}
+      {"name":"south roof edge","box":[-11.2,-28.4,10.4,10.7,-27.9,10.75]},
+      {"name":"hall","box":[-11.2,-28.05,0,10.7,27.7,10.75]},
+      {"name":"north base","box":[-11.2,27.5,0,10.7,28.9,2.5]},
+      {"name":"north roof edge","box":[-11.2,27.5,10.4,10.7,28.9,10.75]},
+      {"name":"north west fin","box":[-11.2,27.5,0,-10.8,28.9,10.75]},
+      {"name":"north east fin","box":[10.3,27.5,0,10.7,28.9,10.75]},
+      {"name":"west skylight","box":[-9.8,-18.5,10.2,-8,23.3,11.1]},
+      {"name":"east skylight","box":[7.6,-18.5,10.2,9.2,23.3,11.1]},
+      {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,5.5]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "7aafd9d265fec467e17740f2d642838722d59ce4dc116f9667f72b72c60922c5",
+      "shape": "8849a5833b6698bdfe58c983a6ead839be1cec392082a614c8a8c3342ef5fde5",
       "today": "9543608b0b9c5eaecb12a6d649fc37ae92cb207a5805c598dd1081998c9c0889",
       "points": "3d0e2ef2dccac8dc885bc13d14b5d32c5d647bca33ec759a4117409e22a2bc85",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -47,8 +47,8 @@
       "triangles": 116
     },
     "model": {
-      "wallM": 0.119,
-      "roofM": 0.649,
+      "wallM": 0.104,
+      "roofM": 0.08,
       "triangles": 86
     }
   }

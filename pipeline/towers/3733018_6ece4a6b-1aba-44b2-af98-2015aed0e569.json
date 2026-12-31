@@ -21,19 +21,19 @@
   "frame": {"crs":"EPSG:7131","origin":[52182.144,27488.846],"angle":-44.9},
   "shape": {
     "solids": [
-      {"name":"vaulted hall","levels":[{"z":0,"rect":[-24.6,-5.5,5.7,4.2]},{"z":5.4},{"z":6.1,"rect":[-24.6,-3.9,4.4,2.4]},{"z":6.5,"rect":[-24.6,-2.6,2.9,0.9]},{"z":6.8,"rect":[-24.6,-1,1.5,-0.9]}]},
-      {"name":"west front parapet","box":[-24.6,-5.5,0,-24.2,4.2,7.1]},
-      {"name":"east block","levels":[{"z":0,"rect":[5.5,-5.5,24.3,4.2]},{"z":8.7}]},
-      {"name":"rear parapet","box":[5.5,-5.5,8.5,5.9,4.2,9.2]},
-      {"name":"east front parapet","box":[23.8,-5.5,8.5,24.3,4.2,9.4]},
-      {"name":"north neighbour's edge, west","box":[-24.6,4.2,0,9.7,5.5,9.2]},
-      {"name":"north neighbour's edge, east","box":[9.7,4.2,0,24.3,5.5,9.8]},
-      {"name":"north party wall","box":[-24.6,4.1,5,9.7,4.5,9.9]}
+      {"name":"vaulted hall","levels":[{"z":0,"rect":[-24.6,-5.5,5.7,4.2]},{"z":5.42},{"z":6.12,"rect":[-24.6,-3.9,4.4,2.4]},{"z":6.52,"rect":[-24.6,-2.6,2.9,0.9]},{"z":6.82,"rect":[-24.6,-1,1.5,-0.9]}]},
+      {"name":"west front parapet","box":[-24.6,-5.5,0,-24.2,4.2,7.12]},
+      {"name":"east block","levels":[{"z":0,"rect":[5.5,-5.5,24.3,4.2]},{"z":8.72}]},
+      {"name":"rear parapet","box":[5.5,-5.5,8.52,5.9,4.2,9.22]},
+      {"name":"east front parapet","box":[23.8,-5.5,8.52,24.3,4.2,9.42]},
+      {"name":"north neighbour's edge, west","box":[-24.6,4.2,0,9.7,5.5,9.22]},
+      {"name":"north neighbour's edge, east","box":[9.7,4.2,0,24.3,5.5,9.82]},
+      {"name":"north party wall","box":[-24.6,4.1,5.02,9.7,4.5,9.92]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "8ce67dc7c7981c1725eb2def977f564b42e8c82474664a1fd8f76175823dd3f6",
+      "shape": "210cd2cb03cd579be76185d0b4d7e8903f7d2be44fd3edd6b5fa6d374cc2e625",
       "today": "6e21083f1ad303638d657cd1cf4711e2c7617f490c1434e2baa88b0ada2c7ced",
       "points": "47cb8f1e4149622185c188b80079d7d7a776b41751598a17a42512470846f94c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -47,7 +47,7 @@
     },
     "model": {
       "wallM": 0.235,
-      "roofM": 0.279,
+      "roofM": 0.277,
       "triangles": 104
     }
   }

@@ -24,22 +24,22 @@
   ],
   "shape": {
     "solids": [
-      {"name":"low wing","box":[-17.3,-23.8,0,-5.9,25.1,19.9]},
-      {"name":"main block","box":[-5.9,-23.8,0,17,25.1,26.2]},
-      {"name":"south parapet","box":[-5.9,-23.8,26,17,-23,28.1]},
-      {"name":"west parapet","box":[-5.9,-23.8,26,-5.1,-16.3,28.1]},
-      {"name":"north parapet","box":[-5.9,24.3,26,17,25.1,27.2]},
-      {"name":"south penthouse","box":[-5.9,-16.3,26,-3,-4.7,29.8]},
-      {"name":"south penthouse, wide part","box":[-5.9,-12.8,26,-1,-4.7,29.8]},
-      {"name":"north penthouse","box":[-5.9,12.3,26,-1.9,18.8,29]},
-      {"name":"north stair","box":[-5.9,18.8,26,-2.9,25.1,29]},
-      {"name":"chillers","box":[4.2,6.4,26,7,12.3,28.8]},
-      {"name":"chillers south","box":[4.2,-8.6,26,7,-2.7,28.8]},
-      {"name":"cooling units","box":[1.8,15.4,26,9.8,18.4,28.4]},
-      {"name":"roof shed","box":[-5.3,-3.5,26,2.6,-0.8,28.5]},
-      {"name":"low wing stair south","box":[-17.3,-19,19.7,-13.3,-13.6,23.4]},
-      {"name":"low wing stair north","box":[-17.3,19.7,19.7,-13.3,25.1,23.6]},
-      {"name":"low wing plant","box":[-16.3,-1.8,19.7,-14.2,10.3,22.1]}
+      {"name":"low wing","box":[-17.3,-23.8,0,-5.9,25.1,19.86]},
+      {"name":"main block","box":[-5.9,-23.8,0,17,25.1,26.16]},
+      {"name":"south parapet","box":[-5.9,-23.8,25.96,17,-23,28.06]},
+      {"name":"west parapet","box":[-5.9,-23.8,25.96,-5.1,-16.3,28.06]},
+      {"name":"north parapet","box":[-5.9,24.3,25.96,17,25.1,27.16]},
+      {"name":"south penthouse","box":[-5.9,-16.3,25.96,-3,-4.7,29.76]},
+      {"name":"south penthouse, wide part","box":[-5.9,-12.8,25.96,-1,-4.7,29.76]},
+      {"name":"north penthouse","box":[-5.9,12.3,25.96,-1.9,18.8,28.96]},
+      {"name":"north stair","box":[-5.9,18.8,25.96,-2.9,25.1,28.96]},
+      {"name":"chillers","box":[4.2,6.4,25.96,7,12.3,28.76]},
+      {"name":"chillers south","box":[4.2,-8.6,25.96,7,-2.7,28.76]},
+      {"name":"cooling units","box":[1.8,15.4,25.96,9.8,18.4,28.36]},
+      {"name":"roof shed","box":[-5.3,-3.5,25.96,2.6,-0.8,28.46]},
+      {"name":"low wing stair south","box":[-17.3,-19,19.66,-13.3,-13.6,23.36]},
+      {"name":"low wing stair north","box":[-17.3,19.7,19.66,-13.3,25.1,23.56]},
+      {"name":"low wing plant","box":[-16.3,-1.8,19.66,-14.2,10.3,22.06]}
     ]
   },
   "review": {
@@ -58,7 +58,7 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f3465c3b6054188d380a352f75384afe4ab1dee2301eec03d10458b4d11f9f50",
+      "shape": "c2a9728caed9703ab514dde26cc9cb863f8d5c84e50438009029bdb2953e8579",
       "today": "c966279d48f3bc07f198cfb2745b0995c46f2cef89751bc230ee45311460adb7",
       "points": "aba872c1566f0adb7953cd9aaff7a1ffa2804a49e2c91ec61d73174d197c7493",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -71,8 +71,8 @@
       "triangles": 1358
     },
     "model": {
-      "wallM": 0.146,
-      "roofM": 0.318,
+      "wallM": 0.148,
+      "roofM": 0.321,
       "triangles": 196
     }
   }

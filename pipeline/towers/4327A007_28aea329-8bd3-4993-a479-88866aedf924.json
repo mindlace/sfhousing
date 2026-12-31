@@ -16,16 +16,16 @@
   "frame": {"crs":"EPSG:7131","origin":[52366.477,23999.426],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"main hall","levels":[{"z":0,"outline":[[-24.1,-16.3],[24.6,-16.3],[24.6,27.2],[-24.1,32.7]]},{"z":7.2}]},
-      {"name":"east bay","levels":[{"z":0,"rect":[24,-14.1,29.7,23.1]},{"z":6.8}]},
-      {"name":"north-east corner","levels":[{"z":0,"outline":[[24,22.5],[29.7,22.5],[29.7,26.3],[24,26.96]]},{"z":4.7}]},
-      {"name":"south bay","levels":[{"z":0,"rect":[-8,-22.9,25.2,-15.5]},{"z":5.3}]},
-      {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.8}]}
+      {"name":"main hall","levels":[{"z":0,"outline":[[-24.1,-16.3],[24.6,-16.3],[24.6,27.2],[-24.1,32.7]]},{"z":7.17}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[24,-14.1,29.7,23.1]},{"z":6.77}]},
+      {"name":"north-east corner","levels":[{"z":0,"outline":[[24,22.5],[29.7,22.5],[29.7,26.3],[24,26.96]]},{"z":4.67}]},
+      {"name":"south bay","levels":[{"z":0,"rect":[-8,-22.9,25.2,-15.5]},{"z":5.27}]},
+      {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.77}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "859dd9053f8fcc18acf238c1ea53837eb0744224fdd99bd65b13a5206ebfa9b8",
+      "shape": "39c3632834b6d047fe5fa6a18f0695fb2f03b084d185f03bef38291af8952e34",
       "today": "29fd5a497cb2c4d59913c98b1b369573b9bae5d92310bf4fc79b5423e48cfbde",
       "points": "f0e94984229fab27f98a5bf6aaa3d049b27015f45d5a31679cb63960f3f2566f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -38,8 +38,8 @@
       "triangles": 92
     },
     "model": {
-      "wallM": 0.444,
-      "roofM": 0.408,
+      "wallM": 0.451,
+      "roofM": 0.416,
       "triangles": 68
     }
   }

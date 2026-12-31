@@ -16,16 +16,16 @@
   "frame": {"crs":"EPSG:7131","origin":[53960.695,23865.517],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"shed","levels":[{"z":0,"rect":[-152.7,-35,152.9,33.5]},{"z":10.8,"rect":[-152.7,-35,152.9,33.5]},{"z":16.6,"rect":[-152.7,-0.95,152.9,-0.85]}]},
-      {"name":"ridge vent","box":[-152.7,-2.9,15.5,152.9,1.1,17.7]},
-      {"name":"canopy west","box":[-123.2,33.3,7.1,-58,41.8,7.8]},
-      {"name":"canopy middle","box":[-48.6,33.3,7.1,48.4,41.8,7.8]},
-      {"name":"canopy east","box":[58.4,33.3,7.1,152.9,41.8,7.8]}
+      {"name":"shed","levels":[{"z":0,"rect":[-152.7,-35,152.9,33.5]},{"z":10.84,"rect":[-152.7,-35,152.9,33.5]},{"z":16.64,"rect":[-152.7,-0.95,152.9,-0.85]}]},
+      {"name":"ridge vent","box":[-152.7,-2.9,15.54,152.9,1.1,17.74]},
+      {"name":"canopy west","box":[-123.2,33.3,7.14,-58,41.8,7.84]},
+      {"name":"canopy middle","box":[-48.6,33.3,7.14,48.4,41.8,7.84]},
+      {"name":"canopy east","box":[58.4,33.3,7.14,152.9,41.8,7.84]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "54eb3aca6bc21da7069d56eb7dbb3c35d89b8509e9c1e3464673808af0a14aec",
+      "shape": "332b18579dd864f4095e031b4fafaecaa789e959824ed025885c4c82f469bf4c",
       "today": "a4e5352dd28ca951b1893dec60321a935138d0f310ad7f3834bcba8c602dee58",
       "points": "ccab10601cbf8dd31af2c3bb2a68f51f842bb6744f69fdaf34d01702a3b49f56",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -38,8 +38,8 @@
       "triangles": 52
     },
     "model": {
-      "wallM": 0.09,
-      "roofM": 0.127,
+      "wallM": 0.091,
+      "roofM": 0.118,
       "triangles": 76
     }
   }

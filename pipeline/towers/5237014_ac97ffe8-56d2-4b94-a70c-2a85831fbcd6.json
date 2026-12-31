@@ -21,8 +21,8 @@
   ],
   "shape": {
     "solids": [
-      {"name":"main hall","levels":[{"z":0,"rect":[-20.1,-21.9,18,4]},{"z":7.55,"rect":[-20.1,-21.9,18,4]},{"z":7.95,"rect":[-12.5,-12,11.5,-6.5]}]},
-      {"name":"gabled shed","levels":[{"z":0,"rect":[-5.15,3.5,10.15,34.6]},{"z":3.95,"rect":[-5.15,3.5,10.15,34.6]},{"z":6.5,"rect":[2.4,3.5,2.5,34.6]}]}
+      {"name":"main hall","levels":[{"z":0,"rect":[-20.1,-21.9,18,4]},{"z":7.13,"rect":[-20.1,-21.9,18,4]},{"z":7.53,"rect":[-12.5,-12,11.5,-6.5]}]},
+      {"name":"gabled shed","levels":[{"z":0,"rect":[-5.15,3.5,10.15,34.6]},{"z":3.53,"rect":[-5.15,3.5,10.15,34.6]},{"z":6.08,"rect":[2.4,3.5,2.5,34.6]}]}
     ]
   },
   "review": {
@@ -41,7 +41,7 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5d780fcf65d776272e6d2f1f556c4a968acc2997394c53cd88cdde82a7a72ee3",
+      "shape": "c907c5164cd5344327ee5b1fa293ee433ee88667ee8736c4e8e0e368ad02f120",
       "today": "179379dd93c2c9ce05e6baf79ecf516cac2aceb3912e1053b6db411166e6b48d",
       "points": "c652ec4eedd0da63cca64b2bea3135a69e8afe3969fe24db0e74ff4a1b71f8b7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -54,8 +54,8 @@
       "triangles": 160
     },
     "model": {
-      "wallM": 0.144,
-      "roofM": 0.383,
+      "wallM": 0.093,
+      "roofM": 0.106,
       "triangles": 44
     }
   }

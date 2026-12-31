@@ -15,19 +15,19 @@
   ],
   "shape": {
     "solids": [
-      {"name":"low building","levels":[{"z":0,"outline":[[-8.1,3.7],[-7.3,3.7],[-7.3,-25.6],[8,-25.6],[7.7,21],[-8.1,31.6]]},{"z":6.9}]},
-      {"name":"east parapet","levels":[{"z":6.8,"outline":[[7.1,-25.6],[8,-25.6],[7.7,21],[7.1,21.4]]},{"z":8.7}]},
-      {"name":"tall part south","box":[-7.3,-25.6,0,-0.3,-11,20.4]},
-      {"name":"tall part north","box":[-7.3,-11,0,-0.3,3.7,19.8]},
-      {"name":"tall part north-west corner","box":[-8.1,2.1,0,-7.3,3.7,20.6]},
-      {"name":"south parapet","box":[-7.3,-25.6,20.4,-0.3,-25.2,21.2]},
-      {"name":"east wall parapet","box":[-0.8,-25.6,19.7,-0.3,3.7,21.1]},
-      {"name":"north parapet","box":[-8.1,3.3,19.7,-0.3,3.7,20.9]}
+      {"name":"low building","levels":[{"z":0,"outline":[[-8.1,3.7],[-7.3,3.7],[-7.3,-25.6],[8,-25.6],[7.7,21],[-8.1,31.6]]},{"z":6.82}]},
+      {"name":"east parapet","levels":[{"z":6.72,"outline":[[7.1,-25.6],[8,-25.6],[7.7,21],[7.1,21.4]]},{"z":8.62}]},
+      {"name":"tall part south","box":[-7.3,-25.6,0,-0.3,-11,20.32]},
+      {"name":"tall part north","box":[-7.3,-11,0,-0.3,3.7,19.72]},
+      {"name":"tall part north-west corner","box":[-8.1,2.1,0,-7.3,3.7,20.52]},
+      {"name":"south parapet","box":[-7.3,-25.6,20.32,-0.3,-25.2,21.12]},
+      {"name":"east wall parapet","box":[-0.8,-25.6,19.62,-0.3,3.7,21.02]},
+      {"name":"north parapet","box":[-8.1,3.3,19.62,-0.3,3.7,20.82]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "1844d86c1ac768b7feaa694ce36af428a3cbb59769244ccaef3ebde07a59e581",
+      "shape": "d42fb6ec031a74fab1d061577d5abaf4a1182129dd61322c6d09a3087eade32b",
       "today": "b8866d98410028f76f770158f7b785cfbe11862d056e09564bf1835af7e77743",
       "points": "b5707fbfa3c47dc91c8c51d9510c0ad3d033eae015c143fd2d3bb2bbc20107fc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -41,7 +41,7 @@
     },
     "model": {
       "wallM": 0.27,
-      "roofM": 0.445,
+      "roofM": 0.456,
       "triangles": 80
     }
   }

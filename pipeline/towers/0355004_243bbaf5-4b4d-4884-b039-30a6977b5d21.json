@@ -16,16 +16,16 @@
   "frame": {"crs":"EPSG:7131","origin":[51029.645,27167.759],"angle":45},
   "shape": {
     "solids": [
-      {"name":"walls","levels":[{"z":0,"outline":[[-7.3,-20.2],[7.9,-20.2],[7.9,14.4],[-7.3,25.4]]},{"z":8.55}]},
-      {"name":"sloping roof","levels":[{"z":8.25,"rect":[-7.3,-20.2,7.9,8]},{"z":8.55},{"z":9.05,"rect":[-7.3,-20.2,7.9,-20.1]}]},
-      {"name":"south parapet","box":[-7.3,-20.2,8.4,7.9,-19.7,10.1]},
-      {"name":"north parapet","levels":[{"z":8.4,"outline":[[-7.3,24.9],[7.9,13.9],[7.9,14.4],[-7.3,25.4]]},{"z":9.5}]},
-      {"name":"street canopy","levels":[{"z":4,"outline":[[-7.3,25.2],[7.9,14.2],[7.9,15.3],[-7.3,26.3]]},{"z":4.4}]}
+      {"name":"walls","levels":[{"z":0,"outline":[[-7.3,-20.2],[7.9,-20.2],[7.9,14.4],[-7.3,25.4]]},{"z":8.51}]},
+      {"name":"sloping roof","levels":[{"z":8.21,"rect":[-7.3,-20.2,7.9,8]},{"z":8.51},{"z":9.01,"rect":[-7.3,-20.2,7.9,-20.1]}]},
+      {"name":"south parapet","box":[-7.3,-20.2,8.36,7.9,-19.7,10.06]},
+      {"name":"north parapet","levels":[{"z":8.36,"outline":[[-7.3,24.9],[7.9,13.9],[7.9,14.4],[-7.3,25.4]]},{"z":9.46}]},
+      {"name":"street canopy","levels":[{"z":3.96,"outline":[[-7.3,25.2],[7.9,14.2],[7.9,15.3],[-7.3,26.3]]},{"z":4.36}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "fa013a3bcd2e6f3cdecbd9bf69e360f86e83081e991a263ae41ac4975ecaffce",
+      "shape": "c904aa0677f8829142022eefd341ccc63d1dd0195a94466d0097f331a8b3186f",
       "today": "1c5e24f4c2c3e8a9f0f6e5c7ab4ef36f41d1c94faf0ca55064cc25804046eaf1",
       "points": "9a854e74db273666ccb575268fee3c7cda8194594ba268f933365a3b7f46c543",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -38,9 +38,9 @@
       "triangles": 358
     },
     "model": {
-      "wallM": 0.308,
-      "roofM": 0.427,
-      "triangles": 48
+      "wallM": 0.306,
+      "roofM": 0.426,
+      "triangles": 50
     }
   }
 }

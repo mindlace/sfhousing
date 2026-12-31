@@ -16,12 +16,12 @@
   "frame": {"crs":"EPSG:7131","origin":[55408.375,21112.709],"angle":16.4},
   "shape": {
     "solids": [
-      {"name":"shed","levels":[{"z":0,"rect":[-42.8,-20.2,43,20.1]},{"z":4.25},{"z":10.9,"rect":[-42.8,-0.15,43,-0.05]}]}
+      {"name":"shed","levels":[{"z":0,"rect":[-42.8,-20.2,43,20.1]},{"z":4.22},{"z":10.87,"rect":[-42.8,-0.15,43,-0.05]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "a0c2db81ab6b67909ff2c59a081aee13a07ac6f7af14d3f1b32f55b1764ecc99",
+      "shape": "b14b01c521f8daaf99474b394e08328f59b99701eb5c9cf7fbc42630e192bbfd",
       "today": "678f9ebdce5ba6f52ac6d5e595cb583e3b25dedbb3a2fb82ef5d70e65a52d830",
       "points": "e3c54ca20a80279e1234596b019cfb3124c8f54f4144702638c2a4ad8909eacc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"

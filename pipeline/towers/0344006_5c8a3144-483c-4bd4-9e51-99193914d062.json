@@ -21,15 +21,15 @@
   "frame": {"crs":"EPSG:7131","origin":[51194.828,27600.155],"angle":9.1},
   "shape": {
     "solids": [
-      {"name":"building","levels":[{"z":0,"rect":[-11.2,-7.45,12.55,7.5]},{"z":11}]},
-      {"name":"cornice","levels":[{"z":10.4,"rect":[-12.25,-7.45,-11,7.5]},{"z":10.7},{"z":11.4,"rect":[-11.1,-7.45,-11,7.5]}]},
-      {"name":"rooftop room","levels":[{"z":0,"rect":[-1.3,-4.7,8.95,4]},{"z":13.8},{"z":14.52,"rect":[-1.3,-4.7,8.95,-4.6]}]},
-      {"name":"south rooms","levels":[{"z":0,"rect":[-6,-7.45,12.55,-4.3]},{"z":14.15},{"z":14.4,"rect":[-6,-7.45,12.55,-7.35]}]},
-      {"name":"east room","levels":[{"z":0,"rect":[8.8,-4.5,12.55,-2.4]},{"z":13.6},{"z":14.12,"rect":[8.8,-4.5,12.55,-4.4]}]},
-      {"name":"south parapet","box":[-6,-7.45,0,12.55,-7.15,15.1]},
-      {"name":"stair head","box":[3.9,-7.45,0,6.8,-4.4,15.3]},
-      {"name":"plant room","box":[5,5.3,10,8.6,7.5,14.3]},
-      {"name":"rear lean-to","box":[12.4,-7.45,0,13.8,-3,7.25]}
+      {"name":"building","levels":[{"z":0,"rect":[-11.2,-7.45,12.55,7.5]},{"z":11.03}]},
+      {"name":"cornice","levels":[{"z":10.43,"rect":[-12.25,-7.45,-11,7.5]},{"z":10.73},{"z":11.43,"rect":[-11.1,-7.45,-11,7.5]}]},
+      {"name":"rooftop room","levels":[{"z":0,"rect":[-1.3,-4.7,8.95,4]},{"z":13.83},{"z":14.55,"rect":[-1.3,-4.7,8.95,-4.6]}]},
+      {"name":"south rooms","levels":[{"z":0,"rect":[-6,-7.45,12.55,-4.3]},{"z":14.18},{"z":14.43,"rect":[-6,-7.45,12.55,-7.35]}]},
+      {"name":"east room","levels":[{"z":0,"rect":[8.8,-4.5,12.55,-2.4]},{"z":13.63},{"z":14.15,"rect":[8.8,-4.5,12.55,-4.4]}]},
+      {"name":"south parapet","box":[-6,-7.45,0,12.55,-7.15,15.13]},
+      {"name":"stair head","box":[3.9,-7.45,0,6.8,-4.4,15.33]},
+      {"name":"plant room","box":[5,5.3,10.03,8.6,7.5,14.33]},
+      {"name":"rear lean-to","box":[12.4,-7.45,0,13.8,-3,7.28]}
     ]
   },
   "review": {
@@ -84,14 +84,14 @@
       }
     ],
     "hashes": {
-      "shape": "ebfac69c8a96dcaceb1374ebe1a3d6f4c810ff9d881600664fca0c5d8a9dc50f",
+      "shape": "1b5ee92f1034b398a63bd7705b707bba09a96a45fd841ea55d9164e7654f25a9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a4f2ff23287d81ec0094940f88d690cc229fe86cb38614f62d4cc3085afaa730"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "ebfac69c8a96dcaceb1374ebe1a3d6f4c810ff9d881600664fca0c5d8a9dc50f",
+      "shape": "1b5ee92f1034b398a63bd7705b707bba09a96a45fd841ea55d9164e7654f25a9",
       "today": "cd304f943e65f6b68c52c6c0ef634342662747915a47a2e3df8711c762b87c65",
       "points": "a4f2ff23287d81ec0094940f88d690cc229fe86cb38614f62d4cc3085afaa730",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -104,8 +104,8 @@
       "triangles": 566
     },
     "model": {
-      "wallM": 0.4,
-      "roofM": 0.78,
+      "wallM": 0.394,
+      "roofM": 0.762,
       "triangles": 156
     }
   }

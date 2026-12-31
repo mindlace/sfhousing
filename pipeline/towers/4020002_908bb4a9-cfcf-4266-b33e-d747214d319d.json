@@ -21,13 +21,13 @@
   "frame": {"crs":"EPSG:7131","origin":[51311.977,25186.163],"angle":4.6},
   "shape": {
     "solids": [
-      {"name":"gabled hall","levels":[{"z":0,"rect":[-10.7,-27.4,8.4,29]},{"z":12.25},{"z":16.8,"rect":[-1.2,-27.4,-1.1,29]}]},
-      {"name":"east parapet","box":[8.35,-27.4,0,8.8,29,13.15]}
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-10.7,-27.4,8.4,29]},{"z":12.28},{"z":16.83,"rect":[-1.2,-27.4,-1.1,29]}]},
+      {"name":"east parapet","box":[8.35,-27.4,0,8.8,29,13.18]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "324a2ad2ea3e4b3228c10f73e13ad1dad6f52b17204ce59c1aff22250da107df",
+      "shape": "d06fede32d8768fe198f72574a15b0207adbdbe435efd4e88105633da8d9c989",
       "today": "ffe32d90c273bf1dc099c8a21384c20f0074e8d367daad340499cdfbbb848b7d",
       "points": "2b99dbeb967989f545a3c416355ac0e8aec169195af9311625340ecf26a03fe5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -41,7 +41,7 @@
     },
     "model": {
       "wallM": 0.227,
-      "roofM": 0.115,
+      "roofM": 0.118,
       "triangles": 28
     }
   }

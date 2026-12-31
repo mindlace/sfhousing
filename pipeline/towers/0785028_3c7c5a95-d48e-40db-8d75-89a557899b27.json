@@ -32,9 +32,9 @@
   ],
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.7,11,17.4]},{"z":7.2},{"z":7.2,"rect":[-11.6,-15.9,12.3,18.6]},{"z":8}]},
-      {"name":"raised roof","box":[-9.6,-13.8,7.5,10.3,16.6,8.65]},
-      {"name":"link","box":[-8.1,-22.8,0,2.1,-14.9,4.4]}
+      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.7,11,17.4]},{"z":7.22},{"z":7.22,"rect":[-11.6,-15.9,12.3,18.6]},{"z":8.02}]},
+      {"name":"raised roof","box":[-9.6,-13.8,7.52,10.3,16.6,8.67]},
+      {"name":"link","box":[-8.1,-22.8,0,2.1,-14.9,4.42]}
     ]
   },
   "review": {
@@ -83,7 +83,7 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f2d0b579541a97d1f58080234750f18f4759191697c3361a0c5b437a4a03fc59",
+      "shape": "20a77cedd346aca24d443dccc343fdcea58fe355d17b8ed3ac0ea7f3e44b30c3",
       "today": "78e8d3895bc7cd973eb9f5f5df3365366ca8d4f41a2d8f156add27e7d1b88984",
       "points": "25841f3d61774ad659818072425936b56378040bfd474fc6f886d871a67b70d6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -96,8 +96,8 @@
       "triangles": 12
     },
     "model": {
-      "wallM": 1.236,
-      "roofM": 0.502,
+      "wallM": 1.227,
+      "roofM": 0.503,
       "triangles": 56
     }
   }
