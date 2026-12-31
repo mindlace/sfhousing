@@ -256,12 +256,12 @@ There the outline's answer counts nowhere: `mark` prints how many outlines were 
 
 Whether a reader sees that the mapped outline does not catch the building, and that a building has changed since the survey. Its 32 cases are listed in `scripts/review-cases.json`, not drawn, and no model of it is damaged:
 
-| Cases | Group           | What                                                                                                                                                                     |
-| ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 6     | `outlineMisses` | the outline on the map misses the building                                                                                                                               |
-| 6     | `outlineMade`   | sound models in neither other set whose outline is changed: 2 moved 4 m along one axis, 2 with a quarter of their length cut off, 2 grown 6 m over open ground at a side |
-| 12    | `outlineFits`   | the outline fits                                                                                                                                                         |
-| 8     | `changed`       | by the photo of 2025 gone, replaced or changed since 2023                                                                                                                |
+| Cases | Group           | What                                                                                                                                                                                                           |
+| ----- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6     | `outlineMisses` | the outline on the map misses the building                                                                                                                                                                     |
+| 6     | `outlineMade`   | models in neither other set, 4 sound ones and 2 with an agent's `draw`, whose outline is changed: 2 moved 4 m along one axis, 2 with a quarter of their length cut off, 2 grown 6 m over open ground at a side |
+| 12    | `outlineFits`   | the outline fits                                                                                                                                                                                               |
+| 8     | `changed`       | by the photo of 2025 gone, replaced or changed since 2023                                                                                                                                                      |
 
 The order is the first by the seed in which each reader's eight have two to four outlines that are wrong and two buildings that have changed. The marks, set before the test:
 
@@ -272,7 +272,7 @@ The order is the first by the seed in which each reader's eight have two to four
 
 What is said of the outlines of the 8 changed ones is printed and not marked.
 
-**How an outline is changed** (`scripts/assay-outline.ts`). The assayer finds the outlines by the hash that the lock names, in the shared cache, which is never written to. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
+**How an outline is changed** (`scripts/assay-outline.ts`). The assayer finds the outlines by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
 
 - **The boxes and roof fits stay as they were**, so today's shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
 - **Choose a building** that stands free, whose outline is one ring, and whose changed outline stays on the lots its file names: past them the shape has a fault and gets no packet. Look at each picture: a bridge above it, trees or a low part at that side hide the change.
@@ -297,6 +297,7 @@ Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today
 
 - **The mark that was missed.** The 12 that fit were picked by eye on the photo alone. Of the three that came out as `misses`, two do miss, so the key was wrong and not the reader: `48ad98fe` has a wing 3 m outside its outline, `a75d2e12` two low blocks 2.5 m outside. The third, `0b32dd3a`, can be read both ways: the wall is 2.7 m inside the outline at the ground, and the storeys above reach out to it. The marks and the key stay as they were set.
 - **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
+- **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
 - **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
 - **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too.
 

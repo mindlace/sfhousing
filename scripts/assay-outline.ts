@@ -1,7 +1,9 @@
 // The mapped outline of a building changed in a copy of the tree, for those who judge whether an
 // outline catches its building. The assayer finds the outlines by the hash that the lock names, in
-// the machine's shared cache, which holds one copy of every source and is never written to here: the
-// copy gets a cache of its own, given to the assayer as SFH_CACHE_DIR, with the changed file in it.
+// the machine's shared cache, which holds one copy of every source: the changed file never goes there.
+// The copy gets a cache of its own, given to the assayer as SFH_CACHE_DIR, with that file in it. The
+// survey and the photos in it are links, so a tile that is lacking is fetched to the shared cache, as
+// by any other call.
 import { existsSync, mkdirSync, readdirSync, renameSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root.js';

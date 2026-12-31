@@ -5,9 +5,9 @@
 //   npx tsx scripts/review-cases.ts mark <dir>
 //
 // `blind` makes 40 packets, <dir>/case-01 to case-40, and beside the folder <dir>.json, which says
-// what each case is. Set 3, of whether the mapped outline catches the building, has 32. A call that is broken off is gone on with by the next. `mark` holds the
-// verdicts, <dir>/verdicts-<k>.json, to the four marks: exit 0 when all are met, 1 when one is
-// missed, 2 when it cannot run.
+// what each case is. Set 3, of whether the mapped outline catches the building, has 32. A call that
+// is broken off is gone on with by the next. `mark` holds the verdicts, <dir>/verdicts-<k>.json, to
+// the four marks: exit 0 when all are met, 1 when one is missed, 2 when it cannot run.
 //
 // The study: its cases (`review-cases.json`) through `scripts/assay review`, which asks Jev what stands
 // where a model is lower than the survey: 40 sound models, 83 that the owner accepted and 122
@@ -90,7 +90,7 @@ export interface Cases {
   made: { bid: string; damage: Damage }[];
   /** For set 3: outlines that do not catch the building, as they are on the map. */
   outlineMisses: string[];
-  /** Sound models, in neither other set, whose outline is changed for the test. */
+  /** Models that are right (`sound`, or an agent's `draw`), in neither other set, whose outline is changed for the test. */
   outlineMade: { bid: string; change: OutlineChange }[];
   outlineFits: string[];
   /** By the photo of 2025 gone, replaced, or with a part more or less than in 2023. */
