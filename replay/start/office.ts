@@ -8,18 +8,21 @@ import type { IsoDay, Project } from '../lib/form';
 import { cmp } from '../lib/order';
 import {
   approvedWhen,
+  countedLater,
   FIRST_PERIOD,
   OFFICE_LIST_PATH,
   projectsOfThings,
   readOfficeList,
   statusesOf,
+  type ListRow,
   type OfficeList
 } from '../record/office';
 
 /**
  * The balance of the office limit as it stood on 1 January 2005. The City's list, last printed in
- * 2026, leaves the approvals taken back since out of its yearly balances. That day they still held
- * their space, so it comes off here, and an engine is not told which they are.
+ * 2026, leaves the approvals taken back since out of its yearly balances, and counts one of 2002 in
+ * a row of 2008. That day they held their space, so it comes off here, and an engine is not told
+ * which they are.
  */
 
 export const HELD_PATH = 'replay/hand/office-approvals-2005.json';
@@ -28,9 +31,15 @@ export const LOST_PATH = 'reference/hand/offices-lost.json';
 const DAY: IsoDay = '2005-01-01';
 const YEAR = 2005;
 
-/** One of the 31 approvals before 2005 that the City no longer counts, as read by an agent. */
+/**
+ * One of the 31 approvals before 2005 that the City no longer counts. Two agents read them, each
+ * without the other's marks; where they differ and no document settles it, the row is `not-said`.
+ */
 export interface HeldApproval {
+  /** As the City's list has it. */
   case: string;
+  /** The case it means, where that number is a slip and is another project's. */
+  caseMeant?: string;
   address: string;
   part: 'small' | 'large';
   squareFeet: number;
@@ -43,6 +52,7 @@ export interface HeldApproval {
 const heldSchema: z.ZodType<HeldApproval[]> = z.array(
   z.strictObject({
     case: z.string().min(1),
+    caseMeant: z.string().min(1).optional(),
     address: z.string().min(1),
     part: z.enum(['small', 'large']),
     squareFeet: z.number().int().positive(),
@@ -104,36 +114,51 @@ export function officeOpening(repoRoot: string, underWay: Project[]): OfficeOpen
   const approvalOf = (
     o: { period: string; caseId: string | null; address: string },
     netSqft: number,
-    part: 'small' | 'large'
+    part: 'small' | 'large',
+    caseMeant = o.caseId
   ): OfficeOpening['approved'][number] => ({
     id: `office:${o.period}:${o.caseId ?? o.address}`,
     netSqft,
     part,
-    project: projectOf.get(`case:${o.caseId}`)?.id ?? null
+    project: projectOf.get(`case:${caseMeant}`)?.id ?? null
   });
 
   const statuses = new Map(noLongerCounted(list).map((s) => [s.caseId, s]));
   const held = heldApprovals(repoRoot, list)
     .filter((h) => h.heldOnTheDay !== 'no')
-    .map((h) => approvalOf(statuses.get(h.case)!, h.squareFeet, h.part));
+    .map((h) => approvalOf(statuses.get(h.case)!, h.squareFeet, h.part, h.caseMeant));
   const heldIn = (part: 'small' | 'large'): number =>
     held.filter((h) => h.part === part).reduce((sum, h) => sum + h.netSqft, 0);
 
-  // Those that still count are out of the printed balance already.
-  const notBuilt = list.rows
-    .filter((r) => r.entry === 'approved' && lastDayOf(approvedWhen(r).when) < DAY)
-    .filter((r) =>
-      statusesOf(list, r).some(
-        (s) => s.status !== 'complete' || s.completed.some((year) => year >= YEAR)
-      )
-    )
-    .map((r) => approvalOf(r, r.squareFeet, r.cap === 'small' ? 'small' : 'large'));
+  const beforeTheDay = (r: ListRow): boolean => lastDayOf(approvedWhen(r).when) < DAY;
+  const isNotBuilt = (r: ListRow): boolean =>
+    statusesOf(list, r).some(
+      (s) => s.status !== 'complete' || s.completed.some((year) => year >= YEAR)
+    );
+  const partOf = (r: ListRow): 'small' | 'large' => (r.cap === 'small' ? 'small' : 'large');
+  // Approved by the day, and counted by the City only in a later row: not yet out of the balance.
+  const notYetCounted = countedLater(list).filter(
+    ({ row, later }) => beforeTheDay(row) && later.period >= FIRST_PERIOD
+  );
+  const notYetCountedIn = (part: 'small' | 'large'): number =>
+    notYetCounted
+      .filter(({ row }) => partOf(row) === part)
+      .reduce((sum, { netSqft }) => sum + netSqft, 0);
+  // The others are out of it already.
+  const notBuilt = [
+    ...list.rows
+      .filter((r) => r.entry === 'approved' && beforeTheDay(r))
+      .map((row) => ({ row, netSqft: row.squareFeet })),
+    ...notYetCounted
+  ]
+    .filter(({ row }) => isNotBuilt(row))
+    .map(({ row, netSqft }) => approvalOf(row, netSqft, partOf(row)));
 
   const { rows: lost } = lostSchema.parse(readJsonFile(repoRoot, LOST_PATH));
   return {
     day: DAY,
-    smallSqft: printed(list, 'small') - heldIn('small'),
-    largeSqft: printed(list, 'large') - heldIn('large'),
+    smallSqft: printed(list, 'small') - heldIn('small') - notYetCountedIn('small'),
+    largeSqft: printed(list, 'large') - heldIn('large') - notYetCountedIn('large'),
     lostSqft: lost
       .filter((r) => lastDayOf(r.day ?? String(r.year)) < DAY)
       .reduce((sum, r) => sum + r.squareFeet, 0),

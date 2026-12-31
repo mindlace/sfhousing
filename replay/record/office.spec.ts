@@ -35,18 +35,60 @@ function listWith(was: string, is: string): string {
 
 describe('the office approvals', () => {
   it('counts an approval that went from the small part to the large one once', () => {
-    // 117 rows approved and one status without a row, less the four that moved.
-    expect(all).toHaveLength(114);
-    expect(new Set(all.map((a) => a.id)).size).toBe(114);
+    // 117 rows approved, less the three small ones given anew and the Alexandria District of 2008;
+    // the four of the district's five from this period on, and one status without a row.
+    expect(all).toHaveLength(118);
+    expect(new Set(all.map((a) => a.id)).size).toBe(118);
     const moved = all.filter((a) => /^large-202[45]-/.test(a.id) && a.when.when < '2024');
     expect(moved.map((a) => [a.id, a.when.when, a.netSqft, a.part, a.built])).toEqual([
       ['large-2024-2025-6', '2020-05-21', 70_000, 'large', null], // 30 Van Ness
       ['large-2024-2025-7', '2021-08-31', 420_000, 'large', null], // 530 Sansome
-      ['large-2025-2026-6', '2020-11-19', 518_242, 'large', '2025'], // 1450 Owens
       ['large-2025-2026-7', '2018-06-04', 111_660, 'large', '2024'] // 120 Stockton
     ]);
     for (const small of ['small-2019-2020-5', 'small-2020-2021-7'])
       expect(byId(small)).toBe(undefined);
+  });
+
+  it('keeps a small approval that a larger place took in, by its own day, and what that added', () => {
+    // 1450 Owens went into the Alexandria District, whose row of 518,242 holds it.
+    const [small, large] = ['small-2020-2021-1', 'large-2025-2026-6'].map((id) => byId(id)!);
+    expect(small).toMatchObject({ netSqft: 49_999, part: 'small', built: '2025' });
+    expect(small.when.when).toBe('2020-11-19');
+    expect(large).toMatchObject({ netSqft: 468_243, part: 'large', built: null });
+    expect(large.when).toEqual({ name: 'entitled', when: '2026', also: ['2025'] });
+  });
+
+  it('holds the approvals a later row adds up, and not that row', () => {
+    // The Alexandria District of 2008; the fifth, 1700 Owens, is of 2002.
+    expect(byId('large-2007-2008-4')).toBe(undefined);
+    const five = all.filter((a) => /^large-2006-2007-[1-4]$/.test(a.id));
+    expect(five.map((a) => [a.id, a.when.when, a.netSqft, a.built])).toEqual([
+      ['large-2006-2007-1', '2007', 158_500, '2009'], // 1500 Owens
+      ['large-2006-2007-2', '2007', 228_000, '2016'], // 1600 Owens
+      ['large-2006-2007-3', '2007', 373_487, '2009'], // 1455 Third and two more
+      ['large-2006-2007-4', '2007', 202_893, '2021'] // 1515 Third
+    ]);
+    expect(five.reduce((sum, a) => sum + a.netSqft, 160_100)).toBe(1_122_980);
+    expect(all.some((a) => a.id === 'large-2001-2002-6')).toBe(false);
+  });
+
+  it('keeps a row that is not the sum of the approvals that name it', () => {
+    const kept = officeApprovals(listWith('"squareFeet": 1122980', '"squareFeet": 1122981'), []);
+    expect(byId('large-2007-2008-4', kept)!.netSqft).toBe(1_122_981);
+    expect(byId('large-2006-2007-1', kept)).toBe(undefined);
+  });
+
+  it('takes the day of one of these from its case, or its office case, inside its period', () => {
+    const dated = (id: string, entitled: string) => {
+      const approved = building({ id: `case:${id}`, kind: 'planning-case', events: { entitled } });
+      const projects = [{ id: 'project:1', things: [approved] }];
+      return byId('large-2006-2007-3', officeApprovals(REPO, projects))!.when;
+    };
+    const day = { name: 'entitled', when: '2007-03-22', also: [] };
+    expect(dated('2006.1509', '2007-03-22')).toEqual(day);
+    expect(dated('2006.1509B', '2007-03-22')).toEqual(day);
+    expect(dated('2006.1509', '2007-10-17').when).toBe('2007');
+    expect(dated('2006.1509', '2006-10-16').when).toBe('2007');
   });
 
   it('dates an approval with no day by its period, with the other year beside it', () => {

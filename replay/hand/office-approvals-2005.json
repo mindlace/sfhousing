@@ -76,8 +76,8 @@
     "address": "150 Powell",
     "part": "small",
     "squareFeet": 39174,
-    "heldOnTheDay": "yes",
-    "why": "'Project converted to residential use (see Case No. 2006.1299)': that case was filed on 2006-10-23"
+    "heldOnTheDay": "not-said",
+    "why": "'Project converted to residential use (see Case No. 2006.1299)', with no day; the two readings differ. For yes: that case was filed on 2006-10-23, and the case's own description says 'office allocation revoked (see Case No. 2006.1299)'. For no: the Commission approved homes in its place on 2003-06-12 (case 2003.0028, motion 16597). No source gives a day of revoking"
   },
   {
     "case": "1998.281",
@@ -93,7 +93,7 @@
     "part": "small",
     "squareFeet": 44500,
     "heldOnTheDay": "not-said",
-    "why": "'converted to residential use', with no day. The case's events end with its approval in 2001. Its description says '5/17/04 - Revised Project - change from office to residential use' and 'Section 321 allocation revoked', which gives the day of the revision and not of the revoking: 2101 Bryant was revised on 12/26/02 and revoked on 1/10/05"
+    "why": "'converted to residential use', with no day. The case's events end with its approval in 2001. Its description says '5/17/04 - Revised Project - change from office to residential use' and 'Section 321 allocation revoked', which gives the day of the revision and not of the revoking: 2101 Bryant was revised on 12/26/02 and revoked on 1/10/05. The homes that took its place were approved on 2006-06-01 (case 2004.0664), and no source gives a day of revoking"
   },
   {
     "case": "2000.660",
@@ -105,11 +105,12 @@
   },
   {
     "case": "2000.122",
+    "caseMeant": "2000.1215",
     "address": "48 Tehama",
     "part": "small",
     "squareFeet": 49300,
     "heldOnTheDay": "yes",
-    "why": "'revoked at Planning Commission hearing on 6/9/11'"
+    "why": "'revoked at Planning Commission hearing on 6/9/11'. The case number is a slip for 2000.1215, as Resolution 17846A of 26 March 2009 has it; case 2000.122 is three flats on Scott Street"
   },
   {
     "case": "2000.723",
@@ -181,7 +182,7 @@
     "part": "large",
     "squareFeet": 252000,
     "heldOnTheDay": "not-said",
-    "why": "'revoked and reapproved as residential', with no day. The case's events end with its approval in 2000. Its description says '3/30/04 - Change of approved project to residential use' and 'Section 321 allocation revoked upon revision to residential project', which gives no day for the revoking"
+    "why": "'revoked and reapproved as residential', with no day. The case's events end with its approval in 2000. Its description says '3/30/04 - Change of approved project to residential use' and 'Section 321 allocation revoked upon revision to residential project', which gives no day for the revoking. Those homes were approved on 2005-09-01 (case 2004.0297), and no source gives one"
   },
   {
     "case": "1998.635",
@@ -212,8 +213,8 @@
     "address": "801 Market",
     "part": "large",
     "squareFeet": 112750,
-    "heldOnTheDay": "not-said",
-    "why": "'project abandoned per letter from sponsor', with no day. The case's events end with its approval in 2001"
+    "heldOnTheDay": "yes",
+    "why": "'project abandoned per letter from sponsor', with no day. Planning Commission Resolution 17846A of 26 March 2009 (in https://commissions.sfplanning.org/cpcpackets/2011.0503B.pdf) has staff schedule 801 Market Street (2000.277B) for revocation, and says that on 11 October 2007 its sponsors 'indicated they intended to diligently pursue their entitlements'"
   },
   {
     "case": "2002.0301",

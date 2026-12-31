@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { duringRun } from '../lib/during-run';
 import { officeLimit } from '../law/office-limit';
-import { OFFICE_LIST_PATH } from '../record/office';
+import { OFFICE_LIST_PATH, readOfficeList } from '../record/office';
 import { building } from '../test/make';
 import { HELD_PATH, heldApprovals, LOST_PATH, officeOpening, type HeldApproval } from './office';
 
@@ -15,6 +15,8 @@ const held = heldApprovals(REPO);
 const heldThen = held.filter((h) => h.heldOnTheDay !== 'no');
 const sum = (rows: HeldApproval[], part: 'small' | 'large') =>
   rows.filter((h) => h.part === part).reduce((total, h) => total + h.squareFeet, 0);
+/** 1700 Owens, approved in 2002 and counted by the City only from 2008. */
+const COUNTED_LATER = '2002.0300';
 const ofCase = (id: string) => opening.approved.filter((a) => a.id.endsWith(`:${id}`));
 
 /** A folder with the three files, the one read by an agent changed. */
@@ -35,10 +37,11 @@ function rootWith(change: (rows: HeldApproval[]) => HeldApproval[]): string {
 describe('the office balance of 1 January 2005', () => {
   it('opens with the printed balance less what was still held', () => {
     expect(opening.day).toBe('2005-01-01');
-    // The City prints 919,660 and 2,409,164, without the approvals taken back since.
+    // The City prints 919,660 and 2,409,164, without the approvals taken back since, nor one that
+    // it counts in a row of 2008.
     expect(opening.smallSqft).toBe(919_660 - sum(heldThen, 'small'));
-    expect(opening.largeSqft).toBe(2_409_164 - sum(heldThen, 'large'));
-    expect([opening.smallSqft, opening.largeSqft]).toEqual([314_714, 545_961]);
+    expect(opening.largeSqft).toBe(2_409_164 - sum(heldThen, 'large') - 160_100);
+    expect([opening.smallSqft, opening.largeSqft]).toEqual([314_714, 385_861]);
   });
 
   it('gives back to the printed balance when every approval held is revoked', () => {
@@ -49,6 +52,7 @@ describe('the office balance of 1 January 2005', () => {
       expect(approved).toMatchObject({ netSqft: h.squareFeet, part: h.part });
       limit.revoke(approved.id);
     }
+    limit.revoke(ofCase(COUNTED_LATER)[0].id);
     expect(limit.left()).toEqual({ smallSqft: 919_660, largeSqft: 2_409_164 });
   });
 
@@ -82,7 +86,18 @@ describe('the office balance of 1 January 2005', () => {
     // Nor what had been taken back by the day, or was approved after it.
     expect(ofCase('1994.105')).toEqual([]);
     expect(ofCase('2005.0106')).toEqual([]);
-    expect(opening.approved).toHaveLength(heldThen.length + 14);
+    expect(opening.approved).toHaveLength(heldThen.length + 1 + 14);
+  });
+
+  it('holds an approval the City counts in a later row, by the size its own row tells', () => {
+    expect(ofCase(COUNTED_LATER)).toEqual([
+      { id: 'office:2001-2002:2002.0300', netSqft: 160_100, part: 'large', project: null }
+    ]);
+    // It is the only one printed at 0 before the day.
+    const before = readOfficeList(REPO).rows.filter(
+      (r) => r.entry === 'counted-elsewhere' && r.period < '2004-2005'
+    );
+    expect(before.map((r) => r.caseId)).toEqual([COUNTED_LATER]);
   });
 
   it('names the project under way that holds the case', () => {
@@ -97,6 +112,19 @@ describe('the office balance of 1 January 2005', () => {
     ]);
   });
 
+  it('names the project of the case meant, where the list has the number of another', () => {
+    const underWay = ['2000.122', '2000.1215'].map((id) => ({
+      id: `project:${id}`,
+      things: [
+        building({ id: `case:${id}`, kind: 'planning-case', events: { filed: '2000-11-20' } })
+      ]
+    }));
+    const { approved } = officeOpening(REPO, underWay);
+    expect(approved.flatMap((a) => (a.project === null ? [] : [[a.id, a.project]]))).toEqual([
+      ['office:2000-2001:2000.122', 'project:2000.1215'] // 48 Tehama
+    ]);
+  });
+
   it('refuses to read as an engine runs', () => {
     expect(() => duringRun(() => officeOpening(REPO, []))).toThrow(
       'an engine may not read this as it runs'
@@ -108,7 +136,7 @@ describe('the approvals read by an agent', () => {
   it('are the 31 approved before 2005 that the City no longer counts, each with its words', () => {
     expect(held).toHaveLength(31);
     const notSaid = held.filter((h) => h.heldOnTheDay === 'not-said').map((h) => h.address);
-    expect(notSaid).toEqual(['201 Second', '535 Mission', '801 Market']);
+    expect(notSaid).toEqual(['150 Powell', '201 Second', '535 Mission']);
   });
 
   it.each<[string, (rows: HeldApproval[]) => HeldApproval[], string]>([

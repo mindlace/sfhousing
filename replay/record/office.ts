@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { refuseDuringRun } from '../lib/during-run';
 import { isWholeDay, yearOf } from '../lib/days';
-import { finishedOf, type OfficeApproval, type Project, type When } from '../lib/form';
+import { eventOf, finishedOf, type OfficeApproval, type Project, type When } from '../lib/form';
 import { cmp } from '../lib/order';
 
 /**
@@ -24,6 +24,7 @@ const listSchema = z.object({
       caseId: z.string().nullable(),
       squareFeet: z.number(), // below zero for space given back
       entry: z.enum(['approved', 'revoked', 'moved-to-large', 'deduction', 'counted-elsewhere']),
+      comment: z.string().nullable(),
       day: z.object({ day: z.string() }).nullable()
     })
   ),
@@ -63,6 +64,30 @@ export function approvedWhen(entry: { period: string; day?: ListRow['day'] }): {
   if (entry.day) return { when: entry.day.day, also: [] };
   const [first, second] = entry.period.split('-');
   return { when: second, also: [first] };
+}
+
+/**
+ * The approvals that a later row adds up. The City prints each at 0 in its own period, with its
+ * size in the comment, and their sum as one row of the period in which it put them together: no
+ * approval of its own. The later row's address is what their comments begin with.
+ */
+export function countedLater(
+  list: OfficeList
+): { row: ListRow; netSqft: number; later: ListRow }[] {
+  const named = list.rows.flatMap((row) => {
+    const size = /\(([\d,]+)\)$/.exec(row.comment ?? '')?.[1];
+    if (row.entry !== 'counted-elsewhere' || !size) return [];
+    return [{ row, netSqft: Number(size.replaceAll(',', '')) }];
+  });
+  return list.rows
+    .filter((later) => later.entry === 'approved')
+    .flatMap((later) => {
+      const parts = named.filter(
+        ({ row }) => row.period < later.period && row.comment!.startsWith(`${later.address} `)
+      );
+      const sum = parts.reduce((total, part) => total + part.netSqft, 0);
+      return sum === later.squareFeet ? parts.map((part) => ({ ...part, later })) : [];
+    });
 }
 
 /** The project of each thing, by the thing's id. */
@@ -108,9 +133,29 @@ function lastDayIn(comment: string): When | null {
 }
 
 /**
- * Every approval from the period of October 2004 on, those later taken back among them. One moved
- * from the small part to the large is one, with the day of the first and the size of the second;
- * one rescinded and given anew is the new one.
+ * The day an entry printed without one was approved: its case's, or that of the office case under
+ * it, if it is inside the entry's period.
+ */
+function dayOfCase(row: ListRow, projectOf: Map<string, Project>): ListRow['day'] {
+  const [first, second] = row.period.split('-');
+  for (const id of [`case:${row.caseId}`, `case:${row.caseId}B`]) {
+    const thing = projectOf.get(id)?.things.find((t) => t.id === id);
+    const day = thing && eventOf(thing, 'entitled')?.when;
+    if (day && isWholeDay(day) && day >= `${first}-10-17` && day <= `${second}-10-16`) {
+      return { day };
+    }
+  }
+  return null;
+}
+
+/**
+ * Every approval from the period of October 2004 on, those later taken back among them.
+ *
+ * - One that went from the small part to the large with the same address is one, with the day of the
+ *   first and the size of the second. Taken in by an approval of a larger place, it stands, and the
+ *   larger one is what it added.
+ * - Those that a later row adds up stand, each in its own period, and that row does not.
+ * - One rescinded and given anew is the new one.
  */
 export function officeApprovals(repoRoot: string, projects: Project[]): OfficeApproval[] {
   const list = readOfficeList(repoRoot);
@@ -118,8 +163,8 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
   const approved = list.rows.filter((r) => r.entry === 'approved');
   const revoked = list.rows.filter((r) => r.entry === 'revoked');
 
-  // By the id of the large approval, the small one it took the place of. The entry that moves it
-  // has the case of the large one, and the address and size of the small.
+  // By the id of the large approval, the small one that went into it. The entry that moves it has
+  // the case of the large one, and the address and size of the small.
   const movedFrom = new Map<string, ListRow>();
   for (const move of list.rows.filter((r) => r.entry === 'moved-to-large')) {
     const large = approved.find(
@@ -131,7 +176,13 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
     if (!large || !small) throw new Error(`${OFFICE_LIST_PATH}: ${move.id} moves no approval`);
     movedFrom.set(large.id, small);
   }
-  const replaced = new Set([...movedFrom.values()].map((small) => small.id));
+  const isAnew = (large: ListRow, small: ListRow): boolean => large.address === small.address;
+  const addedUp = countedLater(list);
+  const left = new Set(addedUp.map(({ later }) => later.id));
+  for (const large of approved) {
+    const small = movedFrom.get(large.id);
+    if (small && isAnew(large, small)) left.add(small.id);
+  }
 
   const made = (o: {
     id: string;
@@ -157,9 +208,10 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
   };
 
   const fromRows = approved
-    .filter((row) => row.period >= FIRST_PERIOD && !replaced.has(row.id))
+    .filter((row) => row.period >= FIRST_PERIOD && !left.has(row.id))
     .map((row) => {
-      const small = movedFrom.get(row.id);
+      const moved = movedFrom.get(row.id);
+      const small = moved && isAnew(row, moved) ? moved : undefined;
       const back = revoked.find(
         (r) => r.caseId !== null && r.caseId === row.caseId && r.period > row.period
       );
@@ -167,12 +219,26 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
         id: row.id,
         cases: [row.caseId, small?.caseId ?? null],
         given: approvedWhen(small ?? row),
-        netSqft: row.squareFeet,
+        netSqft: row.squareFeet - (moved && !small ? moved.squareFeet : 0),
         part: row.cap === 'small' ? 'small' : 'large',
         statuses: [row, ...(small ? [small] : [])].flatMap((r) => statusesOf(list, r)),
         givenBack: back ? approvedWhen(back).when : null
       });
     });
+
+  const fromParts = addedUp
+    .filter(({ row }) => row.period >= FIRST_PERIOD)
+    .map(({ row, netSqft }) =>
+      made({
+        id: row.id,
+        cases: [row.caseId],
+        given: approvedWhen({ period: row.period, day: dayOfCase(row, projectOf) }),
+        netSqft,
+        part: row.cap === 'small' ? 'small' : 'large',
+        statuses: statusesOf(list, row),
+        givenBack: null
+      })
+    );
 
   // One the City counts no more is out of the years' tables, unless the case was approved again.
   const cases = new Set(approved.map((r) => r.caseId));
@@ -197,5 +263,5 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
         givenBack
       });
     });
-  return [...fromRows, ...fromStatuses].sort((a, b) => cmp(a.id, b.id));
+  return [...fromRows, ...fromParts, ...fromStatuses].sort((a, b) => cmp(a.id, b.id));
 }
