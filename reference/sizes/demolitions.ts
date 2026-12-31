@@ -243,8 +243,9 @@ function mostOnLots(
   if (isFlown(completedOn(s))) return null;
   const { footprint, volume } = shapeOf(shapes, lotsOf(s), LAST_BEFORE_FLIGHT);
   const stories = storiesIn(wordsOf(key).texts);
-  if (footprint !== null && stories !== null)
-    return (footprint * SQUARE_FEET * stories) / spreads.footprint[of].low;
+  // A strip is a neighbour's, and where a new building stands the old one's shape is gone.
+  if (footprint === null || shapeOf(shapes, lotsOf(s), null).footprint !== null) return null;
+  if (stories !== null) return (footprint * SQUARE_FEET * stories) / spreads.footprint[of].low;
   if (volume === null) return null;
   return squareFeetOf(volume, 'shape', of, spreads) / spreads.shape[of].low;
 }
@@ -274,9 +275,9 @@ interface CasePart {
   /** The ids of the figures. */
   from: string[];
 }
-/** The homes that a demolition took: one at the least where it names homes, or no use at all. */
-const homesAtLeast = (s: ThingSummary, uses: Use[]): number =>
-  Math.max(homesTaken(s), uses.length === 0 || uses.includes('housing') ? 1 : 0);
+/** The most homes that a demolition took; no end to them where it may have held some unsaid. */
+const mostHomes = (s: ThingSummary, uses: Use[]): number =>
+  figureOf(s, 'homesRemoved') ?? (uses.length === 0 || uses.includes('housing') ? Infinity : 0);
 /**
  * Planning's floor before the work, parted among the demolitions of the case that no other source
  * sizes, less what the others of it are known to have had. Each use goes to those that name it, or
@@ -313,7 +314,7 @@ function partsOfCases(
     if (own.length === 0) continue;
     const homes = own.map((d) => d.homes);
     const most =
-      housingPerHome.high * sum(taken.map((key) => homesAtLeast(things.get(key)!, usesOf(key))));
+      housingPerHome.high * sum(taken.map((key) => mostHomes(things.get(key)!, usesOf(key))));
     const gone = goneBy(things.get(name)!).gone.filter(
       ([use, n]) => use !== 'housing' || n <= most
     );

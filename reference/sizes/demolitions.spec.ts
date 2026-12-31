@@ -302,11 +302,10 @@ describe("Planning's floor before the work", () => {
     expect(of([{}, {}], { office: 8_000 }, { cases }, third)[A].total).toBeNull();
     // Over 2,000 square feet a home: it is of more than these 4.
     expect(of([homes(3), homes(1)], { housing: 9_000 })[A].total).toBeNull();
-    // One that names homes and states none took one at least; one of shops took none.
-    const unstated = { uses: 'housing' };
-    expect(of([homes(3), unstated], { housing: 9_000 })[A].total).toBeNull();
-    expect(of([homes(3), unstated], { housing: 7_000 })[A].total?.squareFeet).toBe(3_500);
+    // One of shops took none. Of one that may have held homes and states no count, nothing is told.
     expect(of([homes(3), { uses: 'retail' }], { housing: 7_000 })[A].total).toBeNull();
+    for (const uses of ['housing', ''])
+      expect(of([homes(3), { uses }], { housing: 9_000 })[A].total?.squareFeet).toBe(4_500);
     // The homes of one that a roll sizes are in the figure too.
     const sized = of([homes(1), homes(3)], { housing: 7_500 }, { rolls });
     expect([A, OTHER].map((key) => sized[key].total?.squareFeet)).toEqual([2_500, 5_000]);
@@ -373,8 +372,14 @@ describe("Planning's floor before the work", () => {
     // By the volume where no stories are told: 10,764 square feet, at the most 21,528.
     expect(of({})[0].total).toBe(20_000);
     expect(of({}, { shapes: [piece(LOT, { volume: 3_000 })] })[0].total).toBeNull();
-    // Nothing shows what stood there.
-    expect(of(stories('demo 1 story', 'demo'), { shapes: [] })[0].total).toBe(20_000);
+    // Nothing shows what stood there: no shape, a strip of a neighbour's, or a new building in its
+    // place, as at 3776479.
+    for (const shapes of [
+      [],
+      [piece(LOT, { footprint: 10, volume: 200 })],
+      [piece(LOT), piece(LOT, { building: 'new', afterFlight: true })]
+    ])
+      expect(of({}, { shapes })[0].total).toBe(20_000);
   });
 
   it('is set aside where it is of more than the demolition', () => {
