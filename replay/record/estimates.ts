@@ -61,7 +61,10 @@ function estimated({ low, middle, high }: Middle, times: number, from: string): 
   };
 }
 
-/** Housing of a building whose homes are counted and whose floor is not. */
+/**
+ * Housing of a building whose homes are counted and whose floor is not. It knows no years: made from
+ * buildings of 2005 to 2025, as floor.ts has it, it reads high for one of before 2005.
+ */
 export function homesEstimate(
   sized: { homes: number; housing: number }[]
 ): (homes: number) => FloorSize {

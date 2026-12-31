@@ -9,6 +9,7 @@ import type { SpaceQuestion } from '../../reference/history/space';
 import { SPACE_VALUE } from '../../reference/history/space-values';
 import { readThingsManifest, thingsDir } from '../../reference/history/store';
 import type { Evidence, When as ClaimWhen } from '../../reference/lib/claim';
+import { allClaims, readEvidenceManifest } from '../../reference/lib/evidence';
 import { keyOf } from '../../reference/lib/key';
 import { dataDir, readBuckets, readJson } from '../../reference/lib/store';
 import { FLOOR_USES, parseAreaFigure, type FloorUse } from '../../reference/lib/uses';
@@ -39,12 +40,13 @@ export interface RecordFloor {
   key: string;
 }
 
-/** The key of what the floor is read from: the sizes, and the history's things. */
+/** The key of what the floor is read from: the sizes, the history's things and the evidence. */
 export function floorKey(repoRoot: string): string {
   const data = dataDir(repoRoot);
   return keyOf({
     sizes: readJson<{ key: string }>(join(data, 'sizes', 'manifest.json'))?.key ?? null,
-    things: readThingsManifest(data).key
+    things: readThingsManifest(data).key,
+    evidence: readEvidenceManifest(data).key
   });
 }
 
@@ -92,16 +94,19 @@ interface HistoryRead {
   plans: Map<string, Plan>;
   /** The day of each figure that a size rests on. */
   figureDays: Map<string, When | null>;
-  /** The new permits left out as unsure, with their chances by question. */
-  leftOut: { id: string; chances: Record<string, number> }[];
+  /** The permits left out as unsure that were finished, with their chances by question. */
+  leftOut: { finished: When; chances: Record<string, number> }[];
 }
+
+/** The source of every permit that `unsure` holds, and of the day each was finished. */
+const PERMITS = 'datasf-permits-use';
 
 const whenOf = (when: ClaimWhen): When => ('day' in when ? when.day : String(when.year));
 const idOf = ({ about }: Evidence): string => `${about.type}:${about.id}`;
 const isLater = (a: { when: When | null }, b: { when: When | null } | null | undefined): boolean =>
   !b || (a.when ?? '') > (b.when ?? '');
 
-/** One pass over each folder of the history's things. */
+/** One pass over each folder of the history's things, and over the claims of PERMITS. */
 function readHistory(data: string, sizes: CommittedSizes): HistoryRead {
   const { files } = readThingsManifest(data);
   const items = (folder: 'things' | 'events' | 'figures' | 'unsure') =>
@@ -152,10 +157,17 @@ function readHistory(data: string, sizes: CommittedSizes): HistoryRead {
       thing.netHomes = figure;
   }
 
-  const leftOut = [...items('unsure')].map((item) => ({
-    id: item.about.id,
-    chances: item.figures
-  }));
+  // The history gives these no events: their days are in the evidence alone.
+  const unsure = new Map([...items('unsure')].map((item) => [idOf(item), item.figures]));
+  const finished = new Map<string, When>();
+  for (const claim of allClaims(data, { sources: [PERMITS] })) {
+    const id = idOf(claim);
+    if (claim.event !== 'completed' || !claim.when || !unsure.has(id)) continue;
+    const when = whenOf(claim.when);
+    const before = finished.get(id);
+    if (before === undefined || isEarlier(when, before)) finished.set(id, when);
+  }
+  const leftOut = [...finished].map(([id, when]) => ({ finished: when, chances: unsure.get(id)! }));
   return { things, plans, figureDays, leftOut };
 }
 
@@ -189,7 +201,8 @@ function floorOfThings(
     const year = yearOf(events.get('authorised')?.when ?? '0');
     return year >= yearOf(WINDOW.from) && year <= yearOf(WINDOW.until);
   };
-  // Those of the years replayed: single homes of the years before are a fifth smaller.
+  // Those of the years replayed. Single homes of the years before are a fifth smaller, and one of
+  // them with no size gets the middle of these all the same, which reads high.
   const estimate = homesEstimate(
     rows.flatMap(({ row, thing }) => {
       const homes = thing.homes?.value ?? 0;
@@ -325,29 +338,38 @@ function jobsOf(sizes: CommittedSizes, { things }: HistoryRead): FloorJob[] {
 }
 
 /**
- * What nobody could judge, once a permit and a question. One the history holds has the year it was
- * finished in; a new one has no day, and takes the year its number begins with.
+ * What nobody could judge and was finished, in the year it was: once a job and a question, with the
+ * highest chance, and once for a permit in no job. A job is left out where one of its permits says
+ * yes, since it is in the list, and where its floor is counted elsewhere.
  */
 function unsureOf(sizes: CommittedSizes, { things, leftOut }: HistoryRead): UnsureWork[] {
-  const out: UnsureWork[] = [];
-  for (const { what, question } of JUDGED) {
-    // Another permit of its job may say that it does: then the job is in the list.
-    const listed = new Set(
-      sizes.jobs
-        .map((row) => row.permits.map((id) => `permit:${id}`))
-        .filter((ids) => ids.some((id) => saysYes(things.get(id)!, question)))
-        .flat()
+  const jobs = sizes.jobs.map((row) => ({
+    row,
+    permits: row.permits.map((id) => things.get(`permit:${id}`)!)
+  }));
+  const inJobs = new Set(jobs.flatMap(({ permits }) => permits));
+  const alone = [...things.values()].filter((thing) => !inJobs.has(thing));
+  const works = [
+    ...jobs.filter(({ row }) => row.notCounted === undefined).map(({ permits }) => permits),
+    ...alone.map((thing) => [thing])
+  ];
+  return JUDGED.flatMap(({ what, question }) => {
+    const held = works.flatMap((permits): UnsureWork[] => {
+      const unsure = permits.filter(
+        (p) => p.values[SPACE_VALUE[question]] === 'unsure' && finishOf(p) !== null
+      );
+      if (unsure.length === 0 || permits.some((p) => saysYes(p, question))) return [];
+      const [{ when }] = last(permits.map(finishOf));
+      const chance = Math.max(...unsure.map((p) => chanceOf(p, question)));
+      return [{ what, year: yearOf(when), chance }];
+    });
+    const others = leftOut.flatMap(({ finished, chances }): UnsureWork[] =>
+      chances[question] === undefined
+        ? []
+        : [{ what, year: yearOf(finished), chance: chances[question] }]
     );
-    for (const [id, thing] of things) {
-      const finish = finishOf(thing);
-      if (thing.values[SPACE_VALUE[question]] !== 'unsure' || !finish || listed.has(id)) continue;
-      out.push({ what, year: yearOf(finish.when), chance: chanceOf(thing, question) });
-    }
-    for (const { id, chances } of leftOut)
-      if (chances[question] !== undefined && /^\d{12}$/.test(id))
-        out.push({ what, year: yearOf(id), chance: chances[question] });
-  }
-  return out;
+    return [...held, ...others];
+  });
 }
 
 export function recordFloor(repoRoot: string): RecordFloor {

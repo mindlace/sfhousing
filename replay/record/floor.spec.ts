@@ -7,7 +7,7 @@ import { dataDir, readJson, writeJson, type FileEntry } from '../../reference/li
 import type { Amount, JobSize, Spreads, ThingSize } from '../../reference/sizes/form';
 import { rangeOfSum } from '../../reference/sizes/range';
 import { readSizes } from '../../reference/sizes/read';
-import { WINDOW } from '../lib/days';
+import { WINDOW, yearOf } from '../lib/days';
 import { duringRun } from '../lib/during-run';
 import { writeData } from '../lib/files';
 import type {
@@ -18,7 +18,7 @@ import type {
   FloorMove,
   ReplayedHistory
 } from '../lib/form';
-import { recordFloor, type RecordFloor } from './floor';
+import { floorKey, recordFloor, type RecordFloor } from './floor';
 import { theRecord } from './sites';
 
 const REPO = resolve(import.meta.dirname, '../..');
@@ -43,6 +43,7 @@ class Files {
   readonly events: Row[] = [];
   readonly figures: Row[] = [];
   readonly unsure: Row[] = [];
+  readonly claims: Row[] = [];
   readonly sizes: ThingSize[] = [];
   readonly jobs: JobSize[] = [];
 
@@ -96,6 +97,12 @@ class Files {
         figures: folder(join(things, 'figures'), this.figures),
         unsure: folder(join(things, 'unsure'), this.unsure)
       }
+    });
+    const evidence = join(data, 'evidence');
+    const permits = 'datasf-permits-use';
+    writeJson(join(evidence, 'manifest.json'), {
+      key: 'evidence-key',
+      sources: [{ id: permits, files: folder(join(evidence, permits), this.claims) }]
     });
     writeJson(join(projectsDir(data), 'manifest.json'), { form: 1, quality: 5, key: 'p' });
     const sizes = join(data, 'sizes');
@@ -267,14 +274,35 @@ const noHomesCounted = garage('201004010001', null, null);
 const twoHomes = garage('201004010002', 2, null);
 
 // Permits that nobody could judge.
-const leftOut = (id: string, figures: Record<string, number>) =>
-  f.unsure.push({ id: `unsure#permit:${id}`, about: { type: 'permit', id }, figures, values: {} });
-leftOut('201601010001', { adds_floor_area: 0.44, homes_from_garage: 0.54 });
-leftOut('201701010001', { removes_floor_area: 0.4 });
-leftOut('8706937', { changes_use: 0.4 });
+const leftOut = (id: string, figures: Record<string, number>, completed: string | null) => {
+  const about = { type: 'permit', id };
+  f.unsure.push({ id: `unsure#permit:${id}`, about, figures, values: {} });
+  f.claims.push({ id: `${id}:filed`, about, event: 'filed', when: { day: '2015-12-01' } });
+  if (completed)
+    f.claims.push({ id: `${id}:done`, about, event: 'completed', when: { day: completed } });
+};
+// Finished two years after its number was given; never finished; and an old number.
+leftOut('201601010001', { adds_floor_area: 0.44, homes_from_garage: 0.54 }, '2018-03-01');
+leftOut('201601010002', { adds_floor_area: 0.45, changes_use: 0.45 }, null);
+leftOut('201701010001', { removes_floor_area: 0.4 }, '2018-03-01');
+leftOut('8706937', { changes_use: 0.41 }, '2006-03-01');
 const unsureUse = { changesUse: 'unsure', changesUseChance: '0.35' };
 f.thing('permit:201801010001', 'alteration', { 'permit-completed': '2019-01-01' }, unsureUse);
 f.thing('permit:201801010002', 'unresolved', { 'permit-filed': '2018-01-01' }, unsureUse);
+
+// Two permits of one job that say the same, and one whose floor is a building's.
+const unsureJob = f.job(
+  [
+    altering('201901010001', { 'permit-completed': '2019-06-01' }, unsureUse),
+    altering(
+      '201901010002',
+      { 'permit-completed': '2020-06-01' },
+      { changesUse: 'unsure', changesUseChance: '0.37' }
+    )
+  ],
+  {}
+);
+f.job([altering('201901010003', built, unsureUse)], { notCounted: 'floor-of-a-building' });
 
 describe('the floor of a small record', () => {
   let root: string;
@@ -350,7 +378,7 @@ describe('the floor of a small record', () => {
 
   it('leaves out a job that keeps the use of its floor', () => {
     expect(jobOf(notCounted)).toBeUndefined();
-    expect(floor.jobs).toHaveLength(f.jobs.length - 1);
+    expect(floor.jobs).toHaveLength(f.jobs.length - 2);
   });
 
   it('keeps a change of use with no size', () => {
@@ -398,13 +426,33 @@ describe('the floor of a small record', () => {
     expect(of(overShops).byUse).not.toHaveProperty('retail');
   });
 
-  it('counts an unsure permit in its year, unless a job that is listed holds it', () => {
-    expect(floor.unsure).toEqual([
-      { what: 'adds', year: 2016, chance: 0.44 },
-      { what: 'changes', year: 2013, chance: 0.4 },
-      { what: 'changes', year: 2019, chance: 0.35 },
-      { what: 'fromParking', year: 2016, chance: 0.54 }
+  it('counts an unsure permit in the year it was finished, and one never finished not at all', () => {
+    const unsureOf = (what: string) => floor.unsure.filter((u) => u.what === what);
+    // `twoYears` has a permit unsure of adding floor, and others that say yes: it is in the list.
+    expect(unsureOf('adds')).toEqual([{ what: 'adds', year: 2018, chance: 0.44 }]);
+    expect(unsureOf('fromParking')).toEqual([{ what: 'fromParking', year: 2018, chance: 0.54 }]);
+    expect(unsureOf('changes')).toContainEqual({ what: 'changes', year: 2006, chance: 0.41 });
+    expect(unsureOf('changes')).toContainEqual({ what: 'changes', year: 2019, chance: 0.35 });
+  });
+
+  it('counts an unsure job once, by its highest chance, and none that is counted elsewhere', () => {
+    expect(jobOf(unsureJob)).toBeDefined();
+    const changes = floor.unsure.filter((u) => u.what === 'changes').map((u) => [u.year, u.chance]);
+    expect(changes.sort()).toEqual([
+      [2006, 0.41],
+      [2013, 0.4],
+      [2019, 0.35],
+      [2020, 0.37]
     ]);
+  });
+
+  it('has another key when the evidence has', () => {
+    const path = join(dataDir(root), 'evidence', 'manifest.json');
+    const before = readJson<object>(path)!;
+    writeJson(path, { ...before, key: 'another' });
+    expect(floorKey(root)).not.toBe(floor.key);
+    writeJson(path, before);
+    expect(floorKey(root)).toBe(floor.key);
   });
 
   it('refuses to read as an engine runs', () => {
@@ -450,6 +498,16 @@ describe('the floor of the committed record', () => {
       .map((m) => m.size);
     expect(Math.abs(million(added) - 8.5)).toBeLessThan(0.1);
     expect(Math.abs(million(moved) - 4.81)).toBeLessThan(0.1);
+  });
+
+  it('expects 617 unsure jobs to add floor, 1,042 garages to be homes, 1,106 to change use', () => {
+    const expected = (what: string): number =>
+      history
+        .unsure!.filter((u) => u.what === what && u.year >= yearOf(WINDOW.from))
+        .reduce((sum, u) => sum + u.chance, 0);
+    expect(['adds', 'fromParking', 'changes'].map((what) => Math.round(expected(what)))).toEqual([
+      617, 1042, 1106
+    ]);
   });
 
   it('gives every thing of the sizes that the record holds its floor', () => {
