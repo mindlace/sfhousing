@@ -1,7 +1,7 @@
 {
   "form": 1,
   "lots": {
-    "key": "b1266f0614b94d2a",
+    "key": "bbc448f29488503b",
     "wanted": "2857bedbf4200a9b364ecfbd1458b5479caf82cce71b44584dd4dea68218b7fc"
   },
   "rolls": {
@@ -59,62 +59,62 @@
     "files": [
       {
         "bucket": "0",
-        "items": 39162,
-        "sha256": "b41d40b9ac2a9fbe9c52fe0c13107d8f36bec27eab8082496e98a5876941cee9"
+        "items": 39565,
+        "sha256": "b8aae2d2a1996a5b7225defbe62e5447428497ef1688b088ea3f4165015d3165"
       },
       {
         "bucket": "1",
-        "items": 70709,
-        "sha256": "cd271e291fdb991423993d771b907f23aa330efa7e0e81bcabb6c8c06a5afba4"
+        "items": 70593,
+        "sha256": "9cbe67f9aea48b287340f5b8c12d472345a9ca40dec150e1b5628de46cbefe1b"
       },
       {
         "bucket": "2",
-        "items": 53481,
-        "sha256": "b910cd4481a0959e0fdc19ece711e8312821ed9a4089a1eccbb362ffc8cca05d"
+        "items": 52968,
+        "sha256": "5cbc7ed586330d3e4d802015d56da07272b49249b84da5ad3a76c10d769d639c"
       },
       {
         "bucket": "3",
-        "items": 34927,
-        "sha256": "603574aeae41d1b1a8a82e143ecafabbafe1f536ee08548d2bd4a689b9f7f88e"
+        "items": 35208,
+        "sha256": "a83d7598157454d67a9858ffeebe0114f89c4f2f99fdbb94cdc07331a56b8bc7"
       },
       {
         "bucket": "4",
-        "items": 17132,
-        "sha256": "6e1190f01bce7ba0289fdf7edd660c275205749afb46ceb2954089803f120557"
+        "items": 17299,
+        "sha256": "604eaae3e9f88ab61eb2910c1968f5cd072d0520fc35120b028f3f947f5ec472"
       },
       {
         "bucket": "5",
-        "items": 32394,
-        "sha256": "12d1bd6da9a4b53af1f5032161cdeaf45bd9f54c1e8551502cb1eee1daa51760"
+        "items": 32549,
+        "sha256": "4c1a62b0262f43fb0ee2b164f4f45da887cb61fcc1e75850559aff4f2b46ac31"
       },
       {
         "bucket": "6",
-        "items": 47431,
-        "sha256": "412a1736875b82a8d5c986a2c5a76fdc13d9484c32e67c929a4ad70bd0dba68b"
+        "items": 47913,
+        "sha256": "afac59cf429052ba80b6585c7efaa50c9ebb3d71d8ee3c07a07cdb51ce4a8eb0"
       },
       {
         "bucket": "7",
-        "items": 20761,
-        "sha256": "3b9bd55ea4d235c8644690420fea58ea2c5639cd1231b24e5a8bc311114314c4"
+        "items": 21068,
+        "sha256": "c0bc05a38690ad630062fcc6e5d6f1988d4b2dbe0d144942bb06aa532e70277b"
       },
       {
         "bucket": "8",
-        "items": 392,
-        "sha256": "c91b01f10325a6b735c61619db5059ba164a20d5b7231bfa59dd79f93b622e87"
+        "items": 418,
+        "sha256": "c87a8b8845927adae9038bcf5eef4b2621e9e8c6744d941f217f85f1fa907864"
       },
       {
         "bucket": "9",
-        "items": 189,
-        "sha256": "7790dfd5e876df30c7167c468542f70612742085e18d9171b8b6f2c6287e006c"
+        "items": 201,
+        "sha256": "f05de3505a60c898682fab921abbcafcefde6d36efe3ab223b10208a9c4e2315"
       },
       {
         "bucket": "other",
-        "items": 19,
-        "sha256": "e0231d620be3b51fc59f4e56bd1ce5c3514292a2f216fe4b42388ee51eed8ab1"
+        "items": 18,
+        "sha256": "b070a77ef40a771b81bb38548bfbce7d78f1e85d589d0a1350c049cb6bcc1f07"
       }
     ],
-    "lots": 151196,
-    "pieces": 316597
+    "lots": 151244,
+    "pieces": 317800
   },
   "sources": [
     {
@@ -442,7 +442,7 @@
       "files": [
         {
           "name": "building-solids/pieces.parquet",
-          "sha256": "51dfac276db5cb89bb7dbd6e51451cf9b5cdad65c14fe2fa10e94e00f655856e"
+          "sha256": "f570931ae9b797c44fca290cf2eabca2c2fbfaf4eed9dfab9360833125803616"
         }
       ],
       "id": "building-solids"
@@ -451,7 +451,7 @@
       "files": [
         {
           "name": "building-boxes/roofs.parquet",
-          "sha256": "7ec0410b2205488e283b9850a0945437fabe2d93bc2d2d3df1a271e4a69bcbb9"
+          "sha256": "da28207f3873ce70b3f1947849cab83bae03baddbb3546a290ac94c211b88b40"
         }
       ],
       "id": "building-boxes"
