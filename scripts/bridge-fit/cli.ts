@@ -1,12 +1,13 @@
 // `npx tsx scripts/bridge-fit/cli.ts <golden-gate|bay-bridge-west> [--dataset <dir>] [--json]`: a
 // bridge's model against the laser scan, both ways, a line a check. The scan's points (400 to
-// 600 MB) are fetched into scratch/bridge-fit/ on the first run and kept: needs uv. With
+// 600 MB) are fetched into scratch/bridge-fit/ on the first run and kept, and fetched again when
+// the bridge asks for others (scan.ts): needs uv. With
 // `--dataset`, a folder that `npm run data:local -- <version> --out <dir>` wrote, the drawn decks
 // are held to the model too. Exit 0 when all is within its limit, 1 when something is not, 2 when
 // it cannot run. What the numbers mean, and what each mask is, is in
-// docs/superpowers/design/2026-12-29-bridge-models/golden-gate.md, section 7; what is held where,
-// in a record a bridge beside this file.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// docs/superpowers/design/2026-12-29-bridge-models/: golden-gate.md, section 7, and
+// bay-bridge-west.md. What is held where is in a record a bridge beside this file.
+import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
@@ -24,6 +25,7 @@ import {
   type RoadEdges
 } from './decks';
 import { fit, passes, strays, takenOut, type PartResult } from './fit';
+import { keptScan } from './scan';
 
 type BridgeName = keyof typeof BRIDGES;
 const NAMES = Object.keys(BRIDGES) as BridgeName[];
@@ -66,15 +68,18 @@ function parse(args: readonly string[]): {
 }
 
 async function scanOf(name: BridgeName): Promise<Float32Array> {
-  const file = join(SCANS, `${name}.f32`);
-  if (!existsSync(file)) {
-    mkdirSync(SCANS, { recursive: true });
-    const { frame, scan } = BRIDGES[name];
-    const request = join(SCANS, `${name}.json`);
-    writeFileSync(request, JSON.stringify({ ...frame, ...scan }));
-    const { code, stderr } = await uvRun(['python', '-I', join(HERE, 'points.py'), request, file]);
-    if (code !== 0) throw new Error(`the scan could not be fetched: ${stderr}`);
-  }
+  const { frame, scan } = BRIDGES[name];
+  const file = await keptScan(
+    SCANS,
+    name,
+    JSON.stringify({ ...frame, ...scan }),
+    async (request, out) => {
+      const { code, stderr } = await uvRun(['python', '-I', join(HERE, 'points.py'), request, out]);
+      if (code !== 0) throw new Error(`the scan could not be fetched: ${stderr}`);
+    },
+    // not stdout: `--json` is read from it
+    console.error
+  );
   const bytes = readFileSync(file);
   return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
 }
@@ -185,6 +190,7 @@ function print(
   for (const [name, why] of Object.entries(bridge.builtOff)) console.log(`  ${name}: ${why}`);
   console.log('\nNot checked:');
   for (const [name, why] of Object.entries(bridge.notChecked)) console.log(`  ${name}: ${why}`);
+  if (!decks) console.log('  the drawn decks: no `--dataset` given');
 }
 
 async function main(args: readonly string[]): Promise<number> {

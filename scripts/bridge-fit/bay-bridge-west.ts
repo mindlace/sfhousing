@@ -1041,7 +1041,8 @@ const NOT_CHECKED: Readonly<Record<string, string>> = {
   // no check looks at 83 groups a side; of 13, no more than 2 m high, the road's mask hides all
   'the ropes under about 7 m, near the low points':
     'hidden by vehicles and hand ropes: a group left out is not told, nor one under 2 m that is moved',
-  'a few points under the lowest X of every tower': 'not identified, and in no box',
+  'a few points under the lowest X of every tower':
+    'not identified; in no box in the middle, counted in the boxes by the legs (|v| 7.5 to 9.5)',
   "truss's top chord": 'hidden by the slab',
   'crossings under the lower road': 'worked out from the bars under them, not seen',
   "legs' inner faces under the road": 'thinly seen',
@@ -1068,7 +1069,7 @@ export const BAY_BRIDGE_WEST: FittedBridge = {
   trusses: ['truss', 'land truss'],
   // The edges are 11.1 and 9.3 from the road's own line, give or take 0.05. That line lies up to
   // 0.19 south-east of the axis at mid-bridge and on it at the ends: the pipeline lays a run's
-  // stations on a line straight in metres, and `pointAt` (pipeline/lib/decks/lines.ts) puts them
+  // stations on a line straight in metres, and `pointAt` (pipeline/lib/decks/polyline.ts) puts them
   // back on one straight in degrees.
   roads: [
     {

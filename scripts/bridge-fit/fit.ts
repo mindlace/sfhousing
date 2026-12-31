@@ -18,7 +18,10 @@ export interface PartCheck {
    * not to the shape itself, both ways; which faces are looked at stays with the model's own.
    */
   standsFor?: readonly Pair[];
-  /** Each box is to hold a piece of the parts: `strays` tells one that holds none. */
+  /**
+   * Each box is to hold a piece of each of the check's parts, as `strays` goes part by part:
+   * it tells a box that holds none of one.
+   */
   everyBox?: boolean;
   /** Fixed boxes, typed from GG and never worked out from the model: u, |v| or v, z. */
   boxes: readonly Box[];
