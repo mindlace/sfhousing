@@ -286,6 +286,16 @@ async function copyChecked(f: SourceFile, copy: string): Promise<void> {
 }
 
 /**
+ * What is wrong with the raw files of both locks, each read in full whatever its mark says: the
+ * dataset was made from them. A file that is not on this machine is left to `archiveSources`.
+ */
+async function damagedRaw(a: UploadArgs): Promise<string[]> {
+  const sources = [...a.lock.sources, ...(a.lidarLock?.sources ?? [])];
+  const problems = await verifyRaw({ sources }, a.rawDir, { full: true });
+  return problems.filter((p) => p.includes('sha256 mismatch'));
+}
+
+/**
  * Puts the lock's files that the private archive lacks, none over one that is there, and gives how
  * many; null when it refused or failed, and has said why. Of the LiDAR lock it puts every tile that
  * is in the raw cache, archived or not, until the lock's marker says that all are there.
@@ -333,7 +343,7 @@ async function archiveSources(
       ...todo
         .filter(({ file }) => badKey(file.archiveKey))
         .map(({ entry, file }) => `${entry.id}: invalid key '${file.archiveKey}'`),
-      ...(await verifyRaw({ sources: missing }, a.rawDir))
+      ...(await verifyRaw({ sources: missing }, a.rawDir, { full: true }))
     ];
     if (problems.length > 0) {
       for (const p of problems) log(`refusing to archive: ${p}`);
@@ -516,6 +526,12 @@ export async function upload(a: UploadArgs): Promise<number> {
     }
   } catch (e) {
     return refuse(e);
+  }
+
+  if (live && !a.local) {
+    const damaged = await damagedRaw(a);
+    for (const p of damaged) log(`refusing to upload: ${p}`);
+    if (damaged.length > 0) return 1;
   }
 
   /** A public file of the dataset: `name` gives its type. */

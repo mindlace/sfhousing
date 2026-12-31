@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +16,7 @@ import { groupListUrl } from '../groups/published';
 import { saveGroup, savedGroup, type GroupList } from '../groups/saved';
 import { addressFiles, namesUnder } from '../lib/content-address';
 import { copyFiles } from '../lib/copy-file';
-import { lockSha256, type Lock } from '../lib/lock';
+import { lockSha256, verifyRaw, type Lock } from '../lib/lock';
 import type { R2Target } from '../lib/r2';
 import { checksKey, checksMadeWith, listHash, passFile, recordPass } from '../steps/checks';
 import { contentAddress } from '../steps/manifest';
@@ -545,12 +553,13 @@ describe('upload', () => {
 
     it('puts each group, the report, and the manifest last', async () => {
       const rawDir = mkdtempSync(join(tmpdir(), 'sfh-raw-'));
-      writeFileSync(join(rawDir, 'aaa'), 'x');
+      const sha256 = createHash('sha256').update('x').digest('hex');
+      writeFileSync(join(rawDir, sha256), 'x');
       const archived: Lock = {
         sources: [
           {
             id: 's',
-            files: [{ url: 'u', sha256: 'aaa', bytes: 1, archiveKey: 'sources/aaa', name: 'aaa' }],
+            files: [{ url: 'u', sha256, bytes: 1, archiveKey: 'sources/aaa', name: 'aaa' }],
             retrievedAt: '',
             upstreamVersion: '',
             rowCount: 0,
@@ -768,6 +777,90 @@ describe('upload', () => {
       expect(await upload(o)).toBe(1);
       expect(calls).toEqual([]);
       expect(logs).toEqual([expect.stringContaining('--skip-tiles')]);
+    });
+  });
+  describe('the raw files, before it sends anything', () => {
+    const lockOf = (id: string, text: string): Lock => {
+      const sha256 = createHash('sha256').update(text).digest('hex');
+      const file = { url: 'u', sha256, bytes: text.length, archiveKey: `sources/${sha256}.json` };
+      const rest = { retrievedAt: '', upstreamVersion: '', rowCount: 0, license: '', homepage: '' };
+      return { sources: [{ id, files: [{ ...file, name: `${id}.json` }], ...rest }] };
+    };
+    const sources = lockOf('a-source', 'source');
+    const lidar = lockOf('a-tile', 'tile');
+    const shaOf = (l: Lock) => l.sources[0].files[0].sha256;
+    /** A raw folder with both locks' files, checked before. */
+    const checkedRaw = async () => {
+      const rawDir = mkdtempSync(join(tmpdir(), 'sfh-raw-'));
+      writeFileSync(join(rawDir, shaOf(sources)), 'source');
+      writeFileSync(join(rawDir, shaOf(lidar)), 'tile');
+      for (const l of [sources, lidar]) expect(await verifyRaw(l, rawDir)).toEqual([]);
+      return rawDir;
+    };
+    /** Damages the file of `l` and leaves its size, its time and its mark right. */
+    const damage = async (l: Lock, rawDir: string) => {
+      const file = join(rawDir, shaOf(l));
+      // whole seconds, which every file system gives back as they were set
+      const time = new Date(1_700_000_000_000);
+      utimesSync(file, time, time);
+      expect(await verifyRaw(l, rawDir)).toEqual([]);
+      writeFileSync(file, 'x'.repeat(statSync(file).size));
+      utimesSync(file, time, time);
+      expect(await verifyRaw(l, rawDir)).toEqual([]);
+    };
+    /** Uploads with both locks; `held` is what the target holds. */
+    const run = async (rawDir: string, held: string[] = [], over: object = {}) => {
+      const { t, calls } = fakeTarget(held);
+      const logs: string[] = [];
+      const o = opts(t, {
+        outDir: await liveDir({ lockSha256: lockSha256(sources) }),
+        datasetVersion: LIVE,
+        lock: sources,
+        lidarLock: lidar,
+        rawDir,
+        log: (s: string) => logs.push(s),
+        ...over
+      });
+      const code = await upload(o);
+      return { code, logs, puts: calls.filter((c) => c.startsWith('put')) };
+    };
+
+    it.each([
+      ['a source', sources],
+      ['a LiDAR tile', lidar]
+    ])('reads every raw file in full before it sends anything: %s', async (_, l) => {
+      const rawDir = await checkedRaw();
+      await damage(l, rawDir);
+      // archived before, so that its bytes would not be sent: the build read them all the same
+      const { code, logs, puts } = await run(rawDir, [l.sources[0].files[0].archiveKey]);
+      expect(code).toBe(1);
+      expect(puts).toEqual([]);
+      expect(logs).toEqual([
+        expect.stringMatching(`^refusing to upload: ${l.sources[0].id}: sha256 mismatch for `)
+      ]);
+    });
+    it('goes on when a file is archived and not on this machine', async () => {
+      const rawDir = await checkedRaw();
+      for (const l of [sources, lidar]) rmSync(join(rawDir, shaOf(l)));
+      const held = [sources, lidar].map((l) => l.sources[0].files[0].archiveKey);
+      const { code, puts } = await run(rawDir, held);
+      expect(code).toBe(0);
+      expect(puts.at(-1)).toBe(`put data/${LIVE}/manifest.json`);
+    });
+    it('reads in full what it archives for a version that is published', async () => {
+      const rawDir = await checkedRaw();
+      await damage(sources, rawDir);
+      const { code, logs, puts } = await run(rawDir, [`data/${LIVE}/manifest.json`]);
+      expect(code).toBe(1);
+      expect(puts).toEqual([]);
+      expect(logs.join('\n')).toContain('a-source: sha256 mismatch');
+    });
+    it('--local and a fixture version read nothing more', async () => {
+      const rawDir = await checkedRaw();
+      await damage(sources, rawDir);
+      expect((await run(rawDir, [], { local: true })).code).toBe(0);
+      const fixture = { outDir: outDir(), datasetVersion: 'fixture-7' };
+      expect((await run(rawDir, [], fixture)).code).toBe(0);
     });
   });
   describe('the groups', () => {
