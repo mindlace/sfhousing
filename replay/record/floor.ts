@@ -330,6 +330,12 @@ function jobsOf(sizes: CommittedSizes, { things }: HistoryRead): FloorJob[] {
       lots: [...new Set(permits.flatMap((p) => p.lots))].sort(cmp),
       events: eventsOf(row, permits),
       adds: !isToldAsMoved && (chance.adds !== undefined || Object.keys(row.added).length > 0),
+      // Its permits may say so of floor that no move tells, and the sizes may move what they do not.
+      changes: chance.changes !== undefined || moved.some((move) => !isGarage(move)),
+      uses: usesOf(
+        permits.flatMap((p) => usesIn(p.values.usesAfter)),
+        {}
+      ),
       added: row.added,
       moved,
       ...(Object.keys(chance).length > 0 && { chance })
@@ -337,28 +343,41 @@ function jobsOf(sizes: CommittedSizes, { things }: HistoryRead): FloorJob[] {
   });
 }
 
+/** Whether a line counts the job for each of the questions. */
+const isCountedFor: Record<UnsureWork['what'], (job: FloorJob) => boolean> = {
+  adds: (job) => job.adds,
+  changes: (job) => job.changes,
+  fromParking: (job) => job.moved.some(isGarage)
+};
+
 /**
  * What nobody could judge and was finished, in the year it was: once a job and a question, with the
- * highest chance, and once for a permit in no job. A job is left out where one of its permits says
- * yes, since it is in the list, and where its floor is counted elsewhere.
+ * highest chance, and once for a permit in no job. A job is left out where it is counted for that
+ * question, where one of its permits says yes, and where its floor is counted elsewhere.
  */
-function unsureOf(sizes: CommittedSizes, { things, leftOut }: HistoryRead): UnsureWork[] {
-  const jobs = sizes.jobs.map((row) => ({
-    row,
-    permits: row.permits.map((id) => things.get(`permit:${id}`)!)
-  }));
-  const inJobs = new Set(jobs.flatMap(({ permits }) => permits));
-  const alone = [...things.values()].filter((thing) => !inJobs.has(thing));
-  const works = [
-    ...jobs.filter(({ row }) => row.notCounted === undefined).map(({ permits }) => permits),
-    ...alone.map((thing) => [thing])
+function unsureOf(
+  sizes: CommittedSizes,
+  jobs: FloorJob[],
+  { things, leftOut }: HistoryRead
+): UnsureWork[] {
+  const jobById = new Map(jobs.map((job) => [job.id, job]));
+  const permitsOf = (row: JobSize): Held[] => row.permits.map((id) => things.get(`permit:${id}`)!);
+  const inJobs = new Set(sizes.jobs.flatMap(permitsOf));
+  const works: { job?: FloorJob; permits: Held[] }[] = [
+    ...sizes.jobs.flatMap((row) => {
+      const job = jobById.get(`permit:${row.id}`);
+      return job ? [{ job, permits: permitsOf(row) }] : [];
+    }),
+    ...[...things.values()].filter((t) => !inJobs.has(t)).map((t) => ({ permits: [t] }))
   ];
   return JUDGED.flatMap(({ what, question }) => {
-    const held = works.flatMap((permits): UnsureWork[] => {
+    const held = works.flatMap(({ job, permits }): UnsureWork[] => {
       const unsure = permits.filter(
         (p) => p.values[SPACE_VALUE[question]] === 'unsure' && finishOf(p) !== null
       );
-      if (unsure.length === 0 || permits.some((p) => saysYes(p, question))) return [];
+      const isListed =
+        (job && isCountedFor[what](job)) || permits.some((p) => saysYes(p, question));
+      if (unsure.length === 0 || isListed) return [];
       const [{ when }] = last(permits.map(finishOf));
       const chance = Math.max(...unsure.map((p) => chanceOf(p, question)));
       return [{ what, year: yearOf(when), chance }];
@@ -377,10 +396,11 @@ export function recordFloor(repoRoot: string): RecordFloor {
   const data = dataDir(repoRoot);
   const sizes = readSizes(data);
   const history = readHistory(data, sizes);
+  const jobs = jobsOf(sizes, history);
   return {
     byThing: new Map([...floorOfThings(sizes, history), ...floorOfPlans(history, sizes.spreads)]),
-    jobs: jobsOf(sizes, history),
-    unsure: unsureOf(sizes, history),
+    jobs,
+    unsure: unsureOf(sizes, jobs, history),
     spreads: sizes.spreads,
     key: floorKey(repoRoot)
   };

@@ -84,6 +84,13 @@ export interface FloorJob {
   lots: string[];
   events: DatedEvent[]; // as a thing's
   adds: boolean;
+  /**
+   * It changes a use, garages and storage made into homes apart. A job of the record may do so and
+   * name no move: nobody could tell from which use to which.
+   */
+  changes: boolean;
+  /** The uses its building or part holds after the work; [] when nobody could tell. */
+  uses: FloorUse[];
   added: FloorByUse;
   moved: FloorMove[];
   /** The record's chance that it does what it is counted for; an engine leaves it out. */

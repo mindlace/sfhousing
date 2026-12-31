@@ -224,7 +224,7 @@ const twoYears = f.job(
         'first-certificate': '2011-07-01',
         ended: '2011-09-01'
       },
-      { ...adds(0.6), lots: '0002002,0001001' }
+      { ...adds(0.6), usesAfter: 'retail,office', lots: '0002002,0001001' }
     ),
     altering(
       '201001010002',
@@ -234,7 +234,7 @@ const twoYears = f.job(
     altering(
       '201001010003',
       { 'permit-filed': '2010-03-01', 'permit-issued': '2010-04-01' },
-      { addsFloorArea: 'unsure', addsFloorAreaChance: '0.3' }
+      { addsFloorArea: 'unsure', addsFloorAreaChance: '0.3', usesAfter: 'office' }
     )
   ],
   { projects: ['case:2', 'case:1'], added: { office: amount(900) }, none: undefined }
@@ -251,6 +251,30 @@ const changing = f.job(
     ]
   }
 );
+const usesUnknown = f.job(
+  [altering('201001010020', built, { changesUse: 'yes', changesUseChance: '0.7' })],
+  { moved: [{ from: 'unknown', to: 'unknown', amount: null, none: 'no-source' }] }
+);
+/** Unsure of all three, and yet its sizes hold floor for each. */
+const movedAnyway = f.job(
+  [
+    altering('201001010021', built, {
+      ...{ addsFloorArea: 'unsure', addsFloorAreaChance: '0.3' },
+      ...{ changesUse: 'unsure', changesUseChance: '0.3' },
+      ...{ homesFromGarage: 'unsure', homesFromGarageChance: '0.3' }
+    })
+  ],
+  {
+    added: { office: amount(100) },
+    moved: [
+      { from: 'office', to: 'retail', amount: amount(300) },
+      { from: 'parking', to: 'housing', amount: amount(536) }
+    ]
+  }
+);
+const garageToShop = f.job([altering('201001010022', built)], {
+  moved: [{ from: 'parking', to: 'retail', amount: amount(300) }]
+});
 const told = f.job([altering('201001010012', built, adds(0.9))], {
   moved: [{ from: 'office', to: 'retail', amount: amount(300) }],
   flags: ['told-as-moved']
@@ -360,6 +384,7 @@ describe('the floor of a small record', () => {
     const job = jobOf(twoYears)!;
     expect(job).toMatchObject({ project: 'case:1', lots: ['0001001', '0002002'], adds: true });
     expect(job.added.office!.squareFeet).toBe(900);
+    expect(job.changes).toBe(false);
     // The highest of the two that say yes, of three permits.
     expect(job.chance).toEqual({ adds: 0.8 });
   });
@@ -385,6 +410,28 @@ describe('the floor of a small record', () => {
     const { adds, moved, chance } = jobOf(changing)!;
     expect(moved).toEqual([{ from: 'office', to: 'housing', size: null }]);
     expect({ adds, chance }).toEqual({ adds: false, chance: { changes: 0.7 } });
+  });
+
+  it('says that a job changes a use by its permits, with a move between uses or without', () => {
+    expect(jobOf(changing)!.changes).toBe(true);
+    expect(jobOf(usesUnknown)).toMatchObject({
+      changes: true,
+      moved: [],
+      chance: { changes: 0.7 }
+    });
+  });
+
+  it('says so of a job judged not to, where its sizes move floor between two uses', () => {
+    expect(jobOf(movedAnyway)!.changes).toBe(true);
+    expect(jobOf(movedAnyway)).not.toHaveProperty('chance');
+    // A garage made into homes is no change of use, and a garage made into a shop is one.
+    expect(jobOf(twoHomes)!.changes).toBe(false);
+    expect(jobOf(garageToShop)!.changes).toBe(true);
+  });
+
+  it('gives a job the uses held after its work, by all its permits', () => {
+    expect(jobOf(twoYears)!.uses).toEqual(['office', 'retail']);
+    expect(jobOf(changing)!.uses).toEqual([]);
   });
 
   it('adds no floor by a job whose added floor is told as moved', () => {
@@ -446,6 +493,11 @@ describe('the floor of a small record', () => {
     ]);
   });
 
+  it('counts no job as unsure of what it is counted for', () => {
+    // `movedAnyway` is unsure of all three, by a chance that no other has.
+    expect(floor.unsure.filter((u) => u.chance === 0.3)).toEqual([]);
+  });
+
   it('has another key when the evidence has', () => {
     const path = join(dataDir(root), 'evidence', 'manifest.json');
     const before = readJson<object>(path)!;
@@ -500,14 +552,23 @@ describe('the floor of the committed record', () => {
     expect(Math.abs(million(moved) - 4.81)).toBeLessThan(0.1);
   });
 
-  it('expects 617 unsure jobs to add floor, 1,042 garages to be homes, 1,106 to change use', () => {
+  it('expects 617 unsure jobs to add floor, 1,039 garages to be homes, 1,101 to change use', () => {
     const expected = (what: string): number =>
       history
         .unsure!.filter((u) => u.what === what && u.year >= yearOf(WINDOW.from))
         .reduce((sum, u) => sum + u.chance, 0);
     expect(['adds', 'fromParking', 'changes'].map((what) => Math.round(expected(what)))).toEqual([
-      617, 1042, 1106
+      617, 1039, 1101
     ]);
+  });
+
+  it('holds 1,758 jobs of 2005 to 2025 that change a use, and each job once', () => {
+    const jobs = history.jobs!;
+    expect(new Set(jobs.map((j) => j.id)).size).toBe(jobs.length);
+    const changing = jobs.filter((j) => j.changes && finishedInWindow(j));
+    // The permits say it of 1,709; of the others the sizes alone do.
+    expect(changing).toHaveLength(1758);
+    expect(changing.filter((j) => j.chance?.changes !== undefined)).toHaveLength(1709);
   });
 
   it('gives every thing of the sizes that the record holds its floor', () => {

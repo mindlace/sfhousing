@@ -15,17 +15,22 @@ import { building, eventAt, eventsAt, type Days, type NamedEvents } from './make
 
 let made = 0;
 
-/** A job for a test; it adds floor when `added` holds any. */
+/**
+ * A job for a test; it adds floor when `added` holds any, and changes a use when `moved` has a move
+ * that is no garage made into homes.
+ */
 export function job(o: Partial<Omit<FloorJob, 'events'>> & { events: NamedEvents }): FloorJob {
-  const { events, added = {}, ...rest } = o;
+  const { events, added = {}, moved = [], ...rest } = o;
   made += 1;
   return {
     id: `permit:job-${made}`,
     project: null,
     lots: [],
     adds: Object.keys(added).length > 0,
+    changes: moved.some(({ from, to }) => from !== 'parking' || to !== 'housing'),
+    uses: [],
     added,
-    moved: [],
+    moved,
     ...rest,
     events: eventsAt(events)
   };
