@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bb9db56f-2d5c-474c-997a-28fa76159aa7",
+  "lots": ["3996018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its top edge but not its inner face clearly"
+    },
+    {
+      "what": "awning underside",
+      "value": "7.8 m",
+      "why": "only its top is seen from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53249.974,25465.485],"angle":4.4},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.05,-16.1],[15.4,-16.1],[15.4,14.7],[-15.05,14.7]]},{"z":10.3},{"z":10.75,"outline":[[-15.05,-16.1],[-14.95,-16.1],[-14.95,14.7],[-15.05,14.7]]}]},
+      {"name":"parapet","levels":[{"z":9,"outline":[[-15.05,-16.1],[15.4,-16.1],[15.4,14.7],[-15.05,14.7]],"holes":[[[-14.75,-15.8],[15.1,-15.8],[15.1,14.4],[-14.75,14.4]]]},{"z":11.4}]},
+      {"name":"north strip","levels":[{"z":0,"outline":[[-15.05,14.6],[15.4,14.6],[15.4,16],[-15.05,16]]},{"z":9.4}]},
+      {"name":"awning","levels":[{"z":7.8,"outline":[[-9.5,-17.4],[-4.8,-17.4],[-4.8,-16],[-9.5,-16]]},{"z":7.95},{"z":9,"outline":[[-9.5,-16.1],[-4.8,-16.1],[-4.8,-16],[-9.5,-16]]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "96b89fe96ee8f9273186177fd5e55da398871af4617ce62bf1e205cbfd6f5318",
+      "today": "11f585b06f92931cdadade3424f25990328866798cff604f74192a159d162112",
+      "points": "203c9d574ea0ff15d62b64f00ec3f143caf7bce90e578b21691c219e2d5be022",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 95068,
+    "trees": null,
+    "today": {
+      "wallM": 0.112,
+      "roofM": 0.138,
+      "triangles": 46
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.116,
+      "triangles": 52
+    }
+  }
+}

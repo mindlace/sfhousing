@@ -13,7 +13,7 @@
       "why": "the neighbours stand against them and no points show a wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52939.097,20999.907],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[52939.097,21000.147],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-14.9,-30.1],[14.8,-30.1],[14.8,30.8],[-14.9,30.8]]},{"z":5.62}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c091e73854018544fbc724dcd077f11d052ba1d365501aa5a9696f12e838efcd",
-      "today": "2e6c8e932c0fe9af1d89c346f45edd91a8d0c2318bee0eedee9db77317309ca2",
-      "points": "b487ca2f5b09db3bfb52456b2f1a3d328266c37299ad739c30d444b96f4bacdb",
+      "shape": "28f712df0e11511de055945badca4cdb5884becfcebae03bb40049952e726112",
+      "today": "f86b81267082798406bf6c3e23ce6df997482b88c0a09d48ef9c83afa7a56615",
+      "points": "5b076e01446cc7ccd0812f66be2e8eeaeb916543a10bd578c0801f85196b373e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 175876,
+    "points": 178784,
     "trees": null,
     "today": {
-      "wallM": 0.375,
-      "roofM": 0.069,
+      "wallM": 0.379,
+      "roofM": 0.073,
       "triangles": 24
     },
     "model": {
-      "wallM": 0.358,
-      "roofM": 0.058,
+      "wallM": 0.404,
+      "roofM": 0.063,
       "triangles": 36
     }
   }

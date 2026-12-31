@@ -28,7 +28,7 @@
       "why": "the points show only the outer edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50618.87,24296.437],"angle":7.5},
+  "frame": {"crs":"EPSG:7131","origin":[50618.38,24296.81],"angle":7.5},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-26.54,-30.36],[-2.96,-31.31],[-2.1,-9.82],[-25.68,-8.88]]},{"z":11.7},{"z":11.7,"outline":[[-27.34,-30.33],[-2.26,-31.33],[-1.38,-9.55],[-26.46,-8.54]]},{"z":11.95},{"z":14.27,"outline":[[-22.04,-25.54],[-7.45,-26.12],[-6.99,-14.53],[-21.58,-13.95]]}]},
@@ -53,20 +53,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "921b74410713effb5b2d1f61d5aa89a740063e0e04fe29792ec7745d575a3c3a",
-      "today": "59241b16916af3a3e9afea8a3ece928715838be396d82971cfe1f9a05d999128",
-      "points": "7099c2e7e1c83fc8ddfc0c56bb2cac3bf5f2ca091a3f9d0cd01477b8c1185f4a",
+      "shape": "dfe3f3630daa92ddd2a9e6cbd1168e7ff63dd15588ada6a6631da1344575a625",
+      "today": "a6e1f9d9c870802cef647b5c101a3ed86c53cc67c1c9a1f26f60064e963411bf",
+      "points": "747b505da830514770204ff11ea82c093f523edfe532c888f961078dac3ddf12",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 267734,
+    "points": 269958,
     "trees": null,
     "today": {
-      "wallM": 0.589,
-      "roofM": 0.87,
+      "wallM": 0.611,
+      "roofM": 0.865,
       "triangles": 428
     },
     "model": {
-      "wallM": 0.51,
+      "wallM": 0.519,
       "roofM": 0.178,
       "triangles": 418
     }

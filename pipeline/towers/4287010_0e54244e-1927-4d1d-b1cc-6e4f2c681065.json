@@ -23,7 +23,7 @@
       "why": "It reaches 12 m past the footprint, over the 8 m limit."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52763.005,24147.378],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52763.899,24146.147],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-30.5,-30,30.7,31.9]},{"z":4.2},{"z":5.4,"rect":[-0.05,-22,0.05,24]}]},
@@ -96,31 +96,31 @@
       }
     ],
     "hashes": {
-      "shape": "2c1b6343555c0c1fcaeacc7b6f50fb4f9f59ae46b84ce99b92ff5ff2b5d154c2",
+      "shape": "ebcd61b1dd1f4b38fe41347c388055e104401b7ae80565f981b6ef9cde2621dd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "962f731985d185c7bd8ec7ae7fbda71b3912001ea281dee8adbf42a0d6010df8"
+      "points": "30d33475147c60c57c30b82cd85401476b0c963a87b8b69bd13a24b37a432cd1"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "2c1b6343555c0c1fcaeacc7b6f50fb4f9f59ae46b84ce99b92ff5ff2b5d154c2",
-      "today": "1bd10e160ed146f39712492264c457a2040ce75f7b11f7686edbe93960237cd3",
-      "points": "962f731985d185c7bd8ec7ae7fbda71b3912001ea281dee8adbf42a0d6010df8",
+      "shape": "ebcd61b1dd1f4b38fe41347c388055e104401b7ae80565f981b6ef9cde2621dd",
+      "today": "ef36c036d7dca1fffdf00e2c848027ba289483fa3a550af6dc43d634399e806a",
+      "points": "30d33475147c60c57c30b82cd85401476b0c963a87b8b69bd13a24b37a432cd1",
       "trees": "cd68ea51a1b13e22834bdd9c8e68ee4fc7bef1b673500ac3a2667e3eadb4382e"
     },
-    "points": 290632,
+    "points": 288789,
     "trees": {
       "places": 2,
-      "points": 15493
+      "points": 15438
     },
     "today": {
-      "wallM": 0.714,
-      "roofM": 0.382,
-      "triangles": 180
+      "wallM": 0.551,
+      "roofM": 0.374,
+      "triangles": 176
     },
     "model": {
-      "wallM": 0.527,
-      "roofM": 0.138,
+      "wallM": 0.523,
+      "roofM": 0.14,
       "triangles": 376
     }
   }

@@ -35,7 +35,7 @@
       "why": "most of the points that reach the bottom stop at 4.5 m, some go on to 0.6 m along one edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51147.757,28137.784],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[51148.997,28137.464],"angle":9},
   "outside": [
     {
       "part": "entrance canopy",
@@ -222,21 +222,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "62b82133d434583fbc7b81056c38351def58c93cd4e98c8d0762503b970727f9",
-      "today": "7effff105cf062efb1520ad00d311f5a3a0a149da69dd3996a6f22f1d15521d9",
-      "points": "2d524d79d1da6fe40fffc78e5ae8d093f6c681a0c33ef3cf87d10dd85956a158",
+      "shape": "c69dee490824ef5932e23e82b7328a17cecafbb38994d18156f47add774d4279",
+      "today": "54c2a8499632ec58e04f2019ece55bdcb88bf02bba4c3e227c681b1015e3b093",
+      "points": "ed6ce0e5c537784b3c73cc6a3fd77ea7a2b8b180267e39bd0a9edc4f6f505372",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 66579,
+    "points": 65498,
     "trees": null,
     "today": {
-      "wallM": 0.483,
-      "roofM": 1.002,
-      "triangles": 1784
+      "wallM": 0.389,
+      "roofM": 0.888,
+      "triangles": 1984
     },
     "model": {
-      "wallM": 0.18,
-      "roofM": 0.566,
+      "wallM": 0.159,
+      "roofM": 0.388,
       "triangles": 4076
     }
   }

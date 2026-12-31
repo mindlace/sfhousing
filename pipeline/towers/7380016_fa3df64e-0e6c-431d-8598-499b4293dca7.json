@@ -24,7 +24,7 @@
       "why": "a few points show the arms, not their direction"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45272.054,19937.11],"angle":-34.4},
+  "frame": {"crs":"EPSG:7131","origin":[45273.503,19936.768],"angle":-34.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[18.9,5.06],[14.04,13.49],[5.61,18.35],[-4.11,18.35],[-12.54,13.49],[-17.4,5.06],[-17.4,-4.66],[-12.54,-13.09],[-4.11,-17.95],[5.61,-17.95],[14.04,-13.09],[18.9,-4.66]]},{"z":3.3},{"z":10.4,"outline":[[16.85,4.51],[12.54,11.99],[5.06,16.3],[-3.56,16.3],[-11.04,11.99],[-15.35,4.51],[-15.35,-4.11],[-11.04,-11.59],[-3.56,-15.9],[5.06,-15.9],[12.54,-11.59],[16.85,-4.11]]},{"z":22.3}]},
@@ -54,21 +54,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cc99a01b1c927b07b108aff9cb327087771a2d95c712ca5f74998e3c84f31fa4",
-      "today": "72c84e309b73c1c942db5dc8bd5dfd2eebc687fe300e07ba56fda271de173c88",
-      "points": "a10a35bf0bc84d4d73d464fbed908180bc5d5618b39e74eb11790b55645dfb67",
+      "shape": "c12d28407c281412aaefb71c2288f019615b091e0875308bdafdb29bf09bce5a",
+      "today": "78cb2834c30b89530eaa3666a9585b5e6581ff597fa2041138b1942608d71996",
+      "points": "5b610688e3d34ddfcc0f8e5e3e2ff08c33dddb8dbb9852f117629cc84f7e40c8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 164185,
+    "points": 164057,
     "trees": null,
     "today": {
-      "wallM": 0.736,
-      "roofM": 0.642,
-      "triangles": 484
+      "wallM": 0.729,
+      "roofM": 0.639,
+      "triangles": 472
     },
     "model": {
-      "wallM": 0.338,
-      "roofM": 0.228,
+      "wallM": 0.329,
+      "roofM": 0.225,
       "triangles": 1054
     }
   }

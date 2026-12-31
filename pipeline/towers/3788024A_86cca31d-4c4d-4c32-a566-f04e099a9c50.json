@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "86cca31d-4c4d-4c32-a566-f04e099a9c50",
+  "lots": ["3788024A","3788039"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "fan unit and its two ducts",
+      "value": "solid down to the roof",
+      "why": "the points show the tops only"
+    },
+    {
+      "what": "east wall",
+      "value": "one plane",
+      "why": "the neighbour stands against it, so few points show it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53033.579,27395.992],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-11.2,-37.4],[9.8,-31.7],[9.8,38.5],[-7.6,38.5],[-7.6,-3.2],[-11.2,-3.2]]},{"z":9.8}]},
+      {"name":"north parapet","levels":[{"z":9,"outline":[[-7.6,38.1],[9.8,38.1],[9.8,38.5],[-7.6,38.5]]},{"z":11}]},
+      {"name":"west parapet","levels":[{"z":9,"outline":[[-7.6,-3.6],[-7.2,-3.6],[-7.2,38.5],[-7.6,38.5]]},{"z":10.8}]},
+      {"name":"west parapet, step","levels":[{"z":9,"outline":[[-11.2,-3.6],[-7.2,-3.6],[-7.2,-3.2],[-11.2,-3.2]]},{"z":10.8}]},
+      {"name":"east parapet","levels":[{"z":9,"outline":[[9.4,-31.81],[9.8,-31.7],[9.8,38.5],[9.4,38.5]]},{"z":10.6}]},
+      {"name":"stair head","box":[-11.2,-9.8,9,-9.2,-6.7,11.9]},
+      {"name":"fan unit","box":[-7,-25.8,9,0,-23.2,12.4]},
+      {"name":"west duct","levels":[{"z":9,"outline":[[-2.7,-34.9],[-1.1,-34.6],[-3,-28.5],[-3.2,-25.7],[-5,-25.7],[-4.4,-29.5]]},{"z":12.1}]},
+      {"name":"east duct","levels":[{"z":9,"outline":[[3.7,-33.2],[5.1,-32.8],[3.7,-28.1],[-0.6,-25.7],[-2.2,-25.7],[-1.7,-26.6],[2.5,-29.2]]},{"z":12}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f553d265410a93c60cefbb0a4d298eda4aa63c9ff6e7ed361e12500fb7291ff8",
+      "today": "e15301907ca6d9be2bf7ac080e4ce01aad72d718e9cd9deb395df195510a577c",
+      "points": "8770727e3f5cb9e93471e3aec92d17ec94dd2e1de56c952b9a4f7f8d57260c14",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 144914,
+    "trees": null,
+    "today": {
+      "wallM": 0.557,
+      "roofM": 0.456,
+      "triangles": 56
+    },
+    "model": {
+      "wallM": 0.228,
+      "roofM": 0.274,
+      "triangles": 138
+    }
+  }
+}

@@ -18,7 +18,7 @@
       "why": "the neighbours touch both long sides, so no points stand on them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52046.673,26582.581],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52048.171,26582.006],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-24.4,-6.1],[-14,-6.1],[10,-6.1],[14.5,-6.1],[14.5,6.2],[10,6.2],[-14,6.2],[-24.4,6.2]]},{"z":5.8},{"z":6.4,"outline":[[-24.4,-6.1],[-14,-5.1],[9.5,-4.9],[13,-2.5],[13,2.5],[9.5,4.9],[-14,5.1],[-24.4,6.2]]},{"z":6.8,"outline":[[-24.4,-2],[-18,-4],[9.5,-4],[12,-1.8],[12,1.8],[9.5,4],[-18,4],[-24.4,2]]},{"z":7.1,"outline":[[-22,-0.6],[-18,-3],[9,-3],[11,-1.2],[11,1.2],[9,3],[-18,3],[-22,0.6]]},{"z":7.5,"outline":[[-18.5,-0.6],[-17.5,-1.3],[8.5,-1.3],[9.7,-0.6],[9.7,0.6],[8.5,1.3],[-17.5,1.3],[-18.5,0.6]]}]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0d91260873596043ba188bc851bf20f49384ef8eebce76cf97b7d308e078b8dc",
-      "today": "0832c66fe4552607e4585e2b8c490d0a35d22b0ae71f7534a1434ede65a6ef11",
-      "points": "425accdfadf750c545bf96e7d6942b18d1be0706956368cdc5f7393389d1e95b",
+      "shape": "773af3eb1de57fcfd202d690813ba3c50cdd87c4d17442f5d19f887d81d34179",
+      "today": "4b1c036b244a1293ea721e900273b4ffb2f0a3501a2b4b725f7f609adf322485",
+      "points": "d5c29db6c3d2fa606eabf84e0ea6452dcb6416cca9b9e516db361e7dd3aadbfe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 51867,
+    "points": 49335,
     "trees": null,
     "today": {
-      "wallM": 0.327,
-      "roofM": 0.191,
-      "triangles": 212
+      "wallM": 0.332,
+      "roofM": 0.15,
+      "triangles": 222
     },
     "model": {
-      "wallM": 0.273,
-      "roofM": 0.138,
+      "wallM": 0.281,
+      "roofM": 0.099,
       "triangles": 122
     }
   }

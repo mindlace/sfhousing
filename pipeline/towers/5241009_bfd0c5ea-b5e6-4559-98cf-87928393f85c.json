@@ -1,0 +1,76 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bfd0c5ea-b5e6-4559-98cf-87928393f85c",
+  "lots": ["5241009","5241010"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the top but not the inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53565.352,22965.271],"angle":-35.5},
+  "replaces": [
+    {
+      "bid": "city-0002671",
+      "alsoOn": [
+        "5241007"
+      ]
+    },
+    {
+      "bid": "city-0007085",
+      "alsoOn": [
+        "5241006",
+        "5241007"
+      ]
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"flat roof","box":[-22.2,-12.3,0,8.2,0,4.55]},
+      {"name":"yard office","box":[-26.5,-15.9,0,-22.2,1.9,3.35]},
+      {"name":"south sawtooth, west 1","levels":[{"z":0,"rect":[-22.2,-30.4,8.2,-24.5]},{"z":6.4},{"z":8.7,"rect":[-22.2,-24.6,8.2,-24.5]}]},
+      {"name":"south sawtooth, west 2","levels":[{"z":0,"rect":[-22.2,-24.5,8.2,-18.4]},{"z":6.6},{"z":8.7,"rect":[-22.2,-18.5,8.2,-18.4]}]},
+      {"name":"south sawtooth, west 3","levels":[{"z":0,"rect":[-22.2,-18.4,8.2,-12.3]},{"z":6.6},{"z":8.5,"rect":[-22.2,-12.4,8.2,-12.3]}]},
+      {"name":"south sawtooth, east 1","levels":[{"z":0,"rect":[8.2,-30.4,23.5,-24.5]},{"z":5.8},{"z":8.15,"rect":[8.2,-24.6,23.5,-24.5]}]},
+      {"name":"south sawtooth, east 2","levels":[{"z":0,"rect":[8.2,-24.5,23.5,-18.4]},{"z":5.9},{"z":8.15,"rect":[8.2,-18.5,23.5,-18.4]}]},
+      {"name":"south sawtooth, east 3","levels":[{"z":0,"rect":[8.2,-18.4,23.5,-12.3]},{"z":5.95},{"z":8.2,"rect":[8.2,-12.4,23.5,-12.3]}]},
+      {"name":"south sawtooth, east 4","levels":[{"z":0,"rect":[8.2,-12.3,23.5,-6.3]},{"z":6},{"z":8.2,"rect":[8.2,-6.4,23.5,-6.3]}]},
+      {"name":"south sawtooth, east 5","levels":[{"z":0,"rect":[8.2,-6.3,23.5,-0.3]},{"z":6},{"z":8.25,"rect":[8.2,-0.4,23.5,-0.3]}]},
+      {"name":"north sawtooth 1","levels":[{"z":0,"rect":[-6.9,0,23.5,5.8]},{"z":4.45},{"z":6.6,"rect":[-6.9,5.7,23.5,5.8]}]},
+      {"name":"north sawtooth 2","levels":[{"z":0,"rect":[-6.9,5.8,23.5,11.8]},{"z":4.35},{"z":6.7,"rect":[-6.9,11.7,23.5,11.8]}]},
+      {"name":"north sawtooth 3","levels":[{"z":0,"rect":[1.3,11.8,23.5,17.8]},{"z":4.35},{"z":6.7,"rect":[1.3,17.7,23.5,17.8]}]},
+      {"name":"north sawtooth 4","levels":[{"z":0,"rect":[1.3,17.8,23.5,23.8]},{"z":4.35},{"z":6.7,"rect":[1.3,23.7,23.5,23.8]}]},
+      {"name":"north sawtooth 5","levels":[{"z":0,"rect":[1.3,23.8,23.5,30.6]},{"z":4.35},{"z":7.05,"rect":[1.3,30.5,23.5,30.6]}]},
+      {"name":"low roof","levels":[{"z":0,"rect":[-6.9,11.8,1.3,30.6]},{"z":4.4},{"z":5.8,"rect":[-6.9,18.3,1.3,30.6]}]},
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-21.9,0,-6.9,30.6]},{"z":3.9},{"z":6.9,"rect":[-14.25,0,-14.15,30.6]}]},
+      {"name":"west parapet","box":[-21.9,0,0,-21.6,30.6,6.5]},
+      {"name":"south parapet","box":[-21.9,0,0,-14.2,0.3,6.4]},
+      {"name":"street parapet","box":[-21.9,30.3,0,1.3,30.6,7]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "421b4200d5a5a7becfe2c8cbd86ba2f8870c73680039b17e2f82656d729e24e8",
+      "today": "8206e56a0bcca53d39bd5e457d14a907a1108ad1d0c669676e6c2d177915e95b",
+      "points": "5aa7ef5bc6b3ab8d62a1a440a98c3376b7871d1790e08652db696a385ed6b382",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 268567,
+    "trees": null,
+    "today": {
+      "wallM": 0.253,
+      "roofM": 0.272,
+      "triangles": 1602
+    },
+    "model": {
+      "wallM": 0.177,
+      "roofM": 0.199,
+      "triangles": 274
+    }
+  }
+}

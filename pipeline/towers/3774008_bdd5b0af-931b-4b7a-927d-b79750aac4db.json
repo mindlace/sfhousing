@@ -18,7 +18,7 @@
       "why": "it stands against the neighbour and only the roof edge shows"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53104.285,27699.783],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53105.525,27699.463],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-20.5,-16.6],[1.4,-16.6],[1.4,-14.7],[5.2,-14.7],[5.2,-16.6],[20.5,-16.6],[20.5,7.6],[21.4,7.6],[21.4,18],[-20.5,18]]},{"z":19.7}]},
@@ -44,28 +44,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "4c7ddc4bf058e8b9ba6033ac259706ced30bc0b874b29d487704393f66de82e3",
+      "shape": "f7340e1c464f372eb6093bb560b96e93dae3f4706a26905c5c4340502bef1743",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "29b8692fa69484574899bc480e2aad3befc31c4dbc3291a72633fb707b657646"
+      "points": "a55fb30e2bf687d41a994fd41295b87a518036c4f6077d6602dc452602d0db92"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "4c7ddc4bf058e8b9ba6033ac259706ced30bc0b874b29d487704393f66de82e3",
-      "today": "c610cc7334766c659293d6d3d042a66dfcb6faea3bb7550b131e526f51d612b6",
-      "points": "29b8692fa69484574899bc480e2aad3befc31c4dbc3291a72633fb707b657646",
+      "shape": "f7340e1c464f372eb6093bb560b96e93dae3f4706a26905c5c4340502bef1743",
+      "today": "985fbb901b718a2556f9a7dbfa824f0aec958a10dd897ddc161f1a20faea9aa5",
+      "points": "a55fb30e2bf687d41a994fd41295b87a518036c4f6077d6602dc452602d0db92",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 167804,
+    "points": 163887,
     "trees": null,
     "today": {
-      "wallM": 0.459,
-      "roofM": 0.633,
-      "triangles": 184
+      "wallM": 0.447,
+      "roofM": 0.335,
+      "triangles": 802
     },
     "model": {
-      "wallM": 0.161,
-      "roofM": 0.407,
+      "wallM": 0.171,
+      "roofM": 0.378,
       "triangles": 178
     }
   }

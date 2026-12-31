@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e46aabbb-a3cd-4df7-af82-73e4c68f9bcd",
-  "lots": ["3986014"],
+  "lots": ["3986014","3986016"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the rim stands only 0.4 m above the roof, too low to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52830.231,25601.289],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[52829.134,25602.495],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-25.35,-8.1,25.3,8.05]},{"z":7.26,"rect":[-25.35,-8.1,25.3,8.05]},{"z":7.52,"rect":[-25.35,0.15,25.3,0.25]}]}
@@ -21,21 +21,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "46a9676c4c06c186038db9315b68c821f3195026b557f87765dba8dc921988ee",
-      "today": "a7a7539e1cd5e4c422052a6d4808ca512591a25132d64a711f6f8270666979d1",
-      "points": "6e230096edc29c396e65f1f12c377df428a20efd6d9c334c0919b1e0c3c94fa9",
+      "shape": "07832ffb0ab0479c185c552864d4668ef39ef36482c2c135498e34f34510ca6f",
+      "today": "4a256f7b1c02a2e8bddc51ba6d3aa3501376533217f35be2bbe37b4cb7cc92ba",
+      "points": "86d6411ea3db405ce35dfd29647d6e7f623e53916a3ad214b78cc644d2d58a24",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 62539,
+    "points": 61825,
     "trees": null,
     "today": {
-      "wallM": 0.269,
-      "roofM": 0.22,
-      "triangles": 12
+      "wallM": 0.217,
+      "roofM": 0.173,
+      "triangles": 46
     },
     "model": {
-      "wallM": 0.239,
-      "roofM": 0.203,
+      "wallM": 0.192,
+      "roofM": 0.155,
       "triangles": 20
     }
   }

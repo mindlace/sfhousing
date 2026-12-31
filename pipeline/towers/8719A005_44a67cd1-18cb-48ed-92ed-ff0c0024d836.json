@@ -28,7 +28,7 @@
       "why": "hardly any points under the overhang there; on the other sides the points give 0.35 to 1 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53401.928,26861.9],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[53401.928,26862.14],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-23.98,-28.29],[-12.55,-27.5],[-12.55,-28.25],[-2.25,-27.54],[-2.25,-28.28],[8.1,-27.56],[8.1,-28.32],[18.4,-27.62],[18.4,-28.38],[31.55,-27.46],[30.66,-14.55],[31.56,-14.55],[30.7,-2.4],[31.6,-2.4],[30.76,9.8],[31.62,9.8],[30.95,20.05],[19.05,21.68],[19.05,22.59],[8.8,23.97],[8.8,24.93],[-1.5,26.28],[-1.5,27.19],[-12.15,28.68],[-23.81,30.35],[-23.13,20.65],[-24.57,20.65],[-23.82,10.68],[-24.87,10.68],[-24.03,-1.48],[-24.93,-1.48],[-24.12,-13.67],[-24.99,-13.67]]},{"z":4.8999999999999995}]},
@@ -1227,28 +1227,28 @@
       }
     ],
     "hashes": {
-      "shape": "9fe9e82862ea4fa6d2df9d47d535f8d503db378012b81526c104f3d4ededd914",
+      "shape": "c185e1a71580c7550106e23b5cae872cc84b180b7dc7cca3d06104dcba651248",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "759eaebd2142d4b4adc7b486bbc1edfa80882fa8179eec56a34467f16cfdb830"
+      "points": "d1546622de61c3f740175bd928f56b7aa6069741ebef523b62f75e72a3d0cb80"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "9fe9e82862ea4fa6d2df9d47d535f8d503db378012b81526c104f3d4ededd914",
-      "today": "06f6900fdf01c4c6e70b7e0aef4a681886f10ef7a70ea9ae92bbbc350c9609bf",
-      "points": "759eaebd2142d4b4adc7b486bbc1edfa80882fa8179eec56a34467f16cfdb830",
+      "shape": "c185e1a71580c7550106e23b5cae872cc84b180b7dc7cca3d06104dcba651248",
+      "today": "8e64e110db1355b6ee5ed8a7ec9ada8327ca5d36a9af39423324c18a506bd820",
+      "points": "d1546622de61c3f740175bd928f56b7aa6069741ebef523b62f75e72a3d0cb80",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 432489,
+    "points": 423686,
     "trees": null,
     "today": {
-      "wallM": 0.669,
-      "roofM": 1.19,
-      "triangles": 6096
+      "wallM": 0.514,
+      "roofM": 1.011,
+      "triangles": 5544
     },
     "model": {
       "wallM": 0.13,
-      "roofM": 0.511,
+      "roofM": 0.504,
       "triangles": 23724
     }
   }

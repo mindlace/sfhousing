@@ -23,7 +23,7 @@
       "why": "The points give its line and height, not its thickness."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52522.151,23440.144],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52521.85,23440.214],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"rect":[-27.3,-9.6,23.9,38.6]},{"z":7.4},{"z":8,"rect":[-27.3,13.45,23.9,13.55]}]},
@@ -42,21 +42,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1f23017787e153aa3459a1c2dcdd536bce87deb167334c0140ad25b0f9ab0d08",
-      "today": "a70d059d2199e9415b4ea845e28d55020cb21007d3ba55863377f18a7560afe9",
-      "points": "6e22e1caeda7d8509ed51262159be0a1df8fc52f3b5db6e203feb976287fca77",
+      "shape": "2477732e896656bc9ecec5939bb7f00dc650b60a8b400677ab79d109acbef5d5",
+      "today": "81257776ee92b3986240d905e1a7d73f3f9cbc15f213c8239ec0c2c323b0f4e9",
+      "points": "56158d5db9a824bf2ba59dd7facfba9ca7f635941084ff704cb7b6f3edd55d78",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 380826,
+    "points": 381533,
     "trees": null,
     "today": {
-      "wallM": 0.21,
-      "roofM": 0.336,
-      "triangles": 72
+      "wallM": 0.287,
+      "roofM": 0.338,
+      "triangles": 84
     },
     "model": {
       "wallM": 0.096,
-      "roofM": 0.154,
+      "roofM": 0.157,
       "triangles": 202
     }
   }

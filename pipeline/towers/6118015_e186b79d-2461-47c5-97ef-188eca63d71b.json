@@ -18,7 +18,7 @@
       "why": "Few points below the roof on that side."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51873.34,21136.167],"angle":18.3},
+  "frame": {"crs":"EPSG:7131","origin":[51874.58,21135.847],"angle":18.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-31.9,-7.5,-1.1,6.5]},{"z":5.6}]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7890d14efb9e73d97110eb2f0ad39ac440959829544164e1c34ba44764fe59fe",
-      "today": "5d8747ee23c669d0a4091bf92f0afffb9c0c8ffadca11a576f311d1ad61dfeef",
-      "points": "eeb4a3b1885c02e592c25d7427dcff3dd71e73a0176258dbaf25e76a67b12e64",
+      "shape": "09c25622ca383f4d6ebebddec83488f13e350cafdba78f437f81c97b666ef862",
+      "today": "7dd94cc8d63d40014cd864d807fb27d933f99428bb37b49834a351869e62ee13",
+      "points": "58a7da3f1e77a1fd81dbd743bee71d666241f9d52d64b9404babced89a75b2e7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 98358,
+    "points": 98345,
     "trees": null,
     "today": {
-      "wallM": 0.114,
-      "roofM": 0.082,
-      "triangles": 224
+      "wallM": 0.127,
+      "roofM": 0.076,
+      "triangles": 350
     },
     "model": {
-      "wallM": 0.037,
-      "roofM": 0.078,
+      "wallM": 0.038,
+      "roofM": 0.066,
       "triangles": 222
     }
   }

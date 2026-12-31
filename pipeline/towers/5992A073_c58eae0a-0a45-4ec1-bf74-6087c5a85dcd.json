@@ -23,7 +23,7 @@
       "why": "The points show its top and its outer face."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50919.108,21325.08],"angle":18.2},
+  "frame": {"crs":"EPSG:7131","origin":[50919.036,21325.614],"angle":18.2},
   "shape": {
     "solids": [
       {"name":"row of homes","levels":[{"z":0,"outline":[[-8.8,-22.3],[6.3,-22.3],[6.3,18.3],[3,19.9],[-8.8,19.9]]},{"z":10.1}]},
@@ -50,15 +50,15 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0b2360c9458d6dfdc85b5e189b05b7501a022c53a9af54c8021a67df57e02857",
-      "today": "3203f56ed698ecf9eb3fb47de728cf69fe2a15c517361727ed46a61d8c7004dd",
-      "points": "20c492713b626541d182ef45013cd4e0c571abd3982a9786955230f20f47dd6d",
+      "shape": "1b34d52fa8f83f876ad7695249edb72b6f533f6051d542867c89133e80e3f34c",
+      "today": "07a4dc4968b41640dfd6f640b08dbae054fd2177ec2c2b113580f6ac152bd45e",
+      "points": "03f0f9568eb343453675e81193c9d59db40d4aef88c6d8c750fafcba562ffdf4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 61515,
     "trees": null,
     "today": {
-      "wallM": 0.799,
+      "wallM": 0.798,
       "roofM": 0.239,
       "triangles": 324
     },

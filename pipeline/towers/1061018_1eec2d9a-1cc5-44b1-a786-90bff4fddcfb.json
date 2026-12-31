@@ -23,7 +23,7 @@
       "why": "No points on it under the canopy"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47282.583,27508.273],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[47283.514,27508.208],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"west strip","box":[-22.2,-14.6,0,-15.5,16.1,4.3]},
@@ -45,21 +45,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "22c6c02aa81c23f996d5e06ad4f2fe4d8314e9bebc44969af084ea71cf13eb18",
-      "today": "44dadf37ed070d670cc6055cfc7aa4cde82f72dc668db7a9de57e959f43b70ee",
-      "points": "a652b6cdd17af08b749251775cc25575f34e1634dc7c165200785a640aee846d",
+      "shape": "62fbf7407938f60f30f3c3262fce8177f0ecf50f2a64ef0069ead79bc2a50c3f",
+      "today": "716a162a21ac359bed341115d946a3c4830afa25c00a07919a0a881b2c40e96c",
+      "points": "5c4486964f0bb4df619ad3e15a0c8bd496f7cb7869cd62de5c09728958ac9ca4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 154292,
+    "points": 154322,
     "trees": null,
     "today": {
-      "wallM": 0.347,
-      "roofM": 0.261,
-      "triangles": 758
+      "wallM": 0.265,
+      "roofM": 0.187,
+      "triangles": 806
     },
     "model": {
       "wallM": 0.155,
-      "roofM": 0.217,
+      "roofM": 0.218,
       "triangles": 250
     }
   }

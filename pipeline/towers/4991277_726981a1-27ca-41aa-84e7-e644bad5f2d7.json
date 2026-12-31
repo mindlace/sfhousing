@@ -23,7 +23,7 @@
       "why": "it is a parking level under the terrace"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53102.786,20356.497],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53104.026,20356.177],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-11,-16.9,6.3,16.6]},{"z":3.1}]},
@@ -49,21 +49,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f341b142bd26ff88462ad87a2aede9a76d43aae8f3bb223858c4b43cf405b10b",
-      "today": "5e7652aee57559eb542dbbd2be448ae0516b131736e4210497ed4e9a594ef184",
-      "points": "a62afa32bd8556f8198fd716822015d526a2a28fe8e37a783c8c2fa60fe0a5ac",
+      "shape": "541af08a71a71a6ac3f45f4b44cbafadfa7f9636fdb7e84751e32bffe6864b52",
+      "today": "2622fdcb8c3d7213ee8c1409fff243dd8d706f56ddc600e43bddb867f48e2a13",
+      "points": "133080310c15af53905a79e90ad95972ed127a5ec4d4e4c032da7a3f74ba19c8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 72260,
+    "points": 75346,
     "trees": null,
     "today": {
-      "wallM": 0.408,
-      "roofM": 0.404,
-      "triangles": 1280
+      "wallM": 0.365,
+      "roofM": 0.391,
+      "triangles": 1760
     },
     "model": {
-      "wallM": 0.202,
-      "roofM": 0.193,
+      "wallM": 0.291,
+      "roofM": 0.338,
       "triangles": 394
     }
   }

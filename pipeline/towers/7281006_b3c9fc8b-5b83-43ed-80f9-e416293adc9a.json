@@ -18,7 +18,7 @@
       "why": "read from the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43505.322,22240.721],"angle":-21.4},
+  "frame": {"crs":"EPSG:7131","origin":[43505.713,22240.763],"angle":-21.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.4,-0.3,15.8,10.9]},{"z":10.95},{"z":10.95,"rect":[-15.9,-0.8,16,11.4]},{"z":11.15},{"z":12.65,"rect":[-15.9,5.25,16,5.35]}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "15a3126f53426d5477480a2f2c3545740cbbbecd1b3984ec8b99c06c2112844d",
-      "today": "924c60dfcbce3ccc04598abfc3fdce0dbe0e37a06d973546caf034e7925f788a",
-      "points": "12b8ea393921cc3fe7d01809257420e619a6ac356a856430905fafdccb08fd80",
+      "shape": "373a787293453b04ffa6c9006329763d47a9ecaee3e361314a3ac3959e92c12c",
+      "today": "17e4a94cec20ba8412166156bbb564ee91154a24c61ad79b365dbf276a9c36a8",
+      "points": "be05ede0dff73d8943eb90f93bf97fa21e51dea98edd2c8d88ccc20b0e23cd89",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 85526,
+    "points": 83483,
     "trees": null,
     "today": {
-      "wallM": 2.352,
-      "roofM": 0.696,
-      "triangles": 100
+      "wallM": 2.205,
+      "roofM": 0.677,
+      "triangles": 108
     },
     "model": {
-      "wallM": 2.303,
-      "roofM": 0.67,
+      "wallM": 2.136,
+      "roofM": 0.654,
       "triangles": 110
     }
   }

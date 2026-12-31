@@ -28,7 +28,7 @@
       "why": "a tree covers the west half; the few points under it follow the east slope mirrored"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47028.499,29291.567],"angle":-31.6},
+  "frame": {"crs":"EPSG:7131","origin":[47029.402,29291.623],"angle":-31.6},
   "shape": {
     "solids": [
       {"name":"south wing","box":[-12.7,-38.2,0,8.8,10,2.9]},
@@ -79,9 +79,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "21994f59cc591199e1f52c7861e26342f8ad931a1a1943f19863b2553790e6e3",
+      "shape": "85c877fb357876ac503bbc1ae118fe628b94f012778bb90f6958d6aebd1852cd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3301dbb8613c9758f8e6a5583ce6c1910fb51395220b74b1a90fdd09f51649aa"
+      "points": "4342859be2c845afa51cb7050c766da15f5acd08a61bf47bd11c916379773125"
     }
   },
   "comparison": {

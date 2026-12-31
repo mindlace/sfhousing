@@ -23,7 +23,7 @@
       "why": "The points show the faces and the top edges, not the frames inside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52137.499,26977.6],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52138.739,26977.28],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-16.9,-9.4],[19.6,-9.3],[19.6,5.4],[-16.9,12.6]]},{"z":6.6},{"z":6.6,"outline":[[-16.9,-9.4],[19.6,-9.3],[19.6,5.4],[-16.9,12.6]],"holes":[[[-16.5,-9],[19.2,-8.9],[19.2,5.1],[-16.5,12.1]]]},{"z":7.3}]},
@@ -42,21 +42,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ec0aaf6d53940c4a14b792a36ca64e6dac7e14a3eec9e239b258670b4f1c5fda",
-      "today": "9f130027b47aee3a41c01e572af3b86bf62e693d7fe7916283a7ae95821ea4c8",
-      "points": "2ba349566ce494755282d7df656c18fce3fa088c91c28b9248e6f0d6483c4cf6",
+      "shape": "508ef308ca4ce46941391b0a37491adea20b824675e7421abc3ba357d4a9bcaa",
+      "today": "8fd351df7f2f4993681a43d683746bc778a33021d73aba3e2a37842da1c5a9e0",
+      "points": "7cdaff684e132cb160271fc31b4d8dfbd7330342531269a9f12a1cc7abca877c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 73130,
+    "points": 73522,
     "trees": null,
     "today": {
-      "wallM": 0.478,
-      "roofM": 0.655,
-      "triangles": 192
+      "wallM": 0.472,
+      "roofM": 0.66,
+      "triangles": 196
     },
     "model": {
-      "wallM": 0.155,
-      "roofM": 0.272,
+      "wallM": 0.174,
+      "roofM": 0.281,
       "triangles": 360
     }
   }

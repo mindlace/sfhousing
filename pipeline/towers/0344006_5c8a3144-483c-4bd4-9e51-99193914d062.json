@@ -18,7 +18,7 @@
       "why": "The points show a thin line to 13.5 m at the front and rear of the roof deck; it is taken for an open fence, not a solid wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51193.869,27601.017],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51194.828,27600.155],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-11.2,-7.45,12.55,7.5]},{"z":11}]},
@@ -84,28 +84,28 @@
       }
     ],
     "hashes": {
-      "shape": "add57408b0e77274594c00651066fbbec5946361db01b9e370019eb207bfd36b",
+      "shape": "ebfac69c8a96dcaceb1374ebe1a3d6f4c810ff9d881600664fca0c5d8a9dc50f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4eabbd46ee186daa5eefef054a1c823d9e2f8d902c5f5200dc33bbc2fcffbab1"
+      "points": "a4f2ff23287d81ec0094940f88d690cc229fe86cb38614f62d4cc3085afaa730"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "add57408b0e77274594c00651066fbbec5946361db01b9e370019eb207bfd36b",
-      "today": "db31828a1eef7f9c6d4816a86f0c9a46e155de0ae8881a2a3a4dae530c18190a",
-      "points": "4eabbd46ee186daa5eefef054a1c823d9e2f8d902c5f5200dc33bbc2fcffbab1",
+      "shape": "ebfac69c8a96dcaceb1374ebe1a3d6f4c810ff9d881600664fca0c5d8a9dc50f",
+      "today": "cd304f943e65f6b68c52c6c0ef634342662747915a47a2e3df8711c762b87c65",
+      "points": "a4f2ff23287d81ec0094940f88d690cc229fe86cb38614f62d4cc3085afaa730",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 37781,
+    "points": 38375,
     "trees": null,
     "today": {
-      "wallM": 0.445,
-      "roofM": 0.284,
-      "triangles": 572
+      "wallM": 0.321,
+      "roofM": 0.308,
+      "triangles": 566
     },
     "model": {
-      "wallM": 0.411,
-      "roofM": 0.698,
+      "wallM": 0.4,
+      "roofM": 0.78,
       "triangles": 156
     }
   }

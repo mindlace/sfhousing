@@ -13,7 +13,7 @@
       "why": "the roof runs about 0.4 m past the long walls and 0.25 m past the ends; the walls are drawn where the points stand"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52534.543,22966.73],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52534.367,22966.824],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-15.25,-30.45],[15.25,-30.45],[15.25,30.45],[-15.25,30.45]]},{"z":8.2},{"z":9.5,"outline":[[-0.05,-30.45],[0.05,-30.45],[0.05,30.45],[-0.05,30.45]]}]}
@@ -21,20 +21,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "dc4180b4514291bb2ba0ebd4a33a7425c61571c75ac36cd007bcdefd3bc01e1c",
-      "today": "110f1ebc9c938c442cd477818a9744829e2a0d0290e819323760bccbb476e4c6",
-      "points": "02d5f583e0af142625cc970955dced63d6978a89016ada9af8ddd5a7d5def643",
+      "shape": "2db9d823ee972dabbc5c8f508a55aa94a11e14679808a8a0901d145259c2ad53",
+      "today": "9a7e78dc989728ca8bfa9add39d1b0426b0e4babd226720b18de86184283f51d",
+      "points": "09fdcaa53bd73cb1355adb90baa4dbdb9d97a7f4ab2dacbb7c4fb56fc6a956eb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 190320,
+    "points": 189364,
     "trees": null,
     "today": {
-      "wallM": 0.241,
-      "roofM": 0.304,
+      "wallM": 0.266,
+      "roofM": 0.302,
       "triangles": 36
     },
     "model": {
-      "wallM": 0.064,
+      "wallM": 0.065,
       "roofM": 0.053,
       "triangles": 20
     }

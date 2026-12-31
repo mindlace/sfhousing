@@ -23,7 +23,7 @@
       "why": "several small ducts and units stand close together"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52928.167,24107.335],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[52929.407,24107.015],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-50.4,-14.2,46.6,14.3]},{"z":4.65},{"z":5.25,"rect":[-50.4,12,46.6,14.3]}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4e01ec17886d24a7774523a190279a34093e9b2c2776f5b7d236d121ef04e2b3",
-      "today": "4258a08d1557614139235b091a1dca093b95ba7f451b6ddff43b7ab1865960c9",
-      "points": "7aa5a69e4dc030e841fbb8853035f40f61f1a3495bb92a50824ab3e4a92905e8",
+      "shape": "c507b6462585ab52544c3347449df1d5edc368a8654a933da0f7d9fd2b07d417",
+      "today": "28f79217a7e72cfff43a84f672e19af70157037ef971501d30d68d1972cf3587",
+      "points": "eb7d108bff71da8d2a15d9e221e5d32c99375c23f3e1e0f59bac3fe78bf13d96",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 283922,
+    "points": 297030,
     "trees": null,
     "today": {
-      "wallM": 1.198,
-      "roofM": 0.395,
+      "wallM": 0.681,
+      "roofM": 0.461,
       "triangles": 24
     },
     "model": {
-      "wallM": 0.723,
-      "roofM": 0.207,
+      "wallM": 0.836,
+      "roofM": 0.322,
       "triangles": 100
     }
   }

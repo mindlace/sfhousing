@@ -13,7 +13,7 @@
       "why": "the points show only the top of the canopies"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52585.848,23493.322],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52585.85,23493.56],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"front block","levels":[{"z":0,"rect":[-16.8,-35.5,16.7,-11.1]},{"z":6.9}]},
@@ -25,16 +25,16 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ee25f6b321963fc9fa483d697660ea1633b7599b16e0c85e4389f31cc84a296b",
-      "today": "e70af1b949eaae0eb418d717c1478239b9f94d06f0bd3349736c9e0c89f7d4dd",
-      "points": "308f51ae4689d1ab25b75ca458aaf2516e6e95ced670f0f7223311ae15e3b2ba",
+      "shape": "1d91f8adb6067b053df0be5707ddd71fa90e054a53cabcb0b94d195d96f2efda",
+      "today": "fd58c9a5c6464b5db6ba57ed6d6fd1b1e77de66e7eda9df619c89542c0022d92",
+      "points": "4cc0c022c2bc76ec1cc5704da308a31fe04ffbe6bc3f12773f8f5f6b6f63b841",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 205896,
+    "points": 207250,
     "trees": null,
     "today": {
-      "wallM": 0.175,
-      "roofM": 0.331,
+      "wallM": 0.18,
+      "roofM": 0.336,
       "triangles": 36
     },
     "model": {

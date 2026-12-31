@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "0319ddcb-9ce4-4005-82ae-570de2c44b21",
-  "lots": ["3507040","3507041","3507043"],
+  "lots": ["3507040"],
   "name": {"text":"1455 Market Street","source":"https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_San_Francisco"},
   "sources": [
     "LiDAR",
@@ -717,28 +717,28 @@
       }
     ],
     "hashes": {
-      "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",
+      "shape": "0ae74cc38097173f1a77cc432836ecc493f66f52f0d7d9c31612ef06c7cfc9e0",
       "outside": "52eea856ea143878ec304da27e85865feefd87ac3ed8f635aa0f309b71db29a5",
-      "points": "dda06346e5b2847445f02fb2f5cacef38748fae1be29eb269831851c333a1dc2"
+      "points": "e4cfcf81b2223f0e20c7190de3ad7cee8b75bf4e870bc76a8eac420bc75db1a3"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",
-      "today": "881ea99f8f3614e96ee899a863e02f7d32cf9343bbf4d6e989ec0a79c01769c3",
-      "points": "dda06346e5b2847445f02fb2f5cacef38748fae1be29eb269831851c333a1dc2",
+      "shape": "0ae74cc38097173f1a77cc432836ecc493f66f52f0d7d9c31612ef06c7cfc9e0",
+      "today": "a45908cada47ff07df6540866352f3fcfa85ca4d6e1bca7ec6559a200364452b",
+      "points": "e4cfcf81b2223f0e20c7190de3ad7cee8b75bf4e870bc76a8eac420bc75db1a3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1119141,
+    "points": 1103100,
     "trees": null,
     "today": {
-      "wallM": 0.671,
-      "roofM": 1.264,
-      "triangles": 6572
+      "wallM": 0.57,
+      "roofM": 1.377,
+      "triangles": 4282
     },
     "model": {
-      "wallM": 0.087,
-      "roofM": 0.147,
+      "wallM": 0.091,
+      "roofM": 0.142,
       "triangles": 6990
     }
   }

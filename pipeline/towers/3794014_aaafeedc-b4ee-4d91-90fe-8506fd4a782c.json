@@ -18,7 +18,7 @@
       "why": "the points show its top edge, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53240.5,27359.855],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53241.74,27359.535],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"block","box":[-13.6,-18.8,0,13.8,18.4,13.25]},
@@ -38,21 +38,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bc8335a2d584313cffaa9090630f0a4c50497e9fd746e2167a8ee72d633c2c18",
-      "today": "2d3363cb6806e4df498cbca7e9d940a35743d7fce77ca91ec2494498d9b6ad46",
-      "points": "2a220e7d2ca9337a7ba6085f4cd562a2bd99e3e7283a380a06fa778cc4584e56",
+      "shape": "7566310d0f5145a2f83b3e2dfc0ecfa21ff8da506cf24e75f93e86ad72910fcb",
+      "today": "d6fbe5402762ba68c0b49c04be2e2c2aa9f27c6426d5611deb7f366926a47c54",
+      "points": "faf4435ae6c622034d675381a284bd1766c67c7c88ff29439b168dc7b4d20d96",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 77679,
+    "points": 83061,
     "trees": null,
     "today": {
-      "wallM": 0.243,
-      "roofM": 0.247,
-      "triangles": 384
+      "wallM": 0.288,
+      "roofM": 0.216,
+      "triangles": 436
     },
     "model": {
-      "wallM": 0.176,
-      "roofM": 0.189,
+      "wallM": 0.259,
+      "roofM": 0.222,
       "triangles": 134
     }
   }

@@ -34,7 +34,7 @@
       "why": "points stand on its roof, its front beam and its floor; its sides are read as glass"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49836.722,29036.186],"angle":8.4},
+  "frame": {"crs":"EPSG:7131","origin":[49836.686,29037.422],"angle":8.4},
   "shape": {
     "solids": [
       {"name":"front block core","levels":[{"z":0,"outline":[[-3.538,-20.375],[7.341,-20.213],[7.158,-7.895],[-3.721,-8.056]]},{"z":36},{"z":36,"outline":[[-3.538,-20.375],[7.341,-20.213],[7.158,-7.895],[-3.721,-8.056]],"holes":[[[1.206,-13.884],[1.182,-12.284],[2.482,-12.265],[2.506,-13.864]]]},{"z":41.35}]},
@@ -376,21 +376,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "910510e341de018d4ce30394bebac3ab0b62466641493e802b12bb623d5c701b",
-      "today": "42e27a84d995ac1ca2fc97d61cb3e2e31da94e7bd8102c2d9cb364293e1494ad",
-      "points": "13a53ae09cf2dafff0972271033ff942056349967c17234e6f674a8feaee113d",
+      "shape": "8a295ada68768495c8e410c58fe37099231f92aee3e976f55acdf49ae1cd41d7",
+      "today": "375e70a3fda90c5fae994abcdf37eb7c3a247ebeabe1c71a3bd104936bc23271",
+      "points": "88e73e2ef004c04e53b152244aec4a0891b5f09f3096488330ebf544da6468aa",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 95543,
+    "points": 95990,
     "trees": null,
     "today": {
-      "wallM": 0.55,
-      "roofM": 1.28,
-      "triangles": 1288
+      "wallM": 0.539,
+      "roofM": 1.319,
+      "triangles": 1436
     },
     "model": {
-      "wallM": 0.203,
-      "roofM": 0.477,
+      "wallM": 0.227,
+      "roofM": 0.543,
       "triangles": 5390
     }
   }

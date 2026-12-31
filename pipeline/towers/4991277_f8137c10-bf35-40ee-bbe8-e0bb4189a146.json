@@ -13,7 +13,7 @@
       "why": "The points show only its top and edges; a garage is likely below."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53173.256,20303.904],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53174.496,20303.584],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-20.4,-19.1,18.3,18.4]},{"z":1.6}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a4e3864bf0d20e86df75056cb4c7fc04603b4b6a7b2ca25906bd56372c704b3f",
-      "today": "54fec72228bc497f0c5f34d3299dc0661bbdcf02fd4422ab98820ddbd65fc36e",
-      "points": "629bf810eba87740091d947bc2a0c68a76631d0c24a5f16fde7e3c42dd6a4427",
+      "shape": "81fc96344c2cdeb17a577a1b01f58fb246ba92cbc4775637f89f06bc02fa6e67",
+      "today": "b61bccedef8652fd263b6542ff68164eee25c5c1e3de73c2050a9160ad85dde0",
+      "points": "db8e97c37a6246ae870a726b451944e09e05b9ccf87f670c2c39e1faefb8ea7e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 135178,
+    "points": 143743,
     "trees": null,
     "today": {
-      "wallM": 0.797,
-      "roofM": 0.383,
-      "triangles": 508
+      "wallM": 0.701,
+      "roofM": 0.581,
+      "triangles": 540
     },
     "model": {
-      "wallM": 0.146,
-      "roofM": 0.3,
+      "wallM": 0.144,
+      "roofM": 0.361,
       "triangles": 264
     }
   }

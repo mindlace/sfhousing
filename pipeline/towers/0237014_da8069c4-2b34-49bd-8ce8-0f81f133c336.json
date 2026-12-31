@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "da8069c4-2b34-49bd-8ce8-0f81f133c336",
-  "lots": ["0237014","0237015","0237016"],
+  "lots": ["0237014","0237015","0237016","0237018","0237047"],
   "name": {"text":"353 Sacramento Street","source":"https://www.wikidata.org/wiki/Q136500831"},
   "sources": [
     "LiDAR",
@@ -36,7 +36,7 @@
       "why": "read from few points under the ceiling and from the photo"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52425.15,28878.837],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52426.948,28878.195],"angle":9.2},
   "outside": [
     {
       "part": "bank cornice",
@@ -80,21 +80,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c42f937c40442c66c4c5bf855d1fad69d8bccbd57c5f573d530c5dd905fda173",
-      "today": "d52977d94dc2c63cc7a39084a2d94caea5cf6073f87b1422267f7e3f46824842",
-      "points": "7f6acef3a8cf58c1aa993fbc7aa238ede81434314dac7ca2f0f1d0df80bfdb85",
+      "shape": "c37bbcbac0f5c4ac857f2423bd0b06299ae797f53fa2d3e01855c680f35f980f",
+      "today": "e86fe0cbbf6bc6e78e704672bb71f275de5e4743eebdf38034944127c2a813fc",
+      "points": "420bdb90d6e18b06297e6db197807f129247c12ce2cbb85b6b23f653a4b2572d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 318860,
+    "points": 314910,
     "trees": null,
     "today": {
-      "wallM": 0.66,
-      "roofM": 1.254,
-      "triangles": 676
+      "wallM": 0.569,
+      "roofM": 1.245,
+      "triangles": 828
     },
     "model": {
-      "wallM": 0.103,
-      "roofM": 0.169,
+      "wallM": 0.095,
+      "roofM": 0.154,
       "triangles": 592
     }
   }

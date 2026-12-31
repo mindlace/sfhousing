@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "54afbf65-d677-4b2a-903e-a28a10119938",
-  "lots": ["8709020"],
+  "lots": ["8709020","8709021"],
   "name": {"text":"Kaiser Permanente Mission Bay","source":"https://www.openstreetmap.org/way/251511538"},
   "sources": [
     "LiDAR",
@@ -46,6 +46,11 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52810.38,26026.018],"angle":45},
+  "replaces": [
+    {
+      "bid": "city-0018435"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"podium","box":[-32.33,-18.25,0,37.5,14.8,24]},
@@ -321,21 +326,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bcdf17abaf87b4f2ff649cfba5e1a2428a10ba2894029c8915749c585b5a586a",
-      "today": "c9fe5e54ecfc759d9e9cc634dd64f146d350db73d26c8120b236a072705ec12b",
-      "points": "c14f6e5740091720cf276b7ac96530fdcb5fe14522f18feaeaaf83ae6d264ccd",
+      "shape": "4731eed078b2028fb15f7a2f2f091fa5762fcc8a4068a428dc0718fe355ecf6c",
+      "today": "d62abd5645181e511549c4f39bb55aec8fde2aeeedce028ade1fe1e108877ec3",
+      "points": "a7872b3d0cb821547ff922ec04ccc13ede24f8c6fd2be13e119bf0499a51a9f6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 297852,
+    "points": 291873,
     "trees": null,
     "today": {
-      "wallM": 0.631,
-      "roofM": 0.652,
-      "triangles": 5186
+      "wallM": 1.199,
+      "roofM": 0.942,
+      "triangles": 2142
     },
     "model": {
-      "wallM": 0.178,
-      "roofM": 0.212,
+      "wallM": 0.261,
+      "roofM": 0.266,
       "triangles": 5200
     }
   }

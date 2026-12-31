@@ -13,7 +13,7 @@
       "why": "The points show the canopy's top and a low dock under it, not what closes the space between."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52307.044,23401.272],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[52307.218,23401.558],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-24.9,-44.1,25.4,40.2]},{"z":8.3},{"z":9.5,"rect":[-3.55,-44.1,-3.45,34.5]}]},
@@ -31,23 +31,23 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "eea9c1fb63a7f0b7e29f3267f125ce83caa39564d222a961bc254269bc9b0665",
+      "shape": "1e9870f6c82492c66f2b099fe7a12eda826e2cc4549b75fde8302396d192722b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "12c0743bae7b38e8ea66e4778fbe49b8b798cd182c82647696e46e80c94be12a"
+      "points": "c90b54fd0497388810dbdfb27a30ee3c87d5882d9838ac43f2528b3c7d95cc56"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "eea9c1fb63a7f0b7e29f3267f125ce83caa39564d222a961bc254269bc9b0665",
-      "today": "3cc662f14c21cc62875c457d9b975bd54987269be30e8772395fa99e1076066f",
-      "points": "12c0743bae7b38e8ea66e4778fbe49b8b798cd182c82647696e46e80c94be12a",
+      "shape": "1e9870f6c82492c66f2b099fe7a12eda826e2cc4549b75fde8302396d192722b",
+      "today": "ad961eb3ca6ffc05a0e13fed215860f0aefb191e85b74414c3c49fd46c566aef",
+      "points": "c90b54fd0497388810dbdfb27a30ee3c87d5882d9838ac43f2528b3c7d95cc56",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 291201,
     "trees": null,
     "today": {
-      "wallM": 0.327,
-      "roofM": 0.34,
+      "wallM": 0.301,
+      "roofM": 0.341,
       "triangles": 48
     },
     "model": {

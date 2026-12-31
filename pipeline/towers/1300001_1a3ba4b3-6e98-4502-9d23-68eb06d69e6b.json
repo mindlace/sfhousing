@@ -23,7 +23,7 @@
       "why": "the points show the slope of the flight, not its steps or underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47913.9,29708.09],"angle":-26.8},
+  "frame": {"crs":"EPSG:7131","origin":[47915.579,29707.695],"angle":-26.8},
   "shape": {
     "solids": [
       {"name":"main walls","levels":[{"z":0,"outline":[[-21.1,-13.6],[17.7,-13.6],[17.7,15.7],[7.1,15.7],[7.1,-2.9],[-21.1,-2.9]]},{"z":7.3}]},
@@ -39,21 +39,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "474eba45463947d9bb3105d654e3ade183feaa0643714d31e55f2bb02775fd39",
-      "today": "959bbf289d4ce9512ad15c64ab2901ff2f062ef088826c98a774aab7e2b6dc23",
-      "points": "a3dc8b9319429851bb488788d867feb8ccb00e54a5c88272541421cee7b0bba6",
+      "shape": "fc591b97c1325a580bff3fe12a990984a45dbedd1b265aaa11c1067b2e282bcb",
+      "today": "0336fe66224322f548c01a791a68197f1bce9529267c9ce84b8ebe40481f3c14",
+      "points": "f9c601c7c38ce6de879b86c9b966ae9d78d47188deb17e1e884e8fb831d97f6c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 120939,
+    "points": 124882,
     "trees": null,
     "today": {
-      "wallM": 1.677,
-      "roofM": 0.192,
-      "triangles": 188
+      "wallM": 1.577,
+      "roofM": 0.196,
+      "triangles": 282
     },
     "model": {
-      "wallM": 1.454,
-      "roofM": 0.178,
+      "wallM": 1.622,
+      "roofM": 0.28,
       "triangles": 180
     }
   }

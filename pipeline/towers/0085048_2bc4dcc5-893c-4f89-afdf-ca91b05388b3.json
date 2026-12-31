@@ -13,7 +13,7 @@
       "why": "trees and the hillside hide it below about 3 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52106.824,29852.582],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52108.213,29852.901],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-9.6,-29.2],[12.5,-29.2],[12.5,28.1],[-15,28.1],[-15,-9.8],[-13.2,-9.8],[-13.2,-26.4],[-9.6,-26.4]]},{"z":13.4}]},
@@ -26,21 +26,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "db218c7423790269fd9654d36e87353202b67e7c346da1b4370ea80fa49344f5",
-      "today": "7270dfdfcc5a8bf261557c06b305f266a63e230710b10061b47ca8b45e8dc4c8",
-      "points": "7cdb18e31f2f4427801e706b250d162532307c542519d1439994c86bb86b32b2",
+      "shape": "bd8c3d9052ff88d63b8778596a518b1987726cc40ef53b130209ae317a1d56a4",
+      "today": "87ef5f586747d4032fd36969ea705dc18cac60caa02ae28e617e5ff21cff6538",
+      "points": "d7f56663f8544833a21c8da6045c3153c18df69d1c9d0eb75fa43b219ff5f9ec",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 174836,
+    "points": 174061,
     "trees": null,
     "today": {
-      "wallM": 0.648,
-      "roofM": 0.253,
-      "triangles": 300
+      "wallM": 0.164,
+      "roofM": 0.204,
+      "triangles": 332
     },
     "model": {
-      "wallM": 0.131,
-      "roofM": 0.136,
+      "wallM": 0.143,
+      "roofM": 0.232,
       "triangles": 104
     }
   }

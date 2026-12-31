@@ -19,7 +19,7 @@
       "why": "the points show open landings and flights under one another; one simple solid stands for them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49770.398,27660.005],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49771.318,27660.148],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-10.6,-15.7,9.9,16]},{"z":12.5}]},
@@ -37,17 +37,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "02a4a6935144add23b735afdd1bdaee164b0adb7ad050da151f4e42f945f8f27",
-      "today": "120c10cc1c5df1d6ba305f9eadc12d6cf6d7a5b701b3874de539097873531dc9",
-      "points": "9e32f3771fc41a8d1c9ba46a6c8761f72d5a097169fabbad49ab3c42fca4bf83",
+      "shape": "c56b6d33f2628b051fcafd59b6d911cb54916838e6c928a9c7fc684e5d801d74",
+      "today": "7829f6b477bb7c613d5319bf0de1d9d19b99795acf53994d3b5ed2a93fff5f77",
+      "points": "d8fc9a6fc8897df0498bdd8c930dc4135e1f24fea9c9245c548267f2c05a9d2e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 89387,
     "trees": null,
     "today": {
-      "wallM": 0.665,
+      "wallM": 0.714,
       "roofM": 0.326,
-      "triangles": 174
+      "triangles": 168
     },
     "model": {
       "wallM": 0.161,

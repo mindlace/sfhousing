@@ -55,7 +55,7 @@
       "why": "the points show the east beam and the two west ones as far as the roof, not their depth, their way under it or any post"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52092.353,28978.357],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52092.948,28978.044],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"glass body","levels":[{"z":0,"outline":[[-18.052,-16.42],[19.052,-16.42],[20.23,-15.242],[20.23,14.642],[19.052,15.82],[-18.052,15.82],[-19.23,14.642],[-19.23,-15.242]]},{"z":76.58}]},
@@ -179,21 +179,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "91f38e3373b75f159c9bc0a9f8d51724b98a5fb27ad4c37da99cc37c451d2ead",
-      "today": "28bb03506418c8f2fe6d04d7076120363c4c104d155a17cc47abb9e205ad73a0",
-      "points": "d010bc7369a2bb501dd522816cb97c759b6356907dee031efd45bda520e55dde",
+      "shape": "cc91bc4435854083d4823695c61dcdf46c40724b50fb1f989fb3cc3cfad56eed",
+      "today": "ec260320480a28bbb0ea04a0e5af1e3a8ca7f83dd49f24c17185985bce275706",
+      "points": "9139bb9fa2a01f59675fa8c748243deda223eb84bf1b9cb435a6ff5b4266d0c2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 272641,
+    "points": 273285,
     "trees": null,
     "today": {
-      "wallM": 0.498,
-      "roofM": 0.759,
-      "triangles": 882
+      "wallM": 0.226,
+      "roofM": 0.657,
+      "triangles": 888
     },
     "model": {
-      "wallM": 0.108,
-      "roofM": 0.14,
+      "wallM": 0.111,
+      "roofM": 0.162,
       "triangles": 19226
     }
   }

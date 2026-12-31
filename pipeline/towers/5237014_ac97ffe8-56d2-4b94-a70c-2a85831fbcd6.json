@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ac97ffe8-56d2-4b94-a70c-2a85831fbcd6",
+  "lots": ["5237014","5237015","5237015A","5237034"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "end of the shed inside the main hall",
+      "value": "0.5 m past the hall's wall",
+      "why": "the joint is hidden; the overlap only joins the two solids"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53794.393,22902.039],"angle":-35.5},
+  "replaces": [
+    {
+      "bid": "city-0007780"
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-20.1,-21.9,18,4]},{"z":7.55,"rect":[-20.1,-21.9,18,4]},{"z":7.95,"rect":[-12.5,-12,11.5,-6.5]}]},
+      {"name":"gabled shed","levels":[{"z":0,"rect":[-5.15,3.5,10.15,34.6]},{"z":3.95,"rect":[-5.15,3.5,10.15,34.6]},{"z":6.5,"rect":[2.4,3.5,2.5,34.6]}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main hall with its nearly flat roof and the lower gabled shed behind match the points and photos in plan, height and form. What differs is skylights, vents and trees by the east wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9caa08e6732492ebbe5078af0312649c6f6f126d5f1168a48c9f3f694c571a20",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6d24498eaa7baf8d41de8ef29c0c785788f8193473ddd74abd983b6fd7fb290b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5d780fcf65d776272e6d2f1f556c4a968acc2997394c53cd88cdde82a7a72ee3",
+      "today": "179379dd93c2c9ce05e6baf79ecf516cac2aceb3912e1053b6db411166e6b48d",
+      "points": "c652ec4eedd0da63cca64b2bea3135a69e8afe3969fe24db0e74ff4a1b71f8b7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 107328,
+    "trees": null,
+    "today": {
+      "wallM": 0.125,
+      "roofM": 0.392,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.144,
+      "roofM": 0.383,
+      "triangles": 44
+    }
+  }
+}

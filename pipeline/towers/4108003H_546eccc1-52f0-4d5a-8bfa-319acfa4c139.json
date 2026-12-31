@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "546eccc1-52f0-4d5a-8bfa-319acfa4c139",
+  "lots": ["4108003H","4108003O","4108015"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof plant",
+      "value": "solid down to the roof",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53397.291,25018.218],"angle":4.5},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-3.2,-19.2],[12.4,-19.2],[12.4,17.9],[3,17.9],[3,5.5],[-3.2,5.5]]},{"z":7.55}]},
+      {"name":"hall parapet","levels":[{"z":7.3,"outline":[[-3.2,-19.2],[12.4,-19.2],[12.4,17.9],[3,17.9],[3,5.5],[-3.2,5.5]],"holes":[[[-2.8,-18.8],[12,-18.8],[12,17.5],[3.4,17.5],[3.4,5.1],[-2.8,5.1]]]},{"z":8.1}]},
+      {"name":"bowed roof","levels":[{"z":7.3,"rect":[-2,-17.5,11,5]},{"z":7.55},{"z":8.15,"rect":[-0.5,-15.8,9.5,2.5]},{"z":8.7,"rect":[1.2,-14.2,7.8,0.6]},{"z":9,"rect":[2.8,-13.3,6.2,-0.4]},{"z":9.12,"rect":[4.3,-13,4.7,-0.7]}]},
+      {"name":"west wing","box":[-12,-19.2,0,-3,9.5,4.3]},
+      {"name":"west wall","box":[-12,-19.2,0,-11.6,9.5,5.5]},
+      {"name":"link","box":[-7,3.1,0,3.2,9.5,4.75]},
+      {"name":"north-west wing","levels":[{"z":0,"rect":[-12,9.3,3.2,17.9]},{"z":4.4},{"z":5.7,"rect":[-12,9.3,-3,17.9]}]},
+      {"name":"roof plant","box":[-2.2,7.1,4.5,2,8.4,7]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "19eba26cd558a0df4c04e6b5e6ebe65e6764d6c901e6742e4c25ef58e4e0e9e6",
+      "today": "8412ea9b77af384918556153e0f46179245d37f712ab1b24a2b885882e4fdfc8",
+      "points": "4de60ddae165a21e9a1cb0f419ae5fb59f17fa79362a3a3448fd4f00218ab24c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 68677,
+    "trees": null,
+    "today": {
+      "wallM": 0.493,
+      "roofM": 0.462,
+      "triangles": 358
+    },
+    "model": {
+      "wallM": 0.337,
+      "roofM": 0.407,
+      "triangles": 144
+    }
+  }
+}

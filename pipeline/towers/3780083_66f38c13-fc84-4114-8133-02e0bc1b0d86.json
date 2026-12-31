@@ -18,7 +18,7 @@
       "why": "the inner face is blurred by the roofing turned up against it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52006.29,26605.551],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52007.788,26604.976],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-12.1,-12.85,12.25,12.85]},{"z":8.65}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e99b1d4b87a2535d9be6ebffa123a40a025619222268cd0ff666e258b90fef78",
-      "today": "500f4e4b12549f6362a9cded27ff7040f6d28d37d24959347e0a65f341e39720",
-      "points": "48d4936af4e377a8d52b2399a8f4b82ce55b8d49b9f9ddb3e05d7576014b452a",
+      "shape": "78f887f39d6cb6005de6a6e04594f860e2d9b1ae15c21b82d3d4dd1a28d9d96f",
+      "today": "8c7f021ce7690bf1e4f167be822e8d5decee831a1519603ac3f248c95a14ed25",
+      "points": "8248aa2b15ec4d2710de1d9b7c9c890e5e7cef69ad582ee912383300f31dc579",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 40919,
+    "points": 40774,
     "trees": null,
     "today": {
-      "wallM": 0.112,
-      "roofM": 0.265,
-      "triangles": 76
+      "wallM": 0.116,
+      "roofM": 0.338,
+      "triangles": 68
     },
     "model": {
-      "wallM": 0.091,
-      "roofM": 0.2,
+      "wallM": 0.093,
+      "roofM": 0.269,
       "triangles": 38
     }
   }

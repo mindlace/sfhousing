@@ -13,7 +13,7 @@
       "why": "the points give its top but not its inner face clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53447.216,25090.172],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53448.022,25090.405],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[5.9,-26.5],[5.9,-21.4],[7.1,-21.4],[7.1,24.9],[-6.3,24.9],[-6.3,5.9],[-9.4,5.9],[-9.4,-0.9],[-6.3,-0.9],[-6.3,-19.4],[-4.9,-19.4],[-4.9,-26.5]]},{"z":14.8}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bad6ec351b2f201f94b8dc212c1304d2b6bf3f63aa2b8930f574e9a0bbeba21c",
-      "today": "af725a15cafbcbb044a286ba81cbb6c70ac5c9215e4cf2cd0aaa537c129d3daf",
-      "points": "b59f7505a372dda38c6acd5d859827552994a494cd06cb68a1298104301e8e3d",
+      "shape": "60da920054ca6de864a32eef406a3f2d067d5e0bf1b668724d3e93b811667c00",
+      "today": "a6039ea50d43b1f959094a464327ddaef3ed20ab9c73f1052874214a39d009ae",
+      "points": "f171782eacd719f35cfbc116bf2d6ea556b20c917bc4b160944072c3bfd1abef",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 66965,
+    "points": 66505,
     "trees": null,
     "today": {
-      "wallM": 0.309,
-      "roofM": 0.299,
-      "triangles": 202
+      "wallM": 0.324,
+      "roofM": 0.263,
+      "triangles": 244
     },
     "model": {
       "wallM": 0.191,
-      "roofM": 0.201,
+      "roofM": 0.2,
       "triangles": 124
     }
   }

@@ -18,7 +18,7 @@
       "why": "the lower side roof hides them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49812.542,24315.036],"angle":4.7},
+  "frame": {"crs":"EPSG:7131","origin":[49813.97,24314.483],"angle":4.7},
   "shape": {
     "solids": [
       {"name":"nave walls","box":[-15.1,-5.3,0,15,5.8,9.8]},
@@ -38,21 +38,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bb20dff60fdb3ee8c30fae7a089336fe026bde425f35729a615bff2fc12cb136",
-      "today": "bd0f81a23fa62f0248a156cd0c599601c400502762131b40b2839ed72876d26a",
-      "points": "22c5d3a71af6e9d35289be38ff7b8a3a551f200344a4406ed8be5cbeeeeb581b",
+      "shape": "7002f5aa2a95837382bcb45efaeb2ed3068939ff28ce60686897393e2782fa3c",
+      "today": "38d3397cece67b1f8c89f8d8b89534baecf2783ddafb39bfd810a1c7c478687d",
+      "points": "13a74740ef984becb65b21dadddb5284354b418093b7019a6313ff10d23f0c66",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 61464,
+    "points": 61334,
     "trees": null,
     "today": {
-      "wallM": 1.092,
-      "roofM": 1.437,
-      "triangles": 64
+      "wallM": 0.32,
+      "roofM": 0.16,
+      "triangles": 270
     },
     "model": {
-      "wallM": 0.131,
-      "roofM": 0.06,
+      "wallM": 0.139,
+      "roofM": 0.075,
       "triangles": 392
     }
   }

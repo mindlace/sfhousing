@@ -74,7 +74,7 @@
       "why": "the bays end at 5.8 to 6.1 m in the points, among street trees; the street shows under them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52472.791,29163.599],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[52475.191,29163.559],"angle":9},
   "replaces": [
     {
       "bid": "021f152d-b0ff-4edf-b220-ee429ca29742"
@@ -1479,9 +1479,9 @@
       }
     ],
     "hashes": {
-      "shape": "47b1e6d73ec0706c7ee3c945f29c6312fa6cc48705d7d0538fee4df19135fc28",
+      "shape": "c87371170bc235e1913980c091ab87a495eb4b016980ffb399c9dc1642510ba6",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5d528f374c18b3054d92aa35755f362ad727751c86857a770561d1c5d32ce3b1"
+      "points": "875d926f399659eb8c97e3b334adf5db4a23e9b9bfcc3e38904ab74d4d8f78e9"
     }
   },
   "comparison": {

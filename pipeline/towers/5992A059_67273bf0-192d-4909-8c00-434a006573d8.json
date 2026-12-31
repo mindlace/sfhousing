@@ -18,7 +18,7 @@
       "why": "the LiDAR shows the flights and the walls round them only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50957.92,21286.382],"angle":18.3},
+  "frame": {"crs":"EPSG:7131","origin":[50957.848,21286.916],"angle":18.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.6,-9.6,14.5,9.85]},{"z":13.36}]},
@@ -31,21 +31,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7b2d2c8e26280dc9e27a09ac3ba191e642f4c8329d2bf2588dfd3b63f4d8691b",
-      "today": "b244d0f067071845edc77c81709b18f209e2f62d3db36040392c7b66677a6792",
-      "points": "b15452744dd326420c5ebbf85dfcd2a3edb8738951a3263dffb424a81aca225e",
+      "shape": "97e6e636d13214d4f2eee40497e4aa5991f2fcff80bb20d9be4bf835c9daa926",
+      "today": "02d9dfb23bcd97aad6d9d23977fdc2ffe5561dd52a7cf5a9e9271ef410930eb3",
+      "points": "dfed3dca96ffc72fd12ceb747a47fe7ac791499bba73a473344f9a232f797dde",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 54357,
+    "points": 54551,
     "trees": null,
     "today": {
-      "wallM": 0.231,
-      "roofM": 0.2,
-      "triangles": 92
+      "wallM": 0.19,
+      "roofM": 0.211,
+      "triangles": 96
     },
     "model": {
-      "wallM": 0.161,
-      "roofM": 0.147,
+      "wallM": 0.162,
+      "roofM": 0.148,
       "triangles": 132
     }
   }

@@ -13,7 +13,7 @@
       "why": "Few points reach its west side; some stand on its outer edge."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50793.686,21774.444],"angle":-5.3},
+  "frame": {"crs":"EPSG:7131","origin":[50794.926,21774.124],"angle":-5.3},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-15.05,-11.55],[16.22,-11.55],[16.22,10.45],[-15.05,10.45]]},{"z":7.75}]},
@@ -25,21 +25,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a5094383fe8583490aa055d7e001f029aae8ff455975e179d21f5e2f9c2c4f98",
-      "today": "e2a9dcf2e8b5c4d4df0601f77a38bcf90acb5f0c84d349d9cabd1d9b147cd0c4",
-      "points": "fd7c5cb8ed2ec703a3d510f756e0909bfedb5b00dcfb3f16ee95fb08e9f83132",
+      "shape": "dc5b5b4875a6e62eb78bcb4d9279f8732126be184874c08badfde8b323602497",
+      "today": "9b7f5a3f09667750f3bd01c30553e76d95933dac26183cfdc5f9e332eed9ab14",
+      "points": "ef6abc5baabb4e8d5d8e69c784e3e14c4a5d78fdbc699778ecbef68bc60b912a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 62823,
+    "points": 62113,
     "trees": null,
     "today": {
-      "wallM": 0.8,
-      "roofM": 0.317,
-      "triangles": 160
+      "wallM": 0.407,
+      "roofM": 0.339,
+      "triangles": 210
     },
     "model": {
-      "wallM": 0.15,
-      "roofM": 0.077,
+      "wallM": 0.19,
+      "roofM": 0.167,
       "triangles": 190
     }
   }

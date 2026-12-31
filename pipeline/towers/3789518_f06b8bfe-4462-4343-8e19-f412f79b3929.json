@@ -33,7 +33,7 @@
       "why": "too thin for the points to measure"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53271.944,27672.458],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[53272.98,27671.269],"angle":45},
   "outside": [
     {
       "part": "canopy, corner",
@@ -62,28 +62,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "8359336667733f42490ddc299857b5b78b3341874c629b019cde7bc490ec542f",
+      "shape": "ece73d517149fd681124b001febe9f53ec464d115550cac60b970694801f4862",
       "outside": "f62376642143c153570214d725a4acf76f8bbf658eeeef9d9cb1bacefadf3536",
-      "points": "fa4d1843270f8dfaea2ba16704b45459410fdc4f2eedaffcf1dc2681eb2b828b"
+      "points": "90b1a94985a66874866bd6ee14c7ab37a4ef91d0922c05b31e48ae15c55fcc0e"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "8359336667733f42490ddc299857b5b78b3341874c629b019cde7bc490ec542f",
-      "today": "0d5062caf9be3a6a0274aac22a483ef744d8a0c5c8ab88a9a45a70152c968787",
-      "points": "fa4d1843270f8dfaea2ba16704b45459410fdc4f2eedaffcf1dc2681eb2b828b",
+      "shape": "ece73d517149fd681124b001febe9f53ec464d115550cac60b970694801f4862",
+      "today": "3194317224ed06a6ea100c7c8c1cca5722723667d4b5d85e31564cf131e6d70f",
+      "points": "90b1a94985a66874866bd6ee14c7ab37a4ef91d0922c05b31e48ae15c55fcc0e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 307683,
+    "points": 303989,
     "trees": null,
     "today": {
-      "wallM": 0.457,
-      "roofM": 0.815,
-      "triangles": 2818
+      "wallM": 0.393,
+      "roofM": 0.782,
+      "triangles": 2782
     },
     "model": {
-      "wallM": 0.124,
-      "roofM": 0.31,
+      "wallM": 0.121,
+      "roofM": 0.306,
       "triangles": 13312
     }
   }

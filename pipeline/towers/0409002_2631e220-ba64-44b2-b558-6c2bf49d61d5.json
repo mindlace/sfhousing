@@ -28,7 +28,7 @@
       "why": "The underside is hidden from the air"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49920.224,30166.35],"angle":15.7},
+  "frame": {"crs":"EPSG:7131","origin":[49920.294,30166.913],"angle":15.7},
   "shape": {
     "solids": [
       {"name":"main gable","levels":[{"z":0,"rect":[-19.8,-18.6,-1,12]},{"z":8.4},{"z":8.4,"rect":[-20.5,-19.3,-0.3,12.7]},{"z":8.7},{"z":14.3,"rect":[-10.450000000000001,-19.3,-10.35,12.7]}]},
@@ -53,21 +53,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0670a5e36864e944aea80f70b478ca607596fb805d566099d5d26842ed14ef24",
-      "today": "b2d40c1436bdbc407c295a52abc463edbe8be222be60768fa45d4c20c09d9fd4",
-      "points": "561b04b2d3ecc6f5164ef09581023afe843b151800bf2c984b74a9df1c72e9ca",
+      "shape": "558bddab2c2083c6ed5e0d835462cac7d5e31a15d93800cc6d79967efaa3883f",
+      "today": "f7292a49bc014923e760405f2ce4a66768db3d18fb51bbb1907b7be8261a72bb",
+      "points": "36e3b7892a5c57403d0dedb8140607909c9d76847b65ddba50a447017cc79dc3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 195769,
+    "points": 195410,
     "trees": null,
     "today": {
-      "wallM": 0.654,
-      "roofM": 1.046,
-      "triangles": 1012
+      "wallM": 0.651,
+      "roofM": 1.038,
+      "triangles": 1070
     },
     "model": {
       "wallM": 0.222,
-      "roofM": 0.146,
+      "roofM": 0.145,
       "triangles": 572
     }
   }

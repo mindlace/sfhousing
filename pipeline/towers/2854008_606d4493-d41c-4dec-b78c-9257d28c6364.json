@@ -33,7 +33,7 @@
       "why": "the points on its wall stop there; the soffit is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48362.005,24326.405],"angle":-23.8},
+  "frame": {"crs":"EPSG:7131","origin":[48361.605,24326.716],"angle":-23.8},
   "shape": {
     "solids": [
       {"name":"upper wing","box":[-10.1,-16.9,0,-2.4,16.9,13.05]},
@@ -78,21 +78,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5a16d4cb149e8c206fa2840ed41d2b9902acd28bc715de69c422402784491304",
-      "today": "a98cab143940144edff549885ade652acf340a33397944452c018512ead2b4ed",
-      "points": "37e85e1d876d3b5d53ff0dc2820f6d7829af9e2ce475dcf523a907666e9f94f4",
+      "shape": "cca225c2232f99b31a8406ae3feed5e0c51a99b32020528fc7db3e0939d9b4cd",
+      "today": "225001954675897236ab56f707c0d0a34feab31717cf3da9f4ddb7b51b67aef6",
+      "points": "07116fbc110c14b4c3e0d7fa31fc13d74a2e481dacd290c9fb8e23afa5c0baaf",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 74005,
+    "points": 73788,
     "trees": null,
     "today": {
-      "wallM": 0.351,
-      "roofM": 0.128,
-      "triangles": 240
+      "wallM": 0.312,
+      "roofM": 0.123,
+      "triangles": 284
     },
     "model": {
-      "wallM": 0.282,
-      "roofM": 0.099,
+      "wallM": 0.317,
+      "roofM": 0.124,
       "triangles": 540
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points show only a narrow raised edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51905.491,24171.534],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51905.916,24171.751],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-30.5,-15,30.5,15.1]},{"z":12.2}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ea1351f7bb00c39ea48b14899120c4bb8314bb3f042dd240548d453cd00d43e6",
-      "today": "3db7ded1f6ebd5ab55cdf1b60bee6e470dcdbc6d01a3a1d3c51c38872b8857b0",
-      "points": "23ab5c6db4600d942ff8545d1527890ba261c1a1ad9662be81b9b6649fb9a9c3",
+      "shape": "9f5fcceed9951954407b8d3de991c8de4b33d889ac0a5c17279ca2e26b613ae3",
+      "today": "972c4c3595328bcf36a78aeaa3d93b3bef2271506c240aaa588389daf9198c20",
+      "points": "a8197bcb5f2a9a0b8abf32a13dc3bf36ac6fbb6c75ebb66b0f4f853bdf6c8a7b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 178861,
+    "points": 254697,
     "trees": null,
     "today": {
-      "wallM": 0.256,
-      "roofM": 0.304,
-      "triangles": 32
+      "wallM": 0.541,
+      "roofM": 0.404,
+      "triangles": 368
     },
     "model": {
-      "wallM": 0.23,
-      "roofM": 0.194,
+      "wallM": 0.618,
+      "roofM": 0.609,
       "triangles": 60
     }
   }

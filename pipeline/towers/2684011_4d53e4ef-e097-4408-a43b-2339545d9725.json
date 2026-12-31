@@ -28,7 +28,7 @@
       "why": "trees hide part of it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47445.727,24457.661],"angle":-29.9},
+  "frame": {"crs":"EPSG:7131","origin":[47446.538,24457.864],"angle":-29.9},
   "shape": {
     "solids": [
       {"name":"north classrooms","levels":[{"z":0,"outline":[[-9.1,-13.4],[3.74,-13.4],[3.47,30.4],[-9.36,30.4]]},{"z":4.09},{"z":4.67,"outline":[[3.64,-13.4],[3.74,-13.4],[3.47,30.4],[3.37,30.4]]}]},
@@ -82,31 +82,31 @@
       }
     ],
     "hashes": {
-      "shape": "81e4c23d707186ad2d987c066b3e204883044b250aa84970c19facc0401c4726",
+      "shape": "544bf5be3d58fbe164dafe6806cba1f1576ba885831073ba1b42d8248460aab3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "39d7a047c8566cf35c2012769a285fe2199a063b06ce40fcf9cfca55a7589736"
+      "points": "71d523985285bd2c3b53baf91ab33475b8a5446dee7656b9609be4ec6ebe691a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "81e4c23d707186ad2d987c066b3e204883044b250aa84970c19facc0401c4726",
-      "today": "319e7da1e389ac4079ab715c62b0ab0943cf4ed5a900c658a6a2a731bf8844ba",
-      "points": "39d7a047c8566cf35c2012769a285fe2199a063b06ce40fcf9cfca55a7589736",
+      "shape": "544bf5be3d58fbe164dafe6806cba1f1576ba885831073ba1b42d8248460aab3",
+      "today": "50b75b43db96a68f91a237e6f6d75db973936e7a947cd92e3c41f3d9bfc374df",
+      "points": "71d523985285bd2c3b53baf91ab33475b8a5446dee7656b9609be4ec6ebe691a",
       "trees": "bdb3214b8307bd5736a8e48875074a3da833f29c5d93bfe4adc0f5f7fe9f8b2c"
     },
-    "points": 149001,
+    "points": 148966,
     "trees": {
       "places": 1,
-      "points": 19122
+      "points": 18926
     },
     "today": {
-      "wallM": 3.149,
-      "roofM": 0.262,
+      "wallM": 3.156,
+      "roofM": 0.258,
       "triangles": 118
     },
     "model": {
-      "wallM": 3.148,
-      "roofM": 0.245,
+      "wallM": 3.154,
+      "roofM": 0.241,
       "triangles": 198
     }
   }

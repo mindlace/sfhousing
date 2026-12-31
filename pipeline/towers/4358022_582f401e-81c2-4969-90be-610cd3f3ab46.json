@@ -13,7 +13,7 @@
       "why": "the next warehouse hides it; the aerial shows a parapet near this line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53793.407,24013.891],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53793.407,24014.131],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-16.5,-22.1,16.8,22.4]},{"z":6.6},{"z":7.18,"outline":[[0.95,-17],[1.05,-17],[1.05,22.4],[0.95,22.4]]}]}
@@ -21,15 +21,15 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9a86593977502b0013569b6ac40441377aa0d91a6f025c32bebfa118cf1ebfa4",
-      "today": "2d4e7af93a0dadf97728d13b2703ca3a77bbf3e899bd4807f3c392020209bbfb",
-      "points": "adbf1b15286e08e3bb8dd8de7098856e064bbc986fb802c6fb740a28c130f448",
+      "shape": "16943ae1acd157d02f953d2d65e56c1043cc7329c3fdf6de4a9e6cd6c445910b",
+      "today": "484dcf37c68d0ca74093aefa05ac271d4d721cb6c99fcb3294ab69c91c8f1006",
+      "points": "f19088c34dd9547923c4044a833bf746eb661a0bba0169eccbdf57b0cece9fd3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 146585,
+    "points": 146531,
     "trees": null,
     "today": {
-      "wallM": 0.349,
+      "wallM": 0.348,
       "roofM": 0.134,
       "triangles": 48
     },

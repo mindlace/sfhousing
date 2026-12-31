@@ -13,7 +13,7 @@
       "why": "read off the roof heights"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53027.668,21245.931],"angle":-36},
+  "frame": {"crs":"EPSG:7131","origin":[53029.069,21245.144],"angle":-36},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-7.55,-15],[7.53,-15],[7.53,24.3],[-7.75,24.3]]},{"z":5.85},{"z":6.42,"outline":[[7.43,-15],[7.53,-15],[7.53,24.3],[7.43,24.3]]}]},
@@ -24,17 +24,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5c1d509f66f17959148c066d31af5ad2d3c7966a4cb6c7a6c11b5323e6e58706",
-      "today": "fd7cd9c36bec9812c0662986b72eccea88f3a2b611eb26ee2e038aaefcfa0870",
-      "points": "640de9ee2be835edb913a474b53adcfcaa724577e35d207b3d9d3770d29f65da",
+      "shape": "b5c1b62f1955c357612f7aede7130ae7a77dff6ce4c4881926196966f080cb53",
+      "today": "d709c7c8e9a98db56fa1d4406948929f6ae9357756fcdadf229f20d88c47e92b",
+      "points": "9478bf49a8caa959b7d4069308974bc8fbaa7a1848a65351729961cf14c82c49",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 55810,
     "trees": null,
     "today": {
-      "wallM": 0.074,
-      "roofM": 0.101,
-      "triangles": 136
+      "wallM": 0.067,
+      "roofM": 0.094,
+      "triangles": 148
     },
     "model": {
       "wallM": 0.059,

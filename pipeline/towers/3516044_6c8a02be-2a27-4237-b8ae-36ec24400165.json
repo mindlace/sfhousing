@@ -13,7 +13,7 @@
       "why": "neighbouring buildings hide the lower walls from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50991.262,26471.504],"angle":-38.1},
+  "frame": {"crs":"EPSG:7131","origin":[50991.923,26471.235],"angle":-38.1},
   "shape": {
     "solids": [
       {"name":"street front, north part","levels":[{"z":0,"rect":[-19.6,-0.9,-12.9,23.1]},{"z":9.3},{"z":10.08,"rect":[-19.6,-0.9,-19.5,23.1]}]},
@@ -41,20 +41,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "aeeb0ad7952836d9045151ae558f0375ca56aaffe8cc20b0d63dcaccbb74ece0",
-      "today": "fb4aff9bbcd81f6295525820e6265f32d58a0f11eaa2e176d6d897ba2cff5085",
-      "points": "555ab9c101a258a5594d4a2bdedd8f3fd8e56b991852254eddc6797366e31740",
+      "shape": "93b11141e03e4dfbaa37228013192e8157c15eedf6c0efccbf61db6db4bb6414",
+      "today": "26d1a241ed8ec347f685d5c4da102b35ac4ded76bf89f7853c45c7ae8e6b26fa",
+      "points": "1fad9b47c5cb760afe715c3841c3a53d5274d5adfef6d8c814786e79d36cc3fe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 104805,
+    "points": 102816,
     "trees": null,
     "today": {
-      "wallM": 0.268,
-      "roofM": 0.092,
-      "triangles": 764
+      "wallM": 0.292,
+      "roofM": 0.107,
+      "triangles": 726
     },
     "model": {
-      "wallM": 0.199,
+      "wallM": 0.196,
       "roofM": 0.082,
       "triangles": 340
     }

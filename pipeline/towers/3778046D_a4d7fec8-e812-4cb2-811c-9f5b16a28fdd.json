@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a4d7fec8-e812-4cb2-811c-9f5b16a28fdd",
-  "lots": ["3778046D","3778046G","3778068"],
+  "lots": ["3778046D","3778068"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,16 @@
       "why": "the next building stands against it and hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52278.093,26946.053],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52279.628,26945.604],"angle":44.8},
+  "replaces": [
+    {
+      "bid": "city-0010985",
+      "alsoOn": [
+        "3778046F",
+        "3778046G"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west bay, vault with sloped ends","levels":[{"z":0,"outline":[[-10.9,-18.6],[1.3,-18.6],[1.3,-12],[1.3,5],[1.3,11.8],[-10.9,11.8],[-10.9,5],[-10.9,-12]]},{"z":4.85},{"z":5.45,"outline":[[-10.6,-18.45],[0.9,-18.45],[0.9,-12],[0.2,5],[-2,10.2],[-7.5,10.2],[-9.9,5],[-10.5,-12]]},{"z":5.9,"outline":[[-5.5,-17.7],[-3,-17.7],[-0.2,-12],[-1,5],[-3,8.2],[-6.2,8.2],[-8.6,5],[-9.4,-12]]},{"z":6.4,"outline":[[-5.2,-14.3],[-4,-14.3],[-1.7,-12],[-3.4,4],[-4,6],[-5,6],[-6,4],[-7.5,-12]]},{"z":6.65,"outline":[[-5,-12.5],[-4.2,-12.5],[-3.7,-12],[-4.3,-4.5],[-4.4,-4],[-4.8,-4],[-4.9,-4.5],[-5.5,-12]]}]},
@@ -29,21 +38,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0c605560fa2b530841548fc5cbc4c205d2b2364e6e62a230d60920d6bdab6a61",
-      "today": "2004df379db059e96a65d91adb53c8baf0d13f6406f8c276e98988146f1b0452",
-      "points": "1abc1b88e7ea0ac5e5ce90e00816ff56f00fe02fed936cdeb57ef977822f73aa",
+      "shape": "b9e77416ca0e77569740d80843a53b2405eb2770d65af2af0d7ad6698fc436c8",
+      "today": "2054519a35b900f168a3db7b0b258ba237156c6adf57581f7553648589f1194b",
+      "points": "bcc953e13ba02ea7d08c473b93843ad90618034ffcfc49003e2c754253e304b9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 54044,
+    "points": 55207,
     "trees": null,
     "today": {
-      "wallM": 0.143,
-      "roofM": 0.308,
-      "triangles": 386
+      "wallM": 0.259,
+      "roofM": 0.553,
+      "triangles": 254
     },
     "model": {
-      "wallM": 0.112,
-      "roofM": 0.196,
+      "wallM": 0.124,
+      "roofM": 0.311,
       "triangles": 192
     }
   }

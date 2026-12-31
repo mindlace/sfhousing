@@ -13,7 +13,7 @@
       "why": "The neighbours stand against both long sides, so no points show those walls."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53276.869,24202.163],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53276.388,24203.015],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-30.6,-7.9],[-8,-7.9],[30.4,-7.9],[30.4,7.9],[-8,7.9],[-30.6,7.9]]},{"z":7.05},{"z":7.3,"outline":[[-30.5,-7.3],[-8,-7.3],[25.5,-2.4],[25.5,3.2],[-8,7.8],[-30.5,7.8]]},{"z":7.4,"outline":[[-27.5,-4.5],[-8,-4.2],[24,-0.05],[24,0.05],[-8,5],[-27.5,5]]},{"z":7.6,"outline":[[-24,-0.6],[-20,-0.6],[-12,-0.05],[-12,0.05],[-20,0.6],[-24,0.6]]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0f3ccfe5dfeb489a9322654503dba0270151582fb458719d674b6be07300ceee",
-      "today": "8c27556e347f20524770ad7e08ec5f4b287c266d98881c6dc55fdfed0cddd787",
-      "points": "2cdc5e923faf06d127476bf69b8b9f5262d58560df14a7c8f1b0cbabdc390c23",
+      "shape": "50f11e4d9dfe2e6d79dd12c81f144e6450bffa57150391dc55c632803123d0db",
+      "today": "5f8b21875a713c57a77aae46125ebdd512c785b0897e9733a562e8f29e062db0",
+      "points": "33fa157b6655d047fee07cddd83d5848165b78184fee6d5e4ab0c9408b25ba3f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 83298,
+    "points": 81672,
     "trees": null,
     "today": {
-      "wallM": 0.119,
-      "roofM": 0.122,
-      "triangles": 90
+      "wallM": 0.301,
+      "roofM": 0.141,
+      "triangles": 96
     },
     "model": {
-      "wallM": 0.074,
-      "roofM": 0.076,
+      "wallM": 0.277,
+      "roofM": 0.088,
       "triangles": 62
     }
   }

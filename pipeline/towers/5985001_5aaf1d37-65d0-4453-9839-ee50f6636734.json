@@ -18,7 +18,7 @@
       "why": "The points show the gables but few points below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51759.26,21510.718],"angle":18.2},
+  "frame": {"crs":"EPSG:7131","origin":[51758.56,21510.644],"angle":18.2},
   "shape": {
     "solids": [
       {"name":"east wing","levels":[{"z":0,"rect":[11.6,-46.9,30.2,31.6]},{"z":4.7},{"z":5.55,"rect":[29.3,-46,29.4,30.7]}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5363c5ce8a3bd23d3b39be685801edb66bfcda70fcad7446efe3456a5b210226",
-      "today": "7ed663bc84c3814df79e70b41fdf16c4b3c780f8a9318d7ab84269e27fa234ba",
-      "points": "36259593d9f27c846bf033a12887a0928c78d70f0606b8e9fb68dc1ee63b2f03",
+      "shape": "640b2d94f7db6bdc1125a4f926ac9b147e44cc406416d6d30d432332bde884e4",
+      "today": "4e9b3a0a25b0fe2c65d58fe97d0d4c8a02b39cbd38e5d273e5fdc470ed616910",
+      "points": "0ff1c0af86d6c686992c9e535f044d1ac34d6b62190f1b17087b5240fcb2e2f8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 248168,
+    "points": 259853,
     "trees": null,
     "today": {
-      "wallM": 0.525,
-      "roofM": 0.765,
-      "triangles": 268
+      "wallM": 0.648,
+      "roofM": 0.822,
+      "triangles": 316
     },
     "model": {
-      "wallM": 0.3,
-      "roofM": 0.108,
+      "wallM": 0.717,
+      "roofM": 0.246,
       "triangles": 352
     }
   }

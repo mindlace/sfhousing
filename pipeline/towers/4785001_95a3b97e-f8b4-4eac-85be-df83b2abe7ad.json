@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[54165.213,21278.715],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[54165.21,21279.461],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall with curved roof","levels":[{"z":0,"rect":[-7.7,-30.6,7.8,30.42]},{"z":4.9},{"z":4.9,"rect":[-7.7,-30.3,7.7,30.1]},{"z":5.7,"rect":[-6,-27.9,6,27.9]},{"z":6.35,"rect":[-4,-26,4,26]},{"z":6.73,"rect":[-2,-24.9,2.1,24.9]},{"z":6.88,"rect":[-0.4,-24.5,0.5,24.5]}]},
@@ -16,17 +16,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e5e65fd13d7d56206273b4dbcb65a9b9ced935cfd3aa03c61f6535971ecb9057",
-      "today": "8e5415bcb2a94a54ed94c944ab4abb727fb8c4c7b0f5609e54552e6e56daf399",
-      "points": "68a975af76c5ad85a228a909642c98101055d8151a7fdc9321da8a90ff300818",
+      "shape": "7ca0622937cc42d1ad9ff4d082eb8bc0cc505c3c6127de816a168cea8c1ebf60",
+      "today": "b6da957204e8c55a3b9c00e3c3fb82c06c317f677abc592bc197d4441d61d872",
+      "points": "4e31a21bdaef7c7baad0c48d3dadba7b4220e54c2bbb27f635e1139dfb951d90",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 88617,
     "trees": null,
     "today": {
-      "wallM": 0.091,
-      "roofM": 0.129,
-      "triangles": 112
+      "wallM": 0.079,
+      "roofM": 0.128,
+      "triangles": 136
     },
     "model": {
       "wallM": 0.063,

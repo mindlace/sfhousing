@@ -76,7 +76,7 @@
       "why": "the wing hides it from the survey"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49896.666,27933.3],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[49897.311,27933.161],"angle":9},
   "shape": {
     "solids": [
       {"name":"tower base","levels":[{"z":0,"outline":[[-26.01,-4.9],[-1.41,-4.9],[-1.41,19.7],[-26.01,19.7]]},{"z":2.8}]},
@@ -231,21 +231,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c76e4625580680cee3e8538c108c5c2dcbb91a9eb5933a02979d6cdcfc742c57",
-      "today": "d963cb56bb706ca00d0333e60b0c0e3be6e9cebe3857531a0e5f43435a4db6c8",
-      "points": "598e4dfa9073403dfe171f2676f0a9cf88f5d5769d757857747ab84d361dd441",
+      "shape": "2c12ec21814b91d9200b6d0497508c016f0028756cfacce669cfadc2f3637ec5",
+      "today": "4fb8fa58b0c05fabedd09e4ce62d1df44f6364dc248c5eaf762233d67b4fcb41",
+      "points": "4975a691b1448be229742eb2b1f5c25a0c2660d8335be0e599d312c8c9b1131c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 214689,
+    "points": 213046,
     "trees": null,
     "today": {
-      "wallM": 0.51,
-      "roofM": 0.71,
-      "triangles": 2862
+      "wallM": 0.444,
+      "roofM": 0.696,
+      "triangles": 2814
     },
     "model": {
-      "wallM": 0.196,
-      "roofM": 0.206,
+      "wallM": 0.194,
+      "roofM": 0.191,
       "triangles": 13600
     }
   }

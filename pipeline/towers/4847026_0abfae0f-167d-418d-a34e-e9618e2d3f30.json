@@ -13,7 +13,7 @@
       "why": "the buildings beside it stand against them, so the LiDAR shows only their tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53382.929,21207.69],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53382.967,21208.102],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"low shed roof","levels":[{"z":0,"rect":[-4.55,-30.5,7.25,30.55]},{"z":6.58},{"z":7.58,"rect":[-4.55,-30.5,-4.45,30.55]}]},
@@ -29,28 +29,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "76fd892f64abc2169dd7c11e5c7cc597de825dac0e21951663b6fb92b83c609d",
+      "shape": "6129e009187e8b46e4e9298cbe5bfc80ba504097d74f66849711f76cabbde8be",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8ab46a9b209a872e0d5d7a3c07cba78fea54d85e557ab761e1e7ab22aa966505"
+      "points": "545b71f6648ef170999042431c1e9b3d2807f11534ea477fbd67e0c883d52282"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "76fd892f64abc2169dd7c11e5c7cc597de825dac0e21951663b6fb92b83c609d",
-      "today": "41243439248af40d5d36c6e4e36e1d5e961e46e9fd732e3b254ff899e341658b",
-      "points": "8ab46a9b209a872e0d5d7a3c07cba78fea54d85e557ab761e1e7ab22aa966505",
+      "shape": "6129e009187e8b46e4e9298cbe5bfc80ba504097d74f66849711f76cabbde8be",
+      "today": "68b74fe5fb90f345125079f6b08293e9fa0fc1c99f99f0992fb66e4c0af11ada",
+      "points": "545b71f6648ef170999042431c1e9b3d2807f11534ea477fbd67e0c883d52282",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 87964,
+    "points": 89655,
     "trees": null,
     "today": {
-      "wallM": 0.173,
+      "wallM": 0.228,
       "roofM": 0.035,
-      "triangles": 120
+      "triangles": 148
     },
     "model": {
-      "wallM": 0.093,
-      "roofM": 0.029,
+      "wallM": 0.17,
+      "roofM": 0.034,
       "triangles": 24
     }
   }

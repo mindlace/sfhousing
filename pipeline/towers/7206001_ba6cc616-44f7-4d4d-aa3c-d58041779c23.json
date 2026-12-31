@@ -18,7 +18,7 @@
       "why": "the points show round walls at the corners, not how they are hollowed"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45451.654,22240.014],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[45452.894,22239.694],"angle":3.2},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-21.9,-4.5,21.1,8.6]},{"z":7.7}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c86793ea7a64be11b4d43b278947e989c8418eaadf745bb59e2d62d03a0f9100",
-      "today": "ad920345705f6e7a617e4d2bb57087f9d065335e43c652087e67fc3570b17bec",
-      "points": "7552d9397f88c98a667f2824a057b53d56461a8c6dfc776220e3f8138391d247",
+      "shape": "99fb5e946d200499eda11796f24ce99dcb85e28454bd57ac3f1a8d24730ec527",
+      "today": "be36d27236f0ec3b859384c59fc73fedce7d63cf00c3c1f51d264bb55f2ceea6",
+      "points": "6830f0e97fb753d1c1e47e91b3ca32d07c0ecb90f89fa7a0371ac2a08c571894",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 104214,
+    "points": 103898,
     "trees": null,
     "today": {
-      "wallM": 0.271,
-      "roofM": 0.177,
-      "triangles": 262
+      "wallM": 0.178,
+      "roofM": 0.19,
+      "triangles": 306
     },
     "model": {
-      "wallM": 0.093,
-      "roofM": 0.175,
+      "wallM": 0.088,
+      "roofM": 0.16,
       "triangles": 438
     }
   }

@@ -1,0 +1,71 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "99a5ca38-8060-4a1b-8631-86683eb92ab0",
+  "lots": ["3789008","3789009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "solid under the corner roof",
+      "value": "22.4 to 25 m",
+      "why": "few points below the eaves; it may be open"
+    },
+    {
+      "what": "street canopy thickness",
+      "value": "0.4 m",
+      "why": "its underside is not seen"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53148.484,27535.018],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"roof south","levels":[{"z":0,"outline":[[-18.8,-21],[20.2,-21],[20.2,0.1],[-18.8,0.1]]},{"z":21.8},{"z":21.8,"outline":[[-18.8,-21],[20.2,-21],[20.2,0.1],[-18.63,0.1],[-18.8,-0.07]]},{"z":22.56,"outline":[[-18.8,-21],[20.2,-21],[20.2,0.1],[2.13,0.1],[-18.8,-20.83]]},{"z":22.56,"outline":[[-18.63,-21],[20.2,-21],[20.2,0.1],[2.47,0.1]]},{"z":23.2,"outline":[[-1.07,-21],[20.2,-21],[20.2,0.1],[20.03,0.1]]},{"z":23.2,"outline":[[-0.73,-21],[20.2,-21],[20.2,-0.07]]},{"z":23.96,"outline":[[20.03,-21],[20.2,-21],[20.2,-20.83]]}]},
+      {"name":"roof north","levels":[{"z":0,"outline":[[-18.8,0],[20.2,0],[20.2,21.1],[-18.8,21.1]]},{"z":21.66},{"z":21.66,"outline":[[-18.34,0],[20.2,0],[20.2,21.1],[-18.8,21.1],[-18.8,0.2]]},{"z":22.16,"outline":[[19.74,0],[20.2,0],[20.2,21.1],[-18.8,21.1],[-18.8,16.7]]},{"z":22.16,"outline":[[20.2,0.2],[20.2,21.1],[-18.8,21.1],[-18.8,17.1]]},{"z":22.29,"outline":[[20.2,4],[20.2,21.1],[-18.8,21.1],[-18.8,20.9]]},{"z":22.29,"outline":[[20.2,4.4],[20.2,21.1],[-18.34,21.1]]},{"z":22.8,"outline":[[20.2,20.9],[20.2,21.1],[19.74,21.1]]}]},
+      {"name":"parapet north","box":[-18.8,20.7,21,20.2,21.1,23.35]},
+      {"name":"parapet west","box":[-18.8,-21,21,-18.4,21.1,23.35]},
+      {"name":"parapet east","box":[19.8,0,21,20.2,21.1,23.35]},
+      {"name":"parapet south","levels":[{"z":21,"rect":[-18.8,-21,20.2,-20.6]},{"z":23.4,"rect":[-18.8,-21,20.2,-20.6]},{"z":24.4,"rect":[20.1,-21,20.2,-20.6]}]},
+      {"name":"fire wall","levels":[{"z":21,"rect":[-18.8,0,20.2,0.4]},{"z":22.9,"rect":[-18.8,0,20.2,0.4]},{"z":24,"rect":[20.1,0,20.2,0.4]}]},
+      {"name":"penthouse","box":[-2.7,-0.4,21,7.9,4,26.1]},
+      {"name":"stair head","box":[16.9,15.6,21,20.2,21.1,25]},
+      {"name":"corner roof","levels":[{"z":21,"rect":[-19,-21,-13.4,-16.8]},{"z":25,"rect":[-19,-21,-13.4,-16.8]},{"z":26.1,"rect":[-17.2,-19.1,-15.2,-18.7]}]},
+      {"name":"street canopy","box":[-13.8,20.9,6,20.2,22.2,6.4]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, sloping roofs, parapets, roof house, hipped corner roof and corner box match the points and photos. The street canopy is drawn about 1 m too shallow, and fire escapes and small roof plant are left out, which are small faults on a building of this size.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4ba9b7b59703362ffce760c5ace7bd22d99c417a8cecdf2c4c05efec2c7dc2a6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "584146c7565dc5e7f76b5e4cb473dcbe5bf2ef3d33b85db7402bed12044a7c29"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4ba9b7b59703362ffce760c5ace7bd22d99c417a8cecdf2c4c05efec2c7dc2a6",
+      "today": "663add5f5111f6734be4ed5cc9e1d2f410724270676274c1c8afbf4cf480f6ed",
+      "points": "584146c7565dc5e7f76b5e4cb473dcbe5bf2ef3d33b85db7402bed12044a7c29",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 178241,
+    "trees": null,
+    "today": {
+      "wallM": 0.494,
+      "roofM": 0.626,
+      "triangles": 326
+    },
+    "model": {
+      "wallM": 0.186,
+      "roofM": 0.217,
+      "triangles": 184
+    }
+  }
+}

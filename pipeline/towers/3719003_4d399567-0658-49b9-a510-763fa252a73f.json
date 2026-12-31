@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4d399567-0658-49b9-a510-763fa252a73f",
-  "lots": ["3719003","3719020","3720009","3720010","3720011","3721006","3721052","3721123","3721124"],
+  "lots": ["3719003","3719020","3720009","3720010","3720011","3721006","3721123","3721124"],
   "name": {"text":"Salesforce Transit Center","source":"OpenStreetMap"},
   "sources": [
     "LiDAR",
@@ -35,7 +35,7 @@
       "why": "few points on it under the joining deck"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52678.281,28341.316],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52678.281,28341.556],"angle":44.9},
   "outside": [
     {
       "part": "hung skin",
@@ -1005,9 +1005,9 @@
       }
     ],
     "hashes": {
-      "shape": "71c7e726b51a503f6be2d16109182f54c58e62d7b46d628158f7fd9e5a5271da",
+      "shape": "46a22a7152c29693150eb50d0e54fba658d34d42161ebb62dea184ce375732cf",
       "outside": "c6647b54373f223f7fedc2f869782397ba6f6354f198b86365c5bf537473fb6c",
-      "points": "8710d5040392127a4ab77a07a923b1cb61f23d88ddf04a92429485d1e92865a5"
+      "points": "d81e8e3f5c3f1212366c1144023e33ff1349b193e63a0114c495c4e101eb1767"
     }
   },
   "comparison": {

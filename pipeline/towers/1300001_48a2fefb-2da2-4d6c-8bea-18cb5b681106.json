@@ -18,7 +18,7 @@
       "why": "the eave hides it from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45750.51,29639.259],"angle":0.1},
+  "frame": {"crs":"EPSG:7131","origin":[45750.776,29639.522],"angle":0.1},
   "shape": {
     "solids": [
       {"name":"hall walls","levels":[{"z":0,"rect":[-8.1,-15.2,8.1,15.2]},{"z":7.1}]},
@@ -39,21 +39,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4d90d4473296c4fde6536a15d6a9ba2d1386a1f6b11453c90eea209e6965bbaf",
-      "today": "47e9634fb6492c97e70cddaf1f6f9e99804e47efb95dd91ea925e801c7be3fff",
-      "points": "7e59bcb8e7ba3f2e68873537424dd2d4cacc6894bf7f841433418a3bb256e8b0",
+      "shape": "086b130eabca345a15222e9e05b292d659d9c6f09f3f9faf693b86187f89bf90",
+      "today": "29d764f6673ac3f198198fb207011f7b27247c4c0455af7444c9e3c4c5af7aa8",
+      "points": "c729e2b5867d82ea85ff06a64c29298c888a638901ce63cc3e3ef1ddc1f0b242",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 101483,
+    "points": 102012,
     "trees": null,
     "today": {
-      "wallM": 0.182,
-      "roofM": 0.073,
-      "triangles": 268
+      "wallM": 0.184,
+      "roofM": 0.07,
+      "triangles": 306
     },
     "model": {
-      "wallM": 0.153,
-      "roofM": 0.059,
+      "wallM": 0.163,
+      "roofM": 0.06,
       "triangles": 328
     }
   }

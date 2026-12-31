@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "53e625ba-4d81-4377-9bf6-0536ed49bebd",
-  "lots": ["3923003"],
+  "lots": ["3923003","3923007"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the points show only the top of the barrel awning; its underside is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51432.933,25994.28],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51431.66,25994.169],"angle":4.4},
   "outside": [
     {
       "part": "entrance awning",
@@ -28,21 +28,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9d14637d27621856794e38071bc365f70f290c4e52d31ef3b05005f190d9dfb6",
-      "today": "4b7f49726af254099c33efe9579500e16e88649255fdae13c9e96ab4964a6bbd",
-      "points": "053e5dc84ba399768b24fd1d6eccaa3f151cb7318766d695066f2ddc2f042cbe",
+      "shape": "15aecc34e295d30addbb282ecca200a6879ea34ce837a01f5ae7d07a9aaa34b1",
+      "today": "003f163899d769465c4ae2f613e361ab43838dc13243ea60bb6ed44e8a2f6022",
+      "points": "229f77a61cc9d1016d05b10680d9f67e7ef6e12583deca5d3103fa6ea741b4e2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 108755,
+    "points": 109541,
     "trees": null,
     "today": {
-      "wallM": 0.174,
-      "roofM": 0.203,
+      "wallM": 0.255,
+      "roofM": 0.21,
       "triangles": 32
     },
     "model": {
-      "wallM": 0.122,
-      "roofM": 0.124,
+      "wallM": 0.128,
+      "roofM": 0.114,
       "triangles": 76
     }
   }

@@ -1,0 +1,69 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e13d7491-2573-45fb-ac01-b2f2ead9336b",
+  "lots": ["3574016","3574064","3574065","3574114"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the top edge, not the inner face"
+    },
+    {
+      "what": "north strip",
+      "value": "solid to the ground",
+      "why": "only its roofs carry points; it lies between two taller walls"
+    },
+    {
+      "what": "stair head",
+      "value": "solid below 8.7 m",
+      "why": "the points show its top only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51048.538,25394.06],"angle":4.5},
+  "replaces": [
+    {
+      "bid": "city-0010467",
+      "alsoOn": [
+        "3574009",
+        "3574115"
+      ]
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"north block","levels":[{"z":0,"rect":[-16.4,-0.3,18.7,9.7]},{"z":9.55},{"z":9.55,"outline":[[-16.4,-0.3],[18.7,-0.3],[18.7,9.7],[-16.4,9.7]],"holes":[[[-16.1,0],[18.3,0],[18.3,9.4],[-16.1,9.4]]]},{"z":10.25}]},
+      {"name":"south front","levels":[{"z":0,"outline":[[7.1,-10.8],[12.1,-10.8],[12.1,-12.3],[18.7,-12.3],[18.7,0],[7.1,0]]},{"z":9.75}]},
+      {"name":"parapet street","box":[18.3,-12.3,0,18.7,9.7,10.25]},
+      {"name":"south rear","levels":[{"z":0,"rect":[-18.7,-12.3,12.2,-0.2]},{"z":6.55}]},
+      {"name":"rear strip","box":[-18.7,-0.3,0,-16.3,12.2,5.3]},
+      {"name":"north strip","box":[-16.5,9.6,0,18.5,12.1,3.8]},
+      {"name":"north strip street","box":[9.8,9.6,0,18.5,12.1,5.3]},
+      {"name":"stair head","box":[-3.7,9.6,0,-0.6,12.1,8.7]},
+      {"name":"stair roof","levels":[{"z":0,"rect":[4.8,10.2,10.4,12.1]},{"z":5.3},{"z":7.4,"rect":[4.8,10.2,7.1,12.1]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d57aab534180d5cd08d618758248404c0c01eb76e996ab3dd9f794c518f3f8d2",
+      "today": "0931536c6bbd21fdb26663c6fbc890ddaee24ce72ccca1082da2763919471ef0",
+      "points": "a12e8067bbe29f8691384961a85fae73b838f7ac84be48425280d2981ce51b19",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 64386,
+    "trees": null,
+    "today": {
+      "wallM": 0.326,
+      "roofM": 0.24,
+      "triangles": 452
+    },
+    "model": {
+      "wallM": 0.235,
+      "roofM": 0.188,
+      "triangles": 128
+    }
+  }
+}

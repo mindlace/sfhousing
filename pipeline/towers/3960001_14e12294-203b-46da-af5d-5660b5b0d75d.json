@@ -28,7 +28,7 @@
       "why": "the street wall hides what is under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51874.311,25690.856],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51875.708,25690.445],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"truck deck","levels":[{"z":0,"rect":[-30.5,-1,30.5,61]},{"z":12.8}]},
@@ -495,28 +495,28 @@
       }
     ],
     "hashes": {
-      "shape": "4b22d7e543542907aa5a687b163c35ec4eef1ffcd0443ce0794fc6f307d032bc",
+      "shape": "1dda4a8971e29cbef9ae98efc6b4f818d9be6e7e6de1f0ad5083ac1ad1e78725",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "fbe7bff5fc30617e552bf71f83a7ed81a1173d95f3a6019de51cfd64d73f308b"
+      "points": "7c488a3dabcf82a8285d3c4b34f7f17dbcc148bb698a35233909f7fe895bd631"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "4b22d7e543542907aa5a687b163c35ec4eef1ffcd0443ce0794fc6f307d032bc",
-      "today": "074a1e5c006d9214727d4a4025480083cc3549fbc554a3988146f61abd5830cd",
-      "points": "fbe7bff5fc30617e552bf71f83a7ed81a1173d95f3a6019de51cfd64d73f308b",
+      "shape": "1dda4a8971e29cbef9ae98efc6b4f818d9be6e7e6de1f0ad5083ac1ad1e78725",
+      "today": "8bce969ffb190eca449c21de3e9bc3f496be4c07bfe28c28b2149cb9d1e34e5c",
+      "points": "7c488a3dabcf82a8285d3c4b34f7f17dbcc148bb698a35233909f7fe895bd631",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 495591,
+    "points": 497357,
     "trees": null,
     "today": {
-      "wallM": 0.277,
-      "roofM": 0.399,
-      "triangles": 1282
+      "wallM": 0.294,
+      "roofM": 0.428,
+      "triangles": 1334
     },
     "model": {
-      "wallM": 0.218,
-      "roofM": 0.394,
+      "wallM": 0.217,
+      "roofM": 0.392,
       "triangles": 230
     }
   }

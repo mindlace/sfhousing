@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3918a47f-3c1f-430c-aea5-8a4afabe703b",
+  "lots": ["3518024","3518044"],
+  "sources": [
+    "LiDAR, the wall and roof points",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "canopy underside",
+      "value": "3 m",
+      "why": "the points show its top; its solid body under the slope is assumed"
+    },
+    {
+      "what": "rear canopy thickness",
+      "value": "0.3 m, open underneath",
+      "why": "the points show its top, and the paving in under its west edge; its underside is not seen, nor any post, so none is drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51183.274,26673.86],"angle":44.8},
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-22.55,-14.9,21.65,15.95]},{"z":5.78},{"z":5.78,"rect":[-22.55,-14.9,21.65,15.95],"holes":[[[-22,-14.35],[21.099999999999998,-14.35],[21.099999999999998,15.399999999999999],[-22,15.399999999999999]]]},{"z":6.92}]},
+      {"name":"door canopy","levels":[{"z":3,"outline":[[-2.3,15.7],[1.5,15.7],[1.5,16.44],[0.6,17.1],[-1.4,17.1],[-2.3,16.44]]},{"z":3.4},{"z":4.35,"outline":[[-1.7999999999999998,15.7],[1,15.7],[1,16.035],[0.35,16.2],[-1.15,16.2],[-1.7999999999999998,16.035]]}]},
+      {"name":"rear canopy","levels":[{"z":4.5,"rect":[-3.2,-22.4,8.1,-22.3]},{"z":4.8,"rect":[-3.2,-22.4,8.1,-18.07]},{"z":5.02,"rect":[-3.2,-19.227,8.1,-14.8]},{"z":5.32,"rect":[-3.2,-14.9,8.1,-14.8]}]},
+      {"name":"rooflight 1","box":[-3.45,-10.6,5.5,2.25,-8.5,6.35]},
+      {"name":"rooflight 2","box":[8.9,-10.6,5.5,14.600000000000001,-8.5,6.35]},
+      {"name":"rooflight 3","box":[-3.45,-4.55,5.5,2.25,-2.4499999999999997,6.35]},
+      {"name":"rooflight 4","box":[8.9,-4.55,5.5,14.600000000000001,-2.4499999999999997,6.35]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain box with a parapet, four skylights, a street awning and an open canopy at the back, all where the points and the photo have them. The red bands along the walls are street trees and the neighbour's lower roofs.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c8d6708d0797ea9bab79bca4cc5bbb61aedce8d4a44a9f175f11a2058ccd9666",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8f74c417ce2d8c7833e5c65d156807872667526b04838478dfc6e840d3716acf"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c8d6708d0797ea9bab79bca4cc5bbb61aedce8d4a44a9f175f11a2058ccd9666",
+      "today": "f378910130db62c6d196bea01dd16e8c6c1568740b3845a50d9d7bbdbb5a5954",
+      "points": "8f74c417ce2d8c7833e5c65d156807872667526b04838478dfc6e840d3716acf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 139903,
+    "trees": null,
+    "today": {
+      "wallM": 0.166,
+      "roofM": 0.099,
+      "triangles": 252
+    },
+    "model": {
+      "wallM": 0.19,
+      "roofM": 0.068,
+      "triangles": 152
+    }
+  }
+}

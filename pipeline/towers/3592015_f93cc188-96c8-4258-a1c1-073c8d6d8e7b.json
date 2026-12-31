@@ -28,7 +28,7 @@
       "why": "it stands against the next building"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51141.683,25287.371],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[51143.254,25287.096],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"north hall","box":[-12.4,-2.6,0,32.25,17.6,5.4]},
@@ -59,21 +59,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c169cfbad08049d957af295109cdb3e746ecefc50d61a6f2d487b31cc63bfad4",
-      "today": "d9d5428b80723bd286bb26fa864d4624ebf99ba6fdb6d39c3d0f168ce86cb857",
-      "points": "d931c3c07325769f431c2a816dd1da5e8b09a670906365f704844b6a387ca201",
+      "shape": "a00d48b7fc4d38e9fa51ec628ad5782bb6e13939ab6bf2286f93aae65bc004b6",
+      "today": "95a836e11d71350d2b8ec529b110c0b6c9e3b4e176452318b9a7e96ef3ca06ca",
+      "points": "970f655faabc5e25eba096007cb0a53bf938b41c164eb0eb96b7fd23708a826f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 183252,
+    "points": 179777,
     "trees": null,
     "today": {
-      "wallM": 0.838,
-      "roofM": 0.806,
-      "triangles": 358
+      "wallM": 0.852,
+      "roofM": 0.795,
+      "triangles": 262
     },
     "model": {
-      "wallM": 0.417,
-      "roofM": 0.204,
+      "wallM": 0.436,
+      "roofM": 0.185,
       "triangles": 394
     }
   }

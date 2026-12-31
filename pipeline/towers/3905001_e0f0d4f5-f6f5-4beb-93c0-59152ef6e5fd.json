@@ -13,7 +13,7 @@
       "why": "the points show the tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51580.88,26094.948],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[51582.296,26094.413],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-31.4,-4.3],[-14,-4.3],[-11.8,-6.6],[4.4,-6.6],[4.4,3.7],[-31.4,3.7]]},{"z":4.65}]},
@@ -46,28 +46,28 @@
       }
     ],
     "hashes": {
-      "shape": "6d00319cce9a046cf068b719c584f6fe0c9bcdaa2f06fd149cd188be1fd85a96",
+      "shape": "bdfd18e593606bf09f7a753b636eca7a6cf910c5b9ff0299993f2c38861197b9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "fbe9473021b5966865e3a37a23675c53cfae776722a5b71eb84bd769c35b4534"
+      "points": "3a543c16cd9e7de446ee640d133bce31493ea457866d326da120c531b701143c"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6d00319cce9a046cf068b719c584f6fe0c9bcdaa2f06fd149cd188be1fd85a96",
-      "today": "d8ec76d4405e6739892232ed62c671f63b133019c3e9485fe14eddcb3f1c76bb",
-      "points": "fbe9473021b5966865e3a37a23675c53cfae776722a5b71eb84bd769c35b4534",
+      "shape": "bdfd18e593606bf09f7a753b636eca7a6cf910c5b9ff0299993f2c38861197b9",
+      "today": "3070fa421dfc84803f9a68c50d5cd9bb61bc8c2fc6702e8b25204bf454c66bd4",
+      "points": "3a543c16cd9e7de446ee640d133bce31493ea457866d326da120c531b701143c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 61053,
+    "points": 60946,
     "trees": null,
     "today": {
-      "wallM": 0.263,
-      "roofM": 0.338,
-      "triangles": 180
+      "wallM": 0.317,
+      "roofM": 0.352,
+      "triangles": 148
     },
     "model": {
-      "wallM": 0.559,
-      "roofM": 0.756,
+      "wallM": 0.542,
+      "roofM": 0.806,
       "triangles": 72
     }
   }

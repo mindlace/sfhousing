@@ -25,7 +25,7 @@
       "why": "their undersides are not seen from the air"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50767.409,26760.184],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[50768.649,26759.864],"angle":44.9},
   "outside": [
     {
       "part": "offices",
@@ -81,28 +81,28 @@
       }
     ],
     "hashes": {
-      "shape": "40564112febc4f4f3c86f13be38b91ff3ca699efb82f6873674483638a1d53f3",
+      "shape": "b78187b6f6529e43651c576ba0d245104388820b39e4142f468c0b2a2649642f",
       "outside": "d00e0005871df2367ff754c97c734f02dab8e279eb262a8fa2fd554a5ae796bb",
-      "points": "15f0a8dd584c993f33954d3f8f44aa8d69ef01687f97d42715b3f2b9eb1f761d"
+      "points": "1a10b2464a728425f5d0fd60ac56315853f77b8dc9cc7768e97b6d818ee82a69"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "40564112febc4f4f3c86f13be38b91ff3ca699efb82f6873674483638a1d53f3",
-      "today": "afa5b81158b6ef6aabe520682fba77c34cff8590e1eefa518f13e98a5da200b8",
-      "points": "15f0a8dd584c993f33954d3f8f44aa8d69ef01687f97d42715b3f2b9eb1f761d",
+      "shape": "b78187b6f6529e43651c576ba0d245104388820b39e4142f468c0b2a2649642f",
+      "today": "403a0bb2c41071037aa34d8f85816e562d81ddee33a4fd82e85a0379cb781f9f",
+      "points": "1a10b2464a728425f5d0fd60ac56315853f77b8dc9cc7768e97b6d818ee82a69",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 660285,
+    "points": 662056,
     "trees": null,
     "today": {
-      "wallM": 1.142,
-      "roofM": 0.659,
-      "triangles": 1766
+      "wallM": 0.43,
+      "roofM": 0.597,
+      "triangles": 1710
     },
     "model": {
-      "wallM": 0.192,
-      "roofM": 0.292,
+      "wallM": 0.191,
+      "roofM": 0.288,
       "triangles": 438
     }
   }

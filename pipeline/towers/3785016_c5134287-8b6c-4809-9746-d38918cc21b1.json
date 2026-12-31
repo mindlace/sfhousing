@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "c5134287-8b6c-4809-9746-d38918cc21b1",
-  "lots": ["3785016","3785017"],
+  "lots": ["3785016"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the roof runs about 0.3 m past the walls; the walls stand on the wall points and the overhang is left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52478.167,26820.571],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52479.732,26820.09],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-18.35,-12.27],[18.3,-12.27],[18.3,12.12],[-18.35,12.12]]},{"z":5.55},{"z":6.56,"outline":[[-18.35,-0.05],[18.3,-0.05],[18.3,0.05],[-18.35,0.05]]}]}
@@ -21,20 +21,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "07a8a2f62b8252e64d36fe977e1bbb84f4ac19892d923dbd11bd0e878e7ccf2a",
-      "today": "cb367858ec7c848c1643d26911e2b83036bd8e7660a1f342a9673131b82cf9a9",
-      "points": "f2acae0310cd8aa468bb69ae4577e7bd7dff5f3a63584ccdf6ce8e99891dec87",
+      "shape": "4fc82c0e0b56eb8cf83567e18e086d0a27b5608955fae0f2a544cdc39b17d8f0",
+      "today": "fc39a22ea9780f2da1a1fc17b5ed9170062e6f1804b098caadafe23c5e10b75f",
+      "points": "6ba52adac7a8805aacc25584f1f0e2f2c3e7edc389ba9ce7d62ae2f524102419",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 88478,
+    "points": 88781,
     "trees": null,
     "today": {
-      "wallM": 0.101,
-      "roofM": 0.062,
-      "triangles": 56
+      "wallM": 0.177,
+      "roofM": 0.047,
+      "triangles": 28
     },
     "model": {
-      "wallM": 0.04,
+      "wallM": 0.038,
       "roofM": 0.044,
       "triangles": 20
     }

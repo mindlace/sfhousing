@@ -18,7 +18,7 @@
       "why": "the points show its top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51153.667,25121.128],"angle":6.6},
+  "frame": {"crs":"EPSG:7131","origin":[51154.297,25121.092],"angle":6.6},
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"outline":[[-20.4,-12.9],[-4.4,-13.4],[-4.4,9.7],[-20.1,10.3]]},{"z":5.4},{"z":7.95,"outline":[[-20.2,-5],[-4.4,-5.6],[-4.4,9.7],[-20.1,10.3]]},{"z":10.45,"outline":[[-20.1,2.6],[-4.4,1.9],[-4.4,2],[-20.1,2.7]]}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d69bf363d0a1de58b833646cd1eefdc613509ad68159473168db74c1b5560caa",
-      "today": "dd3cf4d5f80bd9bc0925486529820e1ecb901153806a735b9d58bfe4537297a1",
-      "points": "8f4aa96846459d926c42a3f77075a5309447f50e0a2b07d234833ce2b4d89a5c",
+      "shape": "647afe7f84f7d8c64415e7a182bd129069d911c2de3eef4fa57bbbee844775cf",
+      "today": "3c11cd76176bf3a3609279790c920b77e79741b61dcd7b47b5b685338dbe6330",
+      "points": "80f946a1e0e11bff7d555bc9ec2be6ad72c027755e9fef8b27b5b9ffd3659add",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 55946,
+    "points": 58050,
     "trees": null,
     "today": {
-      "wallM": 0.433,
-      "roofM": 0.104,
-      "triangles": 270
+      "wallM": 0.32,
+      "roofM": 0.109,
+      "triangles": 246
     },
     "model": {
-      "wallM": 0.292,
-      "roofM": 0.092,
+      "wallM": 0.269,
+      "roofM": 0.099,
       "triangles": 76
     }
   }

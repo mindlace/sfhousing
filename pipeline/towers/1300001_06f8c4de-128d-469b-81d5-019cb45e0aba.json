@@ -13,7 +13,7 @@
       "why": "the points and the aerial show an open frame of thin posts and netting over planting tables, not a building"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46135.255,29671.954],"angle":-2.8},
+  "frame": {"crs":"EPSG:7131","origin":[46135.967,29672.12],"angle":-2.8},
   "shape": {
     "solids": [
       {"name":"greenhouse west","levels":[{"z":0,"outline":[[-8.6,-36.8],[-0.9,-36.8],[-0.9,-17.4],[-8.6,-17.4]]},{"z":2.8},{"z":4.7,"outline":[[-4.45,-36.8],[-4.35,-36.8],[-4.35,-17.4],[-4.45,-17.4]]}]},
@@ -32,16 +32,16 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2c0b7cbda837ce3fb3904e645f4ac157022623de686467eeb71b992cad2354fa",
+      "shape": "071aa06b0107b7871c0699e0721bbfb09e9b1968bdd7039d2e92a278c70f5f8e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4884b119affb1cdea0dde0a501e865f14716ebdc184884282e907d8c91b211ac"
+      "points": "48aa2419d86c51b60671ce065c743ba91e93074f91a1c0428fdcdfb68a221000"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "2c0b7cbda837ce3fb3904e645f4ac157022623de686467eeb71b992cad2354fa",
-      "today": "f1613fc3d239d9dce9f9c9913f71bad5027cd07477e55d6752b67cba66d7a196",
-      "points": "4884b119affb1cdea0dde0a501e865f14716ebdc184884282e907d8c91b211ac",
+      "shape": "071aa06b0107b7871c0699e0721bbfb09e9b1968bdd7039d2e92a278c70f5f8e",
+      "today": "e38b7d044659ca17e9237b22f313c5d7235996d825b36677907770e96b509762",
+      "points": "48aa2419d86c51b60671ce065c743ba91e93074f91a1c0428fdcdfb68a221000",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 184328,

@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[53422.347,23276.903],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53422.417,23277.23],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-7.75,-30.75,7.55,30.35]},{"z":4.44},{"z":6.98,"rect":[-0.15,-30.75,-0.05,30.35]}]}
@@ -15,21 +15,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "dd2d43e20f7736e460c1c4d623fe313452a212ce9da88de24e524384e6350878",
-      "today": "5b04c343739d0aaff1fce29388b007abaea5cb6b0989761e7e6b81d7b7f92f10",
-      "points": "2415675433d325a6210d2649a088f4caf88f43aa1499600273be4a98ebf11484",
+      "shape": "8a2069e04a4207905029ac4d58582f41c8392fc5533aaaa09253556378b6bc16",
+      "today": "914fe322f1fe4d2adecca240653e59a270ad51b18c4a6a3b8e5930fc845c3c3f",
+      "points": "d10c0b1c0c6470b82e01d0449255d0819839f21ae3b4e4081058a376589a70bf",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 87186,
+    "points": 86930,
     "trees": null,
     "today": {
-      "wallM": 0.281,
-      "roofM": 0.039,
-      "triangles": 100
+      "wallM": 0.207,
+      "roofM": 0.031,
+      "triangles": 136
     },
     "model": {
       "wallM": 0.148,
-      "roofM": 0.026,
+      "roofM": 0.024,
       "triangles": 20
     }
   }

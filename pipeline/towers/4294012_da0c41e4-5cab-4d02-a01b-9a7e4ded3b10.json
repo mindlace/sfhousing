@@ -13,7 +13,7 @@
       "why": "Neighbours touch the north, south and east sides and hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53347.532,24215.917],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53347.535,24216.108],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-12.9,-19.2,13.3,19.2]},{"z":5.65},{"z":6.15,"rect":[-7,-14,7,14]},{"z":6.4,"rect":[-3,-10,3,10]}]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bfbf1981d109da70b503dd255606acfe0ec02d2d9ad44c01fb35794075fae7a5",
-      "today": "c3e8141e620ef93f7c813d4685df96f942ea8dbe1eb8d5ceadd56e5145ae25dc",
-      "points": "dea2248b8f6d779e740589027881a6703286870fee08486271e8bef73551ddbd",
+      "shape": "ed8e3bb0c896bdeb7fa812e44c7fb47c7966daa76e629bbfdc871313272b891f",
+      "today": "8a91330d1c320b4221c22e4906a3f767c5e68c054b4862cc4ba9a18410f3971a",
+      "points": "fc3f8a16e5c67c5bbb084cee4515d0e69b869c94bccd7ccbe3dbb17617c537b1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 99729,
+    "points": 101892,
     "trees": null,
     "today": {
-      "wallM": 0.271,
-      "roofM": 0.183,
-      "triangles": 450
+      "wallM": 0.247,
+      "roofM": 0.169,
+      "triangles": 540
     },
     "model": {
-      "wallM": 0.106,
-      "roofM": 0.093,
+      "wallM": 0.114,
+      "roofM": 0.111,
       "triangles": 288
     }
   }

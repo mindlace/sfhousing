@@ -13,7 +13,7 @@
       "why": "the next shed stands against it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53434.641,23268.123],"angle":-34.8},
+  "frame": {"crs":"EPSG:7131","origin":[53434.711,23268.45],"angle":-34.8},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-7.9,-30.8],[7.5,-30.8],[8.1,30.5],[-7.3,30.5]]},{"z":4.55},{"z":7.1,"outline":[[-0.42,-30.8],[-0.32,-30.8],[0.45,30.5],[0.35,30.5]]}]},
@@ -22,17 +22,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4f2a84bbe7a5c6fb26bb66ccf75e3ab43a06f60a82f6d574741368f20e5b6ec8",
-      "today": "69803cb3ea3d04a04aeeb7c6d70d38584798fcd3afec8951b6f03d5d844a5608",
-      "points": "1e8a9391433f662017125ca7f68a52b01540f02153ac7eb178009b32dc50e2cc",
+      "shape": "276c45b926ff3c1d5234d3c2e94fa9cf8862abae6eaf0fc8a9f770d9a41eb7c5",
+      "today": "5cfef43939271d48869d2205c9cd9439b93a813c357ef9a44e80ef8aafcbafbc",
+      "points": "0dc019a754538044b34e95c7750140110c0cb2336c1d3d558f16c790a7b589e8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 92950,
+    "points": 93468,
     "trees": null,
     "today": {
-      "wallM": 0.235,
-      "roofM": 0.054,
-      "triangles": 102
+      "wallM": 0.172,
+      "roofM": 0.055,
+      "triangles": 154
     },
     "model": {
       "wallM": 0.151,

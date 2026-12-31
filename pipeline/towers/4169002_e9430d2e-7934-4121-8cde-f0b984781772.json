@@ -13,7 +13,7 @@
       "why": "The points show its top and edge only; hardly any fall below it."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53142.998,24838.909],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53142.144,24839.857],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-30.6,-3.3,30.5,6.7]},{"z":6.25},{"z":6.25,"rect":[-30.6,-3.3,30.5,6.7],"holes":[[[-30,-2.6],[-18.6,-2.6],[-18.6,6.1],[-30,6.1]],[[18.5,-2.6],[29.9,-2.6],[29.9,6.1],[18.5,6.1]]]},{"z":7.75}]},
@@ -25,21 +25,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6a7a2ab42d0a89e25be63a9bf019c1301b9adc5ada377860a50f468c2f084f3f",
-      "today": "8957f46a1eeaeebfd26eb511c8a5ca8b986851ee8c005e93faee285db16230cf",
-      "points": "fa9c937efab90c6b465ecc0c928e4b036be49819955231202c6e6586b196f35a",
+      "shape": "2e7d469f06caedf5acb887844956f73576094a6660e5abe3b55f28b74589b77e",
+      "today": "c05f806028ff46bbfb6a44c76152309a7e639f18efc17cd12d8eedde6de6bddc",
+      "points": "6bca07bf3d378f51a8cab139092aa9f7c08d4cdab53d8255b510abf8fd772533",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 78613,
+    "points": 78661,
     "trees": null,
     "today": {
-      "wallM": 0.578,
-      "roofM": 0.365,
-      "triangles": 330
+      "wallM": 0.431,
+      "roofM": 0.372,
+      "triangles": 402
     },
     "model": {
-      "wallM": 0.273,
-      "roofM": 0.224,
+      "wallM": 0.293,
+      "roofM": 0.235,
       "triangles": 188
     }
   }

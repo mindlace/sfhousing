@@ -13,7 +13,7 @@
       "why": "the underside of the eave is not measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49318.287,21471.545],"angle":-30.8},
+  "frame": {"crs":"EPSG:7131","origin":[49318.287,21471.785],"angle":-30.8},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"rect":[-17.6,-2.9,27.7,8.8]},{"z":8.47}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9618bec91d04205de219f57589a649363ff073faddd0fb01d57bb21f4741d7c0",
-      "today": "f83fc41823ff1c5652218b742e11877ff6b1b1138ee20841c7f6c2e57f1eddd7",
-      "points": "69449deb1a7015d5de03c0553086b3c09a7c051d9835b571e98a49631d6951e3",
+      "shape": "7df54e6238d2e4b4129a71bef41065e037fd909806ebd9ab93cf0fd831a187c7",
+      "today": "47bc13a0b5bcaa7abaa7930fb4472d24eff9903c366c6aa3d0deebb34f7cd822",
+      "points": "2662c6a58ff9c0e0c32398b6961444fe0f7e1eaddb30fd9935766c2e77384154",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 87566,
+    "points": 85611,
     "trees": null,
     "today": {
-      "wallM": 0.422,
-      "roofM": 0.126,
-      "triangles": 32
+      "wallM": 0.202,
+      "roofM": 0.089,
+      "triangles": 62
     },
     "model": {
-      "wallM": 0.137,
-      "roofM": 0.084,
+      "wallM": 0.138,
+      "roofM": 0.1,
       "triangles": 46
     }
   }

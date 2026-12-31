@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4cb94e91-319a-44bb-b5f3-ecaf5e4b8c62",
-  "lots": ["3511080","3511082"],
+  "lots": ["3511080","3511119"],
   "sources": [
     "LiDAR",
     "City aerial 2023"
@@ -18,7 +18,7 @@
       "why": "the points show no ledge beyond; the aerial does not settle it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50842.842,26607.737],"angle":-37},
+  "frame": {"crs":"EPSG:7131","origin":[50843.66,26607.115],"angle":-37},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-12.2,-10.6],[12.4,-10.6],[13.5,9.2],[-11.3,12.5]]},{"z":13.05},{"z":13.05,"outline":[[-12.2,-10.6],[12.4,-10.6],[13.5,9.2],[-11.3,12.5]],"holes":[[[-11.58,-10],[11.83,-10],[12.87,8.68],[-10.73,11.82]]]},{"z":14}]},
@@ -27,21 +27,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2e079509c8c6332ee9fe56029c37f58c3894925387c1bccb20f0bec4db288201",
-      "today": "3e9b85210b7bbc4fdcf0989ade049cd204b9495956ed2b57e186ce2da18d39e8",
-      "points": "278975e454ab9bf8890e3eb0d8434c4aa09dfc759dec00c6d7eed1b3c2d98c19",
+      "shape": "0be06d52c77a676d26254c3dd586b7d0d78433060b3753e03a9cec2531728725",
+      "today": "a946f2cd3358d2a0e73b99d618cdfa6a82ed3b99c113fd5da7ecd1ffb81a96f8",
+      "points": "8679588f21d4024a4e0566c62bc601cdac9a5c1f6cc03ac7630da8c6b1ca2e47",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 57456,
+    "points": 57234,
     "trees": null,
     "today": {
-      "wallM": 0.307,
-      "roofM": 0.36,
+      "wallM": 0.235,
+      "roofM": 0.376,
       "triangles": 40
     },
     "model": {
-      "wallM": 0.239,
-      "roofM": 0.189,
+      "wallM": 0.233,
+      "roofM": 0.181,
       "triangles": 60
     }
   }

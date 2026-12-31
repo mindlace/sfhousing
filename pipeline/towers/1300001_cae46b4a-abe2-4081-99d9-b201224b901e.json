@@ -18,7 +18,7 @@
       "why": "the points show only their small gable roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47182.37,29864.002],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[47183.844,29863.546],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"high hall","levels":[{"z":0,"outline":[[-41.3,-47.4],[-15.3,-47.4],[-15.3,9.8],[23.5,9.8],[23.5,48.4],[-41.3,48.4]]},{"z":8.65}]},
@@ -90,28 +90,28 @@
       }
     ],
     "hashes": {
-      "shape": "d5afe48c4e3827e3bac0e0905bc1564b14b4cd5e3552020dd06be177ab695d3b",
+      "shape": "d640f693ed31182bdecac5f8490c3e7619bfd5736af23188b56529a5e7749880",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "6b7e0ba343fd033818e4ad525e83483300a69e04f5955c8acb7d4db2decbed30"
+      "points": "c6cc57065d5a8346c9ad0e78ebf5807123dd2a4d26e99ac41780bbf8970aeade"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "d5afe48c4e3827e3bac0e0905bc1564b14b4cd5e3552020dd06be177ab695d3b",
-      "today": "37f2d42ad3d84b56ac2ecd7065de17ca31d947415a8a6112beaedcba387a615c",
-      "points": "6b7e0ba343fd033818e4ad525e83483300a69e04f5955c8acb7d4db2decbed30",
+      "shape": "d640f693ed31182bdecac5f8490c3e7619bfd5736af23188b56529a5e7749880",
+      "today": "49f0f5180582a4718a54b587c095978586157981b76da994e416343219d2f937",
+      "points": "c6cc57065d5a8346c9ad0e78ebf5807123dd2a4d26e99ac41780bbf8970aeade",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 760285,
+    "points": 823543,
     "trees": null,
     "today": {
-      "wallM": 1.652,
-      "roofM": 0.994,
-      "triangles": 68
+      "wallM": 1.581,
+      "roofM": 1.091,
+      "triangles": 100
     },
     "model": {
-      "wallM": 0.251,
-      "roofM": 0.118,
+      "wallM": 0.271,
+      "roofM": 0.444,
       "triangles": 626
     }
   }

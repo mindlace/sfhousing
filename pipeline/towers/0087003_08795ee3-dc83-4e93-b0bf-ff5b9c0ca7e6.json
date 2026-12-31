@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "08795ee3-dc83-4e93-b0bf-ff5b9c0ca7e6",
-  "lots": ["0087003","0087020","0087022","0087029","0087071"],
+  "lots": ["0087003","0087020","0087023","0087071","0087072"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -28,7 +28,7 @@
       "why": "few points reach the walls below 5 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51802.343,29777.317],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51803.686,29776.942],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-22.9,-11.3,-5,15.2]},{"z":6}]},
@@ -50,21 +50,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f4852be6560b49fe9ae35a87cdf26bf0e95a9034cf81d1bfc3ac83bb1e301dac",
-      "today": "6d4f3b1d0371d9f11518d67a50e006d807444723840df6d2cede663ee46160fa",
-      "points": "0726a52a0c02ea12e1d6e55dfc9c611f4783e58f5375c5abcb24a4f556ff909a",
+      "shape": "2fde377f039057471f5c2d1d6fed73880edbfc1ef4bb1e578198e0f178e65b41",
+      "today": "855ed56b7d8b2093a2f2f0a9a58a4f2bff81d0259768c44e949e9d4a2420ae92",
+      "points": "8d7a2f3bef29d503fabce3296c7939625d252b6db49860b745c19e69eb5695ca",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 165145,
+    "points": 166855,
     "trees": null,
     "today": {
-      "wallM": 0.879,
-      "roofM": 0.935,
-      "triangles": 492
+      "wallM": 0.66,
+      "roofM": 0.928,
+      "triangles": 602
     },
     "model": {
-      "wallM": 0.247,
-      "roofM": 0.279,
+      "wallM": 0.311,
+      "roofM": 0.344,
       "triangles": 222
     }
   }

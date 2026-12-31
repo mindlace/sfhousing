@@ -13,7 +13,7 @@
       "why": "the neighbours stand against them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53401.255,21299.454],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53401.311,21299.842],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-7.65,-30.5,7.65,30.55]},{"z":4.5},{"z":7,"rect":[-0.05,-30.5,0.05,30.55]}]}
@@ -21,17 +21,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5f8cb152c50403e75c9a1fa6edae7979c17138684635eb4d0e507300eabc8f78",
-      "today": "b182581cadb9f3fe2ccadfb64db68ab4d86f3b532b69cbc680fb232a114b5c56",
-      "points": "4a6619dae8248b557076be690661816595da5bc308f2db169435a66eb3b896ef",
+      "shape": "fa8819c74cfbb33a313560c2da07677999afdbf017212185e45c3a1e9e1de45b",
+      "today": "855d2c59fa3273232399969c49e119ba7c278a5defe6aab1d1e910d78dea09bd",
+      "points": "cb9338174e7c76e1f0dfbdee3745e95029a79700eb90e0596ec6284f08bc98d1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 88151,
+    "points": 87952,
     "trees": null,
     "today": {
-      "wallM": 0.096,
-      "roofM": 0.071,
-      "triangles": 94
+      "wallM": 0.085,
+      "roofM": 0.068,
+      "triangles": 112
     },
     "model": {
       "wallM": 0.085,

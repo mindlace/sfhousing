@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e6d47007-b758-41b1-bd68-3019577b3784",
-  "lots": ["0317003","0317004"],
+  "lots": ["0317003"],
   "name": {"text":"Hotel Spero","source":"https://www.openstreetmap.org/way/71504456"},
   "sources": [
     "LiDAR",
@@ -40,7 +40,7 @@
       "why": "the points come from above; the stairs and rails between the landings are left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51374.09,28012.513],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51375.33,28012.193],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-14.22,-8.24],[3.6,-8.24],[3.6,-7.74],[6.4,-7.74],[6.4,-8.24],[6.95,-8.24],[6.95,-7.74],[11.1,-7.74],[11.1,-8.24],[11.6,-8.24],[11.6,-7.74],[16.8,-7.74],[16.8,-8.24],[17.6,-8.24],[17.6,-7.7],[17.1,-7.7],[17.1,-4.25],[17.6,-4.25],[17.6,-3.75],[17.1,-3.75],[17.1,-0.45],[17.6,-0.45],[17.6,0.95],[17.1,0.95],[17.1,2.55],[17.6,2.55],[17.6,2.95],[17.1,2.95],[17.1,8.1],[17.6,8.1],[17.6,8.5],[17.1,8.5],[17.1,10.1],[17.6,10.1],[17.6,10.8],[-14.22,10.8]]},{"z":3.1}]},
@@ -177,21 +177,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c4443430ce1e61a0b5675b5766a47c3d50f32c4c13247836e250322ad2af5aea",
-      "today": "e305602a5287bcd9c791291ca9245e716660d17667ca4f8d51a12ed21fe05843",
-      "points": "36426f1566ec79faa02317bc5b95a64b6414f64b0cac63bc77e8813f64d33aec",
+      "shape": "ac567fcf99fab06aa33d8ee3e2c950f0ad82c1826bfdbbb6c80b7bb6facf18d4",
+      "today": "632c40b99c926b15fff2813d68a6203a1eb418aa8972e600fcc6ee102f4bedb2",
+      "points": "97f963925018b3812c49df166007ee92c4f5f180b8aaa24cdfb7662e822edbce",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 102519,
+    "points": 103993,
     "trees": null,
     "today": {
-      "wallM": 0.971,
-      "roofM": 0.757,
-      "triangles": 132
+      "wallM": 0.298,
+      "roofM": 0.761,
+      "triangles": 116
     },
     "model": {
-      "wallM": 0.109,
-      "roofM": 0.194,
+      "wallM": 0.104,
+      "roofM": 0.226,
       "triangles": 11332
     }
   }

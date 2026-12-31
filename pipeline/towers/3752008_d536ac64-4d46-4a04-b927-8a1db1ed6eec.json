@@ -18,7 +18,7 @@
       "why": "seen from above only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52339.022,27471.693],"angle":-44.4},
+  "frame": {"crs":"EPSG:7131","origin":[52338.08,27471.001],"angle":-44.4},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-11.5,-7.1],[11.8,-7.1],[11.8,17.9],[-11.5,17.9]]},{"z":3.35},{"z":4.93,"outline":[[-5.6,-7.1],[5.6,-7.1],[5.6,12],[-5.6,12]]}]},
@@ -54,9 +54,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "090e791d754b04164a31b73171f197f7d398dc20d52f510ee38df67c841b0fc3",
+      "shape": "6a2ff4397bbfa64fac7630ae8fc103dd6bd6d1822ded4d1f6c330f3a3450559d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "477cdfcb74ea2e14289d792970bb884fd5a65492bbc50ee3b2099878218c8607"
+      "points": "f8f9ab6760842c5635ef63f6ff093a7364f57cd822caf56c4b83c7aa841636d3"
     }
   },
   "comparison": {

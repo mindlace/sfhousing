@@ -13,7 +13,7 @@
       "why": "the points show the top of the eave but not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52458.953,21071.223],"angle":-16.9},
+  "frame": {"crs":"EPSG:7131","origin":[52460.567,21070.979],"angle":-16.9},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-20.05,-8.4,16.75,7.15]},{"z":7.1}]},
@@ -24,20 +24,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2d0d5bf96bff4d78175fa703eb57aaf83f522946d509e6266431fdc9e5b50f97",
-      "today": "c27209ed4cc42dc578d6688b41145f067d4a62a0f26c647018e9d643c37c920f",
-      "points": "bf0752b6b9c437bc9af2b343be093af57f38c09f63b44586bb9c30f8d8ac5f14",
+      "shape": "01053332b1b6e006c1f86312d6ebe4543745b20495544d768fb2015597379dd4",
+      "today": "a7aa5c9bb1ef9c9db1a864a2760c09612fbf5f9fe0b82ba09795c22961f7d782",
+      "points": "212c0e74c80f6abb1684d6168c61418fe7ad731a62c03f3910fed7a91fbae639",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 77583,
+    "points": 76092,
     "trees": null,
     "today": {
-      "wallM": 0.958,
-      "roofM": 0.177,
-      "triangles": 80
+      "wallM": 0.731,
+      "roofM": 0.134,
+      "triangles": 82
     },
     "model": {
-      "wallM": 0.102,
+      "wallM": 0.104,
       "roofM": 0.083,
       "triangles": 82
     }

@@ -23,7 +23,7 @@
       "why": "its underside is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44403.459,22918.53],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[44403.199,22918.896],"angle":3.2},
   "shape": {
     "solids": [
       {"name":"nave walls","box":[0.6,-13.1,0,12,10.9,5.2]},
@@ -56,28 +56,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c8d6cc7fd7038caa5202a34ecba0c369f701a82b3ec8bca514ad64c0fc293ad7",
+      "shape": "fc150eb4e6c965cae7a9c1f8adbc39c66819a619ece4c8ad99218d38e15196cc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "17ee0d6e88eedd7fbb935612110ad391825d2d50dfdad8fb73358652f3b8e715"
+      "points": "f1aa27adaf5544bd974e7037c15a95f31caf1e7af3207a11be4cf884b8d07e3a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "c8d6cc7fd7038caa5202a34ecba0c369f701a82b3ec8bca514ad64c0fc293ad7",
-      "today": "a0b2251cdba573979b24cfb8fa4bfff7a35a0d8c9da724f87aad33720caa50b3",
-      "points": "17ee0d6e88eedd7fbb935612110ad391825d2d50dfdad8fb73358652f3b8e715",
+      "shape": "fc150eb4e6c965cae7a9c1f8adbc39c66819a619ece4c8ad99218d38e15196cc",
+      "today": "1264bbd1d933b9bbf136152cf5d2d93380e0ef3700c98471219b4cc88621474f",
+      "points": "f1aa27adaf5544bd974e7037c15a95f31caf1e7af3207a11be4cf884b8d07e3a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 107771,
+    "points": 104743,
     "trees": null,
     "today": {
-      "wallM": 0.167,
-      "roofM": 0.077,
-      "triangles": 394
+      "wallM": 0.145,
+      "roofM": 0.082,
+      "triangles": 426
     },
     "model": {
-      "wallM": 0.125,
-      "roofM": 0.083,
+      "wallM": 0.094,
+      "roofM": 0.081,
       "triangles": 274
     }
   }

@@ -18,7 +18,7 @@
       "why": "The eave hides the wall from above."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46559.675,29714.452],"angle":0.2},
+  "frame": {"crs":"EPSG:7131","origin":[46561.158,29714.014],"angle":0.2},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-28.2,-10.5],[28.3,-10.5],[28.3,10.3],[-28.2,10.3]]},{"z":3.1},{"z":5.65,"outline":[[-28.2,-3.3],[28.3,-3.3],[28.3,3.1],[-28.2,3.1]]}]},
@@ -31,20 +31,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5115e99afb8efff807d410f76bf2c0205521957c6cd129ae5920b59ca40b802e",
-      "today": "8cc98477610b2fd09c5309244e4bd6a4a02f0a623552b06a3796a41dbbaba00a",
-      "points": "f57ac0cdb261e98a475319e5df83ee83931db745f586db378af1dc58a5ffe24a",
+      "shape": "d75a7191ddd0a2bfcb7cb3f8fe9cb8f30197b1199db60f5b13aeabddff638889",
+      "today": "b19537bcc6e0df324268ad128c8d3cbf5ad1fb9a03facc43952b72eac8be0bfc",
+      "points": "6617fa0d186a45dcd7206138df8ecb577e3b2969e190ab73cb07bb3581b3c5af",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 154670,
+    "points": 155137,
     "trees": null,
     "today": {
-      "wallM": 0.373,
-      "roofM": 0.027,
-      "triangles": 44
+      "wallM": 0.437,
+      "roofM": 0.031,
+      "triangles": 64
     },
     "model": {
-      "wallM": 0.148,
+      "wallM": 0.145,
       "roofM": 0.022,
       "triangles": 188
     }

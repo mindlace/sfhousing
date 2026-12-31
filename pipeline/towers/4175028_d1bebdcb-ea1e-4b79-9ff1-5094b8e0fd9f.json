@@ -34,7 +34,7 @@
       "why": "Points stand in one plane there; how closed it is cannot be told."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54001.307,24699.382],"angle":4.9},
+  "frame": {"crs":"EPSG:7131","origin":[54002.547,24699.062],"angle":4.9},
   "shape": {
     "solids": [
       {"name":"deck 9 m","levels":[{"z":8.8,"outline":[[-17.2,-6],[-9.2,-6],[-9.2,-15.5],[11.5,-15.5],[11.5,-6],[18.2,-6],[18.2,13.1],[-17.2,13.1]]},{"z":9.2}]},
@@ -94,28 +94,28 @@
       }
     ],
     "hashes": {
-      "shape": "e83c510df6aa3fd784a19396467ef2a58e5d77c56ae38fa137f4cef496a46a3b",
+      "shape": "d38a0eb190fff440a18bbcf27c7fe6459c961f7d40222b1e0eed5d3ea002fa33",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "eea4cfc4676fade834db251547791d75775959c40ab799ec41b55660d7c4edec"
+      "points": "37f29d9083e945880d8713f31bccc7e0b51705629e80bf7e4fe8a92d3df34cd1"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e83c510df6aa3fd784a19396467ef2a58e5d77c56ae38fa137f4cef496a46a3b",
-      "today": "0b9a6d0dbd3d4e890c39d5aedc7e8bac6f473655655e2f2c37724bb3f2c93db4",
-      "points": "eea4cfc4676fade834db251547791d75775959c40ab799ec41b55660d7c4edec",
+      "shape": "d38a0eb190fff440a18bbcf27c7fe6459c961f7d40222b1e0eed5d3ea002fa33",
+      "today": "0baa2a28d6ac8e23ba109258f01fe24e54ab49bef50c19d18877143ae1e9360a",
+      "points": "37f29d9083e945880d8713f31bccc7e0b51705629e80bf7e4fe8a92d3df34cd1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 140299,
+    "points": 145698,
     "trees": null,
     "today": {
-      "wallM": 2.724,
-      "roofM": 3.637,
-      "triangles": 134
+      "wallM": 3.641,
+      "roofM": 3.759,
+      "triangles": 596
     },
     "model": {
-      "wallM": 0.576,
-      "roofM": 0.428,
+      "wallM": 0.561,
+      "roofM": 0.879,
       "triangles": 2516
     }
   }

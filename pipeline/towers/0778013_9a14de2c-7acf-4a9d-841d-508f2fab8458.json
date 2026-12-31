@@ -13,7 +13,7 @@
       "why": "the points show its roof and west wall only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49341.696,27092.33],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49341.727,27092.255],"angle":9.2},
   "outside": [
     {
       "part": "south link",
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3710349c8eccd2847ab2fda8a29de9e1ce8a19cdefbb6d4d2a6a47cb89690146",
-      "today": "c8799ebde009778c1389509b422fef060f11d5e9d5a88d402da775598471b1bb",
-      "points": "d2670a9d8839ea28fe9bc26a27322893e719f67b5777dc58fe95d36a7f4d4623",
+      "shape": "1fc4a0aaf36bc7260e0c0783c2a1ff29c492eebdd2bbb8830ebf8e304e8ad7aa",
+      "today": "4c5c9f87b515df1446d0e8a1c5a08839db9b40410f94620420e540abc0672fd2",
+      "points": "31ff5bea82d691681eb308e76fe0e899d3efa5b5e3fc8eb9a3b18204bcbb01d4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 80363,
+    "points": 94193,
     "trees": null,
     "today": {
-      "wallM": 0.216,
-      "roofM": 0.217,
-      "triangles": 134
+      "wallM": 0.163,
+      "roofM": 0.166,
+      "triangles": 462
     },
     "model": {
-      "wallM": 0.12,
-      "roofM": 0.113,
+      "wallM": 1.522,
+      "roofM": 0.462,
       "triangles": 72
     }
   }

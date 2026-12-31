@@ -29,7 +29,7 @@
       "why": "the points show the deck's top and the floor in its openings, not how far the drive runs under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51565.276,28605.079],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51564.368,28604.832],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"hotel","levels":[{"z":0,"rect":[-26.7,-23.8,24.6,41.1],"holes":[[[-15,-12.4],[12.8,-12.4],[12.8,29.6],[-15,29.6]]]},{"z":33.6}]},
@@ -109,9 +109,9 @@
       }
     ],
     "hashes": {
-      "shape": "5a3423edacb965ebccbb4abb956b518ce8d30a3bd2119a7d28215d03fbfbd57e",
+      "shape": "1bccafe6e1593ce2e999675e2e37bb936f93e7091365cdbb554c7702ef51a4fc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "32d83f8dd615255b65f002ec251d10da590594268b91e3fc64a9eb0ff9cc0b77"
+      "points": "da7c5534d9d73706f26f7b77510eb93e645aea0bf8c53ecff72ef5a459f1a101"
     }
   },
   "comparison": {

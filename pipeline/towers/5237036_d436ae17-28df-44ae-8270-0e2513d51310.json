@@ -13,7 +13,7 @@
       "why": "the points show the top of the parapet but not its inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53919.265,22815.753],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53921.131,22816.128],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-10.1,-25.7],[14.5,-25.7],[14.5,23.2],[-16.2,23.2],[-16.2,-7.5],[-10.1,-7.5]]},{"z":6.75},{"z":6.75,"outline":[[-10.1,-25.7],[14.5,-25.7],[14.5,23.2],[-16.2,23.2],[-16.2,-7.5],[-10.1,-7.5]],"holes":[[[-9.7,-25.3],[14.1,-25.3],[14.1,22.8],[-15.8,22.8],[-15.8,-7.1],[-9.7,-7.1]]]},{"z":7.7}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a8c631885642d7dec5bc8c90324f8e53cc7a3edf34b51e8e718d3b573755d580",
-      "today": "d52ce5a3ecd016f56b45de0c12c3e1892c134325e11fda1e711cbc3c4a01cf45",
-      "points": "856f73d18af36797cb0c3877cd9ffb54546728288cddb90bfb9088ac14417622",
+      "shape": "95428d9c3f77bb19c9f8f56522514fb99c65a101da8579932bdeab18f90fa934",
+      "today": "18e5137170b9a3fecbd5805807c433a6eb3abda71c7ca54d4de4c186839e8dce",
+      "points": "22d302df9b8ed6b6c406d92b43c3ae7826b63106eed4f0fef0fe15aa81bff0a6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 146215,
+    "points": 146377,
     "trees": null,
     "today": {
-      "wallM": 0.239,
-      "roofM": 0.205,
-      "triangles": 44
+      "wallM": 0.174,
+      "roofM": 0.204,
+      "triangles": 48
     },
     "model": {
-      "wallM": 0.173,
-      "roofM": 0.148,
+      "wallM": 0.189,
+      "roofM": 0.149,
       "triangles": 76
     }
   }

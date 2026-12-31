@@ -18,7 +18,7 @@
       "why": "Few points reach them under the roof's edge."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50601.692,26315.66],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[50601.81,26315.879],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-5.4,-19.6,6.9,20.1]},{"z":9.6},{"z":9.6,"rect":[-5.4,-19.6,7.3,20.1]},{"z":13.1}]},
@@ -38,21 +38,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1619705fbb764be5f4d9cefe95be179a39d48afb81748a555d13d210572bf5b6",
-      "today": "6e9eb59f9ec3c946ff756ef0d361f2279d7f5d94058930bf266832f7b164a66f",
-      "points": "1e8842d113e37b79211c2c48594596fdbe3be785824bf72cda4d16055427f60c",
+      "shape": "b82a6bd56b73c330dc50ee3c567478582f71df71259d103eb4e35de678dbc470",
+      "today": "ca0db07db1026f5cb0b3e760235d2d6ef8c8517caebac5315edea0e6817bbbf7",
+      "points": "6880e6dbd367086f3909c90d15052e3e94a012140abd8ac0808d9bb8c011246e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 60877,
+    "points": 60777,
     "trees": null,
     "today": {
-      "wallM": 0.943,
-      "roofM": 0.202,
-      "triangles": 878
+      "wallM": 1.017,
+      "roofM": 0.286,
+      "triangles": 844
     },
     "model": {
-      "wallM": 0.174,
-      "roofM": 0.175,
+      "wallM": 0.147,
+      "roofM": 0.22,
       "triangles": 392
     }
   }

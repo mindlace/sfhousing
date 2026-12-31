@@ -13,7 +13,7 @@
       "why": "the points show the set-back wall from y -11 to 10; its side piers are not clear"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51604.827,26373.6],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51606.145,26373.66],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"vaulted hall","levels":[{"z":0,"outline":[[-15.5,-11.2],[8.7,-11.2],[8.7,11.3],[-15.5,11.3]]},{"z":5.05},{"z":6.08,"outline":[[-15.5,-8.5],[8.7,-8.5],[8.7,9.2],[-15.5,9.2]]},{"z":6.9,"outline":[[-15.5,-6.25],[8.7,-6.25],[8.7,6.9],[-15.5,6.9]]},{"z":7.5,"outline":[[-15.5,-4],[8.7,-4],[8.7,4.4],[-15.5,4.4]]},{"z":7.76,"outline":[[-15.5,-2],[8.7,-2],[8.7,2.4],[-15.5,2.4]]},{"z":7.86,"outline":[[-15.5,0.2],[8.7,0.2],[8.7,0.3],[-15.5,0.3]]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "012691825ca0820d9840ef73f22467a201f2052f3f9442f75d26b2dbb6ce7db7",
-      "today": "f945583703a6ab752c0bd334c840c8761e12f06fc09f427031014b4883d820f4",
-      "points": "4253c32aeb761b903a4122d5651c2589dbf358a7e306f8c7bdfc9cae545ec33c",
+      "shape": "05ede92d668e656fa6dd6042ac1010301219a9ab4c978d1f1e33af145d68684e",
+      "today": "bd00321b2191fb281b230c8f729a48d6fa6c5d4bf15f7c1a4c074cb76b65d0b4",
+      "points": "37cc3ca47c8c25e006f668e08868bf11c0603bc82335c8c30f76b294316d9d12",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 54872,
+    "points": 58696,
     "trees": null,
     "today": {
-      "wallM": 0.212,
-      "roofM": 0.161,
-      "triangles": 278
+      "wallM": 0.215,
+      "roofM": 0.201,
+      "triangles": 302
     },
     "model": {
-      "wallM": 0.148,
-      "roofM": 0.149,
+      "wallM": 0.201,
+      "roofM": 0.203,
       "triangles": 72
     }
   }

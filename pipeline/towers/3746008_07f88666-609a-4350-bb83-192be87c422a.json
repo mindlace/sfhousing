@@ -58,7 +58,18 @@
       "why": "its sides are hidden"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53121.694,28296.065],"angle":44.5},
+  "frame": {"crs":"EPSG:7131","origin":[53122.934,28295.745],"angle":44.5},
+  "replaces": [
+    {
+      "bid": "city-0001897"
+    },
+    {
+      "bid": "city-0002319"
+    },
+    {
+      "bid": "city-0002455"
+    }
+  ],
   "outside": [
     {
       "part": "north house foot",
@@ -655,24 +666,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "eef69bed88e070378508719d52207e27b176dd2dcc383951dcfa0be56e8383da",
-      "today": "c9871b0a9b540bbf5114825924902ce3ad819581d1328e95bfc7b55b395e1ddb",
-      "points": "8c20d417f33a28480bcd492a6ccfb499d26ccab4ce7e90fc7dc3d5b902b3fae2",
-      "trees": "2983473f3f3c93ad4f70f668afc232013faf79d15834331fd1ef8cf40201a5a0"
+      "shape": "ddf3103f7b8a9ebad6e0794fefeca5fcd67b486245b22236d099f44a0c0e50ef",
+      "today": "015479e3c78239619b308bf15dda8068259ce9a387e3411a2594a76ec12d1c9d",
+      "points": "83b91e69ec874a59dedcac5d55fb54ecb0947e237c94f2fc892a95f5d4acb6bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1095874,
-    "trees": {
-      "places": 12,
-      "points": 152380
-    },
+    "points": 1257483,
+    "trees": null,
     "today": {
-      "wallM": 2.351,
-      "roofM": 2.315,
-      "triangles": 1118
+      "wallM": 0.631,
+      "roofM": 1.04,
+      "triangles": 11102
     },
     "model": {
-      "wallM": 0.213,
-      "roofM": 0.328,
+      "wallM": 0.552,
+      "roofM": 1.039,
       "triangles": 23540
     }
   }

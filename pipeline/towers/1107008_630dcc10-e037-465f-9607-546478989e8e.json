@@ -23,7 +23,7 @@
       "why": "walls inside the building are not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47839.296,27260.264],"angle":5.3},
+  "frame": {"crs":"EPSG:7131","origin":[47839.333,27260.199],"angle":5.3},
   "shape": {
     "solids": [
       {"name":"east block","levels":[{"z":0,"outline":[[6.97,-2.41],[26.28,-1.16],[28.16,-30.25],[44.43,-29.19],[41.33,18.66],[5.76,16.36]]},{"z":14}]},
@@ -88,28 +88,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6cee11750a99d98b31ae50dc2cdd2adcbe4d1e83df3192802c91c58072cf1df6",
+      "shape": "8adc85c2d1517eef7641102e36e8c09026f132d4d09efe476698863c99cfa0af",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "18043eabe1cca991c348b5d60f52ede64907901bc90497c1cc8b58137dd737a5"
+      "points": "94f615b523a88d3a2a2794f88187a8e356bc99bb13852bf293a1e113a7d90d5d"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6cee11750a99d98b31ae50dc2cdd2adcbe4d1e83df3192802c91c58072cf1df6",
-      "today": "69b56032e6375869abd3954e8e11cd5b8b113031190831cc0acfbe3ceae0ea14",
-      "points": "18043eabe1cca991c348b5d60f52ede64907901bc90497c1cc8b58137dd737a5",
+      "shape": "8adc85c2d1517eef7641102e36e8c09026f132d4d09efe476698863c99cfa0af",
+      "today": "ab9850619152b11a0588d811006dc513022e6b2416a6d36b8dbe00c5a2cd82df",
+      "points": "94f615b523a88d3a2a2794f88187a8e356bc99bb13852bf293a1e113a7d90d5d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 595799,
+    "points": 595845,
     "trees": null,
     "today": {
-      "wallM": 0.803,
-      "roofM": 0.912,
-      "triangles": 970
+      "wallM": 0.783,
+      "roofM": 0.907,
+      "triangles": 996
     },
     "model": {
-      "wallM": 0.253,
-      "roofM": 0.217,
+      "wallM": 0.251,
+      "roofM": 0.212,
       "triangles": 1628
     }
   }

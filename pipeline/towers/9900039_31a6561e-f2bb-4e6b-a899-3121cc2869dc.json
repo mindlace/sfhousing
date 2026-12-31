@@ -23,7 +23,7 @@
       "why": "read from the roof heights, to about 0.2 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51489.026,30775.966],"angle":26.7},
+  "frame": {"crs":"EPSG:7131","origin":[51490.759,30775.633],"angle":26.7},
   "shape": {
     "solids": [
       {"name":"northwest wing","levels":[{"z":0,"outline":[[-22.5,10.3],[-16,10.3],[-16,11.5],[-7.7,11.5],[-7.7,28],[-15.6,28],[-26.2,18.3],[-26.2,14.3]]},{"z":7.3},{"z":8.75,"outline":[[-22.4,10.3],[-16,10.3],[-16,11.5],[-7.7,11.5],[-7.7,24.05],[-14.4,24.05],[-22.5,16.65],[-22.5,10.4]]},{"z":11.2,"outline":[[-16.3,10.3],[-16,10.3],[-16,11.5],[-7.7,11.5],[-7.7,17.4],[-12.4,17.4],[-16.4,13.9],[-16.4,10.4]]}]},
@@ -45,17 +45,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b6b7ac4dc0c94b618cb115509418775ba4f29399912d95e632ae526fb8574528",
-      "today": "09d1b43b0184beebeacfcaf9f51a0a022a5dfc2af922de1f378fbedb0df16091",
-      "points": "22ea5bb1c3231ae1174404b80bf1eb4fbfcb6e43865f67429cb91738db71409a",
+      "shape": "8a27be85883e4849e64efea6ed3c2cd9228209271e47128831742cd734aaf6da",
+      "today": "61573e91cb6e18e7590a86b69cc10694762831cd31283f355bc0e7fbb1e5c050",
+      "points": "789693267811129ba1269fb9223289c8f30f639ad182ef9d2963959602acb787",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 217579,
     "trees": null,
     "today": {
-      "wallM": 0.509,
-      "roofM": 0.84,
-      "triangles": 352
+      "wallM": 0.507,
+      "roofM": 0.839,
+      "triangles": 336
     },
     "model": {
       "wallM": 0.283,

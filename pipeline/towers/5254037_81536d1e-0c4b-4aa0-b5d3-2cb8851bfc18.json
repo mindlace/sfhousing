@@ -13,7 +13,7 @@
       "why": "the roof falls so gently that the points show no sharp line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53593.704,22856.783],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53595.406,22857.253],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-23.7,-11.7],[17.7,-11.7],[17.7,11.1],[-23.7,11.1]]},{"z":6.55},{"z":7,"outline":[[-15,-0.05],[17.7,-0.05],[17.7,0.05],[-15,0.05]]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1a43725b875efc26d43b8d5473a8398c59ad4b3a1fca0553f614aaddf933860d",
-      "today": "67b88edd20d6593ba6e387bf8bb5d6f9c0865fb5b5a8ca9977f5b6ed99ef2aae",
-      "points": "990d3f0456db6d799c92d993c5a152eb1a87fa8773446fe432396e8e1b13c1ff",
+      "shape": "b0870d62901c5b95d01eadfccfd83514171b11e91d55d9a5af07a4ac2dbf54af",
+      "today": "316c59e98f9e2800a2d3eefc4b8a7d5c939c22a121b9a578b61b185bb7ba6740",
+      "points": "4034c172f6280d18565de92e34b85d2318d9fd3dec40ff555785ea4bcfdad1fc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 116943,
+    "points": 117246,
     "trees": null,
     "today": {
-      "wallM": 0.105,
-      "roofM": 0.175,
-      "triangles": 56
+      "wallM": 0.083,
+      "roofM": 0.164,
+      "triangles": 80
     },
     "model": {
-      "wallM": 0.089,
-      "roofM": 0.168,
+      "wallM": 0.074,
+      "roofM": 0.17,
       "triangles": 34
     }
   }

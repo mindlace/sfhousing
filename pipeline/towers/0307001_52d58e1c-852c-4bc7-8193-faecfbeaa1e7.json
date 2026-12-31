@@ -70,7 +70,12 @@
       "why": "their undersides are not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51616.164,28192.103],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[51617.168,28192.016],"angle":9.3},
+  "replaces": [
+    {
+      "bid": "city-0001576"
+    }
+  ],
   "outside": [
     {
       "part": "canopy, Post Street",
@@ -363,21 +368,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "fed5d808d5a2f1a7add19655b62045640ed1fc422f491fd28572cbb1e640a413",
-      "today": "e34d3693e8e14445fa55efa0b36d7b1a2beafc999202050cfb934ad8c417d9d7",
-      "points": "9e1ade334fb742d102800503604b867913682f18245b546e36e25e71892a8b0b",
+      "shape": "5df6cc96b91696bafa88aed6bf4e4e8180be4d0c167e7b69984a4842209b84e6",
+      "today": "86490980696efce5e96d0f6efe9b6d5ef10ebc7b46a4a610782df20e7c767562",
+      "points": "50d01d679196e983146e8e75cc1f01e6b28d360feaebda94982cb04e02e42f81",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1039653,
+    "points": 1037260,
     "trees": null,
     "today": {
-      "wallM": 0.989,
-      "roofM": 1.939,
-      "triangles": 2686
+      "wallM": 0.515,
+      "roofM": 1.671,
+      "triangles": 5012
     },
     "model": {
-      "wallM": 0.1,
-      "roofM": 0.27,
+      "wallM": 0.122,
+      "roofM": 0.459,
       "triangles": 24938
     }
   }

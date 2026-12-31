@@ -13,7 +13,7 @@
       "why": "The points show its top and front edge, not its underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50766.661,24108.733],"angle":4},
+  "frame": {"crs":"EPSG:7131","origin":[50766.503,24108.86],"angle":4},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-10.6,-9.35,11.95,9.35]},{"z":11.6},{"z":12.02,"rect":[-10.6,-3.2,11.95,3.2]}]},
@@ -28,21 +28,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "624a81ff8df53c6c2d96352d22e168cc50acd13e4ebf5caff77324fe004dcc85",
-      "today": "94e3923be32e5fdb322a91b1e2b3d25943e1f1040f97b87b26be9246161362d7",
-      "points": "b87dea901673fdce01f93ff7ef91cc1a049413d83b286af244705701a2b47197",
+      "shape": "f5596edff55aab94f040a8375982f9ecb65918fac113b6a68947b945cb002f5d",
+      "today": "27730fa62fe29684cca60df44698256633587857e5abd4f43e873cda2d685c4a",
+      "points": "b2f780b2696190058e702f596b74b479d65b4b12584182b45ed5203c70d59c3a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 44050,
+    "points": 43641,
     "trees": null,
     "today": {
-      "wallM": 0.751,
-      "roofM": 0.362,
-      "triangles": 196
+      "wallM": 0.211,
+      "roofM": 0.252,
+      "triangles": 190
     },
     "model": {
-      "wallM": 0.148,
-      "roofM": 0.222,
+      "wallM": 0.137,
+      "roofM": 0.239,
       "triangles": 140
     }
   }

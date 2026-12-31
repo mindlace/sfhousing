@@ -39,7 +39,7 @@
       "why": "the beams go through the lobby glass and the points do not show its line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52531.369,28278.475],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52532.609,28278.155],"angle":44.9},
   "outside": [
     {
       "part": "west podium",
@@ -133,21 +133,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "64a5f3a21753bbc847ad070598883d2027294703fba993fd02e03c531c142351",
-      "today": "be2872465445af70b60d963edcbf513b1eb199205a3801adafef8827a474adab",
-      "points": "16c5efa387bf6434b7510a0d4ab065437cd68de879e5f14b9f1dd76137897e35",
+      "shape": "e46a8dbc2f85ae547e7cc8b713fa5dcb659ff5f466d832c16d1cf886410d4150",
+      "today": "1d9e5c52994813ed5b29190853bf33a58b431837e69f21c5e1d4e8cab714382a",
+      "points": "fd52a93dcbfd7471c564866a01d62b296f757d0f5cc1161e55fa92dce5418e3f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 412935,
+    "points": 405219,
     "trees": null,
     "today": {
-      "wallM": 0.664,
-      "roofM": 1.001,
-      "triangles": 5390
+      "wallM": 0.547,
+      "roofM": 0.952,
+      "triangles": 5564
     },
     "model": {
-      "wallM": 0.192,
-      "roofM": 0.299,
+      "wallM": 0.196,
+      "roofM": 0.302,
       "triangles": 1344
     }
   }

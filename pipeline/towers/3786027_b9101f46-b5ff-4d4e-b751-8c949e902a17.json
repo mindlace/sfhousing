@@ -18,7 +18,7 @@
       "why": "it is too thin to see"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52662.723,27055.511],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52663.647,27055.045],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-7.1,-17.5],[3.5,-17.5],[3.5,-12.2],[8.3,-12.2],[8.3,1.7],[5.2,1.7],[5.2,6.1],[8.3,6.1],[8.3,12.45],[3.5,12.45],[3.5,17.8],[-7.1,17.8]]},{"z":15.1}]},
@@ -32,21 +32,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5e0eec0e862eb7206f5a4a1bf997e089e61656d138469651879aa36d2bf679b3",
-      "today": "fd6b621d154ec75f51e267f700c4ce13a5edf6f94f5312d4de2686b59a0a153f",
-      "points": "5050d7d49e0ea5e6a35041ce5a807ef7f2d73fc4f7e9e855fd06a760ec0ac3de",
+      "shape": "af5f3ba6bec69140145462501c360b994fa3fa4ca1cd818e932564ce025ed544",
+      "today": "8de426431039c46cd306e1f0057bf6d5572758dd11f0c078194341ec2dfd4225",
+      "points": "6c8311d31cf899ca00dac756d5b2a33e363d4e9fb9ce4a755fac5d398589c001",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 36927,
+    "points": 36828,
     "trees": null,
     "today": {
-      "wallM": 0.269,
-      "roofM": 0.36,
-      "triangles": 148
+      "wallM": 0.228,
+      "roofM": 0.617,
+      "triangles": 122
     },
     "model": {
-      "wallM": 0.209,
-      "roofM": 0.291,
+      "wallM": 0.173,
+      "roofM": 0.548,
       "triangles": 84
     }
   }

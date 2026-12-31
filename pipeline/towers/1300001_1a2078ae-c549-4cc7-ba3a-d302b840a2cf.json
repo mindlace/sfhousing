@@ -18,7 +18,7 @@
       "why": "the survey sees their tops, not the gaps under them; smaller branches are left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47050.264,28349.672],"angle":3.9},
+  "frame": {"crs":"EPSG:7131","origin":[47051.05,28349.093],"angle":3.9},
   "shape": {
     "solids": [
       {"name":"main roof","levels":[{"z":0,"rect":[-17.4,-7.8,4.9,8.2]},{"z":5.6,"rect":[-17.4,-7.8,4.9,8.2]},{"z":7.65,"rect":[-14.5,-4.85,4.9,8.2]},{"z":11.05,"rect":[-9.7,0,0,3.45]}]},
@@ -56,17 +56,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1471a6e9c6afae95090ee494c999250196c3fa4448d1b669ef3f201e9a00e013",
-      "today": "63f38b188bd6fc2b60a6e088e985baf04dcde0172bf4e81387f52d47160bb585",
-      "points": "ce116923d595bc26d6e620f644f8e90b073542f639f833a280d92c73ceab0169",
+      "shape": "cf06b739b619d3e85d4188ed2f92a740039da1d948b3c2eef98861ad4acb0167",
+      "today": "567da4fd9b3f0e42fead3a86e0960a9d3049a0dee13ef88998baa0cdf1397112",
+      "points": "c9a8a0715460d42544c3263b91f2a6e0f842ed44ba5f921c6189ab4186959fab",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 96297,
     "trees": null,
     "today": {
-      "wallM": 0.464,
-      "roofM": 0.173,
-      "triangles": 832
+      "wallM": 0.468,
+      "roofM": 0.176,
+      "triangles": 770
     },
     "model": {
       "wallM": 0.209,

@@ -18,7 +18,7 @@
       "why": "the bus bays open through it; the points show the wall line but not each door"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53278.269,24747.019],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53277.498,24747.684],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"garage","levels":[{"z":0,"outline":[[-73.2,-37.7],[-70.3,-37.7],[-70.3,-25.7],[70.3,-25.7],[70.3,-37.7],[73.1,-37.7],[73.1,20.4],[72.81,22.25],[71.95,23.93],[70.63,25.25],[68.95,26.11],[67.1,26.4],[-67.2,26.4],[-69.05,26.11],[-70.73,25.25],[-72.05,23.93],[-72.91,22.25],[-73.2,20.4]]},{"z":5.9}]},
@@ -58,20 +58,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9c9c2b315da303459a717ad25be6c3fcc8ed7b2ab88c361d0250a187ddd9cc20",
-      "today": "1dd1e48f4485ed95677c93ed49f695a0920468676d9ef3e041923d02742f02da",
-      "points": "45cfac9811e8ca1fcc0330e0aa7773f0f36095538c3b8c7283daa58ebe3248ea",
+      "shape": "b81538a32e63b459848ef87ba46b98128510c082fa329ea22c83d2c957627258",
+      "today": "3a51dcfef7427a1ffa889a5884a45119f96ee8da1e59cbe6e536bb9c09c23aad",
+      "points": "c77113d80ae598d117426a09193bbb22b964ff0e9a2c919bebb1c2f8153588fd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 733471,
+    "points": 730165,
     "trees": null,
     "today": {
-      "wallM": 0.573,
-      "roofM": 0.333,
-      "triangles": 248
+      "wallM": 0.575,
+      "roofM": 0.33,
+      "triangles": 336
     },
     "model": {
-      "wallM": 0.122,
+      "wallM": 0.123,
       "roofM": 0.086,
       "triangles": 1094
     }

@@ -28,7 +28,7 @@
       "why": "the space under the deck is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43633.365,21288.75],"angle":-43.9},
+  "frame": {"crs":"EPSG:7131","origin":[43633.86,21288.177],"angle":-43.9},
   "shape": {
     "solids": [
       {"name":"lower floor and deck","levels":[{"z":0,"outline":[[-27.32,-3.55],[-9.26,-2.33],[-8.93,-7.32],[-3.04,-6.92],[-2.32,-17.5],[21.17,-15.91],[19.15,14.02],[-28.29,10.81]]},{"z":2.4}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d89f0650fca232ed11f6a8b61e4e35b3c1851dd81d5052c49b7ee36d311a2f41",
-      "today": "c70c7d8d612eeb2d5ce999cdfb9a372578b4e9a7d451125638f0ab8fe306dfce",
-      "points": "5601600060cae259e515523dcae0aa3bb8d33cca24968038c924cd3b782ced7c",
+      "shape": "f6137e62c71b56e6610cc159017bff8595c0985311a61dc1f95a871932b754a4",
+      "today": "55ec85949001678b84aa64ef6d66e51571cd59c1cc51cb576dc7fa83ab20178b",
+      "points": "3ce1de64dec7407c06a249be3b1a549dd4491cc1debdda4bbf6176a3727d402a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 114916,
+    "points": 114996,
     "trees": null,
     "today": {
-      "wallM": 0.781,
-      "roofM": 0.134,
-      "triangles": 174
+      "wallM": 0.441,
+      "roofM": 0.102,
+      "triangles": 208
     },
     "model": {
-      "wallM": 0.768,
-      "roofM": 0.069,
+      "wallM": 0.562,
+      "roofM": 0.098,
       "triangles": 140
     }
   }

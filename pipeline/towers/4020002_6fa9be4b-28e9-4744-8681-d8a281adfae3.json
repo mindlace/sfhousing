@@ -18,7 +18,7 @@
       "why": "it stands against the neighbours and has no points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51331.22,25187.395],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51331.22,25187.635],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"south gable","levels":[{"z":0,"outline":[[-9.8,-27.4],[8.1,-27.4],[8.1,-20],[-9.8,-20]]},{"z":11.95},{"z":15.55,"outline":[[-1.65,-27.4],[-1.55,-27.4],[-1.55,-20],[-1.65,-20]]}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "26a916a150292d61e77f6a15477fa96c6f88832958afb7bb42c4dc261f00aacb",
-      "today": "5572eae93989953e19bcf6997e777f547754aef3f961b48c183c2e0b800d6929",
-      "points": "52cf1b9d70a36bb44c86027732ad8db48d5eb2ce2d77fbee641f970bfd38227b",
+      "shape": "f15acfaa1aab05de68471167738f929194fe3dd32965228b881291c0763a14c0",
+      "today": "2c63689f35266f1a86f0de28c9a2f1bac8ea9e79e6db43705f65a9d34ecdaeec",
+      "points": "c363ef98573c5a04e33c42b0b0c3a8a2595e460c957910393c6e0dfb247594f8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 71635,
+    "points": 73860,
     "trees": null,
     "today": {
-      "wallM": 0.591,
-      "roofM": 1.166,
-      "triangles": 168
+      "wallM": 0.371,
+      "roofM": 0.282,
+      "triangles": 736
     },
     "model": {
-      "wallM": 0.231,
-      "roofM": 0.269,
+      "wallM": 0.355,
+      "roofM": 0.315,
       "triangles": 274
     }
   }

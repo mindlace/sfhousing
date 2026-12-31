@@ -18,7 +18,7 @@
       "why": "the points show ground beneath the roof but no posts"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50337.577,27430.274],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[50336.425,27430.821],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-17.4,-18.1],[16.2,-18.1],[16.2,18.6],[-17.4,18.6]]},{"z":12.39}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6a306878ecf0d90aa388b57966b0b0ea6521ea776e3f1fe68c4dcb6e512ba007",
-      "today": "18a11c98a9f3f183d94af61e1e1f0a5c962b269c564a9c375fe4f0de2336297d",
-      "points": "7dd1fcc0756e27cd34c053458d47a485954ba44b44cc00d250efef09a84d9f5d",
+      "shape": "a959bd1d51240fce37234e08181435f56459faf600941f00876a6be4d3750395",
+      "today": "f74a5195fc9086d4729401220a52d7a083187cb211322f1c041ed7066274e586",
+      "points": "325cdfe002d28ca5af4da59c040a2e1cd3e08573bacd5859b5bd989cd0b06c68",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 153605,
+    "points": 152037,
     "trees": null,
     "today": {
-      "wallM": 0.332,
-      "roofM": 0.21,
-      "triangles": 290
+      "wallM": 0.33,
+      "roofM": 0.209,
+      "triangles": 286
     },
     "model": {
-      "wallM": 0.201,
-      "roofM": 0.146,
+      "wallM": 0.195,
+      "roofM": 0.142,
       "triangles": 204
     }
   }

@@ -46,7 +46,7 @@
       "why": "seen from above only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51715.133,28965.004],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51716.667,28964.164],"angle":9.2},
   "outside": [
     {
       "part": "north canopy lip",
@@ -306,21 +306,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5b0a30366abd0b764816dd43dbdd868e776ecd7a43704e5d7f7cf9a77eee2765",
-      "today": "6bbe63ef9b1fe931df8cad1b718e5288e912c77be66ec83db735230c0d0d206a",
-      "points": "d933487d9c0fcce3ddabfe0238d1ee7f725b7153127366db7260f5c971f42593",
+      "shape": "bf4aaf9ff0dfc87ab642f954ee2a5d46806da88803be36e3144a1c39d25de916",
+      "today": "ae648911e6f9431fdcde122c1bc9d8083276fd82bb4201aef29f886e5beb6df4",
+      "points": "96388c3d6571405f4412bc432430692a44013ff5c84d43db63e9153d956a7024",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 204752,
+    "points": 209164,
     "trees": null,
     "today": {
-      "wallM": 0.323,
-      "roofM": 0.972,
+      "wallM": 0.286,
+      "roofM": 0.954,
       "triangles": 856
     },
     "model": {
-      "wallM": 0.079,
-      "roofM": 0.165,
+      "wallM": 0.086,
+      "roofM": 0.164,
       "triangles": 13906
     }
   }

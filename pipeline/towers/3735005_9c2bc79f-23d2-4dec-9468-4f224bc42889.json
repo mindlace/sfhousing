@@ -39,7 +39,7 @@
       "why": "nothing sees its underside; the aerials show open steel"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52558.656,28033.397],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52559.223,28033.129],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-17.55,-26.29],[21.45,-26.29],[21.45,23.89],[-24.95,23.89],[-24.95,0.2],[-17.55,0.2]]},{"z":7.15}]},
@@ -99,9 +99,9 @@
       }
     ],
     "hashes": {
-      "shape": "d9251729e24e288d17a598f69013108e3b59743ae29f601111873476b44369fd",
+      "shape": "0bd93a2dddcb3dd75fddb2a24e4f6550a24ef12f086e6887a2acb6d25bc53909",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "207a33262922549dfbe14e12aa6396c7a2e000ab4fd2434392e648ab200d2d35"
+      "points": "fcf8538d7a095bad4211e89c1036ee5dd862b589b86d94934fa24c489027d2f1"
     }
   },
   "comparison": {

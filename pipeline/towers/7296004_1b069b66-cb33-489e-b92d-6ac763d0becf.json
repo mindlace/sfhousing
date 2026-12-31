@@ -24,7 +24,7 @@
       "why": "the ground falls away behind the garages; the points give the ground there, not how the wall meets it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45406.262,21308.648],"angle":-23.3},
+  "frame": {"crs":"EPSG:7131","origin":[45406.645,21308.585],"angle":-23.3},
   "shape": {
     "solids": [
       {"name":"garages 1","levels":[{"z":-0.7,"outline":[[-184.07,65.02],[-135.17,28.88],[-131.2,34.35],[-180.11,70.49]]},{"z":2.42}]},
@@ -175,9 +175,9 @@
       }
     ],
     "hashes": {
-      "shape": "fd79db471d62417a3464f6692bdda07793071a69950597fee41a21022665f2c4",
+      "shape": "2861c4d7c08b2596c4bfe64a664b87c6c9b150c6fc60f10fee76e549086ec0d4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "34aec78891b4c599c1ce38e4897a42470a28e889f864225e365ec9e2ad34759d"
+      "points": "c5d4af6cde6b24514d1826feefadad9146438c0b2d9c7162cf9613ddf3e87204"
     }
   },
   "comparison": {

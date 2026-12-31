@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4e565318-d587-49ea-bbec-1ca265ccb010",
-  "lots": ["3508001","3508055"],
+  "lots": ["3508001"],
   "name": {"text":"Market Square","source":"https://en.wikipedia.org/wiki/Market_Square_(San_Francisco)"},
   "sources": [
     "LiDAR",
@@ -19,7 +19,7 @@
       "why": "the points show their tops; what stands under them is not clear"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50958.2,26968.462],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[50957.22,26969.259],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-70.4,-15.95],[29.7,-15.95],[29.7,-66.2],[53.8,-66.2],[53.8,32.5],[-70.4,32.5]]},{"z":31}]},
@@ -111,9 +111,9 @@
       }
     ],
     "hashes": {
-      "shape": "e4c85f84865b6ea4b733e85484033207a66c0c6fe2c25977d49a9217219eee1e",
+      "shape": "ec84d0fd21086697690efd4f96e45e72e5415ce1a1b8e1e5711db80a8e11e5e5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2637b5b814ea278d379669636abee07a2e2b8d1da50eacb8814b094bd99c365f"
+      "points": "87bf315a44765cc09ae9dd0ee74805a88af044269c34eff07ba3dd847bbb8ac3"
     }
   },
   "comparison": {

@@ -24,7 +24,7 @@
       "why": "the courts are inside the building; only the glass is seen from outside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50991.327,27358.438],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[50991.881,27357.018],"angle":9.2},
   "outside": [
     {
       "part": "cornice",
@@ -96,21 +96,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6a500020db6ba6a5a88c986d2e040e4dcd242f5fa4336db80058b6ffd6d0552a",
-      "today": "d1dac7914b2ba695337d9522d61de3461b0267740569eb1592530dcd1d9d70ec",
-      "points": "83a1f593db7d244b4201a07e26877409d19c463791283e2447f1411b5b5816d6",
+      "shape": "7e35049077509db7b13ebc9d625767f25ec39cb6ac5c88267aacf80bc08b93d7",
+      "today": "c845e42234dd759b7650ec6d127928e8787be9343d74b08db6b2e74c525f8167",
+      "points": "b212cf362fc126def75332e4fcaa5c7b866bccac2b60638c15d0a11271c8bad1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 533653,
+    "points": 539765,
     "trees": null,
     "today": {
-      "wallM": 0.848,
-      "roofM": 0.97,
-      "triangles": 3656
+      "wallM": 0.616,
+      "roofM": 0.887,
+      "triangles": 3676
     },
     "model": {
-      "wallM": 0.224,
-      "roofM": 0.235,
+      "wallM": 0.292,
+      "roofM": 0.287,
       "triangles": 1220
     }
   }

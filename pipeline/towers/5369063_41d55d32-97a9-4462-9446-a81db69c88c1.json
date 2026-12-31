@@ -13,7 +13,7 @@
       "why": "the points show a level 0.6 m wide beside the next shed, and nothing under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52030.738,22557.152],"angle":4.7},
+  "frame": {"crs":"EPSG:7131","origin":[52030.723,22557.498],"angle":4.7},
   "shape": {
     "solids": [
       {"name":"long shed","levels":[{"z":0,"rect":[-20.7,-5,16.1,10.4]},{"z":4.1},{"z":6.6,"rect":[-20.7,2.7,16.1,2.8]}]},
@@ -32,28 +32,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "fd4f1fd5e994507a1011b864b8282a837188bcfec95957101eea5f5d34b163bd",
+      "shape": "3dc9768936c9e0d1133356060ebd830599fcf62a2c7f20690b268f9939dc618c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "fba9fd1ad783c587345b3ff2e3b660bd047cf1c2d69585ca422d9576e032bee2"
+      "points": "5feacce57632e239fdaec142fd43997867f446cd0a0119d74b01dc9e502343f4"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "fd4f1fd5e994507a1011b864b8282a837188bcfec95957101eea5f5d34b163bd",
-      "today": "79db0fd5c534931fee6f1e076785e1ba0ed42b58b1d09bfffb3f1f3541262104",
-      "points": "fba9fd1ad783c587345b3ff2e3b660bd047cf1c2d69585ca422d9576e032bee2",
+      "shape": "3dc9768936c9e0d1133356060ebd830599fcf62a2c7f20690b268f9939dc618c",
+      "today": "f50f1468886087736297126be17e722a1ee16d9974c17542bb2501605cc77a01",
+      "points": "5feacce57632e239fdaec142fd43997867f446cd0a0119d74b01dc9e502343f4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 66459,
+    "points": 64210,
     "trees": null,
     "today": {
-      "wallM": 0.415,
-      "roofM": 0.225,
-      "triangles": 224
+      "wallM": 0.372,
+      "roofM": 0.237,
+      "triangles": 212
     },
     "model": {
-      "wallM": 0.128,
-      "roofM": 0.191,
+      "wallM": 0.131,
+      "roofM": 0.215,
       "triangles": 68
     }
   }

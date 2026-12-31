@@ -18,7 +18,7 @@
       "why": "the two roofs run into each other"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51172.343,20179.597],"angle":-5.7},
+  "frame": {"crs":"EPSG:7131","origin":[51172.208,20179.842],"angle":-5.7},
   "shape": {
     "solids": [
       {"name":"upper west","levels":[{"z":0,"outline":[[-7.867,4.553],[-0.197,6.825],[-5.848,25.906],[-13.519,23.634]]},{"z":13.25},{"z":17.1,"outline":[[-0.292,6.797],[-0.197,6.825],[-5.848,25.906],[-5.944,25.877]]}]},
@@ -84,31 +84,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "5c4cf5192efa5dd56f13b2a8b674010f156f6cbfca76b21db89fa053c696cf54",
+      "shape": "354a545bdea940d5d23feee1401e1b74ae44542208d4f61191146b28700a6d7a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "92f53458514b398c6b25666ad37902dd90fba67c01611ab8ee708af27fda5040"
+      "points": "880f4d9780d7e361bfdaa9e16eb9f88368297b2416d17fe47bdab1df7d669d9c"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "5c4cf5192efa5dd56f13b2a8b674010f156f6cbfca76b21db89fa053c696cf54",
-      "today": "7f19e33fe0e00c8b6c969c9429ca98630f28aa775b7da2ad99bc24fd7ec0ce5d",
-      "points": "92f53458514b398c6b25666ad37902dd90fba67c01611ab8ee708af27fda5040",
+      "shape": "354a545bdea940d5d23feee1401e1b74ae44542208d4f61191146b28700a6d7a",
+      "today": "97b0bd711a01d152c31ce6e9146a6a1b82a6e1b290ab2f4b2652780a174d7ef6",
+      "points": "880f4d9780d7e361bfdaa9e16eb9f88368297b2416d17fe47bdab1df7d669d9c",
       "trees": "306105e2945e97106345de6cde8b18b9ec53ffedfb35c3a863f328d9c907b5ea"
     },
-    "points": 138722,
+    "points": 138797,
     "trees": {
       "places": 2,
-      "points": 7113
+      "points": 7039
     },
     "today": {
-      "wallM": 0.364,
-      "roofM": 0.193,
-      "triangles": 714
+      "wallM": 0.373,
+      "roofM": 0.199,
+      "triangles": 738
     },
     "model": {
-      "wallM": 0.338,
-      "roofM": 0.192,
+      "wallM": 0.349,
+      "roofM": 0.198,
       "triangles": 454
     }
   }

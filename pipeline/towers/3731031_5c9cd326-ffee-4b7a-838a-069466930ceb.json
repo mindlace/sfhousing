@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5c9cd326-ffee-4b7a-838a-069466930ceb",
-  "lots": ["3731031","3731033"],
+  "lots": ["3731031","3731033","3731055"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "The points show a wall 8.4 m high on the line, seen from both sides, and do not say whose it is"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51695.351,27022.561],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[51696.045,27022.3],"angle":45},
   "shape": {
     "solids": [
       {"name":"rear","levels":[{"z":0,"rect":[-6,-12.3,12.7,10.8]},{"z":5.7}]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "43c2837ff1b25cfe967b874f0ff1874ffbd7926faad589cf015818d937a1ac44",
-      "today": "d490e9313c2afffb0420c5aba16f47c1162d7aa879f6efb61e8661fc18816b22",
-      "points": "6fa9cbd867e22901d0e6cdd3fe0c9c236ff3f07593123aa4e01f2ee0d229e809",
+      "shape": "c328eee80878f17cca680a1bf843dc2facc663925e3e6af6ae3ad923e84dbdf9",
+      "today": "1aa0359d6c709c2e88a30fbbf32602a3e7010898068132e509e70bec3dd51887",
+      "points": "3b73d16398bc3bd4b482a87ca196a65b4c7cb720465c998f13dddfaf79b87269",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 51781,
+    "points": 52424,
     "trees": null,
     "today": {
-      "wallM": 0.312,
-      "roofM": 0.379,
-      "triangles": 206
+      "wallM": 0.202,
+      "roofM": 0.357,
+      "triangles": 190
     },
     "model": {
-      "wallM": 0.206,
-      "roofM": 0.156,
+      "wallM": 0.194,
+      "roofM": 0.12,
       "triangles": 216
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points show its top about two cells wide"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51297.438,25494.529],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51298.678,25494.209],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"west part","levels":[{"z":0,"rect":[-16.1,-8.8,4.8,8.8]},{"z":6.55},{"z":6.93,"rect":[-16.1,8.700000000000001,4.8,8.8]}]},
@@ -27,21 +27,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f5741fc79daba13eed881eb958d1ba91d38d63d2f79e4ef1c9c75e2e7511542d",
-      "today": "3ab0afa136735fde9a683b764320730a7eb4f72dd04bd2c2d3bc5e9ec851d5d6",
-      "points": "9e530a931cccf061fdff119dda0e98913a2fb047abe19993818302f212dbade9",
+      "shape": "78e79889db68fc955ddfd1e94fa6bded8aa3764b4663ea39553189a8806f1e9d",
+      "today": "cc9adb7af166b29a0a071519ef9b6aa7432d37d6a5a30f2b718817fb3a40afa3",
+      "points": "612442216522ce35040d753d356dde639cee4f28de921c205fd81c0633801174",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 51415,
+    "points": 55329,
     "trees": null,
     "today": {
-      "wallM": 0.48,
-      "roofM": 0.137,
-      "triangles": 252
+      "wallM": 0.227,
+      "roofM": 0.188,
+      "triangles": 258
     },
     "model": {
-      "wallM": 0.21,
-      "roofM": 0.114,
+      "wallM": 0.31,
+      "roofM": 0.224,
       "triangles": 114
     }
   }

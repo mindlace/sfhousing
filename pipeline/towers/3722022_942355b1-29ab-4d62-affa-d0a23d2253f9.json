@@ -13,7 +13,7 @@
       "why": "The points show their tops; whether they stand on legs is not seen."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52446.773,28026.039],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52446.021,28025.59],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-18.2,-25.4],[20.6,-25.4],[20.6,23.5],[-22.6,23.5],[-22.6,-4.6],[-18.2,-4.6]]},{"z":29.9}]},
@@ -44,21 +44,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "dfffef9cccbd034bf30c519fcae6afbea3465ce06387c2e454ad2f190235e172",
-      "today": "c9a636ed8d0172aab7603cd3e71c2eb8fdf21ece179fbb1af1f73c0c0364fded",
-      "points": "aff1183d2728da9bd4f7dffba2eb97037ee7822dcf919c57a1e99e50c372d762",
+      "shape": "453a9c6739fee2ccfde8195f25b3593da5717c9626cb261d0581817b243ed62f",
+      "today": "1cfd15f015ed0e54fb369b8a65c554bdd0d61a776c5152e3294f9ca4ae5c4176",
+      "points": "7eeb877a2e8f5057ff2fe18d8b4caa62aa21d505dd49a46336e071da0b66d30a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 401898,
+    "points": 400869,
     "trees": null,
     "today": {
-      "wallM": 0.331,
-      "roofM": 0.463,
-      "triangles": 914
+      "wallM": 0.305,
+      "roofM": 0.461,
+      "triangles": 910
     },
     "model": {
-      "wallM": 0.169,
-      "roofM": 0.213,
+      "wallM": 0.173,
+      "roofM": 0.21,
       "triangles": 362
     }
   }

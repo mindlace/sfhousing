@@ -23,7 +23,7 @@
       "why": "the next building stands against it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52182.78,23382.923],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52182.82,23383.326],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-29.6,-12.6],[35.7,-12.6],[25.15,7.6],[25.15,12.25],[-29.6,12.25]]},{"z":7.7}]},
@@ -43,28 +43,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "91e9fd06d5d528dd256d072fa1eae8d2cc654ab867af2a7b5512d72ff8563f6d",
+      "shape": "9ff92e45729c0e562d68b2f1f8004287357fc17c5bb55c20be5ab6968c47086f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4ae47ef3d7a701784efe5dc079a0f18058fa441266aba5f82483df2e89e51b96"
+      "points": "e65e2401e08b1a751e85f452bb5750c042eb51d7ead4b57cf488285294a114ce"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "91e9fd06d5d528dd256d072fa1eae8d2cc654ab867af2a7b5512d72ff8563f6d",
-      "today": "397c9e75c80fb4c1bc37fd4a0ba573d0408d79aec51388b994bbe3e6059dc7cc",
-      "points": "4ae47ef3d7a701784efe5dc079a0f18058fa441266aba5f82483df2e89e51b96",
+      "shape": "9ff92e45729c0e562d68b2f1f8004287357fc17c5bb55c20be5ab6968c47086f",
+      "today": "1fc33e81305f7541103e4f751d2dafe12b6f6de54d5ab2b4224aa99b17a3e12b",
+      "points": "e65e2401e08b1a751e85f452bb5750c042eb51d7ead4b57cf488285294a114ce",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 150412,
+    "points": 150054,
     "trees": null,
     "today": {
-      "wallM": 0.468,
-      "roofM": 0.17,
-      "triangles": 280
+      "wallM": 0.319,
+      "roofM": 0.164,
+      "triangles": 278
     },
     "model": {
-      "wallM": 0.246,
-      "roofM": 0.103,
+      "wallM": 0.244,
+      "roofM": 0.102,
       "triangles": 204
     }
   }

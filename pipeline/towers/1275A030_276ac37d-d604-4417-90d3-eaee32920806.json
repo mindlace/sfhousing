@@ -23,7 +23,7 @@
       "why": "the ground climbs to the south and west; the walls are carried down to the lowest ground"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47346.358,25586.564],"angle":19.8},
+  "frame": {"crs":"EPSG:7131","origin":[47346.395,25586.913],"angle":19.8},
   "shape": {
     "solids": [
       {"name":"upper deck","levels":[{"z":0,"outline":[[-56.1,-38.3],[-26.1,-38.3],[-26.1,2.6],[22.9,2.6],[22.9,-35],[42.7,-35],[42.7,-6.6],[44.9,-6.6],[44.9,11.7],[-48,11.7],[-48.8,7.6],[-49.6,5],[-50.9,2.7],[-52.6,0.8],[-54.6,-0.6],[-57.3,-1.5],[-61.1,-1.8],[-61.1,-15],[-56.1,-15]]},{"z":14.2}]},
@@ -177,9 +177,9 @@
       }
     ],
     "hashes": {
-      "shape": "768eece93ea7735bd5a7c85ff738cec5094b691670cff10ddccf0d91ca15a324",
+      "shape": "7ecfa27e1d382d8786de9231a6c1057bc3141a0bf48afa9786c48074767e3144",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a875003f0f0c2bac49db3f564953ccf404868de1dd544f74a5ebdeeb7acf1505"
+      "points": "44a6c37e990bc0b9802fab831785158c384914cdc2535a7a66e705d18a2914c1"
     }
   },
   "comparison": {

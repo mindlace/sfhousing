@@ -18,7 +18,7 @@
       "why": "the points show its shelves and its top, not what is behind them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52247.766,23733.653],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52247.766,23733.893],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-15.8,-20.45],[15.8,-20.45],[15.8,20.95],[-15.8,20.95]]},{"z":8.26},{"z":8.96,"outline":[[-0.05,-20.4],[0.05,-20.4],[0.05,20.95],[-0.05,20.95]]}]},
@@ -27,20 +27,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b486e741b6add963c0829139775f663503cb53daf9bccfccfea260574a39b0b6",
-      "today": "e1e48912b0b43dc54a44edef5ac973c80a0110b60a3d468f0f9232af3f9baa09",
-      "points": "6d5148a945ea92346ca4dd054af34d0d47e44c4d5822eaa7e1627251048020a9",
+      "shape": "7704b230f1fb275c1733678231902ac047b2a18c9d64df3e1ed935bb66b2c377",
+      "today": "7334a348650ac4b9b00210d76dfda0b986bba51bbdcf459cb680cf1e2d0af6c9",
+      "points": "76679017a4c554ac18f69c565424df2a5282fb1c0a3f5d2760fa8d048256f78b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 99959,
+    "points": 100088,
     "trees": null,
     "today": {
-      "wallM": 0.218,
-      "roofM": 0.094,
-      "triangles": 24
+      "wallM": 0.273,
+      "roofM": 0.126,
+      "triangles": 56
     },
     "model": {
-      "wallM": 0.161,
+      "wallM": 0.162,
       "roofM": 0.047,
       "triangles": 28
     }

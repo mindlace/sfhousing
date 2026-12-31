@@ -18,7 +18,7 @@
       "why": "set as far in as the south wall is; trees hide it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45916.219,29704.312],"angle":17.5},
+  "frame": {"crs":"EPSG:7131","origin":[45917.459,29703.992],"angle":17.5},
   "shape": {
     "solids": [
       {"name":"middle walls","levels":[{"z":0,"rect":[-9.2,-15,6.9,15.4]},{"z":7.3}]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f8ab163ed1329c55ffd765099fa1a5d2608abe0cc5995c7283231fd50fa0dfab",
-      "today": "7fd551f688379ff32bad1ef5f19ca833ecf23a25f4e0a75da3272ee712967696",
-      "points": "a87e3ff81ae6be84ff50be17cc92c4b9f774fed33c621d757c1f971d77fbfe9e",
+      "shape": "858ba60d6dfec348843c030dc77df26b7d8c6294afccabee2ebae76ba15d97a0",
+      "today": "01a8508a1f619696a38c02e2a7a9ddbce7688e8f160a8c750f0c7d0b44c73261",
+      "points": "c31b778dbdf48ee2096553f8a52d26edc894db388b64f8bb4bf9ee45bc2e3c3c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 125153,
+    "points": 118610,
     "trees": null,
     "today": {
-      "wallM": 0.493,
-      "roofM": 0.138,
-      "triangles": 292
+      "wallM": 0.332,
+      "roofM": 0.072,
+      "triangles": 326
     },
     "model": {
-      "wallM": 0.487,
-      "roofM": 0.097,
+      "wallM": 0.345,
+      "roofM": 0.085,
       "triangles": 316
     }
   }

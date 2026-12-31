@@ -13,7 +13,7 @@
       "why": "the points on its back wall are few"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53275.344,24221.255],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53274.863,24222.107],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-30.46,-11.35],[29.9,-11.35],[29.9,-2.6],[30.46,-2.6],[30.46,11.3],[-30.46,11.3]]},{"z":3},{"z":3,"rect":[-30.46,-11.35,30.46,11.3]},{"z":6.35}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c22c1cb4eb6a95e9cf83a383c1e75c2f0975fea35a5500fc2241c80216be5c53",
-      "today": "963f740df2d6f47f73afc6bbffecaa9a15670a770d3f1b9c8291e32c7212df5e",
-      "points": "92e96ec86e39a865a1a74e6e997245d142ea81e8e10b49bfbff93a016ae7a883",
+      "shape": "5124ab8fae186540df06ba89a6e3805593fa0bd7f22951752567a2b22fe4bb8b",
+      "today": "a36540dd255ce70b3c4d0d0011f2bc12a0c07128280e245177fe4ebabfb68d94",
+      "points": "41b8ea4cc689fe13fb4e275d2f3281638d7946be5676e22125409f33167756e1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 120502,
+    "points": 126839,
     "trees": null,
     "today": {
-      "wallM": 0.065,
-      "roofM": 0.158,
-      "triangles": 108
+      "wallM": 0.336,
+      "roofM": 0.148,
+      "triangles": 126
     },
     "model": {
-      "wallM": 0.056,
-      "roofM": 0.067,
+      "wallM": 0.138,
+      "roofM": 0.154,
       "triangles": 228
     }
   }

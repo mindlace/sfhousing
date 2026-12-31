@@ -23,7 +23,7 @@
       "why": "points show the top only; its posts are left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45291.838,28595.746],"angle":1.3},
+  "frame": {"crs":"EPSG:7131","origin":[45291.783,28595.817],"angle":1.3},
   "shape": {
     "solids": [
       {"name":"long block walls","levels":[{"z":0,"outline":[[-13.8,-8.6],[-10.1,-8.6],[-10.1,-7.9],[6.6,-7.9],[6.6,-8.6],[10.5,-8.6],[10.5,-7.9],[32,-7.9],[32,-0.4],[-13.8,-0.4]]},{"z":8.05}]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "51786d4dfe835c0629b630b0139e1791e9eb51c9e2465dfb5e2cd97a0c575f9c",
-      "today": "2a721d63d13ce00e209976f7d9564c16cb79d6c8de54525676240b0440ef7a0c",
-      "points": "be1fc5f96ab751cdbc3fddbed3066ed69bf0b3d5c7f8112a6bf7b6c6f3255a28",
+      "shape": "e54eb06c7097b29ef83ad4281ec7793ef4b4fbf5e7ff4ad2822a6c1f0a031122",
+      "today": "0011c098da639b01933cc9fc7e0a8c7ec0dfdbad08d113d6cd038072762713d0",
+      "points": "757fb5423ac15a863eadbaa5244fba9f37d51b12f6c3de419cb1ba50638858cb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 81392,
+    "points": 81180,
     "trees": null,
     "today": {
-      "wallM": 0.386,
-      "roofM": 0.152,
-      "triangles": 104
+      "wallM": 0.566,
+      "roofM": 0.145,
+      "triangles": 96
     },
     "model": {
-      "wallM": 0.127,
-      "roofM": 0.11,
+      "wallM": 0.114,
+      "roofM": 0.132,
       "triangles": 154
     }
   }

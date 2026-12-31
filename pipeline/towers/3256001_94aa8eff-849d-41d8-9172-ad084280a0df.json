@@ -18,7 +18,7 @@
       "why": "a large tree hides much of the court"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46172.294,21945.109],"angle":-2.4},
+  "frame": {"crs":"EPSG:7131","origin":[46173.947,21944.466],"angle":-2.4},
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-24.1,-10.4],[-10.7,-10.4],[-10.7,32.8],[-24.1,32.8]]},{"z":3.65}]},
@@ -114,9 +114,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "8bb9847c00b10fb6fdfbc0892cbb6a4961efc4a36ee14ad8a2e21083d136584d",
+      "shape": "3de6040907667ecb62afbd9829814309e046f5b009b9b5ed86fe669407698385",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bacd540d6a19df9130381fd4615968f466b393beeee885525751f6d97fd2f5b6"
+      "points": "c0c385fecc51ada217dc25f5dc96062316e2bdaf9517803c10cfd95dc0293f9d"
     }
   },
   "comparison": {

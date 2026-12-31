@@ -33,7 +33,7 @@
       "why": "its walls are hidden under its eaves"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47916.248,27280.798],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[47916.551,27280.77],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"house","levels":[{"z":0,"outline":[[-6,-16.1],[11.85,-16.1],[11.85,17.05],[-9.05,17.05],[-9.05,10.35],[-6,10.35]]},{"z":12.25}]},
@@ -56,21 +56,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2533ea088d385ace16b249ffd54df07966bb4ac136d8c5164f734a997528b51f",
-      "today": "dff3e9f9219ff54bc6f90173c5455d4066a9b019ebcc5c36449ae27231030303",
-      "points": "73fa965a1250bde98e041f3d94af327b2b189b2a581ecba670b13a106fe589b0",
+      "shape": "40b0e5817314822d9e89c29166e53d5debf1adf96a4ae66c29cf0aa5aa4a0665",
+      "today": "70a513d6c421885dcd006431e7841e575845635bd456a81b1174aeb6679ad3f0",
+      "points": "ca761464db160c559359c4efed7fc97fe58a01b05179ac1e1114f7eceac8b7f4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 117112,
+    "points": 117092,
     "trees": null,
     "today": {
-      "wallM": 0.807,
-      "roofM": 0.173,
-      "triangles": 254
+      "wallM": 0.603,
+      "roofM": 0.161,
+      "triangles": 294
     },
     "model": {
       "wallM": 0.132,
-      "roofM": 0.116,
+      "roofM": 0.122,
       "triangles": 336
     }
   }

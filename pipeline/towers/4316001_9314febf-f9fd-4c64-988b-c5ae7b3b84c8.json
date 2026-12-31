@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[53356.978,24085.831],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53356.803,24085.923],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","box":[-13.47,-13.7,0,13.6,13.75,6.72]},
@@ -17,21 +17,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d752d7ac7ca187dfe79cdb4b370dadffd8dd32aced6f09bf445af352cb6093d3",
-      "today": "64e07f1dc4bdc7ba641741aa21e4594dd52e3dcdb176a9b7c6d7421548cdfb19",
-      "points": "c636553d6360424a75d70fca4e19911a708bab8d7f94d91ab8d3ca55f717f933",
+      "shape": "94580e0eb54a28d375ccaebce1f160a5bd6a92d14a099ba10a5f50807b177abe",
+      "today": "2c0b157d8ad3411245e1deb8e4869e399fdcb6c238ea6d04b40490974e8bfd5e",
+      "points": "31e01b2e6106575e9a55e7b0d6f24e13772e8cef684454ef69d9fde565b50e95",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 51772,
+    "points": 54146,
     "trees": null,
     "today": {
-      "wallM": 0.103,
-      "roofM": 0.148,
+      "wallM": 0.175,
+      "roofM": 0.168,
       "triangles": 52
     },
     "model": {
-      "wallM": 0.028,
-      "roofM": 0.114,
+      "wallM": 0.047,
+      "roofM": 0.135,
       "triangles": 40
     }
   }

@@ -13,7 +13,7 @@
       "why": "the lower shed beyond it is a separate building and hides the wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53040.646,23418.27],"angle":-34.2},
+  "frame": {"crs":"EPSG:7131","origin":[53041.886,23417.95],"angle":-34.2},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"rect":[-9,-21.9,9.4,12.1]},{"z":6.95},{"z":7.8,"rect":[0.15000000000000002,-21.9,0.25,12.1]}]},
@@ -31,28 +31,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "44c1f1efeaf33a4bf6ccbfe2be0490164e5f007198ea01cef5ff35738e0f730d",
+      "shape": "bbcfa98f40e164f85dca499c25a2124c2540211d2100eb5e97cfc8fe7a0e560d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3e26bca2544f305f93e1d795ff735908081023e9a177b2510d28febb95d895e6"
+      "points": "8ac052c6237cb979f56f86fa2859dd126934b20991f7713e757cb6fdbf7b28c6"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "44c1f1efeaf33a4bf6ccbfe2be0490164e5f007198ea01cef5ff35738e0f730d",
-      "today": "f4490180e2b122f66c18057df9ede1ca73f8c99da213ffd170cde6b531a4d206",
-      "points": "3e26bca2544f305f93e1d795ff735908081023e9a177b2510d28febb95d895e6",
+      "shape": "bbcfa98f40e164f85dca499c25a2124c2540211d2100eb5e97cfc8fe7a0e560d",
+      "today": "131c90fd01b776f1a627496275866e24100110c3364c681d33f6d25f4df400de",
+      "points": "8ac052c6237cb979f56f86fa2859dd126934b20991f7713e757cb6fdbf7b28c6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 90239,
+    "points": 88881,
     "trees": null,
     "today": {
-      "wallM": 0.552,
-      "roofM": 0.085,
-      "triangles": 60
+      "wallM": 0.295,
+      "roofM": 0.099,
+      "triangles": 64
     },
     "model": {
-      "wallM": 0.208,
-      "roofM": 0.061,
+      "wallM": 0.228,
+      "roofM": 0.063,
       "triangles": 72
     }
   }

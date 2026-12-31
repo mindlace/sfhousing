@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "d77f9066-bc97-45da-9508-fa6bd3cb5dd9",
-  "lots": ["3765023","3765714"],
+  "lots": ["3765023","3765714","3765715"],
   "name": {"text":"One Rincon Hill","source":"https://en.wikipedia.org/wiki/One_Rincon_Hill"},
   "sources": [
     "LiDAR",
@@ -46,7 +46,7 @@
       "why": "measured on one side of each crown and drawn all round"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53092.62,28005.513],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[53094.517,28005.096],"angle":44.8},
   "outside": [
     {
       "part": "north lobby canopy",
@@ -415,9 +415,9 @@
       }
     ],
     "hashes": {
-      "shape": "202b27564704bcd640aa6c8a4086b18a6f3d28f7a7182d49cf4d278b2916043b",
+      "shape": "6df037ef1e6e667a1632e78372b2de6a1c2a421af3459ebb403531bbaafd9bd2",
       "outside": "4663f1b59dd02af09092c6edaa15c5fbd8f5dd4a51a7e986064bc6d843b864c3",
-      "points": "77386dbf3ca311a691ef18e5a5922f30b15d0483b63d2fc224f77126d64c184e"
+      "points": "0e8dd393a05c2ffa62cf43414b0efad18bd49c32b5cf7f21b9d4acd6acd6e442"
     }
   },
   "comparison": {

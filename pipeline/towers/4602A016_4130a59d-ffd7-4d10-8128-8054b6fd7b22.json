@@ -13,7 +13,7 @@
       "why": "the points show its outer face and top, little below 2 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54112.896,22686.404],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54112.954,22686.734],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"parapet","levels":[{"z":0,"outline":[[-21.1,-17.2],[21.9,-17.2],[21.9,17.25],[-21.1,17.25]],"holes":[[[-20.6,-16.7],[21.4,-16.7],[21.4,16.75],[-20.6,16.75]]]},{"z":7.55}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "017df2ca1ebecfd92cf495f315cf4faef0b529078a53f85ee9e0da6685836b24",
-      "today": "b624eb4c8d4182d70097fcd813f2e67f39175e05814518623aecf8e8a72fa898",
-      "points": "3228fb21069cebd1ffcf3b011c3d6cdb7d91a4be444cb61849deb7923d435e3a",
+      "shape": "b22c9a22faa83eebf672fe2d8af788589e63c1da99d24febc6aad207f73a15d3",
+      "today": "9654981c02b80f7a25af7fabbf9b6da31684a0aa5a2b8290ed263a67fca3b30c",
+      "points": "2b6d15087dad6783ed4e9ab1bea940565b53991455d1dcaa317e384171044776",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 115084,
+    "points": 113411,
     "trees": null,
     "today": {
-      "wallM": 0.482,
-      "roofM": 0.23,
-      "triangles": 44
+      "wallM": 0.183,
+      "roofM": 0.195,
+      "triangles": 68
     },
     "model": {
-      "wallM": 0.211,
-      "roofM": 0.07,
+      "wallM": 0.199,
+      "roofM": 0.073,
       "triangles": 64
     }
   }

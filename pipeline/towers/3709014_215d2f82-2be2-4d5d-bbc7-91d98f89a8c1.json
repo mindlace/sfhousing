@@ -47,7 +47,7 @@
       "why": "photos show the dark slot; the points show only the edges about it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52566.763,28574.574],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52568.003,28574.254],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"ground floor","box":[-20.7,-28.6,0,17.95,30.9,5.3]},
@@ -184,21 +184,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "94557eccbc3c0abde661d9d02f210feb5af63b7038a640414e30dce3b0a270cd",
-      "today": "607b2fa241645a5d798bac750ae455a880316006c86b9cd3c4fae494feef1726",
-      "points": "d529b0c036e5e3eb0bade8927c74534a845a9557099fd5404366350867b7e535",
+      "shape": "6cd343359cfde7a644753e5fc8039a20dfe83e73f00cffc76617ff0d5eb0cb22",
+      "today": "c21221b5d1b6a7dd469ad21741d2996b2961668c96bbc85ac178bceaa5e0007c",
+      "points": "f1bc1f04013dba492db3f4fd048ce0dd2788f37462b39726cf9e6597cf54fcbc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 585364,
+    "points": 586167,
     "trees": null,
     "today": {
-      "wallM": 1.251,
-      "roofM": 0.439,
-      "triangles": 1228
+      "wallM": 0.428,
+      "roofM": 0.39,
+      "triangles": 1254
     },
     "model": {
       "wallM": 0.062,
-      "roofM": 0.165,
+      "roofM": 0.168,
       "triangles": 20654
     }
   }

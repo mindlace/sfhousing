@@ -13,7 +13,7 @@
       "why": "read from the roof points to about 0.1 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53378.905,21301.11],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53378.961,21301.498],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"walls and parapet","levels":[{"z":0,"rect":[-11.5,-18.9,11.45,11.7],"holes":[[[-11.15,-18.55],[-11.15,11.35],[11.1,11.35],[11.1,-18.55]]]},{"z":7.15}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "04bf3cce07ce116dc87e9e23b18c0cb36f0ec8a845c875937682f9f2e1e1b832",
-      "today": "2ecaf4623370a94184b3ff568d3cb575419f224bc750eff80686f7a46618f2f1",
-      "points": "687f78f229ab789a2259164e461ae5b4dd691e4461b3ea5f80149360bbb9b9d8",
+      "shape": "112f34e61f71d0efe52405dff74d12019d9b625f22f8d67e20e5a7f6fcfee489",
+      "today": "e4aad92b65fcdda474f37cb8af6fec2ce0285206d9d0f47db695b72a40d7a177",
+      "points": "2c9cdda28a85a472e9b20d2d0b19e0e06ba347a210fb19e28e6d39e426a35761",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 87663,
+    "points": 86876,
     "trees": null,
     "today": {
-      "wallM": 0.294,
-      "roofM": 0.203,
-      "triangles": 120
+      "wallM": 0.248,
+      "roofM": 0.213,
+      "triangles": 188
     },
     "model": {
-      "wallM": 0.236,
-      "roofM": 0.092,
+      "wallM": 0.245,
+      "roofM": 0.1,
       "triangles": 40
     }
   }

@@ -13,7 +13,7 @@
       "why": "the building next door hides most of it from the survey"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51170.255,25147.132],"angle":2.6},
+  "frame": {"crs":"EPSG:7131","origin":[51170.885,25147.096],"angle":2.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-15.6],[15.6,-15.2],[14.9,15.7],[-15.9,15.1]]},{"z":6.1}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "dc4a504fe57b3450127d7f89b1f3208cf813ff87f9a38ed483018c5d65a48efe",
-      "today": "fd47444345d85eecaeaa6aeea6b1848b5df1cbdcc2fa34fae6f67fd8bdcf9d69",
-      "points": "d549306bcc4cf8a00d83772eccd208bef530ef60a2a90474ab5089f1d493fede",
+      "shape": "ece64312f948ce6ca80dea2aa4fcedd0b9a2efc3056522f97d74fce10b30ebdd",
+      "today": "d3597c5b0bb216a11c1f8a15ad4f812689ad14c67291f9218d47782baa43d37b",
+      "points": "3909bb05913a2cbe3297b9f0321c68ff54378754f5095ab949a4e52b9209afc7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 64624,
+    "points": 64173,
     "trees": null,
     "today": {
-      "wallM": 0.381,
-      "roofM": 0.192,
-      "triangles": 32
+      "wallM": 0.44,
+      "roofM": 0.185,
+      "triangles": 40
     },
     "model": {
-      "wallM": 0.301,
-      "roofM": 0.174,
+      "wallM": 0.302,
+      "roofM": 0.168,
       "triangles": 30
     }
   }

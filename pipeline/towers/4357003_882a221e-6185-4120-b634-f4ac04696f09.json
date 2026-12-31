@@ -23,7 +23,7 @@
       "why": "its lower walls are only partly seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53634.867,23944.016],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53636.228,23943.749],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-26.95,-26.1,22.4,28.7]},{"z":6.4},{"z":6.6,"rect":[-26.95,-26.1,-15,28.7]},{"z":7.1,"rect":[-26.95,-26.1,-26.85,28.7]}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "03e3ad33cb049d643fff65bfa1b3f9c933a603173fd76bced85809685656efe1",
-      "today": "a27840248de1d3ea4f8ddd5ba862bf67ff3299d041f72574d6eda0e4ce76eb0d",
-      "points": "0399537d81df7e82a4c6509e422670b9b26724be66e7a5192aefdbf230fe5f26",
+      "shape": "b4f8e25fd22e158c262324e826cced6b325711b587aa325691ba25d404ad49e1",
+      "today": "37cc4baf94428c3819c4fbf553085a47fa6bb6d0b68d4310f709e9cbe3e3749f",
+      "points": "d497d5852abac5f6d72a9da2f73109495c9ee8959bda75608f1c8824336e93fd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 216090,
+    "points": 215628,
     "trees": null,
     "today": {
-      "wallM": 0.606,
-      "roofM": 0.31,
-      "triangles": 44
+      "wallM": 0.462,
+      "roofM": 0.269,
+      "triangles": 64
     },
     "model": {
-      "wallM": 0.24,
-      "roofM": 0.121,
+      "wallM": 0.242,
+      "roofM": 0.115,
       "triangles": 96
     }
   }

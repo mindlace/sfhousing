@@ -33,7 +33,7 @@
       "why": "the points show its height"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47339.643,20260.247],"angle":0.5},
+  "frame": {"crs":"EPSG:7131","origin":[47341.403,20260.281],"angle":0.5},
   "shape": {
     "solids": [
       {"name":"gym","levels":[{"z":0,"rect":[13.9,-17.6,34.7,15.9]},{"z":7.7},{"z":7.7,"rect":[12.4,-18,36.2,16.3]},{"z":8},{"z":9.23,"rect":[14.8,-18,33.8,16.3]},{"z":10.22,"rect":[17.3,-18,31.3,16.3]},{"z":10.91,"rect":[19.8,-18,28.8,16.3]},{"z":11.3,"rect":[22.3,-18,26.3,16.3]},{"z":11.4,"rect":[24.25,-18,24.35,16.3]}]},
@@ -55,21 +55,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0e0cd0442b44584caf35fd3e6487e878aaa49c2600b4222ab01f590795d01631",
-      "today": "87d1d82660dc3d8098ba720433bdd420684e048df86472428ac8a16a0200d650",
-      "points": "956879519cf2973dfae66dd29ac7ef67423ad428c559043426d56832672a4a2a",
+      "shape": "8204afac87b16a904d811625d13743e7677539c30c9b1b08392940b91a9d20f4",
+      "today": "da750495f8b3d9f6c8095f446693d0085e6ff35c7b5d0bdf3a013b424d1e8b01",
+      "points": "65fa93d9781ba4c7fabeeb65a353daaa8803d8ef6aab5769ba69c7515ce5d787",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 271582,
+    "points": 254787,
     "trees": null,
     "today": {
-      "wallM": 0.949,
-      "roofM": 0.565,
-      "triangles": 164
+      "wallM": 0.982,
+      "roofM": 0.568,
+      "triangles": 142
     },
     "model": {
-      "wallM": 0.563,
-      "roofM": 0.131,
+      "wallM": 0.561,
+      "roofM": 0.129,
       "triangles": 412
     }
   }

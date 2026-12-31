@@ -23,7 +23,7 @@
       "why": "the overhang is under 0.5 m and few points reach the wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50000.137,25303.883],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[49999.553,25304.727],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-84.3,-15.9],[-65.3,-15.9],[-65.3,14.7],[-31.8,12.6],[-31.8,11.6],[0.3,11.6],[0.3,30.73],[-84.3,36.1]]},{"z":14.55}]},
@@ -78,28 +78,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "77381f7e67b03af2c2839f465b4552d9f36556e0d370187614cea3434f09f994",
+      "shape": "d68789ba132859534d06073904dba188a0a04c4c3d6567c92af67f9ec6174ddc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2f663ee44b22c1522907d887751832fb811c62d6ae9efaf072044cb935759d9d"
+      "points": "c66c9322dd839c13cf853ae32198883d20a454a5f6785c18bd8f5a2f6931e435"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "77381f7e67b03af2c2839f465b4552d9f36556e0d370187614cea3434f09f994",
-      "today": "9f8a94eecc0cd83170f57e29de9bd44998e80d001123fc5e1f2074577084b2d0",
-      "points": "2f663ee44b22c1522907d887751832fb811c62d6ae9efaf072044cb935759d9d",
+      "shape": "d68789ba132859534d06073904dba188a0a04c4c3d6567c92af67f9ec6174ddc",
+      "today": "480d0179592a5424f2cea9a6b82478782630026eaa90fb33c0d5827b2252432c",
+      "points": "c66c9322dd839c13cf853ae32198883d20a454a5f6785c18bd8f5a2f6931e435",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 933998,
+    "points": 938946,
     "trees": null,
     "today": {
-      "wallM": 0.632,
-      "roofM": 1.24,
-      "triangles": 1670
+      "wallM": 0.769,
+      "roofM": 1.228,
+      "triangles": 1652
     },
     "model": {
       "wallM": 0.325,
-      "roofM": 0.19,
+      "roofM": 0.184,
       "triangles": 1146
     }
   }

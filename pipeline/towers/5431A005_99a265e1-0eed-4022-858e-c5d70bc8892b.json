@@ -13,7 +13,7 @@
       "why": "the points show only its roof, at 5.7 to 6.7 m; the mapped footprint includes it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52711.821,21009.93],"angle":-16.7},
+  "frame": {"crs":"EPSG:7131","origin":[52712.895,21010.079],"angle":-16.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-33.9,-22.6,33.4,23.6]},{"z":6.6},{"z":6.7,"rect":[-32.8,-21.4,32.4,22.4]},{"z":8.7,"rect":[-27.8,-18.2,27.6,19.2]}]},
@@ -22,15 +22,15 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1c999565b5c7a78efc6cb4cf8f99a7329fd52c9d37afbe4a889156eaa82f1c54",
-      "today": "f75af93693fb4622342f83b2cbcc8c9aca37d5e6346be66ee8669bf8276d682b",
-      "points": "8fafb5f719d719d93ec225bfc7be22e0c47277c4129305bc085f9c6c066aa870",
+      "shape": "a5ef0fcc0790a954d61fb71da970b53be102b87c495146b8f615bd5de6f00ae8",
+      "today": "cf9c796b109ecf020560b452c3e20a7ff8968a8e879e25cddfd820aa204fe3b3",
+      "points": "25af369cb68b4c3d50c83f6d42749910ee1cf35134703f36252eaa322c5106c1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 200004,
     "trees": null,
     "today": {
-      "wallM": 0.205,
+      "wallM": 0.196,
       "roofM": 0.46,
       "triangles": 28
     },

@@ -13,7 +13,7 @@
       "why": "it stands against the taller neighbour and no points show it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51635.79,27126.192],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51636.484,27125.931],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-7.4,-15.25,7.45,15.2]},{"z":9.8}]},
@@ -28,21 +28,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "40622c45894247bde5438d5f801e873c3f8d9a8e774f2192d8ffb33f02183292",
-      "today": "12b8ca529d40c1404f5efd43704a3d2dfec0f9e5c036ce506b13152270308d35",
-      "points": "6c2cb073ebfc226cc3037ad901243a2d212fc3ca3df65c8926047b567367ad24",
+      "shape": "3f86c6971d3e449f9cc623ed3b52a6fc906cee2ac419b5af654bc11a7dd19c33",
+      "today": "26ca9985790cf1d3b10bbef5f75aee3fb82f6f5652005715cd152f4d18e75d66",
+      "points": "4eb8004ff736c0c8983dd6ea3b98701bddbb410bf1778120a53905cf1f033a25",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 47057,
+    "points": 43521,
     "trees": null,
     "today": {
-      "wallM": 0.187,
-      "roofM": 0.563,
-      "triangles": 52
+      "wallM": 0.319,
+      "roofM": 0.161,
+      "triangles": 60
     },
     "model": {
-      "wallM": 0.12,
-      "roofM": 0.466,
+      "wallM": 0.112,
+      "roofM": 0.115,
       "triangles": 82
     }
   }

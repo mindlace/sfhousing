@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "18f0c080-b871-4987-b9c1-07b6bd8c8d88",
-  "lots": ["5423A012","5423A013"],
+  "lots": ["5423A012"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "the points give the height of the raised gable ends, not a clear inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52519.212,21687.199],"angle":-14},
+  "frame": {"crs":"EPSG:7131","origin":[52519.452,21687.887],"angle":-14},
   "shape": {
     "solids": [
       {"name":"south gable roof","levels":[{"z":0,"outline":[[-31.8,-18.3],[31.41,-18.3],[37.99,-1.3],[-31.8,-1.3]]},{"z":6},{"z":9.35,"outline":[[-31.8,-9.8],[34.7,-9.8],[34.74,-9.7],[-31.8,-9.7]]}]},
@@ -55,28 +55,28 @@
       }
     ],
     "hashes": {
-      "shape": "01084e5c61d0d310ed61266222e1a05f063b31dc08613d007fce7c5593e33b3a",
+      "shape": "632de136f060343e88c708f745913c94ada70379f12c83ee7ded1134aa32299e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "730ad521eda68ef87211d8f2512799cbc452e6fb7c51bb62f1e71369a86177f8"
+      "points": "f98fae3ef641fd660d520aade422aadee3f170cd84540d79a6c9ff1e32c6393b"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "01084e5c61d0d310ed61266222e1a05f063b31dc08613d007fce7c5593e33b3a",
-      "today": "b1de4887e68057dee98246009682f3db8e5f18bde6d7d417fa9ba188c6896f1e",
-      "points": "730ad521eda68ef87211d8f2512799cbc452e6fb7c51bb62f1e71369a86177f8",
+      "shape": "632de136f060343e88c708f745913c94ada70379f12c83ee7ded1134aa32299e",
+      "today": "d9a06df7af55098a5407cb1704cae5676ba7ea20d086060e8b889c34985219a1",
+      "points": "f98fae3ef641fd660d520aade422aadee3f170cd84540d79a6c9ff1e32c6393b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 171326,
+    "points": 170348,
     "trees": null,
     "today": {
-      "wallM": 0.603,
-      "roofM": 0.875,
-      "triangles": 28
+      "wallM": 0.579,
+      "roofM": 0.866,
+      "triangles": 12
     },
     "model": {
-      "wallM": 0.107,
-      "roofM": 0.066,
+      "wallM": 0.108,
+      "roofM": 0.064,
       "triangles": 192
     }
   }

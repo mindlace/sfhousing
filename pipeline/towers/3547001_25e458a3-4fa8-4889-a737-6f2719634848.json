@@ -14,7 +14,7 @@
       "why": "read off the roof points, which show the tops only roughly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50590.234,25977.824],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[50591.279,25977.854],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"drill hall walls","box":[-42.3,-35.8,0,14.5,35.4,12.8]},
@@ -43,20 +43,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4ccba4243baa3a8713861936c12b4ddb4dfe7bda993cb390ee1bae0fd5983f47",
-      "today": "5107b869698d177823d2161b0a4c0149daf1a1c93c4855fc059f9a48bcaf6097",
-      "points": "822f71aec06a7e0b06c2ab8e446aeefd752f3bb14837db44915f7f46bd5210d6",
+      "shape": "36d1fc0e6b28351c1c5e5fd8b2f95bfcfa7ec68c5d3f2c9f04e6b2538ea61b56",
+      "today": "2331b3654d1dd939424e40558ea5b19a5759b05e00c7a15356193f9b0fe0838e",
+      "points": "a89f5120495fd9f0031cb6ef0406f81e9de05ea68f3d7f3c1f3682da468c5e70",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 496886,
+    "points": 500748,
     "trees": null,
     "today": {
-      "wallM": 0.457,
-      "roofM": 0.934,
-      "triangles": 692
+      "wallM": 0.472,
+      "roofM": 0.95,
+      "triangles": 840
     },
     "model": {
-      "wallM": 0.194,
+      "wallM": 0.185,
       "roofM": 0.125,
       "triangles": 748
     }

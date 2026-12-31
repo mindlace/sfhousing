@@ -1,0 +1,46 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "27483e8e-cace-445a-b747-852bbc876eef",
+  "lots": ["4913015","4913016"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south, east and west walls",
+      "value": "under the roof edge",
+      "why": "few points reach these walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53128.864,20884.071],"angle":-35.6},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-18.5,-15.3,18.3,15.2]},{"z":5.25},{"z":5.65,"rect":[-9.8,-15.3,18.3,15.2]},{"z":6.25,"rect":[3,-15.3,3.1,15.2]}]},
+      {"name":"ridged skylight 1","levels":[{"z":5,"rect":[-17.9,-12,17.9,-10.8]},{"z":5.55},{"z":5.95,"rect":[-9.8,-12,17.9,-10.8]},{"z":6.55,"rect":[3,-12,3.1,-10.8]}]},
+      {"name":"ridged skylight 2","levels":[{"z":5,"rect":[-17.9,-4.3999999999999995,17.9,-3.1999999999999997]},{"z":5.55},{"z":5.95,"rect":[-9.8,-4.3999999999999995,17.9,-3.1999999999999997]},{"z":6.55,"rect":[3,-4.3999999999999995,3.1,-3.1999999999999997]}]},
+      {"name":"ridged skylight 3","levels":[{"z":5,"rect":[-17.9,3.1999999999999997,17.9,4.3999999999999995]},{"z":5.55},{"z":5.95,"rect":[-9.8,3.1999999999999997,17.9,4.3999999999999995]},{"z":6.55,"rect":[3,3.1999999999999997,3.1,4.3999999999999995]}]},
+      {"name":"ridged skylight 4","levels":[{"z":5,"rect":[-17.9,10.8,17.9,12]},{"z":5.55},{"z":5.95,"rect":[-9.8,10.8,17.9,12]},{"z":6.55,"rect":[3,10.8,3.1,12]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7827b443e84234abc4ace7025a6c10b337b20d5b0ca4f686796f579479661a2f",
+      "today": "d66525e060e436f61a7bfeded65eba42fc47407019c6d690961db042d49aa0d3",
+      "points": "6831b925b5e803b2f2dd730849b30e5fec58838d6cfaba189431457a1f4ef10e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 84972,
+    "trees": null,
+    "today": {
+      "wallM": 0.072,
+      "roofM": 0.119,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.119,
+      "roofM": 0.068,
+      "triangles": 200
+    }
+  }
+}

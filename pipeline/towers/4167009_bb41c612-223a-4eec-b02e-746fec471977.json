@@ -23,7 +23,7 @@
       "why": "The points show tops of ducts and units only."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52952.339,24820.976],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52951.813,24821.696],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"low west hall","box":[-13.05,-16.1,0,-6.5,14.9,6]},
@@ -41,17 +41,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a7e6e054758dcdcc9328529f334ddb892b6ed7a225cd8d1394a766c552d15071",
-      "today": "5a2fec546a80165e30088f02eaeacf84ed84870a93ea98341710dfd4d73db894",
-      "points": "d6c1ebd15b1a9df85f1dd634cef7522e1c2493a29b2706975d515914694511bb",
+      "shape": "505d1504dda1881947340a5611dd4ba9b6d22b3290530c72b1b674ddd4fbac8d",
+      "today": "efd88b3ffb9a7a87aa5766abbac333902017500020fa2a6bc28dca58408027f8",
+      "points": "7b4957a263579fb4244078dda59aaf004932bcad8162e3550b9085d59adaab8f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 58815,
     "trees": null,
     "today": {
-      "wallM": 0.685,
-      "roofM": 0.156,
-      "triangles": 274
+      "wallM": 0.666,
+      "roofM": 0.165,
+      "triangles": 300
     },
     "model": {
       "wallM": 0.147,

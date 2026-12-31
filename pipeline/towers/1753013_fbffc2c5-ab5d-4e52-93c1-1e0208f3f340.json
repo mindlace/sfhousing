@@ -18,7 +18,7 @@
       "why": "The points see little under their roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46963.172,25610.029],"angle":2.9},
+  "frame": {"crs":"EPSG:7131","origin":[46964.19,25610.327],"angle":2.9},
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"outline":[[-14.2,4.12],[7.2,4.12],[7.2,17],[-14.2,17]]},{"z":3.24},{"z":9.62,"outline":[[-14.2,10.5],[7.2,10.5],[7.2,10.6],[-14.2,10.6]]}]},
@@ -55,28 +55,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a9cb79e00014a375e4ab2221281556d59b5035785ab7660036bb5409d13a9546",
+      "shape": "c310108b62183e50a1bf0ce5e1f9df7422335e2bfdcc901a5b0cc8de33499493",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "46dbe5ef27d9ece6454e0d611c06c5902d7f87c2277d2b194a902a19661ad012"
+      "points": "02b9429fbf16297470b78c5d7adea43a1d34b5ebbaafaf71582bd622c1f7ce8e"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "a9cb79e00014a375e4ab2221281556d59b5035785ab7660036bb5409d13a9546",
-      "today": "a41cdfd50c6dff44b26bdbe177c2d515d4d80bcacab35dd328e462f97f078cb9",
-      "points": "46dbe5ef27d9ece6454e0d611c06c5902d7f87c2277d2b194a902a19661ad012",
+      "shape": "c310108b62183e50a1bf0ce5e1f9df7422335e2bfdcc901a5b0cc8de33499493",
+      "today": "4ac9c00626766492207e8150c3e74a50478a6e9f2984e58cf28a00c8f335a37a",
+      "points": "02b9429fbf16297470b78c5d7adea43a1d34b5ebbaafaf71582bd622c1f7ce8e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103149,
+    "points": 102143,
     "trees": null,
     "today": {
-      "wallM": 0.089,
-      "roofM": 0.185,
-      "triangles": 684
+      "wallM": 0.102,
+      "roofM": 0.16,
+      "triangles": 732
     },
     "model": {
       "wallM": 0.079,
-      "roofM": 0.182,
+      "roofM": 0.162,
       "triangles": 462
     }
   }

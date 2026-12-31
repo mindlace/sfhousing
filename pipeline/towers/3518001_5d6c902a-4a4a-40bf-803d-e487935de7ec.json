@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5d6c902a-4a4a-40bf-803d-e487935de7ec",
-  "lots": ["3518001","3518035"],
+  "lots": ["3518001"],
   "sources": [
     "LiDAR",
     "City aerial 2023"
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8dcce55b79dce2692356a4c21cd9367df5e1eac181b54b034aaf668ddf7fc795",
-      "today": "8810920e463a9a66d044fde24c2c0cb2fa6dd876f5decd05ae2640592f387af6",
-      "points": "0d82f50469107b466b4a27ccf6bb83f3b7cccb23853d35ff274def23f840c4c4",
+      "shape": "c4defbcbc803cffdb34c46db8c8086689413840af75cc8b5e2e5e41e5dc6512b",
+      "today": "1aaf9a0204f97e2458f49dd107086b755cbffb14c186957bd241019fc16619b6",
+      "points": "d98e8798022efa7ed1c9801874e5daef2fe4488c86c25baa412fd8b1bee0f529",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 90877,
+    "points": 91440,
     "trees": null,
     "today": {
-      "wallM": 0.5,
-      "roofM": 0.195,
-      "triangles": 202
+      "wallM": 0.195,
+      "roofM": 0.161,
+      "triangles": 130
     },
     "model": {
-      "wallM": 0.131,
-      "roofM": 0.097,
+      "wallM": 0.182,
+      "roofM": 0.112,
       "triangles": 52
     }
   }

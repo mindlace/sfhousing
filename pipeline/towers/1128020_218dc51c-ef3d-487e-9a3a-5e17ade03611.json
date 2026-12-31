@@ -23,7 +23,7 @@
       "why": "trees and eaves hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49012.581,27327.225],"angle":7.9},
+  "frame": {"crs":"EPSG:7131","origin":[49013.174,27327.448],"angle":7.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-14.2,-12.2],[2,-12.2],[2,6.6],[-14.2,6.6]]},{"z":4.85},{"z":9.05,"outline":[[-5.8,-12.2],[-5.7,-12.2],[-5.7,6.6],[-5.8,6.6]]}]},
@@ -96,31 +96,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "365644b2505d19eb5375ac8d0e4324ac19fb8dad0677f20858ef44249446f8a4",
+      "shape": "7bcc5d47be70405504552b53ad0a58e3816cc33ee70f67d058b85fc810b5665e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "66a19366e03e99d25a6b6cadff00f041753e75c73b362690bf866a1c8eea05a6"
+      "points": "98867f685995162e505ee5070cec5d1b7a795c8f29a55e240b418d93642fde24"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "365644b2505d19eb5375ac8d0e4324ac19fb8dad0677f20858ef44249446f8a4",
-      "today": "e538852d7f6ffa01fb7724e083aa9bc23fecce1f3d9f9318960cdb114e1f4fb9",
-      "points": "66a19366e03e99d25a6b6cadff00f041753e75c73b362690bf866a1c8eea05a6",
+      "shape": "7bcc5d47be70405504552b53ad0a58e3816cc33ee70f67d058b85fc810b5665e",
+      "today": "82ac0fb6efec0d1e98d49cc79dd5c0ba2d960bfb5c4dc827f25fb9ff9fb5b41f",
+      "points": "98867f685995162e505ee5070cec5d1b7a795c8f29a55e240b418d93642fde24",
       "trees": "35e3639d9b1667b9bdc40e7b053328c047baa5e7f5a581d3c493b9b6c0c9a3ae"
     },
-    "points": 100891,
+    "points": 100876,
     "trees": {
       "places": 3,
-      "points": 23651
+      "points": 23648
     },
     "today": {
-      "wallM": 2.529,
-      "roofM": 1.17,
-      "triangles": 194
+      "wallM": 2.538,
+      "roofM": 1.165,
+      "triangles": 198
     },
     "model": {
-      "wallM": 0.275,
-      "roofM": 0.311,
+      "wallM": 0.276,
+      "roofM": 0.306,
       "triangles": 274
     }
   }

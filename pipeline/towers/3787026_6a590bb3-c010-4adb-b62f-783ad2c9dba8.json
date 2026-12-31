@@ -18,7 +18,7 @@
       "why": "a tree covers the wall there"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52817.427,27081.668],"angle":44.6},
+  "frame": {"crs":"EPSG:7131","origin":[52818.038,27080.881],"angle":44.6},
   "shape": {
     "solids": [
       {"name":"low hall","levels":[{"z":0,"outline":[[-18.1,16.3],[-18.1,-26.05],[-5.4,-26.05],[-2.3,-22],[0.8,-18],[3.65,-14],[6.5,-10],[10.1,-6],[14,-2],[18.7,2],[21.6,4],[28.3,8],[32,10.2],[34.5,11.9],[36.6,11.3],[36.1,16.3]]},{"z":4.8}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "367d5a4de13dfc11846d75632b45adf464a7cdae38c6fe144942241a6a3fe278",
-      "today": "febbc817d9db270f3dc57e448d007794d1fc12c4c5db0b9b7ae033a0dd3dc92d",
-      "points": "a749bc3db2eaf1866b33aa18738004efba38032ba77886dd1f73ab845abc593c",
+      "shape": "ed868635a377ca5a1222c70c5591336308f6cc8a624e0c7b0c9eab1c3660676b",
+      "today": "fbdb61eda41025f80ff6115dffb25cd27282a973439ce80833d230207d27eb37",
+      "points": "5ea666ab32c261d0c4915575ce8f60c08274f9e91d4bfb32dc653d890fcb1e2c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103235,
+    "points": 103750,
     "trees": null,
     "today": {
-      "wallM": 0.355,
-      "roofM": 0.279,
-      "triangles": 1154
+      "wallM": 0.322,
+      "roofM": 0.276,
+      "triangles": 1032
     },
     "model": {
       "wallM": 0.224,
-      "roofM": 0.187,
+      "roofM": 0.197,
       "triangles": 516
     }
   }

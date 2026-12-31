@@ -44,7 +44,7 @@
       "why": "the frames are not seen from the air"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50818.343,26714.51],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[50819.583,26714.19],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"west wing and foot of the north tower","levels":[{"z":0,"outline":[[-57.63,12.96],[-17.6,7.38],[33.02,7.38],[33.02,32.7],[-64.4,32.7],[-64.58,32]]},{"z":39.6}]},
@@ -116,21 +116,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "15cd5daa56354dd81ed2021678b4c40d4a62c2f876c8f24949343622d796c7fb",
-      "today": "7b6c11d2604fdb938ee0d521721aeafd1b7b974ff0ee09f08115bc5e5ce5c3a5",
-      "points": "6d2495babba3dc4e21e5279eb294347c63086db2bfc5cdf119ad7ae38b183338",
+      "shape": "d6230a1a37b1a8fdc8e68a21fc9cadbed96d31091d0307bf29d0e6d974b5db65",
+      "today": "c59a710b2fa7d42ba54e9215a500898cb5bbbd9ff7a498bf8124ae7e88dcd8a7",
+      "points": "7562c95911457952367ee21e1b7053b9068dd30f56be8d394b746431661e84b4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 539531,
+    "points": 538121,
     "trees": null,
     "today": {
-      "wallM": 0.559,
-      "roofM": 0.947,
-      "triangles": 7912
+      "wallM": 0.564,
+      "roofM": 0.937,
+      "triangles": 7808
     },
     "model": {
-      "wallM": 0.125,
-      "roofM": 0.198,
+      "wallM": 0.123,
+      "roofM": 0.196,
       "triangles": 1740
     }
   }

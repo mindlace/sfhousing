@@ -23,7 +23,7 @@
       "why": "neighbours stand against them and hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51638.994,25432.455],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51638.967,25433.377],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"main block","box":[-6.62,-15.3,0,8.8,15.35,11.03]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6bf6a61870212271a2f4db5bdebda0618ca75e5feae99ee8b06dd37cacab15d5",
-      "today": "a514797d3362cb9dcec0fa6c55dd979f8f210da8f0b723a689bedf91ae93b03f",
-      "points": "5e90fdac31848c8ad639f4741b10b589e16a5e05126da4085c4ed12159007bca",
+      "shape": "cde9551769a3a3a3183724216c38e0039b084df3bc148c1017284c7bb1036a09",
+      "today": "e2e9fd6433ce1baa6a94db201ad50a90f0e24cb864f41c2e70fae8d9d980fa73",
+      "points": "c7609c6936ea24333a5206679ab9dcfc7f33cb75e5d8de0c7994f8efc91ef81c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 47667,
+    "points": 45634,
     "trees": null,
     "today": {
-      "wallM": 0.172,
-      "roofM": 0.32,
-      "triangles": 234
+      "wallM": 0.182,
+      "roofM": 0.354,
+      "triangles": 204
     },
     "model": {
-      "wallM": 0.111,
-      "roofM": 0.273,
+      "wallM": 0.115,
+      "roofM": 0.281,
       "triangles": 94
     }
   }

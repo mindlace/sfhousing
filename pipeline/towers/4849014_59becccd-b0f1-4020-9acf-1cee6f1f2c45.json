@@ -13,7 +13,7 @@
       "why": "the neighbour hides its lower part"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53194.86,21237.097],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53196.514,21236.053],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-34.6,-30.4],[34,-30.4],[34,30.8],[-34.6,30.8]]},{"z":10.9,"outline":[[-34.6,-30.4],[34,-30.4],[34,30.8],[-34.6,30.8]]},{"z":12.25,"outline":[[-34.6,-0.05],[34,-0.05],[34,0.05],[-34.6,0.05]]}]}
@@ -21,21 +21,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5a93e507f1f221d14bd7816ebfe6585be305d9bf22fd0908b0d2f0f8c793f3a7",
-      "today": "1db7cce13c4f373042f1d15d7f65fa2507b508680260137f370f759cbb4dcdba",
-      "points": "348f088f0de197691f7f29fd9ad4aa55da36d04bb7711b82d54b644624464c45",
+      "shape": "9f70acd7cbc8313896974c457fa1dd05ad211d967171a8217673d886a907cbc0",
+      "today": "9a8f2d6a4014511675c131e00fa9b7bf5cbf6dd7e4e5dd943b944475bd5c7cbf",
+      "points": "7f47228703247340fcadd29d218abde1e8c2552ee8d554bba8c44200be86090c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 432491,
+    "points": 432193,
     "trees": null,
     "today": {
-      "wallM": 0.284,
-      "roofM": 0.323,
-      "triangles": 76
+      "wallM": 0.166,
+      "roofM": 0.321,
+      "triangles": 64
     },
     "model": {
-      "wallM": 0.116,
-      "roofM": 0.101,
+      "wallM": 0.115,
+      "roofM": 0.102,
       "triangles": 20
     }
   }

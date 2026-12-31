@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "13d157be-a590-4601-afb1-cf3da47c7511",
-  "lots": ["0288001","0288031"],
+  "lots": ["0288001"],
   "name": {"text":"Alexander Building","source":"https://www.openstreetmap.org/way/132125157"},
   "sources": [
     "LiDAR",
@@ -45,7 +45,7 @@
       "why": "the points show the reveals and sills there, but thinly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52177.966,28524.174],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52179.206,28523.854],"angle":9.2},
   "outside": [
     {
       "part": "canopy over the side street",
@@ -310,28 +310,28 @@
       }
     ],
     "hashes": {
-      "shape": "ca4091fd5312a04b59752412c50c72d4e8539a2880a1777a1eb67ef4f66be50d",
+      "shape": "fa31c42a22fcb37e17191e841f0db6906f104b4a8e6b08d058fb3fd0da4946ee",
       "outside": "d2a967c10dc9d7c8ef46cd5b9bbeb6a27f86435b48172db7a30c88111f1983f4",
-      "points": "5ed18c92b5effa79e7386f91b02de8c3e3c64bb9ede41e03e10a7cd1dd130c6d"
+      "points": "d98acf3a7eb58e6acd1c7c2a9ca1718ebcbbc20551f4d7eb73560e23aa4aee37"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "ca4091fd5312a04b59752412c50c72d4e8539a2880a1777a1eb67ef4f66be50d",
-      "today": "b416beded9e0cb4dc535d1c130d585d5d05b5b638b62294aa1f6bc90015265ff",
-      "points": "5ed18c92b5effa79e7386f91b02de8c3e3c64bb9ede41e03e10a7cd1dd130c6d",
+      "shape": "fa31c42a22fcb37e17191e841f0db6906f104b4a8e6b08d058fb3fd0da4946ee",
+      "today": "e650ecb01ef90d87ff3c74545cfede9e3ae36c1def2994f34c24cd158ff60d43",
+      "points": "d98acf3a7eb58e6acd1c7c2a9ca1718ebcbbc20551f4d7eb73560e23aa4aee37",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 117338,
+    "points": 100552,
     "trees": null,
     "today": {
-      "wallM": 1.592,
-      "roofM": 0.989,
-      "triangles": 206
+      "wallM": 0.372,
+      "roofM": 0.654,
+      "triangles": 194
     },
     "model": {
-      "wallM": 1.11,
-      "roofM": 0.577,
+      "wallM": 0.104,
+      "roofM": 0.33,
       "triangles": 10824
     }
   }

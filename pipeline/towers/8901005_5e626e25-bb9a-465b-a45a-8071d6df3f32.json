@@ -30,7 +30,7 @@
       "why": "the laser goes through the glass; the points show the base, the edge of the roof and the roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54952.733,31459.931],"angle":29.2},
+  "frame": {"crs":"EPSG:7131","origin":[54953.973,31459.611],"angle":29.2},
   "replaces": [
     {
       "bid": "4ab1c685-244c-493d-915e-7fa8f3f9c980"
@@ -101,9 +101,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "9ce2c1876c69424cb3ba8578fea2fda894e67dfd53d6b992f2c7753099a922af",
+      "shape": "a93919585a7d2a33a52a5af69562d64e2714e75d1434c2d101b1c5e5b3e64c89",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e16c073f5eed8de5c2fff6fc767b0b5b3eb7a0b5296830569e022c68c239c181"
+      "points": "0b0d3508ded16d25318146474a89d90da0131fd32823759303ef008fa6e87d89"
     }
   },
   "comparison": {

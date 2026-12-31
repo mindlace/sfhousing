@@ -18,7 +18,7 @@
       "why": "the points show their roofs and only parts of the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49063.379,22959.57],"angle":-4.2},
+  "frame": {"crs":"EPSG:7131","origin":[49062.807,22957.445],"angle":-4.2},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-9.35,-15.15,-0.3,15.15]},{"z":9.98,"rect":[-9.35,-15.15,-0.3,15.15]},{"z":12.1,"rect":[-4.1,-15.15,-0.3,15.15]}]},
@@ -45,21 +45,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ddac12ca2ed527df4335bc091fabf05b06816a32e2ffba008eb02c72f8b03d7a",
-      "today": "b5e3ff45910278c14b140ddf9afd30f5f1ae1cd5c32afe272011e3606634ff29",
-      "points": "7b624e2362362f0faa908f2aa950dddf7f41ada18928991feff05fc0d9b20d97",
+      "shape": "5e3da5e6ae0e66d44e50644c102d8712d5cba5cee969d44b184fb3bdf6740b92",
+      "today": "e3c44fb7593eac42666ba06b89538e971f92e40d2de2bb653f7d4368942227e9",
+      "points": "f7f672c11b3051a9614db610c1e286eec79c5fab745bca9b8975b358fc4510a5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 70543,
+    "points": 68261,
     "trees": null,
     "today": {
-      "wallM": 1.919,
-      "roofM": 0.607,
-      "triangles": 264
+      "wallM": 1.835,
+      "roofM": 0.907,
+      "triangles": 256
     },
     "model": {
-      "wallM": 1.618,
-      "roofM": 0.547,
+      "wallM": 1.583,
+      "roofM": 0.515,
       "triangles": 414
     }
   }

@@ -1,267 +1,71 @@
 {
- "format": "sfh-shape/3",
- "bid": "0500324f-e488-467c-aa93-fec1fc71a4d4",
- "lots": [
-  "7299006"
- ],
- "sources": [
-  "LiDAR",
-  "City aerial p2023_rgb8cm",
-  "City aerial p2025_rgb8cm"
- ],
- "guesses": [
-  {
-   "what": "thickness of the eaves",
-   "value": "0.3 m",
-   "why": "the points show the top of the eaves and the west wall behind them, not the underside"
-  },
-  {
-   "what": "east wall",
-   "value": "straight at the footprint's line",
-   "why": "trees hide most of it"
-  },
-  {
-   "what": "north wall of the south hall's west part",
-   "value": "0.3 m in from the eave, as the south wall is",
-   "why": "the points show only the roof's edge over it"
-  }
- ],
- "frame": {
-  "crs": "EPSG:7131",
-  "origin": [
-   45260.606,
-   21367.666
+  "format": "sfh-shape/3",
+  "bid": "0500324f-e488-467c-aa93-fec1fc71a4d4",
+  "lots": ["7299006"],
+  "sources": [
+    "LiDAR",
+    "City aerial p2023_rgb8cm",
+    "City aerial p2025_rgb8cm"
   ],
-  "angle": 28.7
- },
- "replaces": [
-  {
-   "bid": "10594555-3de8-4e2a-be39-59e4a68fa4ba"
+  "guesses": [
+    {
+      "what": "thickness of the eaves",
+      "value": "0.3 m",
+      "why": "the points show the top of the eaves and the west wall behind them, not the underside"
+    },
+    {
+      "what": "east wall",
+      "value": "straight at the footprint's line",
+      "why": "trees hide most of it"
+    },
+    {
+      "what": "north wall of the south hall's west part",
+      "value": "0.3 m in from the eave, as the south wall is",
+      "why": "the points show only the roof's edge over it"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[45260.606,21367.906],"angle":28.7},
+  "shape": {
+    "solids": [
+      {
+        "name": "south hall",
+        "levels": [{"z":0,"rect":[-10.7,-89.05,11.4,-28.7]},{"z":5.27},{"z":5.27,"rect":[-11.4,-89.3,11.8,-28.7]},{"z":5.57},{"z":6.13,"rect":[0.05,-89.3,0.15,-28.7]}]
+      },
+      {"name":"south hall, west part","box":[-15.95,-89.05,0,-10.5,-55.8,5.3]},
+      {
+        "name": "south hall, west part's roof",
+        "levels": [{"z":5.09,"rect":[-16.5,-89.3,-11.3,-55.48]},{"z":5.39},{"z":5.57,"rect":[-11.4,-89.3,-11.3,-55.48]}]
+      },
+      {"name":"roof unit","box":[2.2,-84,5.6,5,-77.9,7.68]},
+      {
+        "name": "middle hall",
+        "levels": [{"z":0,"outline":[[-10.7,-28.7],[11.4,-28.7],[11.4,45.6],[-10.7,45.6]]},{"z":5.52},{"z":5.52,"outline":[[-11.4,-28.7],[11.8,-28.7],[11.8,45.6],[-11.4,45.6]]},{"z":5.82},{"z":6.38,"outline":[[0.05,-28.7],[0.15,-28.7],[0.15,45.6],[0.05,45.6]]}]
+      },
+      {"name":"fire wall","box":[-11.4,-28.9,0,11.8,-28.5,6.85]},
+      {
+        "name": "north hall",
+        "levels": [{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.07},{"z":7.32,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]
+      }
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b61017d43b2f948accb7cf06e93df1b21546e1f24c342de9a40d06a9228a5ce8",
+      "today": "bc65ffd59b1e6d453482ee5a1f2884b317e428f5d2baff57612332181f2640ad",
+      "points": "b9119dbc35f3e3697b7ca340bd2a5aa58baddffd9d35ac0e2c13c6b62b864091",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 284407,
+    "trees": null,
+    "today": {
+      "wallM": 3.954,
+      "roofM": 1.061,
+      "triangles": 32
+    },
+    "model": {
+      "wallM": 3.986,
+      "roofM": 1.132,
+      "triangles": 166
+    }
   }
- ],
- "shape": {
-  "solids": [
-   {
-    "name": "south hall",
-    "levels": [
-     {
-      "z": 0,
-      "rect": [
-       -10.7,
-       -89.05,
-       11.4,
-       -28.7
-      ]
-     },
-     {
-      "z": 5.27
-     },
-     {
-      "z": 5.27,
-      "rect": [
-       -11.4,
-       -89.3,
-       11.8,
-       -28.7
-      ]
-     },
-     {
-      "z": 5.57
-     },
-     {
-      "z": 6.13,
-      "rect": [
-       0.05,
-       -89.3,
-       0.15,
-       -28.7
-      ]
-     }
-    ]
-   },
-   {
-    "name": "south hall, west part",
-    "box": [
-     -15.95,
-     -89.05,
-     0,
-     -10.5,
-     -55.8,
-     5.3
-    ]
-   },
-   {
-    "name": "south hall, west part's roof",
-    "levels": [
-     {
-      "z": 5.09,
-      "rect": [
-       -16.5,
-       -89.3,
-       -11.3,
-       -55.48
-      ]
-     },
-     {
-      "z": 5.39
-     },
-     {
-      "z": 5.57,
-      "rect": [
-       -11.4,
-       -89.3,
-       -11.3,
-       -55.48
-      ]
-     }
-    ]
-   },
-   {
-    "name": "roof unit",
-    "box": [
-     2.2,
-     -84.0,
-     5.6,
-     5,
-     -77.9,
-     7.68
-    ]
-   },
-   {
-    "name": "middle hall",
-    "levels": [
-     {
-      "z": 0,
-      "outline": [
-       [
-        -10.7,
-        -28.7
-       ],
-       [
-        11.4,
-        -28.7
-       ],
-       [
-        11.4,
-        45.6
-       ],
-       [
-        -10.7,
-        45.6
-       ]
-      ]
-     },
-     {
-      "z": 5.52
-     },
-     {
-      "z": 5.52,
-      "outline": [
-       [
-        -11.4,
-        -28.7
-       ],
-       [
-        11.8,
-        -28.7
-       ],
-       [
-        11.8,
-        45.6
-       ],
-       [
-        -11.4,
-        45.6
-       ]
-      ]
-     },
-     {
-      "z": 5.82
-     },
-     {
-      "z": 6.38,
-      "outline": [
-       [
-        0.05,
-        -28.7
-       ],
-       [
-        0.15,
-        -28.7
-       ],
-       [
-        0.15,
-        45.6
-       ],
-       [
-        0.05,
-        45.6
-       ]
-      ]
-     }
-    ]
-   },
-   {
-    "name": "fire wall",
-    "box": [
-     -11.4,
-     -28.9,
-     0,
-     11.8,
-     -28.5,
-     6.85
-    ]
-   },
-   {
-    "name": "north hall",
-    "levels": [
-     {
-      "z": 0,
-      "outline": [
-       [
-        -13.9,
-        45.4
-       ],
-       [
-        11.8,
-        45.4
-       ],
-       [
-        11.8,
-        55.8
-       ],
-       [
-        -13.9,
-        55.8
-       ]
-      ]
-     },
-     {
-      "z": 7.07
-     },
-     {
-      "z": 7.32,
-      "outline": [
-       [
-        -13.9,
-        50.5
-       ],
-       [
-        11.8,
-        50.5
-       ],
-       [
-        11.8,
-        50.6
-       ],
-       [
-        -13.9,
-        50.6
-       ]
-      ]
-     }
-    ]
-   }
-  ]
- }
 }

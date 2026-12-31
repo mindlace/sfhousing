@@ -56,7 +56,7 @@
       "why": "no points between the two walls that meet there; probably glass"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52970.145,28268.091],"angle":-45},
+  "frame": {"crs":"EPSG:7131","origin":[52972.702,28268.959],"angle":-45},
   "outside": [
     {
       "part": "entrance canopy",
@@ -371,9 +371,9 @@
       }
     ],
     "hashes": {
-      "shape": "b42e2633e2d74c0bc3a17f244efe2a03877f28b5aeccb08c4f91caf5ccf49f24",
+      "shape": "cdbb898b7b18ac87a2a883d02398ff3b6af733049c352a20cb02a93b45dba297",
       "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
-      "points": "740ee6839deab4bc52fb7b4b3b1b99f67bdf19fc0941f1a5d37f5dc06ef5bbc6"
+      "points": "fb4e45415a07e362c8bbc7be83c13e553a9fd6c0f765115440f1c74da169dc31"
     }
   },
   "comparison": {

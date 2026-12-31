@@ -13,7 +13,7 @@
       "why": "the neighbours hide them from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52594.873,22919.61],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52594.831,22920.144],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-21.4,-27.6,21.4,27.5]},{"z":6.6},{"z":7.2,"rect":[-16,-22,21.4,22]},{"z":7.5,"rect":[7,-19.5,21.4,20]}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8f6eb98ed565dbb50273b51310eff15239aa73df58e5f2562029b0ec15b58cdc",
-      "today": "838c6b67684613591c325ffee66d2f7357e3ba80f0b0c7dbeab7e6e4d697d04a",
-      "points": "995688e316bef1eae8729513b8be8127da21a7bb791c18cb5602c8a88340d71b",
+      "shape": "33476f4ed11a3758fdaf666d3274448a5d1cbc37c755419fab579e810c08091f",
+      "today": "e8c8f050e034f3e80a8f02c8044b1d18263389827aaf1f2dc901aa5137e8760f",
+      "points": "c3236ad2aa94f6902c44a58d43c31294c0bf9170c7d8ea6424ba5ae3be5a0073",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 218250,
+    "points": 218441,
     "trees": null,
     "today": {
-      "wallM": 0.138,
-      "roofM": 0.226,
+      "wallM": 0.149,
+      "roofM": 0.224,
       "triangles": 24
     },
     "model": {
-      "wallM": 0.108,
-      "roofM": 0.09,
+      "wallM": 0.107,
+      "roofM": 0.091,
       "triangles": 74
     }
   }

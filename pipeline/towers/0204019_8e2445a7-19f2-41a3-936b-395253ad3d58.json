@@ -49,7 +49,7 @@
       "why": "points show the floor going at least 1.5 m under the roof, a photo the form"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52469.823,29064.623],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52469.823,29064.863],"angle":9.1},
   "replaces": [
     {
       "bid": "9ff31586-7d0c-445e-97c7-dbbc20194cf0"
@@ -794,9 +794,9 @@
       }
     ],
     "hashes": {
-      "shape": "d251169223fbd05afe1b3fbd1f343eebe238d67ba10bc89b07a18ee21f81ff64",
+      "shape": "2041edd46586dda4b8c19082fb64e392abb2d2f341ef9dbf4d39ebec08b69993",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "92154afb5150672ddf1316bb9e4ce264c053a9213ffa15a0c5892151f1f15aa0"
+      "points": "264d5587f291ecd9af09141a61d0013f1ebbf7c8054165417261e4c568c68fe5"
     }
   },
   "comparison": {

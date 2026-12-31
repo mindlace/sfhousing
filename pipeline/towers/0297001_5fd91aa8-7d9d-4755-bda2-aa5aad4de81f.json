@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5fd91aa8-7d9d-4755-bda2-aa5aad4de81f",
-  "lots": ["0297001","0297014","0297028"],
+  "lots": ["0297001","0297014"],
   "name": {"text":"Marines' Memorial Club","source":"https://en.wikipedia.org/wiki/Marines'_Memorial_Club"},
   "sources": [
     "LiDAR",
@@ -41,7 +41,7 @@
       "why": "no point comes back from inside; the points on their sills reach 0.5 m in"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51482.306,28295.301],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51481.793,28295.428],"angle":9.1},
   "outside": [
     {
       "part": "canopy",
@@ -116,21 +116,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "65101e251d0aee56eab5c044394cf3d6b4ca95cc56271a494f157b2377ed7b5f",
-      "today": "44ddae92c33f763cd0b40171322d4cfb0013830981c86b9cb9bebdbed1b9c72d",
-      "points": "a5e65cd891ab90d750549ec3c93cf76c4e198f0f74078933a543efabf2e4e7b9",
+      "shape": "738695a9d6ffc52cc0e2347e1368a5c5ded6e68d9f95e4c90e52a82c8d516359",
+      "today": "48b1bb94b75bbe013934f9dccfd4f3148b0d608f23affd500de2ec01ab682331",
+      "points": "49a2505a5d78342025d699916167a6ef715abd13cb3186074bf50a8e3118019e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 178412,
+    "points": 180781,
     "trees": null,
     "today": {
-      "wallM": 0.707,
-      "roofM": 0.223,
-      "triangles": 902
+      "wallM": 0.563,
+      "roofM": 0.551,
+      "triangles": 640
     },
     "model": {
-      "wallM": 0.091,
-      "roofM": 0.193,
+      "wallM": 0.095,
+      "roofM": 0.227,
       "triangles": 6314
     }
   }

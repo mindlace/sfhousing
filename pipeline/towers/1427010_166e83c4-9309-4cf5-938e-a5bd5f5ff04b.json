@@ -18,7 +18,7 @@
       "why": "a tree hides it; it follows the mapped footprint"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46693.706,27760.653],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[46694.425,27760.898],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"west wing","box":[-16.7,-8.1,0,-6.9,19.8,4.15]},
@@ -57,31 +57,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "e25ca7551097d51a9952d2010ae7e154002122bbf437d9c771c42742e2aa1ba4",
+      "shape": "26b3ef8812be96ea8089866a23b39266c81f117d6a73f393aa37a36f112b2efc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "927b8cb36eded5f59f1d91c7b94967da39cbdd891c8cdc92e09e81a7bf577eb9"
+      "points": "5e23f236ae4b0bcb6c98f1df6092ed52889e5e33334382bb944a528d9e5bb8b7"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e25ca7551097d51a9952d2010ae7e154002122bbf437d9c771c42742e2aa1ba4",
-      "today": "afb31b0b2f2fde4593042dbdade68401619875a076e7cbed51e7a6bc71d70b22",
-      "points": "927b8cb36eded5f59f1d91c7b94967da39cbdd891c8cdc92e09e81a7bf577eb9",
+      "shape": "26b3ef8812be96ea8089866a23b39266c81f117d6a73f393aa37a36f112b2efc",
+      "today": "f40387facfb97f1d5f47b98a68726a9f3d7b4d7036c1c3f8e3ea9df561d01b57",
+      "points": "5e23f236ae4b0bcb6c98f1df6092ed52889e5e33334382bb944a528d9e5bb8b7",
       "trees": "5fd8604af881e1dd0160f38c0f03701d24190933d968c11ebd14971d6043575f"
     },
-    "points": 122352,
+    "points": 122159,
     "trees": {
       "places": 1,
-      "points": 1571
+      "points": 1569
     },
     "today": {
-      "wallM": 0.448,
-      "roofM": 0.262,
+      "wallM": 0.43,
+      "roofM": 0.26,
       "triangles": 394
     },
     "model": {
-      "wallM": 0.296,
-      "roofM": 0.165,
+      "wallM": 0.295,
+      "roofM": 0.163,
       "triangles": 206
     }
   }

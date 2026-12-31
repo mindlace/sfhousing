@@ -13,7 +13,7 @@
       "why": "the points show the top of each cornice, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49577.962,28430.36],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[49579.56,28430.318],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"walls","box":[-15,-9.3,0,15.4,8.8,16.05]},
@@ -26,21 +26,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7f0237f938b19d00c2ec427396c0c454ef8f4276a9ecb2c3956758e8b8c1d029",
-      "today": "35ef482b9f4908f426c526d97746fa2c322871ec5852dd0c99709cb557adc490",
-      "points": "0674665a133a990f45a7470bba19e7591f90613d4e0258ac34cf774af7d5b9ca",
+      "shape": "30498652e58befae2498ae206c4570ccca334c241ddc09145c3a44bfc847dfa5",
+      "today": "3d5d76281042970a1c16095ff08ebc784b34ffdb03118b21c44671799618ec26",
+      "points": "ee548a4e21f27bf9a18b64763b0b100db96bfb4358e9f21e264f4b7b9143f232",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 76924,
+    "points": 77439,
     "trees": null,
     "today": {
-      "wallM": 0.384,
-      "roofM": 0.08,
-      "triangles": 122
+      "wallM": 0.237,
+      "roofM": 0.088,
+      "triangles": 86
     },
     "model": {
-      "wallM": 0.201,
-      "roofM": 0.066,
+      "wallM": 0.22,
+      "roofM": 0.083,
       "triangles": 118
     }
   }

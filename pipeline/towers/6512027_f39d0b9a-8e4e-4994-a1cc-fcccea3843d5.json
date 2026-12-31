@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f39d0b9a-8e4e-4994-a1cc-fcccea3843d5",
-  "lots": ["6512027","6512030"],
+  "lots": ["6512027","6512029","6512030"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,12 @@
       "why": "The eaves stand only about 0.3 m out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50333.518,24192.245],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50333.212,24192.54],"angle":4.3},
+  "replaces": [
+    {
+      "bid": "city-0005639"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-30.4,-24.2],[-6.7,-24.2],[-6.7,-13.2],[-7.9,-13.2],[-7.9,0],[-12.8,0],[-12.8,9.4],[-15.1,9.4],[-15.1,13.1],[-30.4,13.1]]},{"z":10.85}]},
@@ -43,21 +48,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "361c9a0e41621ac93ca985af460ba6266d1a6e226336c09c476c659eeaa60dca",
-      "today": "67652dc5d487dab0e5103d8e4adbd07990bad22c83848c1fd206d4c28efb113f",
-      "points": "63d1aa958f91ce8a5950530d7202d505177313ed8f5cb6bef5d1fe610b0fa49f",
+      "shape": "8e093562b7a776dd8ab9a97b57039f69fed94fc83e1e86ea342754a0f25df01f",
+      "today": "b9a436df539ad7aa0b5dff40fbc726af0eb4480f4ca72588fce4da887c8d3a9c",
+      "points": "69fac3d9085df77febe0ccfaa84d6d8d927ffcab185590bc26f2a4e60ff7c48b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 187261,
+    "points": 222428,
     "trees": null,
     "today": {
-      "wallM": 0.49,
-      "roofM": 0.543,
-      "triangles": 336
+      "wallM": 1.187,
+      "roofM": 1.513,
+      "triangles": 784
     },
     "model": {
-      "wallM": 0.258,
-      "roofM": 0.191,
+      "wallM": 1.433,
+      "roofM": 0.762,
       "triangles": 236
     }
   }

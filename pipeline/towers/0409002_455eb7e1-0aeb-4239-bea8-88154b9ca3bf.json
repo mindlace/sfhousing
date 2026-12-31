@@ -28,7 +28,7 @@
       "why": "read from the few wall points; the eaves hide most of the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49886.259,30338.205],"angle":13.6},
+  "frame": {"crs":"EPSG:7131","origin":[49886.712,30338.499],"angle":13.6},
   "shape": {
     "solids": [
       {"name":"main walls","box":[-25.6,-10.2,0,30,-0.5,5.4]},
@@ -47,20 +47,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "af88a0ebd12b2a04848fc8c5963bee1449a4575f4ec6aaedb627ba1acb54112e",
-      "today": "09c5eb39a7885114b278ef9102caa2c8c7d126b0b100d3203fe5dcedae3f475c",
-      "points": "db5a82df3d350a25e8157581465a767f901ca7f14c55c7a23b2c73595721b39f",
+      "shape": "30508077d7e156ab8281ae4e441ef73a43b74e6505139405d7b04cb2ffac680d",
+      "today": "1defc950621d72e54e956f8dae3eb9395c14cbabe1ad4b9e6959304e11f8f5f9",
+      "points": "79ebdb45d7db4b40b2963d8d77c7adf3d38aeb362f51a54c0f8da81c52dec5b2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 145970,
+    "points": 141789,
     "trees": null,
     "today": {
-      "wallM": 1.262,
-      "roofM": 0.168,
-      "triangles": 268
+      "wallM": 1.104,
+      "roofM": 0.162,
+      "triangles": 216
     },
     "model": {
-      "wallM": 1.071,
+      "wallM": 0.992,
       "roofM": 0.148,
       "triangles": 266
     }

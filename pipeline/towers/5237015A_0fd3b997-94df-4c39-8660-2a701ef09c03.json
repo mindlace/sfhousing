@@ -13,7 +13,7 @@
       "why": "the points give its top but few give its inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53850.855,22874.027],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53852.797,22874.406],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"walls and parapet","levels":[{"z":0,"outline":[[-45.5,-15.5],[46.2,-15.5],[46.2,15.5],[-45.8,15.5]],"holes":[[[-45.15,-15.1],[45.8,-15.1],[45.8,15.1],[-45.45,15.1]]]},{"z":7.52}]},
@@ -23,16 +23,16 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c8fe9e4f5fc8fe812d8f3593e120e511dd32d7cd30644b680320ac5754645edd",
-      "today": "002842ddfa1ee1a91165b78e4f1cf59aa39d230c1737d327dc76843d66b8c8cf",
-      "points": "20017fb31810531383d3cdea2f9129621e74f0d89ac3799aab059b1e18ec78c1",
+      "shape": "a7ebd76052249676f7a895640866aee34557944426ab87d2f7f09934d68ad758",
+      "today": "a873e6e0ef152f25ffcea97e0bc412df5f057614b5fb6116645e97cee1f6d1fb",
+      "points": "39e22793eba541c6e1f7d6438432d3dd254da361865dea6f05e4ae3f910fdd2b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 204184,
+    "points": 204031,
     "trees": null,
     "today": {
-      "wallM": 0.243,
-      "roofM": 0.323,
+      "wallM": 0.179,
+      "roofM": 0.321,
       "triangles": 36
     },
     "model": {

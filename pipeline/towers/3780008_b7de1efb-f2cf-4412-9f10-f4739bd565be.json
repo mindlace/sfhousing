@@ -18,7 +18,7 @@
       "why": "the points draw its top and edges, not its back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51865.86,26471.563],"angle":44.6},
+  "frame": {"crs":"EPSG:7131","origin":[51867.234,26471.144],"angle":44.6},
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-20.9,-14.5],[3.1,-14.5],[3.1,10.2],[-10.4,10.2],[-20.9,-8]]},{"z":5.25}]},
@@ -69,28 +69,28 @@
       }
     ],
     "hashes": {
-      "shape": "b64e234a1c77ac5d54f2363ec88619715c8a9cc9ee47e64551ece5a91d4d7804",
+      "shape": "67633e00cc5ab201234b4d66b1a0bfd4746ea99240b6bd99464c6aceb4e5ff6e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "7c34a8eeab1156da683de94736b5edc259a0cd0b823b11c4ba112804f5b6ccdb"
+      "points": "838895413d83a93c022bb4a6ff1b17043f3b7852286984da7536ca8e0298512d"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b64e234a1c77ac5d54f2363ec88619715c8a9cc9ee47e64551ece5a91d4d7804",
-      "today": "0dc1ce182fcac180f1bff8a99659fd9c5318a66b791902ccc0da00e9d35f9052",
-      "points": "7c34a8eeab1156da683de94736b5edc259a0cd0b823b11c4ba112804f5b6ccdb",
+      "shape": "67633e00cc5ab201234b4d66b1a0bfd4746ea99240b6bd99464c6aceb4e5ff6e",
+      "today": "8cd71ddf714d25be2709dfad895b1cda35ed8c7c8548481aab507ab32d2d88c3",
+      "points": "838895413d83a93c022bb4a6ff1b17043f3b7852286984da7536ca8e0298512d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 73795,
+    "points": 75953,
     "trees": null,
     "today": {
-      "wallM": 2.112,
-      "roofM": 1.165,
-      "triangles": 480
+      "wallM": 2.19,
+      "roofM": 1.338,
+      "triangles": 394
     },
     "model": {
-      "wallM": 1.019,
-      "roofM": 0.403,
+      "wallM": 1.08,
+      "roofM": 0.579,
       "triangles": 340
     }
   }

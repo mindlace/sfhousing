@@ -19,7 +19,7 @@
       "why": "the points show its top but not its inner face clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50100.183,29318.936],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50101.215,29317.731],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-9.1,27.3],[-9.1,-38.5],[-11.8,-38.5],[-11.8,-46.6],[-2.4,-46.6],[-2.4,-48],[-1.7,-48.7],[3.3,-48.7],[4,-48],[4,-46.6],[13.4,-46.6],[13.4,-38.5],[10.8,-38.5],[10.8,27.3]]},{"z":14.55}]},
@@ -43,21 +43,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6567c17389363f128f8434ec47cc3a683ab759e25efc57df709f1b2754924966",
-      "today": "1bc39c190abdf314b55933dfb8fc26197f608f2f405d643a5f7a655999667c05",
-      "points": "820ee69dbc3d6906d0d41a5a1a5059f28571f33e4d1fc9ab2908377e2ce25191",
+      "shape": "2150ee76e87ea23c77e7d2fe051337d6df32e59b0bc1347e51319a6d091299ef",
+      "today": "9f0aa9420f3204e79ca9d1fa14617f67f071d33f54f2883af81b401ad24f1fce",
+      "points": "f362ed0b5d3f6e31e87fedd31a53cef05b6faba412df7ec5daa72e4cbb700d8c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 287402,
+    "points": 283614,
     "trees": null,
     "today": {
-      "wallM": 0.254,
-      "roofM": 0.365,
-      "triangles": 836
+      "wallM": 0.229,
+      "roofM": 0.355,
+      "triangles": 650
     },
     "model": {
-      "wallM": 0.165,
-      "roofM": 0.093,
+      "wallM": 0.167,
+      "roofM": 0.102,
       "triangles": 452
     }
   }

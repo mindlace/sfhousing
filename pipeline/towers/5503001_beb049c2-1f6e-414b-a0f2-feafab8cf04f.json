@@ -24,7 +24,7 @@
       "why": "Few points stand on the walls below these roofs."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51353.552,23760.954],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51354.1,23760.77],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-15.7,-46.4],[6.7,-46.4],[6.7,-36.5],[5.5,-36.5],[5.5,10.4],[6.7,10.4],[6.7,20],[-15.7,20],[-15.7,14.5],[-14.2,14.5],[-14.2,-40.6],[-15.7,-40.6]]},{"z":13.7}]},
@@ -42,21 +42,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9c903f694105c4295bd431352ba17956f7cdf37d34e3a1e95d676781cd43f267",
-      "today": "7f35331bc176741be7c2383e4aaa605fa8db2a85923e98d9fdb458f86ada778a",
-      "points": "97e4a2f4c4d4218c27b081fd953cca4740e63e561ea87b98234c962ca299dbf0",
+      "shape": "15425e12a86e846558632884f0c10fc0a04b1b36103a29b57c16d5418737a64b",
+      "today": "c4b099d14cefa616874e4aa93f43e5262d1bad3e40f17d2cd42796525a0e25d7",
+      "points": "5bdae97d35511ccc2cee2e35d7c225828d6b25a77feee68e5075f366b27956be",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 165728,
+    "points": 164263,
     "trees": null,
     "today": {
-      "wallM": 0.791,
-      "roofM": 1.207,
-      "triangles": 110
+      "wallM": 0.959,
+      "roofM": 1.257,
+      "triangles": 104
     },
     "model": {
-      "wallM": 0.214,
-      "roofM": 0.169,
+      "wallM": 0.143,
+      "roofM": 0.138,
       "triangles": 478
     }
   }

@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "d335b3fc-d4cd-4ab4-b228-9522dc2c1073",
-  "lots": ["3733024","3733025","3733091","3733092"],
+  "lots": ["3733024","3733025"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "the 2023 aerial shows the roofs of the two next buildings run on over it, at 9.3 and 11.5 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52139.168,27447.727],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52140.408,27447.407],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"bow roof with hipped ends","levels":[{"z":0,"outline":[[-11.7,-18.7],[10.1,-18.7],[10.1,18],[-11.7,18]]},{"z":4.6,"outline":[[-11.7,-18.61],[10.1,-18.61],[10.1,18],[-11.7,18]]},{"z":5.15,"outline":[[-11,-16.97],[9,-16.97],[9,16.98],[-11,16.98]]},{"z":5.65,"outline":[[-10,-15.48],[8,-15.48],[8,16.06],[-10,16.06]]},{"z":6.25,"outline":[[-8,-13.69],[6.1,-13.69],[6.1,14.94],[-8,14.94]]},{"z":6.7,"outline":[[-6,-12.34],[4.2,-12.34],[4.2,14.11],[-6,14.11]]},{"z":7.05,"outline":[[-4,-11.3],[2.1,-11.3],[2.1,13.46],[-4,13.46]]},{"z":7.2,"outline":[[-2,-10.8],[0.1,-10.8],[0.1,13.19],[-2,13.19]]}]},
@@ -81,9 +81,9 @@
       }
     ],
     "hashes": {
-      "shape": "8cb9f85cca1d62559dd1fe1816868bdd7083991ef82d52d2f636a30091f93646",
+      "shape": "0e8343b7bff8160c3db4d5d6a9e7bf4c8fe0741b434c3490fb0630063a2120fa",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d2aa45daf081431c541ffb4b76f1daea5cc374993f5e126c4a41bc39130e8251"
+      "points": "1d300c7d6fce01328ffe5ce7a14a5ebee0391343942c5783d328502c6ef11970"
     }
   },
   "comparison": {

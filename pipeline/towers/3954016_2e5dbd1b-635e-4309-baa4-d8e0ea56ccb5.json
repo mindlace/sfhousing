@@ -23,7 +23,7 @@
       "why": "read from the roof height grid, whose cells blur the edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52382.698,25761.473],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52383.088,25761.91],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[31.2,-29],[31.2,-13],[28.4,-13],[28.4,-7.2],[31.2,-7.2],[31.2,9.6],[28.4,9.6],[28.4,13],[31.2,13],[31.2,29.3],[4.3,29.3],[4.3,25.9],[-3,25.9],[-3,29.3],[-29.9,29.3],[-29.9,13],[-28.4,13],[-28.4,9.6],[-29.9,9.6],[-29.9,-7.2],[-27.1,-7.2],[-27.1,-13],[-29.9,-13],[-29.9,-29]]},{"z":5.2}]},
@@ -46,21 +46,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bc98fd24d53e3ec274df429fbb45b52fc7ec3dab1db3879fe0921d637beaa30d",
-      "today": "1ba981d33ea77977314122924f7e6bb901032317f0c2daca0fff25ac5364f217",
-      "points": "afc5c086ebc3842d45073c471ffdd2a414472cd2cf6af574796614e4a94ffa15",
+      "shape": "8b530934d02f2c5788ebe81ca87a01d21b4ab5f282e376fffe2283f29638a8a3",
+      "today": "38dc0137aa4c863622f935ff0ff5c34236dccbc05c2e442519ecfaeafb9a847a",
+      "points": "0a37884004fd103974e0176da462773e73a5a5f334c658d1fb6da87d2c65d895",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 378394,
+    "points": 375873,
     "trees": null,
     "today": {
-      "wallM": 1.656,
-      "roofM": 1.173,
-      "triangles": 312
+      "wallM": 1.713,
+      "roofM": 1.209,
+      "triangles": 320
     },
     "model": {
-      "wallM": 0.248,
-      "roofM": 0.585,
+      "wallM": 0.252,
+      "roofM": 0.606,
       "triangles": 534
     }
   }

@@ -49,7 +49,7 @@
       "why": "the points show its roof only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50797.338,26656.658],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[50799.514,26656.02],"angle":45},
   "outside": [
     {
       "part": "canopy",
@@ -671,9 +671,9 @@
       }
     ],
     "hashes": {
-      "shape": "d53eb13a76311ca94fa93a7d6832d443a25b66ab4766d3a804dac19a239cb553",
+      "shape": "7b8ed6075b618ad9b347dc1782b99a81e5ae1b54e34e6d22f8635404b153dc25",
       "outside": "4ccb4d01d47dbf229755b9fb553e10cfc431e7d3d47845d639dd58507566ce56",
-      "points": "122f96bf48393a847d25bfc0cfcb5caa2ac5dd1e3cdc074f20d69cc23707eec6"
+      "points": "d12e0e98094ffb34effc9c834c776d86ceee72de3b3c61a975494517cbbea8a4"
     }
   },
   "comparison": {

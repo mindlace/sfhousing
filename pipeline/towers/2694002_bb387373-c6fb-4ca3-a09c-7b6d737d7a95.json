@@ -13,7 +13,7 @@
       "why": "The points show the parapets' tops but not their inner faces."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49194.331,25139.042],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[49195.442,25138.835],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"gym","levels":[{"z":0,"outline":[[-15.1,-27.7],[7.1,-27.7],[7.1,5.5],[-15.1,5.5]]},{"z":7.6},{"z":7.6,"outline":[[-15.1,-27.7],[7.1,-27.7],[7.1,5.5],[-15.1,5.5]],"holes":[[[-14.7,-27.3],[6.699999999999999,-27.3],[6.699999999999999,5.1],[-14.7,5.1]]]},{"z":8.35}]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f7e8b157249fa9a3d92287d1f497c1ee12435739b0b2e827dbef80c06ac397e6",
-      "today": "a5fb5792ecd7e32905a278553a22001fa62b0dda9527b107853aee65e30c9404",
-      "points": "ba9d0360f8245c81934650b285b16f29c8a2a2be499acad8ab1df16a0bff8486",
+      "shape": "2b74d324ca218215c5ec129756147d44cf6aa1d2338768cc41f7d815251c1566",
+      "today": "03c28de3c470b9b20a6fc6ecefb554bcc030f8cfa5ac1debe18fc211cf250df1",
+      "points": "38d05a946cdf132dc7fa549f468f14c0d5ac615cdee2b128ab9614b127633871",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 193147,
+    "points": 191439,
     "trees": null,
     "today": {
-      "wallM": 1.426,
-      "roofM": 0.557,
-      "triangles": 280
+      "wallM": 1.178,
+      "roofM": 0.547,
+      "triangles": 312
     },
     "model": {
-      "wallM": 1.148,
-      "roofM": 0.265,
+      "wallM": 0.93,
+      "roofM": 0.25,
       "triangles": 210
     }
   }

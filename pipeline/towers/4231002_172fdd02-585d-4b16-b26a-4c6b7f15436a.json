@@ -13,7 +13,7 @@
       "why": "The survey sees the tops of the canopies and not their undersides."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53525.165,24540.827],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53524.722,24541.473],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-8.2,-50],[7.1,-50],[7.1,49.6],[-8.2,49.6]]},{"z":5.28},{"z":5.87,"outline":[[-0.5,-50],[-0.4,-50],[-0.4,49.6],[-0.5,49.6]]}]},
@@ -23,17 +23,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e67cc8646fd36e3c2d36e8bd1e6b97f1bf070147f02a504d6cac0f78539d47ff",
-      "today": "def6363198ef040262782f700c8b24d6f7321efe2743b1e8122b2ee58c413cbc",
-      "points": "d305e91ecb27008191b72d9295078e0fa04b0315710cd1867bb36760c91a970e",
+      "shape": "5f6f6eabec5d8181bc53f774747fa91ba94b5c602a32ccf029fb4a870225e642",
+      "today": "ed3a6735e470e83090fb48f6b3fc4d0950f923dcba561cf39b2e8065f43cf8ca",
+      "points": "bbfcbdd8edd7d469ea2638a314e486ec6c05f2a433b439d1766aff268fdea037",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 119834,
+    "points": 119840,
     "trees": null,
     "today": {
-      "wallM": 0.166,
-      "roofM": 0.192,
-      "triangles": 56
+      "wallM": 0.169,
+      "roofM": 0.193,
+      "triangles": 48
     },
     "model": {
       "wallM": 0.089,

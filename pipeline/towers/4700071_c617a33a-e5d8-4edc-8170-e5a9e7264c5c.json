@@ -18,7 +18,7 @@
       "why": "only the top is in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54097.4,22286.507],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54098.32,22286.86],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"north wing walls","levels":[{"z":0,"rect":[-47.9,26,1.7,38.6]},{"z":9.5}]},
@@ -39,21 +39,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e12fd8a18035c2d7bb4ad11fe2c5130c4971a1ab8700eecd3565074e266cb2cf",
-      "today": "b1d318c5685d7af9b89d24eae192fd4f7f9e4c4a6a2595ea54104ef30b44fe87",
-      "points": "d96b02e0865151138eec1b31892809015f5dc82349ae563ba140a5cfa01bead3",
+      "shape": "eb34b615b857bfa07e5595e75104d4ccd936cb79eff9adb72bdd7c1375befaa7",
+      "today": "e3e27fbb41bf8d182eb80f2dd816240231be313169a4d0eae9ff1adec934dd07",
+      "points": "2dc9c8369ce540779efa7be86e4344332fd11d4388f8373adf436e95fc429073",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 260604,
+    "points": 260903,
     "trees": null,
     "today": {
-      "wallM": 0.596,
-      "roofM": 0.439,
-      "triangles": 284
+      "wallM": 0.582,
+      "roofM": 0.438,
+      "triangles": 304
     },
     "model": {
-      "wallM": 0.394,
-      "roofM": 0.071,
+      "wallM": 0.371,
+      "roofM": 0.073,
       "triangles": 246
     }
   }

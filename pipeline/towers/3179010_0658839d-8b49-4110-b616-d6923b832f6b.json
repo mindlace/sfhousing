@@ -18,7 +18,7 @@
       "why": "few points reach the walls under these roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47819.556,21532.78],"angle":0.5},
+  "frame": {"crs":"EPSG:7131","origin":[47821.006,21532.3],"angle":0.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-12.1,-18.9,12.1,20.7]},{"z":8.15},{"z":8.6,"rect":[-0.05,-18.9,0.05,20.7]}]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7b9f2a9eab93ab25ca2335ab39663a2d41923c99bf7ce90de74ceea17c717b29",
-      "today": "99ec16c7eb0a2aee5426aedb7aca07db86ab64d937a507cd129ac48884938c8e",
-      "points": "314940b7cdf8ebfeca4812b2f57c2eb4eebc515096af15ea9eabed6f31a6bc4c",
+      "shape": "a63c1f3fd3780d8b4e5f8b830e3c77a966155f0730a4d0e1f19468801004a6f0",
+      "today": "17de49bae9e5663c84dafce4025e7c41147b7ee51f86f7a8184456af9eb82b7c",
+      "points": "8acf2755547350b77f7d671cbda59850b8b53c69e563d17702450f132a225dbe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 132629,
+    "points": 133143,
     "trees": null,
     "today": {
-      "wallM": 0.278,
-      "roofM": 0.276,
-      "triangles": 262
+      "wallM": 0.264,
+      "roofM": 0.314,
+      "triangles": 224
     },
     "model": {
-      "wallM": 0.258,
-      "roofM": 0.206,
+      "wallM": 0.294,
+      "roofM": 0.215,
       "triangles": 180
     }
   }

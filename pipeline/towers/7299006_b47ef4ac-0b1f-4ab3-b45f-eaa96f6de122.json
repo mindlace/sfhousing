@@ -18,7 +18,7 @@
       "why": "too thin to measure in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45091.264,21093.252],"angle":-34.3},
+  "frame": {"crs":"EPSG:7131","origin":[45092.504,21092.932],"angle":-34.3},
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-31.9,-15.7],[-2.4,-15.7],[-2.4,12.8],[-31.1,12.8],[-31.1,-5.2],[-31.9,-5.2]]},{"z":7.6}]},
@@ -30,16 +30,16 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "84f69ba95496fe53733ee4a9e409af42c7f98bc8530cd4f5e0db26b7a7ed2725",
-      "today": "c1a1ab47ac222a01bf2fe6a607aebd007e8a87b926cd62d9100c35d6320ca64c",
-      "points": "1a27ed2729ed340ec48ab6b99f143029accea900ee52231c95aaa9f5f4e53351",
+      "shape": "18550f1c0b1156f81875f51803737f5ce17b8b8cdcfe7d5deb4ad94730831d7e",
+      "today": "5d5c887d02c44144faf5e94910315e53f5b4e657c410eb975797bba3f5a7bc20",
+      "points": "7ddfe5ad71c4e80be468594e3fdd77ac232b56a19a334ee67c675a9946d21599",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 256163,
     "trees": null,
     "today": {
-      "wallM": 1.647,
-      "roofM": 0.675,
+      "wallM": 1.642,
+      "roofM": 0.676,
       "triangles": 56
     },
     "model": {

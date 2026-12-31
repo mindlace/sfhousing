@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "2dfeefe4-91ce-479b-9959-bc311d3d818e",
-  "lots": ["0637011"],
+  "lots": ["0637011","0637014","0637065"],
   "name": {"text":"Congregation Sherith Israel","source":"https://en.wikipedia.org/wiki/Congregation_Sherith_Israel_(San_Francisco)"},
   "sources": [
     "LiDAR",
@@ -19,7 +19,7 @@
       "why": "the points settle its top and edge, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49587.981,28378.637],"angle":8.7},
+  "frame": {"crs":"EPSG:7131","origin":[49588.973,28378.762],"angle":8.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.1,-18.4],[-10.2,-18.4],[-10.2,-19.4],[9.1,-19.4],[9.1,-18.4],[13.95,-18.4],[13.95,-5],[14.6,-5],[14.6,14.1],[13.95,14.1],[13.95,19.1],[-15.4,19.1],[-15.4,14.1],[-16,14.1],[-16,-5.6],[-15.1,-5.6]]},{"z":18.35}]},
@@ -60,28 +60,28 @@
       }
     ],
     "hashes": {
-      "shape": "f90385102880b659ed766bb405ab84ac680cd122bedbd083a491e04762c66e30",
+      "shape": "440dc07687529d63611ef550671850a249edb1022e48a89dca6459bbbac19752",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "edd61e76e90473f6d370356fdb4e44b9887c1539ec05e05a1dbebd1c420d7830"
+      "points": "2fc4ff15609d4e2d9bcbfb3ed1add6aa40c2a8dac6f13ec6c0c946f26dbe95e2"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "f90385102880b659ed766bb405ab84ac680cd122bedbd083a491e04762c66e30",
-      "today": "32dd70c82b4e7fd32d99cb86e41a7ac3780c3b95703da83698dadb4dc6053ade",
-      "points": "edd61e76e90473f6d370356fdb4e44b9887c1539ec05e05a1dbebd1c420d7830",
+      "shape": "440dc07687529d63611ef550671850a249edb1022e48a89dca6459bbbac19752",
+      "today": "4ae7b59591f783bd24aa4fc2544dcf5eb40ac5b5dc17aa75275fa88ece61fc9b",
+      "points": "2fc4ff15609d4e2d9bcbfb3ed1add6aa40c2a8dac6f13ec6c0c946f26dbe95e2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 139852,
+    "points": 138515,
     "trees": null,
     "today": {
-      "wallM": 0.451,
-      "roofM": 0.198,
-      "triangles": 1008
+      "wallM": 0.584,
+      "roofM": 0.585,
+      "triangles": 1070
     },
     "model": {
-      "wallM": 0.208,
-      "roofM": 0.126,
+      "wallM": 0.243,
+      "roofM": 0.143,
       "triangles": 882
     }
   }

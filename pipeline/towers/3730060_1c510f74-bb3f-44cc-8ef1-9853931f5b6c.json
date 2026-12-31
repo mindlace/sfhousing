@@ -13,7 +13,7 @@
       "why": "no points reach the party walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51480.279,26963.619],"angle":-44.6},
+  "frame": {"crs":"EPSG:7131","origin":[51481.474,26962.973],"angle":-44.6},
   "shape": {
     "solids": [
       {"name":"front building","levels":[{"z":0,"outline":[[-21.6,-10.3],[-12.4,-10.3],[-12.4,-9.3],[7.3,-9.3],[7.3,5.5],[-10,5.5],[-10,6.3],[-21.6,6.3]]},{"z":8.87}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6dfd4439d3249fc55ef0b66eeb4bc44819706eab63e8eefae8cd42bc2eb2ce66",
-      "today": "e43e6cff95b081d31ee41fef10aca7462de469dce31addca5dbdcce44a675f8e",
-      "points": "5e16d930b3ccbc8323b25df8654528b06d449b060f33f4c1a57ee41685e0060b",
+      "shape": "25c19dee6af2964ac2676231cb8edba760533ce33048bad0bed616115a1eaad5",
+      "today": "61ca78cbf23a46a4c41baa4dcc5cabf3a62c946e9d8247b227ad85715ab9c232",
+      "points": "17ccd810bf02435b26766d6ee8d4fa169c05bfe9e62ebe3dc9b597bb45ee187a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 61726,
+    "points": 61225,
     "trees": null,
     "today": {
-      "wallM": 0.425,
-      "roofM": 0.222,
-      "triangles": 326
+      "wallM": 0.305,
+      "roofM": 0.271,
+      "triangles": 370
     },
     "model": {
-      "wallM": 0.228,
-      "roofM": 0.215,
+      "wallM": 0.262,
+      "roofM": 0.25,
       "triangles": 144
     }
   }

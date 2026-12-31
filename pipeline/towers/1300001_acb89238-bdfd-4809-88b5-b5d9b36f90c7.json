@@ -18,7 +18,7 @@
       "why": "The south half is clear in the points; trees hide most of the rest, which is drawn alike on the mapped outline."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47543.471,29610.22],"angle":-31.5},
+  "frame": {"crs":"EPSG:7131","origin":[47543.335,29610.477],"angle":-31.5},
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-2.6,-15.9,0,14.4,8.6,8.7]},
@@ -43,21 +43,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f15fe68ea50680e135807439ba16f87f7fe6933c08ecc8ededc9d630885783e6",
-      "today": "42790c9b4dc6ecdbd7f7c5b3ed5bf2379146cf1fcbccc1c2d0c77ca5951cbfc7",
-      "points": "d4a5eba6888a7039237ab60fa60f14f10d3d32830e83aaca9824d160c08d3490",
+      "shape": "d03481a10b65789edde88a16ec2ca6e0a358479d8c8e09231149c633a40c6463",
+      "today": "b59178de228567f0bc196e691be92d20912206f5745f48f7232445028b99eb67",
+      "points": "4ac30b55a7d758d04ec7d71df7d12dcd8daf6574600e406cdd62dc1f32629a41",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 108825,
+    "points": 109502,
     "trees": null,
     "today": {
-      "wallM": 2.216,
-      "roofM": 2.529,
-      "triangles": 68
+      "wallM": 2.234,
+      "roofM": 2.46,
+      "triangles": 76
     },
     "model": {
-      "wallM": 2.11,
-      "roofM": 0.399,
+      "wallM": 2.178,
+      "roofM": 0.404,
       "triangles": 396
     }
   }

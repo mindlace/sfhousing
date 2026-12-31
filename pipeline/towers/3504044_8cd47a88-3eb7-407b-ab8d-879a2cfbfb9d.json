@@ -13,7 +13,7 @@
       "why": "its underside is hidden from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50514.995,26549.412],"angle":-45},
+  "frame": {"crs":"EPSG:7131","origin":[50515.975,26548.952],"angle":-45},
   "shape": {
     "solids": [
       {"name":"hall with a mansard-like roof","levels":[{"z":0,"outline":[[-18.8,-12.5],[18.6,-12.5],[18.6,12.6],[-18.8,12.6]]},{"z":11.55},{"z":11.55,"outline":[[-18.7,-12.1],[18.5,-12.1],[18.5,12.6],[-18.7,12.6]]},{"z":13,"outline":[[-18.7,-10.7],[18.5,-10.7],[18.5,11.3],[-18.7,11.3]]},{"z":13.9,"outline":[[-18.7,0.25],[18.5,0.25],[18.5,0.35],[-18.7,0.35]]}]},
@@ -26,21 +26,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "588d290d821ced114e4568463715d0081ee08c443c4d1951ec14a68d8d9defb9",
-      "today": "c96fdc9792da5c15e20b080dadadec3ba676169989322c4a172883abaa200403",
-      "points": "bd7302442fc2938d28f60611e1358de6e49dd2571bbcb42097bf0c2a4f5da5d1",
+      "shape": "0f6bcaf519f21dcb7d434eaad3daf5adfb823cc2b8cbc0145e64d08db83baa05",
+      "today": "63740dbf0d61670597ce048271915cb8946d3b6a04df65fb58a07ef3c1be58a1",
+      "points": "63d638058e677ca9641cd77fa09196827db4dabcb41c11802798c69744aeaf05",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 80884,
+    "points": 84280,
     "trees": null,
     "today": {
-      "wallM": 0.229,
-      "roofM": 0.171,
-      "triangles": 416
+      "wallM": 0.274,
+      "roofM": 0.169,
+      "triangles": 466
     },
     "model": {
-      "wallM": 0.162,
-      "roofM": 0.162,
+      "wallM": 0.233,
+      "roofM": 0.183,
       "triangles": 130
     }
   }

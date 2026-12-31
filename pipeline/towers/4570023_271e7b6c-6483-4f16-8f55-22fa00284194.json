@@ -13,7 +13,7 @@
       "why": "The points show the roof's top and the walls up to 7.1 m, not the underside of the overhang."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54245.318,22753.578],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54247.002,22752.991],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-29.1,-7.8,28.95,7.65]},{"z":7.9}]},
@@ -22,17 +22,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d2e33b8a9a6f17091ed1eaa2e301b955fcd8c280cf78138782288a4085939287",
-      "today": "2d9bb2e7dafe930ee491bdf0270484b2c34ec4b6e2cfc75162349d6071f63185",
-      "points": "9e7e628e880164831666c2217380bf501174833dbd5dc6ec715e1524d768c0ef",
+      "shape": "963c353198e0887f712871519673f5bea4779c4a2fcb60ecf27f5bdc12ded7cb",
+      "today": "af990e7550c9051e9326b3dd9f6a8ee38800110cbeb0b95aed5f3940840c65ef",
+      "points": "a661070665d1cf27c853580c391ad4f4de5760103abd9edebb536e23eb5f2c8a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 79120,
     "trees": null,
     "today": {
       "wallM": 0.355,
-      "roofM": 0.034,
-      "triangles": 40
+      "roofM": 0.032,
+      "triangles": 28
     },
     "model": {
       "wallM": 0.297,

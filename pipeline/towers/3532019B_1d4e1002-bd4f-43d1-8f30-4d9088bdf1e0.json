@@ -20,7 +20,12 @@
       "why": "The bays stand behind trees and eaves; the wall is drawn between the two."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50482.073,26089.919],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50483.386,26089.649],"angle":4.3},
+  "replaces": [
+    {
+      "bid": "city-0002314"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"side aisles","levels":[{"z":0,"rect":[-22.8,-39.4,11.1,-15.7]},{"z":8.2},{"z":9.6,"rect":[-22.8,-35.8,11.1,-19.1]}]},
@@ -93,21 +98,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1332d6c25c23b856af3b1f2a79d6c1cea5d05542ed558e30964ea08a52713d54",
-      "today": "4bc74b2a87f2aadc0e61175221c66887cb63b8d05979e3e4d50c036938c16fcf",
-      "points": "cd53bb90c49b47b74242bbb522870de3ed9a5c5636036d4eb6a309e23147b19b",
+      "shape": "52f9f693dfea68c7408297fab2dad74834ec709c96e011abc40d75d0b3479656",
+      "today": "a1066972e737b04c119a63e82e7571753d37b15395557d9200342b12443de1e8",
+      "points": "63cb5425d08812d1bad921bae811daac708f2c26861e39eb34692bd3d62095d2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 363546,
+    "points": 372839,
     "trees": null,
     "today": {
-      "wallM": 1.022,
-      "roofM": 0.799,
-      "triangles": 788
+      "wallM": 0.951,
+      "roofM": 0.631,
+      "triangles": 1194
     },
     "model": {
-      "wallM": 0.265,
-      "roofM": 0.134,
+      "wallM": 0.285,
+      "roofM": 0.179,
       "triangles": 2188
     }
   }

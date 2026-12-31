@@ -13,7 +13,7 @@
       "why": "the points show the tops, not the inner faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50733.581,28179.276],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50734.821,28178.956],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"west bay floor to gutter","box":[-13.9,-18,0,-1.5,18.9,6.3]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1a56f9e7bcb5b3b018d41d09beba17c04965a8f80a53e1e66cf0c4de4ea70dc6",
-      "today": "31fb418ecb2d0abbea3ed830f13da28fdca3444540dceea020f65c1a7535ef8f",
-      "points": "33f838b6751ea915a2886a0765ef7e0247ed0cdaa1c7f98777f79489dc66acc0",
+      "shape": "a3f23d29d76906340583c494dd8a5378a378e0e7a1587eaeea8b882ab90a9bac",
+      "today": "678ad5de1dc6d6cb9494e65689fdcaa7ebdfa9bd10e46a2e86a6af65bd17cb5e",
+      "points": "a053b567511c3874e780e9ba9a38dcd1e4fb892a460f00b76f03485edf36becf",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 82206,
+    "points": 80814,
     "trees": null,
     "today": {
-      "wallM": 0.313,
-      "roofM": 0.419,
-      "triangles": 610
+      "wallM": 0.279,
+      "roofM": 0.36,
+      "triangles": 632
     },
     "model": {
-      "wallM": 0.197,
-      "roofM": 0.358,
+      "wallM": 0.221,
+      "roofM": 0.284,
       "triangles": 182
     }
   }

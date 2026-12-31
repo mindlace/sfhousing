@@ -53,7 +53,7 @@
       "why": "the plant in it hides the floor"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51480.741,28253.549],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51480.228,28253.676],"angle":9.1},
   "outside": [
     {
       "part": "east canopy -10.05",
@@ -199,21 +199,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2268cf499a89e2443c41e7310ad979734785b75a1c3fda1d56ded8cac00add95",
-      "today": "bd66f4ebc73bdf83ae99de7ae5292925baf278daabf5246ad38f9682ad4b573e",
-      "points": "fb01d4a5d1fdf268fd37fff66ccf9dd87f57bda777ce3a0309f0a11bb7128a43",
+      "shape": "8d95a52bbadaa861cb8d735ea21de6b71c66ac22842be8690495a0c059aacc86",
+      "today": "f87da1f35cc3949dba5326c48bf153b937021577588fe389897c8904c2b2a5d5",
+      "points": "9673d1894f0f76afd11011df3aeab77f4cdfff516177295c84abef9dec47d75f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 275741,
+    "points": 228471,
     "trees": null,
     "today": {
-      "wallM": 0.792,
-      "roofM": 0.944,
-      "triangles": 984
+      "wallM": 0.744,
+      "roofM": 0.923,
+      "triangles": 1672
     },
     "model": {
-      "wallM": 0.109,
-      "roofM": 0.184,
+      "wallM": 0.136,
+      "roofM": 0.299,
       "triangles": 21936
     }
   }

@@ -1,0 +1,48 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "055250ee-0a76-42f4-a802-c4837ee09f3c",
+  "lots": ["3733020A","3733021","3733091"],
+  "sources": [
+    "LiDAR, San Francisco 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side strips beside the long wall",
+      "value": "0.9 m wide",
+      "why": "their roofs run on into the next buildings, so they may be those buildings' edges; drawn as the points show so that no slit opens between them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52167.145,27473.926],"angle":-44.8},
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-24.5,-5.2,0,24.5,4.3,9.1]},
+      {"name":"west parapet","box":[-24.5,-5.2,0,-24,4.3,10]},
+      {"name":"east parapet","box":[24,-5.2,0,24.5,4.3,10.7]},
+      {"name":"north parapet","box":[-24.5,3.8,0,24.5,4.3,9.8]},
+      {"name":"side strip low","box":[-24.5,4.3,0,6,5.2,5.8]},
+      {"name":"side strip high","box":[6,4.3,0,24.5,5.2,8.7]},
+      {"name":"plant","box":[3.2,-0.8,9.1,5,0.8,11]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "28f45eba950a90386251e85b7131d12813881ba05a38e5f8979f220ab191c6a6",
+      "today": "32522267d4f0fd780d73e3321256677509da2322dbed5c287ad6017666702c34",
+      "points": "45f2902e1da48b648ec2bc78de4fafb3e7d328ede88a415f026a7587005afdfd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 54405,
+    "trees": null,
+    "today": {
+      "wallM": 0.228,
+      "roofM": 0.288,
+      "triangles": 64
+    },
+    "model": {
+      "wallM": 0.615,
+      "roofM": 0.332,
+      "triangles": 68
+    }
+  }
+}

@@ -28,7 +28,7 @@
       "why": "Two sign frames stand on the roof; their open steel backs are left out."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48194.19,27636.676],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[48194.037,27636.54],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"main block","box":[-18.1,-19.6,0,18.5,11.1,23.3]},
@@ -71,20 +71,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7d4ba3cf6b248350c0f6c066e4886905920dd53fccb686cf0de7914174fcfa10",
-      "today": "c2074e4bd21258bfd9b48d83cace6074de06a108c94b84af7e230ab51eef14fa",
-      "points": "bf8755fbccfd3e2c5b7fb364e38c8382ef8bb7335d6e465c928a6d51f834f10f",
+      "shape": "3e41986b4db05c93394fe06ae40156c58c0320be3b09dd618843c6993a09cd5b",
+      "today": "69062c3b40c5c30b550c9c713e00d8989200c24702e850c84d08b5ed8d0c20a7",
+      "points": "28bfe9503d601ef18aacb89eacd06db74f318d7a6f3d934832115730e53c2d52",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 179686,
+    "points": 192676,
     "trees": null,
     "today": {
-      "wallM": 0.661,
-      "roofM": 1.967,
-      "triangles": 28
+      "wallM": 0.487,
+      "roofM": 1.911,
+      "triangles": 62
     },
     "model": {
-      "wallM": 0.244,
+      "wallM": 0.202,
       "roofM": 0.301,
       "triangles": 568
     }

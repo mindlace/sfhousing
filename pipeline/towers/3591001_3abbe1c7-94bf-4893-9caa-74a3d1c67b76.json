@@ -18,7 +18,7 @@
       "why": "the points show their tops, not what is beneath"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51037.22,25203.831],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51039.06,25203.019],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-32.1,-31.3],[42.5,-31.3],[42.5,13.8],[-3.7,13.8],[-3.7,2.7],[-32.1,2.7]]},{"z":11.9}]},
@@ -75,31 +75,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "314b62f8f30943053ca16426137c4efbd3d9824ebae871348d529cdfcf2a5a94",
+      "shape": "5ecb7e4b351dd3fb7ea26936dbb697b09e8fdf719abcccd0ffd3e82f4224070a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8a4fa4f02af0363faae53fdad331c382f7c89b96228f60d6c97fac208112e638"
+      "points": "99d36bc05b05662f9171ddcd0aaf572fe2eb490e4ad4b966ee11d92e9070671b"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "314b62f8f30943053ca16426137c4efbd3d9824ebae871348d529cdfcf2a5a94",
-      "today": "51f841d3f7dfcd752b5106fcad0b28f74d6746d4bfeb56a6f4d61971c04fca74",
-      "points": "8a4fa4f02af0363faae53fdad331c382f7c89b96228f60d6c97fac208112e638",
+      "shape": "5ecb7e4b351dd3fb7ea26936dbb697b09e8fdf719abcccd0ffd3e82f4224070a",
+      "today": "e1ede9f27c065e881c50a6f054fdf5ecee172127a2b2a3e9eefa950618c8a016",
+      "points": "99d36bc05b05662f9171ddcd0aaf572fe2eb490e4ad4b966ee11d92e9070671b",
       "trees": "4b99f44d8e946a4a08cd55fa36672b0e20bd45d721660f1eae1d904031f11ed7"
     },
-    "points": 386522,
+    "points": 389240,
     "trees": {
       "places": 1,
-      "points": 4151
+      "points": 4393
     },
     "today": {
-      "wallM": 0.315,
-      "roofM": 0.242,
-      "triangles": 808
+      "wallM": 0.248,
+      "roofM": 0.224,
+      "triangles": 988
     },
     "model": {
-      "wallM": 0.198,
-      "roofM": 0.163,
+      "wallM": 0.187,
+      "roofM": 0.161,
       "triangles": 358
     }
   }

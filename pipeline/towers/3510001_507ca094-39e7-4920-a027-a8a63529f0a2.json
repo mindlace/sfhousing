@@ -25,7 +25,7 @@
       "why": "the points show an open lattice and the photo its bars, but not their sizes"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51000.423,26766.013],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[51001.505,26765.8],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"body 1","levels":[{"z":0,"outline":[[-16.7,-4.5],[-2.8,-4.5],[-2.8,-15.1],[16.65,-15.1],[16.65,5.3],[16.55,5.3],[16.55,14.95],[-16.7,14.95]]},{"z":7.3}]},
@@ -242,21 +242,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "43385061966a162cc4ee444e6964f7670d327d0004b99bad6d9184bae0931813",
-      "today": "ce51096484ff61fd80fcda2ebb0f118837f5c9ca06ca1407424ddb494e3be78e",
-      "points": "7869e09d5d1c3ed959a7e6e30375861110616808f1159e352d2e55eac3009bdd",
+      "shape": "4fe093976696dab293a33b78885ba9b15eae4d1760c88b20eb76a3fa7e859956",
+      "today": "e624a836be44b1caab516bde2d1af47e51805e063bca18a8ed1a71a17facea4d",
+      "points": "a5d1c9550b4408714ae03f90d88027899138ac93dbf2913511add6d8e3b28db7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 95970,
+    "points": 94543,
     "trees": null,
     "today": {
-      "wallM": 0.412,
-      "roofM": 0.895,
-      "triangles": 2374
+      "wallM": 0.338,
+      "roofM": 0.951,
+      "triangles": 2080
     },
     "model": {
-      "wallM": 0.124,
-      "roofM": 0.254,
+      "wallM": 0.127,
+      "roofM": 0.256,
       "triangles": 2294
     }
   }

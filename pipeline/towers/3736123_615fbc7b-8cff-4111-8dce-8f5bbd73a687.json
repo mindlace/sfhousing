@@ -28,7 +28,7 @@
       "why": "the space below them is hidden and their bends are simplified"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52663.4,28054.867],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52664.64,28054.547],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-41.9,-9],[-32,-9],[-32,-25.2],[41.3,-25.2],[41.3,22.4],[-42.9,22.4],[-42.9,-1],[-41.9,-1]]},{"z":18.2},{"z":18.2,"outline":[[-41.9,-9],[-32,-9],[-32,-25.2],[41.3,-25.2],[41.3,22.4],[-42.9,22.4],[-42.9,-1],[-41.9,-1]],"holes":[[[-14.3,-6.8],[-8.8,-6.8],[-8.8,-8.2],[-3.7,-8.2],[-3.7,-6.8],[1.8,-6.8],[1.8,-2.3],[-3.7,-2.3],[-3.7,-0.9],[-8.8,-0.9],[-8.8,-2.3],[-14.3,-2.3]]]},{"z":22.2}]},
@@ -79,28 +79,28 @@
       }
     ],
     "hashes": {
-      "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",
+      "shape": "5e4973d539cdb62e67ae8a3fab2e56c85404acbaf0dd881685cab97aa99ee2cb",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "07c5814b3d44792d9726ad60f3bb01838727623af98e1d48f4338758798f2063"
+      "points": "e0f3528e8036666b1cb3a8247ee0b3b8585cafa77beb2454949323d0af67dc1e"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "5a9c35193bf63f6fa9d6e5baddef74599021535baaab461798c29eba5e0cb085",
-      "today": "349faa9e4ceec2c5ebd3374e10bc4c4f85f2d19de58b6807a928318c22bc1bae",
-      "points": "07c5814b3d44792d9726ad60f3bb01838727623af98e1d48f4338758798f2063",
+      "shape": "5e4973d539cdb62e67ae8a3fab2e56c85404acbaf0dd881685cab97aa99ee2cb",
+      "today": "e06b8fb825d59006efb85678232f98e0c93d267a68af778d4538c8aa02ecb33d",
+      "points": "e0f3528e8036666b1cb3a8247ee0b3b8585cafa77beb2454949323d0af67dc1e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 607755,
+    "points": 613022,
     "trees": null,
     "today": {
-      "wallM": 0.836,
-      "roofM": 0.799,
-      "triangles": 740
+      "wallM": 0.938,
+      "roofM": 0.823,
+      "triangles": 750
     },
     "model": {
-      "wallM": 0.213,
-      "roofM": 0.247,
+      "wallM": 0.226,
+      "roofM": 0.257,
       "triangles": 566
     }
   }

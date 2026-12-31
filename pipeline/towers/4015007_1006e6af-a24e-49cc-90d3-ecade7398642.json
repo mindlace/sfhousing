@@ -18,7 +18,7 @@
       "why": "the points gather within 0.6 m of the west wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51617.541,25410.905],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51617.514,25411.827],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"gabled hall","levels":[{"z":0,"outline":[[-14.1,-14.1],[14.1,-14.1],[14.1,11.9],[-14.1,11.9]]},{"z":5.7},{"z":5.7,"outline":[[-14.1,-13.8],[14.1,-13.8],[14.1,11.4],[-14.1,11.4]]},{"z":9.67,"outline":[[-14.1,-1.25],[14.1,-1.25],[14.1,-1.15],[-14.1,-1.15]]}]},
@@ -47,28 +47,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "864d2c87706cd0c9d7737380b3ce0b364a362ae79d68e60d9084f4330683c217",
+      "shape": "894ac5ebae57fcb6975b8889619b89db64b675b01e5904374a442c4c3e3e772b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5d012fad0ee3acbc4155363762f9b132c7e0ba7a136d797c2143ad0835035e60"
+      "points": "6e6ffee6a9c6c798873b56dc1e56d10f2a5553b7ad886e97a37afd4508a7e53f"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "864d2c87706cd0c9d7737380b3ce0b364a362ae79d68e60d9084f4330683c217",
-      "today": "0e0889948ba99cf9d97b31bd0c4735158a84f9e75da15908c6360bfc83a10401",
-      "points": "5d012fad0ee3acbc4155363762f9b132c7e0ba7a136d797c2143ad0835035e60",
+      "shape": "894ac5ebae57fcb6975b8889619b89db64b675b01e5904374a442c4c3e3e772b",
+      "today": "eed263a6e79b943cf1332f5d365df05b8bdbff210b5ccaf2dc98dbc786a366cc",
+      "points": "6e6ffee6a9c6c798873b56dc1e56d10f2a5553b7ad886e97a37afd4508a7e53f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 54476,
+    "points": 53377,
     "trees": null,
     "today": {
-      "wallM": 0.191,
-      "roofM": 0.129,
-      "triangles": 256
+      "wallM": 0.164,
+      "roofM": 0.141,
+      "triangles": 184
     },
     "model": {
-      "wallM": 0.171,
-      "roofM": 0.08,
+      "wallM": 0.275,
+      "roofM": 0.15,
       "triangles": 230
     }
   }

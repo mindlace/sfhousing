@@ -28,7 +28,7 @@
       "why": "from the points on the east wall; its underside is seen in few points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50454.987,28144.479],"angle":9.5},
+  "frame": {"crs":"EPSG:7131","origin":[50454.522,28144.689],"angle":9.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-14.7,-9.3],[17.2,-9.3],[17.2,8.7],[-16.5,8.7],[-16.5,-4],[-14.7,-4]]},{"z":9.5}]},
@@ -51,21 +51,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cf6a3c8e05d06bbb3b347f6bc42989e2e121357873ac271e0d8cdfce8f37a7a8",
-      "today": "73ecf7d99b8c35e33456d66d498b3570c0430a6f1be463c5eb98d67573fc8f8a",
-      "points": "ffdb626c21516c9a5dae3e91a8f67a8c8692a661662e44a79e6d4dcefd38daf0",
+      "shape": "c1401e30ce29088c7a8726ea1245dfa52f8d1135a3e3879d24003576e45c490c",
+      "today": "034f691700c490bbeb954d60e14daf67f48e92716767a5a484c34a3864e1e530",
+      "points": "5a6aa11778364835b4335e6ac1fffaa73356967fff2eb1077931b3955f66a479",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 79294,
+    "points": 77367,
     "trees": null,
     "today": {
-      "wallM": 0.259,
-      "roofM": 0.215,
-      "triangles": 398
+      "wallM": 0.35,
+      "roofM": 0.22,
+      "triangles": 324
     },
     "model": {
       "wallM": 0.187,
-      "roofM": 0.172,
+      "roofM": 0.186,
       "triangles": 294
     }
   }

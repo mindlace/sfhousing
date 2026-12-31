@@ -13,7 +13,7 @@
       "why": "the wall points stand 0.1 to 0.2 m inside the roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53455.672,23463.111],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53455.672,23463.351],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-18.5,-12.45],[18.3,-12.45],[18.3,12.5],[-18.5,12.5]]},{"z":7.35},{"z":8.34,"outline":[[-18.5,-0.05],[18.3,-0.05],[18.3,0.05],[-18.5,0.05]]}]}
@@ -21,21 +21,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d6a1b149866d6a115dd5ba63a5ad4acf48cb13559ce971ce43e4801467f227da",
-      "today": "310768426a8c0ece8b7c7f7da3ac0f7816264775f340c8d19e9ddae607f79e60",
-      "points": "d55aacc4ec2efa50c0a2ab88b9fe2a0c1bef8156a5409e3cdf9c63b3d91c4081",
+      "shape": "570971771aeacdfb93616e1ef516d54bf3bc11774c1ce30b7e0d4e28a5681ba5",
+      "today": "b3215e5a1e77a2b1dc4e8fcda4618d98db907cdc627d9e466ea7d2dac87f4657",
+      "points": "84b86b5dd24dd6dbe69b748012723941e05e7c8fc593592cf65edb52c088a71f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 100783,
+    "points": 100707,
     "trees": null,
     "today": {
-      "wallM": 0.312,
-      "roofM": 0.061,
-      "triangles": 24
+      "wallM": 0.163,
+      "roofM": 0.06,
+      "triangles": 28
     },
     "model": {
       "wallM": 0.202,
-      "roofM": 0.022,
+      "roofM": 0.021,
       "triangles": 20
     }
   }

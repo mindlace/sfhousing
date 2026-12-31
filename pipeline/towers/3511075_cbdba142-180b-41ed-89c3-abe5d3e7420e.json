@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "cbdba142-180b-41ed-89c3-abe5d3e7420e",
-  "lots": ["3511075","3511082"],
+  "lots": ["3511075","3511082","3511128"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -23,7 +23,7 @@
       "why": "glass gives few points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50875.771,26627.806],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[50876.589,26627.184],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-11.6,-26.9],[11.6,-26],[11.6,24.85],[-11.7,23.85],[-11.65,-2.4],[-9.6,-2.4],[-9.6,-8.2],[-11.65,-8.2]]},{"z":10.88}]},
@@ -53,28 +53,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "bcd8dd5efb29f19a60fe4a0ab4974490aea141f2c371567906887faed1ef2b62",
+      "shape": "5eb3bde2d29bd5b571c8d2275dca8f1bca06a4597cdf52a6247ecf306016f975",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f0e71587642e8dc4007afaf6af754f09f777fb71df06e392aa3648d1e3d56b5a"
+      "points": "34d5207b313e1727e4aea20ee6fca8c6810699d37eda03f27b11569cd83532f9"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "bcd8dd5efb29f19a60fe4a0ab4974490aea141f2c371567906887faed1ef2b62",
-      "today": "dcc934f1e50f36a358b93cf446a3b6d8b41fd1a41f9a0e6d7157b67f81b3b167",
-      "points": "f0e71587642e8dc4007afaf6af754f09f777fb71df06e392aa3648d1e3d56b5a",
+      "shape": "5eb3bde2d29bd5b571c8d2275dca8f1bca06a4597cdf52a6247ecf306016f975",
+      "today": "35a995109adb7ad2f99ada827a8e7dc8434d8a644952b6528f3552013b429f28",
+      "points": "34d5207b313e1727e4aea20ee6fca8c6810699d37eda03f27b11569cd83532f9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 106083,
+    "points": 106074,
     "trees": null,
     "today": {
-      "wallM": 0.566,
-      "roofM": 0.28,
-      "triangles": 364
+      "wallM": 0.225,
+      "roofM": 0.323,
+      "triangles": 442
     },
     "model": {
-      "wallM": 0.241,
-      "roofM": 0.205,
+      "wallM": 0.239,
+      "roofM": 0.222,
       "triangles": 350
     }
   }

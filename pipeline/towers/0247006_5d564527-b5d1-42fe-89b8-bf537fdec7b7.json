@@ -41,7 +41,12 @@
       "why": "the points show mostly one face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51123.207,28624.509],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51124.14,28624.539],"angle":9.1},
+  "replaces": [
+    {
+      "bid": "city-0018320"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-1.9,-18.72],[14.7,-18.72],[14.7,-18.2],[21.18,-18.2],[21.18,16.42],[-1.9,16.42]]},{"z":78.75}]},
@@ -827,21 +832,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c58a767ef876481305fc4805ebd3551a02f0a73961ea0d33b44222883cc360af",
-      "today": "18ca818c8f072c7e5f4988e71a325a57220d4a351ece5b2849b1af8c0e7a192d",
-      "points": "22e180fad896d77e4b43c84c9b94cf1d57066e5bd149a2abfbb0a74b05295f68",
+      "shape": "3cf0e88dacd03cbf3f49e93e580deaf90a6e73c609521c283278cb0a2fbbd2ec",
+      "today": "9cbca0b1dbde624355a4efb1fac9866f45f1f69c9b33a710f694c041b1884fcb",
+      "points": "faa2cfed739d1e1f131af9da945120912f16c1bcf2c2a3a984d9c6bacf1149e8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 180730,
+    "points": 179923,
     "trees": null,
     "today": {
-      "wallM": 2.097,
-      "roofM": 3.211,
-      "triangles": 64
+      "wallM": 2.02,
+      "roofM": 3.183,
+      "triangles": 116
     },
     "model": {
-      "wallM": 0.11,
-      "roofM": 0.472,
+      "wallM": 0.182,
+      "roofM": 0.848,
       "triangles": 16356
     }
   }

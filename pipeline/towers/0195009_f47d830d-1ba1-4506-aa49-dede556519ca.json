@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f47d830d-1ba1-4506-aa49-dede556519ca",
-  "lots": ["0195009","0195010"],
+  "lots": ["0195009","0195010","0195019"],
   "name": {"text":"City College of San Francisco, Chinatown/North Beach Center (808 Kearny Street)","source":"https://www.openstreetmap.org/way/256072706"},
   "sources": [
     "LiDAR",
@@ -260,21 +260,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cd3b447f71bba197fa17b56485f03f86d30a6093946e15de3bc5ac6ca9c9f571",
-      "today": "7bf78ae083be2b0a4d6fa8d372b28a9a33607cfd824d60ff96b998450c499668",
-      "points": "375acfcf1d4361df58e560b2cf85917194aa504d9ee4ae988afc666b1c5439a5",
+      "shape": "6d29feea0d6d80ff131d19af1b0c71141ccb6358717a4cf0b8a24cb881222a1d",
+      "today": "4f74d460dd3a1307145480647d20aa03ce0bd7741ffb43ae407f630d4cdde855",
+      "points": "4e8b98efc7a19711c4a64f517e1c2c8bfe164e07739d35a43a1655fdfd1e60a1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 189223,
+    "points": 194554,
     "trees": null,
     "today": {
-      "wallM": 0.958,
-      "roofM": 0.786,
-      "triangles": 76
+      "wallM": 0.636,
+      "roofM": 0.654,
+      "triangles": 1550
     },
     "model": {
-      "wallM": 0.12,
-      "roofM": 0.235,
+      "wallM": 0.127,
+      "roofM": 0.276,
       "triangles": 4108
     }
   }

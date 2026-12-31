@@ -18,7 +18,7 @@
       "why": "points show it clearly only on the south side"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47890.227,29760.045],"angle":-26.6},
+  "frame": {"crs":"EPSG:7131","origin":[47891.467,29759.725],"angle":-26.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-14.4,-5.9,15.8,8.1]},{"z":9.2}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3f59ea40a4c9700830ce30a5f3b294137caf12ee0b79c67cb3d570162e6c7a74",
-      "today": "8da333399787dca819625def7407a15f4d5c13534ce5da9572e938a8c7413676",
-      "points": "8a79b7f550d884cc14a54b76cef2cb82fc5f7db61c552d668c54b43abab5ad9d",
+      "shape": "d9116bea7803ebbe119cbc9e870fe52ea217a30fdd11746428094884bb01727c",
+      "today": "e44aaca4a676ec5fea4adb1124d3a3620a487995aa2062f24f17ce3f107e51c0",
+      "points": "173703801b7127664e968f75956b71cdb1c0360c0a79eae840596dc74d8fd9e0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 70376,
     "trees": null,
     "today": {
-      "wallM": 0.399,
-      "roofM": 0.11,
-      "triangles": 56
+      "wallM": 0.504,
+      "roofM": 0.04,
+      "triangles": 102
     },
     "model": {
-      "wallM": 0.066,
-      "roofM": 0.074,
+      "wallM": 0.051,
+      "roofM": 0.062,
       "triangles": 100
     }
   }

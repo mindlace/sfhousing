@@ -13,7 +13,7 @@
       "why": "the points show a raised rim but not its inner face clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52893.293,27789.744],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52894.559,27789.116],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-18.2,-10.3,18.2,10.2]},{"z":24.35},{"z":24.35,"rect":[-18.2,-10.3,18.2,10.2],"holes":[[[-17.8,-9.9],[-17.8,9.8],[17.8,9.8],[17.8,-9.9]]]},{"z":25.4}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8a9a1aa0e27e51220a37faa12342c5c08a059211199e93e5768f395615058b15",
-      "today": "58a2b8c46f5a8abada2f36ce96a39e415cef2f0f9178bff0a4b3c33459cbc5ea",
-      "points": "4adde8ead07454b9c8a3e281896e99939266619ef9d1c9d5f2c08ccf82568088",
+      "shape": "29188a39d2d1e235bbb848651b710fe5369ac513e307803b97f230b0d2f845d4",
+      "today": "d38c8ab0a9a8df968faa7c90765a5eb9f9d2fb8b91febff5f281393d1b4d150a",
+      "points": "60c58fa807322a992eadc2fd54c71aa70b6efa3f6195713dcb1d96f231b923b6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 126327,
+    "points": 126091,
     "trees": null,
     "today": {
-      "wallM": 0.291,
-      "roofM": 0.258,
-      "triangles": 156
+      "wallM": 0.369,
+      "roofM": 0.308,
+      "triangles": 144
     },
     "model": {
-      "wallM": 0.255,
-      "roofM": 0.151,
+      "wallM": 0.296,
+      "roofM": 0.18,
       "triangles": 44
     }
   }

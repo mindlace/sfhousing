@@ -13,7 +13,7 @@
       "why": "the points show the parapets' tops and heights, not their thickness"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47464.46,23749.238],"angle":1.8},
+  "frame": {"crs":"EPSG:7131","origin":[47465.96,23749.541],"angle":1.8},
   "shape": {
     "solids": [
       {"name":"wing","levels":[{"z":0,"outline":[[-4.9,-62.5],[3.99,-62.5],[4.58,-62.04],[4.91,-61.36],[4.9,-60.6],[4.55,-59.93],[3.94,-59.48],[3.2,-59.35],[3.2,-23.8],[4.4,-23.8],[4.4,26.1],[3.2,26.1],[3.2,63.5],[-4.9,63.5],[-4.9,26.1],[-6.05,26.1],[-6.05,-23.8],[-4.9,-23.8]]},{"z":17.1}]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a29bc0533cba79531783577315eacc8fec3efee99c087b4c2e76598dc7fd19a9",
-      "today": "accd0d84c232e15d019a5186b8d333bbf2d959ba95eb919736a4e79fcf5f5525",
-      "points": "ad892b4b84f8546b684b2542844c7078e916ddc61bd7e18ef06a980b01f0ae35",
+      "shape": "05222aed9f899f3cf814efe1acec5023118834fbaef1c560450d3ac5d1ca6937",
+      "today": "8a210262f88078c6f4ed814f4710cd5d87ffed907bc9592fa918c768ed010792",
+      "points": "5758f07d6b0f501b131c05a30413146b6f7fc9bf4d548eb084ac3c92ce48fea4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 237927,
+    "points": 285539,
     "trees": null,
     "today": {
-      "wallM": 0.221,
-      "roofM": 0.34,
-      "triangles": 462
+      "wallM": 0.319,
+      "roofM": 0.503,
+      "triangles": 538
     },
     "model": {
-      "wallM": 0.156,
-      "roofM": 0.1,
+      "wallM": 0.293,
+      "roofM": 0.289,
       "triangles": 540
     }
   }

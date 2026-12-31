@@ -1,0 +1,43 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "5dff41fa-dd1f-4dc2-af79-49aa754b1e7f",
+  "lots": ["5370052","5370057"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls",
+      "value": "at the eaves",
+      "why": "they are shared with the halls beside it, so no points fall on them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51938.344,22545.427],"angle":4.2},
+  "shape": {
+    "solids": [
+      {"name":"hall west","levels":[{"z":0,"outline":[[-30.5,-7.56],[-12,-7.56],[-12,7.56],[-30.5,7.56]]},{"z":4.52},{"z":7.01,"outline":[[-30.5,0.05],[-12,0.05],[-12,0.15],[-30.5,0.15]]}]},
+      {"name":"hall east","levels":[{"z":0,"outline":[[-12,-7.56],[30.6,-7.56],[30.6,7.56],[-12,7.56]]},{"z":4.52},{"z":4.74,"outline":[[-12,-6.88],[30.6,-7.56],[30.6,7.56],[-12,6.91]]},{"z":7.01,"outline":[[-12,0.05],[30.6,-0.52],[30.6,0.83],[-12,0.15]]},{"z":7.23,"outline":[[30.5,0.11],[30.6,0.11],[30.6,0.21],[30.5,0.21]]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cef17efeadf843a14f146ce96465a573310056f31426bcc51eb4ef185335cd8d",
+      "today": "a8595fd1acd31d79b5ece3864640b6f07b76de3b68463c9ebb6f6c9585f5ccf9",
+      "points": "4c15ae5623c882fe5b2f5f34efb0f9a58abf7255c884d293068f5d2af0bd11c8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 82158,
+    "trees": null,
+    "today": {
+      "wallM": 0.054,
+      "roofM": 0.104,
+      "triangles": 100
+    },
+    "model": {
+      "wallM": 0.064,
+      "roofM": 0.1,
+      "triangles": 38
+    }
+  }
+}

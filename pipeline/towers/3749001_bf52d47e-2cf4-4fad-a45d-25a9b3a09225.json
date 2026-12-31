@@ -7,7 +7,7 @@
     "City aerial 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[52891.433,28105.855],"angle":-44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52891.854,28104.27],"angle":-44.9},
   "outside": [
     {
       "part": "body",
@@ -44,28 +44,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",
+      "shape": "e5a5dcbdc0420f01f4ebcb92bf143ce378de19954c2c2dca1c833ff30502911f",
       "outside": "3c194e12650cad6dd758ce5ea9b792b071923c8000b78f64f4a0e5526adae75f",
-      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8"
+      "points": "884ef16e65da492bbd0636ef571ffbcaa071a3c9e7ae15bea6b6e4c16fa1eb65"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",
-      "today": "0e8eb6592b691c5d2b960d87818ce15419224fc22ca0093edf10962129222b7a",
-      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8",
+      "shape": "e5a5dcbdc0420f01f4ebcb92bf143ce378de19954c2c2dca1c833ff30502911f",
+      "today": "d0ac4ee73b56f26b1c7226909ae5378f7a07171ddc63e5f09bbf1c4e6072a270",
+      "points": "884ef16e65da492bbd0636ef571ffbcaa071a3c9e7ae15bea6b6e4c16fa1eb65",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 130878,
+    "points": 127934,
     "trees": null,
     "today": {
-      "wallM": 1.25,
-      "roofM": 0.505,
-      "triangles": 272
+      "wallM": 0.29,
+      "roofM": 0.299,
+      "triangles": 316
     },
     "model": {
-      "wallM": 0.16,
-      "roofM": 0.175,
+      "wallM": 0.225,
+      "roofM": 0.229,
       "triangles": 126
     }
   }

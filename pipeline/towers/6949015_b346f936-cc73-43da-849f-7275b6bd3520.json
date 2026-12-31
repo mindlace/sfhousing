@@ -13,7 +13,7 @@
       "why": "too few points on them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48275.429,20811.12],"angle":-33.5},
+  "frame": {"crs":"EPSG:7131","origin":[48275.561,20811.237],"angle":-33.5},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-32.7,-2.6],[-26.4,-2.6],[-26.4,-6.8],[-20.3,-6.8],[-20.3,-11.6],[29.3,-11.6],[29.3,10.7],[-32.7,10.7]]},{"z":10.6}]},
@@ -68,28 +68,28 @@
       }
     ],
     "hashes": {
-      "shape": "c365124b14dca28b1b1d4741e5f31d13abb8054559e9fcd80eaaaa3ad8b86851",
+      "shape": "e695a109b62388d15bf47419bdef75fd67a0f6cd18bc11aeb51dd4c63c0d0627",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ee4122fa8ab52acdea0c0004b6ec4f847c92fc9c3d552d7536b188012fd500ab"
+      "points": "3fa0f6239f27f12a7bfc80f1c6f4fd56b24a538bbde92cb8272558798ae22461"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "c365124b14dca28b1b1d4741e5f31d13abb8054559e9fcd80eaaaa3ad8b86851",
-      "today": "681d5283821ec16cf4dc82e9d3ef68ceb0d0295db7eec336f901fef7cc76c8c9",
-      "points": "ee4122fa8ab52acdea0c0004b6ec4f847c92fc9c3d552d7536b188012fd500ab",
+      "shape": "e695a109b62388d15bf47419bdef75fd67a0f6cd18bc11aeb51dd4c63c0d0627",
+      "today": "079ba4f3bc73d2c099a47c3cd31f2df3adf10b6e4e3a6e28e1955c9fc10dfef5",
+      "points": "3fa0f6239f27f12a7bfc80f1c6f4fd56b24a538bbde92cb8272558798ae22461",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 157184,
+    "points": 168242,
     "trees": null,
     "today": {
-      "wallM": 0.199,
-      "roofM": 0.177,
-      "triangles": 344
+      "wallM": 0.18,
+      "roofM": 0.142,
+      "triangles": 444
     },
     "model": {
-      "wallM": 0.149,
-      "roofM": 0.142,
+      "wallM": 0.741,
+      "roofM": 0.362,
       "triangles": 244
     }
   }

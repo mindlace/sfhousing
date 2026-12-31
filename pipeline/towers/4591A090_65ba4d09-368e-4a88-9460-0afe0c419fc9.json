@@ -23,7 +23,7 @@
       "why": "The points show the steps and landings, not what holds them."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55219.567,21812.98],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[55219.567,21813.22],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-28.9,-5.4,29.85,6]},{"z":7.1}]},
@@ -42,17 +42,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8d9bfc802f42bfd67f9b280fe33c7070e03697649cac0128cf58ee6ff173ba91",
-      "today": "884a8f4c6f1b566eb2c31caca320b2c0fe1558389d2c6c2c5c071020c2ebadc8",
-      "points": "e148f18cb1120ec5f5206a474374b7b065724ab3108610f8f3b0fb2504021ef5",
+      "shape": "53839b0d53a84bdc92b533fa155e1c5c561af6cad5acf713d4d8ec97905163ce",
+      "today": "2918e0c503a3f9c935a30feb68e33fdeab0e0d5e209b932326a9c6817bcc75dd",
+      "points": "7deb78e9cf33d1e5be0668712ab1307e39624ab556add8167b8054551670cca0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 68573,
+    "points": 68614,
     "trees": null,
     "today": {
-      "wallM": 0.641,
-      "roofM": 0.184,
-      "triangles": 12
+      "wallM": 0.619,
+      "roofM": 0.162,
+      "triangles": 32
     },
     "model": {
       "wallM": 0.206,

@@ -44,7 +44,7 @@
       "why": "points show mostly its top, and little under the sign"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50755.402,26454.891],"angle":14.1},
+  "frame": {"crs":"EPSG:7131","origin":[50756.176,26454.197],"angle":14.1},
   "outside": [
     {
       "part": "entrance canopy",
@@ -90,21 +90,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1b38da86466abe7bf65684ba0171f66867351553f5c6cccecedfb06259b4ee72",
-      "today": "c521e30437f39d9d464d23fd5698470bcffdb1dd95201dbdc4c0fbf7dcf65e3d",
-      "points": "4cc1d9569f111cf09d97762580388626b50eb44cc2b36ab050a48a4faac0cebf",
+      "shape": "fe3f3ccd6c2811acf3a6ea7a3839142a048bec8139bdce966e84c9982f1961cf",
+      "today": "1476887845e3c56d698ce84af8639cf9960cdd500c796d4e52af663197a40649",
+      "points": "e2a87b4c991ef8459d57f0e5cdd975e6374e6150296538541f4f69dc30fb67b4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 173385,
+    "points": 166733,
     "trees": null,
     "today": {
-      "wallM": 1.356,
-      "roofM": 0.468,
-      "triangles": 100
+      "wallM": 1.487,
+      "roofM": 0.619,
+      "triangles": 140
     },
     "model": {
-      "wallM": 0.479,
-      "roofM": 0.311,
+      "wallM": 0.438,
+      "roofM": 0.284,
       "triangles": 642
     }
   }

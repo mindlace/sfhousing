@@ -18,7 +18,7 @@
       "why": "the survey sees the top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55146.102,32107.368],"angle":28.1},
+  "frame": {"crs":"EPSG:7131","origin":[55146.102,32107.608],"angle":28.1},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-10.9,-36.7,13.8,39.6]},{"z":9.1},{"z":9.1,"rect":[-11.5,-37.9,15,40.6]},{"z":9.45}]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d3f828fcecc1cc8e179c20b3982d09ba332820cc60648676df4d11b354d4bb3f",
-      "today": "c1ed538ff71478b02bee17d685728d3790b31aa80795b5968d6015d5c9cee324",
-      "points": "628d7a775b7d2653a3db7b77232178e47aadf00c133d146da4d59d1eef3cc623",
+      "shape": "6b9f306734a54fa9910668b0981716b3978243827cbc206d4d2f85ea27a32c71",
+      "today": "a0d0d2788beb1943779e1d3f3dea3d972b152159f96640ba818b7a948403fa4c",
+      "points": "2633024a66a06e2093a9f03aa92e7e07f1171914e95986dfc5d423c0686d7ee4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 311146,
+    "points": 305247,
     "trees": null,
     "today": {
-      "wallM": 1.229,
-      "roofM": 0.803,
-      "triangles": 12
+      "wallM": 0.762,
+      "roofM": 0.782,
+      "triangles": 60
     },
     "model": {
-      "wallM": 0.2,
-      "roofM": 0.074,
+      "wallM": 0.222,
+      "roofM": 0.078,
       "triangles": 172
     }
   }

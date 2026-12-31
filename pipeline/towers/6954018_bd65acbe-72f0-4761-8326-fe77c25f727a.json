@@ -33,7 +33,7 @@
       "why": "Its wall stands 4.7 m past the mapped outline, where the roof heights were not measured."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49010.048,21028.253],"angle":-26.3},
+  "frame": {"crs":"EPSG:7131","origin":[49010.048,21028.493],"angle":-26.3},
   "shape": {
     "solids": [
       {"name":"west block","box":[-31.4,-7.35,0,-12.3,0.2,13.3]},
@@ -56,21 +56,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5abb039c8ca678bbdb5351007822ca2a285c0e60e5875a61bcd1e2b284b65ece",
-      "today": "17988c15f07ec5303a711b73a680e6383b08bd91d3a6833cd0654eba46c4b159",
-      "points": "356267c53f232de4924afa9640e813a460955a7d5401f07884d0fd3a2c4f8336",
+      "shape": "d07ef47b5c78926990d27a0c7968f4196d430d4d59f504a2a1581f0a1028296a",
+      "today": "cfd544d5870d1d4ae5c983e295ffa1ae60c4a8a363acd0749146beb99605e6af",
+      "points": "620af50c2e0b212739c1ad49373ca6ff7256f774114a6a4ec678fa9f3cb228c8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 97683,
+    "points": 97248,
     "trees": null,
     "today": {
-      "wallM": 1.279,
-      "roofM": 2.199,
-      "triangles": 438
+      "wallM": 1.264,
+      "roofM": 2.2,
+      "triangles": 434
     },
     "model": {
-      "wallM": 0.184,
-      "roofM": 0.511,
+      "wallM": 0.183,
+      "roofM": 0.503,
       "triangles": 250
     }
   }

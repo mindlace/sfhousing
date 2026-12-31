@@ -33,7 +33,7 @@
       "why": "the points show the roof and the pavement up to that line, not the glass"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52566.432,28758.476],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52568.067,28757.524],"angle":9.1},
   "outside": [
     {
       "part": "arcade eave",
@@ -177,24 +177,24 @@
       }
     ],
     "hashes": {
-      "shape": "9a7000428a05becdafb8a38001951136a37c57316a7dca62d5223078fe9735f1",
+      "shape": "0dddcb36b5753957f8a63e0c313f0306fe5077a8f24e5559ec131bfcf30f78a4",
       "outside": "eecfcf482804e41f1c53e01640f3a106a89acce95a7232bc89656743e1a4a881",
-      "points": "a579fd1166512372ee79fd8d936ce469c5039408129dbc26e802e5a2b48da4c4"
+      "points": "84f69b198e58371f64f0c76b37c20c3a8b373c7b4677775a37938e78040ccbbb"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "9a7000428a05becdafb8a38001951136a37c57316a7dca62d5223078fe9735f1",
-      "today": "3de888645e164e463de524099887cdb6846fed877ac4851c44b4369c18679d6b",
-      "points": "a579fd1166512372ee79fd8d936ce469c5039408129dbc26e802e5a2b48da4c4",
+      "shape": "0dddcb36b5753957f8a63e0c313f0306fe5077a8f24e5559ec131bfcf30f78a4",
+      "today": "56a7b3ec7234c74e3bcd43bf0e69e19108b3252d2293a1f50c5ae404739eab0d",
+      "points": "84f69b198e58371f64f0c76b37c20c3a8b373c7b4677775a37938e78040ccbbb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 858460,
     "trees": null,
     "today": {
-      "wallM": 0.87,
+      "wallM": 0.871,
       "roofM": 1.069,
-      "triangles": 930
+      "triangles": 932
     },
     "model": {
       "wallM": 0.136,

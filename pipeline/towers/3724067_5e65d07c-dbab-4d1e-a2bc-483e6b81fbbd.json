@@ -28,7 +28,7 @@
       "why": "hidden under the ramps"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51956.481,27705.67],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51957.721,27705.35],"angle":44.9},
   "outside": [
     {
       "part": "corner awning",
@@ -136,9 +136,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "105851fdf0d3ba7bd9e0071f6d521c54d953f0386dba80731f1668d2e1daefdc",
+      "shape": "8b479b7b05570fcef1af14cad09306394ed60763acb065e2537d23cd35fcaea1",
       "outside": "cf3a733eab41f391bb99c5b0847908d546de05417f28c8b30fb7c5f9f09e24aa",
-      "points": "e55d9ba821e75b3303b049ca8aa94cc048f00415b7f0c4b67c4ac19accf13497"
+      "points": "a230883f5ac357ecae6b606bca087cf9c7b9614d2bb110d5df28a5edb35758dd"
     }
   },
   "comparison": {

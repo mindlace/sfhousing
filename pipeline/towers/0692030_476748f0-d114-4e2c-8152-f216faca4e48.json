@@ -18,7 +18,7 @@
       "why": "the neighbour stands against it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50758.619,28183.342],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50759.859,28183.022],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"block","box":[-11.55,-17.75,0,11.3,18.7,13.35]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "64e057c9be9fd5be64753d79a2be2156e1caddd1412e20825fbf1da8e83d0a9f",
-      "today": "aa10e851a8487b025b16bbe0dabea2d3686d8a2b909f797f125d862ee6bcd6e2",
-      "points": "2b85078f13181e63106240658ac1b3f5fac60966c3c9e4e6f40845d1eb31b864",
+      "shape": "0ccbcd851a2de8f70249847e90d23dee4daa9e3db3c4426b7a5dea2b8ab410ef",
+      "today": "0c7c960cc377400f906c68924e3542f08b88d43223018d21d8c2c447c11e5de4",
+      "points": "8dabaa4b6d13859b8ee7adf6513621a6d2ddbc89f55af9651fe3bd7df4e7b3da",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 71024,
+    "points": 71158,
     "trees": null,
     "today": {
-      "wallM": 0.423,
-      "roofM": 0.204,
-      "triangles": 166
+      "wallM": 0.49,
+      "roofM": 0.145,
+      "triangles": 222
     },
     "model": {
-      "wallM": 0.361,
-      "roofM": 0.095,
+      "wallM": 0.257,
+      "roofM": 0.104,
       "triangles": 76
     }
   }

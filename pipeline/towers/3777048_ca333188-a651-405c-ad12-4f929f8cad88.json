@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ca333188-a651-405c-ad12-4f929f8cad88",
+  "lots": ["3777048","3777049"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "roof planes",
+      "value": "one even fall to the street end",
+      "why": "The points show each bay also falling about 0.3 m to the middle wall; that is left out."
+    },
+    {
+      "what": "small rooftop units",
+      "value": "left out",
+      "why": "They stand about 1 m tall."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52440.998,27098.199],"angle":45},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.5,-24.75],[15.2,-24.75],[15.2,24.5],[-15.5,24.5]]},{"z":7.5}]},
+      {"name":"west roof","levels":[{"z":7,"rect":[-15.3,-24.4,-0.4,23.9]},{"z":8},{"z":8.58,"rect":[-15.3,-24.4,-0.4,-24.3]}]},
+      {"name":"east roof","levels":[{"z":7,"rect":[-0.4,-24.4,14.8,23.9]},{"z":8},{"z":8.58,"rect":[-0.4,-24.4,14.8,-24.3]}]},
+      {"name":"parapets and fire walls","levels":[{"z":7,"outline":[[-15.5,-24.75],[15.2,-24.75],[15.2,24.5],[-15.5,24.5]],"holes":[[[-15.1,-0.45],[-0.65,-0.45],[-0.65,-24.2],[-15.1,-24.2]],[[-0.2,-0.45],[14.6,-0.45],[14.6,-24.2],[-0.2,-24.2]],[[-15.1,23.7],[-0.65,23.7],[-0.65,0],[-15.1,0]],[[-0.2,23.7],[14.6,23.7],[14.6,0],[-0.2,0]]]},{"z":9.25}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Flat box with the edge parapets and the cross of dividing walls on the roof, as in the photo and points. Only roof units about 1 m tall are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a02f79565fad1a03f28106c49ec6d93953800c5ad0d52657c7864afe272c0ac9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1afee994ae9016097ad58327472d654669585d173aaa3e9b70d24c2b358c4a50"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a02f79565fad1a03f28106c49ec6d93953800c5ad0d52657c7864afe272c0ac9",
+      "today": "5f8d7caf0a7ea122e289adce94f62c80dbf2ddddeddf2fccea6985b1be42319f",
+      "points": "1afee994ae9016097ad58327472d654669585d173aaa3e9b70d24c2b358c4a50",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 143955,
+    "trees": null,
+    "today": {
+      "wallM": 0.177,
+      "roofM": 0.232,
+      "triangles": 248
+    },
+    "model": {
+      "wallM": 0.193,
+      "roofM": 0.145,
+      "triangles": 76
+    }
+  }
+}

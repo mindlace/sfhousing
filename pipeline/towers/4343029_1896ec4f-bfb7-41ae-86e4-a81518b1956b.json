@@ -13,7 +13,7 @@
       "why": "the points show the parapet's top and height; its thickness is read from a grid of 0.25 m cells"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52127.722,23766.814],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52129.199,23766.338],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"parapet","levels":[{"z":0,"outline":[[-19.8,-19.85],[19.82,-19.85],[19.82,20.05],[-19.8,20.05]],"holes":[[[-19.3,-19.35],[19.32,-19.35],[19.32,19.55],[-19.3,19.55]]]},{"z":9.9}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "787b9932439e8294e23570958da4f7b28c8618fe8c918380b31914c3a62d65de",
-      "today": "c3bfeb766da6d262ed24d450eb62c84b99a9ce4c9c31b88e936a70e092da82f9",
-      "points": "92e9931dec3d9fee07e63b881308a2393eedce12d526ee1d0a2920f330b3eaf0",
+      "shape": "1a8c579e47f82ada8ee1aad5d6063aeb5ba13a840e3d876da8a38a485455d7a6",
+      "today": "4e94dd306a50ceddbbe196acb5335110b414ba9c39a15fb414578ef606bd14da",
+      "points": "05e3453c38b4f8e0cfa98b5f801ba501542dd67582e75c62c4eb6e629bc5c3e6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 146187,
+    "points": 146141,
     "trees": null,
     "today": {
-      "wallM": 0.097,
-      "roofM": 0.21,
-      "triangles": 28
+      "wallM": 0.23,
+      "roofM": 0.209,
+      "triangles": 32
     },
     "model": {
-      "wallM": 0.054,
-      "roofM": 0.095,
+      "wallM": 0.048,
+      "roofM": 0.094,
       "triangles": 52
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points show only its top, between this hall and the one to the north"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52732.312,21105.251],"angle":-16.7},
+  "frame": {"crs":"EPSG:7131","origin":[52732.535,21105.58],"angle":-16.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-19.1,-13.1],[19.1,-13.1],[19.1,12.2],[-19.1,12.2]]},{"z":5.8,"outline":[[-19.1,-13.1],[19.1,-13.1],[19.1,12.2],[-19.1,12.2]]},{"z":6.34,"outline":[[-19.1,-0.45],[19.1,-0.45],[19.1,-0.35],[-19.1,-0.35]]}]},
@@ -22,17 +22,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "361c38103527860d12750071fca9181bdcd23bfe610a192e5bebe49ac947f6a0",
-      "today": "cdca8f3de3125928d6e580b3aa13776862cf95690372ee5be747546f72339bce",
-      "points": "d18efee200752e952feefb3a56403df83bd967fcae4e6c1118d61f552c7e1553",
+      "shape": "cad4e001fc7a5514e21fc90f4081271b7b56ada25b39db6eb604a107fe789c95",
+      "today": "1eb4e1ff0d35f8f8445acd52cc49be33cfe0214956dee96eeae43132d812bdd3",
+      "points": "65c09800382b12a4abcd407cda5f84f079cee36b2e3d88ddd2fa465d65fd9eae",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 70195,
     "trees": null,
     "today": {
-      "wallM": 0.309,
-      "roofM": 0.143,
-      "triangles": 36
+      "wallM": 0.291,
+      "roofM": 0.142,
+      "triangles": 34
     },
     "model": {
       "wallM": 0.256,

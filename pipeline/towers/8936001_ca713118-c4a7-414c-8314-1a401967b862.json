@@ -23,7 +23,7 @@
       "why": "the overhanging roof hides the walls above about 8 m from the LiDAR"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55207.705,31907.007],"angle":9.9},
+  "frame": {"crs":"EPSG:7131","origin":[55208.945,31906.687],"angle":9.9},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-22.2,-25,26.5,23.8],"holes":[[[-6.5,-4.7],[-6.5,4],[12,4],[12,-4.7]]]},{"z":10.2}]},
@@ -72,9 +72,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "b3edd3e927098c12b06ec49d1613bd0e8b420e2748ad14b3779a5929b724ad5e",
+      "shape": "b3f430874fae2f8bf2a013e258ec5e1a5a5965aa2567bdee14ab025ab23ca7c8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "823515e8b82951fc8c9de3c5861790fe4f793e96806b73980a3b14d053e8be65"
+      "points": "0cdb271311790e8c89b6a276973350f7cb0e51bc1287e5f62aa6b9c5b0e378a4"
     }
   },
   "comparison": {

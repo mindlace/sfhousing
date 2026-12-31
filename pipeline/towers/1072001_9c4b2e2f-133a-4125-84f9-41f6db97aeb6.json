@@ -18,7 +18,7 @@
       "why": "The points show the roof running past the wall; its underside is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48300.307,27686.821],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[48301.69,27686.832],"angle":9},
   "shape": {
     "solids": [
       {"name":"shop hall","levels":[{"z":0,"outline":[[-42.6,-35.4],[41.7,-35.4],[41.7,50],[23.5,52.6],[-42.6,52.6]]},{"z":7.9}]},
@@ -100,31 +100,31 @@
       }
     ],
     "hashes": {
-      "shape": "33ea3bb3e71ffd3e8699b06f7dcabb825d1d5932544228baa38b8b15b2b80bd6",
+      "shape": "0ed42bb70b93d0bd6da733006dc8658bd96ab143ceaeb4337eb9ffd99ebc577f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d49a3010902a28db56e85975be41c4df1ee7479aa2e75364140b72f3ff0fa05e"
+      "points": "56e4a34761e14bc3c0d42485b87c5aa311f1c670399718ed0111e7c574934702"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "33ea3bb3e71ffd3e8699b06f7dcabb825d1d5932544228baa38b8b15b2b80bd6",
-      "today": "507f3f2297a1338369056ab4b35140cfa3aaa53e146df5f7a491e7dab31b4d64",
-      "points": "d49a3010902a28db56e85975be41c4df1ee7479aa2e75364140b72f3ff0fa05e",
+      "shape": "0ed42bb70b93d0bd6da733006dc8658bd96ab143ceaeb4337eb9ffd99ebc577f",
+      "today": "9533b4897cbc9e1ef479c0bf1a0046d853368596749d756f2f0f4f1e24c8d421",
+      "points": "56e4a34761e14bc3c0d42485b87c5aa311f1c670399718ed0111e7c574934702",
       "trees": "b0074a98836b2cbb44313eba067489fddb470a034152a7c3dbc5dfe2de456f97"
     },
-    "points": 842662,
+    "points": 842431,
     "trees": {
       "places": 1,
       "points": 1358
     },
     "today": {
-      "wallM": 0.51,
-      "roofM": 0.405,
-      "triangles": 650
+      "wallM": 0.317,
+      "roofM": 0.397,
+      "triangles": 592
     },
     "model": {
       "wallM": 0.276,
-      "roofM": 0.106,
+      "roofM": 0.109,
       "triangles": 640
     }
   }

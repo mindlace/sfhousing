@@ -13,7 +13,7 @@
       "why": "read from the width of the high cells at the roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49945.317,25587.872],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[49946.09,25586.9],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-17.1,-23.7],[-10.3,-23.7],[-10.3,-25.8],[-4.6,-25.8],[-4.6,-23.7],[2.3,-23.7],[2.3,16.5],[-17.1,16.5]]},{"z":10.7},{"z":10.7,"outline":[[-17.1,-23.7],[-10.3,-23.7],[-10.3,-25.8],[-4.6,-25.8],[-4.6,-23.7],[2.3,-23.7],[2.3,16.5],[-17.1,16.5]],"holes":[[[-16.3,-22.9],[-9.6,-22.9],[-9.6,-25.1],[-5.3,-25.1],[-5.3,-22.9],[1.5,-22.9],[1.5,15.7],[-16.3,15.7]]]},{"z":11.8}]},
@@ -22,20 +22,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a0388f939eca1d5fa3d161c9bf148c225aa95e955fb061d1a6fabcb9a5f95192",
-      "today": "885c8bb3b9c66f1c62b045f741c7eb90ab930dd6f97bf078589a05e779c02497",
-      "points": "d2b517ed9a3f7e4288d141381d0840beef88bb75adc683cf7d76fbba3ce95a94",
+      "shape": "a4f1df1b8cd7195accc37ff816fc5681b9587e72d8b91ded5c06deb45c294e10",
+      "today": "7a61dfc6d152088639879ce078d68a9b70587b118ec11cc6021b0f82785296bb",
+      "points": "cefcfee79b76a8b48cf2ef182329337b57525e1e8e21c5ec6cf4c31761eb339e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 142811,
+    "points": 139265,
     "trees": null,
     "today": {
-      "wallM": 0.596,
-      "roofM": 1.47,
-      "triangles": 60
+      "wallM": 0.568,
+      "roofM": 1.444,
+      "triangles": 98
     },
     "model": {
-      "wallM": 0.2,
+      "wallM": 0.198,
       "roofM": 0.118,
       "triangles": 88
     }

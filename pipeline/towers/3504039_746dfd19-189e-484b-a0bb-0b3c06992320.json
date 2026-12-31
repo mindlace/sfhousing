@@ -18,7 +18,7 @@
       "why": "few points under its hood"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50483.091,26518.217],"angle":-43.2},
+  "frame": {"crs":"EPSG:7131","origin":[50484.331,26517.897],"angle":-43.2},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-18.4,-6.3],[-6,-4.95],[19.6,-4.95],[19.6,5.6],[-18.4,5.6]]},{"z":10.6},{"z":11.08,"outline":[[-18.4,-6.3],[-18.3,-6.28],[-18.3,-6.2],[-18.3,5.6],[-18.4,5.6]]}]},
@@ -38,21 +38,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ab4c9c196d9ad6629752fe4022eae3951b2b214e82bc407aa0827561ea23a031",
-      "today": "4e4c6842a4eb4a2fd576cbf69266b5b0e5439a117daf22e90b7ce69df2a98221",
-      "points": "a78dd324c8c4a1c50a7da2a7805471ee1b50193325dd20c795b1d2e49fc39e4b",
+      "shape": "8a4f8fc10af84687518cb1558df9ec77ffadfc55e72d86c42d167f694e19dd8a",
+      "today": "a3b67029be9c287591734778b1ddcbe14bc434f9fdc9bc5486f2379ac9b90e17",
+      "points": "9ab6b3a20f8cceaedd7b5c0d7f59d37585d9e1f9c04333509ffdee76bd028f94",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 54660,
+    "points": 54580,
     "trees": null,
     "today": {
-      "wallM": 0.314,
-      "roofM": 0.38,
-      "triangles": 362
+      "wallM": 0.195,
+      "roofM": 0.337,
+      "triangles": 420
     },
     "model": {
-      "wallM": 0.163,
-      "roofM": 0.184,
+      "wallM": 0.16,
+      "roofM": 0.178,
       "triangles": 226
     }
   }

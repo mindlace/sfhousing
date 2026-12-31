@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "6687d638-9e5f-4de0-96c0-7bd02c2e1160",
-  "lots": ["3721001","3721002","3721003","3721004","3721005","3721084","3721087","3721122"],
+  "lots": ["3721001","3721002","3721003","3721004","3721005","3721087"],
   "name": {"text":"100 First Plaza","source":"https://en.wikipedia.org/wiki/100_First_Plaza"},
   "sources": [
     "LiDAR",
@@ -43,7 +43,16 @@
       "why": "trees hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52606.243,28352.309],"angle":-45},
+  "frame": {"crs":"EPSG:7131","origin":[52607.669,28351.731],"angle":-45},
+  "replaces": [
+    {
+      "bid": "city-0002320",
+      "alsoOn": [
+        "3721084",
+        "3721122"
+      ]
+    }
+  ],
   "outside": [
     {
       "part": "cornice W1",
@@ -367,24 +376,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8edc40e6e0fc9f4d5cad32ab29c93b3b48e3e9bd74150e332f2551bf9d7bb660",
-      "today": "a94b305cbfda3d55218e2480a53b5a3fe07a374d05f22ef870b8bb943ae316a5",
-      "points": "497f99220aefcbc1d91898eafd1d17c07246b18c0b66edf0b8807e44a427f789",
-      "trees": "845a663941e05b83824e45eff096ce76d371f81a3037e335cb14a15b60e9958f"
+      "shape": "fea893f10ca6a9e9f96bdd2ea8a0607767d7d08a1977f0eec3be1285e4f384f0",
+      "today": "a6bf7fa8cec051ee2f909afb29b5afe286fcfbab9f6d72b056590d2a39d6e7db",
+      "points": "4f1c47fbe5340191e2b6b6836e381f03807affda254b7280219aefb90424ccf7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 563910,
-    "trees": {
-      "places": 5,
-      "points": 109232
-    },
+    "points": 665556,
+    "trees": null,
     "today": {
-      "wallM": 0.796,
-      "roofM": 1.283,
-      "triangles": 4260
+      "wallM": 0.969,
+      "roofM": 1.705,
+      "triangles": 3354
     },
     "model": {
-      "wallM": 0.128,
-      "roofM": 0.308,
+      "wallM": 0.488,
+      "roofM": 1.38,
       "triangles": 24940
     }
   }

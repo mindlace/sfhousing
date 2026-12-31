@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "28a028a5-f1ae-471d-8ad0-e7e2ac4decc4",
+  "lots": ["3761006","3761007","3761062"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.5 m",
+      "why": "Read from the roof points, which blur its inner face."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52447.199,27197.037],"angle":45},
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-18,-16.4],[18.8,-16.4],[18.8,13.22],[-18,16.41]]},{"z":6.3},{"z":6.3,"outline":[[-18,-16.4],[18.8,-16.4],[18.8,13.22],[-18,16.41]],"holes":[[[-17.5,15.86],[18.3,12.77],[18.3,-15.9],[-17.5,-15.9]]]},{"z":7.4}]},
+      {"name":"bow roof with sloped ends","levels":[{"z":5.5,"outline":[[-17.5,-15.9],[18.3,-15.9],[18.3,12.77],[-17.5,15.86]]},{"z":6.3,"outline":[[-17.5,-15.9],[18.3,-15.9],[18.3,12.77],[-17.5,15.86]]},{"z":7.21,"outline":[[-16.21,-14],[17.04,-14.17],[17.04,11.15],[-16.21,13.85]]},{"z":8.25,"outline":[[-14.75,-11.49],[15.6,-11.85],[15.6,8.95],[-14.75,11.22]]},{"z":9.25,"outline":[[-13.34,-8.36],[14.21,-8.94],[14.21,6.16],[-13.34,7.96]]},{"z":9.99,"outline":[[-12.31,-4.94],[13.2,-5.71],[13.2,3.02],[-12.31,4.46]]},{"z":10.35,"outline":[[-11.8,-0.33],[12.7,-1.38],[12.7,-1.27],[-11.8,-0.2]]}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The vaulted roof with sloped ends, the parapet and the slanted back wall along the freeway follow the points and photo, and the street wall past the mapped footprint is borne out by both. The vault's ends are up to about a metre high near the corners, behind the parapet and not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "70928a4cd6da59e3ad7d2d5c627895d4a20e7b34d0f8ca2bd34aaa83ad17f80d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4e024ce7f8fbf9b4b3efe32652ad19dcc27a7e615393615e6ad26e7483ac9685"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "70928a4cd6da59e3ad7d2d5c627895d4a20e7b34d0f8ca2bd34aaa83ad17f80d",
+      "today": "6e3aa54604ffb3d19e720690a4a6aaacb55f71146cec97c44a861192b298583b",
+      "points": "4e024ce7f8fbf9b4b3efe32652ad19dcc27a7e615393615e6ad26e7483ac9685",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 111641,
+    "trees": null,
+    "today": {
+      "wallM": 0.161,
+      "roofM": 0.176,
+      "triangles": 340
+    },
+    "model": {
+      "wallM": 0.163,
+      "roofM": 0.13,
+      "triangles": 68
+    }
+  }
+}

@@ -54,7 +54,7 @@
       "why": "the points show the sills that far in and pass through the glass"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52798.555,28774.293],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52799.795,28773.973],"angle":44.9},
   "replaces": [
     {
       "bid": "7ceefedc-66c6-4724-92dd-03d9ede9280e"
@@ -355,9 +355,9 @@
       }
     ],
     "hashes": {
-      "shape": "14963eeceee079ba2c062ab433564ca367456fb5e8f7b1775c38fdbb83bee292",
+      "shape": "da6bfebe21ffa30bb60c8de2f00d701db1afe5cb4729d3772ff67163473eb479",
       "outside": "3e90800c1eaf3c632c4c2a49decab4ab53ba4545976b0fc000b92d5f067c2887",
-      "points": "3ae8fd68d4d95eec31bf4ca7b1d873eeb7a0a1d6b59d1e035d9291b873d00a9b"
+      "points": "456d39a314bceed26767c5b8db699e2868848af5f01277d59a51d54864eeb35d"
     }
   },
   "comparison": {

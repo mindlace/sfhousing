@@ -13,7 +13,7 @@
       "why": "the buildings touch, so few points show these walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53258.719,25338.578],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[53259.797,25338.143],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-15.2,-30.3,15.35,30.2]},{"z":7.05},{"z":7.05,"rect":[-15,-30,15,30]},{"z":7.4,"rect":[14.9,-30,15,30]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bdd66dfe81a3218bf1fca9da8682fb4008c24f3dfca876a39c2a416b909b98c2",
-      "today": "cbb13845f684ce0f1bac5f545021c7652f91ed7e56c35fcd5d6ae485df134468",
-      "points": "846414a7a544547d0d25ef3df237aad5bb0a7f634f5fb8f552fd6d17e7e4448f",
+      "shape": "5d1004c6306b05ddfc3d076fa61b04fcd8245c8f5de58ef2c8b9cf91c5f806d3",
+      "today": "33df02622f3e596670aa83120d9bdaf1a3b708273ddb4bbc6109342f381dd19e",
+      "points": "a5e78419c5616e652f659f1aa0eac2b7f3ff45a07247a8dfb687511cd1915398",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 186661,
+    "points": 192112,
     "trees": null,
     "today": {
-      "wallM": 0.278,
-      "roofM": 0.162,
-      "triangles": 36
+      "wallM": 0.318,
+      "roofM": 0.239,
+      "triangles": 52
     },
     "model": {
-      "wallM": 0.17,
-      "roofM": 0.102,
+      "wallM": 0.186,
+      "roofM": 0.191,
       "triangles": 28
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points show the top of the eaves and the walls behind them, not the underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46315.129,30148.032],"angle":13.4},
+  "frame": {"crs":"EPSG:7131","origin":[46315.201,30147.933],"angle":13.4},
   "shape": {
     "solids": [
       {"name":"long wing","levels":[{"z":0,"outline":[[-9.25,-34.8],[9.05,-34.8],[9.05,5.7],[-9.25,5.7]]},{"z":6.07},{"z":6.07,"outline":[[-9.7,-35.15],[9.42,-35.15],[9.42,5.7],[-9.7,5.7]]},{"z":6.37},{"z":10.32,"outline":[[-0.15,-35.15],[-0.05,-35.15],[-0.05,5.7],[-0.15,5.7]]}]},
@@ -34,28 +34,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "0e4925aeb72575d47aeafb2cdccc469cb88fc26d12c3c8f4c25e3055d2c26a0e",
+      "shape": "be9f9f895f4c04f33bae1c2a3721b1c0057aa54b3ffedfbf496b8a9809093b35",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b8e68bcf95bb4103b56537d7fe0792545112795c2c6a739c85dc906d0a22f042"
+      "points": "14f10b0319af2516d3b5dc1577018a076fc596f88a3f44fa9e12d5fb29e3ea75"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "0e4925aeb72575d47aeafb2cdccc469cb88fc26d12c3c8f4c25e3055d2c26a0e",
-      "today": "1df59dcaa1b60ab833493e534d895add4631e8dfbc5d46b2c38f90e32aac79ef",
-      "points": "b8e68bcf95bb4103b56537d7fe0792545112795c2c6a739c85dc906d0a22f042",
+      "shape": "be9f9f895f4c04f33bae1c2a3721b1c0057aa54b3ffedfbf496b8a9809093b35",
+      "today": "c715b23c37ab5fdd61b386f05d7e2e30e48eb7be5f9abbdf1d0aff2e5c87f84c",
+      "points": "14f10b0319af2516d3b5dc1577018a076fc596f88a3f44fa9e12d5fb29e3ea75",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 148853,
+    "points": 149860,
     "trees": null,
     "today": {
-      "wallM": 0.343,
-      "roofM": 0.041,
-      "triangles": 320
+      "wallM": 0.373,
+      "roofM": 0.039,
+      "triangles": 338
     },
     "model": {
       "wallM": 0.104,
-      "roofM": 0.025,
+      "roofM": 0.026,
       "triangles": 312
     }
   }

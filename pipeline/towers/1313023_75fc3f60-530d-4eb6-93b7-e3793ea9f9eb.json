@@ -13,7 +13,7 @@
       "why": "The points show the tops; the thickness is read to about 0.2 m."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43317.161,27593.205],"angle":-5.9},
+  "frame": {"crs":"EPSG:7131","origin":[43317.164,27593.25],"angle":-5.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-7.3,-8.3],[-5.6,-8.3],[-5.6,-9.65],[-6.19,-10.11],[-6.82,-10.93],[-7.22,-11.88],[-7.35,-12.9],[-7.22,-13.92],[-6.82,-14.88],[-6.19,-15.69],[-5.38,-16.32],[-4.42,-16.72],[-3.4,-16.85],[-2.38,-16.72],[-1.42,-16.32],[-0.61,-15.69],[0.02,-14.88],[0.18,-14.49],[1.1,-14.9],[1.1,-16.6],[8.9,-16.6],[8.9,-9.7],[7.7,-9.7],[7.7,-7.9],[8.9,-7.9],[4.6,17.4],[-7.3,17.4],[-7.3,6],[-7.6,4.51],[-7.7,3],[-7.6,1.49],[-7.3,0]]},{"z":8.1}]},
@@ -50,22 +50,22 @@
       }
     ],
     "hashes": {
-      "shape": "3e3e57c3287de6d51a671cccb9582eb650933de4c9e3812eb1178cdc5c28c70a",
+      "shape": "80fee8cb2e44027a4ba4b5a78faba8de7307a9d6ea589a2a99cb64d1b56ff81d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f10ef77b066749682cd4b70687db4974bacd6c4598213cef5beda5f8e760d7a0"
+      "points": "ec40224a3314d04d82cf55a75bb1371d5b0b09c9241eed673fc6d32d1cb3a9d3"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "3e3e57c3287de6d51a671cccb9582eb650933de4c9e3812eb1178cdc5c28c70a",
-      "today": "39c82df3929addd188f1e62c1fe9bd2c4bea8c8f7f0ced75eee614e63c5daf80",
-      "points": "f10ef77b066749682cd4b70687db4974bacd6c4598213cef5beda5f8e760d7a0",
+      "shape": "80fee8cb2e44027a4ba4b5a78faba8de7307a9d6ea589a2a99cb64d1b56ff81d",
+      "today": "78a1c894c49f6d857917ac41a1bf87985168243dd7f8603ac92cc04c60be0db8",
+      "points": "ec40224a3314d04d82cf55a75bb1371d5b0b09c9241eed673fc6d32d1cb3a9d3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 84446,
     "trees": null,
     "today": {
-      "wallM": 0.194,
+      "wallM": 0.197,
       "roofM": 0.485,
       "triangles": 348
     },

@@ -35,7 +35,15 @@
       "why": "The hoods hide them from above"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52009.743,24623.4],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52011.108,24622.958],"angle":4.3},
+  "replaces": [
+    {
+      "bid": "city-0054842"
+    },
+    {
+      "bid": "city-0141461"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"south bar","box":[-51.7,-51.6,0,57.9,-29.5,28.35]},
@@ -425,24 +433,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8bd7b7ff2c05ad66bd60b82fa5d6b8f4eaa4489054a5006d8365850512204f34",
-      "today": "51e28a934799154a03160e73bc2e564f78c097ce983051fd24325b6992ac174c",
-      "points": "40c4d245be58116b5ac13102f2cebf58af59f4793f7a4aa15447ac50d496f59b",
-      "trees": "452980ab38e5728d502e6432a36b7b8f894955a89497ed7f22aa9cc8ea44520b"
+      "shape": "e23b00f2addd0689299edff28dbeea087b9a2a8aea3172c052be48cd03b97231",
+      "today": "8bca0e5f2a7491ea241d463ac74701da0d351e1af21bdfdece9b231e6bc7dfd3",
+      "points": "919b2460a7ad5fd566a5b20154cad79c6ef51e8b012b181be3c8f8d9f13c5ab2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 869849,
-    "trees": {
-      "places": 16,
-      "points": 50153
-    },
+    "points": 931656,
+    "trees": null,
     "today": {
-      "wallM": 1.549,
-      "roofM": 1.378,
-      "triangles": 1046
+      "wallM": 1.633,
+      "roofM": 1.354,
+      "triangles": 1196
     },
     "model": {
-      "wallM": 0.236,
-      "roofM": 0.209,
+      "wallM": 0.388,
+      "roofM": 0.337,
       "triangles": 1244
     }
   }

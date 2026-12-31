@@ -13,7 +13,7 @@
       "why": "only its top has clear points; its posts are left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54560.531,21707.993],"angle":-38.3},
+  "frame": {"crs":"EPSG:7131","origin":[54561.506,21708.467],"angle":-38.3},
   "shape": {
     "solids": [
       {"name":"low building","levels":[{"z":0,"outline":[[-19.85,-13.35],[16.75,-11.65],[15.95,5.3],[15.4,15.55],[6.8,15.55],[6.8,5.2],[-16.6,4.35],[-17.05,-6.1],[-20.1,-6.25]]},{"z":3.68}]},
@@ -46,9 +46,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "365045540b43db1705b493a34eeac40b3f761fa8bcc2071ba3b7957d2350b56f",
+      "shape": "9dbe824a04913965900e842f3b9c8d11d13178414aef766fa58729dbbf80544a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2c60159f8b17eb16b87d80667cc2443e3c8de424d8927fd852670a931440d74a"
+      "points": "2b00da833348bfc8f26e8799459d4173ead3fc4121b7ee229f2b65b0eddb6646"
     }
   },
   "comparison": {

@@ -1,0 +1,74 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "ce39dee4-0a53-475a-93c3-6ab95f3a1d85",
+  "lots": ["3784086","3784088"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "thickness of the two canopies",
+      "value": "0.4 m",
+      "why": "the points show only their tops"
+    },
+    {
+      "what": "space under the canopies",
+      "value": "open to the ground",
+      "why": "the points show no wall along their outer edges"
+    },
+    {
+      "what": "parapet along the east side",
+      "value": "as high as on the other sides",
+      "why": "the City's neighbouring footprint covers that edge and the aerial shows the same pale rim there"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52254.932,26470.436],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"building","levels":[{"z":0,"rect":[-18.4,-19.5,20.3,21.2]},{"z":9.4}]},
+      {"name":"parapet","levels":[{"z":9,"rect":[-18.4,-19.5,20.3,21.2],"holes":[[[-18,-19.1],[19.9,-19.1],[19.9,20.8],[-18,20.8]]]},{"z":10.3}]},
+      {"name":"raised roof","box":[-4.9,-14.5,9,14.6,16.6,11.2]},
+      {"name":"south-east stair","box":[17.4,-19.5,9,20.3,-14.3,11.9]},
+      {"name":"north air unit","box":[-15,13.6,9,-6.6,16.2,11.4]},
+      {"name":"south air unit","box":[-14.2,1.3,9,-7,3.8,11.4]},
+      {"name":"east air unit","box":[15.6,-9.8,9,18.3,-3,11.4]},
+      {"name":"south canopy","box":[-11,-23.1,4.8,20,-19.4,5.2]},
+      {"name":"north canopy","box":[-6.4,21.1,4.8,20,24.2,5.2]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Low flat-roofed box with its raised centre roof, plant and two side canopies, as points and photos show. The +x wall by the neighbour at x 20.3 agrees with the building's width in both photos, so the overlap is the neighbour's shape or the mapped footprint being off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "32dcf70d2d39b2ac4b98761e511d95f4c546dc969d83d69bf48c407564d0d424",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0528f1971d352e7aab978eda427126f84277b7e4eb230cd65f938d94e0e47254"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "32dcf70d2d39b2ac4b98761e511d95f4c546dc969d83d69bf48c407564d0d424",
+      "today": "ac35dd7f12ade46a96bd62cc9c1a4fe1f3e052c2a788a2f87571dbed2c174100",
+      "points": "0528f1971d352e7aab978eda427126f84277b7e4eb230cd65f938d94e0e47254",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 171521,
+    "trees": null,
+    "today": {
+      "wallM": 1.242,
+      "roofM": 0.83,
+      "triangles": 48
+    },
+    "model": {
+      "wallM": 0.19,
+      "roofM": 0.247,
+      "triangles": 146
+    }
+  }
+}

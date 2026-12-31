@@ -13,7 +13,7 @@
       "why": "the points show the top of the roof only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53628.224,25246.398],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53629.925,25246.023],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-30.8,-4.8],[30.8,-4.8],[30.8,9.25],[-30.8,9.25]]},{"z":10.8},{"z":10.8,"outline":[[-31.1,-5.4],[31,-5.4],[31,10],[-31.1,10]]},{"z":11},{"z":14,"outline":[[-31.1,2.25],[31,2.25],[31,2.35],[-31.1,2.35]]}]},
@@ -22,17 +22,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ed8e35e6cc5f683dd16f9cfd197546c002c522a256ac4d1f4b74de5fecf5a570",
-      "today": "b4be9571d97046a98588905b682c52c9c3bb4d75e4bbf3dfb64fe11da6283d51",
-      "points": "342957a0bea3309713ec92fd5cd5236048a5afdc3138a9a0f431587ac8d23bdf",
+      "shape": "c09938fd11213b225c7786bb1335b6d369607c5d40effaff702127f96d40e9c5",
+      "today": "505eda00601bd40dc23f0035dbe21bb81d94f03cbaa00829f5e931eedde1b51d",
+      "points": "a470cdb02f8aef312a7e3034e3d208096f69294a74958250e5558d3bdf32f391",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 135380,
+    "points": 135371,
     "trees": null,
     "today": {
-      "wallM": 0.252,
-      "roofM": 0.047,
-      "triangles": 184
+      "wallM": 0.227,
+      "roofM": 0.046,
+      "triangles": 128
     },
     "model": {
       "wallM": 0.102,

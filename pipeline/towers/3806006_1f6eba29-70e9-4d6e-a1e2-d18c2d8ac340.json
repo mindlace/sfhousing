@@ -13,7 +13,7 @@
       "why": "open pipework near the ground; the points show only its top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52522.645,26311.102],"angle":44.6},
+  "frame": {"crs":"EPSG:7131","origin":[52524.815,26311.888],"angle":44.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[1.3,-17.4],[31.9,-17.4],[31.9,21],[-3,21],[-3,0],[20.9,0],[20.9,-6.6],[1.3,-6.6]]},{"z":10.4}]},
@@ -72,9 +72,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "1250500143b3701615c2eadd0c1720759021fce1d02f0a19c3d11cdb3c140eb4",
+      "shape": "5647192fdb356e324d95c157f4034f4e57e6151bdce84d9f654ece48e187e8f2",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e1dfb248a1309f635949489966fe8331517b6e6aba56596b2cb174bfc9dcbf83"
+      "points": "d2d9fc92901118a13775d91a9bcb9d05397e227537716977c33784e895c864ad"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "the walls against the neighbouring buildings have no points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52545.533,27216.813],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52547.162,27216.21],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"front block","levels":[{"z":0,"outline":[[-15.2,-15],[15.3,-15],[15.3,-5.6],[-15.2,-5.6]]},{"z":7.95},{"z":8.4,"outline":[[-15.2,-5.7],[15.3,-5.7],[15.3,-5.6],[-15.2,-5.6]]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1ed467c40178f83854ef4a7f06d468e11b63227ac35ca9d9b9da76ca9afaf98f",
-      "today": "67348f0934fa18636c8c8cb44dbc06bdbaadb1bb5580c948f57d2556b2cd2cc9",
-      "points": "1505c8991078d2baa131ed6f81dc2885240b3dbf6f0141401e6c7c83c74ddd90",
+      "shape": "e976933270ac20ff3962765b39188eeb2ee8fcd27d6712de97f17a5f8816b760",
+      "today": "31859bd85bc20cff0afdfa355b3b91ac3f4edb29fb7f45331601e4a310a7bc9d",
+      "points": "407ca82508d5a7ae5d4c1dbb66bfac10abc647797097e7ea464a4d96d950f50a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 94798,
+    "points": 94556,
     "trees": null,
     "today": {
-      "wallM": 0.116,
-      "roofM": 0.118,
-      "triangles": 330
+      "wallM": 0.091,
+      "roofM": 0.069,
+      "triangles": 472
     },
     "model": {
-      "wallM": 0.086,
-      "roofM": 0.114,
+      "wallM": 0.082,
+      "roofM": 0.106,
       "triangles": 24
     }
   }

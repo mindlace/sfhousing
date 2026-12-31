@@ -13,7 +13,7 @@
       "why": "the points show the roof edges but few points on the walls below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43470.025,21781.739],"angle":22.7},
+  "frame": {"crs":"EPSG:7131","origin":[43469.726,21782.56],"angle":22.7},
   "shape": {
     "solids": [
       {"name":"west hall roof","levels":[{"z":0,"outline":[[-62.97,-34.96],[-38.03,-33.26],[-40.54,3.55],[-65.48,1.85]]},{"z":4},{"z":8.1,"outline":[[-51.4,-21.65],[-51.3,-21.64],[-52.11,-9.77],[-52.21,-9.77]]}]},
@@ -178,9 +178,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "09366f374c81458cb0aaff24abb0893739ac885e025683ba87ce817ec71f9fb4",
+      "shape": "3f1175cef20a0d98faec89eac21f5cb125d00880b96f8c78b36e47754259ecee",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d10379814718c53195215f7cd638f88d5453974f57e33072ff23c989162bfe68"
+      "points": "6114771c5c965d423164d3af331e25ab0a3f44788e472cec6adc49474d9ac91b"
     }
   },
   "comparison": {

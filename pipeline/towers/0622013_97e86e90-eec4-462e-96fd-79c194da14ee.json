@@ -14,7 +14,7 @@
       "why": "the points show sloped offsets between 11.8 and 12.3 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50445.873,28667.798],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50446.549,28667.987],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-19.3,-7.5],[-15,-7.5],[-15,-9.3],[-10.7,-9.3],[-10.7,-7],[7.4,-7],[7.4,-9.3],[18,-9.3],[18,10.4],[7.6,10.4],[7.6,8.2],[-10.7,8.2],[-10.7,10.4],[-14.9,10.4],[-14.9,8.2],[-19.3,8.2]]},{"z":6.1}]},
@@ -47,21 +47,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3e9add22cfbb6059df78d90fedb26107bf03d6304e3b85166c2eec10766657aa",
-      "today": "3c65838678461efa9450131fdb3fde67634ae58407a081b5ddb401692269a450",
-      "points": "367467da6f4346ba6c6051166213d1be345e04f1c1c284fbbd6546ba672aeafe",
+      "shape": "949230d3760018d64875abe00525fde71fd9a95a26be8e19ca6dfe944cdd1a6a",
+      "today": "cbab53e625ea9903a30a00ef05a5aa0c185bdce2678752ee01a4bdb893ba70c0",
+      "points": "ffc5fcc6dd657f693ee679c1bfb7d4b09d1a7eb25df6886a2c186a18bb29c936",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 85282,
+    "points": 83704,
     "trees": null,
     "today": {
-      "wallM": 0.521,
-      "roofM": 0.894,
-      "triangles": 326
+      "wallM": 0.508,
+      "roofM": 0.88,
+      "triangles": 284
     },
     "model": {
-      "wallM": 0.341,
-      "roofM": 0.153,
+      "wallM": 0.327,
+      "roofM": 0.141,
       "triangles": 536
     }
   }

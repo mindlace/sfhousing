@@ -18,7 +18,7 @@
       "why": "the points show the west face and the roof, not how open the sides are"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49743.492,27593.249],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[49743.404,27593.397],"angle":9},
   "shape": {
     "solids": [
       {"name":"low wings","box":[-19.5,-21.1,0,20.7,20.7,4.7]},
@@ -44,20 +44,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c5344b06741eaf1d8b95dd28abc19902d16a1e3bfe781ebbac1ef75a1efa3196",
-      "today": "35a5c20156e4ffa45d6d539c8a25af15d9cb2652d0f7cec34436b750cbdecac8",
-      "points": "907c5762348903e0cb81f6727bf62df805b5a0df5e232a9e815d27bbcb5b6677",
+      "shape": "5e9eb52bbbfdbc9e60874043f987721bb84d9c38170b99db1297699cfd747980",
+      "today": "22ccb32b2898708ad2dd001073b13f2fbfae3b3b7b7c2628756410566ec92a4a",
+      "points": "9dba9b8a6fea571c441d15d5cfe0e30217fc80f33faa51cd1699148b9dc6fceb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 195655,
+    "points": 195458,
     "trees": null,
     "today": {
-      "wallM": 0.442,
+      "wallM": 0.443,
       "roofM": 0.742,
-      "triangles": 654
+      "triangles": 620
     },
     "model": {
-      "wallM": 0.187,
+      "wallM": 0.186,
       "roofM": 0.218,
       "triangles": 360
     }
