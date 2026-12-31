@@ -161,7 +161,7 @@ function withoutRepeats(
 /**
  * The open projects with no building yet: no live building or change of floor is in them, nor one
  * elsewhere that their case is of. The case approved last goes first; a project whose cases change
- * no floor is left out. Where a demolition of the old building has a size its floor is there, and
+ * no floor is left out. Where a demolition of the old building has floor it is there, and
  * `before` is empty. `sizes` are those of the buildings and the demolitions.
  */
 export function projectSizes(
@@ -192,7 +192,9 @@ export function projectSizes(
     for (const key of cases.sort((a, b) => cmp(approved(b), approved(a)) || cmp(a, b))) {
       const change = changeOf(things.get(key)!, spreads);
       if (!change) continue;
-      const before = work.some((k) => sizes.get(k)?.total) ? {} : change.before;
+      // A garage's total is 0: it says nothing of the floor that the plan replaces.
+      const hasFloor = (k: string): boolean => (sizes.get(k)?.total?.squareFeet ?? 0) > 0;
+      const before = work.some(hasFloor) ? {} : change.before;
       const { id: name } = things.get(key)!.thing.about;
       return [{ project: id, case: name, after: change.after, before, flags: [] }];
     }

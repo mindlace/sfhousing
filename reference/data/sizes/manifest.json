@@ -458,7 +458,7 @@
       },
       {
         "path": "reference/sizes/demolitions.ts",
-        "sha256": "46eda05e87a5479cea6a42037a50dd25dedcd1db4dce58d95a573d0a84204c6a"
+        "sha256": "5a220e51ce0f1c64b60787000be8dddf010582a2ff1c0e82c530c240d27651f4"
       },
       {
         "path": "reference/sizes/energy.ts",
@@ -522,7 +522,7 @@
       },
       {
         "path": "reference/sizes/projects.ts",
-        "sha256": "70ce2876622f3ec50a9830b35f06cb2111716f724de0490250d3ae01634e0bce"
+        "sha256": "532eb2e1366afa1b23b040e5a3585b898116435bf9cfa2ba01705f5ca6ade0d0"
       },
       {
         "path": "reference/sizes/question.ts",
@@ -759,7 +759,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "00127607a10f70c8",
+  "key": "65ad54a96670bb7a",
   "lots": [
     {
       "bucket": "0",

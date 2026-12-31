@@ -372,6 +372,8 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
   };
   /** The parts of a case's floor that a demolition's own lots could not hold. */
   const tooMuch = new Map<string, CasePart>();
+  /** By demolition, its uses that more than an occupancy code names. */
+  const ownUses = new Map<string, Use[]>();
   /**
    * Where no other source sizes it: `share` is its part of its case's floor, else `part` is that
    * of what was cleared off its lots.
@@ -388,6 +390,7 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     const words = wordsOf(s);
     const byUse = words.filter((f) => f.use !== 'unknown');
     const { own, codeOnly } = splitUses(key, s);
+    ownUses.set(key, own);
     const of = { class: classOf(own), spreads };
 
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
@@ -568,7 +571,7 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     const formUses = from.formUsesOf(key, 'before');
     const { byUse } = read.size;
     const isOne = isGarage({
-      ...{ formUses, uses: splitUses(key, s).own, byUse, homes: homesTaken(s) > 0 }
+      ...{ formUses, uses: ownUses.get(key)!, byUse, homes: homesTaken(s) > 0 }
     });
     return isOne ? { ...read, size: asGarage(read.size) } : read;
   };
