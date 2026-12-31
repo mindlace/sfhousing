@@ -3,16 +3,17 @@ import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { tempSibling } from '../pipeline/lib/atomic';
-import { canonicalJson, sha256File } from '../pipeline/lib/lock';
+import { canonicalJson, readLock, sha256File } from '../pipeline/lib/lock';
 import { wranglerTarget, type R2Target } from '../pipeline/lib/r2';
 import { readFindings } from './group/findings';
 import { readWorked, type Doc } from './group/worked';
 import { CannotRun } from './lib/cannot-run';
 import { readReferenceLock } from './lib/catalogue';
+import { SIZES_LOCK_PATH } from './sizes/energy';
 
 /**
- * `archive` and `restore`: the record's own sources and the documents its findings rest on, kept
- * in the private `sources/` folder of the R2 bucket, which no route serves.
+ * `archive` and `restore`: the record's own sources, the sizes' own, and the documents its
+ * findings rest on, kept in the private `sources/` folder of the R2 bucket, which no route serves.
  */
 
 const PRIVATE = 'private, no-store';
@@ -67,7 +68,12 @@ const mayArchive = (url: string): boolean =>
 
 /** Every file committed data names by hash: each once, the documents held back apart. */
 export function archiveGroups(repoRoot: string): { groups: Group[]; held: Item[] } {
-  const groups: Group[] = readReferenceLock(repoRoot).sources.map((s) => ({
+  const sizesLock = join(repoRoot, SIZES_LOCK_PATH);
+  const sources = [
+    ...readReferenceLock(repoRoot).sources,
+    ...(existsSync(sizesLock) ? readLock(sizesLock).sources : [])
+  ];
+  const groups: Group[] = sources.map((s) => ({
     id: s.id,
     items: s.files.map((f) => ({ sha256: f.sha256, archiveKey: f.archiveKey, name: f.name }))
   }));

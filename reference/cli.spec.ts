@@ -85,7 +85,9 @@ describe('the command line', () => {
   it('names history [--check] in its usage', async () => {
     const { err } = await run([]);
     expect(err).toContain('history [--check] [--force] [--markdown] [--unsure]');
-    expect(err).toContain('key [--files evidence|lots|groups|history-things|history-projects]');
+    expect(err).toContain(
+      'key [--files evidence|lots|groups|history-things|history-projects|sizes]'
+    );
   });
 
   it('routes history and history --check to the history step', async () => {
@@ -163,6 +165,18 @@ describe('the command line', () => {
       );
     }
     expect((await run(['key', '--files', 'history-bogus'])).code).toBe(2);
+  });
+
+  it('lists the files the key of the sizes covers', async () => {
+    const { code, out } = await run(['key', '--files', 'sizes']);
+    expect(code).toBe(0);
+    expect(out).toContain('reference/sizes/step.ts');
+    expect(out).toContain('reference/rules/sizes-whole-building.json');
+    expect(out).toContain('reference/known/sizes-rooms.json');
+    expect(out).toContain('reference/hand/sizes.json');
+    // What only reports on the sizes makes none of them.
+    expect(out).not.toContain('reference/sizes/report.ts');
+    expect(out).not.toContain('reference/sizes/known-sizes.ts');
   });
 
   it('refuses history ask and history known arguments they do not take, before reading anything', async () => {
