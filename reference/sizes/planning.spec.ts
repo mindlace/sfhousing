@@ -304,6 +304,11 @@ describe('sharePlanning', () => {
       },
       ...{ source: 'planning', isTotal: true, isMissing: false, flags: [], why: null }
     });
+    // The shape of the lot is of both, 4,000 m3: 12,663 square feet, at the most twice that.
+    expect([25_000, 26_000].map((n) => of({ 'floorAreaAfter:housing': 2_000 + n }).flags)).toEqual([
+      [],
+      ['over-lot-shape']
+    ]);
     const missing = { floor: null, isMissing: true, why: 'buildings-missing' };
     // Nothing stood there; some of it goes; what is new is no floor.
     expect(of({ 'floorAreaBefore:housing': 0 })).toMatchObject(missing);

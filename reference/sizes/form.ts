@@ -57,6 +57,8 @@ export const FLAGS = [
   'planning-over-band',
   'planning-more-homes',
   'planning-not-shared',
+  /** The growth of a case, given to a new building beside an old one. */
+  'over-lot-shape',
   'footprint-set-aside',
   'lot-set-aside',
   'lot-outside-band',

@@ -5,14 +5,17 @@ import type { Use } from '../lib/uses';
 import type { Stated } from './figures';
 import type { Flag, SizeClass, Spreads } from './form';
 import type { Why } from './looked';
+import { squareFeetOf } from './range';
 import type { Rooms } from './rooms';
 import { partsOf, shareByUse, type UseFloor } from './shares';
 import {
   columnsOf,
+  completedOn,
   figureOf,
   hasSameHomes,
   isBuildingMissing,
   isFarTogether,
+  isFlown,
   LEAST_COLUMN,
   onlyOneOf,
   MANY_HOMES,
@@ -300,8 +303,10 @@ const isOverBand = (b: BuildingInputs, housing: number, { housingPerHome }: Spre
   housing > housingPerHome.high * figureOf(b.summary, 'homesPermitted')!;
 
 /**
- * A new building on the lot of one that stays: the case is of the homes of both, and gives the
- * floor of both, so the floor that it adds is the new one's. Null where any of that is not so.
+ * A new building on the lot of one that stays: the floor that its case adds is the new one's, where
+ * the case gives the floor of both. That it does is assumed: Planning has more homes than the new
+ * building, some floor stood before and none goes, but nothing states that its homes are of both.
+ * Null where any of that is not so.
  */
 function growthOf(b: BuildingInputs, planningCase: ThingSummary): PlanningFloor | null {
   if (!b.besideOld) return null;
@@ -321,6 +326,13 @@ function growthOf(b: BuildingInputs, planningCase: ThingSummary): PlanningFloor 
     planningFigures(planningCase, side).flatMap((f) => (f.use in byUse ? [f.id] : []))
   );
   return { case: thingKey(planningCase.thing.about), byUse, parking: 0, from };
+}
+
+/** Whether so much floor is over what the shape of its whole lot can be, the old building's too. */
+function isOverLot(b: BuildingInputs, squareFeet: number, spreads: Spreads): boolean {
+  if (!b.drawnVolume || b.lotShared || !isFlown(completedOn(b.summary))) return false;
+  const shape = squareFeetOf(b.drawnVolume, 'shape', b.class, spreads);
+  return squareFeet > shape / spreads.shape[b.class].low;
 }
 
 export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
@@ -349,6 +361,7 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
       ...{ ...nothing, isMissing: true, flags: ['planning-set-aside'] },
       why: 'buildings-missing'
     };
+  if (growth && isOverLot(b, floorSum(growth), spreads)) flags.push('over-lot-shape');
   const { shares, unshared, source } = shareOut(whole, sharers);
   if (unshared.has(b.thing))
     return {

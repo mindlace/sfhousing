@@ -36,6 +36,7 @@ export const flagText: Record<Flag, string> = {
   'planning-over-band': 'much housing a home, kept: Planning has the same homes',
   'planning-more-homes': "Planning's figure is for more homes than the buildings that share it",
   'planning-not-shared': "Planning's figure is for several buildings and could not be shared",
+  'over-lot-shape': 'more floor than the shape of its whole lot shows, with what stood there',
   'footprint-set-aside': 'footprint times stories is too much for the volume or the homes',
   'lot-set-aside': 'the roll or the shape is not used: it is of something else on the lot',
   'lot-outside-band': 'by the roll or the shape, much or little housing a home',
