@@ -114,7 +114,7 @@ describe('against a guess', () => {
 
   const verdict = (engine: Runs, of = readings) => scoreOf(of, engine, [guess]).against.guess;
 
-  it('says better or worse of a difference that stands wherever the record is in its range', () => {
+  it('says better or worse of a difference that stands at the value and at both ends', () => {
     expect(verdict(at(12.5))).toMatchObject({ meanCrps: 4, ownCrps: 2.5, verdict: 'better' });
     expect(verdict(at(15.5))).toMatchObject({ meanCrps: 4, ownCrps: 5.5, verdict: 'worse' });
   });
@@ -198,6 +198,23 @@ describe("a finding and the runs' own noise", () => {
     expect(at(11)).toBe('worse');
     // As far from the middle of the one as of the other.
     expect(at(29.5)).toBe('no finding');
+  });
+
+  it('works the noise out at each end, where it may be more than at the value', () => {
+    // 100 runs spread evenly from -6 to 6: twice the noise is 0.19 at 0, and 0.70 far from them.
+    const spread = Array.from({ length: 100 }, (_, i) => -6 + (12 * (i + 0.5)) / 100);
+    const guess = runs(PACE, { '2005': spread }, { id: 'guess' });
+    const at = (value: number, high: number) =>
+      scoreOf(
+        [record(PACE, '2005', 0, 0, high)],
+        runs(PACE, { '2005': [value] }, { sameEveryRun: true }),
+        [guess]
+      ).against.guess.verdict;
+    // Worse by 0.6 at 0, and by 0.4 at 30: more than chance at 0, and less than chance at 30.
+    expect(at(1.6, 0)).toBe('worse');
+    expect(at(1.6, 30)).toBe('no finding');
+    // Worse by 0.25 at 0, and by 0.75 at 30: more than chance at both.
+    expect(at(1.25, 30)).toBe('worse');
   });
 
   it('gives the same verdicts when run twice', () => {

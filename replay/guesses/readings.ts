@@ -8,7 +8,7 @@ import { importsOf } from '../../reference/lib/imports';
 import { hashFiles, keyOf } from '../../reference/lib/key';
 import { yearOf } from '../lib/days';
 import { dataProblems, readData, writeData } from '../lib/files';
-import type { Engine, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
+import type { Engine, Family, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
 import { recordedMarket } from '../market/recorded';
 import { COST_INDEX_PATH, FOLDER, readSeries } from '../market/series';
 import { measure } from '../measures';
@@ -65,21 +65,42 @@ function eveOf(repoRoot: string, context: MeasureContext) {
   };
 }
 
-/** Both guesses, in the order of `GUESS_IDS`. */
+/**
+ * What the self-test asks of the guesses: `record-years` on the lines read from the drawn years
+ * alone, the flows by year among them, and the pace model on what it covers of `families`. The rest
+ * takes longer than all of the self-test. `readings` are the record's, of these families at least.
+ */
+export interface Flows {
+  families: readonly ('pace' | 'work')[];
+  readings: Reading[];
+}
+
+/** Both guesses, in the order of `GUESS_IDS`: whole, or on the flows asked for. */
 export function makeGuesses(
   repoRoot: string,
   record: ReplayedHistory,
   context: MeasureContext,
-  seeds: number[]
+  seeds: number[],
+  flows?: Flows
 ): Runs[] {
   const { eve, market, first, years } = eveOf(repoRoot, context);
-  const readings = measure(record, context);
-  const before = measure(record, { ...context, from: `${eve}-01-01`, until: `${eve}-12-31` });
-  const model = paceModelGuess(readings, before, market(), first, years, seeds);
-  const work = workModelCells({ record: readings, before, market: market(), first, years, seeds });
+  const families: readonly Family[] = flows?.families ?? ['pace', 'work'];
+  const readings = flows?.readings ?? measure(record, context);
+  const before = measure(
+    record,
+    { ...context, from: `${eve}-01-01`, until: `${eve}-12-31` },
+    families
+  );
+  const pace = () => paceModelGuess(readings, before, market(), first, years, seeds).cells;
+  const work = () =>
+    workModelCells({ record: readings, before, market: market(), first, years, seeds });
+  const cells = new Map([
+    ...(families.includes('pace') ? pace() : []),
+    ...(families.includes('work') ? work() : [])
+  ]);
   return [
-    recordYearsGuess(record, context, seeds),
-    { ...model, cells: new Map([...model.cells, ...work]) }
+    recordYearsGuess(record, context, seeds, flows !== undefined),
+    { id: 'pace-model', cells, cannotSay: [] }
   ];
 }
 

@@ -172,9 +172,10 @@ function verdictOf(records: Reading[], runs: Runs, guess: Runs): Verdict {
  *
  * The record's doubt does not fall between the two: wherever it truly stands, both are scored
  * against that same figure. So how wide its range is says nothing of whether one is nearer. What
- * could undo a finding is that the other is nearer somewhere in the range, so the verdict has to be
- * the same with every cell at its value, at its low and at its high, each time by more than twice
- * what drawing the runs again moves the difference by there.
+ * could undo a finding is that the other is nearer elsewhere in the range. Three places are tried:
+ * all cells at their value, all at their low and all at their high. The verdict has to be the same
+ * at each, by more than twice what drawing the runs again moves the difference by there. A record
+ * with some cells low and others high is not tried, and a finding may turn there.
  */
 function compare(
   cells: CellScore[],

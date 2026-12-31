@@ -187,12 +187,19 @@ export function drawnLines(
  * A run draws, for each year of the window, one of the record's years. What `drawnLines` reads
  * comes from those years. Every other line is measured on the record's projects moved by the same
  * draws (measuring flows there would lose the late completions of projects moved to earlier years).
+ * With `drawnOnly` those are left out, which take most of the time.
  */
 export function recordYearsGuess(
   record: ReplayedHistory,
   context: MeasureContext,
-  seeds: number[]
+  seeds: number[],
+  drawnOnly = false
 ): Runs {
+  // The yearly lines say when work began, so nothing is added to what the record cannot say. The
+  // waits that need that day are measured on the moved projects, so they have no cells.
+  const { cells: drawn, lines } = drawnLines(record, context, seeds);
+  const guess = { id: 'record-years', cells: drawn, cannotSay: record.cannotSay };
+  if (drawnOnly) return guess;
   const years = yearsOf(context);
   function* moved(): Generator<ReplayedHistory> {
     for (const drawnOf of drawsOf(seeds, years)) {
@@ -203,12 +210,9 @@ export function recordYearsGuess(
     }
   }
   const measured = runsOf('record-years', moved(), context);
-  const { cells: drawn, lines } = drawnLines(record, context, seeds);
   const cells = new Map([
     ...[...measured.cells].filter(([key]) => !lines.has(key.slice(0, key.indexOf('|')))),
     ...drawn
   ]);
-  // The yearly lines say when work began, so nothing is added to what the record cannot say. The
-  // waits that need that day are measured on the moved projects, so they have no cells.
-  return { id: 'record-years', cells, cannotSay: record.cannotSay };
+  return { ...guess, cells };
 }

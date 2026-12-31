@@ -11,15 +11,9 @@ import { averageYear } from '../engines/average-year';
 import { independent } from '../engines/independent';
 import { shuffledYears } from '../engines/moved-years';
 import { recordEngine } from '../engines/record';
-import { paceModelGuess } from '../guesses/pace-model';
-import { workModelCells } from '../guesses/work-model';
-import { drawnLines } from '../guesses/years';
-import { yearOf } from '../lib/days';
+import { makeGuesses } from '../guesses/readings';
 import type { Engine, Family, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
-import { recordedMarket } from '../market/recorded';
-import { readSeries } from '../market/series';
 import { FAMILIES, measure } from '../measures';
-import { yearsOf } from '../measures/ranges';
 import { theRecord } from '../record/sites';
 import { SEEDS } from '../run/runner';
 import type { Runs } from '../score/score';
@@ -142,46 +136,14 @@ export function selftests(
 const PARTS = ['homes', 'work'] as const;
 type Part = (typeof PARTS)[number];
 
-/**
- * Both guesses on the lines they read from the drawn years alone, the flows by year among them,
- * which are all that the checks compare. The whole guesses (`makeGuesses`) take longer than all of
- * the self-test.
- */
-function flowGuesses(
-  repoRoot: string,
-  part: Part,
-  record: ReplayedHistory,
-  context: MeasureContext,
-  truth: Reading[]
-): Runs[] {
-  const eve = yearOf(context.from) - 1;
-  const families: readonly Family[] = part === 'work' ? ['work'] : ['pace'];
-  const before = measure(
-    record,
-    { ...context, from: `${eve}-01-01`, until: `${eve}-12-31` },
-    families
-  );
-  const market = recordedMarket(readSeries(repoRoot), `${eve}-01`);
-  const first = context.from.slice(0, 7);
-  const years = yearsOf(context).length;
-  const { cannotSay } = record;
-  return [
-    { id: 'record-years', cells: drawnLines(record, context, SEEDS).cells, cannotSay },
-    part === 'homes'
-      ? paceModelGuess(truth, before, market, first, years, SEEDS)
-      : {
-          id: 'pace-model',
-          cells: workModelCells({ record: truth, before, market, first, years, seeds: SEEDS }),
-          cannotSay
-        }
-  ];
-}
-
 /** The checks of one part on the committed record. */
 function committedChecks(repoRoot: string, part: Part): Check[] {
   const { history, context } = theRecord(repoRoot);
   const truth = measure(history, context, part === 'work' ? ['work'] : HOMES_FAMILIES);
-  const guesses = flowGuesses(repoRoot, part, history, context, truth);
+  const guesses = makeGuesses(repoRoot, history, context, SEEDS, {
+    families: [part === 'work' ? 'work' : 'pace'],
+    readings: truth
+  });
   return (part === 'work' ? workSelftests : selftests)(history, context, guesses, truth);
 }
 

@@ -22,8 +22,10 @@ import {
 } from './selftest-shared';
 
 /**
- * How far a size share of the years in the wrong order may be from the record's: one history has no
- * spread, and the buildings of a moved project may fall past the last day.
+ * How far a size share of the years in the wrong order may be from the record's. One history has no
+ * spread, and a building authorised after its project's first falls out when the project moves near
+ * the last day. Today's record has none that does, so its shares are the same to the last digit:
+ * the limit catches a move that loses or changes buildings.
  */
 const SIZE_WITHIN = 0.03;
 
@@ -104,10 +106,13 @@ function evenFloorsCheck(scores: LineScore[]): Check {
   };
 }
 
-/** 0 in every cell, and outside in each whose record is surely above 0, of which there is one. */
+/**
+ * 0 in every cell that the record has a value for, and outside in each whose record is surely above
+ * 0, of which there is one. A cell that the engine gives nothing for is not 0.
+ */
 function noneOn(line: LineScore): { passed: boolean; says: string } {
-  const held = line.cells.filter((c) => c.crps !== null);
-  const zero = held.filter((c) => c.low80 === 0 && c.high80 === 0);
+  const held = line.cells.filter((c) => c.record.value !== null);
+  const zero = held.filter((c) => c.crps !== null && c.low80 === 0 && c.high80 === 0);
   const above = held.filter((c) => c.record.low! > 0);
   const outside = above.filter((c) => c.inside === false);
   return {

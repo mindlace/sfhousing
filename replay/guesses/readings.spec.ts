@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runs } from '../score/score';
 import { theRecord } from '../record/sites';
+import { HOMES_FAMILIES } from '../commands/selftest';
 import { measure } from '../measures';
 import {
   guessCode,
@@ -122,6 +123,28 @@ describe('the guesses on the committed record', () => {
     expect(model.cells.has('pace/homes-authorised|2005')).toBe(true);
     for (const key of work) expect(drawn.cells.has(key)).toBe(true);
   }, 60_000);
+
+  it('are the same on the flows alone, as the self-test asks for them, as in whole', () => {
+    const whole = makeGuesses(repoRoot, history, context, [1, 2]);
+    for (const [part, families] of [
+      ['pace', HOMES_FAMILIES],
+      ['work', ['work']]
+    ] as const) {
+      const readings = measure(history, context, families);
+      const flows = makeGuesses(repoRoot, history, context, [1, 2], { families: [part], readings });
+      expect(flows.map(({ id, cannotSay }) => ({ id, cannotSay }))).toEqual(
+        whole.map(({ id, cannotSay }) => ({ id, cannotSay }))
+      );
+      flows.forEach(({ cells }, i) => {
+        // Every line by year of the part, and nothing that the whole guess has otherwise.
+        const yearly = [...whole[i].cells].filter(([key]) => /^[^|]*\|\d{4}$/.test(key));
+        const own = yearly.filter(([key]) => key.startsWith(`${part}/`));
+        expect(own.length).toBeGreaterThan(0);
+        for (const [key] of own) expect(cells.has(key)).toBe(true);
+        for (const [key, values] of cells) expect(values, key).toEqual(whole[i].cells.get(key));
+      });
+    }
+  }, 120_000);
 
   it('have terms of homes on each pace line and of work space on one', () => {
     const readings = measure(history, { ...context, ranges: false });

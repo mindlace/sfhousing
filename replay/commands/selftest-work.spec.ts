@@ -99,6 +99,39 @@ describe('the self-test of work space', () => {
     expect(checksOf(telling, [recordYears(telling)], truth)[0].passed).toBe(false);
   });
 
+  it('fails the finished buildings where a cell of the record has no figure of theirs', () => {
+    // Its low is 0, so nothing else tells of it.
+    const more = { line: 'work/office-given-back', cell: 'none such', value: 1, low: 0, high: 1 };
+    const truth = [...measure(telling, CONTEXT, ['work']), { ...more, n: 1 }];
+    const got = checksOf(telling, [recordYears(telling)], truth)[6];
+    expect(got.passed).toBe(false);
+    expect(got.says).toContain('work/office-given-back 0 in 5 of 6 cells');
+  });
+
+  it('fails the years in the wrong order where their buildings are not as large', () => {
+    // The year 2016 moves to 2025, so what its projects authorise in 2017 is past the last day.
+    const project = [
+      building({
+        events: { authorised: '2016-05-01', completed: '2016-11-01' },
+        floor: floorOf({ office: 900 })
+      }),
+      ...Array.from({ length: 20 }, () =>
+        building({
+          events: { authorised: '2017-05-01', completed: '2017-11-01' },
+          floor: floorOf({ office: 600_000 })
+        })
+      )
+    ];
+    const late = {
+      ...telling,
+      projects: [...telling.projects, { id: 'project:late', things: project }]
+    };
+    const got = checksOf(late)[1];
+    expect(got.passed).toBe(false);
+    expect(got.says).toMatch(/^work\/authorised-all [0-9] of 21 inside; .*, outside; /);
+    expect(got.says).toMatch(/largest difference 0\.0[3-9]\d*, limit 0\.03$/);
+  });
+
   it('fails the average year where it beats a guess on a flow by year', () => {
     const cells = new Map(
       YEARS.map((year) => [`work/authorised-all|${year}`, Array<number>(10).fill(1e9)])
