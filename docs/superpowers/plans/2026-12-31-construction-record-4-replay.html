@@ -1,0 +1,683 @@
+<article>
+  <header>
+    <h1>Construction record, part 4: the start, the new lines and the guesses. Implementation Plan</h1>
+    <p>The replay starts from a city with floor by use and an office balance, scores work space and mixed use beside homes, and gives two guesses on them, with no line about homes moved.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> An engine is given the floor, the plans and the office balance of 1 January 2005, and is scored on square feet by use, changes of use, mixed buildings, office approvals and the lives of buildings without homes.</p>
+    <p><strong>Architecture:</strong> The committed sizes join the record where its sites do (<code>replay/record/sites.ts</code>): a building or a demolition carries its floor, and jobs and office approvals are lists of their own beside the projects, so nothing that counts homes sees them. One new family of measures, <code>work</code>, reads them. The start gets new fields next to today's, and the guesses draw the new lines from random streams that leave the old draws as they are.</p>
+    <p><strong>Tech Stack:</strong> TypeScript run by tsx, zod, Vitest. No new source, no new question to Jev, no network.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-28-all-construction-record-design.html</code>: "The city on 1 January 2005", "The office limit", "What the replay scores", "How we know it works", item 4 of the order. Parts 1 (#314), 2 (#324) and 3 (#311) are merged. What the replay may read of the sizes is told in <code>docs/dev/replay.md</code>, "Floor by use: what part 4 reads".</p>
+    <table id="tbl-order">
+      <caption>Order, and what can run at the same time</caption>
+      <thead><tr><th scope="col">Stage</th><th scope="col">Tasks</th><th scope="col">Note</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1</th><td>1</td><td>Alone: the baseline, the form, the empty family and the test record that the rest build on. <code>replay/lib/form.ts</code> is settled here, because every change to it makes the committed lots stale.</td></tr>
+        <tr><th scope="row">2</th><td>2, 3</td><td>Side by side. 2 owns <code>replay/record/floor.ts</code>, 3 owns <code>replay/record/office.ts</code>; each adds one join to <code>record/sites.ts</code>, merged by hand.</td></tr>
+        <tr><th scope="row">3</th><td>4, 5, 6, 7</td><td>Side by side. 5 and 6 use <code>counted.ts</code>, which 4 commits first (its steps 1 and 2). Each of 4, 5 and 6 adds its lines to <code>measures/work/index.ts</code>.</td></tr>
+        <tr><th scope="row">4</th><td>8, 10</td><td>Side by side. 8 owns <code>engines/moved-years.ts</code> and <code>guesses/</code>; 10 owns <code>run/report.ts</code> and <code>commands/measures.ts</code>.</td></tr>
+        <tr><th scope="row">5</th><td>9, then 11</td><td>One after the other: the faulty engines on settled measures and guesses, then the data run and the docs.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-measured">
+    <h2>What was measured on 31 December 2026</h2>
+    <p>Read at <code>5bf475e56</code> with scratch scripts over <code>readSizes</code>, <code>theRecord</code>, <code>readStart</code>, the committed history, the hand files and the locked roll of 2007. Sums are by <code>rangeOfSum</code>. "The window" is 2005 to 2025.</p>
+    <table id="tbl-measured">
+      <caption>What decided the plan</caption>
+      <thead><tr><th scope="col">What</th><th scope="col">Found</th><th scope="col">What the plan does</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Floor authorised in new buildings in the window, million sq ft</th><td>Housing 48.3 (47.2 to 53.8), office 12.3, unknown 5.5, institutional 3.5, retail 3.3, hotel 1.6, industrial 1.5, medical 0.8. All work space 22.9 (22.0 to 25.5). One year's range is about 0.24 of its value for housing, 0.30 for all work space, 0.35 to 0.47 for one use, 0.71 for unknown.</td><td>Unknown has its own line. Ranges are wide, so the bars in Task 9 are set from them.</td></tr>
+        <tr><th scope="row">Buildings that hold a use</th><td>Authorised in the window: hotel 13, medical 10, institutional 72. Industrial has 68, in 19 of the 21 years.</td><td>Hotel, medical and institutional by groups of years; the others by year.</td></tr>
+        <tr><th scope="row">Things with no size</th><td>452 of 2,606 buildings authorised (24 to 46 a year from 2021), 218 of 2,291 completed, 677 of 1,339 demolished. Of the buildings authorised, 291 have homes (5,832 of them) and 166 have none.</td><td>Counted beside each cell. The homes get an estimate, marked; the others widen the high.</td></tr>
+        <tr><th scope="row">Garages and storage made into homes, finished in the window</th><td>3,303 moves, 1,061 sized, 0.77 million sq ft. A sized job is 536 sq ft in the middle with no home counted, 600 with one, 1,230 with two. Of all finished ones without a size, 2,264 of 2,900 have no home counted.</td><td>An estimate a job, by homes made, marked. An estimate a home would miss four in five.</td></tr>
+        <tr><th scope="row">Changes between uses</th><td>Few have a size: office to homes 39 of 69 (1.27 million sq ft), office to retail 24 of 105, unknown to office 5 of 185.</td><td>Into and out of each use by groups of years; garages and the count of jobs by year.</td></tr>
+        <tr><th scope="row">Permits judged with a chance</th><td>Of 11,474 finished jobs that add floor, 1,695 are expected to be wrong; of those left out as unsure, 845 are expected to be right. A garage made into homes: 451 of 4,038, and 1,223. A change of use: 441 of 2,143, and 1,606. The new unsure permits have no day in the history, only the year in their number.</td><td>The chance widens the range both ways and never moves the value.</td></tr>
+        <tr><th scope="row">Work space as a series</th><td>Variance ratio 1.36 (1.05 to 2.00); 100 runs of independent buildings give 0.70 to 1.58. Follows last year 0.37 (0.21 to 0.39), independent −0.28 to 0.20, years in the wrong order −0.12. Office alone: variance ratio 0.95.</td><td><strong>Work space is no more irregular than independent buildings of those sizes.</strong></td></tr>
+        <tr><th scope="row">The average year against the record's own years</th><td>Its mean error exceeds theirs by more than half the record's width on completed work space (0.70 against 0.42, half width 0.20), office authorised and completed, housing authorised and industrial authorised. On authorised work space it does not (0.64 against 0.47, half width 0.21), nor on retail, unknown or anything demolished.</td><td>Task 9 names the lines it must lose.</td></tr>
+        <tr><th scope="row">Pace of work space on last year and office vacancy</th><td>2005 to 2025, square roots: last year −0.04, vacancy −34.2 a point, R² 0.39. With five years left out in turn: last year −0.31 to 0.09, vacancy −32.4 to −40.9. Vacancy is what January sees: the end of the year before.</td><td>Both terms, as the spec says. The report shows that the first changes sign.</td></tr>
+        <tr><th scope="row">The roll of 2007 by its use code, on the start's lots</th><td>Of 2,255 commercial lots: shops 828, mixed 728, offices 593, hotels 106. <strong>5,068 lots with homes carry a work or public code too</strong>, with 87.6 million sq ft on them.</td><td>The finer use is the code's, also where there are homes. Mixed is unknown.</td></tr>
+        <tr><th scope="row">Lots without floor whose building still stands by the record</th><td>4,520, with 121 million sq ft by their shapes: commercial 578 (16.9), industrial 424 (7.1), housing 1,697 (24.0), and <strong>1,633 that the roll calls vacant or parking (67.5)</strong>. City Hall is one.</td><td>The shape gives them floor, marked carried back. Today's <code>use</code> stays.</td></tr>
+        <tr><th scope="row">Under way on 1 January 2005</th><td>1,095 buildings: 148 with a size dated by the day (7.1 million sq ft), 532 with a later one (14.3), 415 with none. 1,757 of 22,644 projects with only a case have floor in figures dated by the day: 39.6 million sq ft, and 56.6 more in projects quiet for five years. 1,478 jobs, 463 sized (3.1).</td><td>All three go into the start, each marked.</td></tr>
+        <tr><th scope="row">Office approvals from 17 October 2004 on</th><td>117 entries, 11 without a day. Approved in 2005 to 2009: 9; 2010 to 2014: 33; 2015 to 2019: 30; 2020 to 2024: 28. Five were taken back, all in 2019 to 2020.</td><td>Outcomes by those groups of years.</td></tr>
+        <tr><th scope="row">Time</th><td><code>selftest</code> 54 s on a busy machine for 781 cells.</td><td>About twice the lines: two parts side by side.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-differs">
+    <h2>Where the spec and the data differ</h2>
+    <ul>
+      <li><strong>"The balance of that day" is not what the City's list prints.</strong> The list, updated in 2026, prints 2,409,164 square feet for large projects and 919,660 for small ones as the period of October 2004 opens, and nothing was approved between then and 1 January. But it was corrected afterwards: approvals taken back later are out of its yearly tables. Its status table still names them. On 1 January 2005, 12 small ones (560,446 sq ft) and 5 large ones (1,417,531) surely held their space, and three more (44,500 small; 252,000 and 112,750 large) have no day. The balance of the day was therefore about 315,000 to 359,000 for small projects and 627,000 to 992,000 for large ones. The printed figures would tell an engine which approvals fail (Task 3).</li>
+      <li><strong>"Engines with known faults fail on the new lines as they do on the old" does not hold for two of the three.</strong> Independent buildings give the irregularity the record has, so that engine passes there. The average year is worse only where the record's range allows a finding. The years in the wrong order do fail. Three new engines, each with a fault of its own, make up for it (Task 9).</li>
+      <li><strong>"Almost no government land" is larger than it sounds.</strong> The roll calls City Hall, the General Hospital and Moscone vacant or parking, with floor 0. An engine that takes today's <code>use</code> at its word would build there. The finer fields say otherwise.</li>
+      <li><strong>The second guess's first term says nothing.</strong> Once vacancy is in, last year's work space does not help. It stays, since the spec fixes the two terms, and its sign change is printed.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>No homes line of the history, the measures or the two guesses may move: <code>npx tsx replay/cli.ts homes-lines</code>, saved before the first change, compared at the end. A difference is explained by a named record or it stops the work.</li>
+      <li>Outside the dataset version; the app is untouched. <code>npm run pipeline -- version</code> prints the same version before and after. Each step that writes data has a key, a manifest and a check, as today.</li>
+      <li>Refits do not count; only floor added, removed or changed in use. Parking is in no total. Buildings the City does not permit stay a named gap.</li>
+      <li>Sizes have a low and a high: sums use <code>rangeOfSum</code>; a measure shows its range and the records behind it. Never fill an unknown size silently: an estimate is marked as one.</li>
+      <li>Space of unknown use has a line of its own. It is never shared out among the others.</li>
+      <li>All of the record is used to learn; no held-back years; no fitting to the test. The score must tell engines with known faults apart.</li>
+      <li>An engine that asks for a later month, a later sale or a real approval after the start gets an error.</li>
+      <li>Today's engine says nothing about any of this and is reported as missing, never as 0. It gets no repairs.</li>
+      <li>Judgments over many records go to Jev, with hand-read answers that set the bar; no cap on requests; key by <code>jev with-key --</code>. This plan needs none.</li>
+      <li>No feature flags. Descriptive names, no Greek letters. Conventional Commits. No attribution to any AI tool anywhere. No private person's name or number in files. Files say "read by an agent", never by a person.</li>
+      <li>Heavy commands by <code>npx chreode run -- …</code>, tests by <code>npm run test:unit -- &lt;files&gt;</code>. A check or a measure takes about a minute, or is split into parts that run side by side. No full suite before signoff.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>An engine reads from the start how a project of 2005 ended: a floor figure dated 2009, a project row's "built on lot" flag, or an approval marked as later taken back. None may reach it. Pinned in Tasks 3 and 7.</li>
+      <li>One tower with two permits, or a job in two projects: its floor counts once, and both permits still count as buildings. Pinned in Tasks 2 and 4.</li>
+      <li>A year in which nothing was built for a use reads 0 with a range, while a history that cannot say floor has no value at all. Mixing the two would score silence as a forecast. Pinned in Task 4.</li>
+      <li>An engine that writes plain numbers, with no source or range, is measured as it wrote them. Pinned in Tasks 1 and 4.</li>
+      <li>A run moved to 1990 (<code>run --from 1990</code>) still starts, though the office opening is of 2005. Pinned in Task 7.</li>
+    </ul>
+  </section>
+
+  <section id="sec-choices">
+    <h2>Choices made here</h2>
+    <table id="tbl-choices">
+      <caption>Where the spec is silent: what was chosen, and its cost if wrong. All are builder's calls.</caption>
+      <thead><tr><th scope="col">Choice</th><th scope="col">Why</th><th scope="col">Cost if wrong</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Floor sits on the thing; jobs and office approvals are lists beside the projects</th><td>A moved or dropped building takes its floor along. Jobs as new things of kind <code>alteration</code> would move homes lines: <code>kinds</code>, <code>independent</code> and the start read every one.</td><td>An engine author fills three places. A later merge is one change of form.</td></tr>
+        <tr><th scope="row">A job counts in the year its last permit is finished</th><td>The sizes' own report does so. 23 jobs of 16,423 have permits of different years.</td><td>23 jobs a year or more off.</td></tr>
+        <tr><th scope="row">A job in several projects belongs to the first by id</th><td>190 jobs. The project only decides what moves together in the guesses and faulty engines.</td><td>None on the record.</td></tr>
+        <tr><th scope="row">Homes without a housing size get an estimate: homes times the middle square feet a home of sized buildings of as many homes</th><td>Middles are 2,653 for one home, 1,788 for 2 to 4, 1,251 for 5 to 19, 974, 970 and 913 above, with 80% inside about half to one and a half times. Without it housing falls after 2020 because sizes are missing.</td><td>About 8.5 million sq ft for 320 buildings, beside 48.3 million with a size. Each cell says how many of its things are estimates.</td></tr>
+        <tr><th scope="row">A garage made into homes without a size gets the middle of the sized jobs of 0 or 1, 2, or 3 and more homes</th><td>1,144 sized jobs agree well by homes made.</td><td>About 1.3 million sq ft on one line. If unsized jobs are smaller, that line is high; its low is the 10th percentile.</td></tr>
+        <tr><th scope="row">Everything else with no size stays out of the value and widens the high by the middle size of its line</th><td>No source tells the size of 166 buildings without homes or of most changes of use.</td><td>Some differences are called no finding that a better record would show.</td></tr>
+        <tr><th scope="row">Chances widen, never move</th><td>The bars let in about as much as they leave out, so the value already balances.</td><td>The counts get wide ranges: about 15% down and 7% up for jobs that add floor, 11% and 30% for garages, 21% and 75% for changes of use, whose count will rarely give a finding.</td></tr>
+        <tr><th scope="row">Groups of years: 2005 to 2009, 2010 to 2014, 2015 to 2019, 2020 to 2025, as square feet a year</th><td>The groups the endings have, with 2025 in the last so that no year is lost.</td><td>Timing inside a group is not scored for hotel, medical, institutional and changes of use.</td></tr>
+        <tr><th scope="row">A building without homes has no home counted and no housing among its uses; one whose uses nobody could tell is in</th><td>434 of 2,255 such buildings of all years have no use found.</td><td>Sheds and tanks weigh in time and endings.</td></tr>
+        <tr><th scope="row">The start's plans come from the cases' own figures in the history, not from the sizes' project rows</th><td>A project row exists only for what is still a plan today, and its flags tell of later buildings. Figures by the day cover 1,757 cases, the rows 1,000. This also brings in the 30 cases that ended after the day.</td><td>A plan with a slip in Planning's figure is taken as filed, as the City itself did.</td></tr>
+        <tr><th scope="row">Approvals with no day of return are taken as held on 1 January 2005</th><td>The document does not say their space was back.</td><td>The large balance is 627,000 where it may have been 992,000.</td></tr>
+        <tr><th scope="row">The new half of the second guess goes into <code>pace-model</code>, with random draws of its own</th><td>The spec says it "gets one more pace model". A third guess would add a column to every report.</td><td>Renaming.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Open questions</h2>
+    <ul>
+      <li><strong>The office balance: as it stood on the day, or as the City prints it today?</strong> Recommended, and what the plan builds: as it stood (314,714 small, 626,883 large), with the approvals that were later taken back among those held, not told apart. Changing it later is one hand file and one run of <code>start</code>. No task waits on the answer.</li>
+    </ul>
+  </section>
+
+  <section id="sec-left-over">
+    <h2>What the earlier parts left for part 4</h2>
+    <ul>
+      <li>Held permits' unsure answers and <code>things/unsure/</code>: Task 2 reads both; Task 4 widens by their chance.</li>
+      <li><code>elsewhere</code>, <code>wholeJobs</code>, permits that are no job's id, jobs of several years, <code>readSizes</code> with no state or day: Task 2: the sizes' own jobs are the one list, found by any of their permits, dated from the history.</li>
+      <li>What counts and what does not, in one function: Task 4, <code>counted.ts</code>.</li>
+      <li><code>OfficeOpening</code>, one <code>officeLimit</code> renamed, <code>lose</code> and double credit from April (demolition) and October 2024 (conversion), permitted homes passed to <code>month</code>: Tasks 1 and 3; the last two are words in the comment of <code>lose</code> and of <code>month</code>, and in <code>replay.md</code>.</li>
+      <li>Vacancy in the second guess: Task 8.</li>
+      <li>Estimates for planned buildings and garages: Task 2.</li>
+      <li>Flagged project rows; the 30 cases ended after 2005: Task 7: the rows are not read, the cases' figures are.</li>
+      <li>Answers and use lists that disagree (604, 429 and 117 permits): Task 2: the sizes' moves decide. A job that says it changes a use and names no move is counted, and has no size.</li>
+    </ul>
+    <h3>Left out, and why</h3>
+    <ul>
+      <li><strong>Whole-building moves that nobody confirmed</strong> (about 64 in 100 moved whole; 0.86 million sq ft in the window). Their low is 0, so the range holds the doubt. A value scaled by 0.64 would be a number no building has.</li>
+      <li><strong>Shapes' ranges that hold 64% and 71%, not 80%, and shapes of homes read 14% low.</strong> Of the buildings finished in the window 409 rest on a shape, 13.2 of 73.15 million sq ft, so the lean is at most 1.8 million, 2.5 in 100. It is named among the weaknesses. In the start, shapes of housing lots already read 1.30 times the roll's floor (middle of 135,733 lots), so raising them would put the two sources further apart.</li>
+      <li><strong>Planning figures of a campus or an older plan</strong> (243 buildings nobody read, 2.95 million of 73.1 million sq ft). The replay cannot tell which are wrong, and a general rule belongs in the sizes. It is named among the record's weaknesses.</li>
+      <li><strong>Two buildings read as one.</strong> All 39 <code>sameAs</code> rows were looked at. In the window both permits are finished in two pairs only: the Mission Bay towers (639,966 sq ft) and two buildings of 5,153 sq ft. Buildings are counted by permit and floor once, so only the size lines see one building where there are two.</li>
+      <li><strong>Floor taken out by alterations.</strong> 23 of 380 jobs have a size, the middle 300 sq ft. A line would say nothing. They count among the jobs.</li>
+      <li><strong>Doubts about 1655 and 1725 Third Street, permit 201008068321 and 300 Toni Stone.</strong> They are the history's. The 21 buildings that stand with no completed day (3,828,937 sq ft) are listed by <code>history area missing</code> and named in the replay's docs, never filled in.</li>
+      <li><strong>First and last heard of days that the trace does not check; about 50 alterations of 2003.</strong> No line reads them.</li>
+      <li><strong>Splitting <code>reference/sizes/spreads.ts</code>, and remaking <code>sizes lots</code> piece by piece.</strong> Part 4 changes nothing in the sizes. The second waits for <code>pipeline/lib/kept.ts</code> and the <code>mesh</code> column, and neither is on main today. Both are small changes of their own.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <p>New files. Each has its <code>.spec.ts</code> beside it, and each task names what it changes.</p>
+    <ul>
+      <li><code>replay/lib/floor.ts</code>: how an engine writes floor. <code>replay/test/work.ts</code>: a small record with something on every new line. (1)</li>
+      <li><code>replay/record/floor.ts</code>, <code>estimates.ts</code>: sizes and history joined to things, cases and jobs; the two estimates. (2)</li>
+      <li><code>replay/record/office.ts</code>, <code>replay/start/office.ts</code>, <code>replay/hand/office-approvals-2005.json</code>: approvals with what became of them; the opening. (3)</li>
+      <li><code>replay/measures/work/</code>: <code>index.ts</code> the family (1); <code>counted.ts</code> what counts, <code>pace.ts</code>, <code>moves.ts</code> (4); <code>mixed.ts</code>, <code>size.ts</code>, <code>irregularity.ts</code>, <code>sites.ts</code> (5); <code>lives.ts</code>, <code>approvals.ts</code> (6).</li>
+      <li><code>replay/start/floor.ts</code>: floor and use of lots, plans and jobs under way. (7)</li>
+      <li><code>replay/guesses/work-model.ts</code>: the pace model of work space. (8)</li>
+      <li><code>replay/engines/faults.ts</code>, <code>replay/commands/selftest-work.ts</code>: three engines with faults of floor, and the checks. (9)</li>
+    </ul>
+  </section>
+
+  <section id="sec-lines">
+    <h2>The new lines</h2>
+    <p>All have the family <code>work</code> and ids that begin with <code>work/</code>. A use is one of the eight of <code>FLOOR_USES</code>. "By year" is one cell a calendar year. "By group" is one cell for each group of years (<code>2005 to 2009</code>, <code>2010 to 2014</code>, <code>2015 to 2019</code>, <code>2020 to 2025</code>), in square feet a year. <code>all</code> is the six work uses together, without unknown.</p>
+    <table id="tbl-lines">
+      <caption>Ids, cells and what each needs</caption>
+      <thead><tr><th scope="col">Lines</th><th scope="col">Cells</th><th scope="col">Needs, beside <code>floor-area</code></th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>authorised-&lt;use&gt;</code>, <code>completed-&lt;use&gt;</code>, and <code>-all</code></th><td>By year for housing, office, retail, industrial, unknown and all; by group for hotel, medical and institutional</td><td><code>buildings-without-homes</code>, but not for housing</td><td>4</td></tr>
+        <tr><th scope="row"><code>added-&lt;use&gt;</code>, <code>added-all</code></th><td>As above</td><td><code>floor-jobs</code></td><td>4</td></tr>
+        <tr><th scope="row"><code>demolished-&lt;use&gt;</code>, <code>demolished-all</code></th><td>As above</td><td><code>kind:demolition</code>, <code>demolitions-without-homes</code></td><td>4</td></tr>
+        <tr><th scope="row"><code>buildings-authorised</code>, <code>buildings-completed</code>, <code>buildings-demolished</code>: those that hold or held a use other than housing; <code>jobs-adding</code></th><td>Count by year</td><td>As the flow each stands beside</td><td>4</td></tr>
+        <tr><th scope="row"><code>into-&lt;use&gt;</code>, <code>out-of-&lt;use&gt;</code>, <code>office-to-homes</code></th><td>By group</td><td><code>floor-jobs</code></td><td>4</td></tr>
+        <tr><th scope="row"><code>parking-to-homes</code>; <code>jobs-changing-use</code> (a count, garages apart)</th><td>By year</td><td><code>floor-jobs</code></td><td>4</td></tr>
+        <tr><th scope="row"><code>mixed-buildings</code>, <code>mixed-floor</code>: share of buildings with homes authorised in the window that hold another use, and that use's share of their floor</th><td>By homes: <code>1</code>, <code>2-4</code>, <code>5-9</code>, <code>10-49</code>, <code>50-199</code>, <code>200+</code></td><td>None</td><td>5</td></tr>
+        <tr><th scope="row"><code>buildings-by-size</code>: share of buildings without homes authorised</th><td><code>under 1,000</code>, <code>1,000-4,999</code>, <code>5,000-24,999</code>, <code>25,000-99,999</code>, <code>100,000-499,999</code>, <code>500,000+</code></td><td><code>buildings-without-homes</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>largest-share</code>: work space authorised in the largest buildings that hold any</th><td><code>1%</code>, <code>5%</code>, <code>10%</code></td><td><code>buildings-without-homes</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>irregular-office-authorised</code>, <code>-completed</code>, <code>irregular-all-authorised</code>, <code>-completed</code></th><td><code>variance-ratio</code>, <code>year-on-year</code>, <code>follows-last</code></td><td><code>buildings-without-homes</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>stood-before</code>, <code>stood-before-floor</code>: share of buildings without homes, and of work space, authorised by what the site held</th><td>The six of <code>EarlierUse</code></td><td><code>buildings-without-homes</code>, <code>site:earlier-use</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>replaced-by-homes</code>: share of the work space demolished that was taken down in a project that put up homes</th><td>By group</td><td><code>kind:demolition</code>, <code>projects</code>, <code>demolitions-without-homes</code></td><td>5</td></tr>
+        <tr><th scope="row"><code>time-filed-to-issued</code>, <code>time-authorised-to-work-began</code>, <code>time-work-began-to-certificate</code></th><td>As the three of <code>time</code></td><td>As those, and <code>buildings-without-homes</code></td><td>6</td></tr>
+        <tr><th scope="row"><code>endings-filed-…</code>, <code>endings-authorised-…</code> with <code>finished</code>, <code>ended</code>, <code>open</code></th><td>As the six of <code>endings</code></td><td>As those, and <code>buildings-without-homes</code></td><td>6</td></tr>
+        <tr><th scope="row"><code>office-approved</code></th><td>By year</td><td><code>office-approvals</code></td><td>6</td></tr>
+        <tr><th scope="row"><code>office-built</code>, <code>office-given-back</code>, <code>office-became-homes</code>: share of the square feet approved</th><td><code>2005 to 2009 after 5</code>, and so on: after 5 for three groups, after 10 for two</td><td><code>office-approvals</code></td><td>6</td></tr>
+      </tbody>
+    </table>
+    <p>Lines by year or by group and the irregularity lines have <code>manyRecords: false</code>, the rest <code>true</code>. A building counts on <code>completed</code> by <code>finishedOf</code>, on <code>authorised</code> by that event, a demolition by <code>finishedOf</code>.</p>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The baseline, the form and an empty family</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/lib/floor.ts</code>, <code>replay/lib/floor.spec.ts</code>, <code>replay/measures/work/index.ts</code>, <code>replay/test/work.ts</code></li>
+      <li>Modify: <code>replay/lib/form.ts</code>, <code>replay/measures/index.ts:23</code>, <code>replay/commands/homes-lines.ts:143</code>, <code>replay/run/report.ts:41</code> (<code>UNSAID</code>), <code>replay/run/runner.ts</code> (<code>lawsTo</code>), <code>replay/engines/index.ts</code>, <code>replay/engines/{independent,average-year}.ts</code> (<code>LEFT_OUT</code>), <code>replay/today/history.ts:38</code>, <code>replay/measures/unsaid.spec.ts</code>, <code>replay/boundary.spec.ts:125,276</code>, <code>replay/law/office-limit.ts</code> (comments, one type)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces, in <code>replay/lib/form.ts</code> (types of <code>reference/sizes/form.ts</code> are imported as types only, which <code>boundary.spec.ts</code> allows):
+        <pre><code data-lang="ts">export type FloorSize = Amount;
+export type FloorByUse = Partial&lt;Record&lt;FloorUse, FloorSize&gt;&gt;;
+/** A building's floor after its work, a demolished one's before it, or a Planning case's plan. */
+export interface FloorIn {
+  /** The uses it is known to hold, with a size or without; [] when nobody could tell. */
+  uses: FloorUse[];
+  total: FloorSize | null;
+  byUse: FloorByUse;
+  /** The latest day of the figures its size rests on; null for the roll, a shape or a hand reading. */
+  known: When | null;
+  /** The thing that holds this same floor: it has no size here, and is not counted as lacking one. */
+  sameAs?: string;
+}
+export interface FloorMove { from: FloorUse | 'parking'; to: FloorUse | 'parking'; size: FloorSize | null }
+/** Work on a standing building that adds floor or changes its use. */
+export interface FloorJob {
+  id: string;
+  project: string | null;
+  lots: string[];
+  events: DatedEvent[];
+  adds: boolean;
+  added: FloorByUse;
+  moved: FloorMove[];
+  /** The record's chance that it does what it is counted for; an engine leaves it out. */
+  chance?: { adds?: number; changes?: number; fromParking?: number };
+}
+/** A permit the record could not judge: it is in no list, and widens the range of `what`. */
+export interface UnsureWork { what: 'adds' | 'changes' | 'fromParking'; year: number; chance: number }
+export interface OfficeApproval {
+  id: string;
+  project: string | null;
+  when: DatedEvent;
+  netSqft: number;
+  part: 'small' | 'large';
+  built: When | null;
+  givenBack: When | null;
+  /** Its site was given to homes instead. */
+  becameHomes: boolean;
+}
+// Thing: floor?: FloorIn
+// ReplayedHistory: jobs?: FloorJob[]; unsure?: UnsureWork[]; officeApprovals?: OfficeApproval[]
+// CannotSay: + 'floor-jobs' | 'office-approvals'          Family: + 'work'
+// Reading: unsized?: number; estimated?: number          FigureName: without `floor-area:…`
+// MeasureContext: spreads?: Spreads; ranges?: false       Laws: officeLaw(at) in place of officeLimit(at)
+export interface FloorSpan { squareFeet: number; low: number; high: number }
+export interface StartFloor { uses: FloorUse[]; byUse: Partial&lt;Record&lt;FloorUse, FloorSpan&gt;&gt; }
+export interface JobUnderWay { job: FloorJob; floor: From | null }
+// StartLot: floorUse: Sourced&lt;FloorUse&gt; | null; floor: Sourced&lt;FloorSpan&gt; | null
+// UnderWay: sizes[].floor: Sourced&lt;StartFloor&gt; | null; plan: Sourced&lt;StartFloor&gt; | null
+// CityState: jobsUnderWay: JobUnderWay[]; office: OfficeOpening
+// StartCounts: floor: { recorded: number; carriedBack: number; none: number; plans: number; jobs: number; lotsByShape: number }</code></pre>
+      </li>
+      <li>Produces, in <code>replay/lib/floor.ts</code>:
+        <pre><code data-lang="ts">/** Square feet an engine means as it says them: no range, and no lean when many are added up. */
+export function exactly(squareFeet: number): FloorSize;
+/** A building's floor from plain numbers by use; a use given as 0 is not there. */
+export function floorOf(byUse: Partial&lt;Record&lt;FloorUse, number&gt;&gt;): FloorIn;</code></pre>
+      </li>
+      <li>Produces: <code>work: FamilyModule</code> with no lines yet; in <code>replay/test/work.ts</code>, <code>job(o: Partial&lt;FloorJob&gt; &amp; { events: … }): FloorJob</code>, <code>approval(o): OfficeApproval</code> and <code>workThings(): Partial&lt;ReplayedHistory&gt; &amp; { things: Thing[] }</code>, which <code>unsaid.spec.ts</code> adds to its record.</li>
+      <li>Produces: <code>OfficeOpening['approved'][n]</code> gets <code>project: string | null</code>, the id of the project under way.</li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Save the baseline before any change: <code>npx chreode run -- npx tsx replay/cli.ts homes-lines --out ~/.cache/sfhousing/replay/homes-before-replay-floor.json</code>, and note <code>npm run pipeline -- version</code> in the ledger.</li>
+      <li id="t1-s2"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">// lib/floor.spec.ts
+it('says a size with no range', …);        // rangeOfSum([exactly(1000), exactly(500)], spreads) is 1500, 1500, 1500
+it('leaves out a use of 0 and adds up the rest', …);
+// lib/form.spec.ts
+it('cuts jobs and approvals at the day, and forgets what became of an approval later', …);
+// commands/homes-lines.spec.ts
+it('takes a new line of work space for no difference, on the record and on a guess', …);
+it('still tells a new line of homes, a changed one and one that is gone', …);
+it('tells a changed line of work space that was saved', …);
+// run/runner.spec.ts: the tests of laws.officeLimit call laws.officeLaw</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Run <code>npm run test:unit -- replay/lib replay/commands/homes-lines replay/run/runner</code>. Expected: FAIL. Implement. A line is of the family when its id begins with <code>work/</code>; it is passed over only where the saved file lacks it. Expected: PASS.</li>
+      <li id="t1-s4"><input type="checkbox"> Give <code>UNSAID</code> ("which jobs added floor or changed its use", "which offices were approved") and <code>WITHOUT</code> their two entries, today's engine, <code>independent</code> and <code>average-year</code> both names (the last two also leave the lists out of what they spread), and <code>NO_START</code> the new fields: no jobs, an opening of 0 on its day. The start's builders give null and empty ones until Task 7. In <code>office-limit.ts</code> the comment of <code>lose</code> names a conversion from October 2024 beside a demolition from April 2024, and that of <code>month</code> says permitted, not finished.</li>
+      <li id="t1-s5"><input type="checkbox"> Run <code>npm run check</code> and <code>npm run test:unit -- replay</code>. Expected: PASS, but for the start's and the lots' currency, which Task 7 restores.</li>
+      <li id="t1-s6"><input type="checkbox"> Commit: <code>feat(replay): a form for floor, jobs and office approvals</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The record's floor</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/record/floor.ts</code>, <code>floor.spec.ts</code>, <code>estimates.ts</code>, <code>estimates.spec.ts</code></li>
+      <li>Modify: <code>replay/record/sites.ts</code> and its spec (the key, the join, <code>cannotSay</code>). <code>record/read.ts</code> stays as it is: the committed lots rest on it, and <code>theRecord</code> takes <code>floor-area</code> off the list.</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>readSizes(dataDir): CommittedSizes</code> (<code>reference/sizes/read.ts</code>), <code>amountFrom</code>, <code>asOne</code> (<code>range.ts</code>), the history's <code>things</code>, <code>figures</code>, <code>events</code>, <code>members</code> and <code>unsure</code> folders by <code>readBuckets</code>, <code>FloorIn</code>, <code>FloorJob</code>, <code>UnsureWork</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface RecordFloor { byThing: Map&lt;string, FloorIn&gt;; jobs: FloorJob[]; unsure: UnsureWork[]; spreads: Spreads; key: string }
+export function recordFloor(repoRoot: string): RecordFloor;
+// estimates.ts
+/** Housing of a building whose homes are counted and whose floor is not. */
+export function homesEstimate(sized: { homes: number; housing: number }[]): (homes: number) =&gt; FloorSize;
+export function garageEstimate(sized: { homes: number; squareFeet: number }[]): (homes: number) =&gt; FloorSize;</code></pre>
+        <code>theRecord</code> gives the history with <code>floor</code> on its things, <code>jobs</code> and <code>unsure</code>, and a context with <code>spreads</code>. Its key takes in <code>RecordFloor.key</code> and the hash of the two files.</li>
+      <li>Buildings and demolitions: the row of the sizes. <code>uses</code> are the history's <code>usesAfter</code> or <code>usesBefore</code> and every use with a size; "none asked" and "none found" are both <code>[]</code>.</li>
+      <li>Planning cases: each <code>floorAreaAfter:&lt;use&gt;</code> figure but parking, by <code>amountFrom</code> with source <code>planning</code>. Of two figures of a use the later wins.</li>
+      <li>Jobs: every row but one with <code>notCounted</code>. Events come from all its permits: the first <code>permit-filed</code>, <code>issued</code> and <code>authorised</code>, the last <code>certificate</code> or <code>completed</code> when the row is <code>delivered</code>, and an ending only when every permit ended. A move from a use to itself is dropped. <code>adds</code> is false for a job flagged <code>told-as-moved</code>. A chance is the highest among the job's permits that say yes.</li>
+      <li>An estimate has the mark <code>estimated</code>, the source <code>roll-change</code>, <code>from: ['estimate:homes']</code> or <code>['estimate:garage']</code>, and as low and high the 10th and 90th percentile of what it was made from. Homes groups: 1, 2 to 4, 5 to 19, 20 to 49, 50 to 99, 100 and more. Garage groups: 0 and 1, 2, 3 and more homes made. It throws with under 15 sized ones in a group. An estimate gives a building's housing only. It is the total of a building of homes alone; a mixed building's total stays null.</li>
+      <li>Unsure: a held permit with a finished day counts in that year. A new one counts in the year its number gives (the first four digits of a number of 12), else it is left out.</li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('gives a building its size by use, and the uses that have none', …);
+it('dates a size by its latest figure, and one from the roll by nothing', …);
+it('gives a permit that repeats another\'s floor no size, and says whose it is', …);
+it('gives a plan its later figure of a use, without parking', …);
+it('finds a job by a permit that is not its id', …);          // of the 158 counted permits
+it('dates a job of two years by its last permit', …);
+it('leaves out a job that keeps the use of its floor', …);    // notCounted
+it('keeps a change of use with no size', …);
+it('estimates 10 homes at ten times the middle of its group, marked', …);
+it('estimates a garage by the job and not by the home', …);   // 0 homes counted: 536 or so, not 0
+it('never estimates offices or shops', …);
+it('refuses to read as an engine runs', …);
+// on the committed data
+it('holds 73.15 million square feet of buildings finished from 2005 to 2025', …);  // totals, no estimate, within 0.1
+it('holds 8.50 million added and 4.81 million moved between uses, parking apart', …);  // within 0.1
+it('gives every thing of the sizes that the record holds its floor', …);  // all but 209: 149 dated in 2026, 60 with no day</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/record</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t2-s3"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts homes-lines --against ~/.cache/sfhousing/replay/homes-before-replay-floor.json</code>. Expected: <code>no difference</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> Commit: <code>feat(replay): the record's floor, from the committed sizes</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Office approvals and the opening balance</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/record/office.ts</code>, <code>replay/start/office.ts</code>, their specs, <code>replay/hand/office-approvals-2005.json</code></li>
+      <li>Modify: <code>replay/record/sites.ts</code> (one join), <code>replay/boundary.spec.ts</code> (<code>ANSWERS</code>: <code>replay/start/office</code>), <code>chreode.config.ts:208</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>reference/hand/office-allocations.json</code> (<code>rows</code>, <code>years</code>, <code>statuses</code>) and <code>offices-lost.json</code>, read as files with a schema of the replay's own, as <code>office-limit.spec.ts:15</code> does; their readers are outside what the replay may import. The history's <code>members</code> and case events.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// record/office.ts
+export function officeApprovals(repoRoot: string, projects: Project[]): OfficeApproval[];
+// start/office.ts
+export interface HeldApproval { case: string; address: string; part: 'small' | 'large'; squareFeet: number; heldOnTheDay: 'yes' | 'no' | 'not-said'; why: string }
+export function officeOpening(repoRoot: string, underWay: Project[]): OfficeOpening;</code></pre>
+      </li>
+      <li>Approvals: every <code>approved</code> row from the period <code>2004-2005</code> on, and every <code>does-not-count</code> status approved since (110 The Embarcadero, 30 Van Ness, 530 Sansome). The day is the row's. Without one, the year is the period's second, with the first in <code>also</code>. <code>built</code> is the first completed year of the status, or the first finished day of a building or job of the case's project where that is a whole day in the same year. <code>givenBack</code> is the later <code>revoked</code> row of the same case or the day in the status. A small approval moved to the large part is one approval, with the large one's size and the small one's day.</li>
+      <li>The opening: the printed <code>adjusted</code> balance of <code>2004-2005</code> for each part, less every approval in the hand file marked <code>yes</code> or <code>not-said</code>. <code>approved</code> holds those, and every row approved before 2005 whose status is not complete or is complete in 2005 or later, each with <code>netSqft</code>, <code>part</code> and its project under way. Nothing on it tells which will fail or be built. <code>lostSqft</code> is the sum of offices lost before 2005.</li>
+      <li>The hand file: one row for each of the 31 statuses that no longer count and were approved before 2005, read by an agent from the comments in <code>statuses</code> and, for the three without a day (201 Second, 535 Mission, 801 Market), from their cases' events in the history (<code>npx tsx reference/cli.ts history show case:&lt;id&gt;</code>). <code>why</code> quotes the words.</li>
+    </ul>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the hand file. A second agent who has not seen it reads the same 31 comments and marks them; a row on which they differ is <code>not-said</code>.</li>
+      <li id="t3-s2"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('opens with the printed balance less what was still held', …);
+// small 919_660 − held small, large 2_409_164 − held large; 314_714 and 626_883 with three not said
+it('gives back to the printed balance when every approval held is revoked', …);  // through officeLimit().revoke
+it('holds 337,010 square feet as lost', …);
+it('tells an engine nothing of what becomes of an approval', …);  // keys: id, netSqft, part, project
+it('holds 350 Bush, approved in 2001 and finished in 2019, and not 101 Second, finished before', …);
+it('counts an approval that went from the small part to the large one once', …);
+it('dates an approval with no day by its period, with the other year beside it', …);
+it('says which were taken back in 2019 to 2020', …);              // the five rows
+it('refuses to read as an engine runs', …);</code></pre>
+      </li>
+      <li id="t3-s3"><input type="checkbox"> Run <code>npm run test:unit -- replay/record/office replay/start/office replay/boundary</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t3-s4"><input type="checkbox"> In <code>chreode.config.ts</code>, before the rule for <code>reference/**</code>, add one for the two hand files with the triggers <code>lint</code>, <code>check</code>, <code>unit</code>, <code>reference</code> and <code>replay</code>. <code>npm run signoff -- --dry-run</code> after a trial edit names <code>replay:check</code>; take the edit back.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit: <code>feat(replay): office approvals, and the balance of 1 January 2005</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: What counts, and the flows of floor</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/measures/work/counted.ts</code>, <code>pace.ts</code>, <code>moves.ts</code>, their specs</li>
+      <li>Modify: <code>replay/measures/work/index.ts</code>, <code>replay/score/score.ts:269</code> (<code>runsOf</code> measures with <code>ranges: false</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the form (Task 1), the record's floor (Task 2), the ids and cells of the table in "The new lines"; <code>rangeOfSum</code>; <code>yearsOf</code> (<code>measures/ranges.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type FloorStep = 'authorised' | 'completed' | 'added' | 'demolished';
+/** One piece of work as a line counts it: the sizes that err together, and what is not known. */
+export interface Counted { event: DatedEvent; sizes: FloorSize[]; unsized: boolean; chance: number }
+export const YEAR_GROUPS: { cell: string; from: number; to: number }[];
+export const FEW: readonly FloorUse[]; // hotel, medical, institutional
+export const isWithoutHomes: (thing: Thing) =&gt; boolean;
+export function floorItems(history: ReplayedHistory, step: FloorStep, uses: readonly FloorUse[]): Counted[];
+export type Place = FloorUse | 'parking';
+export function moveItems(history: ReplayedHistory, move: { from?: Place; to?: Place }): Counted[];
+/** One reading a period: square feet a year, or with `count` the number of items. */
+export function flowReadings(o: {
+  line: string; items: Counted[]; context: MeasureContext; by: 'year' | 'group'; count?: true; unsure?: UnsureWork[];
+}): Reading[];</code></pre>
+      </li>
+      <li>What counts, once and here. A building or demolition by its thing. Floor with <code>sameAs</code> counts as a thing and has no size and no lack of one. Parking is in no total; a move from <code>parking</code> to <code>housing</code> is only in <code>parking-to-homes</code>, and one from parking to another use is in <code>into-&lt;use&gt;</code>. A move is never built and never demolished. A thing that holds a use with no size for it is <code>unsized</code> on that use's line; one with no use known and no size is <code>unsized</code> on <code>unknown</code>.</li>
+      <li>The range of a flow. The value is the plain sum. The low starts from <code>rangeOfSum</code>'s low; it loses the items that another claimed day would move out of the period, and each size's share that its <code>chance</code> leaves in doubt. The high starts from its high; it gains the items that another day would move in, and for each unsized item the middle size of the line's sized items in the window. <code>unsure</code> adds its chances to the high of <code>jobs-adding</code>, <code>jobs-changing-use</code>, and (times that middle size) <code>parking-to-homes</code>. It adds nothing to the lines by use, because an unsure permit names none. With <code>ranges: false</code> low and high are the value.</li>
+      <li><code>n</code> is every item of the period, <code>unsized</code> those with no size, <code>estimated</code> those whose size has an <code>estimate:</code> in <code>from</code>. Every period has a value; a period with no item reads 0.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests of <code>counted.ts</code>
+        <pre><code data-lang="ts">it('adds up a year of offices as rangeOfSum does', …);
+it('reads 0 in a year with none, with a high of 0', …);
+it('has no value at all when the history cannot say floor', …);
+it('counts two permits of one tower as two buildings and its floor once', …);
+it('counts a job of two projects once', …);
+it('widens the high, and not the value, by a building with no size', …);
+it('lowers the low by a permit that is right by a chance of 0.6', …);
+it('keeps space of unknown use out of all work space, and on its own line', …);
+it('never counts parking', …);
+it('puts a demolished office under demolished and not under out of offices', …);
+it('takes plain numbers of an engine as they are', …);
+it('reads a building known only to its year in that year', …);</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/measures/work</code>. Expected: FAIL. Implement. Expected: PASS. Commit at once, since Tasks 5 and 6 wait for it: <code>feat(replay): what counts as floor, in one place</code></li>
+      <li id="t4-s3"><input type="checkbox"> Write the failing tests of the lines
+        <pre><code data-lang="ts">it('gives hotels by groups of years, a year\'s worth each', …);   // 600,000 sq ft in 2005 to 2009 reads 120,000
+it('gives the last group six years', …);                          // 600,000 in 2023 reads 100,000
+it('puts a garage made into a home on its own line only', …);
+it('puts offices made into homes out of offices, into housing and on their own line', …);
+it('needs what the table says, line by line', …);                 // tbl-lines
+// on the committed record
+it('authorises 22.9 million square feet of work space from 2005 to 2025', …);  // the sum of authorised-all, within 0.1
+it('demolishes no more than 6.9 million, housing among it', …);</code></pre>
+      </li>
+      <li id="t4-s4"><input type="checkbox"> Run the same. Expected: FAIL. Implement <code>pace.ts</code> and <code>moves.ts</code>, and add their lines to <code>index.ts</code>. <code>npm run test:unit -- replay/measures</code>. Expected: PASS, <code>unsaid.spec.ts</code> among them.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit: <code>feat(replay): square feet by use a year, and changes of use</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Mixed use, sizes, irregularity and sites</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/measures/work/mixed.ts</code>, <code>size.ts</code>, <code>irregularity.ts</code>, <code>sites.ts</code>, their specs</li>
+      <li>Modify: <code>replay/measures/work/index.ts</code>, <code>replay/measures/irregularity.ts</code> (export <code>between</code> and <code>largest</code>), <code>replay/measures/size.ts:19</code> (export <code>HOMES</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the ids and cells of the table in "The new lines"; <code>floorItems</code>, <code>flowReadings</code>, <code>isWithoutHomes</code>, <code>YEAR_GROUPS</code> (Task 4); <code>irregularityOf</code>, <code>IRREGULARITY_CELLS</code>; <code>HOMES</code>.</li>
+      <li>Produces: <code>mixed</code>, <code>size</code>, <code>irregularity</code>, <code>sites</code>, each <code>{ lines: Line[]; read(history, context): Reading[] }</code>, and for Task 8 <code>irregularFlow(line: string, readings: Reading[], squaresPerYear: number): Reading[]</code>.</li>
+      <li><strong>Mixed.</strong> A building with homes holds another use when <code>uses</code> names one beside housing, <code>unknown</code> too. <code>mixed-buildings</code> needs no size. <code>mixed-floor</code> is over the buildings that have a size for housing and for each other use they hold; the rest are its <code>unsized</code>.</li>
+      <li><strong>Size.</strong> Only buildings with a total. The spec's "all space" is taken as all work space: housing has such a line. The range of a share takes every building at its low, and again at its high. <code>largest-share</code> is over the work space of each building that has any, the count rounded up as <code>largest</code> does.</li>
+      <li><strong>Irregularity.</strong> From the series of <code>authorised-office</code>, <code>completed-office</code>, <code>authorised-all</code> and <code>completed-all</code>: the value's, then the low's and the high's, both over the value's own squares, as homes have it.</li>
+      <li><strong>Sites.</strong> <code>stood-before</code> reads <code>site.earlierUse</code>; a null one is in no share. <code>replaced-by-homes</code>: a demolition's work space, by its finished day, over all such floor of the group; it counts when its project holds a building with homes that is authorised by the last day of the history.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('calls homes over a shop mixed, with a size for the shop or without', …);
+it('leaves a building without a size for its shop out of the share of floor, and counts it', …);
+it('puts a building whose range spans 25,000 in both groups at the ends', …);
+it('gives the largest 1% of 40 buildings as the largest one', …);
+it('reads irregularity from the yearly totals, 2005 to 2025', …);
+it('reads what a site held before the building, and nothing for an unknown site', …);
+it('counts a shop taken down for homes, and not one taken down for offices', …);
+// on the committed record
+it('has 1 in 60 single homes mixed and about 3 in 4 buildings of 50 homes or more', …);  // 0.016; 0.72 to 0.79
+it('follows last year by 0.37 on authorised work space', …);                              // within 0.03, range 0.21 to 0.39</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/measures</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t5-s3"><input type="checkbox"> Commit: <code>feat(replay): mixed buildings, sizes, irregularity and sites of work space</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: Lives of buildings without homes, and office approvals</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/measures/work/lives.ts</code>, <code>approvals.ts</code>, their specs</li>
+      <li>Modify: <code>replay/measures/time.ts:115</code>, <code>replay/measures/endings.ts:83</code>, <code>replay/measures/work/index.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the ids and cells of the table in "The new lines"; <code>isWithoutHomes</code> (Task 4), <code>OfficeApproval</code>, <code>shiftYears</code>.</li>
+      <li>Produces: in <code>time.ts</code> and <code>endings.ts</code> the same functions with who they are of as an argument, and today's modules made from them with no other id, title or value:
+        <pre><code data-lang="ts">export interface Whose { prefix: string; family: Family; of: string; counts: (thing: Thing) =&gt; boolean; needs: CannotSay[] }
+export function timeFamily(whose: Whose): FamilyModule;
+export function endingsFamily(whose: Whose): FamilyModule;</code></pre>
+        and <code>lives</code> and <code>approvals</code> for the family.</li>
+      <li><strong>Approvals.</strong> <code>office-approved</code> is the sum of <code>netSqft</code> by year of <code>when</code>, by <code>yearlyFlow</code>: a year alone moves by its other year. An approval taken back still counts in the year it was given. The outcome after 5 and 10 years is by square feet: built by then, given back by then (<code>became-homes</code> is the part of those whose site went to homes, and is in <code>given-back</code> too), or neither. A year alone counts as reached when its last day is within the time; if only its first is, the cell's range holds both. An approval whose time is not up by the last day is in no cell.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('gives time and endings of homes the ids and values they had', …);  // the specs of time and endings, unchanged
+it('reads a shop\'s wait from filing to permit, and not that of homes', …);
+it('takes a building whose use nobody could tell', …);
+it('leaves out homes over a shop', …);
+it('counts an approval taken back in the year it was given', …);
+it('counts an approval given back after 7 years as neither after 5 and given back after 10', …);
+it('has no share after 10 for approvals of 2016', …);
+it('puts an approval that became homes among those given back', …);
+it('gives an approval known by its period a range over two years', …);</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/measures</code>. Expected: FAIL. Implement. Expected: PASS.</li>
+      <li id="t6-s3"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts homes-lines --against ~/.cache/sfhousing/replay/homes-before-replay-floor.json</code>. Expected: <code>no difference</code>.</li>
+      <li id="t6-s4"><input type="checkbox"> Commit: <code>feat(replay): lives of buildings without homes, and office approvals</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: The city on 1 January 2005</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/start/floor.ts</code>, <code>replay/start/floor.spec.ts</code></li>
+      <li>Modify: <code>replay/lots/facts.ts:37</code> (<code>RollRow.code: string</code>, the use code of the largest parcel), <code>replay/lots/roll.ts:99</code>, <code>replay/start/undo.ts</code>, <code>sizes.ts</code>, <code>state.ts</code>, <code>replay/commands/start.ts:67</code> (inputs, counts, printed lines), <code>replay/run/swings.ts:28</code>, their specs, <code>replay/data/{lots,sales,market,start}/</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>recordFloor</code> (Task 2), <code>officeOpening</code> (Task 3), <code>LotShape</code>, <code>lotsOn</code>, the form's start fields (Task 1).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export function useOfCode(code: string): FloorUse | null;
+export function startFloor(o: {
+  day: IsoDay; lots: StartLot[]; record: ReplayedHistory; shapes: Map&lt;string, LotShape&gt;; codes: Map&lt;string, string&gt;;
+}): Pick&lt;StartLot, 'lot' | 'floorUse' | 'floor'&gt;[];
+export function floorKnownBy(floor: FloorIn | undefined, day: IsoDay): Sourced&lt;StartFloor&gt; | null;
+export function jobsUnderWay(day: IsoDay, record: ReplayedHistory): JobUnderWay[];</code></pre>
+      </li>
+      <li><strong>The finer use.</strong> <code>COMO</code> office, <code>COMR</code> retail, <code>COMH</code> hotel, <code>IND</code> industrial, <code>GOVT</code> institutional, <code>SRES</code> and <code>MRES</code> housing, <code>COMM</code>, <code>MISC</code> and an empty code <code>unknown</code>. It stands also on a lot with homes. It is null where <code>use</code> is null, and where the roll says vacant and neither a floor nor a shape is there. It is undone when <code>undo.ts</code> forgets the building.</li>
+      <li><strong>Floor.</strong> The roll's floor above 0, with its own <code>from</code> and the low and high of the roll. Else the floor before of a demolition on the lot finished since the day, carried back. Else the lot's shape, carried back, when no building or demolition on it was finished between the day and the end of the record. Else null. <code>floorAreaSqft</code> and <code>use</code> keep their values.</li>
+      <li><strong>Plans.</strong> A building under way gets <code>recorded</code> floor when <code>known</code> is by the day, else <code>carried-back</code>. A project with only a case gets <code>plan</code>: of each use the latest figure dated by the day among its cases, never a later one. A job is under way when filed by the day and neither finished nor ended by it; its <code>floor</code> says whether its sizes are dated by the day.</li>
+      <li><strong>What must not get through.</strong> <code>asKnown</code> takes <code>floor</code> off every thing. A <code>FloorSpan</code> has no source, mark or figure ids. A job under way has only events by the day and no <code>chance</code>. That a lot has a shape at all tells that its building stood until 2023: the form's comment says so, as it does of today's nulls, and no engine may read it.</li>
+      <li><code>movedStart</code> moves the opening's day and the jobs' days with the rest, and gives <code>lostSqft</code> and the balance as they are.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('calls a lot of offices with two homes office, and keeps its use housing', …);
+it('leaves a mixed lot unknown', …);
+it('takes the shape where the roll has no floor and nothing was built since', …);
+it('does not take the shape of a building finished in 2010', …);
+it('takes what stood on a lot cleared in 2012 from its demolition', …);
+it('gives a plan the figure of 2004 and not that of 2009', …);
+it('carries back a size that was stated later, and says so', …);
+it('takes the plan of a case that ended in 2006', …);
+it('gives no flag, source, chance or later day in anything of the state', …);  // walks the whole committed state
+it('moves the office opening to 1990 with the rest', …);
+// on the committed state
+it('gives City Hall floor', …);                                                // lot 0787001, 768,150, carried back
+it('keeps use, homes and floorAreaSqft of every lot as they were', …);         // against the state at 5bf475e56, by hash
+it('gives an engine the opening of the hand file', …);</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/start replay/lots replay/run</code>. Expected: FAIL. Implement. Expected: PASS, but for the committed data.</li>
+      <li id="t7-s3"><input type="checkbox"> Make the committed files again, in this order, each by <code>npx chreode run -- npx tsx replay/cli.ts …</code>: <code>lots</code>, <code>sales</code>, <code>market</code>, <code>start</code>. They need the raw cache. <code>git diff --stat</code> on <code>sales</code> and <code>market</code> shows manifests only; anything else is explained by name.</li>
+      <li id="t7-s4"><input type="checkbox"> Hold the counts <code>start</code> prints to the measured ones, each within a tenth: 1,095 buildings under way with 148 recorded and 532 carried back; 1,757 plans; 1,478 jobs, 463 of them sized; 4,520 lots by their shape. A larger difference is explained in the ledger before the commit.</li>
+      <li id="t7-s5"><input type="checkbox"> Run <code>npm run test:unit -- replay/start replay/lots replay/today replay/commands</code>. Expected: PASS. Today's engine reads none of the new fields.</li>
+      <li id="t7-s6"><input type="checkbox"> Commit: <code>feat(replay): the start's floor by use, its plans and its office balance</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The two guesses</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/guesses/work-model.ts</code>, <code>replay/guesses/work-model.spec.ts</code></li>
+      <li>Modify: <code>replay/engines/moved-years.ts:123</code>, <code>replay/guesses/years.ts</code>, <code>pace-model.ts</code> (export the fit and the market's January reader), <code>readings.ts</code>, their specs</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>work/authorised-all</code> (Task 4), <code>irregularFlow</code> (Task 5), <code>fitPace</code>, <code>steadiness</code>, <code>yearDraws</code>, <code>seeded</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface WorkFit { line: 'work/authorised-all'; constant: number; lastYear: number; officeVacancy: number; errors: number[] }
+export function workModelTerms(record: Reading[], market: Market, first: Month, years: number): { fit: WorkFit; without: WorkFit[] };
+/** Cells of work/authorised-all, and of the two measures of irregular-all-authorised that need no sizes. */
+export function workModelCells(o: {
+  record: Reading[]; before: Reading[]; market: Market; first: Month; years: number; seeds: number[];
+}): Runs['cells'];</code></pre>
+      </li>
+      <li><strong>The first guess.</strong> A project that moves takes its jobs with it; a job whose project the record does not hold moves by the year it was authorised, or its first event; an approval moves by its own year. Lines by year take the drawn year's value. Lines by group are the mean over the years drawn for that group, from the same yearly values, so completions late in the window are not lost. Irregularity of work space is read from the series so drawn. All other new lines are measured on the moved record.</li>
+      <li><strong>The second guess.</strong> The square root of a year's authorised work space from that of the year before and the office vacancy of January, in points. It starts from 2004, draws one past year's error a year, and is never below 0. Its cells join those of <code>pace-model</code> in <code>makeGuesses</code>, not in <code>paceModelGuess</code>, which a run from 1990 calls with homes alone. Its draws come from <code>seeded(seed + 1_000_000)</code>.</li>
+      <li><strong>The old draws stay.</strong> <code>yearDraws</code> draws again for a line that lacks years, in the order of the lines (<code>years.ts:23</code>). So every yearly line of the family has a value in all 21 years, new yearly lines are read after the old ones, and <code>paceSeries</code> goes on taking the family <code>pace</code> alone.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('moves a project\'s jobs with it', …);
+it('moves a job of its own by its own year', …);
+it('gives a group the mean of the years it drew', …);
+it('gives each cell of the old lines the values it had, seed by seed', …);   // 100 seeds, on the committed record
+it('says nothing where the vacancy is not known, and names the month', …);   // throws
+it('never gives a year below 0', …);
+it('gives the second guess the year before from 2004', …);
+// on the committed record
+it('finds less work space authorised when more offices stand empty', …);     // about −34 a point; below 0 with each five years left out</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/guesses replay/engines</code>. Expected: FAIL. Implement. Expected: PASS. The estimates and the wider count of floor may move the vacancy term from −34.2; its sign may not change with any five years left out. If it does, stop and report.</li>
+      <li id="t8-s3"><input type="checkbox"> <code>GUESS_SAYS</code>, <code>GUESS_NOTES</code> and <code>paceTerms</code> tell of the new model.</li>
+      <li id="t8-s4"><input type="checkbox"> Run <code>homes-lines --against</code> as in Task 6. Expected: <code>no difference</code>.</li>
+      <li id="t8-s5"><input type="checkbox"> Commit: <code>feat(replay): both guesses on work space</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Can the score fail on work space?</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>replay/engines/faults.ts</code>, <code>faults.spec.ts</code>, <code>replay/commands/selftest-work.ts</code>, <code>selftest-work.spec.ts</code></li>
+      <li>Modify: <code>replay/engines/index.ts</code>, <code>average-year.ts</code>, <code>independent.ts</code>, <code>replay/commands/selftest.ts</code>, <code>check.ts</code>, <code>replay/measures/index.ts</code>, <code>chreode.config.ts:326</code> (the comment's time)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>scored</code>, <code>Check</code>, <code>averageYearCheck</code>'s shape (<code>selftest.ts</code>), <code>makeGuesses</code>.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// engines/faults.ts: each is the record with one thing wrong
+export function usesExchanged(record: ReplayedHistory): ListedEngine; // offices as shops, shops as industrial, industrial as offices, everywhere
+export function evenFloors(record: ReplayedHistory): ListedEngine;    // each new building has the year's mean work space of those that hold any
+export function allFinished(record: ReplayedHistory): ListedEngine;   // no building without homes ends, no approval is given back
+// measures/index.ts
+export function measure(history: ReplayedHistory, context: MeasureContext, families?: readonly Family[]): Reading[];
+// commands/selftest-work.ts
+export function workSelftests(record: ReplayedHistory, context: MeasureContext, guesses: Runs[], truth: Reading[]): Check[];</code></pre>
+      </li>
+      <li><code>average-year</code> gives floor on its buildings: the mean count and mean floor by use of each year. <code>independent</code> gives its buildings theirs. Both say <code>floor-jobs</code> and <code>office-approvals</code> are missing.</li>
+      <li>The bars, fixed now, before any of it runs on the new code:
+        <table id="tbl-bars">
+          <caption>What each engine must show on the family <code>work</code></caption>
+          <thead><tr><th scope="col">Engine</th><th scope="col">Must</th><th scope="col">Measured by script</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>record</code></th><td>Score 0 and be inside on every cell that has a value, and score every such cell</td><td>Not yet</td></tr>
+            <tr><th scope="row"><code>shuffled-years</code></th><td>Under half the years of <code>authorised-all</code> inside; <code>follows-last</code> of <code>irregular-all-authorised</code> outside; every share of <code>buildings-by-size</code> within 0.03</td><td>3 of 21; −0.12 against 0.21 to 0.39</td></tr>
+            <tr><th scope="row"><code>independent</code></th><td>The 10% cell of <code>largest-share</code> inside. The variance ratio is printed and not judged</td><td>0.96 to 0.97, record 0.97; 0.70 to 1.58, record 1.36</td></tr>
+            <tr><th scope="row"><code>average-year</code></th><td>Worse than <code>record-years</code> on <code>completed-all</code>, <code>completed-office</code> and <code>authorised-office</code>; better than either guess on no flow by year</td><td>0.70 against 0.42; 0.47 against 0.29; 0.47 against 0.32</td></tr>
+            <tr><th scope="row"><code>uses-exchanged</code></th><td>Worse than <code>record-years</code> on authorised and completed offices, shops and industrial space; exact on <code>authorised-all</code> and <code>mixed-buildings</code></td><td>All six; 0 to 3 of 21 years inside</td></tr>
+            <tr><th scope="row"><code>even-floors</code></th><td>The 1%, 5% and 10% cells of <code>largest-share</code> outside; exact on <code>buildings-authorised</code></td><td>Not yet</td></tr>
+            <tr><th scope="row"><code>all-finished</code></th><td>0 on <code>endings-authorised-ended</code> and <code>office-given-back</code>, and outside in every cell whose low is above 0, of which each line has at least one</td><td>27 of 329 buildings authorised from 2005 to 2019 ended</td></tr>
+          </tbody>
+        </table>
+      </li>
+      <li>A bar that is missed is not lowered. Look for the fault in the measure first; then the bar and why it was wrong go to the coordinator.</li>
+      <li><strong>Time.</strong> <code>selftest</code> runs its two parts, <code>selftest --part homes</code> and <code>--part work</code>, as two processes side by side, each measuring only its own families. <code>check</code> does the same. On an idle machine <code>check</code> takes at most 90 s. Over that, first measure where the time goes; the likely place is ranges computed for runs, which <code>ranges: false</code> leaves out.</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the failing tests: each engine on a record of a few things (<code>'gives an office the size of its shop'</code>, <code>'gives three buildings of 1, 2 and 9 thousand 4 thousand each'</code>, <code>'keeps homes as they were'</code>, <code>'gives back no approval'</code>), and each check on a record where the fault is not there, so that it says FAIL.</li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/engines replay/commands/selftest</code>. Expected: FAIL. Implement. Expected: PASS. The four old checks print the same lines as before.</li>
+      <li id="t9-s3"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts selftest</code>. Expected: 11 lines (4 of homes, 7 of work space), each <code>pass</code>, within the time above. Copy the figures into the ledger.</li>
+      <li id="t9-s4"><input type="checkbox"> Add to <code>runner.spec.ts</code>: an engine that calls <code>officeApprovals</code>, <code>recordFloor</code> or <code>officeOpening</code> as it runs fails with <code>an engine may not read this as it runs</code>. Add the three files to the table of <code>boundary.spec.ts:262</code>.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit: <code>feat(replay): engines with faults of floor, and what the score must tell of them</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The report and the tables</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>replay/run/report.ts</code>, <code>replay/commands/measures.ts</code>, <code>replay/commands/run.ts</code>, <code>replay/commands/record.ts</code>, their specs</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>Reading.unsized</code> and <code>estimated</code> (Task 4), <code>StartCounts.floor</code> (Task 1), <code>workModelTerms</code> (Task 8; until it is merged the report takes the rows as given).</li>
+      <li>Produces: <code>ReportInput.workModel: { fit: WorkFit; without: WorkFit[] } | null</code>. <code>measures [--family &lt;name&gt;]</code>.</li>
+      <li>Square feet are shown in thousands with <code>k</code>. A cell with things of no size says so after its count: <code>n 142, 10 with no size, 21 estimated</code>. The start's rows say how many buildings, plans and jobs under way have floor, recorded or carried back, and the office balance of each part.</li>
+      <li>The line "a measure with no data" goes. The caution of <code>work</code>: "sizes are known to within a third, and few buildings make most of the floor".</li>
+      <li>An engine that cannot say floor gets one row for the family, as others do, and its lines under what is missing.</li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('shows square feet in thousands and how many things had no size', …);
+it('reports an engine with no floor as missing the family, never as 0', …);   // today's cannotSay
+it('says how much floor the start has under way', …);
+it('shows the terms of the model of work space, and that last year changes sign', …);
+it('prints one family alone', …);                                             // measures --family work</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run test:unit -- replay/run replay/commands</code>. Expected: FAIL. Implement. Expected: PASS. No row is over 100 characters.</li>
+      <li id="t10-s3"><input type="checkbox"> Commit: <code>feat(replay): work space in the report and the tables</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The run, the docs and the proof</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/replay.md</code>, <code>docs/dev/reference-record.md</code>, <code>CLAUDE.md</code> (the rows of <code>start</code>, <code>selftest</code>, <code>check</code> and <code>measures</code>), any committed file that a check calls stale</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: everything above, merged. Produces: no code.</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Run <code>homes-lines --against</code> on the baseline. Expected: <code>no difference</code>. A line is explained by a named record or it stops the work.</li>
+      <li id="t11-s2"><input type="checkbox"> Run <code>npx tsx replay/cli.ts check</code> by <code>npx chreode run</code>. Expected: exit 0 within 90 s. Run <code>npm run pipeline -- version</code>. Expected: the version in the ledger.</li>
+      <li id="t11-s3"><input type="checkbox"> Run <code>npx chreode run -- npx tsx replay/cli.ts run today</code>. Expected: the homes scores in <code>replay.md</code> to the last figure, and the family <code>work</code> missing on every line. Run <code>run record</code>: exact on every cell. Run <code>run independent --from 1990</code> and <code>run pace-model --from 1990</code>: both finish, with the swings they had.</li>
+      <li id="t11-s4"><input type="checkbox"> Hold the new lines to the sizes' own yearly table: <code>npx tsx reference/cli.ts sizes report</code>, its rows <code>built</code>, <code>added</code>, <code>moved to</code> and <code>demolished</code> for 2006, 2014 and 2021. Expected: the same values by use but for estimates and garages. Name each difference in the ledger.</li>
+      <li id="t11-s5"><input type="checkbox"> Read the ten largest buildings behind <code>authorised-office</code> and behind <code>authorised-unknown</code> with <code>history show</code>. A wrong size or use goes to the coordinator, not into this branch's code.</li>
+      <li id="t11-s6"><input type="checkbox"> Write <code>replay.md</code>: the family in "The measures"; what a good score does not show of floor (ranges of a third, no variance ratio that tells, garages two thirds estimated, changes of use mostly without a size); both guesses; the seven checks; the start's new fields, their three sources and the leak of a shape; the opening and why it is not the printed balance; double credit and permitted homes under "The office limit"; the weaknesses left out above, with the 21 buildings that have no completed day; files, keys and commands. "Floor by use: what part 4 reads" becomes "Floor by use", cut to what a reader still needs. "The record cannot say floor" goes. In <code>reference-record.md</code> the sentences that send a reader to part 4 say what the replay does.</li>
+      <li id="t11-s7"><input type="checkbox"> Run <code>npx prettier --check</code> and <code>npx eslint</code> on the changed files. Commit: <code>docs(replay): floor by use in the start, the measures and the guesses</code>. Then signoff, with no full suite before it.</li>
+    </ol>
+  </section>
+
+</article>
