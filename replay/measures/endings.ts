@@ -125,6 +125,7 @@ export function endingsFamily(whose: Whose): FamilyModule {
   };
 }
 
+/** What became of buildings with homes, 1 to 10 years after their start. */
 export const endings: FamilyModule = endingsFamily({
   prefix: 'endings/',
   family: 'endings',

@@ -133,6 +133,19 @@ describe('office approvals', () => {
     expect(built('2015 to 2019 after 5')).toMatchObject({ value: 0.5, low: 0.5, high: 1, n: 2 });
   });
 
+  it('reads an approval known by its period from late in its earlier year too', () => {
+    const got = readings(
+      approval({ when: ['2015', '2014'], built: '2019-06-01' }),
+      approval({ when: '2012-03-01' })
+    );
+    expect(cellOf(got, 'work/office-built', '2010 to 2014 after 5')).toMatchObject({
+      value: 0,
+      low: 0,
+      high: 0.5,
+      n: 1
+    });
+  });
+
   it('has no value when the history cannot say approvals', () => {
     const history = historyOf([], { cannotSay: ['office-approvals'] });
     const ids = new Set(measure(history, CONTEXT).map((r) => r.line));

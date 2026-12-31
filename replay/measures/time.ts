@@ -155,6 +155,7 @@ export function timeFamily(whose: Whose, last: LastStep = 'certificate'): Family
   };
 }
 
+/** How long buildings with homes take from one step to the next. */
 export const time: FamilyModule = timeFamily({
   prefix: 'time/',
   family: 'time',

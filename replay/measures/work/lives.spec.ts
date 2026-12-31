@@ -84,6 +84,17 @@ describe('the lives of buildings without homes', () => {
     });
   });
 
+  it('leaves the lines of homes the titles they had', () => {
+    expect(time.lines.map((l) => l.title)).toEqual([
+      'Share of buildings filed for a permit that had it issued, by months since',
+      'Share of buildings authorised that had begun work, by months since',
+      'Share of buildings with work begun that had a certificate, by months since'
+    ]);
+    expect(endings.lines[0].title).toBe(
+      'Share of buildings filed for a permit that were finished, by years since'
+    );
+  });
+
   it('has the lines and cells of time and endings, but for the finish in place of a certificate', () => {
     const ofHomes = [...time.lines, ...endings.lines];
     expect(lives.lines.map((l) => l.id)).toEqual(

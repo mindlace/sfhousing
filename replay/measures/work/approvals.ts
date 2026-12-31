@@ -43,38 +43,44 @@ const CELLS = YEAR_GROUPS.flatMap(({ cell, from, to }) =>
 );
 
 /**
+ * Which days an approval is read with: a claim, or 'late-in-first-year', the shortest wait with an
+ * approval known by its period given in the earlier of its two years, whose group may be another.
+ */
+type Days = Claim | 'late-in-first-year';
+
+/**
  * The day an approval's time starts. One known only to its year, or by its period, starts on the
  * first day of it; the longest and shortest waits take the first and last day it may be.
  */
-function startOf({ when, also }: DatedEvent, claim: Claim): IsoDay {
-  if (claim === 'recorded') return firstDayOf(when);
-  const days = [when, ...also];
-  return claim === 'longest'
-    ? days.map(firstDayOf).sort()[0]
-    : days.map(lastDayOf).sort()[days.length - 1];
+function startOf({ when, also }: DatedEvent, days: Days): IsoDay {
+  if (days === 'recorded') return firstDayOf(when);
+  const claimed = [when, ...also];
+  if (days === 'longest') return claimed.map(firstDayOf).sort()[0];
+  const last = claimed.map(lastDayOf).sort();
+  return days === 'shortest' ? last[last.length - 1] : last[0];
 }
 
-/** The day something came of it: of a year alone the last, and the first for the shortest wait. */
-function endOf(when: When | null, claim: Claim): IsoDay | null {
+/** The day something came of it: of a year alone the last, and the first for the shortest waits. */
+function endOf(when: When | null, days: Days): IsoDay | null {
   if (when === null) return null;
-  return claim === 'shortest' ? firstDayOf(when) : lastDayOf(when);
+  return days === 'recorded' || days === 'longest' ? lastDayOf(when) : firstDayOf(when);
 }
 
 /** What had come of an approval by a day. */
-function outcomeBy(day: IsoDay, { built, givenBack }: OfficeApproval, claim: Claim): Outcome {
-  const first = firstOutcome(endOf(built, claim), endOf(givenBack, claim));
+function outcomeBy(day: IsoDay, { built, givenBack }: OfficeApproval, days: Days): Outcome {
+  const first = firstOutcome(endOf(built, days), endOf(givenBack, days));
   if (!first || first.when > day) return 'neither';
   return first.how === 'reached' ? 'built' : 'given-back';
 }
 
 /** The shares of the square feet approved, among the approvals whose time is up. */
-function readShares({ officeApprovals = [], until }: ReplayedHistory, claim: Claim): Reading[] {
+function readShares({ officeApprovals = [], until }: ReplayedHistory, days: Days): Reading[] {
   const cells = CELLS.map(({ cell, from, to, years }) => {
     const settled = officeApprovals.flatMap((approval) => {
-      const start = startOf(approval.when, claim);
+      const start = startOf(approval.when, days);
       const day = shiftYears(start, years);
       if (yearOf(start) < from || yearOf(start) > to || day > until) return [];
-      return [{ approval, outcome: outcomeBy(day, approval, claim) }];
+      return [{ approval, outcome: outcomeBy(day, approval, days) }];
     });
     return { cell, settled };
   });
@@ -119,7 +125,8 @@ export const approvals: FamilyModule = {
       ...yearlyFlow(APPROVED, yearsOf(context), given),
       ...ranged(readShares(history, 'recorded'), [
         readShares(history, 'longest'),
-        readShares(history, 'shortest')
+        readShares(history, 'shortest'),
+        readShares(history, 'late-in-first-year')
       ])
     ];
   }
