@@ -163,6 +163,26 @@ describe('cache import', () => {
     for (const d of ['raw', 'ept', 'lidar-work']) expect(existsSync(join(from, d))).toBe(false);
   });
 
+  it('passes over the marks of checked files', async () => {
+    setUp();
+    put(join(from, 'raw/.checked', sha('B')), '{"size":1,"mtimeNs":"1"}');
+    const { code, report } = await run();
+    expect(code).toBe(0);
+    expect(report.raw).toMatchObject({ mismatched: [], left: [] });
+    expect(existsSync(join(from, 'raw'))).toBe(false);
+    expect(localCacheNotice(from, shared.root)).toBeNull();
+    // the shared folder holds only the marks of what was checked in it
+    expect(existsSync(join(shared.raw, '.checked', sha('B')))).toBe(false);
+  });
+
+  it('keeps the marks beside a file that stays', async () => {
+    setUp({ withBad: true });
+    const mark = join(from, 'raw/.checked', sha('B'));
+    put(mark, '{"size":1,"mtimeNs":"1"}');
+    expect((await run()).report.raw.left).toEqual(['x.part']);
+    expect(existsSync(mark)).toBe(true);
+  });
+
   it('skips the index when the artifact does not check out', async () => {
     setUp({ upstreamVersion: boxesUpstreamVersion({ ...inputs, code: sha('other') }) });
     const { report } = await run();
