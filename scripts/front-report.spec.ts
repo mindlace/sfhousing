@@ -85,7 +85,7 @@ describe('front-report', () => {
         )
       });
       expect(await main([path], RAW)).toBe(0);
-      expect(lines.out.at(-1)).toMatch(/is not solids\/4: .*: run npm run pipeline -- solids$/);
+      expect(lines.out.at(-1)).toMatch(/is not solids\/5: .*: run npm run pipeline -- solids$/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
