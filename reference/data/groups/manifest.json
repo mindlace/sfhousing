@@ -888,7 +888,7 @@
   "form": 1,
   "inputs": {
     "checks": "609218f548cb0b82",
-    "evidence": "80a94d8b8c0901be",
+    "evidence": "c0d4b1713144969a",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -904,7 +904,7 @@
       },
       {
         "path": "pipeline/lib/lock.ts",
-        "sha256": "7be5089465e94267cce741b72b4f3be86ec08f76eb4ad37b912d854890d5cd2a"
+        "sha256": "2fe376f248a6d3fd6cfe435946a46905156d5aa62cdb7ba56cdb9688bd92b19c"
       },
       {
         "path": "pipeline/lib/raw.ts",
@@ -1352,9 +1352,9 @@
       }
     ],
     "judgments": "f232718419b8e9aa",
-    "lots": "ce0d5a784a0782c1",
+    "lots": "b1266f0614b94d2a",
     "space": "244a0d7460237e73",
     "step": "groups"
   },
-  "key": "2307e4d1d5c02a0d"
+  "key": "eff096013746473c"
 }

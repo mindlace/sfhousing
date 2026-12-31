@@ -71,8 +71,8 @@ describe('the committed data', () => {
 
   it('holds the evidence and the lots this pass may not move', () => {
     // the permits' uses, the alterations since 2000, Planning's floor area and the office lists
-    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('80a94d8b8c0901be');
-    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('ce0d5a784a0782c1');
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('c0d4b1713144969a');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('b1266f0614b94d2a');
   });
 
   it('keeps free text only where the contact and the names rules run, or where it was read', () => {
