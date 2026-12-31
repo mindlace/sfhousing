@@ -28,7 +28,7 @@
       "why": "the LiDAR shows its top, front and lower edge; its use, and whether it is open below, are not known"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55303.669,21784.981],"angle":-39.7},
+  "frame": {"crs":"EPSG:7131","origin":[55303.233,21785.783],"angle":-39.7},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-21.4,-32.9],[-10.2,-32.4],[-14.4,31.2],[-25.5,30.9]]},{"z":3.6},{"z":3.6,"outline":[[-21.8,-33.2],[-9.9,-32.7],[-14.1,31.5],[-25.9,31.2]]},{"z":3.9},{"z":4.86,"outline":[[-15.95,-32.95],[-15.85,-32.95],[-20.15,31.35],[-20.25,31.35]]}]},
@@ -57,9 +57,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "150c1c3980b4c56501dd17f22add9e65a932016e1bdd6e9b64f7138ef832d540",
+      "shape": "a40726b4cb35596098b0c8bc7363619f41cd7dcd6e0008f04f341ed7464bdc5c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2277429012bb9958b9233b6884dad2357eafb6fd94d0487a3781f35850ef5e43"
+      "points": "16b9d6e7cd1d07f113500d4bc994036fbeff0c48d94faa814063ef934c08beb3"
     }
   },
   "comparison": {

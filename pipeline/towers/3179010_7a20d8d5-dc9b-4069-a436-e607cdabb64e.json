@@ -18,7 +18,7 @@
       "why": "few points show the walls below its roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47864.037,21101.145],"angle":0.4},
+  "frame": {"crs":"EPSG:7131","origin":[47865.716,21100.685],"angle":0.4},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-16.5,-32.3],[2.1,-32.3],[2.1,26.6],[-16.5,26.6]]},{"z":7.1},{"z":7.1,"outline":[[-17.6,-33.2],[3.4,-33.2],[3.4,27.7],[-17.6,27.7]]},{"z":8.08}]},
@@ -53,9 +53,9 @@
       }
     ],
     "hashes": {
-      "shape": "f92d3128c3a041812d8379069004756a787d12310845575dcc56412b3b0ad79b",
+      "shape": "a25c22d09f42b3e99f0caaa527f4a1325f218c7f717440ee71710b082871d8da",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "05b462d44f3bf3761d40fc4f2e53eb58e68478053e85666c569288fd82523f20"
+      "points": "46d1d5927050a2a57b06a5496790ba2eef1da1f06b0c4450c41f4f691b5c278c"
     }
   },
   "comparison": {

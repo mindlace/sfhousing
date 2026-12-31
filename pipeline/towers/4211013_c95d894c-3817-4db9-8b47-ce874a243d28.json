@@ -13,7 +13,7 @@
       "why": "trees and the next buildings hide most of them from the survey"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51813.02,24375.591],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51813.907,24375.628],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"main roof","levels":[{"z":0,"rect":[-15.2,-11.2,15.2,3.2]},{"z":5.35,"rect":[-15.2,-11.2,15.2,3.2]},{"z":7.3,"rect":[-15.2,-3.95,15.2,-3.85]}]},
@@ -46,9 +46,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "fa00360700be2d0469990748d119168671af97c7770121f0d914a5d3a8161e3b",
+      "shape": "b8cedb03972b6ec50c0e0fcf8004c64c53ff1022ccb5e1b6499a6ad28739136d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d73168bbd58dfa46e82713ca8f70d3ad8c62108da08a8f8ee9b1b9b55e58a262"
+      "points": "1b5de5cd848910ba75a30aa948dc1844bef9bb6106ef5de6d35e78e416cfd9cb"
     }
   },
   "comparison": {

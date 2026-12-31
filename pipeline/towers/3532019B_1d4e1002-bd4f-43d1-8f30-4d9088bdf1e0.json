@@ -20,7 +20,12 @@
       "why": "The bays stand behind trees and eaves; the wall is drawn between the two."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50482.073,26089.919],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50483.386,26089.649],"angle":4.3},
+  "replaces": [
+    {
+      "bid": "city-0002314"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"side aisles","levels":[{"z":0,"rect":[-22.8,-39.4,11.1,-15.7]},{"z":8.2},{"z":9.6,"rect":[-22.8,-35.8,11.1,-19.1]}]},

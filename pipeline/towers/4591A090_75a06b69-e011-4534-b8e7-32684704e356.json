@@ -18,7 +18,7 @@
       "why": "few points reach the fronts under the roofs; they may be open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55736.794,21343.556],"angle":16.5},
+  "frame": {"crs":"EPSG:7131","origin":[55737.05,21343.867],"angle":16.5},
   "shape": {
     "solids": [
       {"name":"nave","box":[-15.5,-30,0,15.4,31.4,10.3]},

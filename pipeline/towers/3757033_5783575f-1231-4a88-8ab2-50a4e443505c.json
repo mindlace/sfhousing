@@ -13,7 +13,7 @@
       "why": "the points give the top and outer face only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51651.845,26401.837],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51652.804,26402.551],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-13.5,-13.9,12.5,13.6]},{"z":7.4}]},

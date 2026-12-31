@@ -53,7 +53,7 @@
       "why": "the plant in it hides the floor"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51480.741,28253.549],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51480.228,28253.676],"angle":9.1},
   "outside": [
     {
       "part": "east canopy -10.05",

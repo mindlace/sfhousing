@@ -13,7 +13,7 @@
       "why": "few points reach these walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53966.731,23948.604],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[53966.742,23949.268],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"west half","levels":[{"z":0,"rect":[-18.6,-14.1,-1.7,14.1]},{"z":6.76},{"z":7.13,"rect":[-18.6,-14.1,-18.5,14.1]}]},

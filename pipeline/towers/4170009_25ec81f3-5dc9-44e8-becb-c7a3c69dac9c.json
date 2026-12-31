@@ -13,7 +13,7 @@
       "why": "no points reach a wall between two joined buildings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53326.766,24624.647],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53328.966,24623.992],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-28.5,-17.4,25.3,19.3]},{"z":7.4},{"z":7.75,"rect":[-25.7,-17.3,21.8,19.2]},{"z":8,"rect":[-24.5,-13.5,20.2,15]},{"z":8.2,"rect":[-23.5,-3,17.5,7]}]},

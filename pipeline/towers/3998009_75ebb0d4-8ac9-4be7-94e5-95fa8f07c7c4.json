@@ -23,7 +23,7 @@
       "why": "the aerial shows a plain rectangle in line with the north one"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53102.322,25516.958],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53103.425,25516.887],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"base with the two terraces","levels":[{"z":0,"rect":[-17.4,-43.4,17.5,43.3]},{"z":10.7}]},

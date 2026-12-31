@@ -18,7 +18,7 @@
       "why": "the points show rounded or cut corners, not which"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55756.136,30740.017],"angle":2.8},
+  "frame": {"crs":"EPSG:7131","origin":[55757.806,30739.33],"angle":2.8},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-12.1,-13.1],[12.6,-13.1],[12.6,13.4],[-12.1,13.4]]},{"z":9.45}]},

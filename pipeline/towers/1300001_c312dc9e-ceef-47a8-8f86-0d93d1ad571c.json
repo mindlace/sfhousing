@@ -28,7 +28,7 @@
       "why": "The survey sees only its top."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48125.143,29671.115],"angle":-41},
+  "frame": {"crs":"EPSG:7131","origin":[48126.421,29670.811],"angle":-41},
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-17,-9.299999999999999,0,22.599999999999998,10.25,6.05]},
@@ -79,9 +79,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "812b50086427b784fca165a374925cf21cddf1a2413a5a57c76637d744bf8972",
+      "shape": "882a4e1830149db58514ac4071938b6812792dc67eb774c3f884a7000947860d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "78be2ca250276751bfab7b96684274e06f92cb89d20d1a2553c312d78f559c59"
+      "points": "b78c37e038a775deab4211f640989700e651204a7e5602ae96ef9f9425a84719"
     }
   },
   "comparison": {

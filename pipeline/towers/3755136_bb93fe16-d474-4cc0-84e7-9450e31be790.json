@@ -13,7 +13,7 @@
       "why": "The south and east walls stand against other buildings, so no point shows them."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51642.788,26697.625],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51644.028,26697.305],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"north bay, hipped at the street","levels":[{"z":0,"rect":[-22.6,0.2,21.85,12.7]},{"z":9},{"z":11.05,"rect":[-18.8,6.5,21.85,6.6]}]},

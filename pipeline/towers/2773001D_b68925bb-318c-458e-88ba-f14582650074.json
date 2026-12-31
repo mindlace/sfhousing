@@ -18,7 +18,7 @@
       "why": "their tops are measured, what is under them is not"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49016.305,24421.494],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[49017.415,24421.149],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"classrooms","box":[-15.5,-52.3,0,4.5,39.8,11.9]},

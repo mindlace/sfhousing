@@ -18,7 +18,7 @@
       "why": "the points show only its roof at 2 to 3 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47180.408,21947.971],"angle":2.8},
+  "frame": {"crs":"EPSG:7131","origin":[47182.224,21947.449],"angle":2.8},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-8.21,-8.78],[-0.42,-4.28],[-5.97,5.33],[-13.76,0.83]]},{"z":8.35,"outline":[[-8.21,-8.78],[-0.42,-4.28],[-5.97,5.33],[-13.76,0.83]]},{"z":10.55,"outline":[[-4.36,-6.56],[-4.27,-6.51],[-9.82,3.11],[-9.91,3.06]]}]},
@@ -80,9 +80,9 @@
       }
     ],
     "hashes": {
-      "shape": "5193bda00c86ec2d609928f30058e8711dea4a021a0b675497091da708fe6d07",
+      "shape": "57f333f4301f1d85b71a192e87956cd7c15c92f626232c48bb57146bc7da039a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "45514c880e51351b146c58acc84b357952502625a68c437cfc274e37df1c2deb"
+      "points": "ae435837d33f2251d63a0efc91df8ac41070a2484ec15d8ac0f8ee9b9d13344f"
     }
   },
   "comparison": {

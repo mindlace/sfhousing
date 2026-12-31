@@ -23,7 +23,7 @@
       "why": "The points show its top; its edge wall is hidden by stored timber."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52134.524,25866.112],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[52134.45,25866.866],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[1.1,-21.1],[13,-21.1],[13,14],[10.6,14],[10.6,15.2],[-4.7,15.2],[-4.7,-11.8]]},{"z":9.05}]},

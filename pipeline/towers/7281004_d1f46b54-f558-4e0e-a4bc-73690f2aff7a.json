@@ -13,7 +13,7 @@
       "why": "the roof edge stands a little past the walls and is too shallow to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43237.744,21533.515],"angle":-18},
+  "frame": {"crs":"EPSG:7131","origin":[43238.958,21533.462],"angle":-18},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-9.5,-45.8,9,45.8]},{"z":4.95},{"z":8,"outline":[[-0.3,-45.8],[-0.2,-45.8],[-0.2,45.8],[-0.3,45.8]]}]}

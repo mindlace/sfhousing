@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[54691.394,21652.424],"angle":-33.7},
+  "frame": {"crs":"EPSG:7131","origin":[54691.945,21652.797],"angle":-33.7},
   "shape": {
     "solids": [
       {"name":"low roof","levels":[{"z":0,"outline":[[-20,-14.6],[10.6,-15.2],[10.6,-16.7],[18.6,-16.7],[18.8,-1.6],[16,-1.6],[16,3],[-13,3],[-13.9,7],[-19.7,7]]},{"z":3.68}]},
@@ -34,9 +34,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "75d5a6a158ba74d9a9856ba5c6f7c61b2426f1b79b03209ca0757396c1d7c95d",
+      "shape": "88a0d8f708536ddb819ebfaed2f3c003c83c7a8671b67d7ad39e193a3acc3aed",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "35d15d252eed50b6cc9496844004ed9297752aae003a011c6f4129a1e1752ced"
+      "points": "04c621ff833c595e4c292504e1a02f18ae55a56c9ebdfacb944cbd0a85a841f8"
     }
   },
   "comparison": {

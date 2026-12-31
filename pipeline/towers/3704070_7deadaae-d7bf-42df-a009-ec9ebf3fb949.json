@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "7deadaae-d7bf-42df-a009-ec9ebf3fb949",
-  "lots": ["3704070","3704240"],
+  "lots": ["3704070","3704074","3704240"],
   "name": {"text":"945 Market Street","source":"OpenStreetMap node 11142559406 (address of the shop in it), ODbL"},
   "sources": [
     "LiDAR",
@@ -29,7 +29,7 @@
       "why": "it slopes by about 0.4 m, drawn at its middle height"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51624.978,27646.079],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51626.218,27645.759],"angle":44.9},
   "outside": [
     {
       "part": "entrance canopy",

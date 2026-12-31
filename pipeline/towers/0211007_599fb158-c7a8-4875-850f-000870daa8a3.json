@@ -13,7 +13,7 @@
       "why": "The building behind stands against it; only its corners and the top show in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51622.914,28964.984],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[51623.974,28965.117],"angle":9.3},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-14.35,-5.3],[10.45,-5.3],[10.45,5.4],[-14.35,5.4]]},{"z":20.6},{"z":20.6,"outline":[[-14.35,-5.3],[10.45,-5.3],[10.45,5.4],[-14.35,5.4]],"holes":[[[-13.6,-4.5],[9.7,-4.5],[9.7,4.7],[-13.6,4.7]]]},{"z":21.65}]},

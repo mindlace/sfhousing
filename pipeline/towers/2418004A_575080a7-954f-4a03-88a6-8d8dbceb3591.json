@@ -18,7 +18,7 @@
       "why": "few wall points under those eaves; the other walls stand that far back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45917.711,22930.496],"angle":2.8},
+  "frame": {"crs":"EPSG:7131","origin":[45917.487,22930.772],"angle":2.8},
   "shape": {
     "solids": [
       {"name":"main house","levels":[{"z":0,"outline":[[-15,-7.8],[0.35,-7.8],[0.35,-13.95],[9.5,-13.95],[9.5,3.4],[-15,3.4]]},{"z":9.2}]},

@@ -13,7 +13,7 @@
       "why": "the points give the parapet's outer face and top, its thickness only roughly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52065.24,25276.369],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[52065.763,25276.671],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"classroom wing","levels":[{"z":0,"outline":[[-16.7,-52.5],[3.5,-52.5],[3.5,10.3],[-4.8,10.3],[-4.8,24.9],[-16.7,24.9]]},{"z":10.15}]},
@@ -35,9 +35,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "d17c6d8bfcf2c1aac5066610b59a68b9a8f39bbd07045e3b4f1695698d9d50a4",
+      "shape": "f09725edcd3dd8bf3c3179cb3c4e7b047ecbef13861fdb7df95bb05daa69ee6c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "6772b2a50cfb644a4409d14fb5cb3ea5c0326cafbcf975b2c2e667006cf9cbff"
+      "points": "3c8965499ec5ade0826f1d851d53e8d74a800edcd3e4c3a87440281d310fd3be"
     }
   },
   "comparison": {

@@ -18,7 +18,7 @@
       "why": "the open steel frame under the panels is drawn as a few posts"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51868.42,26891.851],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51869.084,26891.641],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"east part","levels":[{"z":0,"rect":[18,-15.1,41.5,15.7],"holes":[[[25.9,-14.4],[33.6,-14.4],[33.6,-6.4],[25.9,-6.4]]]},{"z":4.55}]},
@@ -81,9 +81,9 @@
       }
     ],
     "hashes": {
-      "shape": "19eb79d7eb3d96f1b3b4d0043b6920bb3b539124888c0418122df91245a0889b",
+      "shape": "5ec8fc43edb35e5d6c1c2dbde68432a818d328fdbbdf6e44c38932e7e2d7c8d3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "eceda942158cbc2464fd53de6bd698fc27a3f8a3e3297a6ff8cc0c4348c6c9a5"
+      "points": "8670e31b75ec726de6ea2e3f690e512544921d54798b718772c39ab86433065f"
     }
   },
   "comparison": {

@@ -24,7 +24,7 @@
       "why": "the points under them form no posts that can be placed"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48259.411,19602.224],"angle":23.3},
+  "frame": {"crs":"EPSG:7131","origin":[48259.653,19602.654],"angle":23.3},
   "shape": {
     "solids": [
       {"name":"classrooms","box":[-22.7,-34.4,0,0.4,24.6,8.95]},
@@ -58,9 +58,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b7fbfb2d71f5a15d67a06960e8ffe674e01c7f4cbcd2cf0365a895838d34b5c7",
+      "shape": "62e09bf7106b6de07b33f0d52f9ef7e231739a5724679143c746e7d29a1bfa0a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3845330b3be9bf7530026b438fcbf7107016aaa77c52b878db90f47a49faf1e1"
+      "points": "d36bba0dd6d001fc2ac709f6249a6f23b115ce16931e8207fb8a519607de4cb8"
     }
   },
   "comparison": {

@@ -23,7 +23,7 @@
       "why": "The flights are open steelwork, too thin to draw."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55788.147,30555.385],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[55790.166,30556.28],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-15.4,-7.8,15.5,7.95]},{"z":10.05}]},

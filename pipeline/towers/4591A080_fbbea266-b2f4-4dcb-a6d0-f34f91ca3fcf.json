@@ -23,7 +23,7 @@
       "why": "too thin to measure in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55177.971,21326.531],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55176.738,21326.216],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-39.05,-40.9,40.95,39.15]},{"z":19}]},
@@ -90,9 +90,9 @@
       }
     ],
     "hashes": {
-      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
+      "shape": "71cc436ad8be590f2a4a2ace0d832e68426eca85f304e4e16840b6e2118da27f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4"
+      "points": "626bc3e11c3c023d5d4652821259dfdf937477efc481a6db3e18090f01dc9beb"
     }
   },
   "comparison": {

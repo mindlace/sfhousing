@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4f8c9a05-80e6-4cf6-9276-02e6d58c4802",
-  "lots": ["0232016"],
+  "lots": ["0232016","0233044"],
   "name": {"text":"Embarcadero Center 3","source":"https://www.openstreetmap.org/way/32612538, https://www.wikidata.org/wiki/Q7797461"},
   "sources": [
     "LiDAR",
@@ -260,9 +260,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "4ec1c4f564696daeef794b456a98c06205b6334f657d2c4e392f6b676ad73043",
+      "shape": "04a7afcce3279f0f3b28135a927c64f34c556ef5741a07fbfe112c1261527e54",
       "outside": "fdde23b9b7530f05acc5bbe9c8f051c4c78f2c238c7c90ec61a0ffa283ab018a",
-      "points": "4101b293243120fd927171793757f51c1cdeafc08e12f0e27c0803e725a353ec"
+      "points": "d0f4896f49ea61481809dda156ff4e13d55d867c3849372cf6743f2c3cfeca2a"
     }
   },
   "comparison": {

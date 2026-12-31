@@ -28,7 +28,7 @@
       "why": "Few points reach it; taken as on its other sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50898.808,21197.214],"angle":23.6},
+  "frame": {"crs":"EPSG:7131","origin":[50898.736,21197.748],"angle":23.6},
   "shape": {
     "solids": [
       {"name":"north wing walls","levels":[{"z":0,"outline":[[-16.55,7.85],[-12.17,7.44],[-12.24,6.65],[-3.58,5.85],[-3.51,6.65],[-0.22,6.35],[5.2,65.3],[1.61,65.63],[1.7,66.62],[-8.45,67.56],[-8.55,66.56],[-11.13,66.8],[-11.96,57.84],[-10.86,57.74],[-14.55,17.61],[-15.65,17.71]]},{"z":15.1}]},
@@ -83,9 +83,9 @@
       }
     ],
     "hashes": {
-      "shape": "caf70f7b538b134158db31430727f6ebc8c2c4acda20b5bc77c0a34a3f38172f",
+      "shape": "ef1296c3f5205536b0645e5cf687d536d018d9f7e3e974b8f67e092e27d4dd17",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "56474cf839b75ca2354144ab119f0fb7c648d5ac93bb5e6fb1b595ff3e1e261f"
+      "points": "c71568041f2343f16758b326c64d8c92317467de036bdb5d940537a8d1cc03cd"
     }
   },
   "comparison": {

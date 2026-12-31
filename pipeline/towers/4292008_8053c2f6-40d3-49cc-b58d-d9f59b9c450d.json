@@ -23,7 +23,7 @@
       "why": "the points show little but the roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53169.068,24256.575],"angle":-10.9},
+  "frame": {"crs":"EPSG:7131","origin":[53168.554,24256.594],"angle":-10.9},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-27.9,-5.9],[26.9,-9.6],[27.9,5.8],[-26.9,9.5]]},{"z":2.85},{"z":3.55,"outline":[[-24.2,1.55],[24.2,-1.7],[24.2,-1.6],[-24.2,1.65]]}]}
@@ -67,9 +67,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "239301db14e9fa54ba24fa4f686df91ea72585ee92852058ca9c01bb8ba6fe18",
+      "shape": "65a3ad573e3c506222d012b89ccb2b948c7d570583a8c10138e99cccc30d430b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "40639cf3db331370c9693a7afcef1ef0a03e1b12bfea2562469a5ca1eacd9a81"
+      "points": "815a2c19ac55b92059e5c5f281b11770b7e2d6d08d7e274636b54963160272dd"
     }
   },
   "comparison": {

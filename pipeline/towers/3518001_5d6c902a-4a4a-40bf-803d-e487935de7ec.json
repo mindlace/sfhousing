@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5d6c902a-4a4a-40bf-803d-e487935de7ec",
-  "lots": ["3518001","3518035"],
+  "lots": ["3518001"],
   "sources": [
     "LiDAR",
     "City aerial 2023"

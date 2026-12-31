@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "1333a5b6-98cc-4afc-9161-14f28e976179",
-  "lots": ["5588A004","5588A009","5588A011","5588A012"],
+  "lots": ["5588A004","5588A011"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,22 @@
       "why": "the points give its top at 6.25 m, not a clear inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52163.976,23224.877],"angle":-37.1},
+  "frame": {"crs":"EPSG:7131","origin":[52163.988,23225.286],"angle":-37.1},
+  "replaces": [
+    {
+      "bid": "city-0002760",
+      "alsoOn": [
+        "5588A009",
+        "5588A012"
+      ]
+    },
+    {
+      "bid": "city-0005659",
+      "alsoOn": [
+        "5588A012"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west hall, west edge","levels":[{"z":0,"outline":[[-28.5,34.4],[-27.7,13],[-25.35,-2.4],[-25.4,34.5]]},{"z":4.15},{"z":5,"outline":[[-25.5,34.5],[-25.37,-2.3],[-25.35,-2.4],[-25.4,34.5]]}]},

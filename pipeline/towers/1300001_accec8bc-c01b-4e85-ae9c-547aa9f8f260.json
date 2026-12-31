@@ -18,7 +18,7 @@
       "why": "few points lie on the walls under its eaves"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46885.039,29864.437],"angle":-8.6},
+  "frame": {"crs":"EPSG:7131","origin":[46886.849,29863.949],"angle":-8.6},
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-12.6,-12.55,0,18.2,11.95,5]},

@@ -35,7 +35,7 @@
       "why": "the plant was renewed after the LiDAR: its plan is from the 2025 aerial, its height that of the one before it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52522.168,28404.205],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52523.788,28403.259],"angle":44.9},
   "outside": [
     {
       "part": "podium wall +y",
@@ -111,9 +111,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "01d8ddc6da11061db3901a96d425c9251654f2066a2a3b1509ff1af399bee93e",
+      "shape": "0d6a1472785c9c76ece8976eaedfbf0a7b95711a89222d3ecf1f6f2d9660b57f",
       "outside": "7546b39cc7cf50a644b540e9c0e5c05888575f3330aa5aa1b13a66a75c959b1a",
-      "points": "ce0b12974bb63fc0fb83c9170446ad0ee41688acedb8a6d45f5a9dc569540846"
+      "points": "c2e7809ce01b25f40506ebd1db01ad45e21c5d989da4b2b0ceec46d8d6a5d46f"
     }
   },
   "comparison": {

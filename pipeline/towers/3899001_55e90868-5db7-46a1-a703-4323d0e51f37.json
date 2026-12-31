@@ -13,7 +13,7 @@
       "why": "The points show the top of the canopy, not its underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53861.464,26693.609],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53861.949,26693.087],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-93.2,-18.9],[-80,-21.1],[-69,-22.7],[-62,-23.2],[93.8,-23.2],[93.8,19.3],[81,21.9],[73,22.9],[-93.2,22.9]]},{"z":7.2},{"z":8.75,"outline":[[-93.2,-0.05],[-80,-0.05],[-69,-0.05],[-62,-0.05],[93.8,-0.05],[93.8,0.05],[81,0.05],[73,0.05],[-93.2,0.05]]}]},
@@ -31,9 +31,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "94a4a8227d2f9520233307aeb1ffef386f1e1f67a0ac10146d68c071808e845a",
+      "shape": "b2ef4dc086f9b37efa65064f844b199c6ec73a15cee7db5fd4e43e4d50c5c828",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "96ab977ce423634f5417c4a8f11649e54412445ceb25478708ba9ba6d1ecdcc1"
+      "points": "e1d9e3a66e817e0cb350677b5cae7827519c4882a5ad27a5b4f59f67881656fe"
     }
   },
   "comparison": {

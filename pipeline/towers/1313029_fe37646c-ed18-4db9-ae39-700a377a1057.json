@@ -34,7 +34,7 @@
       "why": "few points reach under its roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43525.948,27831.869],"angle":40.9},
+  "frame": {"crs":"EPSG:7131","origin":[43525.948,27832.109],"angle":40.9},
   "shape": {
     "solids": [
       {"name":"floor of the colonnades, side -","box":[2,-18,0,49.9,-14.6,2.7]},

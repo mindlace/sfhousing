@@ -18,7 +18,7 @@
       "why": "read from the spread of the points along the tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51782.176,25812.091],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51780.866,25812.954],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-20.9,-20.6],[-4,-20.6],[-4,-6.6],[-20.9,-6.6]]},{"z":6.6866666666666665},{"z":9.236666666666666,"outline":[[-20.9,-13.75],[-4,-13.75],[-4,-13.649999999999999],[-20.9,-13.649999999999999]]}]},
@@ -55,9 +55,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "fdd4b0f688dd3c7e87a17227e15d8c4435839ce9df9b15d775be1d4947d420ad",
+      "shape": "7b3e318cdcf16e5140049e30e239a534e281ee88c50d358b68bb32cfe4e2df6f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b783fcc7b2288521d767f5646291bbd3360150eb1746d2eb9fa20fc0986ba40c"
+      "points": "c4ab7377d67c7e37969026955d3b4d60fbd0cb341e2a538c21f18abde4e6874d"
     }
   },
   "comparison": {

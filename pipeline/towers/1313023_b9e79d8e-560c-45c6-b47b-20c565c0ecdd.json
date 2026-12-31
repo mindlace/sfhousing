@@ -23,7 +23,7 @@
       "why": "It is an open stair; it is drawn as one block up to its top landing."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[42969.469,27639.415],"angle":-3.9},
+  "frame": {"crs":"EPSG:7131","origin":[42969.49,27639.238],"angle":-3.9},
   "shape": {
     "solids": [
       {"name":"decks","levels":[{"z":0,"outline":[[-34.8,-14.1],[-34.8,-18.8],[-28.3,-18.8],[-28.3,-0.2],[13,-0.2],[13,-18.8],[34.8,-18.8],[34.8,-14.2],[39.5,-14.2],[39.5,18.8],[-34.8,18.8],[-34.8,14.2],[-39.5,14.2],[-39.5,-14.1]]},{"z":10}]},
@@ -52,9 +52,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "77becf0b5fa41a3e9a9d949353ed91f57f70358d8104514b11102fd070373835",
+      "shape": "3097973a8ff31d97746db0bdcc45a05f51b4e71321f0f74e50ab4343ede6359e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "64ca9e1bf1d9a13ca44d9a379cb6450d44cf5059f9aa6dbddb6ffa36b18212df"
+      "points": "482b008be069d9809381eb09ee09268e8a686e8f858983bb81d13c034e3c164e"
     }
   },
   "comparison": {

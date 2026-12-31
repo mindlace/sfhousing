@@ -13,7 +13,15 @@
       "why": "the points show where they stand and how high, not their inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51008.334,25644.034],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51009.574,25643.714],"angle":4.4},
+  "replaces": [
+    {
+      "bid": "city-0003796"
+    },
+    {
+      "bid": "city-0005803"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"low roof","levels":[{"z":0,"outline":[[-36.4,-48.4],[-6.2,-48.4],[-6.2,-36.1],[38.4,-36.1],[38.4,41.6],[-36.4,41.6]]},{"z":5.2}]},

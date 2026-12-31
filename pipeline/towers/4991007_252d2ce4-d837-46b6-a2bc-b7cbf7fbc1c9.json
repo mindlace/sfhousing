@@ -18,7 +18,7 @@
       "why": "few points fall on the undersides where the ducts turn down the north wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52650.873,19430.289],"angle":1.1},
+  "frame": {"crs":"EPSG:7131","origin":[52651.019,19430.382],"angle":1.1},
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-57.3,-24.95],[4.13,-25.5],[4.93,30.2],[-56.7,30.9]]},{"z":11.95,"outline":[[-57.3,-24.95],[4.13,-25.5],[4.93,30.2],[-56.7,30.9]]},{"z":17.05,"outline":[[-26.55,-25.22],[-26.45,-25.22],[-25.75,30.55],[-25.85,30.55]]}]},
@@ -45,9 +45,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "4eb2be0637f193887acae11ea4cee3c63522ded9458593be57c46abffe2ec35b",
+      "shape": "aa79dbf2bff4d686855a49adc14004a056dae9f3c904af8c12443704ae1850f7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "930dfafe876dde54a1f5e6f17a79e4fe5e63644d7e0d27bad2d7606ba51595ca"
+      "points": "b4bf83f5c9561d0fe64467023b00fcfa5f253d6b377c6c1f4ce10b4467fa646f"
     }
   },
   "comparison": {

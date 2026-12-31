@@ -18,7 +18,7 @@
       "why": "the roof falls about 0.5 m from the middle to each street; drawn level"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52453.964,28117.9],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52455.463,28116.362],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"rect":[-6.5,-23.8,6.6,25.3]},{"z":4.7}]},

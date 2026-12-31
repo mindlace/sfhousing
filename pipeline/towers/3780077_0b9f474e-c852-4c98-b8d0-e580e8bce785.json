@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "0b9f474e-c852-4c98-b8d0-e580e8bce785",
-  "lots": ["3780077","3780079"],
+  "lots": ["3780077"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "a neighbour stands against most of it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51952.269,26609.34],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51953.29,26609.397],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11.9,-27.1],[11.3,-27.1],[11.3,26.5],[-11.4,26.5],[-11.4,-10.4],[-11.9,-10.4]]},{"z":9.2},{"z":9.2,"rect":[-10.4,-25.2,9.5,24.6]},{"z":10.87,"rect":[-7.9,-22.1,7.1,21.2]},{"z":11.16,"rect":[-0.4,-21.9,-0.3,21]}]},

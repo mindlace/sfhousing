@@ -13,7 +13,7 @@
       "why": "the points show the crest, not both faces clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53004.68,27393.489],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53005.7,27393.072],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-9,-20.9,8.2,20.9]},{"z":9.45},{"z":9.75,"rect":[-9,-20.9,-8.9,20.9]}]},

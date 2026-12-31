@@ -13,7 +13,7 @@
       "why": "Few points reach its west side; some stand on its outer edge."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50793.686,21774.444],"angle":-5.3},
+  "frame": {"crs":"EPSG:7131","origin":[50794.926,21774.124],"angle":-5.3},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-15.05,-11.55],[16.22,-11.55],[16.22,10.45],[-15.05,10.45]]},{"z":7.75}]},

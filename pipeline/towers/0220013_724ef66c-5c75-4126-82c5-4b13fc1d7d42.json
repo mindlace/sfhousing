@@ -23,7 +23,7 @@
       "why": "the points on the round wall stop at about 8 m under the eaves"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51077.089,28736.652],"angle":-24.9},
+  "frame": {"crs":"EPSG:7131","origin":[51078.029,28736.801],"angle":-24.9},
   "shape": {
     "solids": [
       {"name":"drum","curved":true,"levels":[{"z":0,"outline":[[9.6,0],[9.27,2.48],[8.31,4.8],[6.79,6.79],[4.8,8.31],[2.48,9.27],[0,9.6],[-2.48,9.27],[-4.8,8.31],[-6.79,6.79],[-8.31,4.8],[-9.27,2.48],[-9.6,0],[-9.27,-2.48],[-8.31,-4.8],[-6.79,-6.79],[-4.8,-8.31],[-2.48,-9.27],[0,-9.6],[2.48,-9.27],[4.8,-8.31],[6.79,-6.79],[8.31,-4.8],[9.27,-2.48]]},{"z":10.9}]},
@@ -42,9 +42,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "f8c1755547235ec45c7ee95b1124cdcbe41e6fe2b1b772d0f1b86669f58f884a",
+      "shape": "9a9bd88378c5f655f66f89b066426715e42dafbc59a42c3635cd2602c3fd13dd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4d1f0110d0a82896d1c86dac4566f429183603a30acbc3f0cb7c1f6226c18e28"
+      "points": "242783f982996f68352d573b4e2a7d97409e386e7bf3e8d9e9c56de2de987bb5"
     }
   },
   "comparison": {

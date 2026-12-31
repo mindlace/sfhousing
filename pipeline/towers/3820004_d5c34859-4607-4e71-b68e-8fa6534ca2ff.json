@@ -18,7 +18,7 @@
       "why": "the points show tilted planes over skylights; the sides are not measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52454.015,25940.274],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52454.015,25940.514],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"flat south bay","box":[-61.8,-37.4,0,59.4,-11.8,8.2]},
@@ -55,9 +55,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "9d7e22225584a86f75812df768f0df30d8c9503824393f04a9b9d0dfb20d921d",
+      "shape": "ad7095f214e9899060cdf49d0a86196e735a07eef54a1868aad7fe38cab94770",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8589083d61407c1ac9648524fa6db8fce63dc9181b01a9306eca64c15f48ea4c"
+      "points": "63dcd20c1771ecef36a76dea912cefabba2e9a9b4e911e7641fe2ec6b2b0ed55"
     }
   },
   "comparison": {

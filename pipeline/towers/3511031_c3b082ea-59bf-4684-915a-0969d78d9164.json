@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[50810.766,26559.228],"angle":-34.7},
+  "frame": {"crs":"EPSG:7131","origin":[50811.725,26558.614],"angle":-34.7},
   "shape": {
     "solids": [
       {"name":"building","box":[-15.1,-15.2,0,15.2,14.95,18.6]},

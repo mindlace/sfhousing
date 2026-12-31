@@ -13,7 +13,7 @@
       "why": "the points show the two faces about this far apart"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51000.427,25765.043],"angle":3.9},
+  "frame": {"crs":"EPSG:7131","origin":[51001.838,25764.646],"angle":3.9},
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"rect":[-37.3,-3.3,36.6,19.5]},{"z":5.35},{"z":7.15,"rect":[-31.4,1.85,30.2,14.26]},{"z":9.3,"rect":[-31.4,7.95,30.2,8.05]}]},

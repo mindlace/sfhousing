@@ -23,7 +23,7 @@
       "why": "it is a parking level under the terrace"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53102.786,20356.497],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53104.026,20356.177],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"rect":[-11,-16.9,6.3,16.6]},{"z":3.1}]},

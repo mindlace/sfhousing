@@ -23,7 +23,7 @@
       "why": "No points on it under the canopy"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47282.583,27508.273],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[47283.514,27508.208],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"west strip","box":[-22.2,-14.6,0,-15.5,16.1,4.3]},

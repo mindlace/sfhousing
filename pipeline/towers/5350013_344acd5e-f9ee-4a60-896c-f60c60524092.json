@@ -13,7 +13,7 @@
       "why": "the points show its top about 0.5 m wide, not its inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52108.65,22622.609],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52108.598,22623.048],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"parapet","levels":[{"z":0,"outline":[[-14.65,-15.35],[14.55,-15.35],[14.55,15],[-14.65,15]],"holes":[[[-14.15,-14.85],[14.05,-14.85],[14.05,14.5],[-14.15,14.5]]]},{"z":7.25}]},

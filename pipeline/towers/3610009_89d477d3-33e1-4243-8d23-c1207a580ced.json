@@ -23,7 +23,7 @@
       "why": "the points show its roof only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50901.078,24842.981],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50902.295,24842.928],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"hall","box":[-13.5,-9.9,0,11.7,5.9,10.05]},
@@ -46,9 +46,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "af90c83986f05d6d7c571a43354b44a30b6f6c7c8013e4eaedf5c4bee90b4d3e",
+      "shape": "35908d3ea0ba3a740eb4e1beb3762ceadc42e96a2210a2793f99bdd2a7f45a23",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d43182ec5a4972c4b21d50d1a8698c015bfca1a0b41d73263811f74f482a3eb7"
+      "points": "6382d552b77f315574c9560e3b512036fc3e34524f0beab589d3fcfc99cb731f"
     }
   },
   "comparison": {

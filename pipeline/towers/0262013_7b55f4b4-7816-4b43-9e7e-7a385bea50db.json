@@ -36,7 +36,7 @@
       "why": "the deepest points are on its walls at about 45 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52448.291,28770.973],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52448.291,28771.213],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-25.5,-19.6],[25.5,-19.6],[25.5,14.7],[24.6,14.7],[24.6,19.4],[-25.5,19.4]]},{"z":3.8}]},
@@ -118,9 +118,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6e1dea44ac71b321778453a89ce54c3e5b7c6e84ce829f8bcdd5bdf94a9ef147",
+      "shape": "cb7de2c233c64f6c3b00a3eff52ec2bbeae858ba369bbdddd719b7b825a5bec5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "765333e93ce26f18b078e9a8d66c6aad3b9192a9ffe3fbd0afea931f31e075de"
+      "points": "c3927381eba6e5e2493e789cf2c9d6a9ad32629fccd7d7f41ad3f50049293f95"
     }
   },
   "comparison": {

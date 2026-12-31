@@ -18,7 +18,7 @@
       "why": "they are under 0.6 m wide"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48287.944,25956.826],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[48288.419,25956.934],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"nave walls","box":[-12.9,-17.7,0,8.4,-5.4,8.5]},
@@ -53,9 +53,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "125e33915a6fdbff35ee1103a07403cf288cf68815438dd8fdc85ef6129bbe5b",
+      "shape": "961083f829c167128faffb5aa30914827f1141580473ca2b8ea53132e9b115a0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d839054157b09ff89d735bfdaabbe7bf7b4ab4a5d7461b941f4fe9daa702f30f"
+      "points": "eafe4c2f6b6571dd96bfddc5eaf6946891164f83a2d6db4d5b3282245398abd4"
     }
   },
   "comparison": {

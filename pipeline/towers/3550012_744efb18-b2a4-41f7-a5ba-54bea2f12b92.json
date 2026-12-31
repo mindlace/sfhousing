@@ -13,7 +13,7 @@
       "why": "the points see little of the walls behind the neighbouring buildings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51158.929,26023.173],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[51160.169,26022.853],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"building, west half","levels":[{"z":0,"rect":[-24.7,-8.9,1.1,9.1]},{"z":9.62,"rect":[-24.7,-8.9,1.1,9.1]},{"z":10.17,"rect":[1,-8.9,1.1,9.1]}]},
@@ -60,9 +60,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "3068ef945573d003fd28f77455d0cfbe996f50851423b90fc17574e5d499aad2",
+      "shape": "1b4d6b99d60039c4e30c7767faeda8543abac160eace3a5c6659a7236fe8c1e0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a213f65be77ed819fad3fac03625be497257858e7b51f9f536921291c0d5a900"
+      "points": "c05b631e65df186259cf889a677a360b102ceb0908be822ed8ec59e9e4b4c66d"
     }
   },
   "comparison": {

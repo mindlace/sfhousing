@@ -13,7 +13,7 @@
       "why": "the points give its top and outer face only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52543.043,25773.05],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[52544.283,25772.73],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"rect":[-20.8,-0.7,13.6,30]},{"z":5.9},{"z":6.4,"rect":[-20.8,-0.7,13.6,-0.6]}]},
@@ -52,9 +52,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "f1b7570c04f97aaa4605fd07ed5710b99d0122d855755908d52ce8719a64e38e",
+      "shape": "78a5d758cc5357db86f47ace547d19701b74a7d570a4d79099491c0d81904733",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "fe1c6670f7f3aae509e739585b461ac4723c35fdfa83bdfc18f72e24d23d8415"
+      "points": "6f3c92f5305a256d53c9a003346b5e125a439d4710ede333b2ff19536806791e"
     }
   },
   "comparison": {

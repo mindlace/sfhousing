@@ -13,7 +13,7 @@
       "why": "Few points reach the walls, so an eave of up to 0.3 m would not show."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55295.449,32235.878],"angle":24.6},
+  "frame": {"crs":"EPSG:7131","origin":[55296.711,32236.29],"angle":24.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-51.87,-15.5],[53.34,-9.25],[51.88,15.3],[-53.33,9.05]]},{"z":3.7},{"z":4.17,"outline":[[-52.59,-3.38],[52.62,2.88],[52.62,2.98],[-52.6,-3.28]]}]}

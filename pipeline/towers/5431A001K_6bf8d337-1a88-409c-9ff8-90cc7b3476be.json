@@ -18,7 +18,7 @@
       "why": "no points settle where they stand"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52353.839,21135.554],"angle":18.3},
+  "frame": {"crs":"EPSG:7131","origin":[52355.557,21135.007],"angle":18.3},
   "shape": {
     "solids": [
       {"name":"market","levels":[{"z":0,"outline":[[-17.35,31.2],[-17.35,-26.8],[-4.2,-36],[19.4,-2],[19.4,14.6],[-12.9,37.4]]},{"z":5.55}]},

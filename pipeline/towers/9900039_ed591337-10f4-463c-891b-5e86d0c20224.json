@@ -13,7 +13,7 @@
       "why": "the points show few walls below 4.5 m, where the shop fronts may stand back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51491.271,30712.481],"angle":24.5},
+  "frame": {"crs":"EPSG:7131","origin":[51493.008,30712.276],"angle":24.5},
   "shape": {
     "solids": [
       {"name":"west-n","levels":[{"z":0,"outline":[[-11.7,13.9],[-3.47,13.9],[-3.47,20],[-11.7,20]]},{"z":9.08,"outline":[[-11.7,13.9],[-3.47,13.9],[-3.47,20],[-11.7,20]]},{"z":11.79,"outline":[[-3.57,13.9],[-3.47,13.9],[-3.47,20],[-3.57,20]]}]},

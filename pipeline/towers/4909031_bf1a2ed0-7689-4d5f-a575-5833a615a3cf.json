@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "bf1a2ed0-7689-4d5f-a575-5833a615a3cf",
-  "lots": ["4909031","4909032"],
+  "lots": ["4909031"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the adjoining building hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53308.004,20822.693],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53308.823,20822.82],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"body and roof falling to the street","levels":[{"z":0,"rect":[-15,-15.05,15.65,15.1]},{"z":6.68},{"z":6.68,"rect":[-14.9,-14.95,15.55,15]},{"z":6.88,"rect":[-14.9,-0.5,15.55,15]},{"z":7.22,"rect":[-14.9,14.9,15.55,15]}]},

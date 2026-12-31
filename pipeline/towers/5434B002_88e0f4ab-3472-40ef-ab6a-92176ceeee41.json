@@ -18,7 +18,7 @@
       "why": "the points show the roof and only a few returns below it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52494.2,21575.871],"angle":-16},
+  "frame": {"crs":"EPSG:7131","origin":[52494.282,21576.388],"angle":-16},
   "shape": {
     "solids": [
       {"name":"north hall","box":[-9.1,-7,0,9.3,42,7]},
@@ -39,9 +39,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "7c83d3b16912f02e4dfed6745bcc8373a24b48b6e2941eed8f657352f0dd43fe",
+      "shape": "f298c1103ce2cf6f86892ecdd521fe5fa7f881fee988c9b6ca0257d73290a0c6",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f46d9736ea740453d26faabf9a033205935a6e1b9b0358c7b6aaca80b8accf4f"
+      "points": "0c4654991be3e708988fcd4f82db7d6037fb9e24cf2b4e32c0be1d7392492528"
     }
   },
   "comparison": {

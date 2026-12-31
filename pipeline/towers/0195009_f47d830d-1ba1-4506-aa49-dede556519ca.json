@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f47d830d-1ba1-4506-aa49-dede556519ca",
-  "lots": ["0195009","0195010"],
+  "lots": ["0195009","0195010","0195019"],
   "name": {"text":"City College of San Francisco, Chinatown/North Beach Center (808 Kearny Street)","source":"https://www.openstreetmap.org/way/256072706"},
   "sources": [
     "LiDAR",

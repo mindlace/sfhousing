@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "69d058e0-a83d-4797-bec7-9e00662bfc6e",
-  "lots": ["3516009","3516019","3516037","3516068"],
+  "lots": ["3516009","3516019","3516037","3516066","3516068"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "trees hide the south-west eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51062.414,26437.116],"angle":-42.5},
+  "frame": {"crs":"EPSG:7131","origin":[51062.53,26436.135],"angle":-42.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-28.6,-10],[18.8,-10],[18.8,12.7],[-29.4,13.6]]},{"z":5.55}]},
@@ -45,9 +45,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "771451a850c5d68f6c46eb96b8470cf52e600f9cdbc9f2c6c428c87fb1ab0edb",
+      "shape": "70fc6ae1f8102da14ed28dca0c723ab3129b24dadd421ae1f233eae74180677e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "793880d6263ef185895bd5209d3720a6116de72672225523a9d36a7ef929c9b3"
+      "points": "8628bc4632e423511a873e5780935c69c90fb94a514aaac772621eacb0b6fc07"
     }
   },
   "comparison": {

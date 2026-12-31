@@ -13,7 +13,7 @@
       "why": "the points give its top line but not its inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54649.78,23065.509],"angle":38.7},
+  "frame": {"crs":"EPSG:7131","origin":[54651.237,23065.117],"angle":38.7},
   "shape": {
     "solids": [
       {"name":"walls and parapet","levels":[{"z":0,"outline":[[-13.75,-18.15],[14.15,-18.15],[14.15,19.1],[-13.75,19.1]],"holes":[[[-13.4,18.75],[13.8,18.75],[13.8,-17.8],[-13.4,-17.8]]]},{"z":7.45}]},

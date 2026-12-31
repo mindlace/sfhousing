@@ -23,7 +23,7 @@
       "why": "the points show the roof edge at x -13.0 and the wall at about x -12.8, up to 3 m west of the mapped footprint, but not the underside of the eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51456.589,30679.859],"angle":24.2},
+  "frame": {"crs":"EPSG:7131","origin":[51458.246,30679.512],"angle":24.2},
   "shape": {
     "solids": [
       {"name":"west shed","levels":[{"z":0,"rect":[-12.8,-27.2,-5,-2.4]},{"z":7.15},{"z":7.15,"rect":[-13,-27.4,-5,-2.4]},{"z":7.45},{"z":11.35,"rect":[-5.1,-19.4,-5,-2.4]}]},

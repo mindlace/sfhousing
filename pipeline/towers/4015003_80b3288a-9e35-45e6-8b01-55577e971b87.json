@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "80b3288a-9e35-45e6-8b01-55577e971b87",
-  "lots": ["4015003","4015004"],
+  "lots": ["4015003","4015009"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the neighbour hides it from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51626.725,25345.746],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51626.698,25346.668],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"hall","box":[-18.4,-21.4,0,18.4,20.8,8]},
@@ -32,9 +32,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "989592fa9767c39f783f6637070c88a0f69a7025a6781c4b5657a87bfc5fba7e",
+      "shape": "00a113d0ea45ae27609d565bfdcaaf2f68d2dde45d1d23fd639c550141b50476",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f01b4b68b587a9d3eed61697e2f07ce7039871d9f596bb47655884c0288e1440"
+      "points": "6a1c12d4f70d52ff374a2f3486fd3c47662ba37134ae7ebd9ff274c06ee55ece"
     }
   },
   "comparison": {

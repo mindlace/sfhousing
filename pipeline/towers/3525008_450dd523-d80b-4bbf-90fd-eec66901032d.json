@@ -13,7 +13,7 @@
       "why": "The adjoining buildings hide the lower walls from the survey."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51576.393,26393.026],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[51577.711,26393.086],"angle":45},
   "shape": {
     "solids": [
       {"name":"back wing","levels":[{"z":0,"rect":[-35,-5,-7.5,2.4]},{"z":8.98},{"z":9.38,"rect":[-7.6,-5,-7.5,2.4]}]},

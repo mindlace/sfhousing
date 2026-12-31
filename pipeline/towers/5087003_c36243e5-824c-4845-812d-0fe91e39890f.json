@@ -18,7 +18,7 @@
       "why": "the points show only its deck"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52249.287,19787.406],"angle":-14.1},
+  "frame": {"crs":"EPSG:7131","origin":[52250.527,19787.086],"angle":-14.1},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-17,-8.2,13.7,7.4]},{"z":8.2},{"z":12.65,"rect":[-17,-0.45,13.7,-0.35]}]},

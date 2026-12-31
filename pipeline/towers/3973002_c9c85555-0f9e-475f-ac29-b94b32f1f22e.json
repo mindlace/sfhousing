@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "c9c85555-0f9e-475f-ac29-b94b32f1f22e",
-  "lots": ["3973002","3973002A"],
+  "lots": ["3973002","3973002A","3973002D"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "Street trees hide the top of the front in the points and in the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51727.253,25527.873],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[51725.842,25528.904],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.45},{"z":6.5,"rect":[-15.2,-0.05,15.2,0.05]}]},
@@ -46,9 +46,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "6bdf75b78fdd9309aa3d5accef3f024475741e4c9b3242a97c24d6cde0982965",
+      "shape": "9c6c60e95d7fcde9f74f46780f38d594288b66f13f456b5c51b3967e34f60e4c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a63f97c594f599c58fb1d7adbad70b22c6699bd0dc08666457d18462a16116bb"
+      "points": "5c6f4c52e9e09243a37d18ab9d1935a9e7ea9c7ef273e20b29ab68f5da199725"
     }
   },
   "comparison": {

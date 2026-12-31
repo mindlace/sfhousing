@@ -14,7 +14,7 @@
       "why": "the points show the parapets' tops, not both faces clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49728.422,21291.077],"angle":-31.3},
+  "frame": {"crs":"EPSG:7131","origin":[49728.39,21291.316],"angle":-31.3},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-21.9,-10.3],[-16.1,-10.3],[-16.1,-16.1],[-10.2,-16.1],[-10.2,-21.7],[22.1,-21.7],[22.1,10.9],[10.5,10.9],[10.5,22.2],[-21.9,22.2]]},{"z":7.3}]},
@@ -77,9 +77,9 @@
       }
     ],
     "hashes": {
-      "shape": "5edd72c1fadaa991f9dc09e3f65540921fa1988e8d6ce1801c9cbc92eed707a5",
+      "shape": "e3432692aad8de953a061cb1e5c0513d2071a03c8d988027799d6bba3d1194bd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8f4dfc549aeaf3c21e14b9211db93e5669564964045e01bb5587978d27006b60"
+      "points": "a803eb3f44345685524405ca759b80d641c945513fc05d7d04467b564cef874b"
     }
   },
   "comparison": {

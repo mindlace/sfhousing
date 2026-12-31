@@ -23,7 +23,7 @@
       "why": "They are too thin to see from across the street."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46077.3,29657.3],"angle":-0.1},
+  "frame": {"crs":"EPSG:7131","origin":[46077.393,29657.413],"angle":-0.1},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-8.25,-46.75,10.35,47.2]},{"z":4.27},{"z":7.05,"rect":[0.95,-46.75,1.05,47.2]}]},

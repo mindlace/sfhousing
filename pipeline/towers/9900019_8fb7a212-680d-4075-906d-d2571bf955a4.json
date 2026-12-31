@@ -13,7 +13,7 @@
       "why": "only a few points near the ground reach the doors behind the arch"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52458.812,29913.207],"angle":35.2},
+  "frame": {"crs":"EPSG:7131","origin":[52460.052,29912.887],"angle":35.2},
   "shape": {
     "solids": [
       {"name":"pier 19 shed","levels":[{"z":0,"outline":[[-98.6,-69.3],[145.1,-69.3],[145.1,-34.8],[-98.6,-34.8]]},{"z":7,"outline":[[-98.6,-69.3],[145.1,-69.3],[145.1,-34.8],[-98.6,-34.8]]},{"z":7.6,"outline":[[-98.6,-57.9],[145.1,-57.9],[145.1,-46.1],[-98.6,-46.1]]},{"z":9.35,"outline":[[-98.6,-57.9],[145.1,-57.9],[145.1,-46.1],[-98.6,-46.1]]},{"z":9.72,"outline":[[-98.6,-51.95],[145.1,-51.95],[145.1,-51.85],[-98.6,-51.85]]}]},
@@ -67,9 +67,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6e8fce6a6c36486ecd0f87d4adce2a8218fdd2d395ce0153d36e4e849ccaca5e",
+      "shape": "e480b7a22cff5d4184ffc05281d2326363a0400bdcdbd92b61bbd9784f3bea37",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "adc49193c6e8be3e3ceece306bfbe4ad3593414fd3a4740fad50387f808966f9"
+      "points": "dfb837146317764d7453aa22b59cac16c5096acee0401bca0f183505514eda9e"
     }
   },
   "comparison": {

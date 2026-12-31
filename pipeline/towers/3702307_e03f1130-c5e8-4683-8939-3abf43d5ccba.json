@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e03f1130-c5e8-4683-8939-3abf43d5ccba",
-  "lots": ["3702307","3702A002"],
+  "lots": ["3702307","3702A002","3702A005"],
   "name": {"text":"1188 Mission at Trinity Place","source":"https://www.openstreetmap.org/way/225384420"},
   "sources": [
     "LiDAR",
@@ -291,9 +291,9 @@
       }
     ],
     "hashes": {
-      "shape": "b300bc5840fe01b015e136d87fa8b048dffaeb5f434dc067f00cbfb917b19901",
+      "shape": "2240ee87f7a80aaac3819dbef24ec82f2e5be81ca62b3ed570f5323b2c1d2b36",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0b1eb2af2765536972a079ad61b9dec6adb75948ceacaf472eb5529263a1c4f6"
+      "points": "1c0909e2274676736292ce087a3581161b2f3e175ce9968decaecfb7bdb9b086"
     }
   },
   "comparison": {

@@ -52,7 +52,7 @@
       "why": "the points show their tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47265.486,25368.203],"angle":24},
+  "frame": {"crs":"EPSG:7131","origin":[47265.536,25368.25],"angle":24},
   "shape": {
     "solids": [
       {"name":"glass","levels":[{"z":0,"outline":[[-17.234,-14.119],[-6.526,-14.943],[-6.641,-16.439],[3.988,-17.257],[4.103,-15.761],[16.556,-16.719],[18.043,2.603],[16.657,2.71],[17.671,15.891],[-14.733,18.384]]},{"z":56.3}]},
@@ -429,9 +429,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "01a88edba86bb4ef0f079b4e17818ed56ad304bbef53efa4b8bbcb8f6756bd73",
+      "shape": "d612919ab58e55a82622bcd5b07d547f372028d6dc46a65790c510b256289b13",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "9e13398d1876633fdcfc4ff2d8d8f0d84760b1250a4af11b199c45e07b349225"
+      "points": "b8e93751c6549d1462dadceb88c88bfe6d3f09715eb0d338562f6f92b46d0105"
     }
   },
   "comparison": {

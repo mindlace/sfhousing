@@ -23,7 +23,7 @@
       "why": "too thin for the points to settle"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51549.144,25401.662],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51548.28,25402.737],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"studios","levels":[{"z":0,"outline":[[-29.7,-41.1],[31.2,-41.1],[31.2,33],[24.6,38.8],[-29.7,38.8]]},{"z":15.4},{"z":15.4,"outline":[[-29.7,-41.1],[31.2,-41.1],[31.2,33],[24.6,38.8],[-29.7,38.8]],"holes":[[[-29.3,-40.7],[30.8,-40.7],[30.8,32.8],[24.4,38.4],[-29.3,38.4]]]},{"z":16.2}]},
@@ -136,9 +136,9 @@
       }
     ],
     "hashes": {
-      "shape": "76340468e7b35d4a18b8c21a2fe74d4efedd3b1b5734150f4547bc58653d4e10",
+      "shape": "25f69a7533cb21ebca5058b4616a1af53d5ea5c2258ad1d4f3ed2612184796df",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "416bf98f8a636362e064077c793a319548a5b67bd15d600d3e48e2457adbac54"
+      "points": "9192fa30ab89d5ab943ddf16a7f79660bc0646a2a6337f0e8324d0231dc0a218"
     }
   },
   "comparison": {

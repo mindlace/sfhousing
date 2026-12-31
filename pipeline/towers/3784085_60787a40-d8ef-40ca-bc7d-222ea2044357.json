@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "60787a40-d8ef-40ca-bc7d-222ea2044357",
-  "lots": ["3784085","3784086","3784088"],
+  "lots": ["3784085","3784086"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "the building next door hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52266.679,26497.948],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52266.098,26497.075],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-7.1,-33.9,8.5,30.15]},{"z":7.76},{"z":10.61,"rect":[1.02,-33.9,1.12,30.15]}]},
@@ -38,9 +38,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "966134c030cc888e52e94a6370ede6f52f1bf2550279030f7ddd0a4097b8102b",
+      "shape": "4eca729723d4e154b8b6140e4e70a8ee713d38929b718aa453ea498c7bae2d53",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "7068557409a41298938498e4cb054529397104d83c56513b0251c56ec3d9d05d"
+      "points": "5949c1df38e4cbb0d9d10964be819cbf737bc1adf1e63b7bb45bacc29a258ad3"
     }
   },
   "comparison": {

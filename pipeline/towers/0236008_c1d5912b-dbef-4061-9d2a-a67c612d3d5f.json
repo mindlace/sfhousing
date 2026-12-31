@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "c1d5912b-dbef-4061-9d2a-a67c612d3d5f",
-  "lots": ["0236008","0236017","0236018","0236019"],
+  "lots": ["0236008","0236017","0236019"],
   "sources": [
     "LiDAR 2023",
     "City and County of San Francisco aerial 2023"
@@ -23,7 +23,7 @@
       "why": "the points show the terrace floor, not what is under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52573.653,28881.373],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52574.277,28880.716],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"lobby","box":[-6.7,-32.4,0,16.6,32,8.5]},

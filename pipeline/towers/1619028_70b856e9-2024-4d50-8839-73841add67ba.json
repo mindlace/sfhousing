@@ -13,7 +13,7 @@
       "why": "The points give the height and outer face only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44935.041,26809.923],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[44935.169,26810.138],"angle":3.4},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-23.9,-10.5],[7.5,-10.5],[7.5,-7.9],[21.5,-7.9],[21.5,12.2],[-23.9,12.2],[-23.9,10.6],[-27.8,10.6],[-27.8,-1.2],[-23.9,-1.2]]},{"z":3.9}]},

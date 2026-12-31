@@ -33,7 +33,7 @@
       "why": "Its wall stands 4.7 m past the mapped outline, where the roof heights were not measured."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49010.048,21028.253],"angle":-26.3},
+  "frame": {"crs":"EPSG:7131","origin":[49010.048,21028.493],"angle":-26.3},
   "shape": {
     "solids": [
       {"name":"west block","box":[-31.4,-7.35,0,-12.3,0.2,13.3]},

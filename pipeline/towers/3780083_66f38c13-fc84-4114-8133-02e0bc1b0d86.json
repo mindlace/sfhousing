@@ -18,7 +18,7 @@
       "why": "the inner face is blurred by the roofing turned up against it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52006.29,26605.551],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52007.788,26604.976],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-12.1,-12.85,12.25,12.85]},{"z":8.65}]},

@@ -18,7 +18,7 @@
       "why": "the points show its roof and its outer face; what is open under it is not settled"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51388.104,19473.907],"angle":-19.4},
+  "frame": {"crs":"EPSG:7131","origin":[51387.955,19474.085],"angle":-19.4},
   "shape": {
     "solids": [
       {"name":"main hall","box":[-18.4,-18.8,0,12.6,19.7,10.3]},

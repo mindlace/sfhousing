@@ -28,7 +28,7 @@
       "why": "the points show their tops and few of their sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47974.362,26948.103],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[47974.551,26948.464],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-24.8,-27.4],[13.5,-27.4],[13.5,-21.3],[25.1,-21.3],[25.1,16.1],[14.4,16.1],[14.4,28.3],[-20.9,28.3],[-20.9,18],[-22.7,18],[-22.7,-4],[-21.2,-4],[-21.2,-8.5],[-22.9,-8.5],[-22.9,-13.4],[-24.8,-13.4]]},{"z":5.9}]},
@@ -104,9 +104,9 @@
       }
     ],
     "hashes": {
-      "shape": "be7b74af5affba8c675ae5f723f54b438e9036232f0eea5d3217d40d4f43134d",
+      "shape": "c99ab2327927ff84c8aa5054669ce13e48fea823d1363142715976f8249ff465",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "55fc72031913925532b97ca29dcaf899ca909d478a4898f6e413c72698c9ab7a"
+      "points": "dcf7138e54224d35c9bda1ada81a2079ffa3ae14b016c2fa8e1b57151e3abb68"
     }
   },
   "comparison": {

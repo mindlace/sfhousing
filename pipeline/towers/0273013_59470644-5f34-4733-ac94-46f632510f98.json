@@ -45,7 +45,7 @@
       "why": "the points show each as one line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51496.474,28523.117],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51497.912,28523.004],"angle":9.1},
   "outside": [
     {
       "part": "entrance canopy",

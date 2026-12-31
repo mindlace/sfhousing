@@ -33,7 +33,7 @@
       "why": "only its top is measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45642.354,21683.964],"angle":-2.5},
+  "frame": {"crs":"EPSG:7131","origin":[45644.017,21683.442],"angle":-2.5},
   "shape": {
     "solids": [
       {"name":"lower store","levels":[{"z":0,"outline":[[-52.7,-49.5],[-41.5,-49.5],[-41.5,-46.2],[18,-46.2],[18,27.6],[-52.7,27.6]]},{"z":13.9}]},
@@ -128,9 +128,9 @@
       }
     ],
     "hashes": {
-      "shape": "9af9e97a3a2530479a19ba5136a78b114f0bf79144bebd7d59b3c66cf6807156",
+      "shape": "9bba3ee5b9801e309977f31dd7795cc59ec85181e1ae5431358f92348924e554",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "484934a5d320df85f40929f3d2f6894d64d977463ba20c3436ac59eddc8779b5"
+      "points": "efe263f263b85f229a6cc735212ab2ceeb5f055b2e679f5ee7256e4842dc4f0e"
     }
   },
   "comparison": {

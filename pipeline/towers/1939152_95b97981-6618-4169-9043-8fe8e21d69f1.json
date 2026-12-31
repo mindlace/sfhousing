@@ -13,7 +13,7 @@
       "why": "the points on the walls are too few to place them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55256.267,32521.847],"angle":28},
+  "frame": {"crs":"EPSG:7131","origin":[55256.756,32521.627],"angle":28},
   "shape": {
     "solids": [
       {"name":"low roofs","levels":[{"z":0,"outline":[[-10.2,-39.7],[8.6,-39.7],[8.6,52.1],[-9.4,52.1]]},{"z":3.8}]},

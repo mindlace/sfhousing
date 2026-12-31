@@ -18,7 +18,7 @@
       "why": "buildings stand against them, so no points show these walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52179.428,26550.238],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52180.551,26549.806],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-21.7,-10],[2.7,-10],[2.7,-9.7],[27.3,-9.7],[27.3,5.3],[2.7,5.3],[2.7,13.2],[-21.7,13.2]]},{"z":6.93}]},

@@ -13,7 +13,7 @@
       "why": "the points show the roof's top and the walls set back under it, not the underside of the eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52525.121,23183.323],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52525.326,23183.256],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-85.7,-30.7,85.7,30.4]},{"z":4.5}]},

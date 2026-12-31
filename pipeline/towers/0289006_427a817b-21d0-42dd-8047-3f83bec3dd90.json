@@ -38,7 +38,7 @@
       "why": "only its top is in the points; its thickness is read from a photo"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52226.572,28523.795],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52227.087,28522.921],"angle":9.2},
   "outside": [
     {
       "part": "entrance canopy",
@@ -154,9 +154,9 @@
       }
     ],
     "hashes": {
-      "shape": "d4f48a24bb982119ddcf4eb74aa47e28751ba633a00450dbbfaa7e4674a4f0fe",
+      "shape": "6d18e1af2c0eb8242a655babb2ef5675d67ee1ef3e7020f0f19013050d9e24f7",
       "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
-      "points": "ca9f74a99d7e27a80b15d2bb3ce0aa7c6222647be6245f959d8766029ed19099"
+      "points": "3e0774aa8b7529aabe01361167b1df3dbd2f76903e56cabd12aca17173c2e68c"
     }
   },
   "comparison": {

@@ -40,7 +40,7 @@
       "why": "the points show only their fronts"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53033.526,28507.265],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[53034.462,28506.31],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-19.6,-23.3],[20.95,-23.3],[20.95,-17.9],[21.97,-17.9],[21.97,24],[-19.6,24]]},{"z":7}]},

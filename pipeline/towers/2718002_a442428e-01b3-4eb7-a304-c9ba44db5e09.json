@@ -18,7 +18,7 @@
       "why": "the points give its top but not its inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48465.979,24835.726],"angle":-21.6},
+  "frame": {"crs":"EPSG:7131","origin":[48466.675,24835.965],"angle":-21.6},
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-7.2,-21.4],[-3.9,-21.4],[-3.9,-25.7],[6.2,-24.2],[6.3,22],[4.3,23],[2,23.8],[-1,24.4],[-4,24.8],[-7.2,24.8]]},{"z":8.9}]},

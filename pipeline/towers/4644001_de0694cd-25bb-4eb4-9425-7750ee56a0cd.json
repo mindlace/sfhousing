@@ -28,7 +28,7 @@
       "why": "the points show the side rails' tops; along the front edge plants hide part of the rail"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54891.874,21832.68],"angle":-35.1},
+  "frame": {"crs":"EPSG:7131","origin":[54892.593,21833.115],"angle":-35.1},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-11.2,-7.7,11.5,10.9]},{"z":8.5}]},

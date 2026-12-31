@@ -18,7 +18,7 @@
       "why": "The roof runs 0.5 m past the west wall in the points; its underside does not show."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53299.245,21267.454],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53299.283,21267.866],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"shed, low gable","levels":[{"z":0,"rect":[-11.8,-30.5,12.25,30.5]},{"z":5.9},{"z":5.9,"rect":[-12.35,-30.7,12.25,30.7]},{"z":6.3},{"z":7.35,"rect":[0.4,-30.7,0.5,30.7]}]},

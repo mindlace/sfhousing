@@ -18,7 +18,7 @@
       "why": "few points on each post"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53092.705,23215.577],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53093.945,23215.257],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"basin","levels":[{"z":0,"rect":[-42.2,-55.2,43.5,55.1]},{"z":3.1}]},

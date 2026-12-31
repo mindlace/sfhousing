@@ -13,7 +13,7 @@
       "why": "the points show only the top of the eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52396.896,23520.349],"angle":31.1},
+  "frame": {"crs":"EPSG:7131","origin":[52396.896,23520.589],"angle":31.1},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.3,-12,15.3,12.1]},{"z":6.2},{"z":6.2,"rect":[-15.5,-12.2,15.5,12.5]},{"z":6.45},{"z":7.1,"rect":[-15.5,-0.1,15.5,0]}]}

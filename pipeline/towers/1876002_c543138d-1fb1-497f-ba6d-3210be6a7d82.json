@@ -19,7 +19,7 @@
       "why": "read to about 0.2 m from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44538.722,24879.354],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[44540.33,24879.21],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-9,-23.7],[2.9,-23.7],[2.9,33.2],[-9.3,33.2],[-9.3,32.7],[-17.3,32.7],[-17.3,-19.1],[-9,-19.1]]},{"z":13.1}]},
@@ -49,9 +49,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "17d247a839eaa1e8e0a44aebd776cedd1d30868e4b382fddd206ce51cf213ccb",
+      "shape": "9ee0fa11aac1afee92c57946e4974ed2aaafd662be0af68f2e0ac08bfa27235f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1f17c09c70f535961ef42c99fc4ba3e270f4b2d699f5b8510cfc60ff5549acf5"
+      "points": "8aa8425e6173207df00d013ad61a9404a44ffc4bb98fb86aef9ec1cb7cddd149"
     }
   },
   "comparison": {

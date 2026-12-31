@@ -13,7 +13,7 @@
       "why": "a street tree hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51747.201,26059.237],"angle":3.8},
+  "frame": {"crs":"EPSG:7131","origin":[51749.915,26058.806],"angle":3.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-18.5,-7.8],[6,-7.55],[22.85,-7.4],[22.85,-0.4],[6,5.68],[-7,9.85],[-18.5,12.95]]},{"z":5.47}]},
@@ -44,9 +44,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "71a04d98aa1794501e9aaf85ef455e35187397e87b1e560423fbc57f08f8232a",
+      "shape": "f6b747c4a869327847a4f39d8d0651f8db696c1ceed89cac7d5a1976fa52f682",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e8f33cae8d69b920cafd0a3989d8d76c379f5f6ce34c8f77d810ed79b2a31333"
+      "points": "56b495d7b1dbbceace702f7879a352ebc0f5072b20812f0366321b7340837c51"
     }
   },
   "comparison": {

@@ -26,7 +26,7 @@
       "why": "only the sills and floor edges were seen, not the glass"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52888.188,28193.349],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52888.188,28193.589],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"tier 1","levels":[{"z":20.7,"outline":[[-20.57,-17.59],[12.6,-17.59],[12.6,12.08],[8.97,12.08],[8.97,14.76],[5.27,14.76],[5.27,17.44],[1.58,17.44],[1.58,20.12],[-20.57,20.12]]},{"z":38.75}]},
@@ -179,9 +179,9 @@
       }
     ],
     "hashes": {
-      "shape": "9138da5efb22e84e73fba9c3c1745ab42b77d96d94143ad2feeeaf0bedb67a81",
+      "shape": "bb460149fad31ac90882b5105975520ca2a40a89fe51cf33d52e517d9bc79bcf",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1fc2b4a2b42267f3d3e44631fd70a830716cab72d408bebbdae148b771149511"
+      "points": "32239c5174f4444dfe600eff4fbdba6c950626f0f4e00e00e325ff877406126b"
     }
   },
   "comparison": {

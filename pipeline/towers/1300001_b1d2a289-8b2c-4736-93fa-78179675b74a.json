@@ -18,7 +18,7 @@
       "why": "the points show their tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48155.115,29426.771],"angle":4.9},
+  "frame": {"crs":"EPSG:7131","origin":[48156.559,29426.588],"angle":4.9},
   "shape": {
     "solids": [
       {"name":"south bar","levels":[{"z":0,"outline":[[-42.43,-40.03],[22.82,-37.41],[22.03,-17.83],[-43.21,-20.45]]},{"z":18.4}]},

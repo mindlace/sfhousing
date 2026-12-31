@@ -13,7 +13,7 @@
       "why": "the points show its top at 26.6 m, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50867.443,28367.521],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50868.729,28367.315],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"rect":[-20.6,-20.2,21.2,19.4]},{"z":3.8}]},

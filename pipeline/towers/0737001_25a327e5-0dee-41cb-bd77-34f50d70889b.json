@@ -13,7 +13,7 @@
       "why": "the neighbour hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50390.117,27698.917],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[50390.117,27699.157],"angle":9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-12.6,-12.5],[12.95,-12.5],[12.95,18.95],[-12.6,18.95]]},{"z":14.65,"outline":[[-12.6,-12.5],[12.95,-12.5],[12.95,18.95],[-12.6,18.95]]},{"z":17.75,"outline":[[0.25,-12.5],[0.35,-12.5],[0.35,18.95],[0.25,18.95]]}]},
@@ -34,9 +34,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b204ccdf97c140d11f809b11fa5d563df9d3c5194ef6e3ab6766ff9d77660dec",
+      "shape": "2c3b4338309bca1c23abc776c937d92d89cb9acd6f80ef437d75e47d2e12a0f4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "28f348ffefbdd557eebe5ce8088768b154bf3956dd41e47da4a0832379dad656"
+      "points": "c12c69fd5edf14ecfec4e8d9f1aba603125ce24290c1cf5d50bb535b9fab4da7"
     }
   },
   "comparison": {

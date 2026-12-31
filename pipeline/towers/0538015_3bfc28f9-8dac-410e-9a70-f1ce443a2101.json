@@ -18,7 +18,7 @@
       "why": "the points show their tops but not their inner faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49054.222,29115.62],"angle":8.8},
+  "frame": {"crs":"EPSG:7131","origin":[49055.225,29115.638],"angle":8.8},
   "shape": {
     "solids": [
       {"name":"hall, south end","levels":[{"z":0,"rect":[-14.5,-19.3,6.9,-12.8]},{"z":8.65}]},

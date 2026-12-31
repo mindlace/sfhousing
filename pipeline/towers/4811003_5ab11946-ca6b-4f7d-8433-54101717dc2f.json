@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5ab11946-ca6b-4f7d-8433-54101717dc2f",
-  "lots": ["4811003","4811004","4811013","4811014"],
+  "lots": ["4811003","4811004"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "few points reach under its roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53482.435,21469.066],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53484.021,21468.623],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.2,-14.4],[15.25,-14.4],[15.25,12.9],[-15.2,12.9]]},{"z":5.72},{"z":6.13,"outline":[[-0.05,-14.4],[0.05,-14.4],[0.05,12.9],[-0.05,12.9]]}]},

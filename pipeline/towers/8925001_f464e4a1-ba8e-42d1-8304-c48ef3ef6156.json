@@ -18,7 +18,7 @@
       "why": "the survey sees the top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55146.102,32107.368],"angle":28.1},
+  "frame": {"crs":"EPSG:7131","origin":[55146.102,32107.608],"angle":28.1},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-10.9,-36.7,13.8,39.6]},{"z":9.1},{"z":9.1,"rect":[-11.5,-37.9,15,40.6]},{"z":9.45}]},

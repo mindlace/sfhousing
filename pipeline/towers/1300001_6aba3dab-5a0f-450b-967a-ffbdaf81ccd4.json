@@ -13,7 +13,7 @@
       "why": "the points show the tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47581.233,29517.376],"angle":-31.3},
+  "frame": {"crs":"EPSG:7131","origin":[47581.331,29517.301],"angle":-31.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-7.2,-20.3,26.3,20.3]},{"z":6.97},{"z":8.24,"rect":[-7.2,-5.6,26.3,20.3]},{"z":9.35,"rect":[-7.2,7.25,26.3,7.35]}]},

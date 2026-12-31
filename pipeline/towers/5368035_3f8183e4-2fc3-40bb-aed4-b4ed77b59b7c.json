@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "3f8183e4-2fc3-40bb-aed4-b4ed77b59b7c",
-  "lots": ["5368035","5368037","5368038"],
+  "lots": ["5368035","5368038"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,15 @@
       "why": "The points show its roof and parts of its side walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52091.897,22579.332],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[52091.678,22579.691],"angle":4.2},
+  "replaces": [
+    {
+      "bid": "city-0162228",
+      "alsoOn": [
+        "5368037"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"rect":[-15.1,-5.5,1.6,15.9]},{"z":5.8},{"z":6.15,"rect":[-15.1,5.4,1.6,5.5]}]},

@@ -35,12 +35,7 @@
       "why": "only its face is seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51232.567,27272.851],"angle":44.9},
-  "replaces": [
-    {
-      "bid": "2bd573cb-342d-454d-ae8b-fee7ed11c7eb"
-    }
-  ],
+  "frame": {"crs":"EPSG:7131","origin":[51234.291,27271.798],"angle":44.9},
   "outside": [
     {
       "part": "shop canopy",

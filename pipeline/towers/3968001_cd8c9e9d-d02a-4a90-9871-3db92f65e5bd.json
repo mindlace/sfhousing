@@ -13,7 +13,7 @@
       "why": "the points show its top about two cells wide"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51297.438,25494.529],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51298.678,25494.209],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"west part","levels":[{"z":0,"rect":[-16.1,-8.8,4.8,8.8]},{"z":6.55},{"z":6.93,"rect":[-16.1,8.700000000000001,4.8,8.8]}]},

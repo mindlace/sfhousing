@@ -18,7 +18,7 @@
       "why": "the open sides and flights are too fine for the map"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46122.863,27740.742],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[46123.387,27740.609],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"main","box":[-20.2,-7.4,0,21.15,10.95,7.3]},

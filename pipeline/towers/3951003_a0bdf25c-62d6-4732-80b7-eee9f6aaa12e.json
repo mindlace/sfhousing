@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a0bdf25c-62d6-4732-80b7-eee9f6aaa12e",
-  "lots": ["3951003","3951004"],
+  "lots": ["3951003","3951004","3951006"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "The points show shallow drainage folds of about 0.2 m, left out."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52622.91,25779.419],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52623.955,25780.755],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-15.4,-30.1],[14.7,-30.1],[14.7,27.9],[-15.4,27.9]]},{"z":6.55},{"z":7.2,"outline":[[14.6,-30.1],[14.7,-30.1],[14.7,27.9],[14.6,27.9]]}]},

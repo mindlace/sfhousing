@@ -13,7 +13,7 @@
       "why": "the roof is covered with earth and level with the ground there; the edges follow the mapped footprint and the end of the south wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43168.504,21542.11],"angle":-17.8},
+  "frame": {"crs":"EPSG:7131","origin":[43169.744,21541.79],"angle":-17.8},
   "shape": {
     "solids": [
       {"name":"main","levels":[{"z":0,"rect":[-49,-11.1,51.6,11.1]},{"z":2.4,"rect":[-49,-11.1,51.6,11.1]},{"z":2.8,"rect":[-49,-11.1,51.6,-11]}]},
@@ -70,9 +70,9 @@
       }
     ],
     "hashes": {
-      "shape": "b024105f3dfd4805802a976db37a00dcf3be3a6e5d7e45cd16792c06a8fce541",
+      "shape": "e33f7ff039e43eb100d7084772f239909f4e37a75da91ffe60d0562522b617bc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8990dbe70f049b2d63e9b0a7c1869736e98f61b10eb1d397f485f39257fbcd67"
+      "points": "7021a2eb0cff0624808a02cd6affe27fb133eef428fecd166e8d3542e22c4468"
     }
   },
   "comparison": {

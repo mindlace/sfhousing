@@ -23,7 +23,7 @@
       "why": "the points give the spacing, not the size"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47107.141,29488.181],"angle":-31.2},
+  "frame": {"crs":"EPSG:7131","origin":[47107.314,29488.15],"angle":-31.2},
   "shape": {
     "solids": [
       {"name":"north wing","box":[-15.7,13.8,0,12.3,25.7,9.5]},
@@ -61,9 +61,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "d5e455864d66b2fb0aa0acc08292ce9980153ab087144e24306ebde5e21a7250",
+      "shape": "8aaad2a8171315669a879dfad4eabb3255f9245c4d591ffebb820f4c62676e0c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f14ba388ead7bc4df63857839502ed385138e0d17d111dc0a9955e1367bb5f80"
+      "points": "62b087a50b87157a1b9ee0796a41221e1ff55d6bb50e85877065b0947d8a04c1"
     }
   },
   "comparison": {

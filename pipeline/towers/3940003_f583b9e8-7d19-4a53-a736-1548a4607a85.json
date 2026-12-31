@@ -23,7 +23,7 @@
       "why": "The points do not settle how far the entrance floor is set back."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53504.011,25765.678],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53505.251,25765.358],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"north block, leaning front","levels":[{"z":0,"outline":[[-33.6,18.4],[5.4,18.4],[5.4,36.2],[-33.6,36.2]]},{"z":30.8,"outline":[[-33.6,18.4],[5.4,18.4],[5.4,32.23],[-33.6,32.23]]},{"z":30.8,"outline":[[-33.6,31.1],[5.4,31.1],[5.4,32.23],[-33.6,32.23]]},{"z":33.3,"outline":[[-33.6,31.1],[5.4,31.1],[5.4,31.9],[-33.6,31.9]]}]},
@@ -152,9 +152,9 @@
       }
     ],
     "hashes": {
-      "shape": "868877e65dd29e820180679a3ad5e0ca4a634100d387680d66435209895b36fb",
+      "shape": "8fe2f31345195a852b6f26d0d42793f2c124fe5470c326167f698ee8502042e5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0e9557120357a9b66d0c0f935355b4afc3b815456ff1affd06e6dce35a1cf8b0"
+      "points": "9a45714d1488978f6bea339e421ed07f25de70b00937e8c1365615fd2165a811"
     }
   },
   "comparison": {

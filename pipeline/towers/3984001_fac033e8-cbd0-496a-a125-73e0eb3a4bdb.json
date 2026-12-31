@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "fac033e8-cbd0-496a-a125-73e0eb3a4bdb",
-  "lots": ["3984001","3984031"],
+  "lots": ["3984001"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the streets fall about 3 m from south to north and the shape has one ground level"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52650.185,25648.017],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52649.073,25649.205],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"west gable","levels":[{"z":0,"rect":[-30.4,-12,-10.4,11.3]},{"z":2.95},{"z":5.5,"rect":[-20.15,-12,-20.05,11.3]}]},

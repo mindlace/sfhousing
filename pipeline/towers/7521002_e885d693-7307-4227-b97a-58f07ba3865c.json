@@ -23,7 +23,7 @@
       "why": "too thin to see in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48911.943,23265.311],"angle":-4.3},
+  "frame": {"crs":"EPSG:7131","origin":[48913.183,23264.991],"angle":-4.3},
   "shape": {
     "solids": [
       {"name":"hall","box":[-23,-12,0,22.6,13.1,5.2]},

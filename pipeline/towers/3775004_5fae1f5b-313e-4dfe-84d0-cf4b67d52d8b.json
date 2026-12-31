@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5fae1f5b-313e-4dfe-84d0-cf4b67d52d8b",
-  "lots": ["3775004","3775005","3775106"],
+  "lots": ["3775004","3775005"],
   "sources": [
     "LiDAR",
     "City aerial 2023 (p2023_rgb8cm)"
@@ -13,7 +13,7 @@
       "why": "the neighbour hides the wall under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52997.948,27601.834],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52998.74,27600.653],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"walls and parapet","levels":[{"z":0,"rect":[-14.2,-10.6,15.9,10.4]},{"z":12.8},{"z":12.8,"rect":[-14.2,-10.6,15.9,10.4],"holes":[[[-13.5,-9.9],[15.3,-9.9],[15.3,9.8],[-13.5,9.8]]]},{"z":14.25}]},
@@ -32,9 +32,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6235b07c43f099f163cbefb87122160024aff393c11edf1a85da179e9a44d19e",
+      "shape": "cc238bea2206f326ab4f02b6f963ed578ec64e3e67defda9931deeda52562b2a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "76e579c8a741762fd1ca571c3606bf5d86db49c2222656661adce8e94bb6bb8a"
+      "points": "e898bacc4e9a8a69c7a4a6f66fab0f2c1a49684517a7842862cd438289e7dbbe"
     }
   },
   "comparison": {

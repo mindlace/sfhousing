@@ -23,7 +23,7 @@
       "why": "the points show their tops and few of their sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47954.282,29457.845],"angle":-25},
+  "frame": {"crs":"EPSG:7131","origin":[47955.678,29457.408],"angle":-25},
   "shape": {
     "solids": [
       {"name":"south bar","levels":[{"z":0,"outline":[[-38.3,-25.5],[49.8,-25.5],[49.8,-6],[-38.3,-6]]},{"z":18.2}]},
@@ -63,9 +63,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a863d3867ab63a30adf1384cad09f773b7a02594d88e05f63fca2409c980522c",
+      "shape": "80de26d980a375e35d922c02b6d8d830b5a569cc965480914170c68c5472515b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "333e86d63b4dcb168c91d734e2e5015c00ecc502dc6f0fb29c307e0a36f20833"
+      "points": "05a940f5723a71e5412cfaafb95653d786798d20f5821602084f9a267915c130"
     }
   },
   "comparison": {

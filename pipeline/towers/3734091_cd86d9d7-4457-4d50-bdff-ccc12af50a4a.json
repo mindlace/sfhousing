@@ -37,7 +37,7 @@
       "why": "only one face shows"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52351.079,27817.274],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52353.71,27816.832],"angle":44.9},
   "outside": [
     {
       "part": "raised floor",
@@ -182,9 +182,9 @@
       }
     ],
     "hashes": {
-      "shape": "92d22434735b4ab454c342ecfa95bdaa9118448c573a3cecd20efc90e639554b",
+      "shape": "eba8ef196f43f9fe23c5c817a5da7133577d156a864a8c37192e38cd183e944d",
       "outside": "8dcee5cf393d79d16651da9de8bc380c718c771fa73073bf7241c3896464fa78",
-      "points": "cd3c02f99ecdcac4315f12cf792f589b8030ff4843be3eaada62dc4d6e969a78"
+      "points": "658a091066a8b969acd66d76042666097be2412bbcb97a4ec756cd4968164031"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "the bays north and south stand against this one, so no point shows its side walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53632.764,25127.04],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53633.828,25126.897],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"bay","levels":[{"z":0,"rect":[-30.65,-6.7,30.2,6.6]},{"z":8.2},{"z":8.2,"rect":[-30.65,-6.7,30.2,5.95]},{"z":8.28,"rect":[-30.65,-6.65,30.2,5.75]},{"z":10.47,"rect":[-30.65,-0.4,30.2,-0.3]}]},

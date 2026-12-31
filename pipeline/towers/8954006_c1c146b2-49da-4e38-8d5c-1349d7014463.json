@@ -28,7 +28,7 @@
       "why": "the points show only the top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55446.372,30763.426],"angle":-40.5},
+  "frame": {"crs":"EPSG:7131","origin":[55449.029,30761.262],"angle":-40.5},
   "shape": {
     "solids": [
       {"name":"house 1","levels":[{"z":0,"rect":[-10.6,-22.7,7.1,-16]},{"z":12.6}]},
@@ -90,9 +90,9 @@
       }
     ],
     "hashes": {
-      "shape": "7b5def8fc1a6fa3d06c7081b22c77af2249871927b07efebbd346e2074b39690",
+      "shape": "657b2182b47c82820778ad834257f397f46707ba8b7a0fae9f3a68716d118567",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "11e2fe8ddb3c86afe33c4ac4c0f92f76cb0be2fe2a6ca11e0d63264b375a570f"
+      "points": "e53f729c62d09d69095bb887e33a3c94f07185a26399692f8592be4fb75b2978"
     }
   },
   "comparison": {

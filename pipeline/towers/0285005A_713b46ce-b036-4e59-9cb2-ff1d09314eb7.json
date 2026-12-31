@@ -13,7 +13,7 @@
       "why": "hidden by the taller neighbour; taken from the mapped footprint"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51744.916,28394.784],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51745.962,28394.709],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-12,-13.4,11.9,13.4]},{"z":9.4},{"z":10.2,"rect":[-12,-13.4,11.9,-11.5]}]},
@@ -46,9 +46,9 @@
       }
     ],
     "hashes": {
-      "shape": "005194e27c2354135fbdc641a36e544d1fa5f9526e08e84ef305e1a098dc45cc",
+      "shape": "a3425578973cded9ca8383315ce4c2777502c4d1b9c57f6ab3db5f51f435e16a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b07f9f20c367b96997b25728f664302a7fccce36c0a8f4ea2c1bb3ece4648b5e"
+      "points": "b9015b733514694c5dd38e8f81f5966f592be6d111ce2bfd72bc72793343d924"
     }
   },
   "comparison": {

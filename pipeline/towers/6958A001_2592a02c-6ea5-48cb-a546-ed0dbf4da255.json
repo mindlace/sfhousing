@@ -23,7 +23,7 @@
       "why": "Points gather there at 3 m, and whether it is glazed or open does not show."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48784.57,20868.606],"angle":-24.5},
+  "frame": {"crs":"EPSG:7131","origin":[48787.091,20868.476],"angle":-24.5},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-44.69,42.32],[54.46,39.21],[55.1,59.6],[-44.05,62.71]]},{"z":14.6},{"z":14.6,"outline":[[-44.75,40.43],[55.2,37.28],[55.95,61.27],[-44,64.41]]},{"z":14.9,"outline":[[-44.75,40.43],[55.2,37.28],[55.95,61.27],[-44,64.41]]},{"z":18.9,"outline":[[-44.38,52.37],[49.58,49.42],[49.58,49.52],[-44.37,52.47]]}]},
@@ -66,9 +66,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "79ee2b5af4f15fb7d5e3615675a9471f8cdacc46b6b899e9c765063dcba45192",
+      "shape": "76a5b71443971df544725f4e90768c6fd307d4b006f0e0b5d3ff3158bc3339c8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3c91c3db39dd91d798690f44208572fd4d418748e0a1705929a7bfc1fd6ed003"
+      "points": "8b8a884b5aa11ef22e6878a994255735b690cc7c9528aff22715ae70b621cf3d"
     }
   },
   "comparison": {

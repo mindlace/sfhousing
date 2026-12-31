@@ -18,7 +18,7 @@
       "why": "the neighbour stands against it, so no points show it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51595.54,29049.015],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51596.78,29048.695],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-9.1,-17.7],[8.9,-17.7],[8.9,16.3],[-9.1,16.3]]},{"z":20.3}]},
@@ -45,9 +45,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "29ccab6e3e8d3a287f1c352d750ba2ed78046d42f1f7b954aa1547956d433b61",
+      "shape": "e67749a1b990ac754cd9f71427ed03de9c60802708ff8a53c8a502ad026f0cdb",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a45833705ae4e3eaddd8bf95ad1b472e0b178f01ab8ceb6412c601a64d43ff4d"
+      "points": "be1aba313fc1bbfc02d6370b90ee2b3d650cd53e0545ff74ca816f724defb9b8"
     }
   },
   "comparison": {

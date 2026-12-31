@@ -18,7 +18,7 @@
       "why": "open stairs, seen from above only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49450.887,28758.215],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[49451.102,28758.87],"angle":9},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-25.9,-15.1],[-11,-15.1],[-11,-2.6],[-12.1,-2.6],[-12.1,17.2],[-24.6,17.2],[-24.6,-6.6],[-25.9,-6.6]]},{"z":17.8}]},

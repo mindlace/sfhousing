@@ -18,7 +18,7 @@
       "why": "the points show its shelves and its top, not what is behind them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52247.766,23733.653],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52247.766,23733.893],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-15.8,-20.45],[15.8,-20.45],[15.8,20.95],[-15.8,20.95]]},{"z":8.26},{"z":8.96,"outline":[[-0.05,-20.4],[0.05,-20.4],[0.05,20.95],[-0.05,20.95]]}]},

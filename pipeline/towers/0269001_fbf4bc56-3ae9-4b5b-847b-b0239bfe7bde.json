@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "fbf4bc56-3ae9-4b5b-847b-b0239bfe7bde",
-  "lots": ["0269001"],
+  "lots": ["0269001","0269028"],
   "name": {"text":"Russ Building","source":"https://en.wikipedia.org/wiki/Russ_Building, https://www.wikidata.org/wiki/Q7381107"},
   "sources": [
     "LiDAR",
@@ -32,7 +32,7 @@
       "why": "the LiDAR has holes there; the rest of both courts is at 10.2 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52151.937,28598.279],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52153.177,28597.959],"angle":9.1},
   "outside": [
     {
       "part": "south wing, piers",
@@ -673,9 +673,9 @@
       }
     ],
     "hashes": {
-      "shape": "02a8b25eb5c9c77f37dcdde4a1d424486ac42dac864f1fb151577ae2c39adef7",
+      "shape": "889d36ca50b11822623102730185eea34c344b2b706ca7b98ff75f8e519c8f40",
       "outside": "7795a76bd7763a0637b2a2f4a932568bcc3a4afddd5ca21069914baf1ae57a94",
-      "points": "e6d86b871e9a2d64d7749e22b0cd07a382b109a7d6d7ce46dd3012cd68eb805c"
+      "points": "9f7873d6036f161c19a06d2344db815c7b3cdb25cb28656595dde9ff479c2169"
     }
   },
   "comparison": {

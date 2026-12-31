@@ -23,7 +23,7 @@
       "why": "trees hide most of it; the matching north stair gives the heights"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52340.645,25306.514],"angle":25.3},
+  "frame": {"crs":"EPSG:7131","origin":[52342.005,25306.59],"angle":25.3},
   "shape": {
     "solids": [
       {"name":"north block","levels":[{"z":0,"rect":[-19,17.4,18.6,44.6]},{"z":11.2}]},
@@ -72,9 +72,9 @@
       }
     ],
     "hashes": {
-      "shape": "cfc1c1963ff3912bdee5e748c309cc8ad7566101c478e7c6156747beb102fcfe",
+      "shape": "56fd8837b83f07ddce6841eca2b631d1bced604a2ac3d5dd80770cef50fdf562",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "eaa91fc6de0a8ae38ea7b7e2bd6d9f41d088c487d44825f54b281286028a3847"
+      "points": "614a402eb3d55c20b70d1bd06a2b31ee65dfc572ea1a182ebecd7bfaed267d01"
     }
   },
   "comparison": {

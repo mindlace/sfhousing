@@ -13,7 +13,12 @@
       "why": "The points give the top of the roof, not its underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47195.499,23777.309],"angle":41.7},
+  "frame": {"crs":"EPSG:7131","origin":[47197.024,23776.912],"angle":41.7},
+  "replaces": [
+    {
+      "bid": "city-0064088"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"stage walls","box":[-5.7,12.6,0,6,18.9,9.5]},

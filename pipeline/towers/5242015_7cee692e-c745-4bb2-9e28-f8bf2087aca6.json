@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "7cee692e-c745-4bb2-9e28-f8bf2087aca6",
-  "lots": ["5242015","5242016","5242020"],
+  "lots": ["5242015","5242016"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,15 @@
       "why": "The neighbour stands against it and hides the wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53378.602,23115.339],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53380.186,23115.14],"angle":-35.4},
+  "replaces": [
+    {
+      "bid": "city-0107657",
+      "alsoOn": [
+        "5242020"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"outline":[[-17.35,3.9],[1.1,3.9],[1.2,3.9],[1.2,4],[1.2,16.15],[-17.35,16.15]]},{"z":6.9},{"z":7.5,"outline":[[-17.35,3.9],[-17.25,3.9],[-17.25,16.05],[1.2,16.05],[1.2,16.15],[-17.35,16.15]]}]},

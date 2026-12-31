@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f39d0b9a-8e4e-4994-a1cc-fcccea3843d5",
-  "lots": ["6512027","6512030"],
+  "lots": ["6512027","6512029","6512030"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,12 @@
       "why": "The eaves stand only about 0.3 m out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50333.518,24192.245],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50333.212,24192.54],"angle":4.3},
+  "replaces": [
+    {
+      "bid": "city-0005639"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-30.4,-24.2],[-6.7,-24.2],[-6.7,-13.2],[-7.9,-13.2],[-7.9,0],[-12.8,0],[-12.8,9.4],[-15.1,9.4],[-15.1,13.1],[-30.4,13.1]]},{"z":10.85}]},

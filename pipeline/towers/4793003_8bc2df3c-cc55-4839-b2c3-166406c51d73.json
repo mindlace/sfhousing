@@ -13,7 +13,7 @@
       "why": "the neighbours stand against them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53953.117,21323.239],"angle":-35.1},
+  "frame": {"crs":"EPSG:7131","origin":[53954.516,21323.353],"angle":-35.1},
   "shape": {
     "solids": [
       {"name":"gable hall","levels":[{"z":0,"outline":[[-13.2,-23],[13.5,-23],[13.5,1.2],[-13.2,1.2]]},{"z":6.95},{"z":8.15,"outline":[[0,-23],[0.1,-23],[0.1,1.2],[0,1.2]]}]},

@@ -13,7 +13,7 @@
       "why": "The points show the top but not the inner face clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49866.938,26638.3],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49866.464,26638.632],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-10.7,13.8],[-10.7,-34.2],[-14.5,-34.2],[-14.5,-42.4],[13,-42.4],[13,-34.2],[9.3,-34.2],[9.3,13.8]]},{"z":15.95}]},

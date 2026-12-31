@@ -39,7 +39,7 @@
       "why": "single steps are too small to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46307.353,23494.726],"angle":-4.9},
+  "frame": {"crs":"EPSG:7131","origin":[46308.593,23494.406],"angle":-4.9},
   "shape": {
     "solids": [
       {"name":"west classrooms","levels":[{"z":0,"outline":[[-84,-14.9],[-24,-14.9],[-24,-1.4],[-84,-1.4]]},{"z":9.4}]},
@@ -106,9 +106,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "33f02bdd1aa0c59a9b9d5d460f7b1653bc51082188f22a890d94a7d84ff3f2b8",
+      "shape": "bcf56c9b0f057058cb40d7e85a7ecf4cab79f597ac715a3e05c390336793a8b2",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "02d7af12244de5d3d4b9ae4a8cfec4b0288f2fa9b6ffab8f42dd5c4f1ff6a62b"
+      "points": "8fadec1aeb2f024259c26555405f9e605bcc513671e4225208845386ddb8d1df"
     }
   },
   "comparison": {

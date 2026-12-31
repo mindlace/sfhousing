@@ -18,7 +18,7 @@
       "why": "Only its top is in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47921.511,19460.633],"angle":23.2},
+  "frame": {"crs":"EPSG:7131","origin":[47921.361,19460.495],"angle":23.2},
   "outside": [
     {
       "part": "street canopy",

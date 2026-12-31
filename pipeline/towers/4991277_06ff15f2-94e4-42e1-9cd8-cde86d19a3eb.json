@@ -23,7 +23,7 @@
       "why": "the points show its top and its north wall only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53063.446,20381.097],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53064.686,20380.777],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"terrace","box":[-10.6,-17.2,0,10.4,16.5,2.1]},

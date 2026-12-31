@@ -19,7 +19,7 @@
       "why": "a tree hides it; the mapped footprint ends there"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48808.601,22566.31],"angle":11},
+  "frame": {"crs":"EPSG:7131","origin":[48808.272,22566.363],"angle":11},
   "shape": {
     "solids": [
       {"name":"gym west bay","levels":[{"z":0,"rect":[-12.7,0.6,-6.7,21.7]},{"z":5.85},{"z":9.68,"rect":[-12.7,4.2,-6.7,18.3]},{"z":12.3,"rect":[-12.7,11.15,-6.7,11.25]}]},
@@ -63,9 +63,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "c7ed6e1ce338f172b99520eec7830a0da55ddd78dfb28207978a3fb332d6371f",
+      "shape": "069e8f314aef3731aec29c183b154230e9eed97eada4bbff45d65d2250f10258",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e323b3397b0e74752b69c9ffe95e0741631407cccef4ade56717e602027373fc"
+      "points": "173a4929c4e7775987c4c36c1abb0c147ac51d23e946c6818319a5a3a958efc8"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "points show their tops at 2.3 m and little of their faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53562.25,21274.611],"angle":-35.8},
+  "frame": {"crs":"EPSG:7131","origin":[53562.142,21275.022],"angle":-35.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-19.2,-12.2,19.3,12.35]},{"z":5.93},{"z":6.95,"rect":[-19.2,-0.05,19.3,0.05]}]},

@@ -13,7 +13,7 @@
       "why": "The points show its top and edge, not its underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52409.376,21627.683],"angle":-16.6},
+  "frame": {"crs":"EPSG:7131","origin":[52409.368,21628.353],"angle":-16.6},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"rect":[-12.05,-15.3,13.65,14.8]},{"z":4.05}]},

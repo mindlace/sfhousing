@@ -23,7 +23,7 @@
       "why": "the points show its top and front only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51932.913,28799.645],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51934.14,28798.796],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"building","box":[-3.75,-18.4,0,3.35,21.2,11.5]},
@@ -80,9 +80,9 @@
       }
     ],
     "hashes": {
-      "shape": "f2f9b4992762d019e4f45ee1ab7e6b35a2edd20bc612db37bfac2a693707026c",
+      "shape": "38a1d4a9700a35cabba8b9258c1a97d0bde33360fa93c574c08d10b6c819ef90",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2ac208985fa9ada1ebad06436c17c9df701a68c21073d940fdbbf73a2d4da596"
+      "points": "04f4fd0f6b1b92c090ab6020dcaeab97e16e26043b29cf1540b8e394d0412037"
     }
   },
   "comparison": {

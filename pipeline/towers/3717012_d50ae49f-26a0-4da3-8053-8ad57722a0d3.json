@@ -47,7 +47,7 @@
       "why": "the points see only the openings; the photo shows a wall behind the south arch"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52920.875,28615.079],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52922.115,28614.759],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-16.1,-18.5],[16.1,-18.5],[16.1,18.65],[-16.1,18.65]]},{"z":16}]},

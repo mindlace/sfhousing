@@ -13,7 +13,7 @@
       "why": "the points show their tops and sides, not their mouldings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50864.207,25278.551],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[50865.333,25278.428],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-13.7,-7],[9,-7],[9,7],[-13.7,7]]},{"z":11.3},{"z":19.1,"outline":[[-13.7,-0.05],[9,-0.05],[9,0.05],[-13.7,0.05]]}]},

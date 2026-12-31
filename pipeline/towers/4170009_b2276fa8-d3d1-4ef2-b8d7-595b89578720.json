@@ -23,7 +23,7 @@
       "why": "the aerial shows the same line on; its points fall outside the mapped footprint"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53242.924,24619.323],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53244.164,24619.003],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-30.2,-18.75,31,18.3]},{"z":7.05},{"z":7.4,"rect":[-27.2,-18.3,27.5,17.7]},{"z":7.7,"rect":[-25.1,-13,25.7,15]},{"z":7.92,"rect":[-23.8,-5.5,24.4,6]}]},
@@ -42,9 +42,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "d5ea5ab3e92c0300e3c2223fc96b07ac3250db64fb9fdf1620c877b716565143",
+      "shape": "474f3b41e2499acdd43c648672656ba0f6e01af3fdfefa2538bb3457a19db5c6",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "018f2f01b7c15c5abfc93e8b31d0df8ca062fa1b9c72b288a564f6df664893e5"
+      "points": "59ca1830a0656c45cd3b13ba300da92aa76b73b2a344a6b6c946ad5096dfb16a"
     }
   },
   "comparison": {

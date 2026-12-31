@@ -18,7 +18,7 @@
       "why": "the points do not settle whether parts of the corridor roofs are open below"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45570.693,21830.831],"angle":-0.3},
+  "frame": {"crs":"EPSG:7131","origin":[45570.658,21830.938],"angle":-0.3},
   "shape": {
     "solids": [
       {"name":"west corridor","levels":[{"z":0,"outline":[[-62.5,-6.6],[-17.3,-6.6],[-17.3,-2.1],[-38.3,-2.1],[-38.3,1],[-62.5,1]]},{"z":2.79}]},
@@ -45,9 +45,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "f35ea6c2ae2755e36f6e98c0531622d817bb144d909047eeec5767a8e41851fb",
+      "shape": "f77df727372ebe8d7c3e74addd4eeb107e062486682311a9a3b5f2911c6ec911",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b25a9adb54a95c3fb43f48f334912b398b56e171073c2255e711fe4448ba0f58"
+      "points": "d7cb3f44f835e838727116b3fca5d12dfbf3591221a5f4b7102ae05a86e87d9f"
     }
   },
   "comparison": {

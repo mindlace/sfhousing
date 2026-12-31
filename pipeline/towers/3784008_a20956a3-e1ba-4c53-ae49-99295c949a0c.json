@@ -1,0 +1,68 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a20956a3-e1ba-4c53-ae49-99295c949a0c",
+  "lots": ["3784008","3784085","3784086","3784109"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "south, west and east walls",
+      "value": "straight down from the roof edge",
+      "why": "they stand against the neighbours or under the eaves and have few points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52262.31,26536.034],"angle":45},
+  "shape": {
+    "solids": [
+      {"name":"west roof slope","levels":[{"z":0,"rect":[-15.7,-15.4,-1.9,1.6]},{"z":8.36},{"z":9.42,"rect":[-2,-15.4,-1.9,1.6]}]},
+      {"name":"east roof slope and north wing","levels":[{"z":0,"rect":[-2,-15.4,14.1,19.6]},{"z":8},{"z":9.42,"rect":[-2,-15.4,-1.9,19.6]}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped shed with one low ridge matches the points, and the 2023 photo shows the same roof to the edges the model draws. Patch 1 is this building's own roof: photo and survey both show its edge and the gap to the neighbour at x 14, so the mapped footprint is shifted, not the model.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 17.69,
+        "bounds": [
+          11.79,
+          -8.76,
+          13.79,
+          -1.08
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "d1bb50f25d033f2677e9bf31ec827cee8153ebb3a1a9dd1dbb97871a405d1637",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "466e2c14d58a9aa79a196e927c7e8fcb7bd3da4b63e67e30ed8776fac94d9a4a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "26370df373aa2c0cf7c5029896402b01b2fc5208e7a87e42738b615005f8f867",
+      "today": "3ac086a848a64271ff2a62c79c58610d7aaa301c2479ef95233593518c2d62fa",
+      "points": "a31dc4dd66d2eaa92bfd931c46d0ed0866320c9676b4bb1a1662ff41eb341131",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 71270,
+    "trees": null,
+    "today": {
+      "wallM": 1.134,
+      "roofM": 0.211,
+      "triangles": 108
+    },
+    "model": {
+      "wallM": 0.243,
+      "roofM": 0.106,
+      "triangles": 26
+    }
+  }
+}

@@ -13,7 +13,7 @@
       "why": "It stands on the lot line and is read as the taller west neighbour's wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51578.226,26063.22],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51579.642,26062.685],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-7.3,-24.4],[7.2,-24.4],[7.2,24.7],[-6.8,24.7],[-6.8,21.5],[-7.3,21.5]]},{"z":9.65}]},

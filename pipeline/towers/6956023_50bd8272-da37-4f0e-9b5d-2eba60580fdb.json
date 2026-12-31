@@ -13,7 +13,7 @@
       "why": "The points show one thin line; the thickness is not measured."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49056.477,20882.764],"angle":-26.3},
+  "frame": {"crs":"EPSG:7131","origin":[49056.323,20883.069],"angle":-26.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15,-38.4],[16.2,-38.4],[16.2,-19.3],[10.5,-19.3],[10.5,-1.8],[16.5,-1.8],[16.5,36.8],[-15,36.8]]},{"z":16.85}]},

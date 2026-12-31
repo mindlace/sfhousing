@@ -23,7 +23,7 @@
       "why": "trees hide parts of it; the points between them stand at 6.0 to 6.4 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52634.031,27774.744],"angle":-44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52635.988,27774.363],"angle":-44.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.4,-17.55,15.35,7.7]},{"z":5.2}]},

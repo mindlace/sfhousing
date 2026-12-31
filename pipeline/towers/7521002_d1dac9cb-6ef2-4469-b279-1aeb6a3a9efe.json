@@ -18,7 +18,7 @@
       "why": "the points show only their tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48922.967,23299.611],"angle":-4.3},
+  "frame": {"crs":"EPSG:7131","origin":[48923.945,23299.533],"angle":-4.3},
   "shape": {
     "solids": [
       {"name":"core","levels":[{"z":0,"outline":[[-15.1,-15.1],[15.1,-15.1],[15.1,15.1],[-15.1,15.1]]},{"z":8.4},{"z":12.1,"outline":[[-0.05,-0.05],[0.05,-0.05],[0.05,0.05],[-0.05,0.05]]}]},
@@ -36,9 +36,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "26e479a213741140993c219fd353ae193264249f4a3560242617ed70eb011c2f",
+      "shape": "78351b985402882d5af40e1680c2821c575cd47fc69d1d7fb38b42e6eea4b49a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e2d03906d9ec9ab032780bd1b83912248d4821ffc401bcfcc1ee36369268aaa3"
+      "points": "57b0c6aa8efe2647e37422fe18f4d607411bff329e161ede5164c91858d6f737"
     }
   },
   "comparison": {

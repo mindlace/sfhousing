@@ -29,7 +29,7 @@
       "why": "The roofs wave by about 0.4 m either side of this height."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53021.668,25760.486],"angle":19.4},
+  "frame": {"crs":"EPSG:7131","origin":[53022.908,25760.166],"angle":19.4},
   "shape": {
     "solids": [
       {"name":"north tower","levels":[{"z":0,"outline":[[-34.46,59.55],[30.64,42.1],[38.33,70.79],[-31.31,89.45],[-36.62,69.65],[-32.08,68.44]]},{"z":52.1}]},
@@ -173,9 +173,9 @@
       }
     ],
     "hashes": {
-      "shape": "78bd83151a4d5dd587a489b589f9f103a83d1d7115600854cf3ab94a2b0d709e",
+      "shape": "74fa76ff4097ed58b7d3f43bccc10c0f48dbc8b3bd3f268c8b3502a2c622c1c9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c2d775683367fca37d918449f23b0fa9d17b80dd3b0969dc311ee452b0d1e11f"
+      "points": "28cd2aa032f7275843a6c05ceea723a733a7cd81481d73987e66d7b9a1ed6cb4"
     }
   },
   "comparison": {

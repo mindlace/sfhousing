@@ -19,7 +19,7 @@
       "why": "The points show a stair with open sides; its inside is not known"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52034.949,26826.419],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52036.557,26826.327],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-57.5,-35.5],[57.5,-35.5],[57.5,-14.3],[50.3,-14.3],[50.3,17],[7.9,17],[7.9,-3.9],[-57.5,-3.9]]},{"z":32.8}]},
@@ -162,9 +162,9 @@
       }
     ],
     "hashes": {
-      "shape": "dec1de182583bc591099f682cfe3ed58b18c2d931f81bec2be4bd36c289f14d6",
+      "shape": "2042ac4f11ad6c7a82356a40f4ea1f4f5de2fc05ed9cf5f0716416bee754542a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5cd1f199863380a99d1426c79ad1dd1c8fcb53607c9402923e1c3caf23b2da67"
+      "points": "4b3867904ab4809e774c4edcb1986b694e259279559b3745e16fc7b6fb093e5a"
     }
   },
   "comparison": {

@@ -18,7 +18,7 @@
       "why": "the points show only the tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45769.325,21857.606],"angle":-26.5},
+  "frame": {"crs":"EPSG:7131","origin":[45769.284,21857.743],"angle":-26.5},
   "shape": {
     "solids": [
       {"name":"nave walls","levels":[{"z":0,"outline":[[13.91,-13.38],[25.21,-6.94],[13.83,13.04],[2.54,6.61]]},{"z":9.8}]},
@@ -48,9 +48,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5549d9535c4938f909dd4c6fcd45ab9d773986bfdd794c26bd55d3aa1e77c42d",
+      "shape": "66f4c08ef26dc653d698b73b40a2e1cf79bde9362ad388fdbd8e4847b04edfef",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e4ad5b49f932e87cdeecfa7a275f5569279829fba27e4f755ca5cbb579339fda"
+      "points": "45889e1852f85e3321925e1911c7cee0b95a065a58318c36fc43d60990fbd0a5"
     }
   },
   "comparison": {

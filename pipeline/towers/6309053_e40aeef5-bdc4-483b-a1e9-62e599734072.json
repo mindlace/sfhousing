@@ -13,7 +13,7 @@
       "why": "cloth, not building"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51561.625,19467.805],"angle":-20.3},
+  "frame": {"crs":"EPSG:7131","origin":[51561.543,19467.903],"angle":-20.3},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-18.6,25.5],[-18.35,3.4],[3.7,3.75],[3.75,-1.5],[-18.1,-1.8],[-17.9,-24],[4,-23.7],[4.1,-28.5],[16.9,-28.3],[16.45,9.6],[15.65,9.6],[15.65,13],[16.35,13],[16.2,26.1]]},{"z":3.27}]},
@@ -30,9 +30,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "bf39e40c752f9d6db1176c860a73cd750b54c345132bf636c58c9fc99c7d9a1e",
+      "shape": "1a11c5d6f4c0bf1bc81d6e64791f2aebde617732275f7362107035d20678ad2c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c9325ae0f8c64f9d99caa80dcc0bbe010fe81848e5de2119c551f3869867abb2"
+      "points": "5e5cf683271ac17b97b8bc37750bb87690fccec7cc725518f4d35d8c832ba840"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "a tree covers it in the points and the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52004.618,23978.497],"angle":20.2},
+  "frame": {"crs":"EPSG:7131","origin":[52004.597,23978.933],"angle":20.2},
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"outline":[[-10.14,-20.79],[-1.81,-20.39],[-3.75,19.52],[-12.08,19.11]]},{"z":4.05,"outline":[[-10.14,-20.79],[-1.81,-20.39],[-3.75,19.52],[-12.08,19.11]]},{"z":5.82,"outline":[[-6.3,-20.61],[-6.2,-20.6],[-8.14,19.31],[-8.24,19.3]]}]},
@@ -46,9 +46,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "6cb3792b9aa23422b06f04ac3290b32442d8c91fc34352a0aeae2a74e6ff3dd2",
+      "shape": "32de20a748d66eee7948411b41d986875d55898bd5827f417e4886dbcba1d224",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "58afb458e79233be28f174104943b2575eafa7f232f25b191d46401971224688"
+      "points": "e217378135538800fb2876562987d75ae77ce02a902e74549af2d82bdeae1a07"
     }
   },
   "comparison": {

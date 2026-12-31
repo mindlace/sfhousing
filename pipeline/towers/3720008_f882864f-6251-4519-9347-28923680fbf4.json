@@ -33,7 +33,7 @@
       "why": "the points show the top; what is under it is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52767.521,28348.027],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52768.732,28347.516],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"office floors","levels":[{"z":0,"outline":[[-41.8,-11.9],[-23,-11.9],[-23,-25.7],[37.35,-25.7],[37.35,21.5],[28.2,21.5],[28.2,24.5],[-18.9,24.5],[-18.9,21.5],[-41.8,21.5]]},{"z":32.25}]},
@@ -106,9 +106,9 @@
       }
     ],
     "hashes": {
-      "shape": "99abde90ddda9d12723cba2c73709f9adc699639bd32539f7c6f2fc165511802",
+      "shape": "dbc9955b1df5e47d5c4c981b219b0fd1ef63a94900a31f0c9f207dee67d1579e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f6947f6cfcb40616f8fe5a68cbb9d880ef5a47069d80215ab52077dd1a8487b9"
+      "points": "dc73566906ab836d3d589049faf389918d714f2005ed38ee89a0e0f4a0433020"
     }
   },
   "comparison": {

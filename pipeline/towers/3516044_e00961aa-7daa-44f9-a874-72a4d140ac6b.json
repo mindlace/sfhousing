@@ -23,7 +23,7 @@
       "why": "it adjoins the next building and no point reaches it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50995.008,26429.091],"angle":-31.6},
+  "frame": {"crs":"EPSG:7131","origin":[50995.669,26428.822],"angle":-31.6},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-7,-41.4],[6.7,-40.9],[6.7,-3.9],[-7,-3.9]]},{"z":11.7},{"z":13.42,"outline":[[-0.15,-41.15],[-0.05,-41.15],[-0.05,-3.9],[-0.15,-3.9]]}]},

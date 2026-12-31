@@ -13,7 +13,7 @@
       "why": "the points show a raised rim but not its inner face clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52893.293,27789.744],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52894.559,27789.116],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-18.2,-10.3,18.2,10.2]},{"z":24.35},{"z":24.35,"rect":[-18.2,-10.3,18.2,10.2],"holes":[[[-17.8,-9.9],[-17.8,9.8],[17.8,9.8],[17.8,-9.9]]]},{"z":25.4}]},

@@ -13,7 +13,7 @@
       "why": "the points show its roof and little of what is under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52389.405,22969.054],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[52389.548,22969.311],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"vaulted hall","levels":[{"z":0,"rect":[-7.6,-28.1,7.9,33.2]},{"z":7.55,"rect":[-7.6,-28.1,7.9,33.2]},{"z":8.35,"rect":[-5.89,-28.1,6.2,33.2]},{"z":9.09,"rect":[-3.73,-28.1,4.03,33.2]},{"z":9.52,"rect":[-1.4,-28.1,1.7,33.2]}]},

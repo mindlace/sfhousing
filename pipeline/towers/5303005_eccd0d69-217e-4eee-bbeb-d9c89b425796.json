@@ -13,7 +13,7 @@
       "why": "the points show a line, not a thickness"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52773.855,22777.538],"angle":-34.6},
+  "frame": {"crs":"EPSG:7131","origin":[52773.72,22777.76],"angle":-34.6},
   "shape": {
     "solids": [
       {"name":"store","levels":[{"z":0,"outline":[[-31.4,-14.9],[30.7,-15.9],[31.4,15.1],[-31,16]]},{"z":4.65}]},
@@ -30,9 +30,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "22e21a14c2e38acb21746fcfbd38c05f85a4404ad285e7acc2174fc70456ac38",
+      "shape": "740078ae82818bddaf706ab7d5d28df512787aeb9289abce1ee1e6da30005307",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "003eed645867ae1600fdb8fc1beb061981927e7022babb084271f7d6ef63400a"
+      "points": "8474c0930d0523f66807f549d05ab9111018b9d55494c9e945724d7d2addfdfd"
     }
   },
   "comparison": {

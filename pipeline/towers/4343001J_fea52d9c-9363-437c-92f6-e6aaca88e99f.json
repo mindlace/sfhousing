@@ -13,7 +13,7 @@
       "why": "the points show its roof and only parts of a front wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52342.216,23765.572],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52343.217,23765.551],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-38,-14.4],[38.4,-14.4],[38.4,16.7],[-38,16.7]]},{"z":6.72},{"z":7.44,"outline":[[-38,16.6],[38.4,16.6],[38.4,16.7],[-38,16.7]]}]},

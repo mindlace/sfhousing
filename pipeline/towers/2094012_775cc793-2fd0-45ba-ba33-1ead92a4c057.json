@@ -18,7 +18,7 @@
       "why": "the points show their tops and the ground at their edges but no wall under them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43855.455,24064.643],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[43854.588,24064.71],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-43.2,-76.2,-23.2,14]},{"z":6.6},{"z":6.6,"rect":[-44.7,-77.5,-21.4,14]},{"z":7.2}]},
@@ -49,9 +49,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "fa3eda39b70e0f4d61babe07be980abdfe4ab0d1fde1e51c2b2ecf591a339c90",
+      "shape": "a5dd2a6183853115d929139d37ae2769afd23e4875156e82f34a79a0408a48db",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "feb3abff72bd7e276b895724e4a1e8a3040434227f1f6dc12c4b2f6f78dd34bf"
+      "points": "159d9001e47e821a4a6b8279a808883cbaf6a37839be4c5716d57a7a94fff523"
     }
   },
   "comparison": {

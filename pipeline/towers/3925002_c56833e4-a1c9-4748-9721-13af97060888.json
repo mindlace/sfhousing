@@ -18,7 +18,7 @@
       "why": "The two buildings touch, so no points show it."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51261.248,25899.602],"angle":4.1},
+  "frame": {"crs":"EPSG:7131","origin":[51261.9,25897.234],"angle":4.1},
   "shape": {
     "solids": [
       {"name":"shop","levels":[{"z":0,"outline":[[-14.75,-25.6],[6.55,-25.6],[20.25,22.9],[-14.9,22.9]]},{"z":8.05}]},

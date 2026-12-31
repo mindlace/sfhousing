@@ -45,7 +45,7 @@
       "why": "the LiDAR sees only their tops and edges"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51195.016,28556.673],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51195.784,28556.708],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"podium","box":[-16.85,-24.3,0,24.24,5,6.25]},

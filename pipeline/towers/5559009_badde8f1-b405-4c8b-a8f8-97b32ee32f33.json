@@ -18,7 +18,7 @@
       "why": "too thin to measure in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52097.273,23441.059],"angle":-17.2},
+  "frame": {"crs":"EPSG:7131","origin":[52097.576,23441.145],"angle":-17.2},
   "shape": {
     "solids": [
       {"name":"hall parapet","levels":[{"z":0,"outline":[[-38.8,-19],[33,-19],[33,20.98],[-38.8,12]],"holes":[[[-38.5,-18.7],[-38.5,11.74],[32.7,20.64],[32.7,-18.7]]]},{"z":6.1}]},

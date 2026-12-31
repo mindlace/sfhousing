@@ -34,7 +34,7 @@
       "why": "points stand on its roof, its front beam and its floor; its sides are read as glass"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49836.722,29036.186],"angle":8.4},
+  "frame": {"crs":"EPSG:7131","origin":[49836.686,29037.422],"angle":8.4},
   "shape": {
     "solids": [
       {"name":"front block core","levels":[{"z":0,"outline":[[-3.538,-20.375],[7.341,-20.213],[7.158,-7.895],[-3.721,-8.056]]},{"z":36},{"z":36,"outline":[[-3.538,-20.375],[7.341,-20.213],[7.158,-7.895],[-3.721,-8.056]],"holes":[[[1.206,-13.884],[1.182,-12.284],[2.482,-12.265],[2.506,-13.864]]]},{"z":41.35}]},

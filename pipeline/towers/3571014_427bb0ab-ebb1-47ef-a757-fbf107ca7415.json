@@ -19,7 +19,7 @@
       "why": "its inner face is only roughly measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50947.044,25620.822],"angle":6.1},
+  "frame": {"crs":"EPSG:7131","origin":[50948.284,25620.502],"angle":6.1},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-12,-30.5],[10.4,-30.5],[11.9,30.1],[-10.7,30.4]]},{"z":5.9},{"z":5.9,"outline":[[-11.6,-30.5],[9.4,-30.5],[10.6,28.8],[-10.4,28.8]]},{"z":6.7,"outline":[[-9.6,-30.5],[6.2,-30.5],[7.3,27.2],[-8.4,27.2]]},{"z":8.35,"outline":[[-1.2,-30.5],[-1.1,-30.5],[0,23.5],[-0.1,23.5]]}]},
@@ -72,9 +72,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "ea5f2f90c17d9668c8bbb5e30f7e39627cb83058451aa602679284548d5e8e7e",
+      "shape": "737a8814a79a92ff508f23b4882911df737baf128688b384098ad41ba35d57ec",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "9b0f846c17c3a9640b2d5446cb77a729980ddc736a637ff8b3a55c29e7d84a62"
+      "points": "d7aa7099da9f680d741e5aaca7d95ef7af62ead5516bc51c0c9f8999e53be8d2"
     }
   },
   "comparison": {

@@ -33,7 +33,7 @@
       "why": "the points on its wall stop there; the soffit is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48362.005,24326.405],"angle":-23.8},
+  "frame": {"crs":"EPSG:7131","origin":[48361.605,24326.716],"angle":-23.8},
   "shape": {
     "solids": [
       {"name":"upper wing","box":[-10.1,-16.9,0,-2.4,16.9,13.05]},

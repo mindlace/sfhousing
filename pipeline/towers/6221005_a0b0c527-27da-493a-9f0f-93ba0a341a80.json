@@ -18,7 +18,7 @@
       "why": "the yard to the north and east stands about 3.2 m above the street side"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51326.283,20187.874],"angle":-18.8},
+  "frame": {"crs":"EPSG:7131","origin":[51326.115,20188.173],"angle":-18.8},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"rect":[-34.1,-30.5,13.8,30.6]},{"z":7.3},{"z":7.3,"rect":[-34.1,-30.5,13.8,30.6],"holes":[[[-22,-8.8],[1.8,-8.8],[1.8,-2.5],[-22,-2.5]]]},{"z":11.6}]},
@@ -48,9 +48,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "07a34eab8d8241c7ffa577e2da0d92f2fb15d9b37b22e8edb2ba436ad0d3f1de",
+      "shape": "d08b7dc8a8c5327355a7191c858a44120e47cf2d77a57bded164f31088b53fb4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "857414094d42d5d83d54303e409d6b0fa23bbfd823404da2aad93ad9c2357492"
+      "points": "a9685b5c296d5660437cb7ba070b3ed436bc79ec9db7581c2575aeba558fe6f8"
     }
   },
   "comparison": {

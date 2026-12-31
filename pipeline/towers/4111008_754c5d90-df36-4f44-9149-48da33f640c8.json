@@ -18,7 +18,7 @@
       "why": "the points show the monitors' roofs and little below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53636.356,25080.936],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53637.42,25080.793],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"shed bay","levels":[{"z":0,"rect":[-31,-8.9,30.3,8.95]},{"z":10.95},{"z":11.3,"rect":[-31,-8.9,30.3,7.7]},{"z":14.6,"rect":[-31,-0.7,30.3,-0.6]}]},

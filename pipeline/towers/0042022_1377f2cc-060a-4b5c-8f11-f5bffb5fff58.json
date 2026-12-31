@@ -23,7 +23,7 @@
       "why": "The points stop at the garden deck near 4.5 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51168.377,30116.017],"angle":-5.8},
+  "frame": {"crs":"EPSG:7131","origin":[51169.617,30115.697],"angle":-5.8},
   "shape": {
     "solids": [
       {"name":"main","levels":[{"z":0,"rect":[-6.6,-19.2,6.1,11.1]},{"z":12.65}]},

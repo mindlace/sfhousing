@@ -18,7 +18,7 @@
       "why": "neighbouring buildings hide parts of them from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51985.202,22831.598],"angle":-3.9},
+  "frame": {"crs":"EPSG:7131","origin":[51986.442,22831.278],"angle":-3.9},
   "shape": {
     "solids": [
       {"name":"shop","levels":[{"z":0,"rect":[-21.05,-35.2,20.3,35.3]},{"z":4.85}]},

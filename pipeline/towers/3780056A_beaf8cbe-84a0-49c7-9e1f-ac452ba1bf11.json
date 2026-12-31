@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "beaf8cbe-84a0-49c7-9e1f-ac452ba1bf11",
-  "lots": ["3780056A","3780079"],
+  "lots": ["3780056A","3780077"],
   "sources": [
     "LiDAR",
     "City aerial 2023"
@@ -18,7 +18,7 @@
       "why": "about ten small units and duct runs are drawn as six boxes"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52005.054,26556.318],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52005.054,26556.558],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-11.1,-14.15],[11.8,-14.15],[11.8,11.95],[-11.1,11.95]]},{"z":13.4}]},

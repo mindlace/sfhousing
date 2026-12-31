@@ -18,7 +18,7 @@
       "why": "points show their tops; what is under them is hidden"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45054.615,19938.054],"angle":-1},
+  "frame": {"crs":"EPSG:7131","origin":[45056.07,19937.607],"angle":-1},
   "shape": {
     "solids": [
       {"name":"middle","levels":[{"z":0,"rect":[-25.5,-4.5,25.9,5]},{"z":13}]},

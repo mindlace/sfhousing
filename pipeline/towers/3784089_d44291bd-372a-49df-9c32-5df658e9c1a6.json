@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "d44291bd-372a-49df-9c32-5df658e9c1a6",
-  "lots": ["3784089"],
+  "lots": ["3784089","3784146"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"

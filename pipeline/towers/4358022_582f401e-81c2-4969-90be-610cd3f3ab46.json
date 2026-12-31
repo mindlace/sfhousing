@@ -13,7 +13,7 @@
       "why": "the next warehouse hides it; the aerial shows a parapet near this line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53793.407,24013.891],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53793.407,24014.131],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-16.5,-22.1,16.8,22.4]},{"z":6.6},{"z":7.18,"outline":[[0.95,-17],[1.05,-17],[1.05,22.4],[0.95,22.4]]}]}

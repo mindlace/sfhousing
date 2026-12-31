@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "444aef3d-f176-4237-b7ae-bd5e00e0ee79",
-  "lots": ["3718026","3718038","3718039","3718040"],
+  "lots": ["3718026","3718038","3718040"],
   "name": {"text":"Park Tower at Transbay","source":"https://en.wikipedia.org/wiki/Park_Tower_at_Transbay"},
   "sources": [
     "LiDAR",
@@ -83,7 +83,7 @@
       "why": "the LiDAR sees their tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52907.013,28486.891],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52908.334,28486.553],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-21.9,-22.2],[14,-22.2],[14,-25.85],[29.69,-25.85],[16.185,27.05],[-23.8,27.05],[-23.8,24],[-21.9,24]]},{"z":11.5}]},
@@ -1512,9 +1512,9 @@
       }
     ],
     "hashes": {
-      "shape": "495a107a8e96c8180db04825edbd2563da4ec1d12282961ef1628d2990a33386",
+      "shape": "fff4414f6f90fc46a5a32a3e6ad38e2f43301eb0eb5566049f4b8601bcdad92e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b0b40a82434ba48298227431a8869060952b6fb1ce46b7048fcf3b83a3a301cd"
+      "points": "9a25599bc2692f091c2626080afacb83be8f75ca7990a23c276053185194c3a7"
     }
   },
   "comparison": {

@@ -33,7 +33,7 @@
       "why": "a tree covers it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48325.824,21186.37],"angle":0},
+  "frame": {"crs":"EPSG:7131","origin":[48327.455,21185.608],"angle":0},
   "shape": {
     "solids": [
       {"name":"west wing walls","box":[-21.2,-13.5,0,-12.6,7.3,4.2]},
@@ -89,9 +89,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "42b95e31099cb609944d1d191a916b747868d7196495c9c389ba47c1ab11549c",
+      "shape": "b94ec0d6e4eca54765d28e17c65ca84d31d8830896aa501fd7af986dbfea1170",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bed64e46455991e685c8ea938348f40786596e78dabd933969f2206d6e15417f"
+      "points": "000243604f3a348c2e056ce64c779a98b81a11eb677c38e61a3a5f3b8cbfecdc"
     }
   },
   "comparison": {

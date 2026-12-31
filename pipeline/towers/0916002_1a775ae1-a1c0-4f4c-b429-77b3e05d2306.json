@@ -19,7 +19,7 @@
       "why": "The inner dome is not in the points and is hardly seen from outside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48141.205,29873.581],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[48141.097,29874.024],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"wing 1","levels":[{"z":0,"outline":[[9,14],[16.4,21.4],[15.2,22.8],[14.8,24.5],[15.4,26.8],[17.3,28.5],[15.5,33.7],[12,31.2],[9.8,28.2],[9,25.5],[3.75,26.9],[3.75,13.6]]},{"z":5.2}]},
@@ -111,9 +111,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "38f9945e128a15c4291a64c480d319315dbfc3ec1a65acc73a6b832fd322b043",
+      "shape": "b2c2e02cc60639a97f673b204aa5bb7c6e1f9c72353a0e2ef4066eb86cd5c373",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2b4f522881dd65e61729df7fee5c75cb889d492f67b95e83025b6e18a26f699c"
+      "points": "e171113891c01ed467575f4910040741b35a434ad44f803654e8f56e75495d62"
     }
   },
   "comparison": {

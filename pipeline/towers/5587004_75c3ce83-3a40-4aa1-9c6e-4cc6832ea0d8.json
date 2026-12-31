@@ -18,7 +18,7 @@
       "why": "the points show its top and sides; what stands under it is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52164.047,23036.88],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52165.287,23036.56],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-58.2,-14.7,56.1,15.8]},{"z":5.35},{"z":5.9,"rect":[-58.2,-9.5,56.1,-9.4]}]},

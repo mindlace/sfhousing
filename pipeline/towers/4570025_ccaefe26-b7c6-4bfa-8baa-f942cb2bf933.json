@@ -30,7 +30,7 @@
       "why": "only the tops are seen well"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54076.814,22894.051],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54078.428,22893.871],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"main hall","box":[-108,-80,0,123,66.6,8.1]},
@@ -139,9 +139,9 @@
       }
     ],
     "hashes": {
-      "shape": "7e988da5e54d7ceea41035c629194e36fc926b9353b5bd51369bb9f9450c6843",
+      "shape": "651e80c0ab0f65a5ef7693d53838198736b5cf04f96fc2820102024562b22dc8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83"
+      "points": "d28c4201813c8b41912ba7d2bf0f6144275c7541d9f89e934a97f1c17127c86a"
     }
   },
   "comparison": {

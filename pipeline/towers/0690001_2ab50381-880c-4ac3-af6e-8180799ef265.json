@@ -28,7 +28,7 @@
       "why": "from the points on the east wall; its underside is seen in few points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50454.987,28144.479],"angle":9.5},
+  "frame": {"crs":"EPSG:7131","origin":[50454.522,28144.689],"angle":9.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-14.7,-9.3],[17.2,-9.3],[17.2,8.7],[-16.5,8.7],[-16.5,-4],[-14.7,-4]]},{"z":9.5}]},

@@ -18,7 +18,7 @@
       "why": "the points show the tops, not both faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52566.946,27493.591],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[52567.193,27493.225],"angle":45},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-24.6,-22.6,28.9,26.3]},{"z":5.6},{"z":6.3,"rect":[-24.6,2,28.9,6]}]},
@@ -86,9 +86,9 @@
       }
     ],
     "hashes": {
-      "shape": "39466759073cc81cdbfa90427ff1ca1d67bf7ee4878653875e631f53c963ecc6",
+      "shape": "9c3747d9d33c012574b9b9cea635b9075e4e01f47031a2f9ff228dee1068316e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bbf6d927d7d5d5822fad21c2aee6749b00a07c8fce7b6ecd1262d6e4d5404213"
+      "points": "1e4060c019e14e16f5530dd43cbe0566be35d7bb41d68bfa0352eed416193234"
     }
   },
   "comparison": {

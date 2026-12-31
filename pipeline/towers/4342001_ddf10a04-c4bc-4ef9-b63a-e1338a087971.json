@@ -18,7 +18,7 @@
       "why": "the points show only its top and edges"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52366.782,23924.939],"angle":8.4},
+  "frame": {"crs":"EPSG:7131","origin":[52366.614,23925.422],"angle":8.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-34.1,-5.9],[32.9,-10.6],[33.9,6],[-33.3,10.6]]},{"z":4.53}]},

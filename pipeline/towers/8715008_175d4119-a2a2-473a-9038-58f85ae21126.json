@@ -45,7 +45,7 @@
       "why": "the LiDAR sees ground below the roofs but not what carries them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53256.8,26759.769],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[53258.35,26759.482],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-32.4,-21.1],[-22.5,-21.1],[-22.5,-20.2],[-20.7,-20.2],[-20.7,-21.1],[24,-21.1],[24,27.9],[6.73,27.9],[-32.4,-5.3]]},{"z":11.95}]},

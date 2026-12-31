@@ -13,7 +13,7 @@
       "why": "the bays end about there; the underside itself is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50521.021,25927.571],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50521.594,25927.517],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"upper floors","levels":[{"z":0,"outline":[[-10.5,-8.8],[-5.2,-8.8],[-5.2,-12.8],[7.9,-12.8],[7.9,-8.8],[12.4,-8.8],[12.4,13.7],[-10.5,13.7]],"holes":[[[5.5,-0.3],[5.5,4.4],[-0.2,4.4],[-0.2,-0.3]]]},{"z":12.95}]},

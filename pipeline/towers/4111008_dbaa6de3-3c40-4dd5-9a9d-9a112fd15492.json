@@ -13,7 +13,7 @@
       "why": "The roof passes the walls by about 0.4 m, too little to draw apart"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53728.346,25120.373],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53729.611,25119.884],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"south bay","levels":[{"z":0,"rect":[-21.5,-18,21.5,-0.5]},{"z":15.12},{"z":19.38,"rect":[-21.5,-9.3,21.5,-9.2]}]},

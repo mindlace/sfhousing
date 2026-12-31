@@ -18,7 +18,7 @@
       "why": "The LiDAR shows only its top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51029.999,26599.414],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51031.359,26599.339],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11.8,-13.6],[11.2,-13.6],[11.2,14.2],[5.5,14.2],[5.5,13.6],[-11.8,13.6]]},{"z":7.4}]},

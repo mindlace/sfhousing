@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "787b0265-83a3-4ec5-bd33-e399e9c67883",
-  "lots": ["3704067","3704078"],
+  "lots": ["3704067","3704068","3704078"],
   "name": {"text":"Frontier Tower","source":"https://www.openstreetmap.org/node/12752868701"},
   "sources": [
     "LiDAR",
@@ -25,7 +25,7 @@
       "why": "what holds it up is hidden from above"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51545.288,27562.243],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51546.528,27561.923],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"tower, street floor","levels":[{"z":0,"outline":[[-10,1.45],[1.45,1.45],[1.45,15.3],[6.25,15.3],[6.25,28.85],[-10,28.85]]},{"z":5.6}]},

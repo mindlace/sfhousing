@@ -13,7 +13,7 @@
       "why": "the points show the top of each cornice, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49577.962,28430.36],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[49579.56,28430.318],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"walls","box":[-15,-9.3,0,15.4,8.8,16.05]},

@@ -18,7 +18,7 @@
       "why": "a small link at 3.8 m, seen only from above"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47962.303,21568.792],"angle":-2.3},
+  "frame": {"crs":"EPSG:7131","origin":[47964.322,21567.696],"angle":-2.3},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-22.4,-11.8],[-2.9,-11],[-2.9,15.2],[-23.5,15.2]]},{"z":2.95,"outline":[[-22.4,-11.8],[-2.9,-11],[-2.9,15.2],[-23.5,15.2]]},{"z":5.05,"outline":[[-12.35,-11.4],[-12.25,-11.4],[-13.1,15.2],[-13.2,15.2]]}]},
@@ -64,9 +64,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "affdc77056eef106d1c2219ba66f1473a418a9bd292a8b6c37efb5749ed404da",
+      "shape": "f17c4f1b4d1813f896b165e71ffdbe02badef1eb718bdf1eaa8ba225864b7f9d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e428ba930baed816169aaa52de7ea8c94ee945e4ada5ac6539f5ca1c38081c94"
+      "points": "4a53f18b7c72bcae92237bc507814d79e0fc7638e2090361b61bd7b8c9549683"
     }
   },
   "comparison": {

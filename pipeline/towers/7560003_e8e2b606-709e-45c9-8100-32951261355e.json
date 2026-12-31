@@ -18,7 +18,7 @@
       "why": "the next building's roof hangs over it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48061.316,23402.59],"angle":18.3},
+  "frame": {"crs":"EPSG:7131","origin":[48061.201,23403.014],"angle":18.3},
   "shape": {
     "solids": [
       {"name":"gymnasium","levels":[{"z":0,"rect":[-19.8,-10.8,20,19.5]},{"z":13.8},{"z":14.35,"rect":[-4.5,4.3,4.7,4.4]}]},
@@ -76,9 +76,9 @@
       }
     ],
     "hashes": {
-      "shape": "407a0d8264cf325c719b7917e62e9a0452dddf2ecfbadb1a52b03e3325389d85",
+      "shape": "ab3f93c0bbffc07dcf4d1d314a3da40826fe62c659bcc47d76db9be7d69a0656",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "56e4f9b5ad6bbbea58f0ac878671eccd5cbf69e91e6ea91f7ee695d7e8205ae5"
+      "points": "6f4d46df70b381e0081a2d951bfd12bd6aaa4e137d87b320059f6908dea52a33"
     }
   },
   "comparison": {

@@ -19,7 +19,7 @@
       "why": "read off the aerial; the points do not settle it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50474.553,26821.136],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50475.83,26820.356],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-42.1,-20.2],[-42.1,14.8],[-56.3,14.8],[-56.3,-20.2]]},{"z":23.4}]},
@@ -70,9 +70,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "51732a353586c43a18a5be5f87716f2a33d5acc685093314a94e153c1f23ff17",
+      "shape": "ed427f6a8fd3bb7b742d88fadc3e13e4bd9b058d8d05f6fcda2a499c3b521421",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b17c2b3995202fec5f67439a231c385b0cea030d08845f3c170ac8a8f943efc9"
+      "points": "e06421952aa1e5c7e241791d04808a7d35c62f327bf8e3dd75e194cc96be93f0"
     }
   },
   "comparison": {

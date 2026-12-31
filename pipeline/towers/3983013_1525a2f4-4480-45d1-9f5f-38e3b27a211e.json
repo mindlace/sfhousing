@@ -13,7 +13,7 @@
       "why": "the points show its top, not its thickness"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52552.705,25557.037],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52553.546,25557.387],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall, sloped roof","levels":[{"z":0,"outline":[[-13.7,-19],[13.6,-19],[13.6,19],[-13.7,19]]},{"z":6.35},{"z":8.7,"outline":[[-7.7,-12.8],[7.6,-12.8],[7.6,12.8],[-7.7,12.8]]},{"z":9.03,"outline":[[-6.9,-5],[6.8,-5],[6.8,5],[-6.9,5]]}]},
@@ -29,9 +29,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6b5090f8e6441026464029d4f6b438a1e7e84cb6dffccbfa2c2df55e6e679cbd",
+      "shape": "9bbe8dd3445f070457000c15c4898cab037056ae23b66be457d8da2f7ed7a9a3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8ae3b2b53b8a07c67a28dc62fefbdb102e353b9d0f32135aba98ec177c8f05cf"
+      "points": "0e6543c6409b604af0136c40d007f1daa68ecc0fa27ebb97f75f2f80c0fa9354"
     }
   },
   "comparison": {

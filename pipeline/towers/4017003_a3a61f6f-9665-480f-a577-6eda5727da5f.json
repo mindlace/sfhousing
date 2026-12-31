@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a3a61f6f-9665-480f-a577-6eda5727da5f",
-  "lots": ["4017003","4017004"],
+  "lots": ["4017003","4017004","4017005"],
   "sources": [
     "LiDAR",
     "City aerial 2023"
@@ -18,7 +18,7 @@
       "why": "only its top is in the points; it is probably the wall of the building to the south"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51483.446,25358.759],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[51482.122,25359.685],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-14.6],[15.1,-14.6],[15.1,13.2],[-15.4,13.2]]},{"z":5.95},{"z":9.05,"outline":[[-11.55,-11.85],[11.2,-11.85],[11.2,10.45],[-11.55,10.45]]},{"z":10.1,"outline":[[-10.2,-0.8],[9.9,-0.8],[9.9,-0.7],[-10.2,-0.7]]}]},

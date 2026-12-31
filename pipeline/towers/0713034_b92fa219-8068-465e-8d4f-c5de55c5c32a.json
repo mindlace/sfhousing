@@ -34,7 +34,7 @@
       "why": "The battlements are drawn as one level"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50342.766,27890.901],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50343.693,27890.715],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"church walls","levels":[{"z":0,"outline":[[-12.3,13],[21.8,13],[21.8,28.8],[-12.3,28.8]]},{"z":6.9}]},
@@ -109,9 +109,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "2e4efde17c79fbcc0502e8faa6aa7b5d66e419bf3cf0dc3ff6284989ec3f48a2",
+      "shape": "04d537d371dd6c3854492c26f5948ca5e5147816489ea09f3abfeb1a56a2012d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "23f49fe7e46692b2bd6fe24e70e78b4ddecca55f353d49cc4483f4232cfd9f9f"
+      "points": "75ad2a9628bab376f5908615dd9efaa41f40f96046796b5f3b8435bd4f1bdcab"
     }
   },
   "comparison": {

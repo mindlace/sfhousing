@@ -13,7 +13,7 @@
       "why": "the underside of the eave is not measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49318.287,21471.545],"angle":-30.8},
+  "frame": {"crs":"EPSG:7131","origin":[49318.287,21471.785],"angle":-30.8},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"rect":[-17.6,-2.9,27.7,8.8]},{"z":8.47}]},

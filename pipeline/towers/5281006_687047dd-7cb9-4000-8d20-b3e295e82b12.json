@@ -28,7 +28,7 @@
       "why": "the points show the curved front, its top edge and a lower surface inside; doors and openings are not clear"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52841.002,22889.05],"angle":-35.3},
+  "frame": {"crs":"EPSG:7131","origin":[52840.977,22889.308],"angle":-35.3},
   "shape": {
     "solids": [
       {"name":"walls","box":[-15.8,-11.3,0,15.8,11.6,7.2]},

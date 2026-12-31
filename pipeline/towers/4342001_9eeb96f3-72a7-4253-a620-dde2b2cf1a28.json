@@ -13,7 +13,7 @@
       "why": "The points show its top and not whether it stands open below"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52371.334,23864.185],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52371.239,23864.449],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-36.9,-10.6],[36.8,-10.6],[36.8,10.5],[-36.9,10.5]]},{"z":5.44}]},
@@ -31,9 +31,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "e3a6de08524b69ad8a167f1fde0bc8e31e9f8fa2c901e67909bde71903dedbd6",
+      "shape": "c534a66b33517e9c232508eb39da576670666c7080e14d53936ef8909ed417e4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "13c519efcc0aa93b11bdace2294b764403a87816608cc7edf91e1ecfa52b8e17"
+      "points": "6384c5e1503e0782f2cf22bc196a7455cac09c793fddf76a7875193829a79f04"
     }
   },
   "comparison": {

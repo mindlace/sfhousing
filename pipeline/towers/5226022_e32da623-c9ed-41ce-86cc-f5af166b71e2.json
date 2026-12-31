@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[53374.337,23314.735],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53374.407,23315.062],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"warehouse, gable roof","levels":[{"z":0,"outline":[[-15.2,-27.5],[15.2,-27.5],[15.2,27.4],[-15.2,27.4]]},{"z":4.85},{"z":6.08,"outline":[[-0.05,-27.5],[0.05,-27.5],[0.05,27.4],[-0.05,27.4]]}]}

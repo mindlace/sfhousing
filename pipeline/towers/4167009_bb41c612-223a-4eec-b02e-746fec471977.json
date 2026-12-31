@@ -23,7 +23,7 @@
       "why": "The points show tops of ducts and units only."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52952.339,24820.976],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52951.813,24821.696],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"low west hall","box":[-13.05,-16.1,0,-6.5,14.9,6]},

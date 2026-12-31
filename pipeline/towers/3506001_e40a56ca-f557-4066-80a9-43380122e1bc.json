@@ -44,7 +44,7 @@
       "why": "the frames are not seen from the air"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50818.343,26714.51],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[50819.583,26714.19],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"west wing and foot of the north tower","levels":[{"z":0,"outline":[[-57.63,12.96],[-17.6,7.38],[33.02,7.38],[33.02,32.7],[-64.4,32.7],[-64.58,32]]},{"z":39.6}]},

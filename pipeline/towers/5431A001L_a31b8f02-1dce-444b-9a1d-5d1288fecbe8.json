@@ -23,7 +23,7 @@
       "why": "the low building beside it hides its foot"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52398.438,21118.092],"angle":-16.7},
+  "frame": {"crs":"EPSG:7131","origin":[52400.156,21117.545],"angle":-16.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-27.9],[15.2,-27.9],[15.2,26.9],[-15.3,26.9],[-15.3,5.3],[-16.2,5.3],[-16.2,-6.5],[-15.3,-6.5]]},{"z":15.1}]},

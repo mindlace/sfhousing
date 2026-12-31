@@ -13,7 +13,7 @@
       "why": "The points show its top but not both faces cleanly."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52322.614,23029.311],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[52322.649,23029.721],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.5,-23,15.7,23]},{"z":5.8},{"z":5.8,"rect":[-15.5,-23,15.7,23],"holes":[[[-15.1,-22.6],[-15.1,22.6],[15.299999999999999,22.6],[15.299999999999999,-22.6]]]},{"z":6.5}]},
@@ -40,9 +40,9 @@
       }
     ],
     "hashes": {
-      "shape": "edf0ff79a532f4c8bfe30c52247df177dd871be92021f2a85e0740c2ad8da11a",
+      "shape": "f038089e20296b0be8b006d25460195842beecca52735e1028aa9cb3daa48be0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f606855f3b2fc3853c9961a6e3faec770b7694afa24eda40782f87168ae732fe"
+      "points": "3d3e784ee430e8449315e6aa734c4edca4c2ddb9c563c81156043fa9c8ead768"
     }
   },
   "comparison": {

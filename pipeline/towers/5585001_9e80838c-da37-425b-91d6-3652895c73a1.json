@@ -13,7 +13,7 @@
       "why": "the points give the parapets' heights and outer faces, not their thickness"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52133.811,22986.584],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52134.008,22986.863],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-57.2,-15.25,57.25,15.3]},{"z":5.35},{"z":5.85,"rect":[-57.2,15.200000000000001,57.25,15.3]}]},

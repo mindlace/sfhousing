@@ -34,7 +34,7 @@
       "why": "the neighbour covers it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51980.874,28779.45],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51982.101,28778.601],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"core at street","levels":[{"z":0,"outline":[[-12.4,-32.2],[9.6,-32.2],[9.6,-23.15],[12.55,-23.15],[12.55,16.5],[-12.4,16.5]]},{"z":11.75}]},
@@ -733,9 +733,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5a3e1c5f00cd6f450083c797bb1c163b1509de74c3fa458eb58ecd0ca8bdab9d",
+      "shape": "77ed0cd5c87ce10c7fe06055fe93b8dc3264869032b06aea85f06b5572d8b4ef",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "767534f73b6f4e60adbe951ffef77f16c7389daf79ece898b67ec2c365486690"
+      "points": "6ce5171789e79acd85299b551ef5474e7ffbf3c1f17cc6aa3c3d74793cb981c6"
     }
   },
   "comparison": {

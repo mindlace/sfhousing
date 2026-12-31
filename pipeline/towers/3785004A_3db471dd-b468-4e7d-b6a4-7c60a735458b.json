@@ -13,7 +13,7 @@
       "why": "the wall points stand 0.35 to 0.4 m behind the parapet, and none settles where the overhang starts"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52514.77,26780.39],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52516.01,26780.07],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-8.65,-18.3,8.9,17.97]},{"z":9.52},{"z":9.52,"outline":[[8.9,-18.3],[8.9,17.97],[-8.65,17.97],[-8.65,-2.5],[-8.55,-4],[-8.65,-5.5],[-8.65,-18.3]]},{"z":9.93,"outline":[[8.9,-18.3],[8.9,17.97],[-8.65,17.97],[-8.65,12.5],[0,-4],[-6,-18.2],[-5.9,-18.3]]}]},

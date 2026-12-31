@@ -71,7 +71,7 @@
       "why": "few points reach them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47325.769,25364.836],"angle":19.7},
+  "frame": {"crs":"EPSG:7131","origin":[47325.819,25364.883],"angle":19.7},
   "shape": {
     "solids": [
       {"name":"floors","box":[-18.4,-17.12,0,15.7,17.05,59.95]},
@@ -178,9 +178,9 @@
       }
     ],
     "hashes": {
-      "shape": "92bf5dd2923b8ffaa6807c7dac8ce12ae64bd690d6a0736779df65369d5b6728",
+      "shape": "eca1f28fd926c8a9a9b6ab6ff2c0c13544fd37fe57b7723d60b8fe7081a4bf61",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8a64ffb12ab3c31633d33935917fdedc6a3f882eb87dfb5605a45c9ecd542837"
+      "points": "b4fe4e6992ad60e775eda2b9b17056df3a432da48221363d9e5d77e4205b5d8a"
     }
   },
   "comparison": {

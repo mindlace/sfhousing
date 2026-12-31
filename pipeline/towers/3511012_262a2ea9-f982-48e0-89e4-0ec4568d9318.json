@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "262a2ea9-f982-48e0-89e4-0ec4568d9318",
-  "lots": ["3511012"],
+  "lots": ["3511012","3511013","3511056"],
   "name": {"text":"Arc of San Francisco","source":"https://www.openstreetmap.org/way/260501604"},
   "sources": [
     "LiDAR",
@@ -19,7 +19,7 @@
       "why": "the points draw the roof and the wall set back under it, not the underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50985.274,26570.936],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[50985.237,26570.063],"angle":45},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-17.7,-21],[17.4,-21],[17.4,23.8],[-17.7,22.3]]},{"z":5.5}]},

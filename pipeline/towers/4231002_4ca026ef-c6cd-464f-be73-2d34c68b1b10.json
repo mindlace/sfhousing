@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4ca026ef-c6cd-464f-be73-2d34c68b1b10",
-  "lots": ["4231002","4231004","4231005"],
+  "lots": ["4231002","4231004"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "no wall points stand under its outer edge; the brackets on top run to that wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53502.887,24518.807],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53502.444,24519.453],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"rect":[-18,-29.9,11.5,-17.4]},{"z":5.8},{"z":6.5,"rect":[-4.35,-29.9,-4.25,-17.4]}]},
@@ -59,9 +59,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "b486f2ac720db0810167735518af533b634290b406cf843040929685fe73b85d",
+      "shape": "ad170f44b7fd1ee78697f591f0a92144433fca2a12fe075f214024f6c7ad2c4a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bb86094653e752bf3fe96d577f4c59ee82c5b54d1e87036c1f44f274d29b9b9f"
+      "points": "e11ae82ff4097cce26d43199ab2cfb020d2f2591608a8a5db4bb174e50a5a861"
     }
   },
   "comparison": {

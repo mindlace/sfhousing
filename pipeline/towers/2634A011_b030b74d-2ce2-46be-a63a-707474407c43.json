@@ -41,7 +41,7 @@
       "why": "the towers beside it hide it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47254.05,25325.204],"angle":-8.4},
+  "frame": {"crs":"EPSG:7131","origin":[47254.1,25325.251],"angle":-8.4},
   "shape": {
     "solids": [
       {"name":"body A","levels":[{"z":13.2,"outline":[[-73.6,-11.35],[-72.5,-10.5],[-66.5,-7.5],[-59.4,-5.5],[-62.9,14.7],[-73,11.8],[-82,7.5],[-85.9,4.65]]},{"z":19.3,"outline":[[-76.7,-13.8],[-72.5,-10.5],[-66.5,-7.5],[-59.4,-5.5],[-62.9,14.7],[-73,11.8],[-82,7.5],[-90.2,1.6]]},{"z":24.45}]},
@@ -116,9 +116,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "30854accddbc022c051304d2ce43d3904fa19965f9870790dbfeb5eb21148cef",
+      "shape": "e5645ca9fe8190dbf3d2bb8df11f09969ccaf5afd544cc2719baa7a19880dc6c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f99c1078db1c428002d77cfdabd82d3278690b11a56890be84c2f6cd23cd63c6"
+      "points": "b1cd5a509bfbe33606dcacc23527da5f66102645804b53a90a750868c7ece8d2"
     }
   },
   "comparison": {

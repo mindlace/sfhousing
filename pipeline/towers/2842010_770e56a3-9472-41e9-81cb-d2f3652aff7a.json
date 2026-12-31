@@ -18,7 +18,7 @@
       "why": "the points show only their top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47517.606,24133.078],"angle":0.1},
+  "frame": {"crs":"EPSG:7131","origin":[47519.314,24132.517],"angle":0.1},
   "shape": {
     "solids": [
       {"name":"west arm walls","box":[-13.6,-5.4,0,-9.6,6.1,5.8]},

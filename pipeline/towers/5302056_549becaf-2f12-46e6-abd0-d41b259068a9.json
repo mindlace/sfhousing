@@ -13,7 +13,7 @@
       "why": "Few points reach them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52644.313,22879.067],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52644.271,22879.601],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"rect":[-12,-23.25,-4.4,17.45]},{"z":8.35},{"z":9.05,"rect":[-12,-23.25,-11.9,17.45]}]},
@@ -30,9 +30,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "df17412183cd8efc1a3753ec77b4ef4b9f2357631d4996809f65fde6b2213689",
+      "shape": "abbe920156459b27f421c106d080b24e751d142fb60e8240438f2aea5359f960",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1bdae23653150f1e4b5f3f7465703d8e8ffa5da8165a2c334b42810525ba8709"
+      "points": "96f85a65974be8b34153f19c37be31a047d6826078d3f4b7dd62f0e7979b2d13"
     }
   },
   "comparison": {

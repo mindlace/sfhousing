@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "bf3e2a35-52d2-4c9e-89ab-ea53cf668128",
-  "lots": ["3753049","3753150","3753241"],
+  "lots": ["3753049","3753150"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the neighbours hide most of both side walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52150.298,27186.193],"angle":44.5},
+  "frame": {"crs":"EPSG:7131","origin":[52151.021,27185.559],"angle":44.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-12.4,-24.6],[13.5,-24.6],[13.3,24.5],[-12.9,24.5]]},{"z":5.25},{"z":5.73,"outline":[[0.1,-24.6],[0.2,-24.6],[0.2,24.5],[0.1,24.5]]}]}

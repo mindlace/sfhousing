@@ -13,7 +13,7 @@
       "why": "read from the roof points to about 0.1 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53689.13,24641.973],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53690.37,24641.653],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-20.75,-10.05],[20.75,-10.05],[20.75,9.3],[-20.75,9.3]]},{"z":9.26}]},

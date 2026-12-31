@@ -18,7 +18,7 @@
       "why": "the points do not show whether it stands on legs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51132.85,26715.309],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51135.012,26715.261],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"base","box":[-17.5,-22.6,0,17,22.7,13.5]},

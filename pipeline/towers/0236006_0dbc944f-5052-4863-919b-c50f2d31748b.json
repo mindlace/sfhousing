@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "0dbc944f-5052-4863-919b-c50f2d31748b",
-  "lots": ["0236006","0236019"],
+  "lots": ["0236006","0236008","0236019"],
   "name": {"text":"150 California Street","source":"https://en.wikipedia.org/wiki/150_California_Street, https://www.openstreetmap.org/way/1279447597"},
   "sources": [
     "LiDAR",
@@ -26,7 +26,7 @@
       "why": "only their low sills are measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52536.553,28848.108],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52537.177,28847.451],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"main shaft, glass, low","levels":[{"z":7.1,"outline":[[1,-15.45],[19.58,-15.45],[15.35,-7.89],[15.62,-7.73],[12.4,-1.98],[12.12,-2.13],[11.34,-0.74],[11.62,-0.58],[4.34,12.42],[-0.45,12.42],[-0.45,2],[-3,2],[-3,-14],[1,-14]]},{"z":22.4}]},
@@ -708,9 +708,9 @@
       }
     ],
     "hashes": {
-      "shape": "62e3bd96e6f994ad684e6e522b7bdbf903506fc93e3da6d8cacaf762136fe75a",
+      "shape": "3b823c8f4323d4eb3c1be8738acca820a0337a02f9087817c83ae93e708e2658",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c2ccaf5146489724b703afd5b42dab69b9dd2164d4330fb8706015886a7476f7"
+      "points": "ecdd1ab7ddffcc6375ab8e4f1b4a799edf72594818bf2ebd95f0e3ae4f7d16fb"
     }
   },
   "comparison": {

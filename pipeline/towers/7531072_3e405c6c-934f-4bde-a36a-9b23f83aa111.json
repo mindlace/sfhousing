@@ -18,7 +18,7 @@
       "why": "the points show its sides only in part"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49128.18,23074.635],"angle":41.7},
+  "frame": {"crs":"EPSG:7131","origin":[49128.18,23074.875],"angle":41.7},
   "shape": {
     "solids": [
       {"name":"left bar","levels":[{"z":0,"rect":[-11.4,-15.2,-4.7,15.5]},{"z":10.5},{"z":12.07,"rect":[-7.3,-15.2,-4.7,15.5]}]},
@@ -70,9 +70,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "39e4e58798cf3e05cf0b955dd6f62bfc22ac68763baf423c539700827a1b8eed",
+      "shape": "4a782852ce8477be9e3753b158014a9ffde94c17f1490e6749399ee7573ec3f9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5b11ad8013d19fc4d5430e21defb76e49f2ff8f103a026db00f00939a395ec58"
+      "points": "dfeb089bbd9794f03255b61643575bf6d4b7f872d8caeb5b7182e0bb5b2a2654"
     }
   },
   "comparison": {

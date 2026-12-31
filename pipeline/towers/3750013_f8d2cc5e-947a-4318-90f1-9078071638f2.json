@@ -18,7 +18,7 @@
       "why": "neighbours stand against them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52659.859,27681.392],"angle":-44.6},
+  "frame": {"crs":"EPSG:7131","origin":[52661.575,27680.956],"angle":-44.6},
   "shape": {
     "solids": [
       {"name":"walls","box":[-15.5,-11.6,0,14.95,11,6.5]},
@@ -54,9 +54,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "82e59ff465593d5794cf49b694f372bf6dd5f85fddee122c4f4804e2dc763af2",
+      "shape": "a456489c722fd769f78a48b0367338114100e5ccad78a7b828ea42ea1845f834",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d78d4bd072a5a23c6ceaf6ca5f893451b874114f6647f4f9588add5284245741"
+      "points": "4f3f010b4263e92483f4d116f224449e1d12052f7f914aea064452eac7cfc665"
     }
   },
   "comparison": {

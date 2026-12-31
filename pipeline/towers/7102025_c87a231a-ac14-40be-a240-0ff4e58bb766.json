@@ -13,7 +13,7 @@
       "why": "the points under the porch roofs are too few to settle how open they are"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47819.506,19855.739],"angle":-44.6},
+  "frame": {"crs":"EPSG:7131","origin":[47820.655,19855.663],"angle":-44.6},
   "shape": {
     "solids": [
       {"name":"store","levels":[{"z":0,"outline":[[-17.8,-32],[16.8,-32],[16.8,32.2],[-17.8,32.2]]},{"z":4.6,"outline":[[-17.8,-32],[16.8,-32],[16.8,32.2],[-17.8,32.2]]},{"z":7,"outline":[[-13.5,-26],[12.9,-26],[12.9,26.4],[-13.5,26.4]]},{"z":7.25,"outline":[[-13.05,-25.6],[3.5,-25.6],[3.5,26],[-13.05,26]]},{"z":7.5,"outline":[[-6.05,-25.3],[-5.95,-25.3],[-5.95,25.7],[-6.05,25.7]]}]},
@@ -30,9 +30,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "86166c3281c73ad38733d89a4e01de0f15d7e9fcdf2b34f2d0ca5179febdc4e5",
+      "shape": "985572092ef65c909c0331afa4fd0a8c01007a872937f128fa6fc2c998c7279f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4051df3a4f7ab38d3e25a9c8a73a1036dcb38dc1a6206ae191b95398ba187388"
+      "points": "714770591720f562777b23e415e2d51405081f5b0fcefb53b01fb162d80c4447"
     }
   },
   "comparison": {

@@ -23,7 +23,7 @@
       "why": "the points do not show the inner faces clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48818.108,27615.221],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[48818.345,27615.363],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"lower decks","levels":[{"z":0,"outline":[[-23.1,-20.4],[23.2,-20.4],[23.2,20.3],[-23.1,20.3]]},{"z":17.8}]},
@@ -62,9 +62,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "82b87aec24b40b4e970ce6508c33f6108d2bec98646a2121dbe840cae3d3e1c3",
+      "shape": "2215e7f8add8369041c14938a8c887fb3adc3c57540b5c4d58129ccc49dc2605",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3a6e914c155cfc562682d2fa8626243028d006a230da6307b5875d492bea21e8"
+      "points": "4bf28b2c3a4a2b04c0b930a136944bf29713494be520e751b2a35d4483b76b94"
     }
   },
   "comparison": {

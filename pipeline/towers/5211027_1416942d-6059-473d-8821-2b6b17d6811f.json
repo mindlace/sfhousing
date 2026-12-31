@@ -13,7 +13,7 @@
       "why": "the wall points stand 0.1 to 0.2 m inside the roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53455.672,23463.111],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53455.672,23463.351],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-18.5,-12.45],[18.3,-12.45],[18.3,12.5],[-18.5,12.5]]},{"z":7.35},{"z":8.34,"outline":[[-18.5,-0.05],[18.3,-0.05],[18.3,0.05],[-18.5,0.05]]}]}

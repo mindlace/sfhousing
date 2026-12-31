@@ -23,7 +23,12 @@
       "why": "a street tree covers that corner in the points and the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51773.962,25684.143],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51774.397,25683.766],"angle":4.4},
+  "replaces": [
+    {
+      "bid": "city-0159449"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-14.45,-8.8],[16.2,-8.8],[16.2,6.6],[-14.45,6.6]]},{"z":4.4},{"z":4.4,"outline":[[-14.45,-8.8],[16.2,-8.8],[16.2,6.6],[-14.45,6.6]],"holes":[[[-14.1,-8.5],[15.9,-8.5],[15.9,6.3],[-14.1,6.3]]]},{"z":5.6}]},

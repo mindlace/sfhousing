@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "dd24db30-a755-4cec-b907-78c701e7ceca",
-  "lots": ["3179011","3179012"],
+  "lots": ["3179011"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -23,7 +23,7 @@
       "why": "the edge is thin in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48438.161,21357.569],"angle":-34.1},
+  "frame": {"crs":"EPSG:7131","origin":[48439.294,21356.786],"angle":-34.1},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"rect":[-10.15,-32.4,-5,23.3]},{"z":4.5}]},

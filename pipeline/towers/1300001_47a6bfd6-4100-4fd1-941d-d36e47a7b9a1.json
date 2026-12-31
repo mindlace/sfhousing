@@ -18,7 +18,7 @@
       "why": "Few points show its sides; the aerial shows only its roof."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47936.26,29804.768],"angle":-39.5},
+  "frame": {"crs":"EPSG:7131","origin":[47937.859,29804.38],"angle":-39.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-29.1,-11.1],[32.8,-11.1],[32.8,10.65],[-29.1,10.85]]},{"z":3.45},{"z":4,"outline":[[-29.1,-9.49],[32.8,-9.63],[32.8,10.65],[-29.1,10.85]]},{"z":4.17,"outline":[[-29.1,-8.99],[32.8,-9.17],[32.8,10.17],[-29.1,10.85]]},{"z":7.61,"outline":[[-29.1,0.85],[32.8,0.49],[32.8,0.59],[-29.1,0.95]]}]},
@@ -34,9 +34,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a8b7987ebd93164abd3680aadd06eabf38f1cc39f7fa3838dba8223924c8a1b9",
+      "shape": "a4abf32c7d1406bf9ed081e9dbb529ad1eff78bcf9eaf2ed78ed0863afa1b1bc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bbb43afa1d99b3e6161e966547bfa886558eaf4bbff7e9e3bfee006ac424af83"
+      "points": "d069338c6fc6e85a847e627e78b6af238588d1ad7769753f09783a23048d19b4"
     }
   },
   "comparison": {

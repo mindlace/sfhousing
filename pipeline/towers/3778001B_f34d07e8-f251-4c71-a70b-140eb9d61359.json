@@ -18,7 +18,7 @@
       "why": "read from the 0.25 m height cells"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52382.914,26983.034],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52384.154,26982.714],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"south hipped roof","levels":[{"z":0,"rect":[-57.2,-17.8,46.6,-5.1]},{"z":4.4},{"z":7.5,"rect":[-51.2,-11.45,40.8,-11.35]}]},

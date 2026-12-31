@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e94fb188-6f5c-476b-8c82-5d459c311fbc",
-  "lots": ["0240002","0240003","0240020"],
+  "lots": ["0240002","0240003"],
   "sources": [
     "LiDAR",
     "City aerial p2023_rgb8cm",
@@ -14,7 +14,7 @@
       "why": "the LiDAR sees their tops, at 4.9 and 2.4 m; their undersides are not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52122.325,28787.216],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52122.325,28787.456],"angle":9.1},
   "outside": [
     {
       "part": "canopy +x",
@@ -114,9 +114,9 @@
       }
     ],
     "hashes": {
-      "shape": "b4714866abd03dfdcaab4172c3a5890fd12821a27f6c7adcdf707901f129dcaf",
+      "shape": "08914e182706db2016a8838284f2c2f8d31c0a707c673f7a7b60267fe17bdb90",
       "outside": "caf510f579105c263e7ba9bd6018cfa5b35041d66095d451430d8de7a3339bd5",
-      "points": "182b96be7d50f5ca2a6ffe3f72315d78daaae791495813cfb7a9cbc68514fc67"
+      "points": "3609f12c3017dc2e7c55971e67bfd2f96a25e0cb427b81993778126d9bd29000"
     }
   },
   "comparison": {

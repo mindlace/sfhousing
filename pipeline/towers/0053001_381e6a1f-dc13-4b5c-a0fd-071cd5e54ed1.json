@@ -14,7 +14,7 @@
       "why": "the points show the steps and landings and not what is under them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51396.722,30049.234],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51397.636,30049.223],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-12.6,-40.1],[11.2,-40.1],[11.2,-32],[10.45,-32],[10.45,21],[10.8,21],[10.8,26.6],[-12.3,26.6],[-12.3,21],[-11.95,21],[-11.95,-32],[-12.6,-32]]},{"z":10.5}]},

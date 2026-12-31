@@ -23,7 +23,7 @@
       "why": "no points reach it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44808.768,20322.54],"angle":-39.1},
+  "frame": {"crs":"EPSG:7131","origin":[44808.768,20322.78],"angle":-39.1},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-7.8,-21.9,9.9,20.8]},{"z":8.15}]},

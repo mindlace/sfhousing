@@ -18,7 +18,7 @@
       "why": "trees and the eaves hide parts of them; the points that remain agree"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48058.178,29422.053],"angle":-23.9},
+  "frame": {"crs":"EPSG:7131","origin":[48059.653,29421.693],"angle":-23.9},
   "shape": {
     "solids": [
       {"name":"south wing","levels":[{"z":0,"outline":[[-33.8,-36.5],[-5,-37],[7,-36.5],[22,-34.1],[36.2,-29.6],[49.9,-23.1],[40.4,-6],[28,-11.6],[15,-15.2],[4,-17.1],[-5,-17.4],[-33.8,-17]]},{"z":19.4}]},
@@ -43,9 +43,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1c432d4bb493ce4996850ae485203aa5e8d5db3ce19f1e7bf17d47622cf7bffc",
+      "shape": "b2b76396ca72538f2faba11b21277463902a524e9ac9c2e593a015bf6e6d3c96",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a151a9baa64076af18470b1612989debf4fd0fc836459180fcd0350a68e535b2"
+      "points": "572b39f18fc019c2314eb6956f42e66304dcfd5455f8e5e78819d994628c81d6"
     }
   },
   "comparison": {

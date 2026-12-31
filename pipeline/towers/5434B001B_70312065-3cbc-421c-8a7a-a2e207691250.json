@@ -13,7 +13,7 @@
       "why": "neighbouring buildings hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52400.848,21596.268],"angle":-16.2},
+  "frame": {"crs":"EPSG:7131","origin":[52400.84,21596.938],"angle":-16.2},
   "shape": {
     "solids": [
       {"name":"hall","box":[-12.6,-17.1,0,6,17.05,6.35]},

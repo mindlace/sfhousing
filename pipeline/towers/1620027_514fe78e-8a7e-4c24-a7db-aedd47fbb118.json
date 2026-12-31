@@ -13,7 +13,7 @@
       "why": "The points show a narrower neck under each unit; the box is drawn straight down."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45015.845,26847.708],"angle":3.5},
+  "frame": {"crs":"EPSG:7131","origin":[45016.496,26847.801],"angle":3.5},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-35.4,-15.15],[-3.4,-15.15],[-3.4,-10.3],[35.15,-10.3],[35.15,15.15],[3,15.15],[3,10.3],[-35.4,10.3]]},{"z":8}]},

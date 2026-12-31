@@ -39,7 +39,7 @@
       "why": "seen from above only; a few points at its edges"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51486.443,27958.313],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51486.443,27958.553],"angle":9.1},
   "outside": [
     {
       "part": "north canopy",
@@ -1339,9 +1339,9 @@
       }
     ],
     "hashes": {
-      "shape": "e186ddac29dac2b6e5b414a900abb1f812c27472c155f3b0f003ed15dd6f5e3f",
+      "shape": "f94405bcf4c9a704556363731d1f71063d28d5271dc667e2659ba8266d305745",
       "outside": "52aab26f2bd6df77557ccb7112a8e810260d71b15307659ff1955b1f1ad135c1",
-      "points": "5babf304261cf9736aa20c24f4054b904bc3d5afa1efd7492c07ec759c1d428d"
+      "points": "e42db81e4974380495225d55c7e2ab0a00c4f4d93051f28d66f00611470e3009"
     }
   },
   "comparison": {

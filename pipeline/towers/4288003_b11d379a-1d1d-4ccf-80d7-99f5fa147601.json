@@ -23,7 +23,7 @@
       "why": "several small ducts and units stand close together"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52928.167,24107.335],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[52929.407,24107.015],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-50.4,-14.2,46.6,14.3]},{"z":4.65},{"z":5.25,"rect":[-50.4,12,46.6,14.3]}]},

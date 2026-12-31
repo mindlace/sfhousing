@@ -18,7 +18,7 @@
       "why": "trees and shade hide whether part of them is an open porch"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47307.013,29221.26],"angle":-30.5},
+  "frame": {"crs":"EPSG:7131","origin":[47307.289,29221.318],"angle":-30.5},
   "shape": {
     "solids": [
       {"name":"main walls","levels":[{"z":0,"outline":[[-21.6,-3.3],[21.8,-3.3],[21.8,7.2],[-21.6,7.2]]},{"z":10.9}]},

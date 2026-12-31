@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "c0d5da1a-7dae-4858-94d6-6a3f80e0f981",
-  "lots": ["3741032","3741047"],
+  "lots": ["3741032","3741046","3741047"],
   "name": {"text":"One Steuart Lane","source":"https://www.openstreetmap.org/way/667097308"},
   "sources": [
     "LiDAR",
@@ -35,7 +35,7 @@
       "why": "the building beside it leaves few points there"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53136.098,28614.975],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53137.338,28614.655],"angle":44.9},
   "outside": [
     {
       "part": "entrance canopy",
@@ -1512,9 +1512,9 @@
       }
     ],
     "hashes": {
-      "shape": "cd67a645f928237e226fb37af5cae1633c74d8b2dd484cd5a6277d602914b1b3",
+      "shape": "f73954d1f56328381ec3d7fd9946d6ee9e0a1502202e4d0bba227273b92f41db",
       "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
-      "points": "d0e91fa4884f30eea164e78d9d359179fca2224a1ba5bdf6ef713b2224d74b60"
+      "points": "2bbfbf208cc11d260d9b47b1ac931366b3b8f9b6bf37c72b4341512d4dc3b9ac"
     }
   },
   "comparison": {

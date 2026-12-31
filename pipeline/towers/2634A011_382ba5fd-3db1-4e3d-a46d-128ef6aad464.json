@@ -28,7 +28,7 @@
       "why": "the points show its top and the face over the roof; it may belong to the next section of the same building"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47356.178,25319.875],"angle":22},
+  "frame": {"crs":"EPSG:7131","origin":[47356.228,25319.922],"angle":22},
   "shape": {
     "solids": [
       {"name":"lower half","levels":[{"z":0,"outline":[[-26,-8.6],[-17,-10.4],[-9,-11],[1.8,-11.05],[0.7,9.6],[-1.5,9.4],[-9,9.6],[-15,10.2],[-21.2,11.4]]},{"z":17.7}]},

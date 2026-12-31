@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "3384f273-fb5e-4c7d-9496-c0f66f033f59",
-  "lots": ["0268001A","0268006"],
+  "lots": ["0268001A","0268006","0268007"],
   "name": {"text":"Mills Tower","source":"https://en.wikipedia.org/wiki/Mills_Building_and_Tower"},
   "sources": [
     "LiDAR",
@@ -803,9 +803,9 @@
       }
     ],
     "hashes": {
-      "shape": "23399749e81c56c527491d91c0d61595e7e703acf73b7388f9df0824cc0fbdf8",
+      "shape": "378d78656ab3b6093ba725727b81a2e65be96d6c01e1716083b01d413949c12f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c8883b7e0196fa8167f3e72b6fa5bafac6f95a3339755b7edb3beadaf28c4072"
+      "points": "ea3cde224c24fd093c97b8bcd598682b5c1b31b9350f2c762eb9f91e387a4556"
     }
   },
   "comparison": {

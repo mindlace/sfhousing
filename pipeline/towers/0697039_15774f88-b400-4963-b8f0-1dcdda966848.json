@@ -41,7 +41,7 @@
       "why": "its underside is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49999.186,27944.212],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[49998.65,27944.68],"angle":9.1},
   "replaces": [
     {
       "bid": "29a0653f-8c37-465e-91d5-d9f94a010918"
@@ -532,9 +532,9 @@
       }
     ],
     "hashes": {
-      "shape": "648fd554dd9148a539e849fe9df29436bc3de0ef91d18bcda953041a968598bb",
+      "shape": "23abe75c46e0f3d4c16a066c808103c0f2fa1e984ac5c3187f455e8a031769a4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ab3e85487001ed0e514e3bd44a9be55536007c3a8d3c851bc02a05886d08398c"
+      "points": "83c209694400f26e739e97e2940bb51154834ac37e2fbe002b863490a110366a"
     }
   },
   "comparison": {

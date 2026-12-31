@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e8ab2e85-d109-42c7-aa19-cbffa86b71e6",
-  "lots": ["0311005","0311007","0311008","0311009","0311010","0311011"],
+  "lots": ["0311005","0311007","0311008","0311009","0311010","0311011","0311013"],
   "name": {"text":"88 Kearny Street","source":"https://en.wikipedia.org/wiki/88_Kearny_Street"},
   "sources": [
     "LiDAR",
@@ -62,7 +62,7 @@
       "why": "they stand on the mapped footprint but may belong to the buildings next door"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52109.377,28295.092],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[52110.617,28294.772],"angle":9},
   "outside": [
     {
       "part": "canopy",

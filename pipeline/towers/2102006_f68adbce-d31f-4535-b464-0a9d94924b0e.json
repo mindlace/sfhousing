@@ -18,7 +18,7 @@
       "why": "the points show the faces and the top, not the thickness exactly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44427.158,24107.97],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[44426.947,24108.116],"angle":3.4},
   "shape": {
     "solids": [
       {"name":"north hall","box":[-2.2,0.8,0,6.9,17.9,6.8]},
@@ -47,9 +47,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "068d1773bba86759eaab7434b28e6478f5a7275e00de0df1763b7f8dc3f3e79a",
+      "shape": "5c95a8ee4d533d5a0bc93a5040dc6d7ae56465df6ae062fc1a476067673810e0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bd04835765820992c7e91be389c7e84627925cb122bf67e4ce0047e5566849a5"
+      "points": "642f385f4490942578fed3f40ddee15fcfd5f2363d65c069110d46a40ccf19d0"
     }
   },
   "comparison": {

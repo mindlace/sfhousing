@@ -18,7 +18,7 @@
       "why": "The points show a thin line to 13.5 m at the front and rear of the roof deck; it is taken for an open fence, not a solid wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51193.869,27601.017],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51194.828,27600.155],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-11.2,-7.45,12.55,7.5]},{"z":11}]},
@@ -84,9 +84,9 @@
       }
     ],
     "hashes": {
-      "shape": "add57408b0e77274594c00651066fbbec5946361db01b9e370019eb207bfd36b",
+      "shape": "ebfac69c8a96dcaceb1374ebe1a3d6f4c810ff9d881600664fca0c5d8a9dc50f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4eabbd46ee186daa5eefef054a1c823d9e2f8d902c5f5200dc33bbc2fcffbab1"
+      "points": "a4f2ff23287d81ec0094940f88d690cc229fe86cb38614f62d4cc3085afaa730"
     }
   },
   "comparison": {

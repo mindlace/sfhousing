@@ -28,7 +28,7 @@
       "why": "the points see their tops, not the gap below"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53135.998,26914.401],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53137.238,26914.081],"angle":44.9},
   "outside": [
     {
       "part": "south end screen",
@@ -224,9 +224,9 @@
       }
     ],
     "hashes": {
-      "shape": "7c227c4beb926fc0cd0ca7167ba3cc948991a645880988f6008c8824ed3a5f75",
+      "shape": "3183677bef3945bfa60e21dd9bc483f8fd653f53444a735276f56b03b3da2656",
       "outside": "c4a31e0a677d5969e36a2d6e84989769dd337aa3e2e1aa547957d7bed3d1087d",
-      "points": "1e245f8e1e2e573dd0b059da0d0abe3a48a987a7247071acfb6efea5741d52c4"
+      "points": "e3709c761d8c7ccaff37c7b1feffd91e32a8d0d86e2e0346cbd4794d4e61ff38"
     }
   },
   "comparison": {

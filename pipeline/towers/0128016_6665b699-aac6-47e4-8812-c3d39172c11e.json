@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "6665b699-aac6-47e4-8812-c3d39172c11e",
-  "lots": ["0128016","0128021"],
+  "lots": ["0128016","0128020","0128021"],
   "name": {"text":"Royal Towers","source":"https://www.openstreetmap.org/way/257026417"},
   "sources": [
     "LiDAR",
@@ -45,7 +45,7 @@
       "why": "few points under the roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51251.862,29403.621],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51251.43,29403.54],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"podium","box":[-18.25,-16.2,0,23.6,23.6,11.68]},
@@ -807,9 +807,9 @@
       }
     ],
     "hashes": {
-      "shape": "3bb3c74815c3415ce5ee0be98b5601a905be34421d78428202c5bcad99bda677",
+      "shape": "25c5c6ea75b755a6dfa492df1a400dcd8a8042734a6a054b9943d00b1aa40f89",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1276a8d3e7cae6eab0069993aca7af2f098a5723548a4f3067927a2b1a7e52a6"
+      "points": "8b6cbac671818ebeb59b1482324765024ecb1e8bd2d98fc6c81fb84dec171e71"
     }
   },
   "comparison": {

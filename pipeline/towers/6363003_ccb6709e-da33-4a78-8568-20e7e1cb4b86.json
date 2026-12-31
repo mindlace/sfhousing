@@ -18,7 +18,7 @@
       "why": "The points show their roofs and sides, not how open they are."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51307.307,19574.825],"angle":-19.3},
+  "frame": {"crs":"EPSG:7131","origin":[51307.142,19575.106],"angle":-19.3},
   "shape": {
     "solids": [
       {"name":"ground floors","levels":[{"z":0,"outline":[[-6.9,-14],[7.2,-14],[7.2,-2],[5.7,-2],[5.7,2.3],[7.2,2.3],[7.2,14.5],[-6.9,14.5]]},{"z":3.55}]},

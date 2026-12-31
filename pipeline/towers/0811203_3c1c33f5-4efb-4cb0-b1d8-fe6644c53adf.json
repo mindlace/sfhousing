@@ -28,7 +28,7 @@
       "why": "seen only from above; taken from the lowest points on their faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50699.697,27065.159],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[50699.697,27065.399],"angle":9},
   "outside": [
     {
       "part": "body",
@@ -97,9 +97,9 @@
       }
     ],
     "hashes": {
-      "shape": "f4bfc4526eb30225dff568d59ed21f082e34efe509630ebf254a7f134fdcde4a",
+      "shape": "1fc87bb11c4a25a6de13cc0ddcfc542767390229b38173a4be878007fd71d46a",
       "outside": "4d557c4e76a1a7cab66aabd99f75d26eb3e150fb929242e960dfdb354dc473dc",
-      "points": "d7306a6be4f1f8d95e1f3ff05808ed51456760ce854e279a3d3eeb5e43685fec"
+      "points": "52fb714051596061d32fbb2f1621f8fa890eb3d28585d59bcb6fee7320fe10b5"
     }
   },
   "comparison": {

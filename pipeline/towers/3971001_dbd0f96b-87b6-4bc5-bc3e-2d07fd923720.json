@@ -23,7 +23,7 @@
       "why": "the points give the parapets' height, and their thickness only roughly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51623.392,25531.504],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51624.917,25531.389],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"base and parking deck","levels":[{"z":0,"outline":[[-30.6,-58.1],[30.35,-58.1],[30.35,59],[-30.6,58.2]]},{"z":5.75}]},
@@ -270,9 +270,9 @@
       }
     ],
     "hashes": {
-      "shape": "f86c1d6a06f688c4ca9e097077825660dc710e063d6935902abf26bceb4846cf",
+      "shape": "78c879b8105de0844cd1452a197b4c5c482c9ae1683e2d5d9a8bbb379284ae73",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "35c451f512508946a5f377dd16bac91e63cf62f06aa56963cda6926d891c239f"
+      "points": "6813ab6299b4a1adee8c199262fcf5fd23871fc8c221dbf2121a4078716ac721"
     }
   },
   "comparison": {

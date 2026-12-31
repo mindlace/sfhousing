@@ -23,7 +23,7 @@
       "why": "stands for several small machines at 25.4 to 27.6 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52121.529,25900.013],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[52121.455,25900.767],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-10,-19.4],[5.8,-19.4],[5.8,16.3],[-30.7,16.3]]},{"z":24}]},

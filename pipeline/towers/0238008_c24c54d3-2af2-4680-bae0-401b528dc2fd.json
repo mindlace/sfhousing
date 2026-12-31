@@ -48,7 +48,7 @@
       "why": "the eaves hide it; the photos show it dark and set back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52328.764,28817.082],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52329.621,28816.946],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-19,-16.71,14.58,16.79]},{"z":13.5},{"z":13.5,"rect":[-19.42,-17.13,15,17.21]},{"z":91.45},{"z":91.45,"rect":[-20,-17.71,15.58,17.79]},{"z":93}]},

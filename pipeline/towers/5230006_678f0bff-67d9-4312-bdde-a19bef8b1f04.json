@@ -23,7 +23,7 @@
       "why": "The points give its line and height, not its thickness."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52522.151,23440.144],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52521.85,23440.214],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"north hall","levels":[{"z":0,"rect":[-27.3,-9.6,23.9,38.6]},{"z":7.4},{"z":8,"rect":[-27.3,13.45,23.9,13.55]}]},

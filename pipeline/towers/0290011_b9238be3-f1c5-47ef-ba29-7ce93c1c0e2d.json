@@ -45,7 +45,7 @@
       "why": "the points show their tops and no underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52398.658,28549.197],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52398.658,28549.437],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"slab","box":[-26.15,-6.6,8.05,35.35,14.65,85.75]},

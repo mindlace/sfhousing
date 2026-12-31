@@ -13,7 +13,7 @@
       "why": "The side points of the bays begin near this height; trees hide the lowest part."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50656.794,27533.582],"angle":9.5},
+  "frame": {"crs":"EPSG:7131","origin":[50657.911,27533.244],"angle":9.5},
   "shape": {
     "solids": [
       {"name":"school","levels":[{"z":0,"outline":[[-48.6,-20.7],[-23.6,-20.7],[-23.6,-7.4],[-1.1,-7.4],[-0.9,-4.8],[-0.3,-2.2],[0.8,0.7],[47.4,0.7],[47.4,15.4],[-15.5,15.4],[-15.5,0.6],[-48.6,0.6]]},{"z":11.7}]},
@@ -42,9 +42,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b633219bd08182b17b2b131c75bb7a56fb6d87090e85c26343884a2d92dc1781",
+      "shape": "a0e1b00e01b448c06e27a7268d88ce399c5d200c2b4db3e7200342a697d228a3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a6e5367be9bb4023e3fbb62de2c2adae152aa2bfc57aa158296e67f09c858356"
+      "points": "5c2f9001edf658d60cb0ebe72703c46f50a41e4a4987234b520f0c51085725dc"
     }
   },
   "comparison": {

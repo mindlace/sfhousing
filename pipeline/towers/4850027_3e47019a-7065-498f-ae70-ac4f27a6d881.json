@@ -18,7 +18,7 @@
       "why": "they stand against the next buildings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53361.21,21124.715],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53361.476,21124.851],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.5,-11.6,14.4,13.6]},{"z":4.45},{"z":5.07,"rect":[-0.4,-11.6,-0.3,13.6]}]},
@@ -37,9 +37,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2887cc49f25fc8c6dfc9bc1af8dec47331a7818d65bd02da4329a564ad876e37",
+      "shape": "712e9c931fc2eb38bff04953cdefcfea2d49ef7af7921a9f839ed19a4d11488e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "dbdc50c7cc4486c0bb3feb80a75f4e2bf7bf896507f8795db914eb7dd177e287"
+      "points": "7e7de4cc993f40110b2c8f5f7c59acccc775e7f8d0fdace8cd7ca7fa4137417a"
     }
   },
   "comparison": {

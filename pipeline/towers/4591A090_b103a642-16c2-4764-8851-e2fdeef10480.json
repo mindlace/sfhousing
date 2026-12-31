@@ -18,7 +18,7 @@
       "why": "Few points fall between the door jambs at the west end; a closed door is drawn flush with the wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55794.35,21413.285],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55795.59,21412.965],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-91.7,-11.95,92.4,12.6]},{"z":26.2}]},

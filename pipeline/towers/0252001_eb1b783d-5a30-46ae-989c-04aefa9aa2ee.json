@@ -46,7 +46,7 @@
       "why": "the points show only its slope and landing"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51139.76,28558.493],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[51140.649,28558.732],"angle":9.3},
   "replaces": [
     {
       "bid": "608dbbaf-8044-4823-b78b-1ea401acc80c"

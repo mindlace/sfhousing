@@ -18,7 +18,7 @@
       "why": "the points show their roofs and only parts of the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49063.379,22959.57],"angle":-4.2},
+  "frame": {"crs":"EPSG:7131","origin":[49062.807,22957.445],"angle":-4.2},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-9.35,-15.15,-0.3,15.15]},{"z":9.98,"rect":[-9.35,-15.15,-0.3,15.15]},{"z":12.1,"rect":[-4.1,-15.15,-0.3,15.15]}]},

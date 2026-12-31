@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f5b6e9e9-6ec0-4d17-9397-a3eb0045fcfa",
-  "lots": ["3708043","3708059"],
+  "lots": ["3708043","3708044","3708059"],
   "name": {"text":"595 Market Street","source":"https://en.wikipedia.org/wiki/595_Market_Street"},
   "sources": [
     "LiDAR",
@@ -31,7 +31,7 @@
       "why": "the paving is seen that far under the wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52334.464,28355.298],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52335.704,28354.978],"angle":44.9},
   "outside": [
     {
       "part": "band under the second floor",
@@ -100,9 +100,9 @@
       }
     ],
     "hashes": {
-      "shape": "b4ad9dfff602ce37e803cbcda0311e27b689d556683c0bdca3b86aa9750b040b",
+      "shape": "6fdaf95e7013ef0c7537da9e74651d86f48db1528ec838eaa275197bb4e4958d",
       "outside": "91e83775279929c7685273a7f17158b88548ba81adb4b7dd805b6068eba902bc",
-      "points": "3e0cfd879881ff624e1e1f2fe6d7b47354bbadf0d225c5707bccc879460d7bd6"
+      "points": "ca703d3c91ca316ce3769d6d86b3406fa18c3e4680ad2143af999e829a8a7d27"
     }
   },
   "comparison": {

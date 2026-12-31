@@ -23,7 +23,7 @@
       "why": "the points show only its top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45396.643,20010.323],"angle":-2.5},
+  "frame": {"crs":"EPSG:7131","origin":[45397.552,20009.983],"angle":-2.5},
   "shape": {
     "solids": [
       {"name":"low hall","levels":[{"z":0,"outline":[[-18.9,-1.5],[7.9,-1.5],[7.9,3.3],[12.2,3.3],[12.2,14.4],[-10,14.4],[-10,6.6],[-18.9,6.6]]},{"z":3.27}]},
@@ -44,9 +44,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c867432a416095a13b5c53d8cbc00cc6e766a9eb96c2da846b8fdbf5dcf81399",
+      "shape": "a54913e5f879eaee8d434eda277e68a76680c8e4e8f886adb1ca403d24cda448",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "807a89b1ad85088534bb60fed1c0ca36606d1b57a4d13cbfddd231e4d963f21f"
+      "points": "f54266f795b2975536d1c3e4699ce9536cfb3b672a702d8443fd1d3028e7f074"
     }
   },
   "comparison": {

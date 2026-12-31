@@ -28,7 +28,7 @@
       "why": "read from the few wall points; the eaves hide most of the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49886.259,30338.205],"angle":13.6},
+  "frame": {"crs":"EPSG:7131","origin":[49886.712,30338.499],"angle":13.6},
   "shape": {
     "solids": [
       {"name":"main walls","box":[-25.6,-10.2,0,30,-0.5,5.4]},

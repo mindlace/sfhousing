@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a3786c73-f77f-41bc-ae22-136f2e826a74",
-  "lots": ["5285A002","5285A005","5285A010","5285A011"],
+  "lots": ["5285A002","5285A010","5285A011"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,15 @@
       "why": "it stands against the taller neighbour, so no points show it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52399.645,23283.708],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52399.812,23284.001],"angle":-35.4},
+  "replaces": [
+    {
+      "bid": "city-0003174",
+      "alsoOn": [
+        "5285A005"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"north bay","levels":[{"z":0,"rect":[-49.4,-15.4,-19,14.8]},{"z":6.6},{"z":7.1,"rect":[-48.4,-6,-25,14.7]},{"z":7.65,"rect":[-38,6,-31,11]}]},

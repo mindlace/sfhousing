@@ -18,7 +18,7 @@
       "why": "read from the top points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53141.061,20329.417],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53142.301,20329.097],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"terrace","levels":[{"z":0,"rect":[-23,-18.5,20.4,19]},{"z":0.95}]},
@@ -71,9 +71,9 @@
       }
     ],
     "hashes": {
-      "shape": "67776de2c61146fb7aa00d8aaa89080f00c77caa7807dc69dd64fba72bd12b79",
+      "shape": "c1cade524c6a9a23ba8f012f6da61570342b576f2cc47ce64d26d5f6bee9631b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f1005e0c3255a0331de674f0d776f3106feee9b01fc628f8ebc0e94393070686"
+      "points": "a2b56ec08bc222f3759f3c4b80dd80bbef7d43de265defb92a97503115649c49"
     }
   },
   "comparison": {

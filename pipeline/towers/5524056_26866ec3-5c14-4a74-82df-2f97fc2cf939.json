@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "26866ec3-5c14-4a74-82df-2f97fc2cf939",
-  "lots": ["5524056","5524077","5524078","5524080"],
+  "lots": ["5524056","5524077","5524078"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -23,7 +23,7 @@
       "why": "read from the slopes in the points; the aerial shows only its landings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51286.49,23517.461],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[51287.73,23517.141],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-16.5,-13.5],[15.1,-13.5],[15.1,-9.5],[12.7,-9.5],[12.7,-0.3],[15.1,-0.3],[15.1,15.6],[3.3,15.6],[3.3,7.7],[-16.5,7.7]]},{"z":8.3}]},
@@ -75,9 +75,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "6597a74fd6198bdbce64d9269be8a6944a8e3f1be2dd3722c7bef4fe7679a76c",
+      "shape": "f312e70a843cd1c5d4168eda5cb2c75752384c3a4b9b6cae52bedab33f2214e7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "fb123cf9ef55567e775ef767fc40cceddad58c7c394d1b8ca19f013f58d98bcf"
+      "points": "0f8584f5547ff0fe19f5a18dd62cccf337d9b778c4dff77ea5c1e3e23afaa95e"
     }
   },
   "comparison": {

@@ -24,7 +24,7 @@
       "why": "the corridors may be open on the court side; the points show their roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49839.92,25516.141],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[49840.928,25516.204],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-27.8,-71],[-7.9,-71],[-7.9,68],[-16.1,68],[-16.1,53],[-25.6,53],[-25.6,49.4],[-27.8,49.4]]},{"z":14.2}]},
@@ -107,9 +107,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "89915dcd655a6d479f87b8952276ab88e24fa54667ecc4cb7aa0b9d238be8fb5",
+      "shape": "920a9be6fd8b5314fb6d6058b74d28732b0da29ad0200ca159dd230912ccabf1",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4cd958f690abc20b7a6300f99bff36570afa2e8c400ec44dafe9427680c557d0"
+      "points": "74750cccb6e9db00d2db5356853e89c7836029be495a92b4bc01d2d32f954d13"
     }
   },
   "comparison": {

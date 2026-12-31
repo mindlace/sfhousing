@@ -13,7 +13,7 @@
       "why": "the points show the top of the roof only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47848.221,29782.57],"angle":-26.5},
+  "frame": {"crs":"EPSG:7131","origin":[47850.194,29781.477],"angle":-26.5},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-21.4,-7.2,21.2,7.1]},{"z":5.3}]},
@@ -32,9 +32,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2837d93a0b32fbda066f1ce29a74266c71904e174e1b9718603cdfae470503a7",
+      "shape": "bf661e286416367e50f10183ea533411903f749d70272d0e9ff3e821d7c94ab3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "47d71d83d1ed9a427b7ff5fbe948ba9725fc97e7a3f734c7f38f8407bcda9f1a"
+      "points": "a47d1475ec0dcd3b710656c2eb28067ac2738ed08beff858436b5b29cedcf3c8"
     }
   },
   "comparison": {

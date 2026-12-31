@@ -13,7 +13,7 @@
       "why": "the points give the height and the outer face only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52214.624,22846.34],"angle":19.5},
+  "frame": {"crs":"EPSG:7131","origin":[52215.235,22845.986],"angle":19.5},
   "shape": {
     "solids": [
       {"name":"main roof","levels":[{"z":0,"outline":[[-80,-14.8],[80,-14.8],[80,10.6],[-80,10.6]]},{"z":5.35},{"z":5.95,"outline":[[-80,10.5],[80,10.5],[80,10.6],[-80,10.6]]}]},

@@ -13,7 +13,7 @@
       "why": "the points show only their tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48230.002,21821.108],"angle":0.4},
+  "frame": {"crs":"EPSG:7131","origin":[48230.382,21820.177],"angle":0.4},
   "shape": {
     "solids": [
       {"name":"classrooms","box":[-28,-4.5,0,25.1,6.2,8.6]},

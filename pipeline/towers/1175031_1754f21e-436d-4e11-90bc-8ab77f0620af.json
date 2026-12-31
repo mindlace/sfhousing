@@ -28,7 +28,7 @@
       "why": "the points show the paving that the stair stands on; what is below is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48398.153,26941.007],"angle":14.1},
+  "frame": {"crs":"EPSG:7131","origin":[48398.211,26940.839],"angle":14.1},
   "shape": {
     "solids": [
       {"name":"west block","box":[-18.3,-7.9,0,-9.3,8.8,13.2]},
@@ -94,9 +94,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1423027c08c6e97147f14449cf269e23e6d137d5fe413754e84cd91ba38e0fda",
+      "shape": "bfd0f469b34ff2ef2777829fc56d46c938032a9d51b60331aeb8a42c2b31e639",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "89c7e51eb36a7f029de8033699174a60d7dcf400c55d3dc8545687a382604e7f"
+      "points": "080f31889bb7c1f6c27fdec620eeb108a7e7064efeb05d68fd3dee8948be9f56"
     }
   },
   "comparison": {

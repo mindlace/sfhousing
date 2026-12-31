@@ -28,7 +28,7 @@
       "why": "The points show its roof and some ground under it; how far it is closed is not known."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47989.69,29760.438],"angle":-40},
+  "frame": {"crs":"EPSG:7131","origin":[47991.289,29760.05],"angle":-40},
   "shape": {
     "solids": [
       {"name":"west part","levels":[{"z":0,"outline":[[-29.8,-11.431],[10.45,-11.254],[10.352,10.946],[-29.898,10.769]]},{"z":3.46},{"z":4.05,"outline":[[-29.808,-9.761],[10.442,-9.584],[10.352,10.946],[-29.898,10.769]]},{"z":7.645,"outline":[[-29.852,0.429],[10.398,0.606],[10.397,0.706],[-29.853,0.529]]}]},

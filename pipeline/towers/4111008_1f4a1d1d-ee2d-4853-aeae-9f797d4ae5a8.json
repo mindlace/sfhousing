@@ -18,7 +18,7 @@
       "why": "the raised flaps may be open along their eaves"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53637.501,25063.655],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53638.565,25063.512],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-30.4,-8.8,30.2,8]},{"z":14},{"z":17.5,"rect":[-30.4,-0.5,30.2,-0.4]}]},

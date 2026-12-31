@@ -18,7 +18,7 @@
       "why": "only their tops were measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50352.288,25947.087],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[50353.218,25947.099],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"west house, upper step","levels":[{"z":0,"rect":[-26.2,-5.6,-16.5,5.2]},{"z":9.25},{"z":9.9,"rect":[-26.2,-5.6,-16.5,-5.5]}]},

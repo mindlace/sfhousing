@@ -18,7 +18,7 @@
       "why": "few points reach the walls under the eave; the low points and the east wall give the line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47844.177,29744.397],"angle":-26.7},
+  "frame": {"crs":"EPSG:7131","origin":[47845.447,29744.386],"angle":-26.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-17.1,-15.1],[19.4,-15.1],[19.4,9],[-17.1,9]]},{"z":6}]},

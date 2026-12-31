@@ -33,7 +33,7 @@
       "why": "too thin for the points to measure"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53271.944,27672.458],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[53272.98,27671.269],"angle":45},
   "outside": [
     {
       "part": "canopy, corner",
@@ -62,9 +62,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "8359336667733f42490ddc299857b5b78b3341874c629b019cde7bc490ec542f",
+      "shape": "ece73d517149fd681124b001febe9f53ec464d115550cac60b970694801f4862",
       "outside": "f62376642143c153570214d725a4acf76f8bbf658eeeef9d9cb1bacefadf3536",
-      "points": "fa4d1843270f8dfaea2ba16704b45459410fdc4f2eedaffcf1dc2681eb2b828b"
+      "points": "90b1a94985a66874866bd6ee14c7ab37a4ef91d0922c05b31e48ae15c55fcc0e"
     }
   },
   "comparison": {

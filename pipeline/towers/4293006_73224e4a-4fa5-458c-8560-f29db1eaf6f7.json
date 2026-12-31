@@ -13,7 +13,7 @@
       "why": "read from a band of points one or two cells wide"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53268.561,24282.218],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53268.08,24283.07],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"warehouse west","levels":[{"z":0,"outline":[[-16.5,-9.4],[-1.2,-9.4],[-1.2,8],[-16.5,8]]},{"z":4.4},{"z":4.8,"outline":[[-16.5,-1.1],[-1.2,-1.1],[-1.2,-1],[-16.5,-1]]}]},

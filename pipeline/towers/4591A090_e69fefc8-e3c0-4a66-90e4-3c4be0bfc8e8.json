@@ -19,7 +19,7 @@
       "why": "the old roof sags and has holes; the sags are evened out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55047.407,21051.621],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55048.251,21051.856],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-37.35,-27,37.35,27]},{"z":5}]},

@@ -13,7 +13,7 @@
       "why": "The points show its roof and north end; its other walls are hidden by the yard."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52248.951,23166.951],"angle":-35.3},
+  "frame": {"crs":"EPSG:7131","origin":[52249.326,23167.229],"angle":-35.3},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-11.8,-34.3],[10.9,-34.3],[11.3,33],[-11.8,33]]},{"z":8.12},{"z":8.79,"outline":[[-0.25,-34.3],[-0.15,-34.3],[-0.15,33],[-0.25,33]]}]},
@@ -29,9 +29,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "abb3992b4357b675111e3e8d795158e58760e96da0c17fcadb63a659a2320962",
+      "shape": "6a2ba738b42f18ebc86d88ff6395130adfd174f9395dc6c74bb2d825eff386ad",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "09c92a850b517771cc15ea7caeabc3a74d5d27f2b6fd8103fb5e90631bd37b75"
+      "points": "52cae533baca70497875dd9ecf857ecba1763466f39531af9fa49a249b0fdef1"
     }
   },
   "comparison": {

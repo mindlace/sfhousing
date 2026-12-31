@@ -18,7 +18,7 @@
       "why": "the points are few under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45619.121,27471.268],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[45619.437,27471.579],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-12.95,7.5],[11.9,7.5],[11.9,16],[-4,16],[-4,14.55],[-12.95,14.55]]},{"z":3.94}]},

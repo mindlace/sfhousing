@@ -13,7 +13,7 @@
       "why": "neighbouring buildings hide the lower walls from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50991.262,26471.504],"angle":-38.1},
+  "frame": {"crs":"EPSG:7131","origin":[50991.923,26471.235],"angle":-38.1},
   "shape": {
     "solids": [
       {"name":"street front, north part","levels":[{"z":0,"rect":[-19.6,-0.9,-12.9,23.1]},{"z":9.3},{"z":10.08,"rect":[-19.6,-0.9,-19.5,23.1]}]},

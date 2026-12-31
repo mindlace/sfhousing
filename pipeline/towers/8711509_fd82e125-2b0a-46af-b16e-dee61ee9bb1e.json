@@ -28,7 +28,7 @@
       "why": "points show it only near the west end; carried along the whole front"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53261.485,26123.913],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53262.725,26123.593],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"south slab","levels":[{"z":0,"rect":[-56.4,-9.8,39.5,-2.9]},{"z":20.8}]},
@@ -77,9 +77,9 @@
       }
     ],
     "hashes": {
-      "shape": "1c024307b1c270a9aec5414ab269dd68b20c928b25955b78915c5558167adad8",
+      "shape": "96731d6573bbcabbd6001948a03a38bafe865ba4285fd40e760bdea6931351e7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9"
+      "points": "f0277ef3ab653d992a40d8e509d4eae940e76c15eaeafbee5434c8da9c73e1f6"
     }
   },
   "comparison": {

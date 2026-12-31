@@ -37,7 +37,7 @@
       "why": "the canopy hides how deep it is"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52471.194,28222.845],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52471.194,28223.085],"angle":44.8},
   "outside": [
     {
       "part": "canopy",
@@ -135,9 +135,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5056723ec642d3faa2fece49b9813880c2ef174e434e23955bb9a881e89ca840",
+      "shape": "025dd222226e2679e8bd79a667160f975d82e923bddafe25d4f90c7d0d5a1f30",
       "outside": "bd056d1e28a082b3c81635d2bbbf8fdbd7b95fdc4e732e35ba56ddc742731e2d",
-      "points": "eadc92aafa4ca00ea275eb9610e0dcbe22254ccb3ed5315e69bbe9a4d317cbe8"
+      "points": "4395bc9e3865e793c95cc64247d5f1b881ac1e41117aaf4a301ae0140277169f"
     }
   },
   "comparison": {

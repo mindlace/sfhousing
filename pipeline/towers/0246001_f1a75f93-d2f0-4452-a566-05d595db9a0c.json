@@ -14,7 +14,7 @@
       "why": "the gap is too narrow for the LiDAR to see into"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51183.447,28624.765],"angle":8.8},
+  "frame": {"crs":"EPSG:7131","origin":[51183.97,28624.37],"angle":8.8},
   "shape": {
     "solids": [
       {"name":"chapel","levels":[{"z":0,"outline":[[-15.5,-2.9],[-12.9,-6.2],[8.6,-6.2],[8.6,4],[-12.9,4],[-15.5,0.7]]},{"z":14.7},{"z":20.45,"outline":[[-10.6,-1.12],[-10.55,-1.15],[4.7,-1.15],[4.7,-1.05],[-10.55,-1.05],[-10.6,-1.08]]}]},
@@ -55,9 +55,9 @@
       }
     ],
     "hashes": {
-      "shape": "3637213929d14fea2c735c8e0fb2eddaf3f63558b69b58863ad158922b6e8200",
+      "shape": "e991dcd71425a76b328009b29d3f673adb38b165ce5f645945a10590971c7692",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4b165b82a3b7cad4ff347a56a1d3e51b15c8400920ef18b9d3c1577b9e009d4f"
+      "points": "be1c7d873e161944e49dd62711adba70352c938a3292f593d77b142aebcc8cc5"
     }
   },
   "comparison": {

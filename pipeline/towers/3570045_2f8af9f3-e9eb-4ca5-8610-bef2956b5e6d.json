@@ -18,7 +18,7 @@
       "why": "the points show only the top and the outer face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50788.418,25591.753],"angle":4.1},
+  "frame": {"crs":"EPSG:7131","origin":[50788.852,25591.588],"angle":4.1},
   "shape": {
     "solids": [
       {"name":"hall","box":[-15.8,-15.3,0,16.1,15.3,5.85]},
@@ -35,9 +35,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "d4533b1cec0578784745e8c5598590e339bf3f5742f2c00acf8a0f385e078e07",
+      "shape": "017925cecb0d160f44c1f55f9821702dd0019f96186213ea54ac7a922da8b238",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "68d9151ff266de2df01f4fba1bcc1e888cc90f78366c27752340e15e3279ab03"
+      "points": "eb5a7f7a324614fd75806a52e377895d59a76e2a13bd515eb8e049bf72d3ddcd"
     }
   },
   "comparison": {

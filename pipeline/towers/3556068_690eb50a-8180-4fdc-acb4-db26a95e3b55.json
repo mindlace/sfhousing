@@ -23,7 +23,7 @@
       "why": "read from sparse points past the footprint and the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50180.081,25706.99],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50180.633,25707.039],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-17.1,-0.7],[1.9,-0.7],[1.9,15.6],[-17.1,15.6]]},{"z":11.72},{"z":12.13,"outline":[[-9.05,-0.7],[-8.95,-0.7],[-8.95,15.6],[-9.05,15.6]]}]},

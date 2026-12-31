@@ -18,7 +18,7 @@
       "why": "Only the outer faces and tops are measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49284.667,26072.033],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[49285.722,26071.948],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"block","box":[-10.6,-29.7,0,10.4,29.5,14.7]},

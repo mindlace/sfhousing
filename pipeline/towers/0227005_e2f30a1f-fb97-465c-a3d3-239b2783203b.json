@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e2f30a1f-fb97-465c-a3d3-239b2783203b",
-  "lots": ["0227005","0227006","0227006A","0227007","0227008","0227009","0227010","0227011","0227028"],
+  "lots": ["0227005","0227006","0227006A","0227007","0227008","0227009","0227010","0227028"],
   "name": {"text":"505 Montgomery Street","source":"https://en.wikipedia.org/wiki/505_Montgomery_Street"},
   "sources": [
     "LiDAR",
@@ -38,7 +38,7 @@
       "why": "too thin for the points, which show only its height"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52108,28881.859],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52110.254,28881.561],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-19.81,-17.2],[18.77,-17.2],[18.77,-2.6],[15.6,-2.6],[15.6,3.7],[18.77,3.7],[18.77,18.32],[-19.81,18.32]]},{"z":12}]},

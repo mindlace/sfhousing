@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4123ebf6-a4ac-4777-b17d-a99afaafecc3",
+  "lots": ["4755044"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "about 0.4 m",
+      "why": "the points show the tops of the parapets but not their inner faces"
+    },
+    {
+      "what": "east wall",
+      "value": "x 9.9 m",
+      "why": "the next hall stands against it, so no points show the wall"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54241.349,21435.035],"angle":-35.5},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-9.8,-30.5],[9.9,-30.5],[9.9,30.4],[-9.8,30.4]]},{"z":5.52,"outline":[[-9.8,-30.5],[9.9,-30.5],[9.9,30.4],[-9.8,30.4]]},{"z":6.14,"outline":[[9.8,-30.5],[9.9,-30.5],[9.9,30.4],[9.8,30.4]]}]},
+      {"name":"west parapet","box":[-9.8,-30.5,0.5,-9.4,30.4,6.95]},
+      {"name":"east parapet","box":[9,-30.5,0.5,9.9,30.4,7.1]},
+      {"name":"south parapet","box":[-9.8,-30.5,0.5,9.9,-30.1,6.95]},
+      {"name":"north parapet","box":[-9.8,30,0.5,9.9,30.4,6.95]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain low hall with a sloping roof and parapets on all sides, walls within 0.1 m of the points. The 0.4 m shared with the neighbour is the common wall, and the east parapet is under 1 m low, which nobody would notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "253f856d19076dab36ef7b216417208a3a028d2be3481aa05f90aa0fb771c620",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "000bf22b0e772fcaab277650ff5f5b21a50bc8325d90adb38ce390508692242d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "cacd05075f2d3db4491e6136684777a4d43b34e733791df974bad50bf58a5ece",
+      "today": "d7193713b2e8e0a5f4e63cd6bc9bbef076e78ec64243c3714a77d3f4a9ef5d38",
+      "points": "3eff1a4837ded381ce83ef5b9494c2eece9d0df262436170611dfc49ac8e740a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 101543,
+    "trees": null,
+    "today": {
+      "wallM": 0.088,
+      "roofM": 0.236,
+      "triangles": 138
+    },
+    "model": {
+      "wallM": 0.053,
+      "roofM": 0.107,
+      "triangles": 38
+    }
+  }
+}

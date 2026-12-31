@@ -13,7 +13,7 @@
       "why": "the buildings beside it hide it from the LiDAR"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51307.764,25240.244],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51307.764,25240.484],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-10.7,-25.5,8.8,25.2]},{"z":11.85,"rect":[-10.7,-25.5,8.8,25.2]},{"z":16.4,"rect":[-1.15,-25.5,-1.05,25.2]}]},

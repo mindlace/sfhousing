@@ -13,7 +13,7 @@
       "why": "too few points reach it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51800.054,25780.598],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51798.744,25781.461],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"rect":[-13.1,-12,14.4,0.5]},{"z":5.1},{"z":5.4,"rect":[-0.75,-12,-0.6499999999999999,0.5]}]},
@@ -41,9 +41,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "4938f625d417d678dcc80dd64e17bc720971a3548dd8b1c25b5a19d82459a3ab",
+      "shape": "1c63f134fe3b954846343e27a76e0e9d5c654548471450e541cfface06a05e76",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c3fd7fb797f379b473e2b9480e1bb3a7487ff70d2cd75d30923be0314e826a33"
+      "points": "ae65e05e37d546319dbd1cb36cfda355c2372b1af5fc9988686019da7b50e9ff"
     }
   },
   "comparison": {

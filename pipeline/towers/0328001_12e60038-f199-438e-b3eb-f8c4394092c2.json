@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "12e60038-f199-438e-b3eb-f8c4394092c2",
-  "lots": ["0328001","0328002","0328004"],
+  "lots": ["0328001"],
   "name": {"text":"James C. Flood Building","source":"https://en.wikipedia.org/wiki/Flood_Building"},
   "sources": [
     "LiDAR",
@@ -25,7 +25,7 @@
       "why": "the points show their tops and few of their walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51917.373,28049.623],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51917.373,28049.863],"angle":9.2},
   "outside": [
     {
       "part": "Market Street cornice and parapet, round the corner",
@@ -82,9 +82,9 @@
       }
     ],
     "hashes": {
-      "shape": "81475a1ba8bc51a7f0657959be9dbce70481cd246cfbfa92a7c142c7bd11dc66",
+      "shape": "7acf795e5b96640d8d0e3e490be71d993a7002a63060b32c5f960699e43f66ed",
       "outside": "715c69c0e30b2afaa30bf6e7749521830f10d1aedb99797caa2485655ecab884",
-      "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac"
+      "points": "b121b227a74e77eb3e7ace30ba2494c7d677a38e519996673911d88ab038932a"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "the eaves pass the wall by about 0.3 m, too little to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45682.906,29600.055],"angle":5.4},
+  "frame": {"crs":"EPSG:7131","origin":[45682.906,29600.295],"angle":5.4},
   "shape": {
     "solids": [
       {"name":"aisles","levels":[{"z":0,"outline":[[-9.3,-15.7],[9.7,-15.7],[9.7,15.5],[-9.3,15.5]]},{"z":5.85},{"z":6.6,"outline":[[-4.85,-15.7],[5.15,-15.7],[5.15,15.5],[-4.85,15.5]]}]},

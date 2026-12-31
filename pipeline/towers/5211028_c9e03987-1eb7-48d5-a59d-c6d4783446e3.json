@@ -18,7 +18,7 @@
       "why": "the wall stands against the neighbour; only its south end is in the points, the rest is taken from the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53483.712,23550.677],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53484.952,23550.357],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11,-27.2],[12,-27.2],[12,27.7],[-11,27.7]]},{"z":7.25},{"z":7.25,"outline":[[-11,-27.2],[12,-27.2],[12,27.7],[-11,27.7]],"holes":[[[-10.5,-26.7],[11.5,-26.7],[11.5,27.2],[-10.5,27.2]]]},{"z":8.1}]}
@@ -33,9 +33,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "177da636eb11c377a90bbdfe09b9de7b3b7a02bf3c3d4b60a45432ca8dcd8028",
+      "shape": "fa48721d618d2670c65707bd8d783895b99a7a47dc4f111472c8b01794025526",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3087d23a810882d125301cfb6e4b1f9333af26faebe378f2e543f97d15b84e9c"
+      "points": "6a18d5c7d5726812fa7a3fd0c14a0ca499bacc7542f621ac42f657a8cf9eff70"
     }
   },
   "comparison": {

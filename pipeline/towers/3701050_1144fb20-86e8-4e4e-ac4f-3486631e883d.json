@@ -29,7 +29,7 @@
       "why": "the walls stand a little behind the eaves; the depth is not settled"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51093.631,27106.004],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[51093.106,27105.811],"angle":45},
   "shape": {
     "solids": [
       {"name":"base","box":[-29.4,-18.4,0,31.5,32,7.25]},
@@ -67,9 +67,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1658676dd20071612c918c780999045c39551dbb2f25318e6f9625db882ff921",
+      "shape": "9f2432563d94237b281000841a39376bd999689a5bc2100137dc14fcd5c75f58",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3d91fb956ccda1bb21a5d7d91937d79c5d0b2841cfe966eea600e5ac84529527"
+      "points": "60945ca97558411ba7671e655782c0910b900778441bb3e00e03b8f884a81a72"
     }
   },
   "comparison": {

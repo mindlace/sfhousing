@@ -18,7 +18,7 @@
       "why": "the racks under the panels are not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53562.657,23251.77],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53563.897,23251.45],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-28.2,-10.7],[29,-10.7],[29,9.9],[-28.2,9.9]]},{"z":14.2}]},

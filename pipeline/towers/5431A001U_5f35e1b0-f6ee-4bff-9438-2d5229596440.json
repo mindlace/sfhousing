@@ -13,7 +13,7 @@
       "why": "few points stand on the long walls; the roof edge may pass them by up to 0.3 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52770.025,21122.93],"angle":-16.9},
+  "frame": {"crs":"EPSG:7131","origin":[52770.248,21123.259],"angle":-16.9},
   "shape": {
     "solids": [
       {"name":"south shed","levels":[{"z":0,"rect":[-30.7,-15.1,43.55,1.1]},{"z":5.9,"rect":[-30.7,-15.1,43.55,1.1]},{"z":7.6,"rect":[-30.7,-6.8,43.55,1.1]},{"z":9.95,"rect":[-30.7,1,43.55,1.1]}]},

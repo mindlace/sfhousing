@@ -13,7 +13,7 @@
       "why": "few points reach the walls below the roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55314.573,20994.639],"angle":16.3},
+  "frame": {"crs":"EPSG:7131","origin":[55315.813,20994.319],"angle":16.3},
   "shape": {
     "solids": [
       {"name":"low hall","box":[-55,-79.3,0,37.4,19.8,14.6]},
@@ -57,9 +57,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1dd11c92ce8d6eeb89548f7060eb825af73c1481076227cedffebb612948175d",
+      "shape": "0945c920787786d444018f5a4e9412dd9b4681ae7ea6229a9e5eef622e64f69d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "103a28b15d0d67dc2ba6e99c3279ebec9e967d9d90ee6a0132cd372c5edaf0d8"
+      "points": "9b42fa0e4d38c18ac62a18eedc1edbe60fe5191f78650fc5d7834a8933a4705e"
     }
   },
   "comparison": {

@@ -19,7 +19,7 @@
       "why": "the points show the steps, not what holds them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49190.601,25001.698],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[49191.808,25001.501],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"main","levels":[{"z":0,"outline":[[-37.6,-6.5],[28.6,-6.5],[28.6,9.4],[-37.6,9.4]]},{"z":9.82}]},

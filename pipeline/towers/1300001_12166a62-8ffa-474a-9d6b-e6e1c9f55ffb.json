@@ -23,7 +23,7 @@
       "why": "the points do not show how far the entrance is recessed"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46987.769,29597.799],"angle":-2.6},
+  "frame": {"crs":"EPSG:7131","origin":[46987.911,29597.9],"angle":-2.6},
   "shape": {
     "solids": [
       {"name":"east wing walls","box":[12.2,-20.8,0,26.8,-7.7,3]},

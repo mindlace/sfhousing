@@ -23,7 +23,7 @@
       "why": "Points on its walls reach down to about 3 m and none show its floor."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49572.705,28498.292],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[49574.299,28498.103],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-16.6,-36.8],[17.9,-36.8],[17.9,36.9],[-16.6,36.9]],"holes":[[[-2.3,-20.3],[1.2,-20.3],[1.2,-17.7],[-2.3,-17.7]]]},{"z":12.1}]},

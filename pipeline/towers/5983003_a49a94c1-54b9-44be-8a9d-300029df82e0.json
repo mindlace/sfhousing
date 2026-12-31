@@ -28,7 +28,7 @@
       "why": "Only the treads are in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51855.914,21561.093],"angle":18.3},
+  "frame": {"crs":"EPSG:7131","origin":[51855.976,21561.527],"angle":18.3},
   "shape": {
     "solids": [
       {"name":"hall roof","levels":[{"z":9,"outline":[[-16.8,-17.4],[7.1,-17.4],[7.1,15.9],[-16.8,15.9]]},{"z":9.55},{"z":9.9,"outline":[[-16.8,-0.8],[7.1,-0.8],[7.1,-0.7],[-16.8,-0.7]]}]},

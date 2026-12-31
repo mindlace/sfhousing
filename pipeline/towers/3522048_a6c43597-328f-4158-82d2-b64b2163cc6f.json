@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a6c43597-328f-4158-82d2-b64b2163cc6f",
-  "lots": ["3522048","3522052","3522064","3522065"],
+  "lots": ["3522048","3522052","3522062","3522064","3522065"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "trees and the next building hide most of it; set at the edge of the roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51089.656,26237.611],"angle":-20.4},
+  "frame": {"crs":"EPSG:7131","origin":[51090.472,26237.214],"angle":-20.4},
   "shape": {
     "solids": [
       {"name":"west front","levels":[{"z":0,"outline":[[-27.8,-11.5],[-21.6,-11.3],[-21.6,1.5],[-27.8,1.4]]},{"z":7.12}]},
@@ -46,9 +46,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "e49efffdfa5850a57cbc10278ddf6990ff9d5f3c7d0195b5928fbf2710e0e8a8",
+      "shape": "8b3541de1bec95c4da1372a02bc08779357ea730910be64750acde290c9300f8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b54c581784a272c763276e08cd0be44b4491a67d9dbdf80d31b9848854ab4385"
+      "points": "f11cc9571afd4c0e8fc0ea22aacdcdcde450c34613a1ea6d800dbb61cd577b9d"
     }
   },
   "comparison": {

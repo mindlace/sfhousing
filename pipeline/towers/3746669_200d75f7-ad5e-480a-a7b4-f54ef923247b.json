@@ -28,7 +28,7 @@
       "why": "a rail is too thin to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53183.437,28232.21],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53184.677,28231.89],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"court floor","box":[8,-36.1,0,14,-31.2,17.6]},
@@ -194,9 +194,9 @@
       }
     ],
     "hashes": {
-      "shape": "da5c5e0bf03eceaee39baa735ee7c6e3f12876d7051bd4e49fb2e664b3baaf8d",
+      "shape": "76b900659f823c30aebd0231ed5fcf40224b1840aef7dc896ffef9442960563f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "852a14184e4d8b5f56eecf43e22677a0f8f193ea67f212c4101fa4ff6afaf04d"
+      "points": "227fcc6880cdafd62bfe7b488338dedf5d565c839181d35eb9e0b7d23755336a"
     }
   },
   "comparison": {

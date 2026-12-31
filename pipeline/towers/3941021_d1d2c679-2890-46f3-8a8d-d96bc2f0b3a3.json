@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "d1d2c679-2890-46f3-8a8d-d96bc2f0b3a3",
-  "lots": ["3941021","3941041","4052003"],
+  "lots": ["3941021","3941041"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023",
@@ -14,7 +14,7 @@
       "why": "sheeting is missing over the frame there in 2023 and 2025; the designed roof is drawn"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53916.043,25267.3],"angle":36.5},
+  "frame": {"crs":"EPSG:7131","origin":[53917.283,25266.98],"angle":36.5},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-10,-78.1,12.2,78.2]},{"z":10},{"z":10.2,"rect":[-10.4,-78.1,12.6,78.2]},{"z":15.7,"rect":[1.05,-78.1,1.15,78.2]}]},

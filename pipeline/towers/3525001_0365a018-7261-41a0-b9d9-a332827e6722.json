@@ -13,7 +13,7 @@
       "why": "only a few points show it, close against the taller wall of the building next door"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51513.348,26465.419],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51514.666,26465.479],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-15.6,-11.1],[15,-11.4],[15,11.8],[-15.6,11.8]]},{"z":10.9}]},

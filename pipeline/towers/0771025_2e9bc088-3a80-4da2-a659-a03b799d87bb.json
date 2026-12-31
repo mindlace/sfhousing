@@ -18,7 +18,7 @@
       "why": "The points give the roof of each and not the doors under it."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49904.253,27278.989],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[49904.983,27278.927],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"block","box":[-6.5,-21.2,0,5.9,21.1,8.5]},

@@ -18,7 +18,7 @@
       "why": "Few points lie under its roof; the City footprint counts it as part of the building."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51286.504,22519.52],"angle":-4.1},
+  "frame": {"crs":"EPSG:7131","origin":[51286.256,22520.134],"angle":-4.1},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-9.9,-27.9,9.9,29.5]},{"z":11}]},

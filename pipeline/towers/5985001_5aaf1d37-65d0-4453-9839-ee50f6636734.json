@@ -18,7 +18,7 @@
       "why": "The points show the gables but few points below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51759.26,21510.718],"angle":18.2},
+  "frame": {"crs":"EPSG:7131","origin":[51758.56,21510.644],"angle":18.2},
   "shape": {
     "solids": [
       {"name":"east wing","levels":[{"z":0,"rect":[11.6,-46.9,30.2,31.6]},{"z":4.7},{"z":5.55,"rect":[29.3,-46,29.4,30.7]}]},

@@ -23,7 +23,7 @@
       "why": "the pleats are only 0.5 m deep"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50479.575,26132.105],"angle":4},
+  "frame": {"crs":"EPSG:7131","origin":[50480.888,26131.835],"angle":4},
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-28.3,-7.65],[2.6,-7.65],[2.6,-0.9],[-10.7,-0.9],[-10.7,7.65],[-28.3,7.65]]},{"z":17.65}]},

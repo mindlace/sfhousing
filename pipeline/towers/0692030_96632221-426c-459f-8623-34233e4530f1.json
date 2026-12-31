@@ -13,7 +13,7 @@
       "why": "the points show the tops, not the inner faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50733.581,28179.276],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[50734.821,28178.956],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"west bay floor to gutter","box":[-13.9,-18,0,-1.5,18.9,6.3]},

@@ -50,7 +50,7 @@
       "why": "only its top and outer side were seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51064.801,27913.029],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[51065.046,27912.638],"angle":9.3},
   "outside": [
     {
       "part": "entrance canopy",
@@ -263,9 +263,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "5447b9c36baac430534a81010e8cc334844e66fa152f1589b2c1b2b6ba70dc28",
+      "shape": "79d57ddaac1c5565a997e3dc9fb7a36cb69db74daf05e40773c3b458c6debdb3",
       "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
-      "points": "40ee39e8c11bf8fbfd9791a3f92b13f7fe5eeb8c217c968f829979074431dbfd"
+      "points": "942d3b1f296db8fa7d244e625a8f062112ea786d47f33dec5f184c9a06db3b8b"
     }
   },
   "comparison": {

@@ -18,7 +18,7 @@
       "why": "the points show the cap and few walls below it; it may be open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50833.108,26513.246],"angle":14},
+  "frame": {"crs":"EPSG:7131","origin":[50834.067,26512.632],"angle":14},
   "shape": {
     "solids": [
       {"name":"street wing","levels":[{"z":0,"outline":[[-37.3,-15.9],[9.7,-58.6],[16.1,-51.6],[17,-48],[-24,-10],[-26.4,-4],[-26.4,44.1],[-32.5,50.9],[-37.3,46.4]]},{"z":8.1}]},
@@ -74,9 +74,9 @@
       }
     ],
     "hashes": {
-      "shape": "7f5e979296bde52236522be7fb55266e0c34aa5a7365cdaa7aced4d60ffa894a",
+      "shape": "508557de317fe1c5c3db049e9bcef073ae12911e147f163f631c78b6906c9f16",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "81d4091bd807745556f6b3353330442329213d21b1a50e82ba2d787e8ea4921e"
+      "points": "cea8229906e72205392603406095dead9c5aee640c9c1da85ba10856563c448f"
     }
   },
   "comparison": {

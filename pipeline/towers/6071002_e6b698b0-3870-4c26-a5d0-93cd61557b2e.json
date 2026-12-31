@@ -18,7 +18,7 @@
       "why": "the points show only its top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50208.578,20586.153],"angle":-12.4},
+  "frame": {"crs":"EPSG:7131","origin":[50208.511,20586.5],"angle":-12.4},
   "shape": {
     "solids": [
       {"name":"wings round the court","levels":[{"z":0,"outline":[[-44.9,-49.6],[-24.7,-51.2],[-24.4,-47.6],[18.1,-47.6],[18.1,-42.8],[46.5,-42.8],[46.5,34],[-17.9,38.4],[-16.9,54.3],[-39.4,56],[-41.8,23.8],[-39.3,23.6]],"holes":[[[-19.5,16.6],[23.4,13.6],[23.4,-35.4],[-23.3,-35.4]]]},{"z":8.65}]},
@@ -43,9 +43,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "39bc6fb99c2c300474b70ad60ed9ca9ca3f97b84bac11505de0d91c887638810",
+      "shape": "c4549d61e7e52f8d9b7462cc22328519da8507503203abed3729803fab55f0ba",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0842a86de91c8b2ed901c6de58a1b0783e9b256ed84e2c60b7e85118dc68af80"
+      "points": "f5972ebc00ef84959c41773ac4ad60f091d481a70934b413449d1c1571394ade"
     }
   },
   "comparison": {

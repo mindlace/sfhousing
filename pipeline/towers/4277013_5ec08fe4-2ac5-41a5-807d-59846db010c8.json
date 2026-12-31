@@ -13,7 +13,7 @@
       "why": "the points show only a narrow raised edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51905.491,24171.534],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51905.916,24171.751],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-30.5,-15,30.5,15.1]},{"z":12.2}]},

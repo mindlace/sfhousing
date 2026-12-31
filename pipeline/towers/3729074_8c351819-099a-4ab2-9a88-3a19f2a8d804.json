@@ -18,7 +18,7 @@
       "why": "the points show the tops only; the open rails above are left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51321.009,26799.923],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[51321.604,26799.495],"angle":45},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-4.7,-24.5,4.5,24.6]},{"z":12.36},{"z":12.51,"rect":[-4.7,-24.5,-4.6,24.6]}]},

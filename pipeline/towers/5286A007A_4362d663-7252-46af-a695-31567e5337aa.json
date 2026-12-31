@@ -18,7 +18,7 @@
       "why": "The next building stands against it, so no points reach the wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52183.214,23479.714],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[52183.132,23480.004],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.9,-9.4],[21.2,-9.4],[21.2,8.7],[-25.4,8.7]]},{"z":6.7},{"z":7.2,"outline":[[-20.81,-0.05],[21.2,-0.05],[21.2,0.05],[-20.86,0.05]]}]}

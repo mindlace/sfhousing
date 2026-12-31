@@ -18,7 +18,7 @@
       "why": "The points and the 2023 aerial show missing roofing near the ridge."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[56058.719,21671.182],"angle":22.3},
+  "frame": {"crs":"EPSG:7131","origin":[56058.719,21671.422],"angle":22.3},
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-28.5,-8],[-10.9,-7.8],[-10.9,10.9],[-28.5,10.7]]},{"z":6.9},{"z":6.9,"outline":[[-29.35,-8.65],[-10,-8.5],[-10,11.6],[-29.35,11.35]]},{"z":7.1},{"z":12.15,"outline":[[-29.35,1.35],[-10,1.5],[-10,1.6],[-29.35,1.45]]}]},

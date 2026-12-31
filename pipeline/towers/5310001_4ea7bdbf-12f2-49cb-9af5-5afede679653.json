@@ -23,7 +23,7 @@
       "why": "read from the roof points, which are coarse at the edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53381.763,22270.601],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53381.775,22270.882],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"main wing","levels":[{"z":0,"rect":[-46.9,-2.8,16.6,17.5]},{"z":9.15},{"z":9.15,"rect":[-46.9,-2.8,16.6,17.5],"holes":[[[-46.4,-2.3],[16.1,-2.3],[16.1,17],[-46.4,17]]]},{"z":9.85}]},
@@ -66,9 +66,9 @@
       }
     ],
     "hashes": {
-      "shape": "7744cbb474e2a7958f8cb9ed88681c09990f67ca74b8c184652eeaf382676a47",
+      "shape": "9e14036e582438910b168a65467da0637110b97637eee18a90e9e5bcbb0de658",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "77d071502f507a4c73456197126718df91390d39a58e4d09766d81dab1de0593"
+      "points": "346b56b43175b117d5e6ed4d6335443bd6bb8179173c567caacf3c6fa558a473"
     }
   },
   "comparison": {

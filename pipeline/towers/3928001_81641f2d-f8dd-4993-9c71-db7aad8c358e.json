@@ -13,7 +13,7 @@
       "why": "the points give the parapet's top and outer face, not its inner face exactly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51430.347,25812.551],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51431.826,25812.025],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-30.3,-16.2,30.8,16.2]},{"z":11.25},{"z":11.25,"rect":[-30.3,-16.2,30.8,16.2],"holes":[[[-29.9,-15.8],[30.4,-15.8],[30.4,15.8],[-29.9,15.8]]]},{"z":12.3}]},

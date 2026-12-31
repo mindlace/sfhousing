@@ -13,7 +13,7 @@
       "why": "the points show its outer face and top, little below 2 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54112.896,22686.404],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54112.954,22686.734],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"parapet","levels":[{"z":0,"outline":[[-21.1,-17.2],[21.9,-17.2],[21.9,17.25],[-21.1,17.25]],"holes":[[[-20.6,-16.7],[21.4,-16.7],[21.4,16.75],[-20.6,16.75]]]},{"z":7.55}]},

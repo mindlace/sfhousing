@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "9f16f204-431b-4876-969e-34a5432c72b8",
-  "lots": ["3949005","3950007","3950019","3950039"],
+  "lots": ["3949005"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the inner walls and most of the street walls below the eaves have few points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52773.06,25745.222],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52775.571,25744.424],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"west wing, gable","levels":[{"z":0,"rect":[-47.9,-45.9,-24.3,74.9]},{"z":10.04},{"z":10.32,"rect":[-47.9,-45.9,-28.4,74.9]},{"z":10.88,"rect":[-36.85,-45.9,-36.75,74.9]}]},
@@ -61,9 +61,9 @@
       }
     ],
     "hashes": {
-      "shape": "293347581eac7af0aa58a7e889ca7415d657ecaf0b66d5dadee01e634c69c99b",
+      "shape": "05b6f6055be84b93f9723d64584f77ae981253e26fedca1f0d2f7e6bd25a6051",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "23db68a603074bc387943d2264058a169ea8b599d23ca6ef5dcb6ada7f47bee0"
+      "points": "9aef330c5329feb6064e99936240949275b978bd18a8682a4e132469cc4ce0a0"
     }
   },
   "comparison": {

@@ -18,7 +18,7 @@
       "why": "the eaves hide them from above"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46267.634,21841.759],"angle":-25.5},
+  "frame": {"crs":"EPSG:7131","origin":[46267.75,21841.891],"angle":-25.5},
   "shape": {
     "solids": [
       {"name":"south wing","levels":[{"z":0,"outline":[[-14.1,-29.31],[13.1,-30.26],[13.1,-18.56],[-14.1,-17.61]]},{"z":4.5},{"z":4.5,"outline":[[-14.1,-29.91],[13.1,-30.86],[13.1,-18.06],[-14.1,-17.11]]},{"z":7.65,"outline":[[-14.1,-23.56],[13.1,-24.51],[13.1,-24.41],[-14.1,-23.46]]}]},
@@ -60,9 +60,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "7b20d12058bb118fbffd168bc88fa7132fd2c438d0eda963b84c15df8f407d17",
+      "shape": "c9bde1a067002c2f2a48245945acdc66142a1cc48253b771061296fbaeed0d24",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1c5c1c14a59f5974c51fc73b6b8a0aade81891cde63bf605f093e32032f606f4"
+      "points": "85c2fb90fee48fdd3c4cc3645b6c90691bfae3629b2db10185062271cf1f4146"
     }
   },
   "comparison": {

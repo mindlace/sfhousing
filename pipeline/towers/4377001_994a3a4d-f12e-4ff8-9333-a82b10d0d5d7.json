@@ -13,7 +13,7 @@
       "why": "The building touches the ones on both sides, so no points show these walls."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53565.62,23834.49],"angle":4.9},
+  "frame": {"crs":"EPSG:7131","origin":[53565.465,23834.882],"angle":4.9},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[8.6,-50.9],[9.6,50.9],[-8.6,50.9],[-9.6,-50.9]]},{"z":7.85},{"z":10.1,"outline":[[-0.75,-50.9],[0.2,50.9],[0.1,50.9],[-0.85,-50.9]]}]}

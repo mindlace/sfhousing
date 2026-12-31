@@ -18,7 +18,7 @@
       "why": "a tall tree hides it; the open part beside it is at 3 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44172.871,27909.079],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[44173.553,27908.838],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"north low part","levels":[{"z":0,"outline":[[-13.3,81.6],[-10.8,79.2],[-10.8,75],[3,75],[3,82.7],[-4.3,90.8],[-13.3,90.8]]},{"z":5.6}]},
@@ -63,9 +63,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "256b239aa7204c3ed2e06661fda45112864d7eb7b8d461041da96e05c3e32f08",
+      "shape": "9c127e2361e95939a5f25bd959516006c4c8e551d6e2ca72ba9955ad92081d37",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675"
+      "points": "20de15df4722cf7acedf90c67243d3ec10532a08599934f09290c1a46945cc9e"
     }
   },
   "comparison": {

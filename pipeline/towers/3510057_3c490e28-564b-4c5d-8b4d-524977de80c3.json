@@ -18,7 +18,7 @@
       "why": "the part past the wall is seen only from above"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50978.047,26728.468],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[50976.958,26729.022],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-15.75,-24.75,15.75,24.1]},{"z":21.6}]},
@@ -50,9 +50,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "4faeac840f7254d8d81b60ed74e0af8ee2e1bf1ba9d693aa366b075bde079eaf",
+      "shape": "0b2f61309d69bf0d90d5c717c741fff503855c5d1243dc9f25055a9c11fe11db",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "70544cb136922b08d17fbb9e8090b64c2be5e8767b30a3f710d70f540b2edd03"
+      "points": "341a8e3467baf4acc832f528de57cb1a1bcb5f61a9e58e541de3ee50e30f8124"
     }
   },
   "comparison": {

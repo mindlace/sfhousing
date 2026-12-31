@@ -13,7 +13,7 @@
       "why": "the points show the roofs; what stands under them is not settled"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43641.846,22646.663],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[43641.955,22646.883],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"classroom wings","levels":[{"z":0,"outline":[[-37.2,-2.2],[-30.2,-2.2],[-30.2,-36.2],[-15.8,-36.2],[-15.8,-51.4],[-7.2,-51.4],[-7.2,-2.2],[15.2,-2.2],[15.2,11],[-20.5,11],[-20.5,23],[-37.2,23]]},{"z":4.7}]},

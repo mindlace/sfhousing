@@ -13,7 +13,7 @@
       "why": "the points show its top and edge, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52875.076,21060.294],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52875.076,21060.534],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-17.3,-17.9,18.5,18.8]},{"z":8,"rect":[-17.3,-17.9,18.5,18.8]},{"z":8.4,"rect":[-10,-17.9,18.5,18.8]}]},

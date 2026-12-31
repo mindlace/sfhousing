@@ -18,7 +18,7 @@
       "why": "The roofs hide the monitor walls from the survey."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49550.335,30424.456],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49550.335,30424.696],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-8.3,-65],[9.45,-65],[9.45,65.5],[-8.3,65.5]]},{"z":11.8},{"z":14.5,"outline":[[0.5199999999999999,-65],[0.62,-65],[0.62,65.5],[0.5199999999999999,65.5]]}]},

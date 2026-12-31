@@ -13,7 +13,7 @@
       "why": "The points show its top and its reach, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49748.659,26757.837],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[49749.38,26757.673],"angle":9.3},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-10.6,-9.9],[12.4,-9.9],[12.4,8.9],[-10.6,8.9]]},{"z":13.7},{"z":13.7,"outline":[[-10.6,-9.9],[12.4,-9.9],[12.4,8.9],[-10.6,8.9]],"holes":[[[-10.1,8.4],[12,8.4],[12,-9.4],[-10.1,-9.4]]]},{"z":14.6}]},
@@ -45,9 +45,9 @@
       }
     ],
     "hashes": {
-      "shape": "580ec7ad6b12cd3c03b71ea54ed00d8897ac7235e380680f8bd4777ed5b1fd50",
+      "shape": "19385e4da42ec85fb35edc023316db83b4a61103af085f4a26cda6c006495d19",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "60b3ec995839bd431aa9c8db5af52a58580eb515d4bfcaa1d66e532e459bb274"
+      "points": "15363abdcbb7619fbf752820988e3fd76128cf35dda798129fc9ef31bec323a8"
     }
   },
   "comparison": {

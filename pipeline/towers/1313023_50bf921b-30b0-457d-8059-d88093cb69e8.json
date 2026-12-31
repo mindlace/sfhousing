@@ -13,7 +13,7 @@
       "why": "the points show only their outer faces; more columns may stand further in, out of the beams' reach, and none is drawn there"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43166.476,27577.445],"angle":-6.2},
+  "frame": {"crs":"EPSG:7131","origin":[43166.589,27577.054],"angle":-6.2},
   "shape": {
     "solids": [
       {"name":"south building","levels":[{"z":0,"outline":[[-63,-88.7],[-28.4,-88.7],[-28.4,-62.3],[-25.5,-62.3],[-25.5,-65.4],[-9.2,-65.4],[-9.2,-62.3],[-5.8,-62.3],[-5.8,-88.3],[29.1,-88.3],[29.1,-67.2],[42.3,-67.2],[42.3,-36.8],[-76.9,-37.3],[-76.9,-67.9],[-63,-67.9]]},{"z":15.5}]},
@@ -335,9 +335,9 @@
       }
     ],
     "hashes": {
-      "shape": "9e5c71b0ea50ed98b7fbcaf2abcc1e7b43707ae475665bc067c4e70dfbcf5718",
+      "shape": "69906e0d6b5250d0381255fd958c836ab810768a9960cc816ac4ba32cb0a7684",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4de250317afe278018fe092d810d0a8e74f60f5b8ff7e237f07a7acc1729dd7b"
+      "points": "db3fe8b1c7d7af9e0d6847bf7e27e909037e75e9f9d0ee703771691aba50ba09"
     }
   },
   "comparison": {

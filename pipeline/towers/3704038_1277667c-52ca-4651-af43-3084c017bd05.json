@@ -23,7 +23,7 @@
       "why": "the open flues are not drawn"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51654.611,27598.741],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51655.053,27597.92],"angle":44.8},
   "outside": [
     {
       "part": "second stack",

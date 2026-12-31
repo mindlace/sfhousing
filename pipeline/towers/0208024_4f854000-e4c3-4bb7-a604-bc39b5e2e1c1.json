@@ -60,7 +60,7 @@
       "why": "the decks hid most of it from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52027.684,29012.393],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52028.924,29012.073],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"main body","levels":[{"z":0,"outline":[[-18,-8.5],[29.45,-8.5],[29.45,-8.15],[31,-8.15],[31,9.5],[-16.65,9.5],[-16.65,9.15],[-18,9.15]]},{"z":85.8}]},
@@ -607,9 +607,9 @@
       }
     ],
     "hashes": {
-      "shape": "cf515852ed634d2143dbe4bf0b04040268628c26feac67aa7e2619423c0c57ac",
+      "shape": "450645169001df737af861211ad9d16c8f7ceaeba64e9daaa6d5da2be45d2a1e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1732bc8ff00a84daf98498c319ed648a049e8eeb2ebcaaf050dc62f831501753"
+      "points": "e3779d5fe1e91779bf4efe5db2bc0a76f2d8ce4338585e8b881e68a7ea39cdb2"
     }
   },
   "comparison": {

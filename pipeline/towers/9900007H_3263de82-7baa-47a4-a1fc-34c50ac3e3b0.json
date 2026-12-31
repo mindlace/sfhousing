@@ -28,7 +28,7 @@
       "why": "the points show only the top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52640.219,29483.03],"angle":35},
+  "frame": {"crs":"EPSG:7131","origin":[52641.459,29482.71],"angle":35},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"rect":[-8.2,-16.4,1.1,16.4]},{"z":8.8},{"z":10,"rect":[-8.9,-17.1,1.75,17.1]},{"z":10.75,"rect":[-8.25,-16.45,1.1,16.45]}]},

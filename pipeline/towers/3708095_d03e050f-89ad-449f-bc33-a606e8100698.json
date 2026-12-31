@@ -30,7 +30,7 @@
       "why": "read from the photo; their places come from the canopies and the crown posts in the LiDAR"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52449.892,28305.64],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52449.892,28305.88],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"base glass","box":[-18.45,-28.25,9,24.25,26.45,30.65]},
@@ -401,9 +401,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "ba3bf09eb2bd525088d8257542a50507393d34fddb820edf004a7bb7333e9816",
+      "shape": "dda394c3ab57a15ff4ab31db2d32081f06ad83ab9aa7338fbbec14e67b46146c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d803b9cebcaa53c6e243d53c2b1398bb29a200efa53b71998348344999e65d87"
+      "points": "0655fad05eaf0ed3b6d10061267e2663023fec5f45811d39282990906b7f9816"
     }
   },
   "comparison": {

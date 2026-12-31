@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e6acb41c-9015-4d24-bd3c-3c5dab1d9fc3",
-  "lots": ["0289005"],
+  "lots": ["0289005","0289006","0289007","0289009"],
   "name": {"text":"100 Montgomery Street","source":"https://en.wikipedia.org/wiki/100_Montgomery_Street"},
   "sources": [
     "LiDAR",
@@ -43,7 +43,7 @@
       "why": "the points show rails with points between them; the photos do not show how open it is"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52239.404,28478.916],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52239.919,28478.042],"angle":9.1},
   "outside": [
     {
       "part": "fire escape landing 1",
@@ -825,9 +825,9 @@
       }
     ],
     "hashes": {
-      "shape": "d1f914c552c1a3063a3743a57ced1b39a5cd7c835e958d2eba6bec2dbbb89e10",
+      "shape": "cb9f256ff32cb52c50a807d69e4ddea20c4dc349a3e05359d41c89e029f8229b",
       "outside": "61d05d50d135e1a0bdc304407c9c2baf6630775e5f4876c116593261c7421aa0",
-      "points": "9b962b73118dd53fab661a8157f358639b4a8fae3c03674e397ae77bf4fbaf4e"
+      "points": "b646bdfeb6a00119118445aea618f4d20b25d224db3ad26cf74101564b29b2a3"
     }
   },
   "comparison": {

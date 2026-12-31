@@ -33,7 +33,7 @@
       "why": "it is a row of beams 1.2 m apart in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44146.187,21191.504],"angle":33.7},
+  "frame": {"crs":"EPSG:7131","origin":[44147.497,21191.202],"angle":33.7},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-19,-11.9],[19,-11.9],[19,11.4],[-19,11.4]]},{"z":3.6}]},

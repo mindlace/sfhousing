@@ -19,7 +19,7 @@
       "why": "the points show the ground floor openings only as gaps"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[42694.79,26162.282],"angle":5.3},
+  "frame": {"crs":"EPSG:7131","origin":[42695.935,26162.112],"angle":5.3},
   "shape": {
     "solids": [
       {"name":"walls","box":[-8.5,-15.9,0,8.5,15.8,6.9]},

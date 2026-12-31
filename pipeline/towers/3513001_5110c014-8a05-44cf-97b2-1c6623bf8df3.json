@@ -18,7 +18,7 @@
       "why": "few points on their faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50588.695,26367.377],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[50588.813,26367.596],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"main","levels":[{"z":0,"outline":[[-9,-32],[16.7,-32],[16.7,30.6],[-14.1,30.6],[-14.1,13.9],[-9,13.9]]},{"z":22.3}]},
@@ -130,9 +130,9 @@
       }
     ],
     "hashes": {
-      "shape": "9ee92b887d87f86d10e5e9b228c7474eeff7e4c45f1e48120e80d2f695edb78f",
+      "shape": "445c188e73c25a11cd3a3d8a2842fdb08cf8b0bc7814895d23985b05ba197ecd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5291919b50670c45902bc72eddc2c553b883b7397bf286ce8a99b4dbe0e0df1a"
+      "points": "84605e9530f074ba54ba49f0d9ebcb4f2dc3fe91b8c978de5eed49bb1da09033"
     }
   },
   "comparison": {

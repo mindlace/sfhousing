@@ -13,7 +13,7 @@
       "why": "The points show no roof there and a floor below the ground height the frame uses"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46029.2,19936.478],"angle":7.7},
+  "frame": {"crs":"EPSG:7131","origin":[46030.796,19935.791],"angle":7.7},
   "shape": {
     "solids": [
       {"name":"hip roof hall","levels":[{"z":0,"outline":[[-34.7,11.2],[37.8,11.2],[37.8,30],[-34.7,30]]},{"z":6.1},{"z":8.75,"outline":[[-28.3,17.6],[31.4,17.6],[31.4,23.6],[-28.3,23.6]]},{"z":9.95,"outline":[[-28.3,20.55],[31.4,20.55],[31.4,20.65],[-28.3,20.65]]}]},
@@ -33,9 +33,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a226f8cdd6af3a8b82b4d5a6b1cd6ffc9b3f495e220483860d9c729b286c9f79",
+      "shape": "5264ac112be63d80efbcdf14eb4a1776501ee9746121c5e613fbd188678461fb",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "905bc4b65c751bc134770e950a6ab3730174b7f710c545ccdd9ff7dc3df9a77a"
+      "points": "af4f30b660e57f113808b82901c9935514fd2f254e45279b95c2a89f701db332"
     }
   },
   "comparison": {

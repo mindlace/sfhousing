@@ -1,13 +1,18 @@
 {
   "format": "sfh-shape/2",
   "bid": "2240a61f-35b1-4b99-9527-0b6ecaad979f",
-  "lots": ["0355005","0355006","0355007","0355012"],
+  "lots": ["0355005","0355006"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial photo, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[51014.003,27160.609],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51015.098,27160.862],"angle":44.9},
+  "replaces": [
+    {
+      "bid": "city-0020661"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"low building","levels":[{"z":0,"outline":[[-8.1,3.7],[-7.3,3.7],[-7.3,-25.6],[8,-25.6],[7.7,21],[-8.1,31.6]]},{"z":6.9}]},

@@ -13,7 +13,7 @@
       "why": "the points put the walls 0.3 to 0.5 m behind the roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52475.403,23113.553],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52475.467,23113.339],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-85.8,-30.7,85.9,31.2]},{"z":4.95,"rect":[-85.8,-30.7,85.9,31.2]},{"z":10,"rect":[-85.8,0.35,85.9,0.45]}]}

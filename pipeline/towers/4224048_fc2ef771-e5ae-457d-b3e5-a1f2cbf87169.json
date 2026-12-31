@@ -13,7 +13,7 @@
       "why": "the next hall stands against it and no points show a wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52986.9,24393.889],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52986.432,24394.347],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-15.4],[15.22,-15.4],[15.22,15.6],[-15.3,15.6]]},{"z":10.8},{"z":12.05,"outline":[[-0.05,-15.4],[0.05,-15.4],[0.05,15.6],[-0.05,15.6]]}]}
@@ -28,9 +28,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "807e6ab63980686d4f9f5a30c8bd187150029b938b20c581e628d03af9133811",
+      "shape": "b8a2e66fa4b17d6e244d560f2b7f01304245ee3e1d4dd6fb9eafe8ef55b0e6ec",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "722be72d290baa1abfa3e43fd922ee58ba889211e39262f52ee9b81feb3510c3"
+      "points": "fad52c74003d4db9714fdc19167dee652cb349233769568bba9c5fa41f6f6525"
     }
   },
   "comparison": {

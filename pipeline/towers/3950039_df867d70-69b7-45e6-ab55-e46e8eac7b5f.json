@@ -18,7 +18,7 @@
       "why": "it stands against the next building, so no wall points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52705.258,25719.57],"angle":3.9},
+  "frame": {"crs":"EPSG:7131","origin":[52706.258,25718.439],"angle":3.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-8,-26.1],[8.1,-26.1],[8.1,18.5],[2.4,18.5],[2.4,26.7],[-8,26.7]]},{"z":5.5}]},
@@ -40,9 +40,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "29565f7cfea79eb343c9aee1251edc4e3e03e4fa4b2b99c7054bfc1da0860e99",
+      "shape": "c81b924c3275aeff756f1b055c578c3305dabfe80b640d5deb142aabfdaa2c8b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c6df04962c68075e3c8964e80a6649990aa7b68dbc15d706a997bb709d8654ca"
+      "points": "2422aa31ee4fd5f3d9dce0a4fdc5242845dbc6f19ba5243194970ee3896631bd"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "the points fall from 6.95 to 6.7 m across it; drawn level"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52683.378,29622.235],"angle":35.2},
+  "frame": {"crs":"EPSG:7131","origin":[52684.618,29621.915],"angle":35.2},
   "shape": {
     "solids": [
       {"name":"shed aisles","levels":[{"z":0,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":6.95,"outline":[[-113.7,-18.5],[129.6,-18.5],[129.6,15.9],[-76,15.9],[-88.3,14.3],[-113.7,14.3]]},{"z":7.55,"outline":[[-113.7,-7],[129.6,-7],[129.6,4.5],[-76,4.5],[-88.3,4.5],[-113.7,4.5]]}]},
@@ -68,9 +68,9 @@
       }
     ],
     "hashes": {
-      "shape": "dcccff7cc876601a149b47b0c28be79060cd66bafa36caab0e05bfa156d97c95",
+      "shape": "2b27ea490cf8c037e33a163f37b7fd8e12e35c612d8ee71f33bad96e63ea5800",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "6b3ea83a0e4c07420c747a64cd4ef04d6b5b70ee1b3668dacf8306f3d6e758dc"
+      "points": "6ebdc9c297a7fd07456a7700cd8687b9271e784f736e40561d59e4c3e5301f6a"
     }
   },
   "comparison": {

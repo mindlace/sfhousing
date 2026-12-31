@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "9d887cda-d405-44de-a57b-14efb2ed5954",
-  "lots": ["4317017","4317018"],
+  "lots": ["4317017"],
   "sources": [
     "LiDAR 2023",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "the points show the tops of the units; gaps beneath are not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53286.246,24077.783],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53285.749,24078.086],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"walls","box":[-30.45,-19.9,0,30.6,19.9,6.5]},

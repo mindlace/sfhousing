@@ -18,7 +18,7 @@
       "why": "The ground rises toward the east wing; the walls run down to the common base."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46607.659,21755.177],"angle":-13.9},
+  "frame": {"crs":"EPSG:7131","origin":[46607.677,21755.232],"angle":-13.9},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-28.3,-42.3,-7.95,37.4]},{"z":15.45},{"z":18.75,"rect":[-18.15,-32.4,-18.05,27.6]}]},
@@ -54,9 +54,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a255f35f0a97f5f13ca8a9ffaa77c2f2475fbbb771eddc8adf2595446fee8587",
+      "shape": "442fb26984348b5d1692835b537e49366083eedce26d5f478fbab0ebefa6b815",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ba1ed4cf6d08fb8a2b9c77cb257c3b69cb6181339de96509807ba292db80963a"
+      "points": "d4901f06dc540b8f7382a1d7bf8b0f30753ffa2e321b80ce005d0dafddad012b"
     }
   },
   "comparison": {

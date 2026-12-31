@@ -24,7 +24,7 @@
       "why": "read off the plan of the highest points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44356.751,27093.821],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[44358.94,27093.076],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"classroom wings","levels":[{"z":0,"outline":[[-49.7,-61.6],[-28.7,-61.6],[-28.7,-19.4],[0.8,-19.4],[0.8,-61.6],[13.2,-61.6],[13.2,-6.1],[-28.7,-6.1],[-28.7,85.2],[-49.7,85.2]]},{"z":14.8}]},
@@ -88,9 +88,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1c7bc83502b65b1697cf72bf8c686793788ede2f0cd65a48df4076fe0fd8ac9e",
+      "shape": "de7da2a3298a881d6c74c3f4851707bd5ea93038948c4c7678b7579500757b23",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "9d4258b114f1cbcb7e10dff8a92e11c3ba843c0b2decd5d194014ce89609af5b"
+      "points": "70c8ec43262433e92787829a7e5fa060c0f33df6bfb90c6fbeb897559b74b946"
     }
   },
   "comparison": {

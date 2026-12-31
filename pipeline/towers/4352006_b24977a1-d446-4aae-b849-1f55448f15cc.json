@@ -18,7 +18,7 @@
       "why": "the points show only its top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53204.524,23954.607],"angle":-22},
+  "frame": {"crs":"EPSG:7131","origin":[53205.764,23954.287],"angle":-22},
   "shape": {
     "solids": [
       {"name":"west slope","levels":[{"z":0,"outline":[[-16.1,-25],[0.9,-25],[0.9,28.5],[-16.1,20.1]]},{"z":6.4},{"z":10.55,"outline":[[0.8,-25],[0.9,-25],[0.9,28.5],[0.8,28.45]]}]},

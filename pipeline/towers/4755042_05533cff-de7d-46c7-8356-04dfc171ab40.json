@@ -1,0 +1,42 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "05533cff-de7d-46c7-8356-04dfc171ab40",
+  "lots": ["4755042","4755045"],
+  "sources": [
+    "LiDAR, the wall and roof points",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "inner walls on three sides",
+      "value": "on the outline to the eaves",
+      "why": "adjoining sheds hide them from the points"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[54298.487,21413.087],"angle":-35.6},
+  "shape": {
+    "solids": [
+      {"name":"shed","levels":[{"z":0,"rect":[-19.05,-15.2,19.05,15.02]},{"z":6.65},{"z":9.2,"outline":[[-19.05,-0.35],[19.05,-0.35],[19.05,-0.25],[-19.05,-0.25]]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c5379cc27001c1626f109d4320a33170e6ed098d06e3aec1d7159bf687b5a240",
+      "today": "2a1da6b81a398dba1a67ce1dcb193b8cb5158615d75367df7f11789c2f4c861a",
+      "points": "ee4d78114100d43c8dd7b9486767d66112084e5786cab05b24e5ac7a15197f4b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 79300,
+    "trees": null,
+    "today": {
+      "wallM": 0.071,
+      "roofM": 0.038,
+      "triangles": 90
+    },
+    "model": {
+      "wallM": 0.061,
+      "roofM": 0.036,
+      "triangles": 20
+    }
+  }
+}

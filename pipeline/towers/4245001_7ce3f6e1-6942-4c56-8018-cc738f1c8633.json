@@ -18,7 +18,7 @@
       "why": "the same low roof runs on east past the mapped footprint; it is cut in line with the south-east eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53503.746,24362.814],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[53505.131,24362.638],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"south block","levels":[{"z":0,"outline":[[-8.75,-33.5],[-0.4,-33.5],[-0.4,-18.6],[-8.75,-18.6]]},{"z":6.6}]},
@@ -40,9 +40,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "bcef5008a8b6e7c7b9b972485a7af33bc64ecb90fca3d66c187672f40b32f97b",
+      "shape": "bf0b0b1c0c751b02799f3730438aa9830020b96aba7956c0ea6fadec440a399e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "296fe2063c137871be9feab111eb7a14c700b8b5eccf915460d26d0ea63efc79"
+      "points": "d3ad2efa6a152a77adc9bd35beb48fc9d62ae86a6a7eaeb34e06bad41c99faa1"
     }
   },
   "comparison": {

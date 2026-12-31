@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "3c3994cd-20ea-4e08-a09e-c34fba5a6bfc",
-  "lots": ["0239012","0239013","0239014"],
+  "lots": ["0239012","0239013","0239014","0239026"],
   "name": {"text":"456 Montgomery Plaza","source":"https://en.wikipedia.org/wiki/456_Montgomery_Plaza"},
   "sources": [
     "LiDAR",

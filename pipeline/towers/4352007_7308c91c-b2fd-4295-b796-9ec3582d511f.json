@@ -18,7 +18,7 @@
       "why": "the points do not settle whether it is an open canopy"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53215.294,23841.617],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53216.894,23841.143],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-25.1,-3.4],[11.5,-3.4],[11.5,49],[4.2,58.2],[-17.8,58.2],[-25.1,49]]},{"z":7.5,"outline":[[-25.1,-3.4],[11.5,-3.4],[11.5,49],[4.2,58.2],[-17.8,58.2],[-25.1,49]]},{"z":9.35,"outline":[[-17.9,-3.4],[4.3,-3.4],[4.3,58.07],[4.2,58.2],[-17.8,58.2],[-17.9,58.07]]},{"z":12.15,"outline":[[-6.85,-3.4],[-6.75,-3.4],[-6.75,58.1],[-6.76,58.2],[-6.84,58.2],[-6.85,58.1]]}]},
@@ -73,9 +73,9 @@
       }
     ],
     "hashes": {
-      "shape": "4124bd7e7fe00f64956b306f0bbaec95bde12202dcff0fa971e832980bed9930",
+      "shape": "6509a3fced8f7f03c74dfdfc45fa969ab7ce2e022d3a3837325576e2e4443788",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "21330c5515aa1682d80f29360dae548c38ae95400c55efe7d901ae1b5df5bb8b"
+      "points": "42e779da14ae50a32dbc839b9fcb7e6f76e3c9db48b43c9bdca8347fcb7fc369"
     }
   },
   "comparison": {

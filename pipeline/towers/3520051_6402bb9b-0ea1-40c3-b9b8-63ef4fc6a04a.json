@@ -23,7 +23,7 @@
       "why": "It stands behind the eave; terrace points reach to about there"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51329.597,26369.892],"angle":44.6},
+  "frame": {"crs":"EPSG:7131","origin":[51329.631,26369.456],"angle":44.6},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-12.1,-9.1],[13.1,-9.1],[13.1,-0.9],[11.9,-0.9],[11.9,10.1],[-11.1,10.1],[-11.1,0.2],[-12.1,0.2]]},{"z":8.8}]},

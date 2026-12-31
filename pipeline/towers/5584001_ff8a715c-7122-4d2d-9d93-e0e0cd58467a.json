@@ -13,7 +13,7 @@
       "why": "its top is seen as one thin line of points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52106.215,22932.298],"angle":-17.8},
+  "frame": {"crs":"EPSG:7131","origin":[52107.074,22932.038],"angle":-17.8},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-21.6,-36.9],[-4,-36.9],[27.8,-12.9],[27.8,22.4],[-15.8,36.2],[-21.6,33.2]]},{"z":4.55}]},

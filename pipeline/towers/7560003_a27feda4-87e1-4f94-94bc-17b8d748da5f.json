@@ -18,7 +18,7 @@
       "why": "a tree covers most of it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48033.37,23486.785],"angle":18.2},
+  "frame": {"crs":"EPSG:7131","origin":[48033.255,23487.209],"angle":18.2},
   "shape": {
     "solids": [
       {"name":"main hall","box":[-14.7,-13.4,0,15.1,10.5,5]},
@@ -68,9 +68,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "5f4d228c2f48b9cb74f955d8b044838c4bf9c7fc5904c1fdcaa9c8efa346ae43",
+      "shape": "8aa46c5e7ee5f6e663405aee238e1e2ab83e339b56b9296dc9366ea2cb0f14a4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "584b2af45384fb3f29e4ab566b358c4832bcaa6b32f27d31bc847adafe54c07f"
+      "points": "b819d3be7406d1bba872ef77257a62b0050ec433737b1ae0d8fb4d5a73bf6250"
     }
   },
   "comparison": {

@@ -13,7 +13,7 @@
       "why": "few points were measured under the roof edge there; the bays may be open or set back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52379.356,23835.804],"angle":5},
+  "frame": {"crs":"EPSG:7131","origin":[52379.356,23836.044],"angle":5},
   "shape": {
     "solids": [
       {"name":"north half, roof falling to the middle","levels":[{"z":0,"outline":[[-42.9,-0.4],[31,-0.4],[31,8.55],[-42.9,9.4]]},{"z":4.33},{"z":4.67,"outline":[[-42.9,9.3],[31,8.450000000000001],[31,8.55],[-42.9,9.4]]}]},

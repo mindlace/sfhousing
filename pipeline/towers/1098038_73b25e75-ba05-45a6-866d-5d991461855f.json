@@ -18,7 +18,7 @@
       "why": "the points give the height and the line, not the thickness"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48863.982,27633.559],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[48864.219,27633.701],"angle":9},
   "shape": {
     "solids": [
       {"name":"low east deck","levels":[{"z":0,"outline":[[-24.9,-32.4],[25,-32.4],[25,1.5],[20.4,1.5],[20.4,34.1],[-24.9,34.1]]},{"z":18.25}]},
@@ -82,9 +82,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "0159d2623441757d76fe0bef05ebc6f1ee1017c984111cbff2338926dec20638",
+      "shape": "d3bc459550965fb6ed342522de1b1a6cb5d10dcf766b1ba92df1fecb8b02d4a8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0aab110ab776766ed14f0150f971a34b0d03cd44b8af95a879e49e222af31055"
+      "points": "8f6625dd4b8e46c1c03ea838f6b0caf438a8cf6cf914565c155a4d87534aae94"
     }
   },
   "comparison": {

@@ -18,7 +18,7 @@
       "why": "the points show its top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51548.829,26412.438],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51550.147,26412.498],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"rear hall","levels":[{"z":0,"rect":[-28.7,-9.3,17.2,9.4]},{"z":5.65},{"z":6.2,"rect":[-28.7,-0.05,17.2,0.05]}]},

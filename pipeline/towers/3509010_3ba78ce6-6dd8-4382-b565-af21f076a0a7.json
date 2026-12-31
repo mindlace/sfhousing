@@ -13,7 +13,7 @@
       "why": "the neighbours touch it and hide it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51160.332,26740.706],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51161.558,26739.904],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-8.5,-21.1,8.5,21.4]},{"z":5.6}]},

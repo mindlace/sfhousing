@@ -23,7 +23,7 @@
       "why": "The points give the top of the eave and the wall behind it, not its underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45518.043,21068.472],"angle":-2.5},
+  "frame": {"crs":"EPSG:7131","origin":[45518.256,21069.226],"angle":-2.5},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-76,-23],[-32.5,-23],[-32.5,16.5],[-34.8,16.5],[-33,23],[-33,34.6],[-43,34.6],[-43,29],[-67.3,29],[-67.3,34.6],[-76,34.6]]},{"z":4.65}]},
@@ -122,9 +122,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "03391bd52342406811701c27cb6eefbfc5fe1c90c63518a893511af3e584cb21",
+      "shape": "0f31594c2d2a1d48be0ac918c64d160cac2fe0bed21eb3ba51d11866b6fec9b9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f61561d4c882dac40b0ccccfe32321a4480320224d3ac1797a81819c5e71dc86"
+      "points": "2a7abad630a1c677bd9b6192aa0470861490048449a13ec9458a02f8f7ba1c35"
     }
   },
   "comparison": {

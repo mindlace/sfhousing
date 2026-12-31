@@ -13,7 +13,7 @@
       "why": "the points show its top but not its inner face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51518.13,26739.364],"angle":-45},
+  "frame": {"crs":"EPSG:7131","origin":[51519.291,26738.928],"angle":-45},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-13.7,-11.1,13.5,11.2]},{"z":15.6}]},

@@ -35,7 +35,7 @@
       "why": "too thin for the points to place"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51776.21,27527.553],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51777.45,27527.233],"angle":44.8},
   "outside": [
     {
       "part": "link on -x",
@@ -133,9 +133,9 @@
       }
     ],
     "hashes": {
-      "shape": "eeab800424509ad6e712cb362d1d10d31cd3cd0d61e7170bf897c80758cba700",
+      "shape": "1566b61218bc2b12ada12376d4729a5ee4b83cd7de8badf9e03b4813912b0582",
       "outside": "4aac9e1a1ec5862071d677d2d8104e696be316eab6521c10d12c682b370a24fa",
-      "points": "20ece677b55f78cd5b41dde5370edbaa746902c57ce0bf559ee63708f0bc8799"
+      "points": "bc8d3424125914aea3aaf5fe19a02a794cf58ef54fe4beb55c946f84be26f723"
     }
   },
   "comparison": {

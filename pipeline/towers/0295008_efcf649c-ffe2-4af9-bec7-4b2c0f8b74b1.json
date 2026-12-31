@@ -46,7 +46,7 @@
       "why": "the points show their sills, not their heads; the rest is read from photos"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51675.806,28327.259],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[51677.784,28326.826],"angle":9.1},
   "outside": [
     {
       "part": "marquee",
@@ -260,9 +260,9 @@
       }
     ],
     "hashes": {
-      "shape": "03d8af1f27cfeaa26feebd2f55840ca560f752db6f5ca6a16ab470d00f68d489",
+      "shape": "9fdccd7b111db904d3633e5675be583bf45ede20dcd064733298dd3f1565bf78",
       "outside": "705c3bc63821d21c2d8f4016cba4bc8d776f7f8ca1b32a26a0af9e57747f6868",
-      "points": "1835027f0e3687a89e893501059eaaa051e02822ba6e3833412a3a10c217e163"
+      "points": "2669d17913eb0f71a96b57d18ebd02bd301720c70821694e610023850bf126e3"
     }
   },
   "comparison": {

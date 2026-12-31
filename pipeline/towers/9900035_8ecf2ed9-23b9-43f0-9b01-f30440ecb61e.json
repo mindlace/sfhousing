@@ -18,7 +18,7 @@
       "why": "the points do not settle their depth"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51842.022,30501.408],"angle":3.6},
+  "frame": {"crs":"EPSG:7131","origin":[51843.262,30501.088],"angle":3.6},
   "outside": [
     {
       "part": "entrance pediment",
@@ -70,9 +70,9 @@
       }
     ],
     "hashes": {
-      "shape": "30387c8286b2905edc769647152915d42fe72bec0c5ec9f180f16f7a404babed",
+      "shape": "677e8581d978727aa75f7e288fb67ad67cdce2dbc45f27186f4d922fc4ddcc20",
       "outside": "35ddea8ddffa16b1e669d0ee152e5be6c503fad90306d09908d917a33e2e9cbd",
-      "points": "0ef4fcf111717808ab0124288f771d083973d409b617da3595f5844378bc2916"
+      "points": "00f41b95a1ad56099c8957057d6f07dc6642bbc0fe4f809a9307be150bc9ac53"
     }
   },
   "comparison": {

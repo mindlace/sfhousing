@@ -33,7 +33,7 @@
       "why": "the opening under the deck is not drawn"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51876.184,22975.599],"angle":-20.7},
+  "frame": {"crs":"EPSG:7131","origin":[51878.79,22974.212],"angle":-20.7},
   "outside": [
     {
       "part": "corner tower cap",
@@ -243,9 +243,9 @@
       }
     ],
     "hashes": {
-      "shape": "0f16f6f5af824880b820b0e1d72b23f7fe980ad30c2f081445c0bff4654c4ff2",
+      "shape": "a9b11eaa72ea6003975b9f525b8cf75e6bb4ae377b497574af9a1e06f51e61e7",
       "outside": "646f008511b44878895a14748b212025abce36879f47826cb3e0c2a72c63240e",
-      "points": "7481572f19fd80d0d66e4357cbdaafcfa30f9605be35abe4847be76380296905"
+      "points": "7809c23544245f4e808f27555ea512abe2e4d29f9b2450d977fb9f68d47e80ef"
     }
   },
   "comparison": {

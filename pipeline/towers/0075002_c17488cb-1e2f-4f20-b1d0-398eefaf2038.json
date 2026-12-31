@@ -28,7 +28,7 @@
       "why": "only its roof is in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51308.107,29850.58],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51308.503,29850.78],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-16.4,-12.7,17.8,12.3]},{"z":3.95},{"z":6.8,"rect":[-16.4,-12.7,17.8,-12.6]}]},

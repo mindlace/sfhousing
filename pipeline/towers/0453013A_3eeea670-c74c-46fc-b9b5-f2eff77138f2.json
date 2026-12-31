@@ -18,7 +18,7 @@
       "why": "They stand against the next buildings, so few points show them."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50432.728,30122.85],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[50432.728,30123.09],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"hall, flat roof","levels":[{"z":0,"outline":[[-15.1,-20],[26.95,-20],[26.95,-6.4],[20.3,-6.4],[20.3,-5.3],[12.6,-5.3],[12.6,21.9],[-15.1,21.9]]},{"z":6.25}]},
@@ -65,9 +65,9 @@
       }
     ],
     "hashes": {
-      "shape": "b0e6b94f162f77dd6b27a9498c18823d903720680156756fa3ecf4c69c7b9a5d",
+      "shape": "7ce955379a40ad6d53ffb64389681d9700bc1b77e6e7ecf408297c36e30c23b6",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5cd76bb504ae1dfcd83830da9636cc2674f030c3c0d213760f2a7ea9210abd8b"
+      "points": "13ec51dfb5307f83532c239ef4ce3ee1236f383b8e23fb9d0a566bdc345a60d9"
     }
   },
   "comparison": {

@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "6687d638-9e5f-4de0-96c0-7bd02c2e1160",
-  "lots": ["3721001","3721002","3721003","3721004","3721005","3721084","3721087","3721122"],
+  "lots": ["3721001","3721002","3721003","3721004","3721005","3721087"],
   "name": {"text":"100 First Plaza","source":"https://en.wikipedia.org/wiki/100_First_Plaza"},
   "sources": [
     "LiDAR",
@@ -43,7 +43,16 @@
       "why": "trees hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52606.243,28352.309],"angle":-45},
+  "frame": {"crs":"EPSG:7131","origin":[52607.669,28351.731],"angle":-45},
+  "replaces": [
+    {
+      "bid": "city-0002320",
+      "alsoOn": [
+        "3721084",
+        "3721122"
+      ]
+    }
+  ],
   "outside": [
     {
       "part": "cornice W1",

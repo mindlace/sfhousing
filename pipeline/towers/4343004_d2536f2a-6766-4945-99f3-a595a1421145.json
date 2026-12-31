@@ -18,7 +18,7 @@
       "why": "It stands inside this footprint, on the line shared with the taller shed beside it; the points do not say whose it is."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52408.4,23684.166],"angle":23},
+  "frame": {"crs":"EPSG:7131","origin":[52408.347,23684.033],"angle":23},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-15.5,-39.3,15.4,40.2]},{"z":6.15},{"z":7.5,"rect":[-0.25,-39.3,-0.15,40.2]}]},

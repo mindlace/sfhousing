@@ -13,7 +13,7 @@
       "why": "the walls behind the eaves are hidden from the air"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46279.734,24971.133],"angle":2.9},
+  "frame": {"crs":"EPSG:7131","origin":[46282.083,24971.178],"angle":2.9},
   "shape": {
     "solids": [
       {"name":"west gallery 1","levels":[{"z":0,"outline":[[-8.1,-21],[-3.9,-21],[-3.9,-11.55],[-8.1,-11.55]]},{"z":8.3},{"z":10.2,"outline":[[-8.1,-21],[-3.9,-21],[-3.9,-20.9],[-8.1,-20.9]]}]},

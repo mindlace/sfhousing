@@ -13,7 +13,7 @@
       "why": "points show only the sloping backs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53215.243,22996.388],"angle":-35.3},
+  "frame": {"crs":"EPSG:7131","origin":[53217.293,22996.644],"angle":-35.3},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-21.6,15.3],[18,15.3],[18,62.4],[-21.6,62.4]]},{"z":8.55},{"z":9.05,"outline":[[-21.6,38.8],[18,38.8],[18,38.9],[-21.6,38.9]]}]},
@@ -107,9 +107,9 @@
       }
     ],
     "hashes": {
-      "shape": "fb4c43fc309c213cb49b56975132214777733475611e85db553eb402d063c8b0",
+      "shape": "f8d0940e40881c029d249b6fcf30829e0a619e90103d219c645599a3861ec55b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "44297dbaaf3b5f494ba38b2fb7117e517fa86bd2ac9b24eee68d7d0c10a44666"
+      "points": "fb971390d0d06b6e2a86a2b8c2514bcffbfafe71c8965053f41ad504bf3edbda"
     }
   },
   "comparison": {

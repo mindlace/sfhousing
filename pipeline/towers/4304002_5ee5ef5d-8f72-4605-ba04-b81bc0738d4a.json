@@ -13,7 +13,7 @@
       "why": "the points show only their tops, at 6.9 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54304.177,24186.462],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[54304.177,24186.702],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-115,-33.7,115.6,35]},{"z":10.2,"rect":[-115,-33.7,115.6,35]},{"z":15.9,"rect":[-115,0.65,115.6,0.75]}]},
@@ -59,9 +59,9 @@
       }
     ],
     "hashes": {
-      "shape": "5c5d93be3aa49b9a626949336585d62d9a6013512002e5f07113f116c681aaa7",
+      "shape": "112f46149677438168453ff68da4f21b51651c190c2541f0c9e8f28dc2710cb5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ae67045ef77dbf65b47c8de1c14df114bc6cbff8a0ed7d4bea72314e6f1a1419"
+      "points": "222a587bc1e27c1465c6243937727ca076268a6d4ab835efc6d37f8106ad1db7"
     }
   },
   "comparison": {

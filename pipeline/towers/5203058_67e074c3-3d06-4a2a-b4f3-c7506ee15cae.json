@@ -18,7 +18,7 @@
       "why": "the points show its roof and a few of its sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53758.23,23096.338],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53757.784,23097.453],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-34.1,-31.3],[14.5,-31.3],[14.5,-30.6],[24.7,-30.6],[24.7,-23.9],[37.3,-23.9],[37.3,-10],[37.8,-10],[37.8,12.7],[33.2,12.7],[33.2,29.5],[-34.1,29.5]]},{"z":7.8}]},
@@ -65,9 +65,9 @@
       }
     ],
     "hashes": {
-      "shape": "2a4bb813e01edfcc0e27bdfa92e7c6a5893fa768fb40c32170fd5d6509da7720",
+      "shape": "af913e5576e07ddff4e2a90478b28ecd2eeb9344834232f3758a893dbf14b927",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad"
+      "points": "1b03c70993ab4895ff136dd228c3651954d22ee782e80ecf2f221bcc43ed23e7"
     }
   },
   "comparison": {

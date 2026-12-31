@@ -46,7 +46,7 @@
       "why": "the points show their sills and few of the piers between"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52410.702,28441.262],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52411.782,28440.752],"angle":44.8},
   "replaces": [
     {
       "bid": "058c772e-2ecf-43e7-a3f8-459323c3e150"
@@ -315,9 +315,9 @@
       }
     ],
     "hashes": {
-      "shape": "d7d7e49ccacc851990819c2017bfcd0ba4ea53f1300f3506078719beee5c5baa",
+      "shape": "31a76c3b5fe19935e3f2c29e3ec4dc15d67bf22c55868398f15b958b2df9f238",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "01e6119a87b0296d2e9724ca5ebaf7d71fd1d6c591aba42a4462dc5c500edbe9"
+      "points": "3996f15c0f2a8d977c47900cdf4225cee15b9dfe54b1d5c1be3beba3f7f89769"
     }
   },
   "comparison": {

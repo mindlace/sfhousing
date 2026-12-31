@@ -18,7 +18,7 @@
       "why": "The mapped footprint is 2 m off, so the points past it were read from the slices."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51180.047,25673.297],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51181.287,25672.977],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-12,-8.99],[-6.96,-8.85],[-6.49,-25.44],[6.35,-25.08],[4.94,25.45],[-12.95,24.95]]},{"z":10.85}]},
@@ -63,9 +63,9 @@
       }
     ],
     "hashes": {
-      "shape": "60b97842b71f7e8c008478893b6c2320a8f8fb0ccb0b397173f48ccc540bf11c",
+      "shape": "2801720e16b89d3bd3ee318b936207fe158d267f8bffda39b271541c5ec9be7a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b2f7afaa6600035c3131fbd162cadf04f22b39e11a3edbb62e7bae529c6454f7"
+      "points": "f3cf0c4f1f2225284bd398b3965e6458457c47961a55403d1d0baab3e78380ea"
     }
   },
   "comparison": {

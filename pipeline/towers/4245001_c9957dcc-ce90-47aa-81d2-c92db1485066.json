@@ -13,7 +13,7 @@
       "why": "the LiDAR shows the roof top and the wall, not the underside of the eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53529.651,24427.644],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53531.036,24427.468],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-13.9,-26.1,13.9,26.1]},{"z":5.8},{"z":5.8,"rect":[-14.6,-26.1,14.6,26.1]},{"z":6.1,"rect":[-14.6,-26.1,14.6,26.1]},{"z":11.65,"rect":[-0.05,-26.1,0.05,26.1]}]}

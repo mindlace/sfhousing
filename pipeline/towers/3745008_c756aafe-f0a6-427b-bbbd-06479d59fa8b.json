@@ -23,7 +23,7 @@
       "why": "its edge is read from the aerial and the top points; its underside has no points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53243.752,28300.539],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[53244.912,28300.628],"angle":44.8},
   "outside": [
     {
       "part": "west canopy",
@@ -60,9 +60,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "0ddcced001c18baf243d6a6797ff2b201ff5629ebfa78af49bef1df5791f3e9a",
+      "shape": "d9e8122092cd9cd0f29b928763b9ab17d1e8c88f3c660650d23c7abaf0f5c667",
       "outside": "9edfc4ef44da7416b41633ac72359306367eda3dbfe699260c3a3c3b4ba4d9a6",
-      "points": "e6bf2415585b5c5b9054264f470135196af0b54c8a5f2e8b5b2366b75b73916c"
+      "points": "558e29812e7a497ce11d69ceff00915259c943d9bf52189ee03715685a2f8b9c"
     }
   },
   "comparison": {

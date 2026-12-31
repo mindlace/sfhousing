@@ -23,7 +23,7 @@
       "why": "no points stand on a wall at the roof's outer edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52760.584,21162.906],"angle":-16.7},
+  "frame": {"crs":"EPSG:7131","origin":[52760.822,21163.189],"angle":-16.7},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-32.6,-14.8,28,14.9]},{"z":5.8},{"z":6.5,"rect":[-32.6,-0.05,28,0.05]}]},

@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "271e2c3e-6134-4234-9896-ed0150c1be4f",
-  "lots": ["1885010A","1885053"],
+  "lots": ["1885010A","1885035","1885053"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "the points give its face and top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43679.592,24837.059],"angle":3},
+  "frame": {"crs":"EPSG:7131","origin":[43679.532,24837.522],"angle":3},
   "shape": {
     "solids": [
       {"name":"north block","box":[-8.9,29.6,0,10.8,43.4,14]},
@@ -58,9 +58,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "cc04b7b767bd68d484a9dc0edc8f4ef1db5f5a6d2d42bff0cf873ab230de98be",
+      "shape": "48ae2a627bf903a9567e56bdda5cfd9b590448c259edf3746935ae4401fc28a7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d059866aa2e5acf942e29948810ada57e3c47611f8dd84734e9cca0c2ff2be50"
+      "points": "5a9d76d6418c1fa715667b01059b8753187e5bccbedc1ff623b49ad9cc86d092"
     }
   },
   "comparison": {

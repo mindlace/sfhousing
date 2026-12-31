@@ -23,7 +23,7 @@
       "why": "the points show the tops and part of the sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45129.258,21097.492],"angle":-15.9},
+  "frame": {"crs":"EPSG:7131","origin":[45130.498,21097.172],"angle":-15.9},
   "shape": {
     "solids": [
       {"name":"hall","box":[-14.6,-4.9,0,16.3,8,15.2]},
@@ -56,9 +56,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "82026438b06f68be8c28fc499ca0d96dd568649dec8a7a3a1760ef0ddd96627b",
+      "shape": "d40a8a9301cf39ad536da9d3f89c49c359529cab48c6226595df475cd49f5275",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c6f6e69304a588721824fe5a46fd3a9159ced6cc3b13546fe39f6e8c0901b661"
+      "points": "2b3ebd8592dd6cbbb22b1b53f303c716e30ee0e0131a74fdebd73e3a39100c92"
     }
   },
   "comparison": {

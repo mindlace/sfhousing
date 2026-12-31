@@ -13,7 +13,7 @@
       "why": "buildings stand against them and hide them from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51388.549,26861.807],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[51389.144,26861.379],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-13.3,-12.1],[1.2,-12.1],[1.2,-12.9],[17.2,-12.9],[17.2,5.4],[2.9,5.4],[2.9,16.8],[-13.3,16.8]]},{"z":4.92}]},

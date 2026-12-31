@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4cb94e91-319a-44bb-b5f3-ecaf5e4b8c62",
-  "lots": ["3511080","3511082"],
+  "lots": ["3511080","3511119"],
   "sources": [
     "LiDAR",
     "City aerial 2023"
@@ -18,7 +18,7 @@
       "why": "the points show no ledge beyond; the aerial does not settle it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50842.842,26607.737],"angle":-37},
+  "frame": {"crs":"EPSG:7131","origin":[50843.66,26607.115],"angle":-37},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-12.2,-10.6],[12.4,-10.6],[13.5,9.2],[-11.3,12.5]]},{"z":13.05},{"z":13.05,"outline":[[-12.2,-10.6],[12.4,-10.6],[13.5,9.2],[-11.3,12.5]],"holes":[[[-11.58,-10],[11.83,-10],[12.87,8.68],[-10.73,11.82]]]},{"z":14}]},

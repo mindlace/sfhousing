@@ -23,7 +23,7 @@
       "why": "Few points fall on their undersides."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45600.939,24779.092],"angle":3.3},
+  "frame": {"crs":"EPSG:7131","origin":[45601.808,24779.666],"angle":3.3},
   "shape": {
     "solids": [
       {"name":"walls, ends","box":[-6.4,-22.7,0,5.45,21.9,9.1]},

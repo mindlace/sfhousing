@@ -23,7 +23,7 @@
       "why": "The points show only the tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50315.236,24150.433],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[50316.438,24150.588],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-8.6,-15.6],[9.5,-15.6],[9.5,15.6],[-8.6,15.6],[-8.6,12.6],[-10.4,12.6],[-10.4,-12.6],[-8.6,-12.6]]},{"z":12.6}]},
@@ -43,9 +43,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b0d039a3b48d4952f80f5fdacffe6bbb00772d18c3b341ced62550317280ace0",
+      "shape": "9537dfbcf2314c7717f13b7e9aeb4870c4f9c5c8219ea532c12fd729576b3861",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bb06d5e4b8341e16ceac21b04ec4e951f4eb8a9e4e9754e107a7fb492ad1a8ed"
+      "points": "be41c62e00c9d84a1de8b4fb81b808cc50a699b90afbbcc9abb52ff9897cbe43"
     }
   },
   "comparison": {

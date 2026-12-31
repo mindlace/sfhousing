@@ -23,7 +23,7 @@
       "why": "They stand against the neighbours, so no points reach them."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52028.231,22579.598],"angle":1.4},
+  "frame": {"crs":"EPSG:7131","origin":[52028.216,22579.944],"angle":1.4},
   "shape": {
     "solids": [
       {"name":"low hall","levels":[{"z":0,"outline":[[-31.16,-0.7],[23.87,2.13],[23.76,4.23],[29.56,4.53],[29.16,12.22],[-31.66,9.08]]},{"z":3.88},{"z":4.42,"outline":[[-31.16,-0.7],[23.87,2.13],[23.76,4.23],[29.56,4.53],[29.55,4.63],[-31.27,1.49]]},{"z":4.42,"outline":[[-31.16,-0.7],[23.87,2.13],[23.76,4.23],[-31.26,1.39]]},{"z":4.57,"outline":[[-31.16,-0.7],[23.87,2.13],[23.87,2.23],[-31.16,-0.6]]}]},
@@ -41,9 +41,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b33d6db1c356c15da4999b7e71b4a686a58c07f6d9a889d5830a48caa0fa79aa",
+      "shape": "17c0359040df851f9184d86f7d54b292961d4cb93b23b432bf9576076c11c702",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f05dd6137ce700b3007e46ca8084e3fe4f950be9b6ce8c1be14433372b8ec347"
+      "points": "e84156b4743b7cae26215b26ae0393df9863ab0d5e270474ed5f2d3f27cf01d9"
     }
   },
   "comparison": {

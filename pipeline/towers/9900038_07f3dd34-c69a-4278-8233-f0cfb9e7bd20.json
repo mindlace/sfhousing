@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "07f3dd34-c69a-4278-8233-f0cfb9e7bd20",
-  "lots": ["9900038","9900038H"],
+  "lots": ["9900038","9900038H","9900040"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "the points show the top of the eaves only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53601.765,27620.656],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[53601.765,27620.896],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"headhouse south","levels":[{"z":0,"outline":[[-138.75,-69.4],[-127.75,-69.4],[-127.2,-21],[-125.13,-15],[-123.67,-3.89],[-136.55,-2.19],[-138.15,-14]]},{"z":8.6,"outline":[[-138.75,-69.4],[-127.75,-69.4],[-127.2,-21],[-125.13,-15],[-123.67,-3.89],[-136.55,-2.19],[-138.15,-14]]},{"z":9.2,"outline":[[-137.75,-69.4],[-127.75,-69.4],[-127.2,-21],[-125.13,-15],[-123.67,-3.89],[-135.56,-2.33],[-137.15,-14]]}]},
@@ -54,9 +54,9 @@
       }
     ],
     "hashes": {
-      "shape": "7724149e597e6cb7200a3a6940033eb3f4622b93634d77166fff09db6021bc63",
+      "shape": "af8ba7870bce5817a62b75e9ff186a8a3506f110f36b462f41832a89e300ee1f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b99934a39e2def621e426a10608c3bb373d82929a8377473867f5b8534f659f3"
+      "points": "ae7e4c9be66efa685de10219125f7b5520ce91ee333d3ddfcea17dd5cc9b6ccd"
     }
   },
   "comparison": {

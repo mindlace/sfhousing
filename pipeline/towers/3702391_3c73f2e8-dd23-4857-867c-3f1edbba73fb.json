@@ -50,7 +50,7 @@
       "why": "the LiDAR sees their tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51254.577,27094.368],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[51255.219,27092.751],"angle":44.7},
   "shape": {
     "solids": [
       {"name":"west glass","box":[-25.63,-11.73,0,-7.22,12.55,61.85]},
@@ -199,9 +199,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "f0ee92a4c07c5ee1173b980ca679127160ceadf0e8b039cbc9994a67f3bddbfa",
+      "shape": "9368a689f702c2c4609aacd7d82da03fb49f6d5d2e2221b2e9220464cfb4e545",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ea30a0269e15af3311be688e00910c79b35b142a302450c2b9504afbdfb67d81"
+      "points": "c35e1e46f94603fbbf57444eb53dc4a286c88f16befc6ad290ee3889177512f8"
     }
   },
   "comparison": {

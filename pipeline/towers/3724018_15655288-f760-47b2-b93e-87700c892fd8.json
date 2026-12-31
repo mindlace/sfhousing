@@ -30,7 +30,7 @@
       "why": "the LiDAR does not see its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52046.094,27671.439],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52047.264,27670.791],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-80.9,-50.1],[49.1,-50.1],[49.1,-43.1],[73,-43.1],[73,-14],[81.5,-14],[81.5,42.1],[73.8,42.1],[71.4,51.65],[52.9,51.65],[52.9,52.2],[-81.2,52.2],[-81.2,28.1],[-80.9,28.1]]},{"z":9.9}]},
@@ -132,9 +132,9 @@
       }
     ],
     "hashes": {
-      "shape": "c0323114ab9f09e74e539576b036eabb4d8bb58b90ce72dc98c1413176ca756f",
+      "shape": "78b5d6da210b45f642940bb94b21ba5449c49c62a7b0702cb5c62d98791d6352",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3e9ca640ce4a83cb204caf2d49ae5b3d06fbb7e3f0acce66718b87f467bf2796"
+      "points": "644b3d26fedab3b424e696c470298bab9702353398e95e68fdc2f04def77cefe"
     }
   },
   "comparison": {

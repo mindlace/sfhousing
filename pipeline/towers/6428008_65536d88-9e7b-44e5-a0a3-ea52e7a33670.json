@@ -18,7 +18,7 @@
       "why": "the points show their tops and outer faces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50260.334,19425.368],"angle":-19.4},
+  "frame": {"crs":"EPSG:7131","origin":[50261.453,19425.26],"angle":-19.4},
   "shape": {
     "solids": [
       {"name":"south house","levels":[{"z":0,"outline":[[-6.2,-29.5],[-0.7,-29.5],[-0.7,-30.3],[5.6,-30.3],[5.6,-22.4],[7.2,-22.4],[7.2,-19.7],[-5.1,-19.7],[-5.1,-22.4],[-6.2,-22.4]]},{"z":13.24}]},
@@ -74,9 +74,9 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "87a517aa5ceb4dacce2efc0d41851a24edb349ad36da5f8e1189bbc32f712fc2",
+      "shape": "d5c38440dcf720583ffc37466a0667cdcdc8506f50836dbcb5a7626aff927c0e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "826fcaa3ccaf24c6642386e7972791de8db3018ff4f3cf6ec58c63400f05e0e7"
+      "points": "62d7cbd6f0aae4040b5ea2c955c029fc8e5c640e45ebceb3ce37f0a4f668533f"
     }
   },
   "comparison": {

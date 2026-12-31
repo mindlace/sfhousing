@@ -18,7 +18,7 @@
       "why": "the points show its top and little of its sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50839.152,25350.452],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[50840.273,25350.416],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-7.5,-15.3,7.65,15.25]},{"z":12},{"z":13.15,"rect":[-7.5,15.15,7.65,15.25]}]},
