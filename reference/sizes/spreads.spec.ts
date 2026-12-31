@@ -207,10 +207,15 @@ describe('what the rolls and shapes say of a building', () => {
   it('counts a building whose whole mesh is on several lots once, and cuts of one all', () => {
     const lots = ['0001001', '0001002'];
     const whole = [piece(lots[0]), piece(lots[1], { building: 'w-0001001', sameAs: lots[0] })];
-    expect(shapeOf(byLot(whole), lots, '2015')).toEqual({ volume: 4_000, footprint: 500 });
+    expect(shapeOf(byLot(whole), lots, '2015')).toEqual({
+      volume: 4_000,
+      footprint: 500,
+      top: 8
+    });
     expect(shapeOf(byLot(lots.map((lot) => piece(lot))), lots, '2015')).toEqual({
       volume: 8_000,
-      footprint: 1_000
+      footprint: 1_000,
+      top: 8
     });
   });
 
@@ -245,16 +250,34 @@ describe('what the rolls and shapes say of a building', () => {
       piece('0001001'),
       piece('0001001', { building: 'n', afterFlight: true })
     ]);
-    expect(shapeOf(shapes, ['0001001'], '2015')).toEqual({ volume: 4_000, footprint: 500 });
-    expect(shapeOf(shapes, ['0001001'], '2024')).toEqual({ volume: null, footprint: 500 });
-    expect(shapeOf(shapes, ['0001001'], null)).toEqual({ volume: null, footprint: 500 });
-    expect(shapeOf(shapes, ['0009001'], '2015')).toEqual({ volume: null, footprint: null });
+    expect(shapeOf(shapes, ['0001001'], '2015')).toEqual({ volume: 4_000, footprint: 500, top: 8 });
+    const later = { volume: null, footprint: 500, top: null };
+    expect(shapeOf(shapes, ['0001001'], '2024')).toEqual(later);
+    expect(shapeOf(shapes, ['0001001'], null)).toEqual(later);
+    expect(shapeOf(shapes, ['0009001'], '2015')).toEqual({ ...later, footprint: null });
   });
 
   it('holds a shape to 1.7 m a story', () => {
     expect(heightFits({ volume: 1_700, footprint: 100 }, 10)).toBe(true);
     expect(heightFits({ volume: 1_690, footprint: 100 }, 10)).toBe(false);
     expect(heightFits({ volume: 1_700, footprint: 100 }, null)).toBe(false);
+  });
+
+  it('holds a tower on a wide base to its highest point, 3 m a story', () => {
+    // 5 m on the mean, where 10 stories need 17.
+    const of = (top: number | null, stories: number | null, tallest?: number) =>
+      heightFits({ volume: 500, footprint: 100, top }, stories, tallest);
+    expect(of(30, 10)).toBe(true);
+    expect(of(29, 10)).toBe(false);
+    expect(of(null, 10)).toBe(false);
+    // On a low building a peak or a tree's height says nothing of the rest.
+    expect(of(40, 9)).toBe(false);
+    expect(of(30, null)).toBe(false);
+    // Of two on one lot, by the taller: 10 stories, though the two have 6 in the middle.
+    expect(of(30, 6, 10)).toBe(true);
+    const shapes = byLot([piece('0001001', { volume: 2_500, top: 31 })]);
+    const [tower, low] = [10, 2].map((stories) => made(building({ stories })[0]));
+    expect(shapeAmong({ shapes }, low, [tower, low]).volume).toBeCloseTo(2_500 / 6, 6);
   });
 
   it('takes no strip of a mesh under 20 square metres for a building', () => {

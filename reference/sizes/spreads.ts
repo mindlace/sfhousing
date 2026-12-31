@@ -102,6 +102,12 @@ const LEAST_BUILDING = 1000;
 export const LAST_BEFORE_FLIGHT = '2022-12-31';
 /** Metres a story, on the mean: a shape under it is of another building, or of a part. */
 const LEAST_HEIGHT = 1.7;
+/**
+ * A tower on a wide base has a low mean, and its highest point tells: at this many metres a story,
+ * from this many stories on, such a shape was as near to Planning and the roll as any other.
+ */
+const LEAST_TOP = 3;
+const TOWER = 10;
 /** Square metres: under it a shape is a strip of a neighbour's mesh. */
 const LEAST_FOOTPRINT = 20;
 /** From as many homes on, the housing floor a home is held to what the clean buildings show. */
@@ -319,6 +325,8 @@ export interface LotsShape {
   volume: number | null;
   /** Square metres. */
   footprint: number | null;
+  /** Metres, of the highest point; not told where it is left out. */
+  top?: number | null;
 }
 /** A footprint in square metres; none where it is only a strip, whatever it would be used for. */
 export const footprintOf = (squareMetres: number | null): number | null =>
@@ -350,18 +358,24 @@ export function shapeOf(
   ];
   return {
     volume: flown && volume > 0 ? volume : null,
-    footprint: footprintOf(footprint)
+    footprint: footprintOf(footprint),
+    top: flown && pieces.length > 0 ? Math.max(...pieces.map((p) => p.top)) : null
   };
 }
 
 /**
  * Whether a shape is this building's: on a footprint, and high enough for its stories. Not where
- * no stories are given.
+ * no stories are given. Of several on one lot, `stories` are their mean and `tallest` the most.
  */
-export function heightFits(shape: LotsShape, stories: number | null): boolean {
+export function heightFits(
+  shape: LotsShape,
+  stories: number | null,
+  tallest: number | null = stories
+): boolean {
   const footprint = footprintOf(shape.footprint);
   if (shape.volume === null || footprint === null || stories === null) return false;
-  return shape.volume / footprint >= LEAST_HEIGHT * stories;
+  if (shape.volume / footprint >= LEAST_HEIGHT * stories) return true;
+  return tallest !== null && tallest >= TOWER && (shape.top ?? 0) >= LEAST_TOP * tallest;
 }
 
 /**
@@ -383,7 +397,8 @@ export function shapeAmong(
   const total = sum(all.map(Number));
   const part = beside.length > 1 ? Number(stories) / total : 1;
   const drawn = sum(pieces.map((p) => p.volume)) * (known && total > 0 ? part : 1 / beside.length);
-  const fits = known && part > 0 && heightFits(shape, total / beside.length);
+  const tallest = Math.max(...all.map(Number));
+  const fits = known && part > 0 && heightFits(shape, total / beside.length, tallest);
   return {
     volume: fits ? shape.volume! * part : null,
     footprint,
