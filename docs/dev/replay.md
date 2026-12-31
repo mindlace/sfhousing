@@ -469,14 +469,14 @@ for the homes that a later demolition took down has `housing`: a null would tell
 taken down.
 
 The roll gives the floor of 142,687 lots. Where it gives none, the floor is **carried back**, on
-4,260 lots with 114.3 million square feet:
+4,260 lots with 114.1 million square feet:
 
 | From                                                                                                                                         | Lots  | Million sq ft |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------- |
-| The shape of what stood there in spring 2023, when nothing says that it was built later                                                      | 3,143 | 84.8          |
+| The shape of what stood there in spring 2023, when nothing says that it was built later                                                      | 3,143 | 84.7          |
 | What a later demolition took down                                                                                                            | 82    | 0.8           |
 | A source that states it, where the shape misleads or is not that of the day                                                                  | 4     | 1.7           |
-| **An estimate**: the usual floor of lots of the same use and stories and about as much ground. 578 lots are in use (15.5), 453 vacant (11.5) | 1,031 | 27.0          |
+| **An estimate**: the usual floor of lots of the same use and stories and about as much ground. 578 lots are in use (15.5), 453 vacant (11.4) | 1,031 | 26.9          |
 
 - **The estimates are weak.** All floor carried back has one range: a figure is taken to be 0.62 to
   1.87 times the truth. That holds for 80% of them together, but for 89% of the shapes, 79% of the

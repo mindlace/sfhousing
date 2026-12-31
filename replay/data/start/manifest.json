@@ -8,7 +8,7 @@
     {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "4ef1f0a844da649e2609e428a0a0d16f711f153d5399a8b3d722f5ca5abda34b"
+      "sha256": "7e30e62a5ed7267d09b7b6e45c6e07904225e95c13fde147928d1849890e1b29"
     },
     {
       "bucket": "state",
@@ -23,7 +23,7 @@
   ],
   "inputs": {
     "day": "2005-01-01",
-    "floor": "a85ecea932aacab7",
+    "floor": "db67ffb5d78136bb",
     "history": {
       "projects": "27ac54a8091b6850",
       "things": "44bddb78b491a1e3"
@@ -80,6 +80,6 @@
       }
     ]
   },
-  "key": "24b5f828172fd47e",
+  "key": "0460a09d3349e52f",
   "schema": 1
 }
