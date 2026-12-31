@@ -37,30 +37,15 @@
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The north side is cut off at the mapped line, y 5.5, while the photo shows the same roof and front going on north to its own parapet, and the maker's note puts the wall near y 9.4: about 4 m, a third of the width, is missing. Patch 1 is the taller southern neighbour and is rightly left out; the roof plant and the low rear part are good.",
+    "date": "2026-12-31",
+    "why": "A narrow mid-block building with its parapets, roof plant and low rear storey, all as the points and the 2023 photo show; the tall sheet of points on the north is the neighbour tower's wall. Today's shape fills the low rear part to full height.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 97.44,
-        "bounds": [
-          -13.3,
-          -5.48,
-          13.45,
-          -2.23
-        ],
-        "named": {
-          "share": 0.85,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "f65c5c0062b5ab75111f0b371446d4b5dd02f54bc8ab5357f456f60304657f6e",
+      "shape": "a82e162d34ba2d8b4faef900d0475e6407acc92c33973f51162111126f26f1a7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e37a95b4c6e7ec4ded789be002eaf40f1022cb740a424bb352f352fa0916b16b"
     }

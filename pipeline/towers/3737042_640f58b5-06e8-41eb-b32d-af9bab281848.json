@@ -129,59 +129,45 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The slanted, stepped tower with its roof frame and the wedge-shaped podium stand where the points and the photo have them. The patches are roof garden planting on the podium and the window-washing crane on the roof.",
+    "date": "2026-12-31",
+    "why": "The tower with its slanted, toothed front, the braced open crown and the wedge-shaped podium match the points and photos. Patch 1 is trees and planting on the podium's terrace; patch 2 is the folded window-washing crane on the roof, which nobody would miss from the street.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 48.38,
+        "areaM2": 67.69,
         "bounds": [
-          20.88,
-          -17.26,
-          29.01,
-          -7.37
+          15.94,
+          -17.15,
+          28.94,
+          -6.9
         ],
         "named": {
           "what": "tree",
-          "share": 0.87
+          "share": 0.8
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 14.88,
+        "areaM2": 15.31,
         "bounds": [
-          -3.62,
-          -0.12,
-          0.38,
-          3.88
+          -3.56,
+          -0.65,
+          0.44,
+          3.85
         ],
         "named": {
           "what": "roof",
-          "share": 0.97
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 12,
-        "bounds": [
-          16.13,
-          -10.37,
-          20.13,
-          -6.12
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.44
+          "share": 0.92
         }
       }
     ],
     "hashes": {
-      "shape": "bb460149fad31ac90882b5105975520ca2a40a89fe51cf33d52e517d9bc79bcf",
+      "shape": "e67ff78b505ef251d1daee729bfadc3e15f82ca1cdd0f8b55aafea2d1df1b576",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "32239c5174f4444dfe600eff4fbdba6c950626f0f4e00e00e325ff877406126b"
+      "points": "ce5853d1b9fafd841f0f8cbb9082dcb2429459bd230ef0476c772fca9cea6296"
     }
   },
   "comparison": {
@@ -189,18 +175,21 @@
       "shape": "e67ff78b505ef251d1daee729bfadc3e15f82ca1cdd0f8b55aafea2d1df1b576",
       "today": "7f25372eb6d74a60bbdf9774ba3d487a21b57f1476cfc5eb934e89ca53135266",
       "points": "ce5853d1b9fafd841f0f8cbb9082dcb2429459bd230ef0476c772fca9cea6296",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "b48550191ec0d3d43ae058f37fd4ea4684d937cd54624813a66f8320380e7c6c"
     },
-    "points": 430074,
-    "trees": null,
+    "points": 418863,
+    "trees": {
+      "places": 1,
+      "points": 11142
+    },
     "today": {
-      "wallM": 2.169,
+      "wallM": 2.177,
       "roofM": 3.022,
       "triangles": 1032
     },
     "model": {
-      "wallM": 0.249,
-      "roofM": 0.494,
+      "wallM": 0.239,
+      "roofM": 0.394,
       "triangles": 2658
     }
   }

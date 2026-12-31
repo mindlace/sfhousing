@@ -119,42 +119,13 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The square banded tower, its roof house and the low east wing fit the points and photos. Patch 1 is the roof of the lower building to the south, and patch 2 is the window-washing rig hanging over the south edge at the survey, gone in the photo.",
+    "date": "2026-12-31",
+    "why": "The square tower with its bands of windows, roof house and low east wing stands where the points and photos have it; today's shape is a plain block. The mast is left out, and the low roof behind the tower stops at y -18.5 though it runs on to about y -26, but that is a closed yard not seen from across the street.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 65.13,
-        "bounds": [
-          -19.69,
-          -18.56,
-          2.81,
-          -15.56
-        ],
-        "named": {
-          "share": 0.83,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 16.25,
-        "bounds": [
-          -18.69,
-          -16.52,
-          -6.44,
-          -14.61
-        ],
-        "named": {
-          "share": 0.69,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "7ce61c96a0324405a35ccd22d28dfde55625e09d7d01cf3018bd8e81e7467d3e",
+      "shape": "41aea9937050ce29e94ea8e1afdf4f20dca76124af2af46ee11b3a7c11ab1786",
       "outside": "d60024601287103f2ff9ea13c6968d0959f303ee5343cd00e7c3641a1f0a9b28",
       "points": "44324367eaf0a50a1d418edbc9d95b5238b71372a33ae4d3afba1f03eb3c5a5a"
     }

@@ -351,15 +351,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The apartment tower with its step, windows, fire escape, open parapet and gabled roof house, the low rear part and the garage row behind it agree with the points and both photos. The points left over are the neighbour's wall on the west, wires and planting.",
+    "date": "2026-12-31",
+    "why": "The tower's stepped plan, open parapet, gabled penthouse, fire escape in the court and low rear garage roof all follow the points and both photos. What is left out is only thin railings at the ends of the garage roof.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "8feca24ae0685f662f9e295a7832ac5b5a312ec18bda142550c4899b40392dcf",
+      "shape": "a94dd4d3126adaee0f277135e5d7df9dece55157bbb123dd379db5f3c4c614d0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "69b598ff4f82ecec70e6f41d14ed254df028fd4be62754aeecbe8206d3acc6d5"
+      "points": "a0976d3b510002b4f043cbc4b60cc590247e56087eb8b5d38626f14101084c98"
     }
   },
   "comparison": {

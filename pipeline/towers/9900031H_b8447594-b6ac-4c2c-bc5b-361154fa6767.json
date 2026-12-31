@@ -73,13 +73,13 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The pier shed with its eight roof monitors, the bulkhead across its end, the raised gable over the arch and the rear canopy all match the points and both photos. Only the flagpole is left out.",
+    "date": "2026-12-31",
+    "why": "The long pier shed with its eight roof monitors and the street building with its raised, arched centre follow the points closely and stand unchanged in 2025. The map of differences has no band of any width along the walls.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "61d912fc8b91eafe20a655e103e43e0a2543e934f9aa2b69885463c05743b39e",
+      "shape": "02dc72f5aad543b26bb9752f55a645e6183b614dfc582fc671709797ff4bb6fe",
       "outside": "b784b00be339aa5522e78cf389803cc9789258af9d35ef040734a8932616727c",
       "points": "5e73981966ebc0e391d08fb171813530ab7e28ecddef5a6b0e1255dc9bfbcf92"
     }

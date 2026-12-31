@@ -53,8 +53,8 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "Both wings, the spine, the curved bay, the canopy wing and the two round roof screens stand where the points and both photos have them. Patch 1 is a small roof unit beside the south screen, and the open pergola beams are left out; neither is seen from across the street.",
+    "date": "2026-12-31",
+    "why": "The two blocks round the court, the spine, the curved west bay, the low round-ended wing and the roof drums match the points and photos. Patch 1 is roof equipment beside the south drum; the roof trellis beams and a narrow glass canopy in the west yard (x -15 to -12.5, y 11 to 26) are left out, both small from the street.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
@@ -69,14 +69,14 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.81
+          "share": 0.8
         }
       }
     ],
     "hashes": {
-      "shape": "609426e1f8f5b641ad9686c2ae38027dab05de6c7735c8a65c115222278bde6e",
+      "shape": "92b3ad941db31b6f4936cf7ea91480d473910431c0c06a5aaa1d41050fd5062c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "adf5178b8d3087a5db05c3c2df09ec6e1909779dd898c6c2f04fd21f5eac92ed"
+      "points": "db321b316f76d27e2ece0d118782c0c74a1a4845d647b63ca1b97aaa9b2eb8ae"
     }
   },
   "comparison": {

@@ -323,58 +323,72 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The curved hipped wing, the gabled wing with its dormers and side terraces, the glazed link and the small porches are as in the points and photos; the three patches are trees that hang over the east wing.",
+    "date": "2026-12-31",
+    "why": "All the wings, the curved hall, the gables, dormers, lean-tos and the two courts are there with the right roofs, where today's shape is flat. The four patches are trees that hang over the roofs, by the photos.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 20.75,
+        "areaM2": 25,
         "bounds": [
-          21.47,
-          -24.43,
-          27.97,
-          -19.18
+          20.82,
+          -20.47,
+          27.08,
+          -13.97
         ],
         "named": {
           "what": "tree",
-          "share": 0.89
+          "share": 0.86
         }
       },
       {
         "kind": "missing",
-        "areaM2": 21.13,
+        "areaM2": 17.19,
         "bounds": [
-          20.72,
-          -20.18,
-          24.97,
-          -13.93
+          -68.17,
+          34.28,
+          -63.79,
+          38.53
         ],
         "named": {
           "what": "tree",
-          "share": 0.88
+          "share": 0.96
         }
       },
       {
         "kind": "missing",
-        "areaM2": 11.56,
+        "areaM2": 12.56,
         "bounds": [
-          21.97,
-          -8.93,
-          25.47,
-          -5.43
+          21.83,
+          -8.97,
+          25.58,
+          -5.22
         ],
         "named": {
           "what": "tree",
-          "share": 0.75
+          "share": 0.81
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.94,
+        "bounds": [
+          -58.67,
+          -22.37,
+          -53.52,
+          -18.32
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "a595c8263757fccd64cb04c5f38a658eef62ed539d12a7a274835e7df2f9099e",
+      "shape": "8f14c09d79ccaa000b98a00fee9246f786cb603502043f59e2799dfb523f3e10",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "29293e92a0f8520e2c20c70f91e27d5d984f5e4d96789b4221346ffb72725b05"
+      "points": "cfb4624bdad4c905a8d0f460dcc4aaa6d7a437954fcae59c315032f770cdafdd"
     }
   },
   "comparison": {
@@ -382,18 +396,21 @@
       "shape": "8f14c09d79ccaa000b98a00fee9246f786cb603502043f59e2799dfb523f3e10",
       "today": "deaebef5d37f21c416bf3d7a7465cc150b52455bc84d3b65e24e8cec9f20d45a",
       "points": "cfb4624bdad4c905a8d0f460dcc4aaa6d7a437954fcae59c315032f770cdafdd",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "bc513bf259168105524b6f8b4187b4255772056726f27d8fdcacb570b838aa50"
     },
-    "points": 484828,
-    "trees": null,
+    "points": 470311,
+    "trees": {
+      "places": 4,
+      "points": 14633
+    },
     "today": {
-      "wallM": 1.148,
-      "roofM": 0.83,
+      "wallM": 0.904,
+      "roofM": 0.793,
       "triangles": 940
     },
     "model": {
-      "wallM": 0.885,
-      "roofM": 0.259,
+      "wallM": 0.56,
+      "roofM": 0.201,
       "triangles": 1794
     }
   }

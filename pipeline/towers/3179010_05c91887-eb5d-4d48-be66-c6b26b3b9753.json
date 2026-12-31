@@ -56,13 +56,28 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The low hall, its raised middle roof, the higher plant room with two vents and the thin eaves stand as in the photo and the points; today's misses the step of the raised roof. The red band on the east side is trees, and the -y wall is only 0.36 m off.",
+    "date": "2026-12-31",
+    "why": "The low halls, the raised middle roof with its plant room, the ducts, the eaves and the canopy at the south notch are as the points and the 2025 photo show. Patch 1 is trees leaning over the south-east corner, and the roof under them is seen whole in 2025.",
     "evidence": "lidar",
-    "excused": [],
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 67.56,
+        "bounds": [
+          22.11,
+          -46.68,
+          35.86,
+          -40.68
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
     "unexplained": [],
     "hashes": {
-      "shape": "930e7e08d53047c720f3b172b95605d3b2e157ff69e8397ef73a6d818ed66d9b",
+      "shape": "699d1ed21596a769fb2cf3b14c705cfca3787ab5f7cfdbc7de8924ce929b533b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e3c77af6ba42ea44262be8d7cf5c2c0d2327e8003706f87018ad56ca6097ce78"
     }
@@ -72,18 +87,21 @@
       "shape": "699d1ed21596a769fb2cf3b14c705cfca3787ab5f7cfdbc7de8924ce929b533b",
       "today": "07faf2d5c537a8ae05a52aa9ea3cc18467e8b027ef6b0abc6386ce31803e721c",
       "points": "e3c77af6ba42ea44262be8d7cf5c2c0d2327e8003706f87018ad56ca6097ce78",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "d660f4661331a568036a3437c3c73b8e5927ba4554c812cc6df015baf41ca615"
     },
-    "points": 411216,
-    "trees": null,
+    "points": 396172,
+    "trees": {
+      "places": 1,
+      "points": 14994
+    },
     "today": {
-      "wallM": 2.683,
-      "roofM": 0.814,
+      "wallM": 0.371,
+      "roofM": 0.726,
       "triangles": 164
     },
     "model": {
-      "wallM": 2.64,
-      "roofM": 0.253,
+      "wallM": 0.286,
+      "roofM": 0.157,
       "triangles": 468
     }
   }

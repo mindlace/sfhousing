@@ -39,17 +39,17 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "The low block with its higher street part, the lower south wing and the skylights match the points and both photos; the one patch is a tree over the south wing. Only a low strip about 1.5 m wide in the passage on the -x side is left undrawn, which nobody would see from the street.",
+    "date": "2026-12-31",
+    "why": "The higher front part along the street, the lower main roof with its skylights and the lower rear wing are all in place and unchanged in 2025. Patch 1 is the tree that hangs over the rear wing, whose south wall agrees with the photo where it can be seen.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 27.13,
+        "areaM2": 27.19,
         "bounds": [
-          -5.69,
+          -5.64,
           -13.86,
-          2.81,
+          2.86,
           -10.11
         ],
         "named": {
@@ -60,9 +60,9 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "c7d0d9126b5aa19b2337a884c9854134447360e354c50a5cdbf831409657b238",
+      "shape": "caa1b84b79ddd135c8f9d25c6f5d2edeb370134121b247c8378cbf97e6a92fba",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "55c7e2c2ab399b16ebbc1d0537af8a7209e190e2d57fa8435b9c3196606e0429"
+      "points": "5ca0a73f67f6760a358fd970481352f2a54f35227ef79fa28084a59d64bad07d"
     }
   },
   "comparison": {
@@ -70,18 +70,21 @@
       "shape": "caa1b84b79ddd135c8f9d25c6f5d2edeb370134121b247c8378cbf97e6a92fba",
       "today": "7f584108b8b2e9f9f3e7d19b547e8f0c768bba3c29c36915862c66bb1c571d80",
       "points": "5ca0a73f67f6760a358fd970481352f2a54f35227ef79fa28084a59d64bad07d",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "e21eac3d6d5bc5aeac4806c031bbfa26049413b1dcbf3a89380472c39c664869"
     },
-    "points": 66284,
-    "trees": null,
+    "points": 61710,
+    "trees": {
+      "places": 1,
+      "points": 4549
+    },
     "today": {
-      "wallM": 1.287,
-      "roofM": 0.389,
+      "wallM": 0.331,
+      "roofM": 0.249,
       "triangles": 364
     },
     "model": {
-      "wallM": 1.526,
-      "roofM": 0.408,
+      "wallM": 0.31,
+      "roofM": 0.269,
       "triangles": 192
     }
   }
