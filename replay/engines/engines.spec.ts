@@ -107,6 +107,14 @@ describe('a history of the record’s buildings moved or drawn', () => {
   });
 });
 
+describe('an average year', () => {
+  it('cannot say floor, which its buildings do not have', () => {
+    const history = averageYear(record).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+    expect(history.projects.flatMap((p) => p.things).some((t) => t.floor)).toBe(false);
+    expect(history.cannotSay).toContain('floor-area');
+  });
+});
+
 describe('an engine that draws no jobs and no approvals', () => {
   it("leaves the record's out, and says so", () => {
     const { things: _things, ...lists } = workThings();

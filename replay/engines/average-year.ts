@@ -31,6 +31,7 @@ const LEFT_OUT: CannotSay[] = [
   'site:combined',
   'site:earlier-use',
   'site:lot-area',
+  'floor-area',
   'floor-jobs',
   'office-approvals'
 ];
