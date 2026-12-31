@@ -169,8 +169,8 @@ building. The code is `replay/measures/`.
 **Stalled**: of the buildings authorised five years or more before the last day watched, those
 neither finished nor ended by that last day. A building finished in its eighth year is not stalled.
 **Combined**: several lots became one site; a change that drops more than 20 lots is a redrawn
-district and does not count. **Floor area** has a line in the report and no data: the record has
-none yet.
+district and does not count. **Floor area** has a line in the report and no data: the replay does
+not read the record's sizes yet ([below](#floor-by-use-what-part-4-reads)).
 
 ## What a good score does not show
 
@@ -557,14 +557,57 @@ part 4 of the construction record's spec.
 - Alterations that add homes are known from 2005. In years before, a 0 is not a 0.
 - It reads homes alone. The history holds floor area by use, permits that change floor area or use,
   and office approvals ([reference-record.md](reference-record.md#floor-area-and-use)); the replay
-  passes them by until part 4 of their spec. Past height and use limits are not held. No homes figure
-  moved when they came in, but `homes-lines` against the record before them (29 December 2026) gives
-  217 lines, not none, on 79 projects: 79 first heard of, 79 last heard of and 59 of state (43 from
-  open to ended, 15 to delivered, 1 to delivered in part). Each of the 79 is made of space
-  alterations alone. The record held 79 of their 82 permits before, with nothing resolved, so those
-  projects had no day and stood open; now they have their permits' days and endings. `homes-lines`
-  does not compare the ties between projects: `tiedTo` grew on 504 old projects (on 492 of them only
-  to new ones), `replaces` on 7, `replacedBy` on 1 and `replacedWithin` on 4.
+  passes them by until part 4 of their spec, and the sizes made from them too (below). Past height
+  and use limits are not held. No homes figure moved when they came in, but `homes-lines` against
+  the record before them (29 December 2026) gives 217 lines, not none, on 79 projects: 79 first
+  heard of, 79 last heard of and 59 of state (43 from open to ended, 15 to delivered, 1 to delivered
+  in part). Each of the 79 is made of space alterations alone. The record held 79 of their 82
+  permits before, with nothing resolved, so those projects had no day and stood open; now they have
+  their permits' days and endings. `homes-lines` does not compare the ties between projects:
+  `tiedTo` grew on 504 old projects (on 492 of them only to new ones), `replaces` on 7, `replacedBy`
+  on 1 and `replacedWithin` on 4.
+
+## Floor by use: what part 4 reads
+
+The record now has the size of each building, demolition and job in square feet by use, made in
+[reference-record.md](reference-record.md#sizes). The replay reads none of it yet. Part 4 reads:
+
+- **`readSizes(dataDir)`** (`reference/sizes/read.ts`): `things` by id, `jobs`, `projects` by
+  project, `lots` by lot, and `spreads`. The step's code (`reference/sizes/step.ts` and what makes
+  the sizes) is not needed.
+- **`rangeOfSum(amounts, spreads)`** (`reference/sizes/range.ts`) for every total with a low and a
+  high. The uses of one building, or the parts of one job, go through `asOne` first, since they are
+  wrong together. Adding the lows and the highs of many gives a range that is far too wide.
+- **`things` and `jobs`** for the floor finished, taken down, added, removed and moved each year.
+  The days and states are the history's. Floor made for a use is added plus moved to it, floor lost
+  is removed plus moved from it; moved floor is neither built nor demolished.
+- **`projects`** for work under way that has no building yet.
+- **`lots`** for the lots of the start that have no area on the roll. It is what stood in spring
+  2023, so a lot rebuilt since 2005 shows the new building.
+
+What must not go into a total:
+
+- a job with `notCounted`: its floor is a building's, or keeps its use;
+- a thing with `sameAs`, which repeats another permit's building, or with the state `ended`, which
+  keeps its row;
+- `parking`, which is beside every total. What a job moves from `parking` is floor that no total
+  held.
+
+What part 4 has to decide or work out:
+
+- **Plans beside a building.** 603 of the 3,840 plans are flagged `built-on-lot` or
+  `later-plan-on-lot`: the site may be used up, so the low is 0. Counting them all counts some floor
+  twice; counting none loses some.
+- **Plans given up have no row.** 30 cases were filed before 2005, ended after it and have no
+  building and no row, with 1.24 million square feet at Planning. The start counts such work as
+  under way in 2005. Their floor is in the history's figures.
+- **No figure at all.** An open building, or a garage made into homes, that no source sizes has no
+  estimate. `none` says why, and `cost-too-low` that floor is missing. For the 4,039 garages, an
+  estimate a home from those that state one is worth weighing.
+- **`unknown` use.** 7.2 million of the 74.3 million square feet built in 2005 to 2025 are in
+  buildings whose uses nothing splits. A score by use needs a line for it.
+- **Approved is not built.** 758 finished buildings, a third of all the floor of those sized, have
+  Planning's figure as approved.
 
 ## The files
 
