@@ -6,6 +6,10 @@ import { WALL_LIGHT_FLOOR } from '../../src/lib/solids/wall-light';
 import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
 import { farFaults } from '../assayer/check';
 import { openDuck, type Duck } from '../lib/duck';
+import { joinedSpace } from '../lib/towers/boundary';
+import { distancePast, pastRings } from '../lib/towers/check';
+import { shapeMesh } from '../lib/towers/join';
+import { replacedBy, siteOf } from '../lib/towers/site';
 import { signedVolume6 } from '../lib/solids/assemble';
 import { createCutter, type Cutter } from '../lib/solids/cut';
 import { snapFit, type LocalFit } from '../lib/solids/fitted';
@@ -23,6 +27,7 @@ import {
 import { flatTriangles, pieceFaults } from '../lib/towers/faults';
 import {
   readShapeFiles,
+  toFrame,
   TOWERS_DIR,
   type Point2,
   type ShapeFile,
@@ -819,11 +824,25 @@ describe.skipIf(!hasRaw)(`two files on the live lots (needs ${CITY.rawDir})`, ()
   afterAll(() => db?.close());
 
   it('181 Fremont keeps every wall past its lot line', async () => {
-    const { built: b, whole } = await modelled(db, fileOn('3719450'));
+    const file = fileOn('3719450');
+    const { lots } = await siteOf(db, file.bid, replacedBy(file));
+    // by the two lots it was built on: how far past its footprint it stands goes by the outline
+    const lines = lots
+      .filter(({ id }) => ['3719003', '3719450'].includes(id))
+      .map((lot) => lot.rings.map((ring) => ring.map((p) => toFrame(file.frame, p))));
+    const own = joinedSpace([], lines);
+    const { furthestM } = pastRings(await shapeMesh(file), own);
+    expect(furthestM).toBeGreaterThan(0.2); // more than a step of the grid
+    const { built: b, whole } = await modelled(db, file);
     if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
-    expect(b.pastFootprintM).toBeGreaterThan(4);
-    expect(b.pastFootprintM).toBeLessThanOrEqual(8);
-    expect(planAreaM2(b.pieces.values()) / planAreaM2([whole])).toBeCloseTo(1, 2);
+    const pieces = [...b.pieces.values()];
+    expect(planAreaM2(pieces) / planAreaM2([whole])).toBeCloseTo(1, 2);
+    // the area alone would not tell so narrow a strip
+    const corners = await gridCorners(db, pieces, file.frame);
+    let kept = 0;
+    for (let c = 0; c < corners.length; c += 3)
+      kept = Math.max(kept, distancePast(own, [corners[c], corners[c + 1]]));
+    expect(Math.abs(kept - furthestM)).toBeLessThan(0.12); // a step
   });
 
   it('comes out the same each time', async () => {
