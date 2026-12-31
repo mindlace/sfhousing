@@ -362,15 +362,17 @@ export interface StartCounts {
   quiet: number;
   lotsNotOnRoll: number;
   /**
-   * Buildings under way by where their floor is from, then projects with a plan, jobs with a size
-   * and lots whose floor is that of a shape.
+   * Buildings under way with a floor, those whose floor is known only from later, and those with
+   * none; projects with a plan; jobs with a size, and those with one known only from later; lots
+   * whose floor is that of a shape. What is held back is told here alone, and of no one building.
    */
   floor: {
     recorded: number;
-    carriedBack: number;
+    heldBack: number;
     none: number;
     plans: number;
     jobs: number;
+    jobsHeldBack: number;
     lotsByShape: number;
   };
 }
@@ -394,7 +396,10 @@ export const noCounts = (): StartCounts => ({
   noSize: 0,
   quiet: 0,
   lotsNotOnRoll: 0,
-  floor: { recorded: 0, carriedBack: 0, none: 0, plans: 0, jobs: 0, lotsByShape: 0 }
+  floor: {
+    ...{ recorded: 0, heldBack: 0, none: 0 },
+    ...{ plans: 0, jobs: 0, jobsHeldBack: 0, lotsByShape: 0 }
+  }
 });
 /** The office balance where none is known. */
 export const noOffice = (day: IsoDay): OfficeOpening => ({

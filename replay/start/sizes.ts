@@ -97,7 +97,7 @@ export function projectsUnderWay(
       }
       const floor = floorKnownBy(whole.get(b.id)!.floor, day);
       if (floor === null) counts.floor.none += 1;
-      else counts.floor[floor.from === 'recorded' ? 'recorded' : 'carriedBack'] += 1;
+      else counts.floor[floor.from === 'recorded' ? 'recorded' : 'heldBack'] += 1;
       return { building: b.id, homes, floor };
     });
   };
