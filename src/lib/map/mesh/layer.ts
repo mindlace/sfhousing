@@ -366,6 +366,8 @@ interface GpuModel {
   instanceCount: number;
   /** It has thin parts, which take programs of their own; indices from here on are the faint ones. */
   faintFrom: number | null;
+  /** Of the faint ones, from here on the ropes; `indexCount` for none. */
+  ropesFrom: number;
   /** Some instance is a project row's: only those have ghosts. */
   hasRows: boolean;
   /** Its instances that are bridges' made models. */
@@ -1187,18 +1189,33 @@ export class MeshLotsLayer implements CustomLayerInterface {
   }
 
   /**
-   * The models' faint parts, blended by real width over drawn width. Their depth goes first, all of
-   * it, so only the nearest of them shows, whatever their order.
+   * The models' faint parts, blended by real width over drawn width: the ropes over all the others,
+   * so that a truss shows through the ropes before it, and does not come and go between them.
    */
   #drawFaint(gl: WebGL2RenderingContext, input: CustomRenderMethodInput): void {
     if (!this.#thinPrograms || this.#ground.state !== 'ready') return;
-    const faint = [...this.#models.values()].filter(
-      (m) => m.faintFrom !== null && m.faintFrom < m.indexCount && this.#isDrawn(m)
-    );
-    if (faint.length === 0) return;
-    const { faint: program } = this.#thinPrograms;
-    const draw = () =>
-      this.#drawInstances(gl, input, program, faint, (m) => [m.faintFrom!, m.indexCount]);
+    const thin = [...this.#models.values()].filter((m) => m.faintFrom !== null && this.#isDrawn(m));
+    this.#drawFaintOver(gl, input, thin, (m) => [m.faintFrom!, m.ropesFrom]);
+    this.#drawFaintOver(gl, input, thin, (m) => [m.ropesFrom, m.indexCount]);
+  }
+
+  /**
+   * Some of the faint parts, over all that is drawn. Their depth goes first, all of it, so of these
+   * only the nearest shows, whatever their order.
+   */
+  #drawFaintOver(
+    gl: WebGL2RenderingContext,
+    input: CustomRenderMethodInput,
+    thin: readonly GpuModel[],
+    rangeOf: (m: GpuModel) => [from: number, to: number]
+  ): void {
+    const models = thin.filter((m) => {
+      const [from, to] = rangeOf(m);
+      return from < to;
+    });
+    if (models.length === 0) return;
+    const { faint } = this.#thinPrograms!;
+    const draw = () => this.#drawInstances(gl, input, faint, models, rangeOf);
     this.#opaque(gl);
     gl.frontFace(MODEL_FRONT);
     gl.colorMask(false, false, false, false);
@@ -2104,6 +2121,7 @@ export class MeshLotsLayer implements CustomLayerInterface {
           triangles: mesh.indices.length / 3,
           instanceCount: 0,
           faintFrom: mesh.thin?.faintFrom ?? null,
+          ropesFrom: mesh.thin?.ropesFrom ?? mesh.indices.length,
           hasRows: false,
           structures: 0,
           footTopM: meshExtent(mesh).footTopM,

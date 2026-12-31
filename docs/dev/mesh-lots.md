@@ -134,14 +134,15 @@ Cables and ropes are under a pixel wide from far off, and would break up and cra
 | `axis`      | 4         | the offset from the part's axis (x, y, z) and the part's half width, metres; 0: solid |
 | `leastPx`   | 8         | the least width on the screen, device pixels                                          |
 | `faintFrom` | none      | the index from which the triangles are of faint parts                                 |
+| `ropesFrom` | none      | the index from which, of those, they are of ropes; the end when there are none        |
 
 The two attributes use the places of the tiles' `gradient` and `ground`.
 
 - **Least widths** (`LEAST_PX`, `parts.ts`): cable 1.5, brace 1, rope 1, truss 1. Only bars and tubes are widened.
 - **The width rule.** Where a part would be narrower on the screen than its least width, the vertex shader moves each of its vertices out from the part's axis until it is that wide. The pixel's size is taken at the depth of the axis.
-- **Faint parts** (`FAINT`: ropes and trusses) also grow fainter as they are widened: their alpha is the real width over the drawn width. The builder puts their triangles last.
+- **Faint parts** (`FAINT`: ropes and trusses) also grow fainter as they are widened: their alpha is the real width over the drawn width. The builder puts their triangles last, the ropes' after the rest.
 - **Programs.** A model with thin parts is drawn by the model program compiled with `THIN`: solid, faint and pick. `prepareThin()` compiles them, before the model is registered, so a model whose programs fail is never placed. After a context loss the layer makes them again; if that fails it warns once (`map structures: …; bridges are not drawn`).
-- **The faint pass** (`#drawFaint`) comes after every solid thing (tiles, models, decks, sim solids), so that it blends over what lies behind, and before the sim and model ghosts, which it may hide. It draws the faint triangles' depth first, with no colour, then blends them. Where faint parts overlap, only the nearest shows, whatever their order. A pick draws the whole mesh, faint parts too.
+- **The faint pass** (`#drawFaint`) comes after every solid thing (tiles, models, decks, sim solids), so that it blends over what lies behind, and before the sim and model ghosts, which it may hide. It goes twice: the trusses, then the ropes over them. Each time the depth goes first, with no colour, then the triangles are blended. So of two trusses or two ropes one behind the other only the nearer shows, whatever their order, and a truss shows through the ropes before it. Drawn all at once, a faint rope hid the stronger truss behind it, and the gaps between the ropes moved with the map. A pick draws the whole mesh, faint parts too.
 
 ### Steadiness
 
@@ -151,20 +152,20 @@ Limits: cables 18%, ropes 20%, trusses 20%. Square on they are wider at the far 
 
 Shimmer in per cent, with the pixels changed in brackets; `-` is not judged. One run on an Apple graphics card; another card may sample differently.
 
-| Bearing | Zoom | Cables      | Ropes        | Trusses     | Limits, cable / rope / truss |
-| ------- | ---- | ----------- | ------------ | ----------- | ---------------------------- |
-| 300     | 11   | 10.4 (165)  | - (3)        | - (2)       | 18 / 20 / 20                 |
-| 300     | 12   | 11.4 (388)  | - (3)        | 14.5 (78)   | 18 / 20 / 20                 |
-| 300     | 13   | 11.6 (957)  | 14.2 (661)   | 14.3 (619)  | 18 / 20 / 20                 |
-| 300     | 14   | 9.0 (1983)  | 11.8 (3256)  | 9.3 (3053)  | 18 / 20 / 20                 |
-| 300     | 15   | 11.0 (3983) | 8.0 (10642)  | 7.4 (11413) | 18 / 20 / 20                 |
-| 300     | 16   | 10.7 (6209) | 10.0 (21227) | 6.4 (21369) | 18 / 20 / 20                 |
-| 265     | 11   | 18.2 (193)  | - (0)        | - (0)       | 30 / 35 / 45                 |
-| 265     | 12   | 15.8 (442)  | - (0)        | 38.4 (40)   | 30 / 35 / 45                 |
-| 265     | 13   | 9.7 (1129)  | 15.6 (101)   | 21.0 (747)  | 18 / 20 / 25                 |
-| 265     | 14   | 13.1 (2572) | 7.8 (3584)   | 7.6 (4086)  | 18 / 20 / 20                 |
-| 265     | 15   | 14.8 (4589) | 8.1 (8924)   | 5.6 (12263) | 18 / 20 / 20                 |
-| 265     | 16   | 15.6 (5925) | 9.9 (15175)  | 6.1 (20043) | 18 / 20 / 20                 |
+| Bearing | Zoom | Cables      | Ropes       | Trusses     | Limits, cable / rope / truss |
+| ------- | ---- | ----------- | ----------- | ----------- | ---------------------------- |
+| 300     | 11   | 10.0 (166)  | -           | -           | 18 / 20 / 20                 |
+| 300     | 12   | 11.5 (391)  | -           | 12.7 (163)  | 18 / 20 / 20                 |
+| 300     | 13   | 11.6 (958)  | 7.3 (604)   | 9.6 (948)   | 18 / 20 / 20                 |
+| 300     | 14   | 9.2 (1988)  | 5.8 (3074)  | 7.3 (3479)  | 18 / 20 / 20                 |
+| 300     | 15   | 11.1 (3985) | 4.8 (10374) | 6.8 (11773) | 18 / 20 / 20                 |
+| 300     | 16   | 10.6 (6183) | 8.8 (20956) | 6.3 (21723) | 18 / 20 / 20                 |
+| 265     | 11   | 18.1 (196)  | -           | -           | 30 / 35 / 45                 |
+| 265     | 12   | 15.8 (445)  | -           | 28.0 (126)  | 30 / 35 / 45                 |
+| 265     | 13   | 9.6 (1131)  | 11.6 (71)   | 16.3 (1017) | 18 / 20 / 25                 |
+| 265     | 14   | 13.1 (2574) | 5.4 (3497)  | 6.9 (4372)  | 18 / 20 / 20                 |
+| 265     | 15   | 14.9 (4593) | 6.2 (8737)  | 6.3 (12579) | 18 / 20 / 20                 |
+| 265     | 16   | 15.5 (5899) | 9.3 (15043) | 6.0 (20273) | 18 / 20 / 20                 |
 
 The app's map has bounds, which stop zooming out at about 11.93 over the bridge (at 1280 by 800). Its square-on view at zoom 11 is seen only with the bounds lifted, as in the test.
 

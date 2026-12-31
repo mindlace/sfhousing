@@ -41,6 +41,7 @@ describe('laying a model out', () => {
     }
     expect(laid.thin!.leastPx).toEqual(mesh.thin.leastPx);
     expect(laid.thin!.faintFrom).toBe(mesh.thin.faintFrom);
+    expect(laid.thin!.ropesFrom).toBe(mesh.thin.ropesFrom);
   });
 
   it('moves each vertex the same with thin parts as without', () => {

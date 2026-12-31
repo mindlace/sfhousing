@@ -254,7 +254,12 @@ export class BridgeBuilder {
   /** The parts in order, faint ones last. */
   finish(): BridgeMesh {
     const faint = (part: Draft): boolean => FAINT.includes(part.kind);
-    const inOrder = [...this.#parts.filter((p) => !faint(p)), ...this.#parts.filter(faint)];
+    const rope = (part: Draft): boolean => part.kind === 'rope';
+    const inOrder = [
+      ...this.#parts.filter((p) => !faint(p)),
+      ...this.#parts.filter((p) => faint(p) && !rope(p)),
+      ...this.#parts.filter(rope)
+    ];
     const vertices = inOrder.reduce((n, p) => n + p.leastPx.length, 0);
     const indices = new Uint32Array(inOrder.reduce((n, p) => n + p.indices.length, 0));
     const positions = new Float32Array(vertices * 3);
@@ -265,8 +270,10 @@ export class BridgeBuilder {
     let vertex = 0;
     let from = 0;
     let faintFrom = indices.length;
+    let ropesFrom = indices.length;
     for (const part of inOrder) {
       if (faint(part)) faintFrom = Math.min(faintFrom, from);
+      if (rope(part)) ropesFrom = Math.min(ropesFrom, from);
       positions.set(part.positions, vertex * 3);
       normals.set(part.normals, vertex * 3);
       axis.set(part.axis, vertex * 4);
@@ -276,7 +283,7 @@ export class BridgeBuilder {
       vertex += part.leastPx.length;
       from += part.indices.length;
     }
-    return { positions, normals, indices, thin: { axis, leastPx, faintFrom }, parts };
+    return { positions, normals, indices, thin: { axis, leastPx, faintFrom, ropesFrom }, parts };
   }
 
   #current(): Draft {

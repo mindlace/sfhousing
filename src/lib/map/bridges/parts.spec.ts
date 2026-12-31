@@ -229,13 +229,14 @@ describe('BridgeBuilder shapes', () => {
     expect(mesh.thin.leastPx.every((v) => v === 0)).toBe(true);
   });
 
-  it('faint parts come last', () => {
+  it('faint parts come last, and the ropes after the rest of them', () => {
     const b = new BridgeBuilder();
     for (const kind of ['rope', 'solid', 'truss', 'cable'] as const)
       b.part(kind, kind).box([0, 1], [0, 1], [0, 1]);
     const mesh = b.finish();
-    expect(mesh.parts.map((p) => p.kind)).toEqual(['solid', 'cable', 'rope', 'truss']);
+    expect(mesh.parts.map((p) => p.kind)).toEqual(['solid', 'cable', 'truss', 'rope']);
     expect(mesh.thin.faintFrom).toBe(mesh.parts[2].from);
+    expect(mesh.thin.ropesFrom).toBe(mesh.parts[3].from);
     let next = 0;
     for (const part of mesh.parts) {
       expect(part.from).toBe(next);
@@ -244,6 +245,17 @@ describe('BridgeBuilder shapes', () => {
     expect(next).toBe(mesh.indices.length);
     expect(unmatchedEdges(mesh)).toBe(0);
     expect(volume(mesh)).toBeCloseTo(4, 3);
+  });
+
+  it.each<[string, PartKind, 'none' | 'all', 'none' | 'all']>([
+    ['a solid part', 'solid', 'none', 'none'],
+    ['a truss', 'truss', 'all', 'none'],
+    ['a rope', 'rope', 'all', 'all']
+  ])('%s alone says where its faint parts and ropes begin', (_, kind, faint, ropes) => {
+    const mesh = made(kind, (b) => b.box([0, 1], [0, 1], [0, 1]));
+    const from = { none: mesh.indices.length, all: 0 };
+    expect(mesh.thin.faintFrom).toBe(from[faint]);
+    expect(mesh.thin.ropesFrom).toBe(from[ropes]);
   });
 
   it('a loft given upper outline first faces outward', () => {
@@ -369,9 +381,25 @@ describe('surface checks', () => {
     const bar = onlyParts(two(), ['bar']);
     expect(bar.parts).toEqual([{ name: 'bar', kind: 'truss', from: 0, count: 36 }]);
     expect(bar.thin.faintFrom).toBe(0);
+    expect(bar.thin.ropesFrom).toBe(36);
     expect(volume(bar)).toBeCloseTo(6, 3);
     expect(bar.thin.axis[3]).toBeCloseTo(0.5, 6);
     expect(bar.thin.leastPx.length).toBe(bar.positions.length / 3);
     expect(() => onlyParts(two(), ['rope'])).toThrow('rope');
+  });
+
+  it('keeps where the ropes begin', () => {
+    const b = new BridgeBuilder();
+    for (const kind of ['solid', 'rope', 'truss'] as const)
+      b.part(kind, kind).box([0, 1], [0, 1], [0, 1]);
+    const mesh = b.finish();
+    const fromOf = (names: string[]) => {
+      const { faintFrom, ropesFrom } = onlyParts(mesh, names).thin;
+      return [faintFrom, ropesFrom];
+    };
+    expect(fromOf(['solid', 'truss', 'rope'])).toEqual([36, 72]);
+    expect(fromOf(['solid', 'rope'])).toEqual([36, 36]);
+    expect(fromOf(['solid', 'truss'])).toEqual([36, 72]);
+    expect(fromOf(['solid'])).toEqual([36, 36]);
   });
 });

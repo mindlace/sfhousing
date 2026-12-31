@@ -58,9 +58,11 @@ export function onlyParts(mesh: BridgeMesh, names: readonly string[]): BridgeMes
   const indices: number[] = [];
   const parts: BridgePart[] = [];
   let faintFrom: number | undefined;
+  let ropesFrom: number | undefined;
   for (const part of mesh.parts) {
     if (!names.includes(part.name)) continue;
     if (part.from >= mesh.thin.faintFrom) faintFrom ??= indices.length;
+    if (part.from >= mesh.thin.ropesFrom) ropesFrom ??= indices.length;
     parts.push({ ...part, from: indices.length });
     for (const v of mesh.indices.subarray(part.from, part.from + part.count)) {
       if (!vertexOf.has(v)) vertexOf.set(v, vertexOf.size);
@@ -79,7 +81,8 @@ export function onlyParts(mesh: BridgeMesh, names: readonly string[]): BridgeMes
     thin: {
       axis: take(mesh.thin.axis, 4),
       leastPx: take(mesh.thin.leastPx, 1),
-      faintFrom: faintFrom ?? indices.length
+      faintFrom: faintFrom ?? indices.length,
+      ropesFrom: ropesFrom ?? indices.length
     },
     parts
   };
