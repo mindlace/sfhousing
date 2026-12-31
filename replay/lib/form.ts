@@ -337,8 +337,8 @@ export interface StartLot {
    * stood there in 2023, on four large lots what a source states, or the usual floor of a lot of its
    * use, stories and ground. The row does not say which, and they have one range, since the first
    * tells that the building was taken down and the second that it stood until 2023, and the last is
-   * there mostly because the lot was built on: no engine may look for that. The range is that of a
-   * shape; the usual floor is further off than it says.
+   * there mostly because the lot was built on: no engine may look for that. The range holds four in
+   * five of them all: nine in ten of the shapes, but only half of the usual floors.
    *
    * Every lot in use has a floor, and every vacant one with a year built. Null is for the lots of
    * which the roll says nothing of a building, with no use, or vacant with no year: not that nothing

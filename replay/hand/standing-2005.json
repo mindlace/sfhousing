@@ -6,7 +6,7 @@
     "squareFeet": 394000,
     "squareFeetSource": "https://sfport.com/maritime/cargo-shipping",
     "stood": true,
-    "why": "Planning's case of 1997 has a warehouse there, of over 120,500 square feet, and the energy reports date three other buildings of the pier to 1967; no page read dates the two sheds, to which the Port gives 224,000 and 170,000 square feet",
+    "why": "Planning's case of 1997 has a warehouse there, of over 120,500 square feet, and the energy reports date three other buildings of the pier to 1967; no page read dates the two sheds, to which the Port gives 224,000 and 170,000 square feet today",
     "sources": ["datasf-planning-projects, case 1997.086", "reference/data/sizes/energy.json"]
   },
   {
@@ -175,7 +175,7 @@
     "byShape": 285783,
     "squareFeet": null,
     "stood": true,
-    "why": "the shop building was finished by 27 May 1977; one tall storey, and no source found states its floor",
+    "why": "the shop building was finished by 27 May 1977; by its shape it is one tall storey, and no source found states its floor",
     "sources": [
       "https://www.sfmta.com/blog/elkton-shops-part-2-green-division-and-start-muni-metro"
     ]

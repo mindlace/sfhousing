@@ -87,37 +87,108 @@ interface Since {
   lots: number;
 }
 
-/**
- * The finer use and the floor of each lot, and how many have the floor of a shape and an estimate.
- * `codes` leaves out a lot whose building was not there on the day (undo.ts). A lot's floor is, in
- * this order:
- * - The roll's, above 0.
- * - What the demolitions finished on it since the day took down, each shared evenly over its lots,
- *   so that no floor is there twice; nothing when one of them has no size. One whose permit was
- *   filed after a building was finished there since the day is of that building, and is passed over.
- * - The shape of what stood there in 2023, when that is what stood on the day (`isOfTheDay`), or
- *   the floor stated by hand of what a shape reads wrong.
- *
- * - The usual floor of such a lot (`usualFloor`).
- *
- * All but the roll's have one mark and one range, that of a shape, so that none says which it is.
- * Every lot in use has one of them, and every vacant one with a year built: only later work takes a
- * shape away, so that a lot with none would be known for one that was built on. Of a lot the roll
- * says nothing of, with no use, or vacant with no year, neither a demolition nor a shape gives the
- * floor, and none has any, but for what is known by hand to have stood.
- */
-export function startFloor(o: {
+/** What the floor of the day's lots is read from. */
+export interface LotFloorSources {
   day: IsoDay;
   lots: StartLot[];
   record: ReplayedHistory;
   shapes: Map<string, LotShape>;
+  /** The roll's use codes, without those of a building that was not there on the day (undo.ts). */
   codes: Map<string, string>;
   lotsThen: LotsThen;
   spreads: Spreads;
   /** A roll later than that of the lots. */
   laterRoll: RollRow[];
   standing: StoodByHand[];
-}): { lots: Pick<StartLot, 'lot' | 'floorUse' | 'floor'>[]; byShape: number; estimated: number } {
+}
+
+/**
+ * The low and high of floor that is carried back, over what is known of it: the 10th and 90th
+ * centile, as of every source of a size, over shapes, demolitions and estimates together, each kind
+ * by how many lots have it (range.ts). One range for all, so that none says which it is: it holds
+ * nine in ten of the shapes and half of the estimates.
+ */
+export const CARRIED_BACK = { low: 0.6188, high: 1.867 };
+
+/**
+ * The finer use and the floor of each lot, and how many have the floor of a shape and an estimate.
+ * A lot's floor is what is found of it (`foundFloor`), else the usual floor of such a lot
+ * (`usualFloor`).
+ *
+ * All but the roll's have one mark and one range (`CARRIED_BACK`). Every lot in use has one of
+ * them, and every vacant one with a year built: only later work takes a shape away, so that a lot
+ * with none would be known for one that was built on. Of a lot the roll says nothing of, with no
+ * use, or vacant with no year, neither a demolition nor a shape gives the floor, and none has any,
+ * but for what is known by hand to have stood.
+ */
+export function startFloor(o: LotFloorSources): {
+  lots: Pick<StartLot, 'lot' | 'floorUse' | 'floor'>[];
+  byShape: number;
+  estimated: number;
+} {
+  const { useOf, of } = foundFloor(o);
+  const found = o.lots.map(of);
+  const usual = usualFloor(sizedLots(o.lots, found, useOf), o.lots);
+  const counts = { byShape: 0, estimated: 0 };
+  const lots = o.lots.map((lot, i): Pick<StartLot, 'lot' | 'floorUse' | 'floor'> => {
+    const use = useOf(lot);
+    let floor: StartLot['floor'] = null;
+    if (found[i]?.by === 'roll') {
+      const size = { value: found[i].squareFeet, source: 'roll' as const, spreads: o.spreads };
+      const span = spanBy({ ...size, class: use === 'housing' ? 'homes-only' : 'other' });
+      floor = { value: span, from: lot.floorAreaSqft!.from };
+    } else if (found[i]) {
+      if (found[i].by === 'shape') counts.byShape += 1;
+      floor = { value: carriedBack(found[i].squareFeet), from: 'carried-back' };
+    } else if (!isUnread(lot)) {
+      const squareFeet = usual(lot, groupOf(lot, use));
+      if (squareFeet !== null) {
+        counts.estimated += 1;
+        floor = { value: carriedBack(squareFeet), from: 'carried-back' };
+      }
+    }
+    const isEmpty = lot.use === null || (isVacant(lot) && floor === null);
+    const floorUse = isEmpty || use === null ? null : { value: use, from: lot.use!.from };
+    return { lot: lot.lot, floorUse, floor };
+  });
+  return { lots, ...counts };
+}
+
+/** Whole square feet, at least one, and at least one either way. */
+function carriedBack(value: number): FloorSpan {
+  const squareFeet = Math.max(1, Math.round(value));
+  return {
+    squareFeet,
+    low: Math.min(Math.round(squareFeet / CARRIED_BACK.high), squareFeet - 1),
+    high: Math.max(Math.round(squareFeet / CARRIED_BACK.low), squareFeet + 1)
+  };
+}
+
+export interface FoundFloor {
+  squareFeet: number;
+  by: 'roll' | 'demolition' | 'shape' | 'hand';
+}
+
+/**
+ * What is known of a lot's floor, null where nothing is: in this order,
+ * - the roll's, above 0;
+ * - what the demolitions finished on it since the day took down (`demolished`), and where anything
+ *   was finished on it since the day, that alone;
+ * - the shape of what stood there in 2023, when that is what stood on the day (`isOfTheDay`), or
+ *   the floor stated by hand of what a shape reads wrong.
+ */
+export function foundFloor(o: LotFloorSources): {
+  useOf: (lot: StartLot) => FloorUse | null;
+  of: (lot: StartLot) => FoundFloor | null;
+  /**
+   * What demolitions took down, each shared evenly over its lots, so that no floor is there twice;
+   * null when one of them has no size. One whose permit was filed after a building was finished
+   * there since the day is of that building, and is passed over.
+   */
+  demolished: (lot: StartLot) => number | null;
+  /** The floor of the shape, null where it may be of later work. */
+  shape: (lot: StartLot) => number | null;
+} {
   const since = new Map<string, Since[]>();
   for (const thing of o.record.projects.flatMap((p) => p.things)) {
     if (thing.kind !== 'building' && thing.kind !== 'demolition') continue;
@@ -130,23 +201,15 @@ export function startFloor(o: {
       since.set(lot, held);
     }
   }
-
   const isOfTheDay = shapesOfTheDay(o);
   const statedByHand = new Map(o.standing.map((row) => [row.lot, row.squareFeet]));
 
-  const ofRoll = ({ value, from }: Sourced<number>, use: FloorUse | null): Sourced<FloorSpan> => {
-    const isHomes = use === 'housing';
-    const size = { value, source: 'roll' as const, spreads: o.spreads };
-    return { value: spanBy({ ...size, class: isHomes ? 'homes-only' : 'other' }), from };
+  const useOf = (lot: StartLot): FloorUse | null => {
+    const code = o.codes.get(lot.lot);
+    return code === undefined ? null : useOfCode(code);
   };
-  const carriedBack = (squareFeet: number): Sourced<FloorSpan> => ({
-    value: spanBy({
-      ...{ value: Math.round(squareFeet), source: 'roll', class: 'other' },
-      ...{ spreads: o.spreads, by: o.spreads.shape.other }
-    }),
-    from: 'carried-back'
-  });
-  const takenDown = (work: Since[]): Sourced<FloorSpan> | null => {
+  const demolished = (lot: StartLot): number | null => {
+    const work = since.get(lot.lot) ?? [];
     const built = work.filter((w) => w.thing.kind === 'building');
     const sizes = work.flatMap(({ thing, finished, lots }): (number | null)[] => {
       if (thing.kind !== 'demolition' || thing.floor?.sameAs !== undefined) return [];
@@ -158,57 +221,30 @@ export function startFloor(o: {
     });
     const known = sizes.filter((size) => size !== null);
     if (known.length === 0 || known.length < sizes.length) return null;
-    return carriedBack(known.reduce((sum, size) => sum + size, 0));
+    return known.reduce((sum, size) => sum + size, 0);
   };
+  const shape = (lot: StartLot): number | null =>
+    !since.has(lot.lot) && isOfTheDay(lot) ? (o.shapes.get(lot.lot)?.squareFeet ?? null) : null;
 
-  const useOf = (lot: StartLot): FloorUse | null => {
-    const code = o.codes.get(lot.lot);
-    return code === undefined ? null : useOfCode(code);
-  };
-  const byShape = new Set<string>();
-  const known = o.lots.map((lot): Sourced<FloorSpan> | null => {
+  const of = (lot: StartLot): FoundFloor | null => {
     if (lot.floorAreaSqft && lot.floorAreaSqft.value > 0)
-      return ofRoll(lot.floorAreaSqft, useOf(lot));
-    const work = since.get(lot.lot) ?? [];
-    if (work.length > 0) return isUnread(lot) ? null : takenDown(work);
-    const shape = isOfTheDay(lot) ? o.shapes.get(lot.lot) : undefined;
+      return { squareFeet: lot.floorAreaSqft.value, by: 'roll' };
+    const found = (squareFeet: number | null, by: FoundFloor['by']) =>
+      squareFeet ? { squareFeet, by } : null;
+    if (since.has(lot.lot)) return isUnread(lot) ? null : found(demolished(lot), 'demolition');
+    const drawn = shape(lot);
     const stated = statedByHand.get(lot.lot);
-    const squareFeet = stated === undefined ? shape?.squareFeet : stated;
-    if (!shape || !squareFeet) return null;
-    if (stated === undefined) byShape.add(lot.lot);
-    return carriedBack(squareFeet);
-  });
-
-  const usual = usualFloor(
-    o.lots.flatMap((lot, i): Sized[] => {
-      const floor = known[i];
-      const isRead = floor?.from !== 'carried-back' || (isVacant(lot) && byShape.has(lot.lot));
-      if (!floor || !isRead || isUnread(lot)) return [];
-      return [{ lot, use: groupOf(lot, useOf(lot)), squareFeet: floor.value.squareFeet }];
-    })
-  );
-  let estimated = 0;
-  const lots = o.lots.map((lot, i): Pick<StartLot, 'lot' | 'floorUse' | 'floor'> => {
-    const use = useOf(lot);
-    let floor = known[i];
-    if (!floor && !isUnread(lot)) {
-      const squareFeet = usual(lot, groupOf(lot, use));
-      floor = squareFeet === null ? null : carriedBack(squareFeet);
-      if (floor) estimated += 1;
-    }
-    const isEmpty = lot.use === null || (isVacant(lot) && floor === null);
-    const floorUse = isEmpty || use === null ? null : { value: use, from: lot.use!.from };
-    return { lot: lot.lot, floorUse, floor };
-  });
-  return { lots, byShape: byShape.size, estimated };
+    return stated === undefined || !drawn ? found(drawn, 'shape') : found(stated, 'hand');
+  };
+  return { useOf, of, demolished, shape };
 }
 
-const isVacant = ({ use }: StartLot): boolean => use?.value === 'vacant-or-parking';
+export const isVacant = ({ use }: StartLot): boolean => use?.value === 'vacant-or-parking';
 /** The roll says nothing of a building on the lot: no use, or vacant with no year built. */
-const isUnread = (lot: StartLot): boolean =>
+export const isUnread = (lot: StartLot): boolean =>
   lot.use === null || (isVacant(lot) && lot.yearBuilt === null);
 /** The use by which a lot is held to others: the finer one, but for a vacant lot. */
-const groupOf = (lot: StartLot, use: FloorUse | null): string =>
+export const groupOf = (lot: StartLot, use: FloorUse | null): string =>
   isVacant(lot) || use === null ? (lot.use?.value ?? '') : use;
 
 /** A lot with its floor, for what is usual. */
@@ -217,38 +253,148 @@ interface Sized {
   use: string;
   squareFeet: number;
 }
+
+/** The lots that the roll sizes, and of the vacant ones, of which it sizes 19, those with a shape. */
+export function sizedLots(
+  lots: StartLot[],
+  found: (FoundFloor | null)[],
+  useOf: (lot: StartLot) => FloorUse | null
+): Sized[] {
+  return lots.flatMap((lot, i) => {
+    const by = found[i]?.by;
+    const isRead = by === 'roll' || (by === 'shape' && isVacant(lot));
+    if (!isRead || isUnread(lot)) return [];
+    return [{ lot, use: groupOf(lot, useOf(lot)), squareFeet: found[i]!.squareFeet }];
+  });
+}
+
 /** The fewest lots of a use and a count of stories that are asked by themselves. */
 const FEWEST_ALIKE = 20;
-/** How many lots, the nearest in ground, the middle is taken of, with all as near as the last. */
+/** How many lots, the nearest in ground, the middle is taken of. */
 const NEAREST = 21;
 
+/** The lots of one group with their ground, on a log scale, from the smallest. */
+type ByGround = { ground: number; sized: Sized }[];
+
+/** A lot that is asked, and how far it is on the map (`awayFrom`). */
+interface Near {
+  sized: Sized;
+  away: number;
+}
+
+/** The middle one, or the upper of two; none of none. */
+const middleOf = (values: number[]): number | undefined =>
+  values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
 /**
- * The usual floor of a lot of a use: the middle one of the 21 lots nearest in ground, by the ratio of
- * the two, among those of the same use and stories, or of the use alone where these are under 20. Of a
- * lot whose ground is not known, the middle of them all. Not a share of the ground: a park of 70
- * acres has no more floor than one of five.
+ * The usual floor of a lot of a use: the middle floor per square foot of ground
+ * (`middleByNearness`) of the 21 lots nearest in ground, by the ratio of the two, times its own
+ * ground. They are of the same use and stories, or of the use alone where these are under 20. A lot
+ * is never asked of itself. Null where there is no other lot of the use.
  *
- * `sized` are the lots that the roll gives a floor, and of the vacant ones, of which it gives 19 a
- * floor, those with a shape too. Null where there is no lot of the use.
+ * Of a lot whose ground is not known, the middle ground of the `lots` of its block stands for it,
+ * or of all of them. The floor of another lot, given as it is, would be seen to be there twice.
  */
-function usualFloor(sized: Sized[]): (lot: StartLot, use: string) => number | null {
+export function usualFloor(
+  sized: Sized[],
+  lots: StartLot[]
+): (lot: StartLot, use: string) => number | null {
   const byUse = Map.groupBy(sized, ({ use }) => use);
   const alikeOf = (use: string, lot: StartLot) => `${use}/${lot.stories?.value ?? ''}`;
   const byStories = Map.groupBy(sized, ({ use, lot }) => alikeOf(use, lot));
-  const groundOf = ({ lotAreaSqft }: StartLot): number => Math.log(lotAreaSqft?.value ?? 0);
-  return (lot, use) => {
-    const alike = byStories.get(alikeOf(use, lot)) ?? [];
-    let asked = alike.length < FEWEST_ALIKE ? (byUse.get(use) ?? []) : alike;
-    const ground = groundOf(lot);
-    if (Number.isFinite(ground)) {
-      const apart = asked.map((other) => Math.abs(groundOf(other.lot) - ground));
-      const sorted = Float64Array.from(apart).sort();
-      const furthest = sorted[Math.min(NEAREST, sorted.length) - 1];
-      asked = asked.filter((_, i) => Number.isFinite(apart[i]) && apart[i] <= furthest);
+  const isSized = new Set(sized.map(({ lot }) => lot.lot));
+  const areaOf = ({ lotAreaSqft }: StartLot): number => lotAreaSqft?.value ?? 0;
+  const areasOf = (of: StartLot[]) => of.map(areaOf).filter((area) => area > 0);
+  const blockOf = ({ lot }: StartLot) => lot.replace(/\d{3}[A-Z]?$/, '');
+  const byBlock = Map.groupBy(lots, blockOf);
+  const groundOf = (lot: StartLot): number | undefined =>
+    areaOf(lot) || (middleOf(areasOf(byBlock.get(blockOf(lot)) ?? [])) ?? middleOf(areasOf(lots)));
+
+  const byGround = new Map<Sized[], ByGround>();
+  const sortedOf = (group: Sized[]): ByGround => {
+    let sorted = byGround.get(group);
+    if (!sorted) {
+      sorted = group
+        .filter(({ lot }) => areaOf(lot) > 0)
+        .map((of) => ({ ground: Math.log(areaOf(of.lot)), sized: of }))
+        .sort((a, b) => a.ground - b.ground);
+      byGround.set(group, sorted);
     }
-    const floors = asked.map(({ squareFeet }) => squareFeet).sort((a, b) => a - b);
-    return floors[Math.floor(floors.length / 2)] ?? null;
+    return sorted;
   };
+  return (lot, use) => {
+    const ground = groundOf(lot);
+    if (!ground) return null;
+    const alike = byStories.get(alikeOf(use, lot)) ?? [];
+    const others = alike.length - (isSized.has(lot.lot) ? 1 : 0);
+    const group = sortedOf(others < FEWEST_ALIKE ? (byUse.get(use) ?? []) : alike);
+    const each = middleByNearness(
+      nearestIn(group, lot, ground).map(({ away, sized: { lot, squareFeet } }) => {
+        return { value: squareFeet / areaOf(lot), away };
+      })
+    );
+    return each === null ? null : each * ground;
+  };
+}
+
+/**
+ * The middle half of the values, as a mean of their logs, each by how near its lot is on the map.
+ * The middle one alone would give the lots of one ground that stand side by side the same floor to
+ * the foot, which no two buildings' shapes have. Null of none.
+ */
+function middleByNearness(values: { value: number; away: number }[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a.value - b.value);
+  const left = Math.floor(sorted.length / 4);
+  const half = sorted.slice(left, sorted.length - left);
+  let [sum, weights] = [0, 0];
+  for (const { value, away } of half) {
+    const weight = 1 / (away + BESIDE);
+    sum += Math.log(value) * weight;
+    weights += weight;
+  }
+  return Math.exp(sum / weights);
+}
+
+/**
+ * The 21 lots nearest in ground to a lot, itself left out. Of the lots as near as the last, for
+ * hundreds are of 2,500 square feet, those nearest on the map: so lots of one ground are not all
+ * given one floor.
+ */
+function nearestIn(sorted: ByGround, lot: StartLot, ground: number): Near[] {
+  const at = Math.log(ground);
+  let up = sorted.findIndex((of) => of.ground >= at);
+  if (up === -1) up = sorted.length;
+  let down = up - 1;
+  const found: (Near & { apart: number })[] = [];
+  let furthest = Infinity;
+  for (;;) {
+    const [below, above] = [sorted[down], sorted[up]];
+    const isBelow = !!below && (!above || at - below.ground <= above.ground - at);
+    const next = isBelow ? below : above;
+    const apart = next ? Math.abs(next.ground - at) : Infinity;
+    if (!next || apart > furthest) break;
+    if (isBelow) down -= 1;
+    else up += 1;
+    const { sized } = next;
+    if (sized.lot.lot === lot.lot) continue;
+    found.push({ apart, away: awayFrom(lot, sized.lot), sized });
+    if (found.length === NEAREST) furthest = apart;
+  }
+  const order = (a: Near & { apart: number }, b: Near & { apart: number }) =>
+    a.apart - b.apart || a.away - b.away || cmp(a.sized.lot.lot, b.sized.lot.lot);
+  return found.sort(order).slice(0, NEAREST);
+}
+
+/** Degrees of latitude: about 10 metres. */
+const BESIDE = 0.0001;
+/** Degrees of latitude: further than any two lots of the city are apart. */
+const FAR = 1;
+
+/** How far apart two lots are on the map, in degrees of latitude; far where one has no place. */
+function awayFrom({ centre: a }: StartLot, { centre: b }: StartLot): number {
+  if (!a || !b) return FAR;
+  return Math.hypot((a[0] - b[0]) * Math.cos((a[1] * Math.PI) / 180), a[1] - b[1]);
 }
 
 /**
@@ -261,8 +407,7 @@ function usualFloor(sized: Sized[]): (lot: StartLot, use: string) => number | nu
  * - it was found by hand not to have stood.
  */
 function shapesOfTheDay(
-  o: Pick<Parameters<typeof startFloor>[0], 'day' | 'record' | 'lotsThen'> &
-    Pick<Parameters<typeof startFloor>[0], 'laterRoll' | 'standing'>
+  o: Pick<LotFloorSources, 'day' | 'record' | 'lotsThen' | 'laterRoll' | 'standing'>
 ): (lot: StartLot) => boolean {
   const lotsOf = (works: { lots: string[] }[]): string[] =>
     works.flatMap((work) => work.lots).flatMap(o.lotsThen);

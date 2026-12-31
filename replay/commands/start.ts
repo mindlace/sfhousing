@@ -33,7 +33,9 @@ import { OFFICE_LIST_PATH } from '../record/office';
 import { theRecord } from '../record/sites';
 import { HELD_PATH, LOST_PATH, officeOpening } from '../start/office';
 import { readStanding, STANDING_PATH } from '../start/standing';
-import { buildStart, START_FOLDER } from '../start/state';
+import { CARRIED_BACK } from '../start/floor';
+import { carriedBackOff, heldBy, type Kind, type OffBy } from '../start/range';
+import { buildStart, lotFloorSources, START_FOLDER, type StartSources } from '../start/state';
 
 const LOTS = 'replay/data/lots';
 /** The year whose state is committed. */
@@ -57,15 +59,18 @@ const USAGE = `usage: npx tsx replay/cli.ts start [--year ${COMMITTED}..${yearOf
  * The state of 1 January `year`, read from the roll of that year, or the first roll there is. The
  * office balance is known only of the committed year.
  */
-export function stateOf(
+export const stateOf = (...of: Parameters<typeof sourcesOf>): CityState =>
+  buildStart(sourcesOf(...of));
+
+function sourcesOf(
   repoRoot: string,
   year: number,
   roll: RollRow[],
   sales: Map<string, IsoDay>
-): CityState {
+): StartSources {
   const dir = join(repoRoot, LOTS);
   const day = `${year}-01-01`;
-  return buildStart({
+  return {
     day,
     rollYear: Math.max(year, FIRST_ROLL),
     record: theRecord(repoRoot).history,
@@ -77,7 +82,7 @@ export function stateOf(
     standing: year === COMMITTED ? readStanding(repoRoot) : [],
     floor: datedFloor(repoRoot),
     office: (underWay) => (year === COMMITTED ? officeOpening(repoRoot, underWay) : noOffice(day))
-  });
+  };
 }
 
 /** What the committed files are made from. */
@@ -97,14 +102,19 @@ export function startInputs(repoRoot: string, { day, rollYear }: CityState) {
   };
 }
 
-function committed(repoRoot: string): { state: CityState; inputs: unknown } {
+/** What the committed state is built from. */
+export function committedSources(repoRoot: string): StartSources {
   const sold = readData<LastSale>(join(repoRoot, LOTS), 'last-sales');
-  const state = stateOf(
+  return sourcesOf(
     repoRoot,
     COMMITTED,
     readData<RollRow>(join(repoRoot, LOTS), `roll-${FIRST_ROLL}`),
     new Map(sold.map((s) => [s.lot, s.day]))
   );
+}
+
+function committed(repoRoot: string): { state: CityState; inputs: unknown } {
+  const state = buildStart(committedSources(repoRoot));
   return { state, inputs: startInputs(repoRoot, state) };
 }
 
@@ -212,6 +222,16 @@ export function floorLines(floor: StartCounts['floor']): string[] {
   ];
 }
 
+/** How much of the floor that is carried back its one range holds, where it can be measured. */
+export function rangeLine(off: Record<Kind, OffBy[]>): string {
+  const held = (of: OffBy[]) => `${(100 * heldBy(of, CARRIED_BACK)).toFixed(1)}%`;
+  return (
+    `floor carried back is ${CARRIED_BACK.low} to ${CARRIED_BACK.high} of what is known for ` +
+    `${held(Object.values(off).flat())} of it (shapes ${held(off.shape)}, demolitions ` +
+    `${held(off.demolition)}, estimates ${held(off.estimate)})`
+  );
+}
+
 /** Writes replay/data/start/; for another year than it holds, only prints the counts. */
 export async function run(args: string[], io: Io): Promise<number> {
   const year = yearAsked(args);
@@ -239,7 +259,10 @@ export async function run(args: string[], io: Io): Promise<number> {
   for (const [name, value] of Object.entries(counts)) io.out(`${name} ${value}`);
   for (const line of floorLines(floor)) io.out(line);
   io.out(`jobs under way ${state.jobsUnderWay.length}`);
-  if (year === COMMITTED) for (const line of officeLines(state.office)) io.out(line);
+  if (year === COMMITTED) {
+    io.out(rangeLine(carriedBackOff(lotFloorSources(committedSources(repoRoot)))));
+    for (const line of officeLines(state.office)) io.out(line);
+  }
   for (const line of underWayLines(state, theRecord(repoRoot).history)) io.out(line);
   return 0;
 }

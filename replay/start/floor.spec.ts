@@ -6,6 +6,7 @@ import { dataDir, readJson } from '../../reference/lib/store';
 import type { FloorUse } from '../../reference/lib/uses';
 import type { Amount, LotShape, Spreads } from '../../reference/sizes/form';
 import { amountFrom } from '../../reference/sizes/range';
+import { committedSources } from '../commands/start';
 import { runEngine } from '../run/runner';
 import { NO_MARKET } from '../engines';
 import {
@@ -33,10 +34,11 @@ import {
 import { theRecord } from '../record/sites';
 import { building, CONTEXT, historyOf } from '../test/make';
 import { job } from '../test/work';
-import { floorKnownBy, useOfCode } from './floor';
+import { CARRIED_BACK, floorKnownBy, foundFloor, useOfCode } from './floor';
 import { officeOpening } from './office';
 import { STANDING_PATH, readStanding, type Standing } from './standing';
-import { buildStart, readStart } from './state';
+import { carriedBackOff, centileOf, heldBy } from './range';
+import { buildStart, lotFloorSources, readStart } from './state';
 import { finishedSince } from './undo';
 
 const REPO = resolve(import.meta.dirname, '../..');
@@ -93,11 +95,11 @@ const rollRow = (lot: string, over: Partial<RollRow> = {}): RollRow => ({
 });
 const vacant = { use: 'vacant-or-parking', code: 'GOVT', yearBuilt: 1930 } as const;
 const shape = (lot: string, squareFeet = 9000): LotShape => ({ lot, ...span(squareFeet) });
-/** Floor from a shape or a demolition: both have the one range, so that neither tells which. */
+/** Floor from a shape, a demolition or an estimate: all have the one range, which tells none. */
 const laterSpan = (squareFeet: number) => ({
   squareFeet,
-  low: Math.round(squareFeet / spreads.shape.other.high),
-  high: Math.round(squareFeet / spreads.shape.other.low)
+  low: Math.round(squareFeet / CARRIED_BACK.high),
+  high: Math.round(squareFeet / CARRIED_BACK.low)
 });
 
 interface Made {
@@ -338,10 +340,21 @@ describe('the floor of a lot', () => {
     const floorOf = (...of: Parameters<typeof ofLot>) =>
       ofLot(...of).lots.find((l) => l.lot === LOT)!.floor;
 
-    it('is the middle floor of the lots nearest in ground, of its use and stories', () => {
-      // The 21 nearest to 20,000 square feet by their ratio to it are those of 13,000 to 33,000.
+    /** With no place on the map, the lots count alike: the mean of the logs of the middle eleven. */
+    const usual = (ground: number, from: number, excess = 7) => {
+      const each = Array.from({ length: 11 }, (_, i) => Math.log(1 + excess / (from + 1000 * i)));
+      return Math.round(ground * Math.exp(each.reduce((a, b) => a + b, 0) / 11));
+    };
+
+    it('is the middle floor by ground of the lots nearest in ground, of its use and stories', () => {
+      // The 21 nearest to 20,000 square feet by their ratio to it are those of 13,000 to 33,000, and
+      // the middle eleven of these, by floor per square foot, those of 18,000 to 28,000.
       const state = ofLot({ lotAreaSqft: 20_000 }, offices);
-      expect(state.lots[0].floor).toEqual({ value: laterSpan(23_007), from: 'carried-back' });
+      expect(state.lots[0].floor).toEqual({
+        value: laterSpan(usual(20_000, 18_000)),
+        from: 'carried-back'
+      });
+      expect(usual(20_000, 18_000)).toBe(20_006);
       expect(state.counts.floor).toMatchObject({ lotsEstimated: 1, lotsByShape: 0 });
       // Other uses and other stories are not asked, nor a lot whose floor is a shape's.
       const others = block(60, (i) => ({
@@ -353,12 +366,31 @@ describe('the floor of a lot', () => {
       );
     });
 
-    it('asks the use alone where a group is small, and the whole of it with no ground', () => {
+    it('asks the use alone where a group is small, and takes the middle ground of the block for none', () => {
       expect(floorOf({ stories: 5, lotAreaSqft: 20_000 }, offices)!.value).toEqual(
-        laterSpan(23_007)
+        laterSpan(20_006)
       );
-      expect(floorOf({ lotAreaSqft: null }, offices.slice(0, 21))!.value.squareFeet).toBe(11_007);
+      const beside = [{ ...rollRow('0001009', { code: 'IND', use: 'industrial' }), stories: 1 }];
+      const none = (ground: number | null) =>
+        floorOf({ lotAreaSqft: null }, [...offices, { ...beside[0], lotAreaSqft: ground }]);
+      expect(none(20_000)!.value.squareFeet).toBe(20_006);
+      // With none in the block, that of them all.
+      expect(none(null)!.value.squareFeet).toBe(21_007);
       expect(floorOf({ lotAreaSqft: 20_000 }, [])).toBeNull();
+    });
+
+    it('asks those nearest on the map of lots as near in ground, and gives no two one floor', () => {
+      const at = (lot: string, east: number) =>
+        lotRow(lot, { centre: [-122.4 + east / 1000, 37.7] });
+      const same = block(60, (i) => ({ lotAreaSqft: 2500, floorAreaSqft: 1000 + 100 * i }));
+      const roll = [rollRow(LOT), rollRow('0001002'), ...same];
+      const lots = [at(LOT, 10), at('0001002', 10.1), ...same.map((row, i) => at(row.lot, i))];
+      const [one, two] = start({ roll, lots }).lots.map((l) => l.floor!.value.squareFeet);
+      // The 21 nearest are the first 21, of 1,000 to 3,000: the last 39 have more floor.
+      expect(one).toBeGreaterThan(1500);
+      expect(one).toBeLessThan(2500);
+      expect(two).not.toBe(one);
+      expect(Math.abs(two - one)).toBeLessThan(50);
     });
 
     it('stands wherever a shape or a demolition is taken away or has no size', () => {
@@ -377,7 +409,8 @@ describe('the floor of a lot', () => {
       const lots = block(30, (i) => ({ ...vacant, lotAreaSqft: 1000 * (i + 1) }));
       const shapes = lots.map((row, i) => shape(row.lot, 507 + 1000 * i));
       const state = ofLot({ ...vacant, stories: 7, lotAreaSqft: 15_000 }, lots, { shapes });
-      expect(state.lots[0].floor!.value.squareFeet % 1000).toBe(507);
+      // The 21 nearest are those of 8,000 to 28,000, the middle eleven those of 13,000 to 23,000.
+      expect(state.lots[0].floor!.value.squareFeet).toBe(usual(15_000, 13_000, -493));
       expect(state.lots[0].floorUse?.value).toBe('institutional');
       const none = { ...vacant, yearBuilt: null, lotAreaSqft: 15_000 };
       expect(floorOf(none, lots, { shapes })).toBeNull();
@@ -886,6 +919,45 @@ describe('the floor of the committed state', () => {
       'vacant,year,sized,true,false'
     ]);
   }, 60_000);
+
+  describe('beside what is known of the lots', () => {
+    let sources: ReturnType<typeof lotFloorSources>;
+    beforeAll(() => {
+      sources = lotFloorSources(committedSources(REPO));
+    }, 300_000);
+
+    it('has a range that holds four in five of what can be measured, as of every source', () => {
+      const off = Object.values(carriedBackOff(sources)).flat();
+      expect(off.length).toBeGreaterThan(100_000);
+      expect(centileOf(off, 0.1)).toBeCloseTo(CARRIED_BACK.low, 2);
+      expect(centileOf(off, 0.9)).toBeCloseTo(CARRIED_BACK.high, 2);
+      expect(heldBy(off, CARRIED_BACK)).toBeCloseTo(0.8, 2);
+    }, 60_000);
+
+    it('has no floor that is there twice more often for an estimate than by chance', () => {
+      const { of } = foundFloor(sources);
+      const isEstimate = new Map(sources.lots.map((lot) => [lot.lot, of(lot) === null]));
+      const given = state.lots.filter((l) => l.floor !== null);
+      const often = Map.groupBy(given, (l) => l.floor!.value.squareFeet);
+      const later = given.filter((l) => l.floor!.from === 'carried-back');
+      const share = (lots: StartLot[]) =>
+        lots.filter((l) => isEstimate.get(l.lot)).length / lots.length;
+      const apart = (lots: StartLot[]) => {
+        const isTwice = (l: StartLot) => often.get(l.floor!.value.squareFeet)!.length > 1;
+        return share(lots.filter(isTwice)) - share(lots.filter((l) => !isTwice(l)));
+      };
+      const isVacant = (l: StartLot) => l.use?.value === 'vacant-or-parking';
+      expect(Math.abs(apart(later.filter((l) => !isVacant(l))))).toBeLessThan(0.05);
+      // Small floors are the more often there twice, and of the vacant lots the estimates are small:
+      // so among those of one size.
+      const small = later.filter((l) => isVacant(l) && l.floor!.value.squareFeet < 2000);
+      expect(small.length).toBeGreaterThan(200);
+      expect(Math.abs(apart(small))).toBeLessThan(0.1);
+      // Nor do many lots have one and the same.
+      const same = Map.groupBy(later, (l) => l.floor!.value.squareFeet);
+      expect(Math.max(...[...same.values()].map((lots) => lots.length))).toBeLessThan(8);
+    });
+  });
 
   it('gives all floor that is carried back one range', () => {
     const ratios = state.lots
