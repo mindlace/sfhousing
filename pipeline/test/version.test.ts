@@ -19,6 +19,7 @@ import {
   GROUND_CODE_PATHS,
   OUTLINES_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
+  ROOF_POINTS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
   boxesCodeHash,
   computeDatasetVersion,
@@ -244,6 +245,26 @@ describe('roofFitsCodeHash', () => {
     expect(reached).toContain('pipeline/lib/roofs/fit-solid.ts');
     const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
     expect(outside).toEqual([]);
+  });
+});
+
+describe('roofPointsCodeHash', () => {
+  it('covers every module the point stream imports, and not the decode', () => {
+    const root = join(__dirname, '../..');
+    const PY = 'pipeline/lidar-raster/sfh_lidar';
+    const reached = new Set<string>();
+    const follow = (name: string): void => {
+      if (reached.has(name)) return;
+      reached.add(name);
+      const text = readFileSync(join(root, PY, `${name}.py`), 'utf8');
+      for (const m of text.matchAll(/^from sfh_lidar import (\w+)/gm)) follow(m[1]);
+      for (const m of text.matchAll(/^from sfh_lidar\.(\w+) import/gm)) follow(m[1]);
+    };
+    follow('__init__');
+    follow('roofpoints');
+    const python = ROOF_POINTS_CODE_PATHS.filter((p) => p.endsWith('.py')).sort();
+    expect(python).toEqual([...reached].map((n) => `${PY}/${n}.py`).sort());
+    expect(ROOF_POINTS_CODE_PATHS).toContain('pipeline/lidar-raster/uv.lock');
   });
 });
 

@@ -242,8 +242,23 @@ export const OUTLINES_CODE_PATHS = [
   'pipeline/sql/50_clip.sql'
 ];
 
-/** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
+/**
+ * The Python that decides a tile's points and footprints, and the packages it runs with: what a
+ * tile's folder under roofs-work is keyed on. The decode (roofjson.py) is not here: a tile's kept
+ * rows are keyed on ROOF_FITS_CODE_PATHS, which has it. version.test follows the imports.
+ */
 export const ROOF_POINTS_CODE_PATHS = [
+  'pipeline/lidar-raster/sfh_lidar/__init__.py',
+  'pipeline/lidar-raster/sfh_lidar/roofpoints.py',
+  'pipeline/lidar-raster/sfh_lidar/rasterize.py',
+  'pipeline/lidar-raster/sfh_lidar/ept.py',
+  'pipeline/lidar-raster/sfh_lidar/canopy.py',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/uv.lock'
+];
+
+/** The Python of `roofs grade`: the whole package, as the grade reads its own module too. */
+const ROOF_GRADE_CODE_PATHS = [
   'pipeline/lidar-raster/sfh_lidar',
   'pipeline/lidar-raster/pyproject.toml',
   'pipeline/lidar-raster/uv.lock'
@@ -333,6 +348,11 @@ export async function roofFitsCodeHash(repoRoot: string): Promise<string> {
 /** The point stream's Python: a full sha256 hex of the `treeHash` of ROOF_POINTS_CODE_PATHS. */
 export async function roofPointsCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, ROOF_POINTS_CODE_PATHS, []));
+}
+
+/** The Python of `roofs grade`: a full sha256 hex of the `treeHash` of ROOF_GRADE_CODE_PATHS. */
+export async function roofGradeCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, ROOF_GRADE_CODE_PATHS, []));
 }
 
 /**

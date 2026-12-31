@@ -14,6 +14,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { rawPath, readLock, writeLock } from '../lib/lock';
 import { ROOF_FITS_FILES, ROOF_FITS_ID } from '../lib/roofs/artifact';
 import type { RoofCandidate } from '../lib/roofs/candidates';
+import { encodeLidarTile } from '../lib/lidar/tile';
 import { encodeImageryTile } from '../lib/roofs/imagery-tile';
 import type { LockEntry } from '../lib/lock';
 import {
@@ -69,25 +70,26 @@ function boundsOf(c: RoofCandidate): { x0: number; y0: number; w: number; d: num
 async function runPoints(args: string[]): Promise<void> {
   const out = flag(args, '--out');
   const tiles = flag(args, '--tiles').split(',');
-  const cands = candidatesIn(flag(args, '--candidates'));
-  for (const t of tiles) {
-    mkdirSync(join(out, t), { recursive: true });
-    const rows = cands
-      .filter((c) => `${c.tx}_${c.ty}` === t)
-      .map((c) => ({
-        bid: c.bid,
-        points: 400,
-        top_dropped: 10,
-        canopy_dropped: 3,
-        green_share: null,
-        window_ok: true,
-        eave_reach_p50_m: 0.1,
-        eave_reach_p90_m: 0.3,
-        exposed_faces: 2,
-        facade_points_min: 4,
-        facade_points_median: 6
-      }));
-    writeFileSync(join(out, t, 'stats.ndjson'), rows.map((r) => JSON.stringify(r) + '\n').join(''));
+  const folders = flag(args, '--folders').split(',');
+  for (const [i, t] of tiles.entries()) {
+    mkdirSync(join(out, folders[i]), { recursive: true });
+    const rows = candidatesIn(join(flag(args, '--candidates'), `${t}.ndjson`)).map((c) => ({
+      bid: c.bid,
+      points: 400,
+      top_dropped: 10,
+      canopy_dropped: 3,
+      green_share: null,
+      window_ok: true,
+      eave_reach_p50_m: 0.1,
+      eave_reach_p90_m: 0.3,
+      exposed_faces: 2,
+      facade_points_min: 4,
+      facade_points_median: 6
+    }));
+    writeFileSync(
+      join(out, folders[i], 'stats.ndjson'),
+      rows.map((r) => JSON.stringify(r) + '\n').join('')
+    );
   }
 }
 
@@ -258,7 +260,8 @@ describe('roofs command on a copy of the mini fixture', () => {
       const [out1, err1] = [[] as string[], [] as string[]];
       expect(await run(out1, err1)).toBe(1);
       expect(calls).toHaveLength(1);
-      const tile = calls[0].split('/')[0];
+      const folder = calls[0].split('/')[0];
+      const tile = folder.replace(/-[0-9a-f]{16}$/, '');
       expect(out1).not.toContain('roofs: complete');
       expect(err1.join('\n')).toContain(`roofs: roofer failed on 1 tile: ${tile}`);
       expect(err1.join('\n')).toMatch(/fits\.parquet for inspection/);
@@ -270,12 +273,189 @@ describe('roofs command on a copy of the mini fixture', () => {
       expect(await run(out2, err2)).toBe(0);
       expect(out2).not.toContainEqual(expect.stringMatching(/^roofs: reused/));
       expect(out2.at(-1)).toBe('roofs: complete');
-      expect(calls).toEqual([`${tile}/roofer-detailed.log`]);
+      expect(calls).toEqual([`${folder}/roofer-detailed.log`]);
       expect(err2).toEqual([]);
       expect(readLock(lockOf(d)).sources.some((s) => s.id === ROOF_FITS_ID)).toBe(true);
     } finally {
       process.env.SFH_CACHE_DIR = saved;
     }
+  });
+});
+
+describe('a run over tiles that are there', () => {
+  const TILES = [101, 102, 103];
+  const cand = (bid: string, tx: number, over: Partial<RoofCandidate> = {}): RoofCandidate => {
+    const [x0, y0] = [tx * 500 + 100, 25100];
+    return {
+      bid,
+      tx,
+      ty: 50,
+      shiftDx: 0,
+      shiftDy: 0,
+      groundM: 13,
+      eaveM: 6,
+      ridgeM: 6,
+      areaM2: 100,
+      lng: -122.4,
+      lat: 37.7,
+      polygons7131: [
+        [
+          [
+            [x0, y0],
+            [x0 + 10, y0],
+            [x0 + 10, y0 + 10],
+            [x0, y0 + 10],
+            [x0, y0]
+          ]
+        ]
+      ],
+      neighbours7131: [],
+      ...over
+    };
+  };
+  const CITY = [cand('a1', 101), cand('a2', 101), cand('b1', 102), cand('c1', 103)];
+
+  /** A city of three tiles, 6 m high everywhere, on the mini's lock. */
+  function city(): string {
+    const dir = miniCopy();
+    mkdirSync(join(dir, 'raw/usgs-lidar-sf'), { recursive: true });
+    const lidar = readLock(join(MINI, 'lidar.lock.json')).sources[0];
+    const files = TILES.map((tx) => {
+      const name = `usgs-lidar-sf/${tx}_50.sfhl`;
+      const bytes = encodeLidarTile({
+        tx,
+        ty: 50,
+        sizeM: 500,
+        res: 0.25,
+        groundRes: 1,
+        hagCm: new Int16Array(2000 * 2000).fill(600),
+        groundCm: new Int16Array(500 * 500).fill(1300),
+        veg: new Uint8Array(2000 * 2000)
+      });
+      writeFileSync(join(dir, 'raw', name), bytes);
+      return { ...lidar.files[0], name };
+    });
+    writeLock(join(dir, 'lidar.lock.json'), { sources: [{ ...lidar, files }] });
+    return dir;
+  }
+
+  /** One run in the cache root `root`: its fits file, and the tiles each part ran for. */
+  async function run(
+    root: string,
+    candidates: RoofCandidate[],
+    more: { force?: boolean; topM?: number } = {}
+  ) {
+    const saved = process.env.SFH_CACHE_DIR;
+    process.env.SFH_CACHE_DIR = root;
+    const ran = { points: [] as string[], roofer: [] as string[], decode: [] as string[] };
+    const tileOf = (folder: string) => folder.replace(/-[0-9a-f]{16}$/, '');
+    try {
+      const d = city();
+      const code = await roofsCommand({
+        ...opts(d),
+        lidarLockPath: join(d, 'lidar.lock.json'),
+        force: more.force,
+        deps: {
+          ...deps,
+          candidates: async () => ({
+            candidates,
+            boxes: new Map(
+              candidates.map((c) => [
+                c.bid,
+                [{ rings7131: c.polygons7131[0], topM: more.topM ?? 6 }]
+              ])
+            )
+          }),
+          runPoints: async (args) => {
+            ran.points.push(...flag(args, '--tiles').split(','));
+            await runPoints(args);
+          },
+          runRoofer: async (_bin, _args, _env, log) => {
+            ran.roofer.push(tileOf(basename(dirname(log))));
+            return { code: 0 };
+          },
+          runRoofjson: async (args) => {
+            const file = flag(args, '--candidates');
+            ran.decode.push(basename(file, '.ndjson'));
+            const lines =
+              flag(args, '--lod') === '2.2'
+                ? candidatesIn(file).map((c) => {
+                    const b = boundsOf(c);
+                    return toRoofjsonLine(c.bid, moved(flatBox(b.w, b.d, 6), b.x0, b.y0)) + '\n';
+                  })
+                : [];
+            writeFileSync(flag(args, '--out'), lines.join(''));
+          }
+        }
+      });
+      expect(code).toBe(0);
+      return {
+        ...ran,
+        fits: readFileSync(fits(d)),
+        rows: await parquetRows(fits(d), 'bid, status, reason')
+      };
+    } finally {
+      process.env.SFH_CACHE_DIR = saved;
+    }
+  }
+  const root = (): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-roofs-tiles-'));
+    dirs.push(dir);
+    return dir;
+  };
+
+  it('makes the tile of a changed candidate only, and gives what a run from nothing gives', async () => {
+    const cache = root();
+    const first = await run(cache, CITY);
+    expect(first.points).toEqual(['101_50', '102_50', '103_50']);
+    expect(first.roofer).toEqual(['101_50', '102_50', '103_50']);
+    expect(first.rows.map((r) => r.reason ?? r.status)).toEqual(CITY.map(() => 'fitted'));
+    const changed = CITY.map((c) => (c.bid === 'b1' ? { ...c, groundM: 14 } : c));
+    const again = await run(cache, changed);
+    expect(again.points).toEqual(['102_50']);
+    expect(again.roofer).toEqual(['102_50']);
+    expect([...new Set(again.decode)]).toEqual(['102_50']);
+    expect(again.fits).toEqual((await run(root(), changed)).fits);
+  });
+
+  it('runs nothing when nothing changed, and decodes all again with --force', async () => {
+    const cache = root();
+    const first = await run(cache, CITY);
+    const again = await run(cache, CITY);
+    expect([again.points, again.roofer, again.decode]).toEqual([[], [], []]);
+    expect(again.fits).toEqual(first.fits);
+    const forced = await run(cache, CITY, { force: true });
+    expect([...new Set(forced.decode)]).toEqual(['101_50', '102_50', '103_50']);
+    expect(forced.roofer).toEqual([]);
+    expect(forced.fits).toEqual(first.fits);
+  });
+
+  it('drops a tile whose last candidate went, and makes a tile that is new', async () => {
+    const cache = root();
+    await run(cache, CITY.slice(0, 3));
+    const next = [CITY[0], CITY[1], CITY[3]];
+    const again = await run(cache, next);
+    expect(again.roofer).toEqual(['103_50']);
+    expect(again.rows.map((r) => r.bid)).toEqual(['a1', 'a2', 'c1']);
+    expect(again.fits).toEqual((await run(root(), next)).fits);
+  });
+
+  it('makes a tile again when one of its two candidates went', async () => {
+    const cache = root();
+    await run(cache, CITY);
+    const next = CITY.slice(1);
+    const again = await run(cache, next);
+    expect(again.roofer).toEqual(['101_50']);
+    expect(again.fits).toEqual((await run(root(), next)).fits);
+  });
+
+  it('judges the fits again, with no new roofer run, when only the boxes changed', async () => {
+    const cache = root();
+    await run(cache, CITY);
+    const again = await run(cache, CITY, { topM: 7 });
+    expect(again.roofer).toEqual([]);
+    expect([...new Set(again.decode)]).toEqual(['101_50', '102_50', '103_50']);
+    expect(again.fits).toEqual((await run(root(), CITY, { topM: 7 })).fits);
   });
 });
 

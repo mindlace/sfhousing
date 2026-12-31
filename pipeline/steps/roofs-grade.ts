@@ -23,7 +23,7 @@ import { uvRun } from '../lib/lidar/python.js';
 import { canonicalJson, entryHash, readLock } from '../lib/lock.js';
 import { roofFitsFileOf } from '../lib/roofs/artifact.js';
 import { roofCandidates } from '../lib/roofs/candidates.js';
-import { roofPointsCodeHash } from '../lib/version.js';
+import { roofGradeCodeHash } from '../lib/version.js';
 import { ROOF_FITS } from '../roof-fits-config.js';
 import { IMAGERY_ID } from '../sources/imagery.js';
 import { LIDAR_ID, LIDAR_LOCK, readRasterLock } from '../sources/lidar.js';
@@ -301,7 +301,7 @@ export async function gradeFits(
       imagery: entryHash(photoEntry),
       candidates: sha256(candidatesText),
       meshes: { raster: sha256(meshes.raster), nir: sha256(meshes.nir) },
-      python: await roofPointsCodeHash(o.repoRoot)
+      python: await roofGradeCodeHash(o.repoRoot)
     })
   ).slice(0, 16);
   const dir = join(cache.roofsWork, 'grade', key);
