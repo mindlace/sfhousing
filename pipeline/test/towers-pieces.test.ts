@@ -129,6 +129,22 @@ const TWO_LOTS = new Map([
   ['east', EAST]
 ]);
 
+/** A turn that leaves the lots' corners off clipper's rounding. */
+const SKEW = Math.PI / 6;
+const skewed = (x: number, y: number): Point2 => [
+  x * Math.cos(SKEW) - y * Math.sin(SKEW),
+  x * Math.sin(SKEW) + y * Math.cos(SKEW)
+];
+const skewRect = (...[x0, y0, x1, y1]: Box): Ring[] => [
+  [skewed(x0, y0), skewed(x1, y0), skewed(x1, y1), skewed(x0, y1)].map((p) => onGrid(...p))
+];
+const SKEW_LOTS = new Map([
+  ['west', skewRect(-40, 0, 0, 20)],
+  ['east', skewRect(0, 0, 6, 20)]
+]);
+/** Past the lots' line on the north by 0.7 m, and inside the others. */
+const PAST_SKEW: Box = [-39, 1, 5, 20.7];
+
 let cutter: Cutter;
 beforeAll(async () => {
   cutter = await createCutter();
@@ -246,6 +262,17 @@ describe('lotRegions', () => {
     expect(sum - ops.area(ops.union(...both))).toBeLessThan(0.1);
   });
 
+  it('joins what a lot grows over to its own ground, past a skew line too', () => {
+    const plan = skewRect(...PAST_SKEW);
+    const regions = lotRegions(SKEW_LOTS, plan, step);
+    for (const [lot, rings] of regions) expect(ops.polygons(rings), lot).toHaveLength(1);
+    // no more than clipper's rounding along the lines, and nothing left out
+    const both = [...regions.values()];
+    const sum = both.reduce((total, rings) => total + ops.area(rings), 0);
+    expect(sum - ops.area(ops.union(...both))).toBeLessThan(0.1);
+    expect(ops.area(ops.difference(ops.region(plan), ops.union(...both)))).toBeLessThan(0.1);
+  });
+
   it('gives lots that hold the whole plan back as they are', () => {
     const regions = lotRegions(TWO_LOTS, rect(-12, 4, 12, 14), step);
     for (const [lot, own] of TWO_LOTS)
@@ -274,6 +301,29 @@ describe('the cut', () => {
     const [west, east] = ['west', 'east'].map((lot) => b.pieces.get(lot)!);
     expect(maxX(west)).toBe(minX(east));
     expect(planAreaM2([west, east]) / (24 * 17)).toBeCloseTo(1, 2);
+  });
+
+  it('leaves no wall inside a piece where the model passes a skew line', () => {
+    const [x0, y0, x1, y1] = PAST_SKEW;
+    const { pieces } = drawn({
+      fit: placed(boxMesh(...PAST_SKEW), skewed),
+      lots: SKEW_LOTS,
+      footprint: skewRect(...PAST_SKEW)
+    });
+    const inside: string[] = [];
+    for (const [lot, m] of pieces)
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const corners = [...m.indices.subarray(t, t + 3)];
+        if (Math.abs(m.normals[3 * corners[0] + 2]) > 20) continue; // a roof or the ground
+        const mean = (of: ArrayLike<number>) => corners.reduce((s, v) => s + of[v], 0) / 3;
+        const [east, north] = [(mean(m.x) - X0) * UNIT, (Y0 - mean(m.y)) * UNIT];
+        const x = east * Math.cos(SKEW) + north * Math.sin(SKEW);
+        const y = north * Math.cos(SKEW) - east * Math.sin(SKEW);
+        const deep = Math.min(x - x0, x1 - x, y - y0, y1 - y);
+        // the line between the two lots is at x = 0, and rounding moves a wall by under 0.2 m
+        if (deep > 0.3 && Math.abs(x) > 0.3) inside.push(`${lot} ${x.toFixed(1)}, ${y.toFixed(1)}`);
+      }
+    expect(inside).toEqual([]);
   });
 
   it('a lot the model does not reach gets an empty mesh, not a fault', () => {

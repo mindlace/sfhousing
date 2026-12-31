@@ -198,6 +198,14 @@ function nearerPart(ring: Ring, own: Point2, other: Point2): Ring {
 }
 
 /**
+ * Grid steps (about 1 mm) by which the ground a lot grows over laps the lot's own. Clipper rounds
+ * each corner to a thousandth of a step, so two edges that only meet along a skew line can miss each
+ * other by that much, and their union keeps a slit: a wall inside the lot's piece. Ten times the
+ * rounding closes it, and is a fiftieth of what the grid then rounds a corner by.
+ */
+const LAP_STEPS = 0.01;
+
+/**
  * Each lot's outline grown over what no lot holds, nearest lot first, until the plan is covered.
  * The nearest is told from points `stepUnits` apart along the outlines, so past the end of the line
  * between two lots the cut runs on straight between them. Lots keep their order where they overlap:
@@ -240,7 +248,9 @@ export function lotRegions(
     });
     if (!cells.length) continue;
     const grown = ops.difference(ops.union(cells), held);
-    regions.set(lot, ops.union(regions.get(lot)!, grown));
+    const elsewhere = [...regions].flatMap(([other, rings]) => (other === lot ? [] : rings));
+    const lapped = ops.difference(ops.inflate(grown, LAP_STEPS), elsewhere);
+    regions.set(lot, ops.union(regions.get(lot)!, lapped));
     held.push(...grown);
   }
   return regions;
