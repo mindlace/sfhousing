@@ -502,8 +502,8 @@ async function cityOf(
  * printed; how many of them are not reviewed is a line. They hold their comparison with today's
  * shape, so the LiDAR is not read for them. A building of `bridgeBuildings` draws nothing, and its
  * piece says replaced; any fault of that list stops the command too. The LiDAR is read for the
- * houses with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles the
- * committed lock gets no artifact; from another lock every body is today's, as the step says.
+ * houses with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles
+ * the committed lock gets no artifact; from another lock every body is today's, as the step says.
  * Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {

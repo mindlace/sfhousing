@@ -62,14 +62,16 @@ describe('pipeline cli', () => {
     expect(r.stderr).toContain(words);
   });
 
-  it('decks and ground take a scratch lock', () => {
+  it('the steps that take a scratch lock refuse one with no path', () => {
     // with no raw file to read, neither can start on the committed lock should this ever fail
     const cache = mkdtempSync(join(tmpdir(), 'sfh-cli-'));
     try {
       const lock = join(cache, 'scratch.lock.json');
-      for (const command of ['decks', 'ground']) {
+      for (const command of ['decks', 'ground', 'fronts', 'solids']) {
         const bare = cli(`${command} --lock`, { SFH_CACHE_DIR: cache });
         expect([bare.status, bare.stderr]).toEqual([1, '--lock needs a path: --lock <path>\n']);
+      }
+      for (const command of ['decks', 'ground']) {
         const gone = cli(`${command} --lock ${lock}`, { SFH_CACHE_DIR: cache });
         expect(gone.status).toBe(1);
         expect(gone.stderr).toContain(`no ${lock}`);

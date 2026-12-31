@@ -150,6 +150,7 @@ const steps: Record<string, Command> = {
   },
   solids: {
     help: 'mesh every building on each lot from the locked building boxes, from its accepted roof fit where the lock has building-roof-fits, or from its hand-made shape (pipeline/towers: drawn when it is closer to the LiDAR than the plain shape, or the owner said draw, and never when its review says worse; its comparison must be in date), carve the front of each house where the lock has building-fronts, and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
+    refuse: refuseLock,
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const lock = str(args.flags.lock);
@@ -251,6 +252,7 @@ const steps: Record<string, Command> = {
   },
   fronts: {
     help: "give every house one street front from its photo reading (pipeline/fronts) or a guess of the fitted model there (needs uv), find every building's street sides, and lock the building-fronts artifact; needs current building-boxes and ground-surface entries; reuses an earlier run with the same code, config and inputs [--refit: fit the guess model anew to the readings and write pipeline/fronts/guess-model.json, or neither that nor the artifact when the guesses miss a bar] [--force: run in full] [--lock <path>: a scratch lock] [--hide <block,…>: take those blocks' readings as unread, guessing from a model fitted without them and not kept, needs --lock] [--fixture: the mini fixture from its own readings and guesses, pipeline/test/fixtures/mini/fronts; runs no Python]",
+    refuse: refuseLock,
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const lock = str(args.flags.lock);
