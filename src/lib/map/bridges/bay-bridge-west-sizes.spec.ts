@@ -86,7 +86,6 @@ describe("the table of sizes of the Bay Bridge's western span", () => {
       'w1Strut',
       'steelTowerStruts',
       'steelTowerUnseen',
-      'sfFrontUnseen',
       'sfHall',
       'sfCoverFoot',
       'ybHall'

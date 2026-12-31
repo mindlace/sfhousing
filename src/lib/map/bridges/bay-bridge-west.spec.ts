@@ -554,7 +554,12 @@ describe('the central anchorage W4', () => {
     for (const side of [1, -1]) {
       const across = (y: number): Point => [10, side * y, 80];
       expect(faceBetween(walls, 10, 5, across)).toBeCloseTo(9.1, 2);
-      expect(faceBetween(walls, 10, 15, across)).toBeCloseTo(11.12, 2);
+      // out from the scan's 11.12, to hide the drawn road's edge: 11.1 to each side of a line that
+      // lies up to 0.15 off the axis here; on its foot, which ends at 11.38
+      const outer = faceBetween(walls, 10, 15, across);
+      expect(outer).toBeGreaterThanOrEqual(11.1 + 0.15);
+      expect(outer).toBeLessThanOrEqual(11.38 - 0.04);
+      expect(outer).toBeCloseTo(11.33, 2);
       const top = (x: number) => faceBetween(walls, 80, 90, (z) => [x, side * 10, z]);
       for (const [x, z] of [
         [0.1, 84.96],
@@ -1338,38 +1343,32 @@ describe('the San Francisco anchorage', () => {
   it('leans and steps in as the scan has it', () => {
     const part = anchorage();
     // BB 5: z, the outer |Y| of the main part, of the rear block and of a buttress, whose inner
-    // |Y| is last
+    // |Y| is next; last an X between the buttress's front and the main part's
     const table = [
-      [8, 14.88, 16.37, 13.97, 6.2],
-      [13, 14.54, 16.0, 13.6, 6.8],
-      [18, 14.0, 15.55, 13.09, 7.3],
-      [22.5, 13.88, 15.5, 12.97, 7.3],
-      [27.5, 13.74, 15.46, 12.83, 7.7],
-      [32.3, 13.62, 15.4, 12.5, 7.7],
+      [8, 14.88, 16.37, 13.97, 6.2, -1697],
+      [13, 14.54, 16.0, 13.6, 6.8, -1698],
+      [18, 14.0, 15.55, 13.09, 7.3, -1699.5],
+      [22.5, 13.88, 15.5, 12.97, 7.3, -1700.5],
+      [27.5, 13.74, 15.46, 12.83, 7.7, -1701.5],
+      [32.3, 13.62, 15.4, 12.5, 7.7, -1702.8],
       [36, 13.42, 15.3],
       [42, 13.0, 14.93]
     ];
     const rows: [string, number, number][] = [];
     const loose: [string, number, number][] = [];
-    for (const [z, main, rear, outer, inner] of table)
+    for (const [z, main, rear, outer, inner, before] of table)
       for (const side of [1, -1]) {
         const at = (x: number) => (y: number) => [x, side * y, z] as Point;
         // by the front, between the openings and the buttresses
         rows.push([`z ${z} main`, faceBetween(part, 11.5, 25, at(-1707)), main]);
         rows.push([`z ${z} rear`, faceBetween(part, 11.5, 25, at(-1740)), rear]);
         if (outer === undefined) continue;
-        loose.push([`z ${z} buttress`, faceBetween(part, 10, 25, at(-1702.6)), outer]);
-        loose.push([`z ${z} buttress inside`, faceBetween(part, 10, 3, at(-1699.6)), inner]);
+        loose.push([`z ${z} buttress`, faceBetween(part, 10, 25, at(before)), outer]);
+        loose.push([`z ${z} buttress inside`, faceBetween(part, 10, 3, at(before)), inner]);
       }
     expect(apart(rows, 0.06)).toEqual([]);
     // the buttresses' sides lean in one line, where BB has a step or two
-    expect(
-      apart(
-        loose.filter(([, found]) => !Number.isNaN(found)),
-        0.2
-      )
-    ).toEqual([]);
-    expect(loose.filter(([, found]) => Number.isNaN(found)).length).toBeLessThanOrEqual(4);
+    expect(apart(loose, 0.2)).toEqual([]);
   });
 
   it('its front leans back to the seat of the truss', () => {
@@ -1384,14 +1383,51 @@ describe('the San Francisco anchorage', () => {
       ['z 25', front(25), -1699.12],
       ['z 33', front(33), -1701.79],
       ['seat', faceBetween(part, 33, 40, (z) => [-1703.5, 10.5, z]), 34.58],
-      ['between the buttresses', faceBetween(part, -1704, -1680, (x) => [x, 0, 8]), -1700.2],
       ['rear', faceBetween(part, -1740, -1760, (x) => [x, 5, 30]), -1747.4],
-      ['main, over the seat', faceBetween(part, -1706, -1680, (x) => [x, 11.5, 36]), -1705]
+      ['main, over the seat', faceBetween(part, -1706, -1680, (x) => [x, 12.8, 36]), -1704.6]
     ];
     expect(apart(rows, 0.12)).toEqual([]);
-    // unseen but for a few points: the wall between them leans back too, 1 in 8
-    const lean = [15, 30].map((z) => faceBetween(part, -1704.5, -1680, (x) => [x, 0, z]));
-    expect(Math.abs((lean[0] - lean[1]) / 15 - 1 / 8)).toBeLessThan(0.01);
+  });
+
+  it('runs on past the buttresses, stepping in 0.9 m at the wall between them', () => {
+    const part = anchorage();
+    // read for the model: z, the X of the step, 0.35 in from the main part's side
+    const table = [
+      [8, 14.5, -1700.2],
+      [12, 14.2, -1700.97],
+      [14, 14.2, -1701.2],
+      [15.2, 14, -1701.45],
+      [17, 13.7, -1702.15],
+      [20, 13.6, -1702.5],
+      [24, 13.5, -1703.0],
+      [28, 13.4, -1703.55],
+      [32, 13.3, -1704.05],
+      [34, 13.2, -1704.35]
+    ];
+    const rows = table.flatMap(([z, out, x]) =>
+      [out, 0, -out].map((y): [string, number, number] => [
+        `z ${z}, Y ${y}`,
+        faceBetween(part, -1706, -1690, (along) => [along, y, z]),
+        x
+      ])
+    );
+    expect(apart(rows, 0.08)).toEqual([]);
+  });
+
+  it('has an upright head at the outside of each buttress', () => {
+    const part = anchorage();
+    // read for the model
+    const rows = [1, -1].flatMap((side): [string, number, number][] => [
+      ...[30.5, 32, 33.5].map((z): [string, number, number] => [
+        `front, z ${z}`,
+        faceBetween(part, -1703, -1690, (x) => [x, side * 12, z]),
+        -1700.6
+      ]),
+      ['top', faceBetween(part, 32, 40, (z) => [-1701, side * 12, z]), 33.85],
+      ['outside', faceBetween(part, 12, 14, (y) => [-1700.8, side * y, 33]), 12.5],
+      ['inside', faceBetween(part, 12, 9, (y) => [-1700.8, side * y, 33]), 11.6]
+    ]);
+    expect(apart(rows, 0.05)).toEqual([]);
   });
 
   it('stands up beside the upper road', () => {
@@ -1466,9 +1502,15 @@ describe('the Yerba Buena anchorage', () => {
       ['pylon, top', faceBetween(part, 40, 50, (z) => [1436, side * 10, z]), 41.85],
       ['pylon, inside', faceBetween(part, 10, 3, (y) => [1433, side * y, 28]), 6.71],
       ['pylon, outside', faceBetween(part, 10, 13.9, (y) => [1433, side * y, 28]), 13.41],
-      ['second front, z 28', front(side * 14.5, 28), 1434.6],
-      ['second front, z 42', front(side * 14.5, 42), 1437.3],
-      ['over it', front(side * 13, 50), 1437.6]
+      // from here on read for the model
+      ...[14.5, 13.7].flatMap((y): [string, number, number][] => [
+        [`second front, z 30, ${y}`, front(side * y, 30), 1435.08],
+        [`second front, z 36, ${y}`, front(side * y, 36), 1435.88],
+        [`second front, z 42, ${y}`, front(side * y, 42), 1436.65]
+      ]),
+      ['over it, z 43', front(side * 13, 43), 1437.1],
+      ['over it, z 46', front(side * 13, 46), 1437.34],
+      ['over it, z 50', front(side * 13, 50), 1437.6]
     ]);
     rows.push(
       ['wall, z 21', front(0, 21), 1434.4],

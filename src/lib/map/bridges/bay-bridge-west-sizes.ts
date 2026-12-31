@@ -379,19 +379,20 @@ const w1Tiers: readonly (readonly [PierRow, PierRow])[] = [
   ]
 ];
 
-/** A tier of the San Francisco anchorage: the outer |Y| of its two parts at its foot and head. */
+/** A tier of the San Francisco anchorage: its front's X and its two parts' |Y|, foot and head. */
 export interface AnchorageTier {
   z: Pair;
+  front: Pair;
   main: Pair;
   rear: Pair;
 }
 
 const sfTiers: readonly AnchorageTier[] = [
-  { z: [-1, 11.45], main: [14.88, 14.88], rear: [16.37, 16.37] },
-  { z: [11.45, 14.85], main: [14.54, 14.54], rear: [16, 16] },
-  { z: [14.85, 15.85], main: [14.54, 14.05], rear: [16, 15.57] },
-  { z: [15.85, 34.7], main: [14.05, 13.56], rear: [15.57, 15.38] },
-  { z: [34.7, 37.2], main: [13.42, 13.42], rear: [15.3, 15.3] }
+  { z: [-1, 11.45], front: [-1700.2, -1700.2], main: [14.88, 14.88], rear: [16.37, 16.37] },
+  { z: [11.45, 14.85], front: [-1700.9, -1701.33], main: [14.54, 14.54], rear: [16, 16] },
+  { z: [14.85, 15.85], front: [-1701.33, -1701.46], main: [14.54, 14.05], rear: [16, 15.57] },
+  { z: [15.85, 34.7], front: [-1702, -1704.4], main: [14.05, 13.56], rear: [15.57, 15.38] },
+  { z: [34.7, 37.2], front: [-1704.4, -1704.8], main: [13.42, 13.42], rear: [15.3, 15.3] }
 ];
 
 /** A leg of the steel tower, with what it stands on and the bars from its foot to the middle. */
@@ -594,7 +595,8 @@ export const SIZES = {
   w4Walls: {
     source: 'scan',
     from: 'BB 8 "W4": beside the roads, on a wider foot; (|X|, z) of the top, level between',
-    y: [9.1, 11.12] as Pair,
+    // outside 11.12 in the scan, to hide the edge of the drawn road, which comes out to 11.25
+    y: [9.1, 11.33] as Pair,
     foot: { x: 24.55, outerY: 11.38, z: [70.45, 72.45] as Pair },
     top: [
       [2.5, 84.96],
@@ -708,7 +710,7 @@ export const SIZES = {
   },
   w1Wall: {
     source: 'drawing',
-    from: 'BB 2: between the shafts, with the beam under the lower road on it',
+    from: 'BB 2: between the shafts, with the beam under the lower road; not its ends, 2.34 there',
     x: -1440.5,
     half: 0.61,
     low: { half: 1.83, top: 11 },
@@ -829,6 +831,8 @@ export const SIZES = {
   sfBody: {
     source: 'scan',
     from: 'BB 5: the main part and the wider rear block, up to the lower road',
+    // `front` over the lower road; under it each tier has its own, round the buttresses, read for
+    // the model: Settled has -1700.2, then 1 in 8 with no step at the ledges
     x: { front: -1705, step: -1730, rear: -1747.4 },
     tiers: sfTiers
   },
@@ -851,33 +855,25 @@ export const SIZES = {
       ]
     ] as readonly (readonly { z: number; front: number; y: Pair }[])[]
   },
-  sfFrontUnseen: {
-    source: 'guess',
-    from: 'BB 5: between the buttresses, upright, then 1 in 8 (drawing); from few points, how far',
-    // (z, X) at the foot and the head of each tier
-    tiers: [
-      [
-        [-1, -1700.2],
-        [11.45, -1700.2]
-      ],
-      [
-        [11.45, -1701.2],
-        [34.4, -1704.07]
-      ]
-    ] as readonly (readonly Pair[])[]
+  sfButtressHead: {
+    source: 'scan',
+    from: 'read for the model: outside on each buttress the lean ends, upright to a flat top',
+    front: -1700.6,
+    y: [11.6, 12.5] as Pair,
+    top: 33.85
   },
   sfFit: {
     source: 'fit',
-    from: "inside the buttresses, |Y|; in the body, X; in the drawn upper road's slab, |Y| and z",
-    y: 8,
+    from: "in the body, X; in the drawn upper road's slab, |Y| and z; in a buttress, its head's",
     innerY: 11.05,
     x: { front: -1705.5, rear: -1731 },
+    head: { back: -1702.5, foot: 29 },
     z: 44.3,
     lintel: 44.8
   },
   sfWalls: {
     source: 'scan',
-    from: 'BB 5: beside the lower road; their tops 0.1 over the upper one, read for the model',
+    from: 'BB 5: beside the lower road; tops read for the model; level in Settled',
     foot: 13.42,
     outerY: 13,
     rear: 14.93,
@@ -944,15 +940,17 @@ export const SIZES = {
   },
   ybBody: {
     source: 'scan',
-    from: 'BB 6: the second front, (z, X); the sides step in at 42.55 and at 46.3',
+    from: 'BB 6; both fronts, (z, X), read for the model: the points override Settled',
+    // the second front, from inside the pylons out; the sides step in at 42.55 and at 46.3
     front: [
-      [28, 1434.6],
-      [42, 1437.3]
+      [30, 1435.08],
+      [42, 1436.65]
     ] as readonly [Pair, Pair],
-    innerY: 14.1,
+    innerY: 13.2,
     lowY: 14.85,
     lowTop: 42.55,
-    upper: { x: 1437.6, midY: 14.5, highY: 14.2 }
+    // over it: leaning to the floor, then upright
+    upper: { lean: [1437.08, 1437.36] as Pair, x: 1437.6, midY: 14.5, highY: 14.2 }
   },
   ybWalls: {
     source: 'scan',

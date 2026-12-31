@@ -189,24 +189,25 @@ function steelTower(b: BridgeBuilder): void {
   }
 }
 
-/** Up to the lower road: the stepped body, the two buttresses and the wall between them. */
+/** Up to the lower road: the stepped body and the two buttresses. */
 function sanFranciscoFront(b: BridgeBuilder): void {
   const { x, tiers } = SIZES.sfBody;
-  const { y: into, x: inside } = SIZES.sfFit;
-  for (const { z, main, rear } of tiers) {
+  const { x: inside, head } = SIZES.sfFit;
+  const upright = SIZES.sfButtressHead;
+  for (const { z, front, main, rear } of tiers) {
     const outline = (i: 0 | 1): Pair[] => [
       [x.rear, -rear[i]],
       [x.step, -rear[i]],
       [x.step, -main[i]],
-      [x.front, -main[i]],
-      [x.front, main[i]],
+      [front[i], -main[i]],
+      [front[i], main[i]],
       [x.step, main[i]],
       [x.step, rear[i]],
       [x.rear, rear[i]]
     ];
     b.loft(at(outline(0), z[0]), at(outline(1), z[1]));
   }
-  for (const side of SIDES)
+  for (const side of SIDES) {
     for (const [low, high] of SIZES.sfButtress.tiers)
       b.taper(
         { x: [inside.front, low.front], y: mirrored(low.y, side) },
@@ -214,13 +215,8 @@ function sanFranciscoFront(b: BridgeBuilder): void {
         { x: [inside.front, high.front], y: mirrored(high.y, side) },
         high.z
       );
-  for (const [[z0, x0], [z1, x1]] of SIZES.sfFrontUnseen.tiers)
-    b.taper(
-      { x: [inside.front, x0], y: both(into) },
-      z0,
-      { x: [inside.front, x1], y: both(into) },
-      z1
-    );
+    b.box([head.back, upright.front], mirrored(upright.y, side), [head.foot, upright.top]);
+  }
 }
 
 /** From the lower road up: the hall it ends in, the openings beside it and what stands on top. */
@@ -281,8 +277,13 @@ function yerbaBuena(b: BridgeBuilder): void {
     b.taper({ x: [frontAt(foot), back], y }, foot, { x: [frontAt(top), back], y }, top);
   b.part('Yerba Buena anchorage', 'solid');
   leaning(both(body.innerY), body.lowTop, inside.back, (z) => onLine(SIZES.ybWall.front, z));
-  const { x: upperX, midY, highY } = body.upper;
-  b.box([upperX, inside.back], both(midY), [body.lowTop, floor]);
+  const { lean, x: upperX, midY, highY } = body.upper;
+  b.taper(
+    { x: [lean[0], inside.back], y: both(midY) },
+    body.lowTop,
+    { x: [lean[1], inside.back], y: both(midY) },
+    floor
+  );
   b.box(wide.x, both(wide.lowY), [foot, wide.lowTop]);
   b.box(wide.x, both(wide.highY), [wide.lowTop, inSlab]);
   for (const side of SIDES) {
