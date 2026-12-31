@@ -38,6 +38,20 @@
       {"name":"stair","box":[8,-17.8,0,10.6,-15.1,2.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled end wings, the long roof between with its six dormers, the chimney, eaves and the two small side stairs all match the photos and the points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8f9d2de7cb5f41217a795a7f2149a2761e5476ed77305093210700c6b36d8550",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "696e601546542d4d9591bc625936a7c9f46f4334693d098dcf2ce4e64de674fe"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8f9d2de7cb5f41217a795a7f2149a2761e5476ed77305093210700c6b36d8550",

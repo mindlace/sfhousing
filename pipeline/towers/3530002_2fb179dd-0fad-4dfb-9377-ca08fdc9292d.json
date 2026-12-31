@@ -41,23 +41,70 @@
       {"name":"north-east unit","box":[20.8,6.7,4.5,23.8,9.2,7.2]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The south-east corner of the higher west block is cut out from ground to roof (x -14.1 to -11.6, y -15.8 to -10.3, 7.8 m high; patch 1): the points and both photos show the roof and its south wall going on to x -11.6. The rest, the low roof, the ducts, the plant and the corner pylon, is right, and patch 2 is the street tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          27.59,
+          -4.23,
+          29.84,
+          -0.73
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15.25,
+        "bounds": [
+          -14.16,
+          -15.73,
+          -11.41,
+          -10.73
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9fc7ba752fad6692fcf5e2626960ece0a85da3281909470d582900e30fa99a6f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "94786fdb6bf4adf1ec1dbb97a22f554da1ea574d4f7bb28cfbad3be5a54b01b0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9fc7ba752fad6692fcf5e2626960ece0a85da3281909470d582900e30fa99a6f",
       "today": "836d5dd7e9a4007ece6064dab5744d0de01c8d84e55fed0ca0397758ed512769",
       "points": "94786fdb6bf4adf1ec1dbb97a22f554da1ea574d4f7bb28cfbad3be5a54b01b0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "38e5b2756db05057d66db3ff03cb159d36676241b5d409bc29d8143f137b10d2"
     },
-    "points": 91932,
-    "trees": null,
+    "points": 91267,
+    "trees": {
+      "places": 1,
+      "points": 685
+    },
     "today": {
-      "wallM": 0.288,
-      "roofM": 0.166,
+      "wallM": 0.261,
+      "roofM": 0.161,
       "triangles": 532
     },
     "model": {
-      "wallM": 0.818,
-      "roofM": 0.321,
+      "wallM": 0.674,
+      "roofM": 0.305,
       "triangles": 240
     }
   }

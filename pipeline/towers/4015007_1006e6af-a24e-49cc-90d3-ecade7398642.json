@@ -39,13 +39,28 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The gabled roof, the stepped front parapet, the four roof units and the duct strip on the north side are as in the photo and the points; only three small ridge vents are left out. The photo shows the roof running about 2 m further east than the mapped footprint where the model stops, but that is at the back between neighbours and today's shape stops there too.",
+    "date": "2026-12-30",
+    "why": "The gable roof and stepped street parapet are right, but the model takes a strip about 2 m wide along the whole +y side (y 11.8 to 14, patch 1) that is the next building's roof and ducts, and its +x wall stops at x 14.1 where the roof goes on to about x 15.5. Move both walls to the footprint and drop the strip.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 61,
+        "bounds": [
+          -13.07,
+          11.76,
+          12.93,
+          13.76
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.95
+        }
+      }
+    ],
     "hashes": {
       "shape": "8a2e69d24a6bfa4e94c4f0d173f3bca7d55da0e087db8d3c043918659385861e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

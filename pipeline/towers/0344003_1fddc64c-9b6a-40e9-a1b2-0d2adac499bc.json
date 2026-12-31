@@ -29,6 +29,20 @@
       {"name":"roof plant middle","box":[-5.8,-4.6,11,-2,-2.9,13]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain long block with a parapet all round, a little higher on the street front, and a few low plant boxes on the flat roof, as in the points and both photos. The tall points along both sides are the neighbours' walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "45d72b001e0cb7b9049eee6a18e69b4cb5cf5e059aeed7b9369e08b2fb6f0f38",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "57f8e8ce96618580d651edddbfd7af7a18f73e2ce364da77cefc7c60af1327fa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "45d72b001e0cb7b9049eee6a18e69b4cb5cf5e059aeed7b9369e08b2fb6f0f38",

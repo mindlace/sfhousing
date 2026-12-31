@@ -23,6 +23,20 @@
       {"name":"street canopy","levels":[{"z":3.96,"outline":[[-7.3,25.2],[7.9,14.2],[7.9,15.3],[-7.3,26.3]]},{"z":4.36}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Form and heights are right, but the whole block stands about 0.9 m too far to +x: its +x wall (x 8.0) lies inside the taller neighbour, whose wall the points put at x 7.2, and along the -x side a strip about 1 m wide and 45 m long of roof is left open as a slit between the party walls.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c904aa0677f8829142022eefd341ccc63d1dd0195a94466d0097f331a8b3186f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9a854e74db273666ccb575268fee3c7cda8194594ba268f933365a3b7f46c543"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c904aa0677f8829142022eefd341ccc63d1dd0195a94466d0097f331a8b3186f",

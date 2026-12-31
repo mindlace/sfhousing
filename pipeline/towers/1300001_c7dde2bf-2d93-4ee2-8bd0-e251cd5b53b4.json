@@ -30,6 +30,20 @@
       {"name":"south stair","levels":[{"z":0,"rect":[-10,-11.9,-5,-9.5]},{"z":3.28},{"z":5.38,"rect":[-5.1,-11.9,-5,-9.5]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The flat-topped hip roof with its eaves, the two flat roofs, the entrance porch and the outside stair all stand where the points and both photos have them. Only a cupola-like vent on the hip and some small roof gear are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cf5206701d5276c802620ff3d0b980a53488de6aaa13ddc694ae0efafe8210e4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "55af984bdbc69e38b07a5cd53354d172c351848b287f1f890542bf471ce6ebdd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cf5206701d5276c802620ff3d0b980a53488de6aaa13ddc694ae0efafe8210e4",

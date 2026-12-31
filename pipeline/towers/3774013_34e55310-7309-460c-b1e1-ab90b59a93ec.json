@@ -21,6 +21,49 @@
       {"name":"plant east","box":[3.9,-7.2,14,9.4,-3.9,17.35]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The block, its parapet and its two roof houses stand where the points and both photos have them. Both patches are the edge of the taller west neighbour, seen on the photo as that building's own roof, so the model is right to stop short of the mapped line; today's shape draws that strip as a false high wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 33.63,
+        "bounds": [
+          -15.03,
+          -12.07,
+          -12.78,
+          2.68
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.62
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 9.19,
+        "bounds": [
+          -14.53,
+          6.43,
+          -12.78,
+          11.2
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.71
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "36b95612be752b8a69cde83040f0c16be31b65c8d2d18d6d607f74eb1ee6f053",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6d3c6ebd81f20fcf4c9a9ec695476b6756b58e2772de642aaf4e92eb4eb22576"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "36b95612be752b8a69cde83040f0c16be31b65c8d2d18d6d607f74eb1ee6f053",

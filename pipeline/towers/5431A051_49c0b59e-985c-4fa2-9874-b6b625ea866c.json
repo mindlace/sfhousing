@@ -24,6 +24,20 @@
       {"name":"roof hatch","box":[-7.4,10.2,9.59,-4.7,12.4,12.99]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long flat box with its parapets, the two saw-tooth skylights and the stair head lies on the points at every wall; only a few knee-high roof units are left out, and the links to the neighbours belong to them.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6c1b3265a1d9375b1be91196dade90393d6c935f7a39d32a61b960967bd32389",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c2eb659238f1df9f164bf1f16193fa8867165bcde86f3dd671a95781c786c87b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6c1b3265a1d9375b1be91196dade90393d6c935f7a39d32a61b960967bd32389",

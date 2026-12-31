@@ -57,13 +57,42 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long hipped hall with its sunken roof deck, the roof pavilion, the south wing, the sign with its tall end and the street awning match the photo and the points. The sign is drawn solid where it is partly a frame, and a ledge about 1 m wide on the south wing's west side is left out; both are small, and today's shape has a false slope in place of the sign and wing.",
+    "date": "2026-12-30",
+    "why": "Patch 2 is real and missing: a flat-roofed annex about 6 by 7.5 m and 5.5 m high in the inner corner on the water side, x 6.5 to 12.5, y -14 to -6, with a green roof in both photos. The rest fits; patch 1 is the low street stalls in front of the next building to the south and is rightly left out.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 68.5,
+        "bounds": [
+          27.36,
+          -41.29,
+          30.61,
+          -21.79
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.86
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 45.69,
+        "bounds": [
+          6.51,
+          -13.79,
+          12.36,
+          -6.29
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.87
+        }
+      }
+    ],
     "hashes": {
       "shape": "2ef255e2917b8249aa88676c65a91891c6f4681d25cf8778dac92057a87bd304",
       "outside": "cb1c99f803b2ee8d037771ae8544fb864be7f5c512da0d2562ef9ea70852641b",

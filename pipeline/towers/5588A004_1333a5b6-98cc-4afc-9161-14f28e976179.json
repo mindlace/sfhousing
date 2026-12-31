@@ -53,15 +53,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Each gabled shed, the flat infill, the large wedge-shaped hall and the bent south range follow the points and the photo closely, where today's shape is one flat block. The walls that are off are only about 0.4 m out.",
+    "date": "2026-12-30",
+    "why": "The joined sheds, each with its own ridge, the bent front hall and the slanting north-east side follow the points almost everywhere; the walls told to be off are out by only about 0.4 m.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "1d21d5b3426abb4551d6614ce6d27b64ba725b1e8928069f01870474c81d8da3",
+      "shape": "1ea36f304bd60eb358cb5bfb7e6172c1bdb6984f849d1dc68458bc10c8a29625",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f8fd5f6250e28c6e9b708c8d3b298bc4b16f56fe55860aa2253968f8d3f7a63f"
+      "points": "ec45310f487d24c5eec4f90bc72512810513a50043fb6ce8dd3ef06f73c11734"
     }
   },
   "comparison": {

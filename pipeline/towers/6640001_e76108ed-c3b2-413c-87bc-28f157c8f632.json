@@ -27,6 +27,35 @@
       {"name":"south skylight","box":[-1.3,-8.9,16,1.5,-6.2,17.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The block, both lower end wings, the angled entrance bay and the roof units are right. Patch 1 is the open entrance stair and its walk at the level of the garden, a small thing beside the building that the model leaves out, as it does the low red-roofed porch at the south-east.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 29.19,
+        "bounds": [
+          -7.64,
+          -27.34,
+          -0.47,
+          -22.17
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.74
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "559373f61367569d1795c422e7ef022cd8920e61275856f0beb4cad45fb0eb81",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0815d3c34f956668a88a9abd0d027a8557fb33a91b6ffe2133d321db840b2053"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "559373f61367569d1795c422e7ef022cd8920e61275856f0beb4cad45fb0eb81",

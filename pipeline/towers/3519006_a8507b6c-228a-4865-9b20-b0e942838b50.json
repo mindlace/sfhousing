@@ -25,6 +25,35 @@
       {"name":"awning","levels":[{"z":3.07,"rect":[15,-12.2,15.9,12.3]},{"z":3.17},{"z":3.97,"rect":[15,-12.2,15.4,12.3]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two flat roofs with the step between them, the parapets and the street awning are as in the points and both photos. Patch 1 and the band on the -x side are the roof of the building that wraps round this one, past its parapet, and the model rightly leaves them out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 43.63,
+        "bounds": [
+          -15.81,
+          12.67,
+          2.94,
+          14.67
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.36
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "76efc99b4cde99f035ae8abdd5877d7fd6385554f7533628f33a7750779fa278",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "072a6fa08546fe8a5123462098159344c6517692622664dba298ca740bbda6c2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "76efc99b4cde99f035ae8abdd5877d7fd6385554f7533628f33a7750779fa278",

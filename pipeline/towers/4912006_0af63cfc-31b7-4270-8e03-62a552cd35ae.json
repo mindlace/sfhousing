@@ -21,6 +21,20 @@
       {"name":"roof house","box":[-11.9,17.8,5,-7.7,20.7,6.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A flat low box with a small parapet on +x and one roof box, as in the points and photos; what stands before the front is street trees, and only small vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "28f712df0e11511de055945badca4cdb5884becfcebae03bb40049952e726112",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5b076e01446cc7ccd0812f66be2e8eeaeb916543a10bd578c0801f85196b373e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "28f712df0e11511de055945badca4cdb5884becfcebae03bb40049952e726112",

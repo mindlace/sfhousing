@@ -27,6 +27,20 @@
       {"name":"east entrance","box":[10,-1.5,0,10.8,1.5,2.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain long box with a flat roof behind a low parapet, as the points and both photos show, with its south canopy and east entrance; the thin red lines along the long sides are a cornice standing out by about 0.3 m. The entrance's sloping stair rails left out would not be missed.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cebb42b722ae3534eac77c9e919b2d752b2d8e01a13e57a3822d090381ef98c7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cbb3dc78f4932044036c398ae30c9ba35c74d43877e7d988c8a2761309709d81"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cebb42b722ae3534eac77c9e919b2d752b2d8e01a13e57a3822d090381ef98c7",

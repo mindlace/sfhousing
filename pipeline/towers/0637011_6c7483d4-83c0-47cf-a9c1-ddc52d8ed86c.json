@@ -33,6 +33,35 @@
       {"name":"west terrace","box":[-11.5,-15.3,0,-8.2,1.8,2.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long flat roof, the recessed west side with its low terrace, the raised south-west corner and the parapets stand as the points and both photos show; today's shape fills the south-west recess to full height. Patch 1 is the stair tower of the taller west neighbour, rightly left out, and only low roof ducts are missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 17.25,
+        "bounds": [
+          -14.41,
+          -11.96,
+          -11.91,
+          -5.71
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.96
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "6e88a3e47e93c432a09ecdebc8591ab8d64b2078e3401d3606f1c4321c7e538e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a9902bb70fce170438b04d609911a21cb6856856cb86e7d3dc21934c76d6bf9e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6e88a3e47e93c432a09ecdebc8591ab8d64b2078e3401d3606f1c4321c7e538e",

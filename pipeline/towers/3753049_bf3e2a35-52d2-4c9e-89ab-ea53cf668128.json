@@ -19,6 +19,20 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-12.4,-24.6],[13.5,-24.6],[13.3,24.5],[-12.9,24.5]]},{"z":5.25},{"z":5.73,"outline":[[0.1,-24.6],[0.2,-24.6],[0.2,24.5],[0.1,24.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A low plain hall with a roof barely raised along its middle, right in height and at all four walls; the red band along the east is the tall neighbour's wall, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ade54383b1c79e53630424c393e20605451775aab334fc30baeba8c875edc713",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "54ac5bda820064f95b25da645303ffc4ba338a67aa8912c19d3cdb657a5e3ba7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ade54383b1c79e53630424c393e20605451775aab334fc30baeba8c875edc713",

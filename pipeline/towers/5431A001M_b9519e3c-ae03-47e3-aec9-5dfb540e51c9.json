@@ -17,6 +17,20 @@
       {"name":"south roof vent","box":[-1.15,-10.9,5,1.05,-8.62,7.68]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The shed's three parallel gables and the two roof units stand exactly as in the points and both photos; what is higher on the north side is a parked trailer-like box outside the wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0ae12f140d4c6d3f61d4ba9ca21faa7e2e77bff4f3254109bfe838d4dff16fba",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "30d8595e96db559f458ab7c43e2ffad9002008c7118b858820b93984536ba8bf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0ae12f140d4c6d3f61d4ba9ca21faa7e2e77bff4f3254109bfe838d4dff16fba",

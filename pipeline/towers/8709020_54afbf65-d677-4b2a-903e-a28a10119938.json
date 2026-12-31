@@ -298,30 +298,45 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The curved upper block, the lower wing, the sloped louvred front, the hanging stair and the roof plant are all there and in place, far nearer than today's extruded shape. Patch 1 is a low thing 2.7 m high in the shaded yard behind, by the wall there, not a part of the tower.",
+    "date": "2026-12-30",
+    "why": "The seven-storey base, the curved upper floors with their shelves, the sloped wing, the hanging stair, the plant pen and the low service yard are all as the points and both photos show, far nearer than today's jagged blocks. Both patches are trees and shrubs beside the walls.",
     "evidence": "lidar",
-    "excused": [],
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          42.2,
+          -9.64,
+          44.31,
+          -5.89
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 9.5,
+        "areaM2": 11,
         "bounds": [
-          -10.42,
-          18.04,
-          -6.92,
-          20.54
+          19.06,
+          -24.39,
+          22.06,
+          -20.64
         ],
         "named": {
-          "share": 0.36,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.54
         }
       }
     ],
     "hashes": {
-      "shape": "bcdf17abaf87b4f2ff649cfba5e1a2428a10ba2894029c8915749c585b5a586a",
+      "shape": "8b8d23c71199d824629952a16c4ba6422a8377150fe44333139b9e6dbfdf3ead",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c14f6e5740091720cf276b7ac96530fdcb5fe14522f18feaeaaf83ae6d264ccd"
+      "points": "a7872b3d0cb821547ff922ec04ccc13ede24f8c6fd2be13e119bf0499a51a9f6"
     }
   },
   "comparison": {
@@ -329,18 +344,21 @@
       "shape": "8b8d23c71199d824629952a16c4ba6422a8377150fe44333139b9e6dbfdf3ead",
       "today": "d62abd5645181e511549c4f39bb55aec8fde2aeeedce028ade1fe1e108877ec3",
       "points": "a7872b3d0cb821547ff922ec04ccc13ede24f8c6fd2be13e119bf0499a51a9f6",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "c37408c1cc2cb9d46743d741f67e262aeca39df0c51f3f3dae57264ef3977f95"
     },
-    "points": 291873,
-    "trees": null,
+    "points": 291468,
+    "trees": {
+      "places": 1,
+      "points": 390
+    },
     "today": {
-      "wallM": 1.199,
+      "wallM": 1.203,
       "roofM": 0.942,
       "triangles": 2142
     },
     "model": {
-      "wallM": 0.259,
-      "roofM": 0.262,
+      "wallM": 0.236,
+      "roofM": 0.256,
       "triangles": 5204
     }
   }

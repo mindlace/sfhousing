@@ -23,6 +23,20 @@
       {"name":"rear parapet","box":[-6,-13.9,18.9,5.1,-13.4,20.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain block with a parapet and cornice on its two street sides and a roof that sinks to the middle, at the right height and place. The wall on the neighbour's side stands up to a metre too far in and the fire escape and thin belt course are left out, none of which would be noticed.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7c6cdaa0cb79fdf3f4adbab92cfa2d299a93523c70908009cab90b7ef0042851",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "73eda772a52f904a45028c043dc3c7a533202aee5b4f8e158bacf47ec4fa6d8d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7c6cdaa0cb79fdf3f4adbab92cfa2d299a93523c70908009cab90b7ef0042851",

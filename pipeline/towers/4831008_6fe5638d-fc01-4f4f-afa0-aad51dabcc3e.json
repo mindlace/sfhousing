@@ -19,6 +19,20 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-7.85,-30.47],[7.28,-30.47],[7.92,30.55],[-7.15,30.55]]},{"z":4.36},{"z":6.88,"outline":[[-0.29,-30.47],[-0.19,-30.47],[0.47,30.55],[0.37,30.55]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "One long shed under a gable roof, in a row of like sheds; ridge, eaves and both ends lie on the points and nothing but the roofing and skylights changed by 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5238826c8b1c17e22023283b275bfbc34bd23e752ed75c57225bc72e49b767ae",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "880368264c5550a3b8920c3c05e6a9c27ade5ae6bc5c3086be67fb7221fb1c28"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5238826c8b1c17e22023283b275bfbc34bd23e752ed75c57225bc72e49b767ae",

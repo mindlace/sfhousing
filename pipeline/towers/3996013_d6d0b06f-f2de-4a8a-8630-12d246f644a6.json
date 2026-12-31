@@ -22,6 +22,20 @@
       {"name":"south vault","levels":[{"z":0,"outline":[[-15,-15.7],[15.5,-15.7],[15.5,-2.45],[-15,-2.45]]},{"z":5.3,"outline":[[-15,-15.7],[15.5,-15.7],[15.5,-2.45],[-15,-2.45]]},{"z":5.7,"outline":[[-13.3,-15.7],[13.6,-15.7],[13.6,-3.55],[-13.3,-3.55]]},{"z":6.1,"outline":[[-11.5,-14.75],[11.9,-14.75],[11.9,-4.55],[-11.5,-4.55]]},{"z":6.5,"outline":[[-9.7,-13.3],[10.1,-13.3],[10.1,-6.05],[-9.7,-6.05]]},{"z":6.8,"outline":[[-8.4,-11.5],[8.9,-11.5],[8.9,-7.8],[-8.4,-7.8]]},{"z":6.93,"outline":[[-7.6,-10.3],[8.2,-10.3],[8.2,-9.3],[-7.6,-9.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The south wall stands about 1.5 to 2 m too far in along its whole 30 m: the points and both photos carry the grey roof on to y -17.3, against the south neighbour's parapet, and the model ends at y -15.8 and leaves an open slot there. The two vaults are otherwise right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2aff4ad421625c29353f9ae43ad74ee8014a80c6f8915f5bbce5af42f291ded4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e80a0382a97b04aaeb237822c245f45d182a7964d6fe3bbaa217e34405480d7f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2aff4ad421625c29353f9ae43ad74ee8014a80c6f8915f5bbce5af42f291ded4",

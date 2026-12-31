@@ -19,6 +19,20 @@
       {"name":"shed","levels":[{"z":0,"rect":[-19.05,-15.2,19.05,15.02]},{"z":6.65},{"z":9.2,"outline":[[-19.05,-0.35],[19.05,-0.35],[19.05,-0.25],[-19.05,-0.25]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain low shed with a shallow gable between other sheds: ridge, eaves and all four sides agree with the points and photos within about 0.4 m. Only the small canopy over the street door is left out, as in today's shape.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "50ccf7c600c9f26c4d0b2f6bd2eb325246d331985e7e9013ad948eb893e7c3f8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d09785b7f2512aa10fcf4316dd5e73fe933f805ec4891306b701fb907ae41ff1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "50ccf7c600c9f26c4d0b2f6bd2eb325246d331985e7e9013ad948eb893e7c3f8",

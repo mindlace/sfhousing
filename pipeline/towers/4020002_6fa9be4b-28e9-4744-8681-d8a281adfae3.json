@@ -38,6 +38,35 @@
       {"name":"duct","box":[-6.9,-2,15,-5.4,14.6,17.4]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The north end stops about 1.7 m short: the points and the photo show the roof deck going on to y 32.3 (the model ends at 30.6) and the sloped street part to y 26.5 (the model at 24.8), which leaves a slot of full height beside the neighbour. The rooftop house there is L-shaped, and its west arm (patch 1) is missing; the rest is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.88,
+        "bounds": [
+          -6.25,
+          29.33,
+          -3,
+          32.08
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.99
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "f15acfaa1aab05de68471167738f929194fe3dd32965228b881291c0763a14c0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c363ef98573c5a04e33c42b0b0c3a8a2595e460c957910393c6e0dfb247594f8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f15acfaa1aab05de68471167738f929194fe3dd32965228b881291c0763a14c0",

@@ -967,96 +967,96 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The stepped tower with its arched crown and glass fans, the lower Fourth Street block, the base and the stepped north tail are all there and right, where today's shape is a plain slab at full height. Patches 1 and 3 are low ledges or canopies about 4.5 m up along the east side, 2 is trees in the court, 4 is loose things on the terrace, 5 is the window-washing boom and 6 a roof machine.",
+    "date": "2026-12-30",
+    "why": "The hotel with its fans, stepped wings and podium is excellent and far beyond today's, but the low front block at the +y end on Market Street (about 89 m2 and 5.8 m high, x 5 to 19, y 91 to 101) is missing: the survey and the photo show its roofs, and it is seen from the street. The other patches are window-washing rigs, plants and a ledge.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 35.38,
+        "areaM2": 36.56,
         "bounds": [
-          20.36,
-          -49.5,
-          23.61,
-          -36
+          20.3,
+          -49.61,
+          23.8,
+          -35.86
         ],
         "named": {
-          "share": 0.86,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.83
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 48,
+        "areaM2": 89.44,
         "bounds": [
-          33.61,
-          14,
-          36.11,
-          32.91
+          5.05,
+          91.14,
+          19.05,
+          101.14
         ],
         "named": {
-          "share": 0.56,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 17.06,
-        "bounds": [
-          34.11,
-          36.11,
-          36.36,
-          43.39
-        ],
-        "named": {
-          "share": 0.35,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.56
         }
       },
       {
         "kind": "missing",
         "areaM2": 17.63,
         "bounds": [
-          -2.14,
-          21,
-          3.11,
-          24.25
+          33.55,
+          13.39,
+          36.3,
+          19.98
         ],
         "named": {
-          "share": 0.98,
-          "what": "open_ground"
+          "what": "roof",
+          "share": 0.3
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9,
+        "areaM2": 19.38,
         "bounds": [
-          16.86,
-          -3.25,
-          21.61,
-          0.75
+          10.8,
+          -7.86,
+          21.3,
+          0.64
         ],
         "named": {
-          "share": 0.5,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.74
         }
       },
       {
         "kind": "missing",
-        "areaM2": 10.88,
+        "areaM2": 18.63,
         "bounds": [
-          9.61,
-          -12.5,
-          12.11,
-          -8.25
+          -2.2,
+          20.37,
+          3.05,
+          24.39
         ],
         "named": {
-          "share": 0.97,
-          "what": "roof"
+          "what": "open_ground",
+          "share": 0.96
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.06,
+        "bounds": [
+          9.55,
+          -12.61,
+          12.05,
+          -8.61
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.93
         }
       }
     ],
@@ -1068,24 +1068,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7add39e37d2b030e7d7c43467156a2ea544bc62a7771f8ac8565a2c2089709cd",
-      "today": "390718943280c56a2693ae2ce273313ed15dc49cc60b2afcfbcd6e90753c521d",
-      "points": "307658e232cfa33de51e6e8b4d62594e71b21e238a40246a826cdbc81510e8b7",
-      "trees": "f8bb5e06ab819b09bbd8b3dea8278734ab2520511eaaa8112b18fedca7c9a8ce"
+      "shape": "1af182d63a77d4c8c376284026d77b72d515fd185f6c92c3d7056e44030360d4",
+      "today": "a61389543bb586895819a28a797531f6935169bf65cb220b34db09a404588ceb",
+      "points": "739142e34a2f91f34a8403e5a1c43464dc4dd85bb76a62ccacb44a7a5acd58c8",
+      "trees": "9057fe2607695961d027e04535103d42bd7693dacb8e0fb494552608c056acf4"
     },
-    "points": 1442593,
+    "points": 1448373,
     "trees": {
       "places": 1,
-      "points": 7624
+      "points": 7753
     },
     "today": {
-      "wallM": 1.201,
-      "roofM": 1.805,
-      "triangles": 6804
+      "wallM": 1.22,
+      "roofM": 1.801,
+      "triangles": 15926
     },
     "model": {
-      "wallM": 0.165,
-      "roofM": 0.308,
+      "wallM": 0.168,
+      "roofM": 0.318,
       "triangles": 22884
     }
   }

@@ -29,6 +29,35 @@
       {"name":"plant","box":[-2.2,-25.5,4.5,-0.1,-22.9,7]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The entrance porch on the street front is missing (patch 1): about 6 m long, 2.3 m deep and 3.1 m high at x 20 to 22.4, y -29 to -23, a third of the building's street side in height and plain from across the street; the points, both photos, the outline and today's shape have it. The rest is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.13,
+        "bounds": [
+          20.42,
+          -29.56,
+          22.8,
+          -22.42
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.59
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "be4fef9b25f4767c5a1d34b2d3019c8255ef1744d4f90a022ba05fe76ee45fdf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2a11bffc851f5e0c91f6b0c083d3a2f32caf2e95885df0eb67cadebc72d31d08"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "be4fef9b25f4767c5a1d34b2d3019c8255ef1744d4f90a022ba05fe76ee45fdf",

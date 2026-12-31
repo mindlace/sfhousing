@@ -41,23 +41,70 @@
       {"name":"return duct","box":[-4.7,-7.2,7.88,-3.4,3.4,9.58]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The wedge of roof at x -26 to -16, y -12 to -7 is missing: points and both photos show it at the same 8 m as the rest, about 10 m long, narrowing from 5 to 3 m. The main roof, eaves, roof boxes and entrance terrace are right, and patch 1 is trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 72.31,
+        "bounds": [
+          -9.31,
+          -25.52,
+          4.44,
+          -19.02
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 67.31,
+        "bounds": [
+          -27.31,
+          -13.02,
+          -16.56,
+          -7.02
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.7
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "476b12fd55aa9365751fa602575b54c69ae7efcd025f6e10169f5643286f0ba9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "966bd8da1543f814df93a7b2a82fe3e03c33c2ef2c670c07ffc8fce1826e80df"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "476b12fd55aa9365751fa602575b54c69ae7efcd025f6e10169f5643286f0ba9",
       "today": "65f46a73d8cf0e877eae8371913af2205175118500d9084c54708e7eefdfbe2d",
       "points": "966bd8da1543f814df93a7b2a82fe3e03c33c2ef2c670c07ffc8fce1826e80df",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "da9947d4b3f9aad63add9e5ea132dd968407c0d253531eb0ce35737f65f6e58a"
     },
-    "points": 140526,
-    "trees": null,
+    "points": 124502,
+    "trees": {
+      "places": 1,
+      "points": 15919
+    },
     "today": {
-      "wallM": 2.537,
-      "roofM": 0.494,
+      "wallM": 0.507,
+      "roofM": 0.158,
       "triangles": 168
     },
     "model": {
-      "wallM": 2.559,
-      "roofM": 0.716,
+      "wallM": 0.525,
+      "roofM": 0.394,
       "triangles": 250
     }
   }

@@ -56,82 +56,67 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "unsure",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Outline, the raised north-west block, the roof screen and the main ducts match the points and photo. Unexplained patches are one bent roof duct (2) and three satellite dishes (3, 4, 5), low plant on a wide roof that hardly shows from the street.",
+    "date": "2026-12-30",
+    "why": "Walls, roof steps, pop-ups, screen and ducts are right, and the patches are only a duct and three dish antennas on the roof. But the north-west street corner is drawn solid to the ground, while below about 6.5 m the points show almost no wall and the ground there, and the outline cuts that corner off (about 6 by 5 m): it looks like an open entrance under the upper floors; a street photo of that corner would settle it.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 24.19,
-        "bounds": [
-          14.58,
-          39.89,
-          24.33,
-          42.64
-        ],
-        "named": {
-          "share": 0.96,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 28.75,
+        "areaM2": 28.94,
         "bounds": [
-          16.33,
-          -12.86,
-          23.58,
-          -5.86
+          16.55,
+          -12.98,
+          23.55,
+          -5.73
         ],
         "named": {
-          "share": 0.91,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 14.69,
-        "bounds": [
-          -18.67,
-          -27.36,
-          -14.42,
-          -23.61
-        ],
-        "named": {
-          "share": 0.97,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.87
         }
       },
       {
         "kind": "missing",
         "areaM2": 14.94,
         "bounds": [
-          17.33,
-          -29.61,
-          21.83,
-          -26.11
+          -18.7,
+          -27.23,
+          -14.45,
+          -23.48
         ],
         "named": {
-          "share": 0.96,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.9
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.31,
+        "areaM2": 15.25,
         "bounds": [
-          22.58,
-          -22.61,
-          25.83,
-          -19.61
+          17.3,
+          -29.48,
+          21.8,
+          -25.98
         ],
         "named": {
-          "share": 0.96,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.94
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.56,
+        "bounds": [
+          22.55,
+          -22.48,
+          26.04,
+          -19.73
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.85
         }
       }
     ],
@@ -143,24 +128,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "76340468e7b35d4a18b8c21a2fe74d4efedd3b1b5734150f4547bc58653d4e10",
-      "today": "f9c60a1f827c1c9542a9d9991c2e8360f35c81637c6e1203c79e438809ee92e9",
-      "points": "416bf98f8a636362e064077c793a319548a5b67bd15d600d3e48e2457adbac54",
-      "trees": "07aaba73d28e0434341902196c2d82fb6e5ca1f7f89b00a3e6e58e9d6a02bcfe"
+      "shape": "674af8d1dde9143352d2e734cd128b712e0de731b1a90c6e3391f256eedc2f2f",
+      "today": "a92f06cd492b9c28d42cdef9a403b1474f873276cd61e41ff4a8a7b55e793156",
+      "points": "9192fa30ab89d5ab943ddf16a7f79660bc0646a2a6337f0e8324d0231dc0a218",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 458768,
-    "trees": {
-      "places": 1,
-      "points": 3434
-    },
+    "points": 447482,
+    "trees": null,
     "today": {
-      "wallM": 0.472,
-      "roofM": 0.638,
-      "triangles": 2316
+      "wallM": 0.366,
+      "roofM": 0.743,
+      "triangles": 1436
     },
     "model": {
-      "wallM": 0.272,
-      "roofM": 0.342,
+      "wallM": 0.241,
+      "roofM": 0.328,
       "triangles": 608
     }
   }

@@ -15,6 +15,20 @@
       {"name":"air unit","box":[-14,-6.5,0,-10.6,-3.95,6.77]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The flat one-storey block with its two cut corners and the raised roof house is right, walls within 0.2 m of the points. Only a flat entrance canopy of about 5.5 by 3.5 m in the south-east notch is left out, a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "90aaa61b00f7b11537c215aa57e32ec8c4414f4cf33452a3a149b95bd610b32a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e03c799354ecee7bbf80e28d4bced6a3d87521d89335391ea4952f4327f769a5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "90aaa61b00f7b11537c215aa57e32ec8c4414f4cf33452a3a149b95bd610b32a",

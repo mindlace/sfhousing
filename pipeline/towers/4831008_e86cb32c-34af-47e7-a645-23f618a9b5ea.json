@@ -19,6 +19,20 @@
       {"name":"hall","levels":[{"z":0,"rect":[-7.65,-30.5,7.65,30.55]},{"z":4.5},{"z":7,"rect":[-0.05,-30.5,0.05,30.55]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain long gabled shed, and the model is just that: ridge, eaves and ends lie on the points everywhere. The photo of 2025 shows only a renewed roof covering with skylights.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fa8819c74cfbb33a313560c2da07677999afdbf017212185e45c3a1e9e1de45b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cb9338174e7c76e1f0dfbdee3745e95029a79700eb90e0596ec6284f08bc98d1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fa8819c74cfbb33a313560c2da07677999afdbf017212185e45c3a1e9e1de45b",

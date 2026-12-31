@@ -49,15 +49,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The vaulted hall with sloped ends, the lower flat link, the slightly curved middle roof, the east part with its low rear corner, the front parapet and the street canopies all match the points and photos. What is left out is ducts, vents and skylights on the roof; the red strips beside the hall are the neighbours' roofs.",
+    "date": "2026-12-30",
+    "why": "The curved roof of the large hall, the low and the slightly arched middle bays, the parapeted east part with its lower back and the street canopies are all as in the points and photos; only pipes, skylights and small vents are left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "ba1dc0d4dcb8572cde0ef8cee29f7e1ef5c775f76bb570013d3d24550ad27afa",
+      "shape": "872d2ebdf8364a8c5e46b41ed8e7c661762dcd191cacaea737fc44120e19be21",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8da01aece5fb9a5c92589a78a5e8c283ae197eaffab0621e8e8c3a7406bd2543"
+      "points": "4532b89e788c49afe6baf471808a185760afd055742492924e4d27f1ade21ca1"
     }
   },
   "comparison": {

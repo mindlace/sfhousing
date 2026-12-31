@@ -31,6 +31,35 @@
       {"name":"south-west shed","box":[-19.4,-15.3,0,-6.6,-11.5,5.15]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The vaulted roof and the two side sheds are right, and rounder than today's, but the flat-roofed wing at the south-east corner, about 10 by 6.5 m and 5.6 m high, is missing (patch 1); it joins the hall and stands in both photos and in the points.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 67.75,
+        "bounds": [
+          8.81,
+          -19.14,
+          18.31,
+          -12.64
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.99
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "6ba4389885e292e0ca9242be6e807be76cc3f3632180562a2e9756d7329824d4",
+      "outside": "c3512e4f8980c4d4f830000a7fe8e72e0b8279a1d7a3be09fc3b8748a3af171b",
+      "points": "1aa478ae029f7bf58060905a8c51acc9fb407e8814aa979ffcc2be5caa3d6f8e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6ba4389885e292e0ca9242be6e807be76cc3f3632180562a2e9756d7329824d4",

@@ -36,6 +36,20 @@
       {"name":"roof house, stair end","levels":[{"z":11.03,"rect":[2.8,14.2,4.5,16.3]},{"z":14.93}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main block, the setback over the street front, the rear ledge, the side court with its low annex and the roof house are as the points and both photos have them. The west wall stands about 0.9 m in and the side ledge about 1.3 m short of the lot line, but both lie in the gap against the neighbour and hardly show from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8a7bd029ac02091b7c51fca0835133c4871d586d7853292a2901366072bb9fe5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b4cf3a5650db32c4d170fef2bc44cb881e4b3dcb5d223163d16fc18a43ee23be"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8a7bd029ac02091b7c51fca0835133c4871d586d7853292a2901366072bb9fe5",

@@ -67,50 +67,50 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The curved gabled wing, the long gabled hall with its dormers, the low court roofs and the entrance canopies are all there, where today's shape is flat. The three patches are the trees on the east side, and the gable outline over the north end is the taller adjoining building; the curved wall standing about 0.6 m out under the eave is small.",
+    "date": "2026-12-30",
+    "why": "The curved hipped wing, the gabled wing with its dormers and side terraces, the glazed link and the small porches are as in the points and photos; the three patches are trees that hang over the east wing.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 22.44,
+        "areaM2": 20.75,
         "bounds": [
           21.47,
-          -24.45,
-          27.93,
-          -18.95
+          -24.43,
+          27.97,
+          -19.18
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.89
         }
       },
       {
         "kind": "missing",
-        "areaM2": 24.75,
+        "areaM2": 21.13,
         "bounds": [
           20.72,
-          -19.7,
-          24.22,
-          -11.7
+          -20.18,
+          24.97,
+          -13.93
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.88
         }
       },
       {
         "kind": "missing",
-        "areaM2": 11.94,
+        "areaM2": 11.56,
         "bounds": [
           21.97,
-          -8.95,
+          -8.93,
           25.47,
-          -5.2
+          -5.43
         ],
         "named": {
-          "share": 0.77,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.75
         }
       }
     ],
@@ -123,24 +123,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ace952b939928e26fe5795618ee0bb16dfce95ae197523d54f140bf2fcfc76d0",
-      "today": "94777d208a3667c9b405e23066446b69d0103f2ed079e4c69b7416634d23a051",
-      "points": "879d063d600a4883f89f3ee331fac3ccd8fa4befe0a33d4bcf817ce64de0309e",
-      "trees": "0a62fc0916559049e1574efd15ceb063fc9c4994ca5c0243c8d2a51efa2ef5e7"
+      "shape": "a595c8263757fccd64cb04c5f38a658eef62ed539d12a7a274835e7df2f9099e",
+      "today": "88e61c2f4998957579c55537efff829ab71cabf5a92e59ebc98b24f7d083ec69",
+      "points": "29293e92a0f8520e2c20c70f91e27d5d984f5e4d96789b4221346ffb72725b05",
+      "trees": "ad1dd9794c381a22162caa88d820f1d86dc4255ffeb0ca19adc6e9205577751b"
     },
-    "points": 183380,
+    "points": 184406,
     "trees": {
       "places": 3,
-      "points": 12344
+      "points": 11282
     },
     "today": {
-      "wallM": 1.184,
-      "roofM": 0.823,
+      "wallM": 1.211,
+      "roofM": 0.845,
       "triangles": 276
     },
     "model": {
-      "wallM": 0.498,
-      "roofM": 0.234,
+      "wallM": 0.55,
+      "roofM": 0.26,
       "triangles": 734
     }
   }

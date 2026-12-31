@@ -37,6 +37,20 @@
       {"name":"neighbour's edge","levels":[{"z":0,"outline":[[-20.4,2.5],[-20.1,2.5],[-20.1,11.17],[-20.4,11.2]]},{"z":14.45}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The sloping roof with its raised bay, the lower link to the school and the eaves over the set-back west and east walls agree with the points and both photos. The thin tall strip at the west end is the edge of the school next door, against which it stands, and the 2 m high wooden cover at the southeast that is left out is too low to matter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cf202e58055f9ad274ef4d718773a3e1c906436314db43b1afd4cd0bf2ad4b4c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "81253910bb63b70a3fba22cf7749ff6bd541508090cbfbb9a070278a9d0441a5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cf202e58055f9ad274ef4d718773a3e1c906436314db43b1afd4cd0bf2ad4b4c",

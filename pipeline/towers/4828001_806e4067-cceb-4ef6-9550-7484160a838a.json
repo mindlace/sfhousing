@@ -33,6 +33,20 @@
       {"name":"south duct","box":[3.4,-7.1,5,4.7,-4,8.25]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The plain box with its nearly flat roof, parapet, two rows of rooftop units and low south entrance matches the points and both photos. Only three thin flues, the small raised corners of the parapet and pipes are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c24d1cf77396c5c68305a07b546a5f1fed3e2c4e16f1ccd0c884435cbfa7dbcb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5ad05822bb3b28fe89895ed2164dc8f08c1e7b8c735ef6a1dea16dbaf34b4c2d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c24d1cf77396c5c68305a07b546a5f1fed3e2c4e16f1ccd0c884435cbfa7dbcb",

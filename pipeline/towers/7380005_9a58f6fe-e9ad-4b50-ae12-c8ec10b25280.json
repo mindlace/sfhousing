@@ -63,30 +63,45 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The crossing gabled wings, the dormers, the flat kitchen roof with its sloped edges and the south bay match the photos and the points, far better than today's stepped boxes. Patch 1 is the big tree over the north-east corner; only skylights, one small chimney and the entrance canopy are left out.",
+    "date": "2026-12-30",
+    "why": "The clubhouse with its crossing gabled wings, rows of dormers, chimneys, flat-roofed kitchen and porch end is as in the points and both photos, much nearer than today's flat blocks. Patch 1 is a tree over the roof; patch 2 is the small round-topped awning over the entrance, about 3.5 m square and 3.4 m high, a small thing to miss on a building of this size.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 69.81,
+        "areaM2": 68.38,
         "bounds": [
-          10.7,
-          18.57,
-          17.87,
-          29.57
+          10.72,
+          18.3,
+          17.72,
+          29.55
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.06,
+        "bounds": [
+          -22.28,
+          -3.95,
+          -19.03,
+          -0.95
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.67
+        }
+      }
+    ],
     "hashes": {
-      "shape": "eca84931bd4b95efba55f6630514fd619fb6f287b9ca0c137bd70d1b1823827b",
+      "shape": "7492bfc0538d4e395c4c1e5d89f1d4aab9a73333e8196bb5f7de80af77759544",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d01f1417a67db7f9e205656e9d91884db08e1de5224fb46afa2263f27adac7e2"
+      "points": "33600c47800aa6b32c2868dfe8301dbeb4505e1158bd1bc661c32e2383397037"
     }
   },
   "comparison": {
@@ -94,18 +109,21 @@
       "shape": "7492bfc0538d4e395c4c1e5d89f1d4aab9a73333e8196bb5f7de80af77759544",
       "today": "d894685ae0b00e265b482df43af87f74915a9570a6f3d479934f7253b0bc87dc",
       "points": "33600c47800aa6b32c2868dfe8301dbeb4505e1158bd1bc661c32e2383397037",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "f04fff2d9db14c5fae158a4bce989d2e260b5a20c2f6886989cdf9d1c76b4358"
     },
-    "points": 167966,
-    "trees": null,
+    "points": 158478,
+    "trees": {
+      "places": 1,
+      "points": 9465
+    },
     "today": {
-      "wallM": 1.306,
-      "roofM": 0.624,
+      "wallM": 0.279,
+      "roofM": 0.48,
       "triangles": 1054
     },
     "model": {
-      "wallM": 1.185,
-      "roofM": 0.32,
+      "wallM": 0.134,
+      "roofM": 0.164,
       "triangles": 686
     }
   }

@@ -29,6 +29,20 @@
       {"name":"gate roof","levels":[{"z":0,"outline":[[-1.1,-21.7],[2.9,-21.7],[2.9,-17.7],[-1.1,-17.7]]},{"z":3.24}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The stepped roof, the low rear shed, the stair head and the gate roof are all there as in the points and photos, and nearer than today's shape, which raises a false fin on the shed. The east wall stops 0.6 to 1.2 m short of the neighbour's wall it stands against, a narrow slit that hardly shows from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a8b34ce312c7bbf06538da0f9471650a6292e53f7fcfeac9d7385e482a3f2564",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0bdde5282698771ea2947fe58a1bb85ad747f97d6a3aeb75d64d8c05fb83663a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a8b34ce312c7bbf06538da0f9471650a6292e53f7fcfeac9d7385e482a3f2564",

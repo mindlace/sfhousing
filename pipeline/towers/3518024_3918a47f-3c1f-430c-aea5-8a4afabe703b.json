@@ -34,7 +34,7 @@
     "verdict": "draw",
     "by": "agent",
     "date": "2026-12-30",
-    "why": "A plain box with a parapet, four skylights, a street awning and an open canopy at the back, all where the points and the photo have them. The red bands along the walls are street trees and the neighbour's lower roofs.",
+    "why": "The low box with its parapet all round, the four skylights, the small street awning and the open canopy at the back are as in the points and photos, and it rightly goes on to the parapets that the map cuts off on +x and -y.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

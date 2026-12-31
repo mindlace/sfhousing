@@ -34,6 +34,49 @@
       {"name":"west side","box":[-30,-1.9,0,-28,7.3,2.7]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hall and its two front wings are right, but the raised deck on columns, about 4.5 m high with its parapet, is left out: it runs behind the hall and on past it for 37 m to the east (x 25 to 63, y 7 to 13, patch 1) and 9 m to the west (x -38 to -29, patch 2), plain to see in the points and both photos and drawn in today's shape.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 224.44,
+        "bounds": [
+          24.62,
+          6.93,
+          62.12,
+          12.68
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.62
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 67.5,
+        "bounds": [
+          -37.88,
+          6.93,
+          -24.13,
+          12.68
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.87
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "25f30f0ccb1ed295377cf5e3cfe0c6c23fd70fbe5532ca4ea98d47134d1b0971",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "767e4ddae12d5a17e93d0d054e68a9e97962bb43e628b46336d648c5601b7c2f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "25f30f0ccb1ed295377cf5e3cfe0c6c23fd70fbe5532ca4ea98d47134d1b0971",

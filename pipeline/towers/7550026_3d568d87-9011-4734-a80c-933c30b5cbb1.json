@@ -29,6 +29,20 @@
       {"name":"rooflight","levels":[{"z":9.45,"outline":[[-17.95,0.57],[-16.47,-1.67],[-14.3,-1.74],[-13.2,0.43],[-14.3,2.66],[-16.27,2.72]]},{"z":10.15},{"z":11.73,"outline":[[-17.95,0.57],[-17.97,0.51],[-13.23,0.37],[-13.2,0.43],[-13.23,0.49],[-17.9,0.63]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The church's kite-shaped steep roof with its zigzag ends, the lower gabled wing and the chimney match the points and photos, where today's shape has a false tall wall on the north-west. Only the small shed, about 3 m wide and 2 m high, against the south-west wall is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e6109f05eb35eaf4a37884c9bda227bc619f9eb0d9a7e6f63d5771ed13d0990d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1d73f06e04545fc569a5498ae6e7b4bb79d2bad85170dc203b5fe825e64491f4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e6109f05eb35eaf4a37884c9bda227bc619f9eb0d9a7e6f63d5771ed13d0990d",

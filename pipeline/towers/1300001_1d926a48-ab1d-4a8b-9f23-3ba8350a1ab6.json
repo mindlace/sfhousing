@@ -35,6 +35,20 @@
       {"name":"chimney","box":[-0.4,-23.6,7.15,1.6,-22.2,12.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long hipped-and-gabled barrack with both cross gables, six dormers, eaves and chimney is clean and right. Only the two shallow bays or balconies, about 4 m wide and 1 m deep, on the -x gable ends are left out, a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7b5a1772410776cb8cf810ba8f6579d6fc7f1dfe413cf5f4c5b9745a43236a1b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c31b778dbdf48ee2096553f8a52d26edc894db388b64f8bb4bf9ee45bc2e3c3c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7b5a1772410776cb8cf810ba8f6579d6fc7f1dfe413cf5f4c5b9745a43236a1b",

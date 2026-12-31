@@ -50,6 +50,20 @@
       {"name":"north east chimney","box":[-5.8,28.9,12.44,-3.6,31.1,14.94]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long school block with its hipped tile roof, wide eaves and two round bays, and the low hipped wing with its entrance gable and small link, stand as the points and both photos show; today's shape has flat roofs over all of it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e3917107ad9657ce2b2286525328e49af1d28170151e935378e8112e17c47f31",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f3bfd0f6cee3f65a9d2365dfa4549cf4129a03fe7db9ed3bde8dfea12e50acb8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e3917107ad9657ce2b2286525328e49af1d28170151e935378e8112e17c47f31",

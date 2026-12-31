@@ -38,6 +38,20 @@
       {"name":"hipped roof","levels":[{"z":5.55,"outline":[[-26.66,-2.91],[-2.22,-1.25],[-1.26,-15.42],[20.09,-13.98],[18.25,13.21],[-27.55,10.11]]},{"z":5.72},{"z":7.01,"outline":[[-20.72,4.01],[3.53,5.65],[4.5,-8.72],[13.38,-8.12],[12.4,6.35],[-20.72,4.11]]},{"z":7.01,"outline":[[4.5,-8.72],[13.38,-8.12],[12.4,6.35],[3.52,5.75]]},{"z":7.45,"outline":[[6.11,-7.3],[11.89,-6.91],[11.08,5.06],[5.3,4.67]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The L-shaped pavilion with its hipped roof and wide eaves over set-back walls on a raised deck, the terrace in the corner and the flat top are as in the points and photos; the red band round it is shrubs and higher ground.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d2acda17f4bc310b65dac826cf9e3464713519db42d158716ec331a3957b62ea",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3ce1de64dec7407c06a249be3b1a549dd4491cc1debdda4bbf6176a3727d402a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d2acda17f4bc310b65dac826cf9e3464713519db42d158716ec331a3957b62ea",

@@ -57,6 +57,20 @@
       {"name":"tower link","levels":[{"z":0,"outline":[[2,0.9],[5.28,-0.08],[7.23,5.39],[2,6.8]]},{"z":15.01}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long white bar over its low base, the angled stair block, the two stubs at the ends, the sloped red roofs along the street and the raised court all stand as in the photos and the points. The red bands at the edges are neighbours' walls, trees and cars.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f271e11d4bb594c3ec1e9965234445b7d6e83a7136143fd60bf637490bae8697",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9b1a57a25e138bdeb81352f1cce23d29865fe093eda678cf95baa1e9fa8b8060"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f271e11d4bb594c3ec1e9965234445b7d6e83a7136143fd60bf637490bae8697",

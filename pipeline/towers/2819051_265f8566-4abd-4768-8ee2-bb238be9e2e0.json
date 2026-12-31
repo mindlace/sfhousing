@@ -37,23 +37,70 @@
       {"name":"spire","levels":[{"z":13.97,"rect":[17.4,-1,18.4,0]},{"z":22.77,"rect":[17.85,-0.55,17.95,-0.45]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The rising church roof, its pointed front and spire are very good, but the flat-roofed wing on the south-east (patch 2, x 8 to 18, y -16 to -8, about 77 m2 and 6 m high) is missing altogether; the photos of both years show it. Patch 1 is a tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 61.69,
+        "bounds": [
+          0.03,
+          4.7,
+          12.35,
+          10.27
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 76.75,
+        "bounds": [
+          8.53,
+          -16.3,
+          18.03,
+          -7.05
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.86
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "9e30b559367dab7bf69e819c43aefdbc4adae31d01837f36ad2da87dd299c4b3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b7e424604a52abc74356bbb3b9c84f8530d2b7103899d0b234089f5f828fa6c1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9e30b559367dab7bf69e819c43aefdbc4adae31d01837f36ad2da87dd299c4b3",
       "today": "d306cc74e8aa01a64ac63df81d671b8cbff509b5ce032ebe5263b7e8009785d1",
       "points": "b7e424604a52abc74356bbb3b9c84f8530d2b7103899d0b234089f5f828fa6c1",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "d0dd8b79af50f64d1e7256bc865a5ef6c09fcc176c3bb51cace0f75f7adc89f8"
     },
-    "points": 91265,
-    "trees": null,
+    "points": 81055,
+    "trees": {
+      "places": 1,
+      "points": 10202
+    },
     "today": {
-      "wallM": 2.058,
-      "roofM": 1.029,
+      "wallM": 1.41,
+      "roofM": 0.828,
       "triangles": 302
     },
     "model": {
-      "wallM": 2.437,
-      "roofM": 0.874,
+      "wallM": 1.765,
+      "roofM": 0.651,
       "triangles": 368
     }
   }

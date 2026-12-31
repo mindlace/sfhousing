@@ -30,6 +30,20 @@
       {"name":"door canopy","box":[-2.3,-16.2,2.8,2.4,-15.2,3.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A low box of 30 by 30 m with a slightly arched roof, a parapet and a small canopy on the south street, as in the points and both photos; the walls stand at the parapets. Only small rooftop vents and a duct are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ebdd15b827addb29eea678a919c2565f35c935a1735bd497cb324229830a4364",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "7869f526f3822a106937371699e620a215d63204315cc98af3da147278e7eb11"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ebdd15b827addb29eea678a919c2565f35c935a1735bd497cb324229830a4364",

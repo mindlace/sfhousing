@@ -29,6 +29,35 @@
       {"name":"skylight","levels":[{"z":13.28,"rect":[-2.1,4.6,0.4,7.1]},{"z":13.68},{"z":14.53,"rect":[-1.2,5.5,-0.5,6.199999999999999]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The model is too narrow: its -x wall stands at x -6.4 while the roof goes on to the taller neighbour's wall at about x -8.3, a full-height slot 1.5 to 2 m wide and 38 m long (patch 1 is this building's own roof, dark in the neighbour's shadow). The rear wall is also about 1 m short, and the stair house is cut to half its width.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 12.63,
+        "bounds": [
+          -8.71,
+          12.81,
+          -6.71,
+          18.56
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.86
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "e93c6ad11aea57a27a904ef2f612fbc9d13b12c35751a6fdc2f7ed1328cb9543",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0051d6570028cc35d6f924c7364133fc69a5dc231d5296229389b5361fdbd4d8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e93c6ad11aea57a27a904ef2f612fbc9d13b12c35751a6fdc2f7ed1328cb9543",

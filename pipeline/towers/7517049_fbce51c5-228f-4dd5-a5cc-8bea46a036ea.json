@@ -27,23 +27,70 @@
       {"name":"roof plant","levels":[{"z":10.38,"outline":[[-3.4,-5.23],[-0.03,-4.75],[-0.68,-0.2],[-4.05,-0.68]]},{"z":12.28}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Patch 2 is this building's own roof: the wedge at the north end (x -1 to 6, up to 3.5 m past the model's wall, full height) that joins it to the next building. The model cuts it off with a straight wall, which leaves a gap between the two that faces the street; today's shape has the wedge. The rest, with the stair tower and the notched walls, is right; patch 1 is a tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 19.31,
+        "bounds": [
+          -11.4,
+          -18.29,
+          -7.9,
+          -12.54
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 8.81,
+        "bounds": [
+          2.1,
+          21.21,
+          5.6,
+          23.96
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.97
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "46a9894f763e2fbb623f056b5fa755979bacc0fd8cd3a85af5544d9e392dbe17",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "77c5b740bf67815ad13024205b5a3da230845d6c305b2e1c6c9eee45a37911de"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "46a9894f763e2fbb623f056b5fa755979bacc0fd8cd3a85af5544d9e392dbe17",
       "today": "dde99610625040469316a5f046c7af190b18497e1a3ced174a446664a2931b50",
       "points": "77c5b740bf67815ad13024205b5a3da230845d6c305b2e1c6c9eee45a37911de",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "12afcda54f216b76b4cd1d7d22237677e6fd1ac8b8e769580e0824505afefe54"
     },
-    "points": 81086,
-    "trees": null,
+    "points": 78612,
+    "trees": {
+      "places": 1,
+      "points": 2443
+    },
     "today": {
-      "wallM": 0.349,
-      "roofM": 0.378,
+      "wallM": 0.163,
+      "roofM": 0.246,
       "triangles": 442
     },
     "model": {
-      "wallM": 0.387,
-      "roofM": 0.401,
+      "wallM": 0.189,
+      "roofM": 0.261,
       "triangles": 258
     }
   }

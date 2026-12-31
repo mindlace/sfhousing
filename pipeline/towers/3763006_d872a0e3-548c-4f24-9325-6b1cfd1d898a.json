@@ -39,6 +39,77 @@
       {"name":"cooling tower","box":[4.7,-3,12.28,7,-0.7,14.98]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The west wall stands at x -17.1, but the roof and its parapet go on to x -19 in the points and the photo: a strip about 1.9 m wide is missing along the whole 26 m west side (patch 3 is part of it), which opens a slot to the street beside the neighbour and leaves the stair house hanging out in the air. Patches 1, 2 and 4 are the lower building to the north and rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 18.25,
+        "bounds": [
+          -3.52,
+          12.67,
+          4.32,
+          14.67
+        ],
+        "named": {
+          "what": "crane_ship_or_vehicle",
+          "share": 0.37
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 14.69,
+        "bounds": [
+          -19.23,
+          12.67,
+          -12.73,
+          14.67
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.86
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 15.5,
+        "bounds": [
+          -21.48,
+          6.92,
+          -17.48,
+          11.42
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.82
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 9.81,
+        "bounds": [
+          12.77,
+          12.67,
+          17.27,
+          14.67
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.89
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "63dca521371ef50410b6b14df7d909813b8c9182d982b0decedbf0225ccd9db3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e96f3c1a28e30404a1dedb2c7c5f8bc33008202c41810ad8b97d48e2e7da4161"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "63dca521371ef50410b6b14df7d909813b8c9182d982b0decedbf0225ccd9db3",

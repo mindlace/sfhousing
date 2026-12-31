@@ -32,23 +32,55 @@
       {"name":"roof plant","levels":[{"z":8.5,"rect":[-11,-1.2,1,5],"holes":[[[-8.8,0.8],[-8.8,2.6],[-1.2,2.6],[-1.2,0.8]]]},{"z":10.3}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Block, parapet and the ring of roof plant are as in both photos, and patch 1 is the street trees over the edge. The model's 1.1 m strip behind the rear parapet lies on the attached neighbour's ground at about its roof height, too thin and hidden to be seen from the street.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 37.38,
+        "bounds": [
+          10.45,
+          1.57,
+          13.45,
+          15.57
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.89
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "baf47c99318d72f0fea0080d19e4334e6f32213c022f0f8c9489d8cb20887ee4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "950b61f52b16a248fa31af1095cab4fb5b08fdd55180dfaa323b56906a0a44f0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "baf47c99318d72f0fea0080d19e4334e6f32213c022f0f8c9489d8cb20887ee4",
       "today": "5a1da5a56e5a8fad731fb048ebddec61c65b1ed89087e16f8c82bee2e134c5a1",
       "points": "950b61f52b16a248fa31af1095cab4fb5b08fdd55180dfaa323b56906a0a44f0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "08744fd080b2d6e3704a615a2fb1f19b9c557518df1928bdc63376af55c3a543"
     },
-    "points": 108468,
-    "trees": null,
+    "points": 102037,
+    "trees": {
+      "places": 1,
+      "points": 6527
+    },
     "today": {
-      "wallM": 0.338,
-      "roofM": 0.42,
+      "wallM": 0.24,
+      "roofM": 0.251,
       "triangles": 236
     },
     "model": {
-      "wallM": 0.398,
-      "roofM": 0.379,
+      "wallM": 0.282,
+      "roofM": 0.197,
       "triangles": 68
     }
   }

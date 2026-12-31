@@ -205,30 +205,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The cornice, the roof pavilion with its lantern, the hexagonal glass roof, the open court and the arched entrance all match the points and photos. Patch 1 is the face of the neighbouring tower, which stands along the -y side and is rightly left out.",
+    "date": "2026-12-30",
+    "why": "The brick block with its cornice, arches and window grid, the tiled roof tower, the open court and the hexagonal glass atrium all match points and photos. Patch 1 is the crowns of the street trees along the +x side, about 9 m high; the tall sheet of points at -y is the wall of the tower next door.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "whose",
-        "areaM2": 48,
+        "kind": "missing",
+        "areaM2": 76.38,
         "bounds": [
-          -40.04,
-          -33.82,
-          -7.04,
-          -32.32
+          43.99,
+          -32.72,
+          45.99,
+          0.78
         ],
         "named": {
-          "share": 0.99,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.72
         }
       }
     ],
     "hashes": {
-      "shape": "651c1e1600609408bbd00f4da4696ae798f2f11e03ecf7e62418ea01aa3e1c13",
+      "shape": "d9caef478545ba726d6822ef0c4aa84c9329dcc0f5035c3e69ae249482b161d4",
       "outside": "472a3f3f4b1eb4c46b81552d9dbc9a389a5147ffc6796e971414944a7f3902cc",
-      "points": "45f97d481ba187cc43cac847718cdf9cd2da0341ccb991f221ccce6ca0bfa283"
+      "points": "d62aa580a18deac5f37303870021f70ee0c07da252e7e481f053d1d10ef3553e"
     }
   },
   "comparison": {

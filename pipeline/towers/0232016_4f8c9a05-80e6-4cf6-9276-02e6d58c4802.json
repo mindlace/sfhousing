@@ -209,56 +209,71 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Three ribbed slabs with the higher middle one, stepped ends, fins and podium agree with the points and the photo; today's shape lacks the podium and the ribs. The three patches are trees on the plaza, and the podium's cut south edge is only where the plaza runs on.",
+    "date": "2026-12-30",
+    "why": "The ribbed slabs, the crown and the north side of the podium are excellent, but the podium is cut off at y -24.4: the raised plaza south of it with its sunken court, planted edges and glass roof (patch 1, about 1,380 m2 at 6 to 8 m high) is missing, and so is the footbridge over the street to the east (patch 2). Both stand in the points and in both photos, and today's shape has them; patches 3 and 4 are trees.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 38.38,
+        "areaM2": 32.56,
         "bounds": [
-          -37,
-          -23.46,
-          -29.88,
-          -16.71
+          -36.82,
+          -22.32,
+          -29.82,
+          -16.42
         ],
         "named": {
-          "share": 0.94,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 17.88,
-        "bounds": [
-          -14.32,
-          -25.21,
-          -10.32,
-          -19.46
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "whose",
-        "areaM2": 16.25,
+        "areaM2": 16.5,
         "bounds": [
           11.93,
-          -24.16,
+          -24.11,
           15.93,
-          -19.96
+          -19.92
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 1377.25,
+        "bounds": [
+          -32.07,
+          -61.42,
+          42.68,
+          -23.92
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.58
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 358.81,
+        "bounds": [
+          34.93,
+          -23.97,
+          73.43,
+          -15.17
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.87
+        }
+      }
+    ],
     "hashes": {
       "shape": "9a37c23a8c0dbbd5aaaf75fa4dbc8d230281888cc323006a4cff3f09d9c166fd",
       "outside": "fdde23b9b7530f05acc5bbe9c8f051c4c78f2c238c7c90ec61a0ffa283ab018a",
@@ -267,25 +282,25 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4ec1c4f564696daeef794b456a98c06205b6334f657d2c4e392f6b676ad73043",
-      "today": "4a9393be3a1bad3eebd2115ec0196fcf6fcf79c7b873b2cae9dee07a88b7dfdf",
-      "points": "4101b293243120fd927171793757f51c1cdeafc08e12f0e27c0803e725a353ec",
-      "trees": "1e5d2594bbf1d4439123321d632f5eaee30d487dbf4a3ac8cc59d7201cd40fe1"
+      "shape": "9a37c23a8c0dbbd5aaaf75fa4dbc8d230281888cc323006a4cff3f09d9c166fd",
+      "today": "98074827ca69c261917e7e1f1384e479328bc56dbf71b8626a6d16bde104c424",
+      "points": "d0f4896f49ea61481809dda156ff4e13d55d867c3849372cf6743f2c3cfeca2a",
+      "trees": "5b6196302808b2f2661b70ae2341de142fe5e84db39accb7d29477959d75a675"
     },
-    "points": 688576,
+    "points": 1004294,
     "trees": {
-      "places": 3,
-      "points": 8852
+      "places": 2,
+      "points": 5795
     },
     "today": {
-      "wallM": 1.204,
-      "roofM": 1.707,
-      "triangles": 182
+      "wallM": 0.858,
+      "roofM": 2.355,
+      "triangles": 1678
     },
     "model": {
-      "wallM": 0.103,
-      "roofM": 0.239,
-      "triangles": 9676
+      "wallM": 0.56,
+      "roofM": 1.825,
+      "triangles": 9728
     }
   }
 }

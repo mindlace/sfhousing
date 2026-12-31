@@ -20,6 +20,20 @@
       {"name":"east end","levels":[{"z":0,"outline":[[10,-6.3],[25.1,-6.3],[25.1,11.1],[10,11.1]]},{"z":6.55},{"z":6.95,"outline":[[10,-0.05],[16,-0.05],[16,0.05],[10,0.05]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low nearly flat warehouse with its one notched corner fits the points and both photos, walls within a few centimetres; only a roof duct about a metre high, a small unit and flat skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b0870d62901c5b95d01eadfccfd83514171b11e91d55d9a5af07a4ac2dbf54af",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4034c172f6280d18565de92e34b85d2318d9fd3dec40ff555785ea4bcfdad1fc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b0870d62901c5b95d01eadfccfd83514171b11e91d55d9a5af07a4ac2dbf54af",

@@ -311,13 +311,42 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The slab with its shafts and ledges, the stepped south end, both roof boxes, the west block, the curved entrance and the low east buildings match the points and the photo. What stands above the roof in the points is thin equipment and stray points or steam.",
+    "date": "2026-12-30",
+    "why": "The slab, its shafts, shelves and low wings are very good, but the lift tower at the end of the west wing is missing (patch 1, x -22 to -12, y -39 to -31, 66 m high, the tallest part, standing in both photos). The low block and the 38 m shaft at the south-east (patch 2, x 30 to 53) are missing too.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 101.56,
+        "bounds": [
+          -22.37,
+          -38.99,
+          -11.62,
+          -30.24
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 221.25,
+        "bounds": [
+          29.63,
+          -40.49,
+          52.88,
+          -24.49
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.96
+        }
+      }
+    ],
     "hashes": {
       "shape": "0dd8a42fe525178aad840543981da1e7f1f8e941e913be1da860e1081548b818",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

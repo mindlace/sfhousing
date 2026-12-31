@@ -34,6 +34,20 @@
       {"name":"skylight 4 east","levels":[{"z":9.83,"rect":[2.1,-11.45,4.75,-9.35]},{"z":10.48,"rect":[2.1,-11.45,4.75,-9.35]},{"z":12.33,"rect":[2.1,-9.95,4.75,-9.35]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The arched roof and its twelve slanted skylights are right, but the building stops about 1.4 m short along the whole -x side and the whole rear: the points and both photos carry the roof on to x about -11.8 and y about -13. The raised parapet along the -x side is missing with it, which leaves a gap to the neighbour on the street front.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "51abb704cddb6a7af1c4e7aacc7abaf0838261fced4c8079c3ff6ac2fb716d83",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6453cdf4cb8e404be7e0e6d270942b2d6332eb6ab10601d2d9b43f9ba2fb3a58"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "51abb704cddb6a7af1c4e7aacc7abaf0838261fced4c8079c3ff6ac2fb716d83",

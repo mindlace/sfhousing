@@ -67,17 +67,17 @@
     "verdict": "draw",
     "by": "agent",
     "date": "2026-12-30",
-    "why": "The stepped half ring, its raised middle, the end blocks and the eight-sided control cab match the points and the photo on every side, where today's shape is one flat mass. Both numbered patches are trees at the ends of the wings, and the walls named as off are off by under 0.4 m.",
+    "why": "The stepped half-ring with its tiers, the inner canopy, the high middle part and the control tower are all as in the points and both photos; patches 1 and 2 are the trees over the two ends.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 76.81,
+        "areaM2": 50.44,
         "bounds": [
-          -35.82,
-          43.52,
-          -27.32,
-          54.52
+          -33.95,
+          44.15,
+          -26.7,
+          52.9
         ],
         "named": {
           "what": "tree",
@@ -86,12 +86,12 @@
       },
       {
         "kind": "missing",
-        "areaM2": 29.44,
+        "areaM2": 21.94,
         "bounds": [
-          -33.57,
-          -59.98,
-          -26.57,
-          -54.98
+          -31.7,
+          -60.1,
+          -26.45,
+          -55.6
         ],
         "named": {
           "what": "tree",
@@ -108,24 +108,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9ce2c1876c69424cb3ba8578fea2fda894e67dfd53d6b992f2c7753099a922af",
-      "today": "08cfffd59de0d7eb637cb2462c66434af7589864c3475c051ef2f7e541684620",
-      "points": "e16c073f5eed8de5c2fff6fc767b0b5b3eb7a0b5296830569e022c68c239c181",
-      "trees": "cad5f1c88481883a6c94dee43df2234de67608c4e65fd5f9b48bc0d400247643"
+      "shape": "d73568628d6cd4a5550832f4cdfa51d1c2310502fb5298bbb89d12f40fed74a0",
+      "today": "5cf905ad460a9d0d7003b194bf4997c93327cb0e3f25a48eecf282781be352f5",
+      "points": "0b0d3508ded16d25318146474a89d90da0131fd32823759303ef008fa6e87d89",
+      "trees": "4f13299e0f27d7cefad300c06d760607d82736eac680310efcd207c8ddfa9eb8"
     },
-    "points": 347365,
+    "points": 339923,
     "trees": {
       "places": 2,
-      "points": 14572
+      "points": 10249
     },
     "today": {
-      "wallM": 2.314,
-      "roofM": 1.491,
-      "triangles": 932
+      "wallM": 0.525,
+      "roofM": 1.083,
+      "triangles": 2544
     },
     "model": {
-      "wallM": 0.193,
-      "roofM": 0.099,
+      "wallM": 0.174,
+      "roofM": 0.111,
       "triangles": 1598
     }
   }

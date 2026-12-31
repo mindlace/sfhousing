@@ -40,6 +40,20 @@
       {"name":"unit","box":[6.2,1,10,10.8,2.7,12.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The corner block with its cornice on two streets, the shallow notch in the -x wall, the stair house and the ducts are all where the points and photos have them; the high band on the -y side is the taller neighbour's wall and is rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ea2f33011c83ca7616781d828f3baa1549e452dd1cb3d07f4e8564197d457faf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "129ed74d548cef1346962e04121e4ad97aceea6bc1d4e1a79345b4701060d89e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ea2f33011c83ca7616781d828f3baa1549e452dd1cb3d07f4e8564197d457faf",

@@ -24,6 +24,20 @@
       {"name":"stair head","box":[10.9,-10.5,12,13.4,-7.1,15.25]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low gable with bent-down edges, the high front parapet with its cornice and the roof unit are the building's; only low skylights are left out, and the wall by the north neighbour stands about half a metre in, above the neighbour's roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0f6bcaf519f21dcb7d434eaad3daf5adfb823cc2b8cbc0145e64d08db83baa05",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "63d638058e677ca9641cd77fa09196827db4dabcb41c11802798c69744aeaf05"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0f6bcaf519f21dcb7d434eaad3daf5adfb823cc2b8cbc0145e64d08db83baa05",

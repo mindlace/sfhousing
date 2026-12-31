@@ -20,6 +20,35 @@
       {"name":"street parapet","levels":[{"z":11.18,"outline":[[7.3,-16.3],[7.7,-16.3],[7.7,16.2],[-7.6,16.2],[-7.6,15.8],[7.3,15.8]]},{"z":12.08}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat-roofed corner block with low parapets on its two streets, at the right height. Patch 1 is the taller building next door, rightly left out where today's shape takes a slice of it; the back wall stands about 1 m too far in over a lower neighbour, too little to notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 21.19,
+        "bounds": [
+          -9.08,
+          -7.26,
+          -7.58,
+          5.74
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.95
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "fe3653de930f81d22d22787fcdfc9e492b9abbed621676948d2718a9504855ec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d61f0f2b34f120cbd844087027e392dcf119251793a07d3dfbde5af30205115d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fe3653de930f81d22d22787fcdfc9e492b9abbed621676948d2718a9504855ec",

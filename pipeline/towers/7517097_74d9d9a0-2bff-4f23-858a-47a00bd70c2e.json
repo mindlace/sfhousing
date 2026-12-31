@@ -30,6 +30,20 @@
       {"name":"gallery 7.75","levels":[{"z":7.39,"outline":[[-22.05,-1.78],[-20.36,-1.56],[-21.51,7.46],[-23.19,7.25]]},{"z":7.69}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two offset halves with their stepped walls, the stair tower's sloped roof on the east, the roof unit, the entry bridge on the north and the galleries on the west all match the points and both photos; red along the walls is trees and the bank.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "64da6f01c9092563832e25cc93455bcfdfd3825d597daa9bbee850fc87302afe",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6723cdcac4a5247f0907febb7a92990d322aaaeab351199f6fd6b7eb82496a2b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "64da6f01c9092563832e25cc93455bcfdfd3825d597daa9bbee850fc87302afe",

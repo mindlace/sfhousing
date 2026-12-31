@@ -24,13 +24,28 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The low flat block, parapets on three sides, the hipped roof house and the stepped stair house match the photo and the points. The east wall stands about 1 m short of the roof's edge in the photo, but it is against the neighbour and hidden from the street; the ducts and small units left out are low.",
+    "date": "2026-12-30",
+    "why": "The east wall stands at x 18.4 along its whole 41 m, but the flat roof runs on to about x 19.8 in the points and in both photos, up to the taller neighbour's wall (the yellow points of patch 1); the model leaves an open slot of about 1.4 m there that does not exist. The rest, roof, parapets and roof houses, is right.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 102.38,
+        "bounds": [
+          18.31,
+          -20.7,
+          20.81,
+          17.8
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.86
+        }
+      }
+    ],
     "hashes": {
       "shape": "b039306e7e359fa34b2f1331034d8f1c5471339b14ab5a87cfdae11b3800568b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

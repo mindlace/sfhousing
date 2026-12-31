@@ -63,58 +63,72 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Patches 1 and 3 are bent air ducts on the south roof, hidden behind its parapet, and patch 2 is a white shade sail on the terrace. The three blocks, the link, the low north wing and the slanted east side are right; only the glass canopy at the link's east door (about x 13 to 19, y -6 to 2) is left out, a small fault.",
+    "date": "2026-12-30",
+    "why": "The two office wings, the lower link, the low north terrace, the slanting east side and the roof screens are all right. The patches are roof ducts (2 and 4) and a shade sail (3) hidden behind the parapets, and the edge parapet of the link over the glass entrance canopy on the garden side (1), which the model leaves out: a small fault.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 53.38,
+        "areaM2": 16.75,
         "bounds": [
-          -16.15,
-          -24.68,
-          -2.9,
-          -16.93
+          11.79,
+          -6.68,
+          13.79,
+          0.65
         ],
         "named": {
-          "share": 0.55,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.84
         }
       },
       {
         "kind": "missing",
-        "areaM2": 23.5,
+        "areaM2": 52.81,
         "bounds": [
-          3.35,
-          -15.93,
-          9.35,
-          -12.18
+          -15.96,
+          -24.77,
+          -2.96,
+          -16.77
         ],
         "named": {
-          "share": 0.98,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.73
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.19,
+        "areaM2": 22.19,
         "bounds": [
-          -4.9,
-          -33.43,
-          -3.15,
-          -28.91
+          3.54,
+          -15.77,
+          9.29,
+          -12.27
         ],
         "named": {
-          "share": 0.69,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.19,
+        "bounds": [
+          -4.96,
+          -33.96,
+          -3.21,
+          -28.83
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.65
         }
       }
     ],
     "hashes": {
-      "shape": "8a2f7133ff7c42b2e0c2c48742120ce67c0d3c6d70e1ec709c63cd203fa6dead",
+      "shape": "bbf65efec4e7ced8fb0eac085c6413dad818670dfb645d1b534ace27838a74f0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "57d16f0288e1fd83cc64e3c18748f5bf8a2a239d3cac3a514e6448d711f21511"
+      "points": "d46f969dcbcebc447a52c820462f48d9d02a32e4d9a9ad192912b5c5ce3c0573"
     }
   },
   "comparison": {

@@ -77,62 +77,62 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The terraces, stepped tall block, pavilion with hipped roof, walkway and long stair match the points and photo. Patches 1, 2 and 4 are trees; patch 3 is the walkway span that both photos show in place, so the model is right to draw it. The outer steps by the east terrace are left out, which is minor.",
+    "date": "2026-12-30",
+    "why": "The stepped hall, the terrace round the planted court, the hipped pavilion, the stair and the west walkway are the place of both photos. Patches 1, 2 and 4 are trees; patch 3 is the walkway's span, which both photos show and the survey lacked, so the model is right to draw it.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 40.19,
+        "areaM2": 39.88,
         "bounds": [
           15.72,
-          11.08,
+          11.11,
           22.72,
-          18.08
+          18.11
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.9
         }
       },
       {
         "kind": "missing",
-        "areaM2": 15.56,
+        "areaM2": 13,
         "bounds": [
-          -39.03,
-          11.83,
-          -34.53,
-          17.58
+          -38.53,
+          12.11,
+          -34.28,
+          16.61
         ],
         "named": {
-          "share": 0.86,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.86
         }
       },
       {
         "kind": "missing",
-        "areaM2": 17.63,
+        "areaM2": 17.56,
         "bounds": [
-          -14.12,
-          -11.26,
+          -14.13,
+          -11.39,
           -8.78,
-          -4.92
+          -5.04
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.94
         }
       }
     ],
     "unexplained": [
       {
         "kind": "extra",
-        "areaM2": 38.63,
+        "areaM2": 38.94,
         "bounds": [
           -30.78,
-          2.08,
-          -23.61,
-          10.08
+          1.86,
+          -23.78,
+          10.11
         ]
       }
     ],
@@ -144,24 +144,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e01cb20f7ee8888645ab81a2f5a3f8acddfb0465e0d0c36afb163aba60226201",
-      "today": "8fbcf9c4c5fbfb95a7c923a9606b8843e241b3dd45c445b49f6f679f9b67615d",
-      "points": "81ea1fd4585f7ea7013d9ae28dc74315247e7f7b786f9ea6807c46ac0404cfb4",
-      "trees": "ba0176c4082cba89fface192b224663897c0aa83ed6f943b0c42619b649068f9"
+      "shape": "e309fbd024ada0abdff8f646c2090edb1b311e048da9471f26a79700ddfdb1e8",
+      "today": "9920203ce0c232f2d41c6855fa9c6d6013f4a7f8c738d55fefb769d26434bea1",
+      "points": "e756860276c1f57dfcbcf37cafc83a51b80bcd1053b81aa42fdea15686137d43",
+      "trees": "5312d710c4b0844f88bdbeb55952aac951dd9ea7a659c3f87d0ab10927cf3369"
     },
-    "points": 160003,
+    "points": 159863,
     "trees": {
       "places": 3,
-      "points": 11391
+      "points": 10778
     },
     "today": {
-      "wallM": 1.163,
-      "roofM": 1.556,
-      "triangles": 424
+      "wallM": 1.19,
+      "roofM": 1.581,
+      "triangles": 422
     },
     "model": {
-      "wallM": 0.708,
-      "roofM": 1.123,
+      "wallM": 0.734,
+      "roofM": 1.149,
       "triangles": 670
     }
   }

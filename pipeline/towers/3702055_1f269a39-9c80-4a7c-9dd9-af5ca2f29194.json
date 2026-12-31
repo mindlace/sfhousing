@@ -94,83 +94,68 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The stepped tower with its eaves and sloped roof house, the podium and the garden terrace match the points and photos. Patch 1 is the pavement and street behind the podium, 2.5 m over the building's ground, not a missing part; the others are terrace trees.",
+    "date": "2026-12-30",
+    "why": "The stepped tower on its six-storey base, with the balconies, eaves, sloped roof house, corner terraces and roof garden, matches the points and both photos, far closer than today's ragged shape. All four patches are trees in the roof garden; the arm over the roof is a window-washing crane.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 19.06,
+        "areaM2": 18.5,
         "bounds": [
-          -11.21,
-          32.57,
-          -4.96,
-          36.57
+          -11.44,
+          32.83,
+          -5.16,
+          36.58
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 14.63,
+        "areaM2": 14.94,
         "bounds": [
-          -11.71,
-          38.82,
-          -5.71,
-          42.07
+          -11.69,
+          38.83,
+          -5.69,
+          42.08
         ],
         "named": {
-          "share": 0.97,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 20.63,
+        "areaM2": 22.94,
         "bounds": [
-          12.29,
-          14.32,
-          16.29,
-          19.82
+          12.31,
+          14.08,
+          16.31,
+          20.08
         ],
         "named": {
-          "share": 0.95,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.94
         }
       },
       {
         "kind": "missing",
-        "areaM2": 11.31,
+        "areaM2": 9.56,
         "bounds": [
-          -8.21,
-          27.07,
-          -5.21,
-          30.82
+          -8.19,
+          27.58,
+          -5.44,
+          30.83
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 25.75,
-        "bounds": [
-          -17.96,
-          51.32,
-          -7.71,
-          53.57
-        ],
-        "named": {
-          "share": 0.78,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
       "shape": "ea61f33801922537ea3dc792b0c65f6b171bc7c9d6b67006982e8b003e895248",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -179,24 +164,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a03303d61b72d23190d8b1fb7d7ffc38b6d722342fe76c8cfa353a148021f249",
-      "today": "73f6f70ecd9dd63fb3cb88626f46b7ec1e0a9b56306b424d0c5824aae4b13740",
-      "points": "6951cbb18dbec23a3dfb6cb4b8ecee44a45da7e41115702d7f8e10843d8a52b9",
-      "trees": "ca030f1b967f9ac0ae02c764e98d0b49bffd722e156f6c0af8c686cb48bb4c49"
+      "shape": "ea61f33801922537ea3dc792b0c65f6b171bc7c9d6b67006982e8b003e895248",
+      "today": "9a648e1fb00f280a0240a95b499624db66e8511178d1687c076d0cdbe4000e1e",
+      "points": "9fca9a42bb815c31d8895fc0d10acc271ad9fb9e1d0ddf1174a3e2fdcf117a3f",
+      "trees": "390ff0e0da0a460354ab7ec26f99d21a450dcf477811754e53c6d7d823be1042"
     },
-    "points": 326170,
+    "points": 321026,
     "trees": {
       "places": 4,
-      "points": 8022
+      "points": 8073
     },
     "today": {
-      "wallM": 0.689,
-      "roofM": 1.016,
-      "triangles": 5458
+      "wallM": 0.646,
+      "roofM": 0.98,
+      "triangles": 5774
     },
     "model": {
-      "wallM": 0.13,
-      "roofM": 0.364,
+      "wallM": 0.131,
+      "roofM": 0.361,
       "triangles": 10368
     }
   }

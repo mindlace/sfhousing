@@ -35,10 +35,10 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The L plan, the two parallel gables, the raised end walls and the high wall on the neighbour's line all agree with the points and both photos. Only small roof units, skylights and a pipe are left out.",
+    "date": "2026-12-30",
+    "why": "The gabled halls, parapets and roof plant are right, but the whole -x end stops at x -20 where the building runs on to x -21.5 against its neighbour, so a slot about 1.5 m wide stands open to the street and the end's gable parapet is missing.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

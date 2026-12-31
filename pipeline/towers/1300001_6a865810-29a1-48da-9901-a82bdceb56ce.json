@@ -37,6 +37,20 @@
       {"name":"north-west porch","box":[-9.5,14.8,0,-8,17.3,4.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long gabled barracks with its two cross gables, six dormers, west bays and chimney are all where the points and both photos have them; the red bands beside it are trees and shrubs.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "327491f8d46bd3c106c8cb95b8a8df895ada398390c027c949603a64a1dbf57b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "74d479b54a058f2c6c787fb11914c6484bec7852cf9862a38791e6fa574a6051"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "327491f8d46bd3c106c8cb95b8a8df895ada398390c027c949603a64a1dbf57b",

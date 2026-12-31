@@ -27,6 +27,20 @@
       {"name":"porch roof","levels":[{"z":4.03,"outline":[[-17.8,-9.3],[16.5,-9.3],[16.5,-5.5],[-14,-5.5],[-14,8.9],[-17.8,8.9]]},{"z":4.33},{"z":5.13,"outline":[[-14.4,-5.9],[14,-5.9],[14,-5.5],[-14,-5.5],[-14,6.5],[-14.4,6.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hipped roof with its deep eaves, the skirt roof on the south and west and the dock under it are all as the points and photos show, and much nearer than today's solid block. Only the two small ridge vents and the thin posts are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cdda12d6109ea109b7a7d1f1f5876ae12e3650252e33c686b96e2c2f9c1f2ff0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "173703801b7127664e968f75956b71cdb1c0360c0a79eae840596dc74d8fd9e0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cdda12d6109ea109b7a7d1f1f5876ae12e3650252e33c686b96e2c2f9c1f2ff0",

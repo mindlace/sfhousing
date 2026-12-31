@@ -25,23 +25,23 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "A low building with two hipped roofs behind a parapet, as the points and the photo show. Patch 1 is the wall and roof edge of the taller neighbour to the north, which today's shape wrongly draws as a high slab on this building.",
+    "date": "2026-12-30",
+    "why": "The low building with its two hipped roof ridges and thin parapets follows the points, and it stops where the taller building next door begins, as both photos show; patch 1 is that neighbour. Today's shape has a flat roof and a tall slab of the neighbour on it.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "whose",
-        "areaM2": 21.63,
+        "areaM2": 65.19,
         "bounds": [
-          -10.55,
-          12.66,
-          7.2,
-          13.91
+          -9.76,
+          12.82,
+          11.49,
+          15.57
         ],
         "named": {
-          "share": 0.96,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.9
         }
       }
     ],

@@ -20,6 +20,20 @@
       {"name":"shed","levels":[{"z":0,"outline":[[-15.2,-5.8],[15.3,-5.8],[15.3,15.7],[-15.2,15.7]]},{"z":4.62},{"z":7.15,"outline":[[-15.2,-5.8],[15.3,-5.8],[15.3,-5.7],[-15.2,-5.7]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The high block at the back and the long roof sloping down to the street are right in both photos and the points, and cleaner than today's shape. Left out are only the 1 m deep roof overhang over the middle of the street front (x -2 to 9) and three low roof units.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e976933270ac20ff3962765b39188eeb2ee8fcd27d6712de97f17a5f8816b760",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "407ca82508d5a7ae5d4c1dbb66bfac10abc647797097e7ea464a4d96d950f50a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e976933270ac20ff3962765b39188eeb2ee8fcd27d6712de97f17a5f8816b760",

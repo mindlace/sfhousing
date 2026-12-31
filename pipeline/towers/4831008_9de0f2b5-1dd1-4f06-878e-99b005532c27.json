@@ -19,6 +19,20 @@
       {"name":"shed","levels":[{"z":0,"rect":[-7.5,-30.6,7.5,30.5]},{"z":4.29},{"z":4.43,"rect":[-7.08,-30.6,7.5,30.5]},{"z":6.86,"rect":[0.3,-30.6,0.4,30.5]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A long low shed with one gable roof, just as the photo and the points show it; what stands over the roof is small vents, and the blue specks are beams through the skylights.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5ade523d75721679f708bf7c0476a23ad89ba4b1e50ea8c71f89f43fc442115a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "946d0e961518571eb600c7d6dc52d9b06a5f65d84064cb59fc72e1c4c5eb754c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5ade523d75721679f708bf7c0476a23ad89ba4b1e50ea8c71f89f43fc442115a",

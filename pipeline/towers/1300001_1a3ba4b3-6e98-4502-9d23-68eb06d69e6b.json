@@ -37,23 +37,70 @@
       {"name":"court stair","levels":[{"z":0,"rect":[5.4,2.2,7.2,8]},{"z":0.04},{"z":2.34,"rect":[5.4,2.2,7.2,4]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hipped L-shaped building and its court pavilion are right, but the flat-roofed link to the next building, x -27.7 to -22, y -14 to -7 and about 7.5 m high (patch 1), stands in the points and both photos with walls to the ground and is missing, so a gap shows on the street. Patch 2 is a street tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 35.63,
+        "bounds": [
+          -2.2,
+          -15.49,
+          7.3,
+          -11.49
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 37,
+        "bounds": [
+          -27.7,
+          -14.24,
+          -22.45,
+          -7.49
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.68
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "54ddb5813c94787ad484daf9f5ce09c26928a323a8d4ad40e0266dfea2c49caf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f9c601c7c38ce6de879b86c9b966ae9d78d47188deb17e1e884e8fb831d97f6c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "54ddb5813c94787ad484daf9f5ce09c26928a323a8d4ad40e0266dfea2c49caf",
       "today": "0336fe66224322f548c01a791a68197f1bce9529267c9ce84b8ebe40481f3c14",
       "points": "f9c601c7c38ce6de879b86c9b966ae9d78d47188deb17e1e884e8fb831d97f6c",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "2bd0df2e8d26c86f7223114ea651540dc3fb0c6c4ec3fe32305ed6b0f0c4842c"
     },
-    "points": 124882,
-    "trees": null,
+    "points": 117456,
+    "trees": {
+      "places": 1,
+      "points": 7421
+    },
     "today": {
-      "wallM": 1.577,
-      "roofM": 0.196,
+      "wallM": 0.556,
+      "roofM": 0.09,
       "triangles": 282
     },
     "model": {
-      "wallM": 1.638,
-      "roofM": 0.26,
+      "wallM": 0.668,
+      "roofM": 0.155,
       "triangles": 180
     }
   }

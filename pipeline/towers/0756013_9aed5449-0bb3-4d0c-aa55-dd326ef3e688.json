@@ -49,6 +49,20 @@
       {"name":"link","levels":[{"z":0,"outline":[[-11,3],[0.4,3],[0.4,5.6],[-11,5.6]]},{"z":2.9,"outline":[[-11,3],[0.4,3],[0.4,5.6],[-11,5.6]]},{"z":4.1,"outline":[[-11,3],[-3.5,3],[-3.5,5.6],[-11,5.6]]},{"z":4.2,"outline":[[-11,3],[-7.5,3],[-7.5,5.6],[-11,5.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled church with its spire, eaves, entrance canopy and front cut-outs, and the gabled hall with its cross gables and low lean-tos, all stand as the photo and the points show them. No patch is numbered, and the red strips outside the walls are shrubs and trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f7076a527b0dd667f57d0461a078ea1ff5734c069aee1971b275d29ee26ab563",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b7e7dee635eae35e14181d09a585f2a365a995fcf34bdc908e4ce21c6617197a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f7076a527b0dd667f57d0461a078ea1ff5734c069aee1971b275d29ee26ab563",

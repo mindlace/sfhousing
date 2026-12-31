@@ -33,13 +33,28 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Walls, stepped parapets, skylight and stair house fit the points and photo. The thin 15.5 m wall at the back south corner is the face of the next building's stair house, a real surface at the party line; the roof equipment left out is small.",
+    "date": "2026-12-30",
+    "why": "The west wall stands about 2 m too far in, at x -17: the points and the photo (patch 1) show this building's white roof going on to about x -19, against the darker neighbour, so the model leaves an open slot the full height of the building there on the street side. The rest, the roof, skylight, stair house and parapets, is right.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 47.63,
+        "bounds": [
+          -19.78,
+          -7.16,
+          -17.28,
+          10.03
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.96
+        }
+      }
+    ],
     "hashes": {
       "shape": "c09703f41620aa649130656d4e60781e47eb247011641c3c7e973995f0a0610d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

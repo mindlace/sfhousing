@@ -36,6 +36,20 @@
       {"name":"penthouse south","box":[-2.8,-15.1,13.02,3.4,-11.4,16.92]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The block, its cornice on the street sides and the roof houses are right and far cleaner than today's shape with its false slanted flaps. The long red band on the -y side is the wall standing about 1 m short of the points, with its low parapet left out, which nobody would see from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "19d8eba07020953610010a40a4a8fcd1af5121b3f41865d4c79bfe8eb0ac6825",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "faf4435ae6c622034d675381a284bd1766c67c7c88ff29439b168dc7b4d20d96"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "19d8eba07020953610010a40a4a8fcd1af5121b3f41865d4c79bfe8eb0ac6825",

@@ -26,11 +26,26 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The two hipped ridges with the valley between, the street parapet and the higher stepped wall on +x match the points and the photo. The high points on -y are the neighbour's wall, and the 0.3 m shared with the neighbour on +x is a party wall.",
+    "date": "2026-12-30",
+    "why": "The twin hipped roofs behind the street parapet are as in the points and photos; patch 1 is the side wall of the taller building next door, and the thin high wall on +x stands against the neighbour that is just as high.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 24.31,
+        "bounds": [
+          -15.56,
+          15.71,
+          3.19,
+          16.71
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      }
+    ],
     "hashes": {
       "shape": "02aa79be6581ab65f119e7c96329ec63b396cbacc7e00ec28ca98b7050c2ad98",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

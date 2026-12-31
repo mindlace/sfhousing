@@ -33,6 +33,20 @@
       {"name":"front steps","levels":[{"z":0,"outline":[[-17.5,-1.9],[-15.7,-1.9],[-15.7,1.6],[-17.5,1.6]]},{"z":0.22},{"z":1.72,"outline":[[-15.8,-1.9],[-15.7,-1.9],[-15.7,1.6],[-15.8,1.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The taller front block with its deep cornice, the lower rear wing with its roof screen, the side bays and the front stairs are where the photo and the points show them. Only the low skylight on the front roof is left out; the rest is cars, plants and vents.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6dde18b505ba91c5b5bb9c7b6fd70c75fdb77f2c0914cfae7ed643c7376a8b9a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "84295bd59e24151094ade1be445503b164f15a082cec038bb132b694605b134a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6dde18b505ba91c5b5bb9c7b6fd70c75fdb77f2c0914cfae7ed643c7376a8b9a",

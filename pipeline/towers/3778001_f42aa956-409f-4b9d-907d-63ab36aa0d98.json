@@ -25,6 +25,35 @@
       {"name":"cornice north","box":[-15.9,16.1,12.5,16.8,16.8,14.1]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main block with its parapet and cornice is right, but the low wing along its whole back is not there: about 27 m long, 5 to 8 m deep and 5 m high, with a deck and a small roof on it, standing on the alley in both photos and in the points. It should be added at x -16 to 11, y -24 to -16.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 172.94,
+        "bounds": [
+          -15.47,
+          -23.31,
+          10.53,
+          -16.06
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.94
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "dedeef039669700841ae97585760c1adc04c0da4d56ca1b97de9e4934c08f1ec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2ff793061856e8071c60aee2cd3668586fd7b5bd075ee5e2f75cbcd93d387e75"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dedeef039669700841ae97585760c1adc04c0da4d56ca1b97de9e4934c08f1ec",

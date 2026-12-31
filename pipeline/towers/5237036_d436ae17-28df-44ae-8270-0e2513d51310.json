@@ -21,6 +21,20 @@
       {"name":"plant","box":[-7.5,8.9,6.5,-4.9,10.9,8.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat L-shaped hall with its low parapet and one roof box, on the points at every wall; only thin aerials and flat skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "95428d9c3f77bb19c9f8f56522514fb99c65a101da8579932bdeab18f90fa934",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "22d302df9b8ed6b6c406d92b43c3ae7826b63106eed4f0fef0fe15aa81bff0a6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "95428d9c3f77bb19c9f8f56522514fb99c65a101da8579932bdeab18f90fa934",

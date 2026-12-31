@@ -33,6 +33,20 @@
       {"name":"solar rack 5","levels":[{"z":28.05,"rect":[-10.5,29.2,-0.8,32]},{"z":31.15,"rect":[-10.5,31.9,-0.8,32]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two offset slabs, the west bump, the penthouse and the tilted solar racks stand where the points and both photos have them, cleaner than today's shape. Only the southernmost low rack, the 1 m corner slots and the low terrace wall are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b5ab5e5ce32ac64457898d528665831c754f694b603d83da562c1536e75c896a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "20ea9281659d5237224f3d2719cad5710ab977f73f16a342ca1af43102e4de2b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b5ab5e5ce32ac64457898d528665831c754f694b603d83da562c1536e75c896a",

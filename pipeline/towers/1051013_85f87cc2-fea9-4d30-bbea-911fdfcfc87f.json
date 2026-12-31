@@ -58,44 +58,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The two blocks, the link, the curved bay, the low round-ended wing (which today's shape draws at full height) and the roof drums all match. Patch 1 is a thin parapet screen at the inner corner and patch 2 a small roof unit beside the drum; the thin roof frames and a low canopy on the west are also left out, all minor.",
+    "date": "2026-12-30",
+    "why": "Both wings, the spine, the curved bay, the canopy wing and the two round roof screens stand where the points and both photos have them. Patch 1 is a small roof unit beside the south screen, and the open pergola beams are left out; neither is seen from across the street.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "whose",
-        "areaM2": 13.81,
-        "bounds": [
-          -9.75,
-          7.98,
-          -7,
-          13.88
-        ],
-        "named": {
-          "share": 0.76,
-          "what": "roof"
-        }
-      },
-      {
         "kind": "missing",
         "areaM2": 9.75,
         "bounds": [
-          9,
-          -34.52,
-          13,
-          -32.02
+          9.21,
+          -34.55,
+          12.96,
+          -32.05
         ],
         "named": {
-          "share": 0.88,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.81
         }
       }
     ],
     "hashes": {
-      "shape": "a7bd484a263035bf989ef37d30743ba9889311f0f0801de21a40fcd48c626f50",
+      "shape": "609426e1f8f5b641ad9686c2ae38027dab05de6c7735c8a65c115222278bde6e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0249d9948ae14d994416d0780e6072ae2d84cec79557f695a775cc68edad4acc"
+      "points": "adf5178b8d3087a5db05c3c2df09ec6e1909779dd898c6c2f04fd21f5eac92ed"
     }
   },
   "comparison": {

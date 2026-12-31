@@ -14,6 +14,20 @@
       {"name":"low bay, shed roof","levels":[{"z":0,"outline":[[-3.4,-22.9],[10.3,-22.9],[10.3,22.35],[-3.4,22.35]]},{"z":6.95},{"z":8.5,"outline":[[-3.4,-22.9],[3.75,-22.9],[3.75,22.35],[-3.4,22.35]]},{"z":10.29,"outline":[[-3.4,-22.9],[-3.3,-22.9],[-3.3,22.35],[-3.4,22.35]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Two sloped roof halves with the long step between them, exactly as the points and both photos show. The wall by the north-east neighbour stands about 0.6 m too far in, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2c8114d9af3121dd39f4a81c54af94e6019821f6aac19c35d9554be528d2faef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c0e9dbefed81bcdb29005d2923d1d9d7e8d8f9e7ef5a681fdd04b42de9159828"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2c8114d9af3121dd39f4a81c54af94e6019821f6aac19c35d9554be528d2faef",

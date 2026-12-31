@@ -25,6 +25,20 @@
       {"name":"north parapet","box":[-8.1,3.3,19.62,-0.3,3.7,20.82]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tall narrow block over a long two-storey base with its slanted street end fits the points and both photos. Only roof units, ducts and the fire escape on the tall block's north-west end are left out; the 2025 roof is recoated, not rebuilt.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d42fb6ec031a74fab1d061577d5abaf4a1182129dd61322c6d09a3087eade32b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b5707fbfa3c47dc91c8c51d9510c0ad3d033eae015c143fd2d3bb2bbc20107fc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d42fb6ec031a74fab1d061577d5abaf4a1182129dd61322c6d09a3087eade32b",

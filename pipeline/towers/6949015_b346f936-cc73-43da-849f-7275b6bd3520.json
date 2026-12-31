@@ -31,39 +31,53 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The stepped west end, sloped parapets, two barrel skylights and central skylight are right. The two patches are rooftop air-handling units about 1.6 m high, set back behind the parapet.",
+    "date": "2026-12-30",
+    "why": "The main block, its sloped roof edge and the barrel skylights are right, but the covered entrance bridge is missing: a round-roofed tube about 3.5 m wide, 17 m long and up to 9.5 m high that runs from the south wall at x -6 over the tracks to the plaza (patch 1), in the points and both photos. Patches 2 and 3 are rooftop units 1.6 m high, of little weight.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 14.25,
+        "areaM2": 70.69,
         "bounds": [
-          -4.5,
-          1.4,
-          0.25,
-          4.15
+          -8.86,
+          -29.29,
+          -4.26,
+          -12.54
         ],
         "named": {
-          "share": 0.95,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.71
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13,
+        "areaM2": 13.75,
         "bounds": [
-          -2.75,
-          -8.35,
-          1.5,
-          -5.6
+          -4.51,
+          1.46,
+          0.24,
+          4.21
         ],
         "named": {
-          "share": 0.92,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.88,
+        "bounds": [
+          -2.76,
+          -8.29,
+          1.49,
+          -5.54
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.97
         }
       }
     ],

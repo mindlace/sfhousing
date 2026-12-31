@@ -26,6 +26,20 @@
       {"name":"skylight","box":[-2.6,-2.5,14.38,2.6,1,16.03]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled front range with its raised end walls, the flat-roofed block behind it with its parapet and the roof hatch lie on the points and match both photos. The front eave comes out about 1 m further than the model's and a 1.5 m wide chimney is left out, both small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d457b5bb2ab32fc603f92381f5e74a1a81e24790caf158db2796ef70eb9e73a6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d4eb18ef0c1f8b9210032c2b28dbf49d10a6fb89dbea5c70fe521e8e9916ddea"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d457b5bb2ab32fc603f92381f5e74a1a81e24790caf158db2796ef70eb9e73a6",

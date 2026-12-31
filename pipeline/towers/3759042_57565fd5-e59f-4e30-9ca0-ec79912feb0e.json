@@ -78,25 +78,53 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The three-lobed front, the tall straight slab behind with its rounded end and round stair top, and the roof trellises match the points and photos. Patch 1 is a roof duct crossing under 2 m above the slab's roof, too small to matter.",
+    "date": "2026-12-30",
+    "why": "The wavy cell block, the straight block and the roof plant are right and far better than today's, but the enclosed bridge from the +x end (x 46 to 62, y -9 to -6, top about 8 m) is cut off to a 1 m stub, and the photos of both years show it standing over the yard.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 9.63,
+        "areaM2": 133.25,
         "bounds": [
-          17.71,
-          -18.57,
-          20.46,
-          -14.83
+          47.2,
+          -17.1,
+          69.2,
+          -4.85
         ],
         "named": {
-          "share": 0.38,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.65
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 19,
+        "bounds": [
+          49.95,
+          -1.1,
+          53.2,
+          5.15
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.83
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.75,
+        "bounds": [
+          17.7,
+          -18.6,
+          20.42,
+          -14.85
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.47
         }
       }
     ],

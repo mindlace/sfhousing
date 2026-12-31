@@ -32,6 +32,35 @@
       {"name":"dock","levels":[{"z":0,"outline":[[-20.5,30],[-21.7,30],[-22.7,-31],[-20.5,-31]]},{"z":1.55}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low gabled pier shed with its raised ridge, west dock and canopy is right, and patch 1 is the Bay Bridge overhead, which today's shape draws as a tower. The south-east corner, hidden under the bridge, is up to about 3 m short, which would hardly be noticed; the roof ducts are left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 167.06,
+        "bounds": [
+          2.06,
+          -31.47,
+          22.56,
+          -20.22
+        ],
+        "named": {
+          "what": "bridge_or_freeway",
+          "share": 0.95
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f01045a5b45d0f64cdf6ea4f2512f4ecbbd46e0d4acacb6b289ec1a8b8c656f5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b374ef5a1fe92d1643c04839370f511475940cf84fa801f44ec09081fb2020e1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f01045a5b45d0f64cdf6ea4f2512f4ecbbd46e0d4acacb6b289ec1a8b8c656f5",

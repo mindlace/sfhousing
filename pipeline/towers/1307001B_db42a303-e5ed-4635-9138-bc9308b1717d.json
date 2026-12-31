@@ -48,6 +48,20 @@
       {"name":"terrace stair","levels":[{"z":0,"rect":[3.5,9.1,4.9,15.2]},{"z":2.18},{"z":4.28,"rect":[3.5,9.1,4.9,10.6]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two gabled wings, round stair tower with its glass cone, both chimneys, the garden terraces and the hipped side room follow points and photos; only a shallow one-storey bay on the garden side (x 0 to 1, y -14 to -10, 0.7 m deep) is left out, which is not seen from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7d2adcc64568bdf99cf01edf8189739b4474d2c73687a3e85b975b5878d101b7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fc85611da9601e12573fdb97707ea0444465f72b16f94079b998fc5233bb5b7a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7d2adcc64568bdf99cf01edf8189739b4474d2c73687a3e85b975b5878d101b7",

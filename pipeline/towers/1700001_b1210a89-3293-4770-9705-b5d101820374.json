@@ -28,6 +28,20 @@
       {"name":"roof dormer north","levels":[{"z":7,"rect":[-0.1,2.3,5,4.7]},{"z":10.12},{"z":10.67,"rect":[-0.1,3.45,5,3.55]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hipped tile roof with its eaves, the two gabled dormers on the east slope and the plain walls match the points and both photos; only small roof fans and slots are left out, and the points over the ridge look like steam from a vent.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c730e9adaacfff1a4c2a205978ec4beb8dfb5e93414ff48769279aa44a9574d0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6feb88b5f707cf3c1bc56436b274486c697cee7e0da09aaaea99a25faecf2f58"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c730e9adaacfff1a4c2a205978ec4beb8dfb5e93414ff48769279aa44a9574d0",

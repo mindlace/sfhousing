@@ -34,6 +34,35 @@
       {"name":"parapet pier","box":[6.4,-23.7,8.08,7,-20.9,10.53]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long shed with its low hipped roof, front parapets and roof units is as the points and photos show; patch 1 is the parapet of the taller building next door. The whole stands about 0.7 m too far to the +x side, which nobody would see from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 27.75,
+        "bounds": [
+          -9.91,
+          11.06,
+          -7.66,
+          22.81
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.81
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "fcd7b35d061b9f7fd552c092aebe841d8a42e78a96210546e54e52a796cea951",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "60c0c61fbdc10472766e628b475cbb936d14bc314a1434ee89139a5d0521cd9f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "fcd7b35d061b9f7fd552c092aebe841d8a42e78a96210546e54e52a796cea951",

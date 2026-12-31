@@ -73,41 +73,26 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The rounded corner, domed corner turrets, cornice, roof houses and the court with its four skylights match the points and the photo, and the height is right where today's box is far too tall. Patch 1 is the taller neighbour's wall at the west lot line and patch 2 is the row of trees in the court.",
+    "date": "2026-12-30",
+    "why": "The rounded corner, the cornice, the domed corner turrets, the roof blocks and the deep court with its four skylights are all where the points and photos have them, while today's shape is a plain box some 15 m too tall. Patch 1 is the row of planted trees on the court's terrace.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 44.88,
+        "areaM2": 45.19,
         "bounds": [
-          -20.33,
+          -20.5,
           2.73,
-          -4.08,
+          -4.25,
           5.48
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 28.5,
-        "bounds": [
-          -29.58,
-          8.98,
-          -27.58,
-          21.73
-        ],
-        "named": {
-          "share": 0.93,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
       "shape": "1228519e66846c7d9402ee479bbc7c94e0dddc00a19333966cbdba60012c0750",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -116,24 +101,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "309d87ed9218eb32d68964ca5774052eea8da005d2ae3dc5eed3030c459cc00c",
-      "today": "2048915cfc0d1b1a5383d9172541c9004fa9cb1b9a5d0fc25a338bce4086b893",
-      "points": "761ae4f948f4091124dde86393df40320a6727f879f6091e59388554eb3afc76",
-      "trees": "b191856d22b228d6ead99b5cc41be6e4e58d0269ca5d56c2da6007951ed4c659"
+      "shape": "1228519e66846c7d9402ee479bbc7c94e0dddc00a19333966cbdba60012c0750",
+      "today": "01a07686e2e51295e73c817e79342ae6fc8263857425c910da0e977f257d69a2",
+      "points": "35a663b81024d16d86b572329dbd64f77a3bd69320cf6afb2856f05c6099578d",
+      "trees": "7608579b8f0117290faec35bbd513e9c6913b27595f947b8b4039700743f17e4"
     },
-    "points": 519956,
+    "points": 527102,
     "trees": {
       "places": 1,
-      "points": 8396
+      "points": 8496
     },
     "today": {
-      "wallM": 1.853,
-      "roofM": 3.249,
-      "triangles": 40
+      "wallM": 1.416,
+      "roofM": 3.128,
+      "triangles": 128
     },
     "model": {
-      "wallM": 0.247,
-      "roofM": 0.245,
+      "wallM": 0.214,
+      "roofM": 0.193,
       "triangles": 952
     }
   }

@@ -27,23 +27,55 @@
       {"name":"west landing","levels":[{"z":0,"outline":[[-20.59,-1.9],[-18.6,-2.04],[-18.4,0.7],[-20.39,0.85]]},{"z":10.37}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The flat-roofed block, the notches of its long sides, the sloped stair tower on the east side and the roof plant all stand where the points show them, and the walls agree within 0.1 m. Patch 1 is a tree, and the footbridge that comes in at the west side lies outside the outline, where today's shape has none either.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 15.13,
+        "bounds": [
+          -21.08,
+          -12.62,
+          -17.79,
+          -7.87
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c0a7f1f288fa54b1cbe418408c87062c1862af84c8eb0bf5cb906dcf7ba20f71",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5f49788a92f01c4877ae357534d957f3e1555dd5b5fb3b61f10bfbc7602a03d4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c0a7f1f288fa54b1cbe418408c87062c1862af84c8eb0bf5cb906dcf7ba20f71",
       "today": "98813740db3a23af3bb47abcf0fd188c0529c6723364df52d5f4a5b00f89c62d",
       "points": "5f49788a92f01c4877ae357534d957f3e1555dd5b5fb3b61f10bfbc7602a03d4",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "5936a9a28f5bd73b0c20d42517be826913035d14a79de195f0a91d57f95648b6"
     },
-    "points": 119560,
-    "trees": null,
+    "points": 116144,
+    "trees": {
+      "places": 1,
+      "points": 3421
+    },
     "today": {
-      "wallM": 0.561,
-      "roofM": 0.239,
+      "wallM": 0.23,
+      "roofM": 0.164,
       "triangles": 538
     },
     "model": {
-      "wallM": 0.518,
-      "roofM": 0.245,
+      "wallM": 0.174,
+      "roofM": 0.171,
       "triangles": 186
     }
   }

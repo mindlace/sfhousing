@@ -25,6 +25,20 @@
       {"name":"roof","levels":[{"z":6.8,"outline":[[-28.188,-7.45],[23.35,-7.45],[23.35,8],[-18.632,8]]},{"z":7.01},{"z":7.25,"outline":[[-27.746,-6.735],[23.35,-6.735],[23.35,8],[-18.632,8]]},{"z":9.68,"outline":[[-23.237,0.555],[23.35,0.555],[23.35,0.655],[-23.175,0.655]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled bay with its slanted west end lies on the points on every side; only two small ridge vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f2ce8a4d4183ff5a1558551f05ba49b202b55fe796ffe6a148b96c276292496f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "109123a9360f332f6234bf684131cd443d17923089050305ebcce8a0e7b16246"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f2ce8a4d4183ff5a1558551f05ba49b202b55fe796ffe6a148b96c276292496f",

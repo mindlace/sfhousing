@@ -59,30 +59,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The glass dome with its spire, the ring roof, the curved wings with their small pyramids, the porch and the rear greenhouses are plainly the building, where today's shape is flat blocks. The patch is a tree; under it a porch of about 2 m at the north-west corner, seen in the 2025 photo, is left out, too small to matter.",
+    "date": "2026-12-30",
+    "why": "The Conservatory of Flowers is all there: the dome and spire, the curved wings with their small pyramids, the entrance and the greenhouses behind. Patch 1 is a tree; under it only a porch of about 2 m at the back northwest corner is left out, which the photo of 2025 shows.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 16.25,
+        "areaM2": 14.69,
         "bounds": [
-          -37.9,
-          -1.87,
-          -34.94,
-          4.04
+          -38.03,
+          -1.45,
+          -35.03,
+          4.05
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "37b0410a87a99871e49725540c03f1a8dcab7f0c3fb9b04128ccff7b91b828d9",
+      "shape": "e24d3a5b7bc4ed497dacd5aa9b237abc71dcd5f0b44199782695baca6f268956",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a0f9905ffa66b0e146b7da57b80798bc9ce1d66d2877b2e8d76a655ce294ee0b"
+      "points": "b523b16034233df9cc7b8979b28923392392389cf2377527a9ff93557e1cd1e7"
     }
   },
   "comparison": {
@@ -90,18 +90,21 @@
       "shape": "e24d3a5b7bc4ed497dacd5aa9b237abc71dcd5f0b44199782695baca6f268956",
       "today": "4e931e17d4e313f3921ee193f548bff1533c069f658b57355cb88f037eb355da",
       "points": "b523b16034233df9cc7b8979b28923392392389cf2377527a9ff93557e1cd1e7",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cd794528db7f3226723bc85baea0272135dbf8937722cf45c76d148410e845ca"
     },
-    "points": 219010,
-    "trees": null,
+    "points": 216986,
+    "trees": {
+      "places": 1,
+      "points": 2025
+    },
     "today": {
-      "wallM": 0.657,
-      "roofM": 1.02,
+      "wallM": 0.638,
+      "roofM": 0.968,
       "triangles": 576
     },
     "model": {
-      "wallM": 0.189,
-      "roofM": 0.222,
+      "wallM": 0.151,
+      "roofM": 0.14,
       "triangles": 976
     }
   }

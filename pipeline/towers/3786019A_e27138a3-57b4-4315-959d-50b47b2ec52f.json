@@ -31,6 +31,20 @@
       {"name":"roof monitor","box":[-3.3,10.4,8,-0.1,14.9,10.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain block with a slightly sunk roof, parapets and one roof unit, all where the points and photos have them; the blue spots are skylights open and a roof under repair, rightly closed, and the building still stands in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0d8b4fc2a95ff3ee3214be3b64925d86c167442bfaa89b446a0c75c66c8a0db5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c03f120a2d6597f900f966c2f53028b90298e1b29976abe4c8699b338d739e88"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0d8b4fc2a95ff3ee3214be3b64925d86c167442bfaa89b446a0c75c66c8a0db5",

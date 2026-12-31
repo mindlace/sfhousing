@@ -13,6 +13,20 @@
       {"name":"hall","levels":[{"z":0,"rect":[-10.75,-36.7,10.85,36.7]},{"z":7.32},{"z":9.17,"rect":[10.75,-36.7,10.85,36.7]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain long shed with one roof falling to -x: the model is that, and lies on the points on all four sides, where today's roof is flat.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cc28faf6fd75f2f32cdc49cf03b8e7496e80eb883ecbb2843cb0b10d91ddd3a2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d36c912f7c3d867245d9062ad79909d5710af7e7be245c2ad0f034f9ae325737"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cc28faf6fd75f2f32cdc49cf03b8e7496e80eb883ecbb2843cb0b10d91ddd3a2",

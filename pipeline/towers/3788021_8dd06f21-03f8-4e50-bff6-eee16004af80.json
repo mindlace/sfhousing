@@ -33,15 +33,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The square flat hall with its parapet all round and the small low annex with its raised box at the west corner match the points and both photos. The red band on -x is the row of shrubs by the wall; only small rooftop units are left out.",
+    "date": "2026-12-30",
+    "why": "The low square block with its parapet and the small annex at the corner of the parking lot match the points and both photos; only four small roof units are left out, and the high wall in the points at the south is the neighbour's.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6ca5c987b0344274919b104bb16d589a5b85fdb711df0c6cb7cfa0c6fd4db273",
+      "shape": "97156c459d62b3f8a414052acb309077102c2d7b7305265398bd644eec036037",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "92070d1554128f15929e3f438af7dd0a5503a118cd120e24fd5830f433b56b6a"
+      "points": "bc59372a03609b93403a2ec1ea7762b21a4e09bc46231d4c28d13ddb65fb7b29"
     }
   },
   "comparison": {

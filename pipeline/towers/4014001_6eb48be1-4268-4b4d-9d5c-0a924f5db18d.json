@@ -13,6 +13,20 @@
       {"name":"hall","levels":[{"z":0,"rect":[-11,-21.8,13.45,20.3]},{"z":6.7}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "It is a plain flat-roofed box in the points and in both photos, and the model is that box at the right place and height. What stands outside it is a corner tree, a yard canopy and the sidewalk.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7e4e8ddc7265474d0c8ab9e4e10fbab2c9a0df0a0a86105e5e7f1defc1f4c68f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "76842143ac29d039350f27d79bdd5a9cb1a0a4a56e37fbd2d06820aed00a7122"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7e4e8ddc7265474d0c8ab9e4e10fbab2c9a0df0a0a86105e5e7f1defc1f4c68f",

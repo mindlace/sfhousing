@@ -22,6 +22,20 @@
       {"name":"plant","box":[-11.7,8.2,5.92,-9.8,10.9,8.52]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "Sloping flat roof, long low gabled monitor, street parapet and the roof unit are all right. The high row of points along -y is the taller neighbour's wall, which the model rightly leaves out and today's shape wrongly draws as a fin.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5a313500285827499a9a8d86186719122cb2021c51c12a9f4aaa6ef4935ca28d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "016795346b4d21c73c1dd920b3b9f406dc90cd50cda227a323409963cea235b0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5a313500285827499a9a8d86186719122cb2021c51c12a9f4aaa6ef4935ca28d",

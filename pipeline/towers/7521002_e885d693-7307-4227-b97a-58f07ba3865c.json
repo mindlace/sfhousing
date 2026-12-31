@@ -31,6 +31,20 @@
       {"name":"covered walk","levels":[{"z":3.7,"outline":[[-25.6,-4.8],[-22.9,-4.8],[-22.9,13],[22.5,13],[22.5,-4.8],[25.1,-4.8],[25.1,15.7],[-25.6,15.7]]},{"z":4}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low hipped roof fits the points everywhere, with walls set back under the eaves and the thin covered walk round three sides, as in both photos; only its posts and two small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d9846e7dbc7e3d0ea00c3396bf40c6cf54443a95899e36edf1a20bf18bb1f18a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b874e6dcd992f5d0575b58057293aee4201a4401cdc87c562fd86d0223acb121"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d9846e7dbc7e3d0ea00c3396bf40c6cf54443a95899e36edf1a20bf18bb1f18a",

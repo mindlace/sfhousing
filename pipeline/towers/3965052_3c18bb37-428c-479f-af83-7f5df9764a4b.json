@@ -28,6 +28,20 @@
       {"name":"east parapet","box":[14.7,-15.3,6.18,15.1,15.2,6.93]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low hall with its two shallow ridges and side parapets is all there and lies on the points; only small roof vents and flush skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7cb5e21cc4aedc27c7a82f217c5d5ca040136d58ed26ed93bea0d9b12e3b6623",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0c19a1b0e03026916c1fe26e603a2a79fa58330729355e01f8b58684992bb7ef"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7cb5e21cc4aedc27c7a82f217c5d5ca040136d58ed26ed93bea0d9b12e3b6623",

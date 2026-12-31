@@ -25,6 +25,20 @@
       {"name":"roof plant","box":[-8.4,4.8,6.5,-3.5,7.4,9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "All five roof levels, their low gables and the roof unit stand where the points and both photos have them; the red along the walls is trees and stored things.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ae6340888908c5d8048babadd2929b7915eb6736ddfee50fee7f0d3d57f4c932",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d3365efb6f3f575319c1e516f128056b78e8dda1dd3b60f0e512f0d9d39ae735"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ae6340888908c5d8048babadd2929b7915eb6736ddfee50fee7f0d3d57f4c932",

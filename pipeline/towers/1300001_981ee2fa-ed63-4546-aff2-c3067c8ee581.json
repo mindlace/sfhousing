@@ -27,6 +27,20 @@
       {"name":"side platform","box":[-22,5.7,0,19,7.2,1.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long shed with its low gabled roof and overhanging eaves, the loading platform along one side and the lower deck at the end match the points and photos. Only the small roof vents are left out, and the deck ends about 0.8 m short.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c45cfb777aeb4a6d476ac9ff1f8c4b04fddf7fd2940ae014575cbbcea9582a56",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f2752766f912f70d9ac97249d7fa255ebe79c8bc1e270690f24f46a319c8e065"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c45cfb777aeb4a6d476ac9ff1f8c4b04fddf7fd2940ae014575cbbcea9582a56",

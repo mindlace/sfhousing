@@ -31,37 +31,23 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The low ring round an open courtyard and the higher east wing match the photo and the points. Both patches are the face of the 147 m tower next door; the east wall about 0.7 m inside the points and a tiny filled south-west corner are minor.",
+    "date": "2026-12-30",
+    "why": "The low block round a court and the higher bar on its +x side stand on the points and match the photos; the tall points are the tower next door and patch 1 is the next building's roof. It runs about 1.5 m into the tower at its south end, where nobody can see it.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 19.56,
-        "bounds": [
-          -8.36,
-          -15.54,
-          2.39,
-          -13.79
-        ],
-        "named": {
-          "share": 0.89,
-          "what": "roof"
-        }
-      },
-      {
         "kind": "whose",
-        "areaM2": 15.13,
+        "areaM2": 32.06,
         "bounds": [
-          5.14,
-          -15.54,
-          13.64,
-          -13.79
+          -12.11,
+          15.62,
+          5.64,
+          17.12
         ],
         "named": {
-          "share": 0.85,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.95
         }
       }
     ],

@@ -26,6 +26,35 @@
       {"name":"west parapet","box":[-14.95,2,0,-14.55,18.2,10.16]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The model stops at y -17.9, but the same flat roof goes on to about y -19.7, where the taller neighbour's wall stands: a strip about 2 m wide over the whole 30 m of the south side is missing (patch 1), which leaves an open slot to the street between two buildings that touch.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 71.19,
+        "bounds": [
+          -14.42,
+          -20.43,
+          14.08,
+          -18.18
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.69
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "d60c7a52cfc1e7fc805d19ce60b93d83c353ee6afe33e22b6cfdde045a2bc804",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c580b2f8d2e1e41a886c66582a88e33c46b82826c4e775ff3bf952aff680275f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d60c7a52cfc1e7fc805d19ce60b93d83c353ee6afe33e22b6cfdde045a2bc804",

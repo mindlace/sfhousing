@@ -25,6 +25,20 @@
       {"name":"awning north","box":[-12.3,5.4,3.1,-11.2,11,3.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The square block, its slightly dished roof, the parapets, the front cornice and the two awnings follow the points and both photos; the outline's slanted north (+y) side lies over the neighbour's lower roof and the model rightly stops at the wall. The low parapet is left out on half of the +y side, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8f2c10add8f68ad25e417019ef80f8f270b859b5e5119f8f66f9df171ce50478",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "04853982fea8aa10660e5f11c2b9c028aa2dfa9b9471ef9b76f442a849062a66"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8f2c10add8f68ad25e417019ef80f8f270b859b5e5119f8f66f9df171ce50478",

@@ -25,26 +25,11 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Low block with a gently sloping roof, raised front edge and two roof boxes, as in the points and photo. Patch 1 is the taller west neighbour's wall, about 1 m over the mapped line; the overlap is hidden between the two buildings, and one small roof unit is left out.",
+    "date": "2026-12-30",
+    "why": "The low block with its gently sloping roof, the raised street edge and the two roof units match the points and the 2023 photo; the high points at both sides are the neighbours' walls. It runs 0.9 m into the taller west neighbour, where nobody sees it, and its rear wall is about 1 m short in a narrow court. Today's shape has a false spike on the east side.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 19.75,
-        "bounds": [
-          -12.02,
-          -12.6,
-          -11.02,
-          4.15
-        ],
-        "named": {
-          "share": 0.95,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
       "shape": "497acd8947286130a70d2759a6ccb6d1bc9a265f10e818c5c3f6d8c13c515c0b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

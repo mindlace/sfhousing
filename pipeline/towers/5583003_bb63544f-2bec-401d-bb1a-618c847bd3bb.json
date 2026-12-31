@@ -21,6 +21,20 @@
       {"name":"raised parapet","box":[-4.5,-9.45,8.4,4.9,-8.9,10.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The box with its slanted east wall, its parapet, the raised middle of the south parapet and the faintly ridged roof all follow the points and both photos. Only a rooftop unit about 1.5 m high, in the middle of the roof behind the parapet, is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "64e7598a258d94fd57e435523403dac954e48683a7256292b3f0a0ca1d7e58cd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cb289f02854fadac45092608dc86a047b3d556ab44379ca4a37b0d64cdfaca4b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "64e7598a258d94fd57e435523403dac954e48683a7256292b3f0a0ca1d7e58cd",

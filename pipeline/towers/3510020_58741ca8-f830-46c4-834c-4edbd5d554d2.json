@@ -27,6 +27,35 @@
       {"name":"door canopy","box":[-12.9,-3,2.2,-11.8,1,2.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The vaulted roof with its hipped ends, the flat rim, the front parapet and the walls follow the points and the photo; patch 1 is the edge of the taller building next door, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 26.25,
+        "bounds": [
+          -12.12,
+          13.65,
+          4.88,
+          15.15
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.91
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "c1fa43939da29b268d19dc0e9c8546ef192c25ca921bef350c8bf122eb7c5727",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8aa0cacf442fc3d9e05cc3ddd73ad929da916a64c8ea101629ad7ce72823fe2a"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c1fa43939da29b268d19dc0e9c8546ef192c25ca921bef350c8bf122eb7c5727",

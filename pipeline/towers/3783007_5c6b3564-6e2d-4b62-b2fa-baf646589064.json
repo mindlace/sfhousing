@@ -61,30 +61,30 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Both blocks, the vaulted hall between them, the bridge and the roof houses match the photo and the points. Patch 1 is a roof duct beside an air unit; it and the other ducts left out are small and stand behind the parapet.",
+    "date": "2026-12-30",
+    "why": "Both brick blocks, the glass-roofed hall with its rounded roof between them, the bridge, the corner notch and the roof plant are as in the points and photos, where today's shape fills the hall to one flat height. Place 1 is a roof duct behind the parapet.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 9.44,
+        "areaM2": 13.06,
         "bounds": [
-          30.03,
-          39.27,
-          33.28,
-          42.52
+          28.49,
+          38.9,
+          33.24,
+          42.61
         ],
         "named": {
-          "share": 0.99,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.99
         }
       }
     ],
     "hashes": {
-      "shape": "87d7d15b61e61a7e80d8cc0085dfb4fb6fc8aaa494a003682090b0f9cbbd14d8",
+      "shape": "e59c6ba8d9f97db747654a17b82e9707384e69e9c5ded1eb1426eed30afdbf31",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ac300d499738b3d9bcaa3e810a064b319960eb2b72af53d78f0b869cd4d9a96e"
+      "points": "6888d714f3734ca274f0919fe6d89f3e5c52035be7353cb1d45d70ad295fde0b"
     }
   },
   "comparison": {

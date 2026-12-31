@@ -43,136 +43,122 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The hipped roofs, flat links, courtyard and raised roof parts all stand where the photo and points show them. All nine patches are trees over the eaves; only a narrow strip of flat link roof near x 0, y -13 is a little low.",
+    "date": "2026-12-30",
+    "why": "The hipped halls, links and courts are right and far better than today's flat slabs, but the middle hall is cut short on -y: its roof with the two glazed strips runs on about 3 to 4 m past the model for some 20 m (x 0 to 24), and with the small flat link closes the gap to the south hall, which the model leaves open. The patches are trees.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 65.88,
+        "areaM2": 66.44,
         "bounds": [
-          -58.01,
-          2,
-          -40.51,
-          6.73
+          -58.2,
+          1.98,
+          -40.7,
+          6.67
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 33.81,
+        "areaM2": 30.31,
         "bounds": [
-          2.74,
-          -38,
-          8.24,
-          -31.25
+          4.05,
+          -24.02,
+          7.3,
+          -13.77
         ],
         "named": {
-          "share": 0.96,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 25.19,
+        "areaM2": 33.38,
         "bounds": [
-          4.49,
-          -24,
-          7.49,
-          -16
+          2.8,
+          -38.02,
+          8.3,
+          -31.27
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.94
         }
       },
       {
         "kind": "missing",
-        "areaM2": 22.5,
+        "areaM2": 27.81,
         "bounds": [
-          2.04,
-          -30.25,
-          7.95,
-          -25.3
+          2.3,
+          -30.52,
+          7.8,
+          -25.27
         ],
         "named": {
-          "share": 0.95,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.77
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.38,
+        "areaM2": 17.69,
         "bounds": [
-          -64.76,
-          -28.29,
-          -61.51,
-          -22.47
+          -64.7,
+          -28.11,
+          -61.61,
+          -22.27
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13.88,
+        "areaM2": 12.13,
         "bounds": [
-          51.85,
-          -6.75,
-          55.74,
-          -2.5
+          51.8,
+          -6.77,
+          55.05,
+          -3.02
         ],
         "named": {
-          "share": 0.93,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.83
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.63,
+        "areaM2": 8.38,
         "bounds": [
-          -65.26,
-          -19.25,
-          -63.26,
-          -15
+          -65.2,
+          -19.27,
+          -63.2,
+          -15.02
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.97
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.19,
+        "areaM2": 10.81,
         "bounds": [
-          -66.51,
-          0.5,
-          -64.51,
-          5
+          20.8,
+          12.48,
+          25.3,
+          14.87
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 11.19,
-        "bounds": [
-          20.74,
-          12.5,
-          25.49,
-          14.75
-        ],
-        "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
@@ -185,24 +171,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "09366f374c81458cb0aaff24abb0893739ac885e025683ba87ce817ec71f9fb4",
-      "today": "66454913ab6a58941b9e3fb8a9d1325f3c6fb6bafe6a86e5c8a38eaf7ad9c7c1",
-      "points": "d10379814718c53195215f7cd638f88d5453974f57e33072ff23c989162bfe68",
-      "trees": "697645d55f03eeb32cdf27f534959bf3870f6ad0e849450e57d7ac73dfa323a4"
+      "shape": "3f1175cef20a0d98faec89eac21f5cb125d00880b96f8c78b36e47754259ecee",
+      "today": "59dd78f9c60c34ce4702cbb18d12f3438313a4bf50f8d422ba9fa5bc5cf5b6c6",
+      "points": "6114771c5c965d423164d3af331e25ab0a3f44788e472cec6adc49474d9ac91b",
+      "trees": "8d7689a3511cc9e03ed60a0df907735d62b6e32511b37290b607317acd83e40d"
     },
-    "points": 375606,
+    "points": 375348,
     "trees": {
-      "places": 9,
-      "points": 25348
+      "places": 8,
+      "points": 25399
     },
     "today": {
-      "wallM": 1.819,
-      "roofM": 0.939,
+      "wallM": 1.739,
+      "roofM": 0.933,
       "triangles": 1120
     },
     "model": {
-      "wallM": 1.723,
-      "roofM": 0.314,
+      "wallM": 1.677,
+      "roofM": 0.306,
       "triangles": 568
     }
   }

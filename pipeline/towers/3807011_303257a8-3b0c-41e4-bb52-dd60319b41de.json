@@ -20,6 +20,20 @@
       {"name":"roof","levels":[{"z":4.48,"rect":[-7.9,-27.5,11.6,27.75]},{"z":4.78},{"z":8.33,"rect":[0.5,-27.5,0.6,27.75]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain gabled shed: ridge, slopes, both ends and the walls set about 2 m in under the eaves agree with the points, and it is unchanged in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f494c40645b1ce15cbbcf884b59045671561d6aa569103af35ae0fe22ee1eba6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "412e270292dc2ceb30fcb025610ed347f3d8d011353026f47f2aa6c2e483ed78"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f494c40645b1ce15cbbcf884b59045671561d6aa569103af35ae0fe22ee1eba6",

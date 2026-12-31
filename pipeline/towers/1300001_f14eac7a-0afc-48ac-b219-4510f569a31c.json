@@ -20,23 +20,83 @@
       {"name":"wide north part","levels":[{"z":0,"outline":[[-14.6,0.1],[16,-1.1],[17.3,24.5],[-13.5,26]]},{"z":3.6},{"z":4.46,"outline":[[-12.15,0.1],[13.25,-1.1],[14.55,22.3],[-10.9,23.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long hipped roof with its wider north half is right to the eaves; the three patches are the trees along the west side, and only small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 22.69,
+        "bounds": [
+          -15.12,
+          7.77,
+          -12.12,
+          15.27
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 19.13,
+        "bounds": [
+          -15.62,
+          -0.98,
+          -11.62,
+          4.77
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.94,
+        "bounds": [
+          -14.86,
+          17.02,
+          -12.12,
+          24.52
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "52031536565a14e7dea9e58e1338e83bdba6adf8eb73a929c61214ecdf2c8c08",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "bdc587e9c1cfb56a005571b9a702f0d3d6f2ab140f828419ff6a20b6c41a5b99"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "52031536565a14e7dea9e58e1338e83bdba6adf8eb73a929c61214ecdf2c8c08",
       "today": "e2588a5655fa2d56a150cf8cf09263562a61f56075a4f1a6a1214056242a9bad",
       "points": "bdc587e9c1cfb56a005571b9a702f0d3d6f2ab140f828419ff6a20b6c41a5b99",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "d2569cec05e8e9d8a25aa954067204f60ddbb523c16562078b2d8df457e2b25d"
     },
-    "points": 161078,
-    "trees": null,
+    "points": 150169,
+    "trees": {
+      "places": 3,
+      "points": 10908
+    },
     "today": {
-      "wallM": 3.073,
-      "roofM": 0.194,
+      "wallM": 0.992,
+      "roofM": 0.123,
       "triangles": 64
     },
     "model": {
-      "wallM": 3.047,
-      "roofM": 0.215,
+      "wallM": 0.986,
+      "roofM": 0.144,
       "triangles": 48
     }
   }

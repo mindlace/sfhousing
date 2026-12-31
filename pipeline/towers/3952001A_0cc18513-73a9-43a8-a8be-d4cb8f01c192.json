@@ -28,6 +28,20 @@
       {"name":"sign parapet","levels":[{"z":0,"rect":[-4.8,-26.95,2.8,-26.35]},{"z":6.47},{"z":6.92,"rect":[-2.6,-26.95,0.9,-26.35]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A long one-storey hall with a low parapet and the curved gable on its front: the model has them at the right height, and the back wall is straight as both photos show, where today's shape adds a block that is not there. The west wall stands about 1 m too far in, on the neighbour's side, too little to notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "585543ec74ec18583c33502dd60e80afb9bd73fbca8d1b45787ef0e91d566cbe",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5a1b5bd3998882f7b20de2b3b5829ae60d926acb602bc3a6368d1891b3230a0f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "585543ec74ec18583c33502dd60e80afb9bd73fbca8d1b45787ef0e91d566cbe",

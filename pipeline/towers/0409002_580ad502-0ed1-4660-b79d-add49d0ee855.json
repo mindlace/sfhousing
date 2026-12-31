@@ -41,6 +41,20 @@
       {"name":"bridge end","box":[-12.16,2.2,4.9,-9.8,4.3,12.4]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long shed with its hipped roof and eaves, the ridge monitor, the canopy over the east loading dock, the low platforms and the end of the bridge to the west are all as the points and both photos show. Only the light fire stairs at the two ends are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "35e4887b68cc744db4eb63c5d3c3bccc59760f43053a364d4f2cea3f51a22ef4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0e401e6c4043fb78c686ba82c33dffc0c8f577eb325967a2ceb05099ef4e39dc"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "35e4887b68cc744db4eb63c5d3c3bccc59760f43053a364d4f2cea3f51a22ef4",

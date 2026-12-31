@@ -31,6 +31,20 @@
       {"name":"north party wall","box":[-24.6,4.1,5.02,9.7,4.5,9.92]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The low bowed roof in front and the taller flat part behind are right in place and height, and the south wall stands at the seam both photos show. The raised strip on the north side is the edge of the taller neighbour, 1.3 m wide and against that building's own wall, so it is not seen as a fault from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "210cd2cb03cd579be76185d0b4d7e8903f7d2be44fd3edd6b5fa6d374cc2e625",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "47cb8f1e4149622185c188b80079d7d7a776b41751598a17a42512470846f94c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "210cd2cb03cd579be76185d0b4d7e8903f7d2be44fd3edd6b5fa6d374cc2e625",

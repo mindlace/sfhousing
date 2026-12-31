@@ -131,87 +131,59 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long slabs, lower street wing, stair shafts, roof screens and walled yard are right where today's shape is one box over the whole lot. Patches 1 to 3 are trees; 4 is a rooftop unit or duct and 5 is pipework, both down behind the roof screen.",
+    "date": "2026-12-30",
+    "why": "The two long slabs, the lower street wing, the stair bays, roof screens and plant follow the points and photos closely; only the three small door canopies on the +x side (4.6 m up, about 2.5 m deep, patches 2 and 3) are left out, and patch 1 is street trees.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 133.94,
+        "areaM2": 13.88,
         "bounds": [
-          -18.05,
-          -56.22,
-          -6.8,
-          -39.97
+          -18.53,
+          51.51,
+          -16.28,
+          57.76
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 15.13,
-        "bounds": [
-          -18.55,
-          40.78,
-          -16.55,
-          48.03
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 13.94,
-        "bounds": [
-          -18.55,
-          51.53,
-          -16.3,
-          57.78
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 8.63,
+        "areaM2": 10.69,
         "bounds": [
-          10.7,
-          45.78,
-          14.2,
-          48.03
+          21.72,
+          20.76,
+          24.47,
+          24.51
         ],
         "named": {
-          "share": 0.92,
-          "what": "roof"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.51
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.19,
+        "areaM2": 9.88,
         "bounds": [
-          6.95,
-          -42.97,
-          10.45,
-          -40.47
+          21.72,
+          14.26,
+          24.47,
+          18.01
         ],
         "named": {
-          "share": 0.36,
-          "what": "roof"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.49
         }
       }
     ],
     "hashes": {
-      "shape": "d5972a9465ae7748b819881f4295086fa8cabf66d9a039408e6696ee336920e3",
+      "shape": "439ef5297a8aaf858df7af6917a7a2f107be2d2d5cbfdb6c9f222d1d9047e619",
       "outside": "073e45bbfc492de377a18cb0c698d387cab75e8f0bf8ff4f90edb166dfaabe1b",
-      "points": "3ebe12f097d7f6b46253a4b4bde96c8c8f7167f8f4ec3650694c7c32bb53d683"
+      "points": "720eb7a77ddcf0ba55fbb2ecde34ce50e9952e782a57982bcceaa52930c8b183"
     }
   },
   "comparison": {
@@ -219,18 +191,21 @@
       "shape": "439ef5297a8aaf858df7af6917a7a2f107be2d2d5cbfdb6c9f222d1d9047e619",
       "today": "40812995351ea73afb8d345a20cbc93dd73a8c6dcbd78b7c63135067e4c22d0d",
       "points": "720eb7a77ddcf0ba55fbb2ecde34ce50e9952e782a57982bcceaa52930c8b183",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "6142e8589da98ee0d48560ab24e06418ccb2cf9ae7ad53104700c76c4660a7d8"
     },
-    "points": 319908,
-    "trees": null,
+    "points": 318450,
+    "trees": {
+      "places": 1,
+      "points": 1461
+    },
     "today": {
-      "wallM": 1.004,
-      "roofM": 2.179,
+      "wallM": 0.987,
+      "roofM": 2.16,
       "triangles": 1760
     },
     "model": {
-      "wallM": 0.251,
-      "roofM": 0.32,
+      "wallM": 0.246,
+      "roofM": 0.304,
       "triangles": 1452
     }
   }

@@ -19,6 +19,20 @@
       {"name":"shed","levels":[{"z":0,"outline":[[-18.5,-12.45],[18.3,-12.45],[18.3,12.5],[-18.5,12.5]]},{"z":7.35},{"z":8.34,"outline":[[-18.5,-0.05],[18.3,-0.05],[18.3,0.05],[-18.5,0.05]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain metal shed with a low gable: roof, ridge and all four walls lie on the points, and nothing has changed by 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "570971771aeacdfb93616e1ef516d54bf3bc11774c1ce30b7e0d4e28a5681ba5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "84b86b5dd24dd6dbe69b748012723941e05e7c8fc593592cf65edb52c088a71f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "570971771aeacdfb93616e1ef516d54bf3bc11774c1ce30b7e0d4e28a5681ba5",

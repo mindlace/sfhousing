@@ -25,6 +25,20 @@
       {"name":"parapet","levels":[{"z":10.41,"outline":[[-15.95,-9.5],[17.3,-9.5],[17.3,9.3],[-15.95,9.3]],"holes":[[[-15.3,-9],[16.8,-9],[16.8,8.95],[-15.3,8.95]]]},{"z":12.66}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain box with a parapet on all four sides and a slightly sloped roof, as the points and both photos show; only low skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8221702065eb1c0b1a55fe91a2d61e7218f470e32da9d08080dca87062ae44ad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a2683fe5698dae4cfa72109363b10392ed6441b5eb31649036b7e3177b52fb2e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8221702065eb1c0b1a55fe91a2d61e7218f470e32da9d08080dca87062ae44ad",

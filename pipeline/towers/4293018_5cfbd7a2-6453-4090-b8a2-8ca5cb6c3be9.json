@@ -27,6 +27,20 @@
       {"name":"skylight 6","box":[18.25,-0.6,6.55,19.55,1.9,7.75]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "One bay of a long row of sheds, with the gently pillowed roof, the row of skylights and the end walls right. The long red band on the south is the strip past the roof valley at y -11.5 to -12, where both photos show this bay to end, so the model's south wall is right to within half a metre.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f3775bc528bfdc592fa56457db666e099cd47982fbc5b5a4df0b0cc8a49be169",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "41b8ea4cc689fe13fb4e275d2f3281638d7946be5676e22125409f33167756e1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f3775bc528bfdc592fa56457db666e099cd47982fbc5b5a4df0b0cc8a49be169",

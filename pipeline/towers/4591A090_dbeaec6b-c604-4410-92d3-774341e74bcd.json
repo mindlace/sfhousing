@@ -22,6 +22,20 @@
       {"name":"monitor roof","levels":[{"z":8.55,"rect":[-17.5,-3.6,17.65,3.55]},{"z":8.72},{"z":8.87,"rect":[-17.5,-0.05,17.65,0.05]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The shed with its two low roof slopes, raised middle roof and thin eaves is as in the points and photos, and it rightly leaves out the box today's shape has at the front; what stands by the walls is containers.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b083ed5ddf655338ce781b74c2f4bad0a45186b6365207ebfc2c435e83da7c5c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3e220731e817fe5e0911df133e0014b6305371fbe8f3e1c3b28f4db9a9edb093"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b083ed5ddf655338ce781b74c2f4bad0a45186b6365207ebfc2c435e83da7c5c",

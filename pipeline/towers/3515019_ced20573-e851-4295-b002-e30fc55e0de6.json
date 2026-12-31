@@ -42,54 +42,41 @@
   "review": {
     "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The parking deck with its parapet, the bent ramp sloping to the ground and the low south annex are right, and today's shape has the ramp as a flat block. The patches are trees and the rest is parked cars; the annex's east wall is 0.9 m too far out over 5.5 m and a narrow outside stair on the east wall is left out, both minor. By the photos of 2023 and 2025 (part added): New white building over the north-west corner of the parking deck, about x -25 to -12, y 21 to 42, and x -18 to -3, y 36 to 45.",
+    "date": "2026-12-30",
+    "why": "The parking deck, its rim, ramp and low +x corner block are right, but the 2025 photo shows a new white-roofed building with a fenced plant yard on and beside the deck's -x +y corner (about x -24 to -12, y 17 to 42), which the model lacks. The deck's short link to the building at -x (patch 1, about 8 by 5 m, 5.5 m high) is missing too; patch 2 is a tree.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 29.5,
+        "areaM2": 19.19,
         "bounds": [
-          -18.62,
-          -4.06,
-          -14.62,
-          4.34
+          -17.53,
+          -3.6,
+          -14.56,
+          3.65
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 16.19,
-        "bounds": [
-          -22.12,
-          14.63,
-          -19.37,
-          20.8
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 13.63,
-        "bounds": [
-          -20.62,
-          7.34,
-          -18.12,
-          13.34
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 45.75,
+        "bounds": [
+          -23.28,
+          -10.44,
+          -15.28,
+          -4.6
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
+        }
+      }
+    ],
     "hashes": {
       "shape": "46a93a097eeccecd652644c293653cd5c7a735d513220c8bbd89568558f01d7a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -99,23 +86,23 @@
   "comparison": {
     "hashes": {
       "shape": "46a93a097eeccecd652644c293653cd5c7a735d513220c8bbd89568558f01d7a",
-      "today": "4a4ceaa45d8aebfe3d4f5ae9723cecf36a25c99a9549b9fb9289302e1f8d52a9",
-      "points": "bad8ec47094920d302b718cc3e9ce32e011331d56ce0fdddf26d3d7a8525d5b5",
-      "trees": "fb16a05c24bfa41d939f89dcd6171722932c6b2d25509cd3cb98bdd96aae0baa"
+      "today": "87c5a94498341897fb55b8b2c92100a890f50adbdce3547d559b2092dbcecc8d",
+      "points": "2e21b8912920f53b3444d8e45cc53413c4ef53f17d03b161af3dccd3cec8dfe4",
+      "trees": "d2f89eecd5c7819611ac4212d95a1b6366623ba2b4fafe1b375094547ab6bf2c"
     },
-    "points": 180811,
+    "points": 186176,
     "trees": {
-      "places": 3,
-      "points": 5515
+      "places": 1,
+      "points": 1900
     },
     "today": {
-      "wallM": 0.556,
-      "roofM": 0.819,
-      "triangles": 132
+      "wallM": 0.318,
+      "roofM": 0.836,
+      "triangles": 148
     },
     "model": {
-      "wallM": 0.251,
-      "roofM": 0.772,
+      "wallM": 0.612,
+      "roofM": 0.827,
       "triangles": 198
     }
   }

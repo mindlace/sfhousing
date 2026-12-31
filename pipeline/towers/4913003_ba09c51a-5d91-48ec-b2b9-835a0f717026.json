@@ -21,6 +21,20 @@
       {"name":"parapet","levels":[{"z":5,"outline":[[-15.2,-15.2],[15.4,-15.2],[15.4,15.4],[-15.2,15.4]],"holes":[[[-14.85,15.05],[15.05,15.05],[15.05,-14.85],[-14.85,-14.85]]]},{"z":6.05}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The square shed with its bowed roof, sloped at both ends, behind a low parapet is as the points and both photos show, and far cleaner than today's crumpled roof. Only the low skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2e8ccd6cb958da54b53abbe04db2dc61d47345263d5ca9b2d7c97f31eb29c34f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f265949fa9d317f4219cb69a6917b59897296f78fc73bcf930d990f5fda439b9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "2e8ccd6cb958da54b53abbe04db2dc61d47345263d5ca9b2d7c97f31eb29c34f",

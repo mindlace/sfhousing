@@ -32,23 +32,83 @@
       {"name":"north link","box":[-3.7,17,0,3.5,30.3,6.07]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled classroom wing, the auditorium with its raised middle roof, the low south strip and the entrance block all match the points and both photos; the three patches are trees at the north side.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 39.31,
+        "bounds": [
+          1.26,
+          27.85,
+          12.48,
+          31.6
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.97
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.88,
+        "bounds": [
+          -4.88,
+          17.85,
+          0.62,
+          24.06
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.75,
+        "bounds": [
+          19.12,
+          27.85,
+          28.84,
+          31.85
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "eff8bb141783407784231dd8cab6bef176daca53ab0772172827e74acb95c39c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a0711ed98f7e2b445c0672f1302dee5513adcf934676295cb82c7ef73b7d6d50"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "eff8bb141783407784231dd8cab6bef176daca53ab0772172827e74acb95c39c",
       "today": "12c2da332fd47bbcd705d2cabc5ef64480dd4493152390de7279942e4f0686dc",
       "points": "a0711ed98f7e2b445c0672f1302dee5513adcf934676295cb82c7ef73b7d6d50",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "1bc6117d417235858af8873e85cd1fcf1b0e72b3ad2b4bf19675e58465b1f2ed"
     },
-    "points": 157466,
-    "trees": null,
+    "points": 143378,
+    "trees": {
+      "places": 3,
+      "points": 14056
+    },
     "today": {
-      "wallM": 1.278,
-      "roofM": 1.01,
+      "wallM": 0.865,
+      "roofM": 0.962,
       "triangles": 132
     },
     "model": {
-      "wallM": 1.295,
-      "roofM": 0.387,
+      "wallM": 0.114,
+      "roofM": 0.123,
       "triangles": 200
     }
   }

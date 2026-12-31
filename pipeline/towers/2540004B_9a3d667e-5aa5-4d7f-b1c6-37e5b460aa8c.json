@@ -27,10 +27,10 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "A plain hall under one low gable roof: the ridge, slopes and slightly skewed gable ends lie on the points, and the overhanging eaves are real where today's shape has none. The red bands outside the walls are a retaining wall, shrubs and a tree; the walls hidden under the eaves are set in as the measured west wall is.",
+    "date": "2026-12-30",
+    "why": "The gabled roof, its eaves and the walls are right, but on the east side facing the play yard the points show a closed-in stair or landing that the model leaves out: about 17 m long (y -5 to 12), 6 m high with a sloping south end, its face about 1.8 m out from the drawn wall and past the eaves.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

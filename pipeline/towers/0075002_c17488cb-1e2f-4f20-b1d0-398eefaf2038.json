@@ -37,6 +37,35 @@
       {"name":"skylight","levels":[{"z":4.6,"rect":[-10,2.35,10.3,5.7]},{"z":5.48},{"z":5.82,"rect":[-10,2.35,10.3,2.6]}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hall with its slanting roof and skylight is right, but the low flat-roofed wing on its street side (x -26 to -17.6, y 8.5 to 12.2, about 2.9 m high) is missing; points and both photos show it (patch 1) and today's shape has it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 31.19,
+        "bounds": [
+          -26.02,
+          8.49,
+          -18.27,
+          12.24
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.79
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "caa38191de40c3b97328bb05197612d1944d93f3b217006d1f7b02c9381e819e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e59a2bdd1d21163b0ba2097a2949a8369f9420ab8ec4530168d355403d429bfe"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "caa38191de40c3b97328bb05197612d1944d93f3b217006d1f7b02c9381e819e",

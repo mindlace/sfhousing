@@ -41,6 +41,20 @@
       {"name":"south lean-to","levels":[{"z":0,"outline":[[-5.1,-17.6],[0.6,-17.6],[4.8,-13.3],[10,-13.3],[10,-8.4],[1.9,-8.4],[-2.3,-12.6],[-5.1,-12.6]]},{"z":7.19},{"z":9.59,"outline":[[-5.1,-12.7],[-2.25,-12.7],[1.95,-8.5],[10,-8.5],[10,-8.4],[1.9,-8.4],[-2.3,-12.6],[-5.1,-12.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The pier building's long sheds, the hipped upper roofs, the angled front and the corner cap are all there with walls on the points; the band round it is the upper walkway, which is no part of the house.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3dbe698d2135cb46f3ab0a5450ef75e70ba595ce6833ee09b04ccc1009cb3d46",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "fd053de586bcca239aed2cec1837dadb36f038bce1af39878dfe90a05cb0dbfd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "3dbe698d2135cb46f3ab0a5450ef75e70ba595ce6833ee09b04ccc1009cb3d46",

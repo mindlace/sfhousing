@@ -38,23 +38,83 @@
       {"name":"east entrance beam","box":[18.7,-24.5,3.98,22.3,-24.1,4.48]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The roofs and roof boxes are right and the numbered patches are trees, but the two beamed trellises at roof height on the entrance side (x 22 to 27, y -18 to -5 and 0 to 6.5), plain in the photo of 2025 with the trees gone and seen in the points too, are missing. The open beamed slot at x 18 to 22, y -5 to 0 is drawn as solid building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 70,
+        "bounds": [
+          22.31,
+          -17.83,
+          27.81,
+          -4.83
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.31,
+        "bounds": [
+          21.31,
+          2.67,
+          27.31,
+          7.17
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.13,
+        "bounds": [
+          17.56,
+          -3.58,
+          21.7,
+          1.06
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "50299b68a5120c41a97b46998fba78008b450568f7b4ee58640a6f9acc3bc371",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "534309515922c28b6b3604db3dc7391733d19ebc6e3210f8aadaa21c89f21673"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "50299b68a5120c41a97b46998fba78008b450568f7b4ee58640a6f9acc3bc371",
       "today": "55713ba5519e43854a87814fe30d2f3c4689b2e4c4f275a9ab8dcefaf2adb18f",
       "points": "534309515922c28b6b3604db3dc7391733d19ebc6e3210f8aadaa21c89f21673",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "9a63662834897ff5b61e60ee4a8227b84645ae822e044855ee9354b9d89292ef"
     },
-    "points": 149290,
-    "trees": null,
+    "points": 137980,
+    "trees": {
+      "places": 3,
+      "points": 11271
+    },
     "today": {
-      "wallM": 1.064,
-      "roofM": 0.655,
+      "wallM": 0.357,
+      "roofM": 0.508,
       "triangles": 60
     },
     "model": {
-      "wallM": 2.157,
-      "roofM": 0.438,
+      "wallM": 0.38,
+      "roofM": 0.24,
       "triangles": 370
     }
   }

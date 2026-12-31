@@ -25,6 +25,20 @@
       {"name":"south parapet","box":[-3,-8.8,0,4.9,-8.4,7.55]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The lower west roof, the higher east roof, the raised strip in the southwest and the two sloped skylights all stand as in the photos of 2023 and 2025. The red band on the north side is the edge of the taller neighbour's roof, and the party walls are at most about 0.7 m in.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c9712c778f901ccc71fa99cfadfc46d0e3a103eb328d991a70475592b16528a9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "612442216522ce35040d753d356dde639cee4f28de921c205fd81c0633801174"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c9712c778f901ccc71fa99cfadfc46d0e3a103eb328d991a70475592b16528a9",

@@ -116,15 +116,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The block with its cornice, the set-back top storey on the two street sides, the tall window bays, the roof houses and the pyramid skylights are all where the photo and the points show them. What differs is small roof plant and terrace furniture that nobody would see from the street.",
+    "date": "2026-12-30",
+    "why": "The big block with its cornice, the set-back top storey, the tall window bays on both main streets, the skylight and the roof houses stand as the points and photos show; today's shape has neither the set-back nor the cornice. Only small roof plant and a few masts are left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a5d87683e9bd18a2de5b453a669c480080a6300dc493098edd73a8297a3c898d",
+      "shape": "bfa2648a3e62e2678e40f645000b20da18bace3d50ddb04d7fc9701eb60c7eae",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "27f71ea14372afb3200ac87c2f87137c983a73d83e5c710034bf7f4a177e046e"
+      "points": "2014e0f0a040273fae710ab504ce7b02ce443d0d5e5f44f19f9d3d95bca15830"
     }
   },
   "comparison": {

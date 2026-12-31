@@ -20,6 +20,20 @@
       {"name":"north parapet","box":[-11.4,26,0,11.3,26.5,10.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hipped trussed roof inside its flat rim, the taller street parapet and the walls all lie on the points; the higher band on the -x side is the neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f774d95ab7e92a7c98dd62afc5216dcba9340cd3956506403e8461ebe5d41c15",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1634d0230e583c3561f09952f58a848d20fdac06f5c83a99ad521b827f5c754e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "f774d95ab7e92a7c98dd62afc5216dcba9340cd3956506403e8461ebe5d41c15",

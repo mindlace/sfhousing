@@ -23,6 +23,20 @@
       {"name":"roof duct","box":[-19.2,-14.2,5.5,-18,9.6,7.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A low flat box with a gently sloping roof, its parapets and the long duct by the west wall, all as in the points and photos. The east wall stops some 0.5 m short and its low parapet is left out beside the lower neighbour, too little to see from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d27f704221d1191d3979a4314e33c20d14011aa881508edbccbdf40ccf61743e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1775557865ec48f3eee607e15c650dd5192c448c3bce7964fec5535706db884d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "d27f704221d1191d3979a4314e33c20d14011aa881508edbccbdf40ccf61743e",

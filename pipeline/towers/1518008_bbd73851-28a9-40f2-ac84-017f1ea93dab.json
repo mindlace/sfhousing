@@ -18,6 +18,20 @@
       {"name":"roof fan housing","levels":[{"z":9,"rect":[-9.4,-3.5,-7.4,0.3]},{"z":10.1},{"z":12,"rect":[-9.4,-3.5,-7.4,-1.6]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The flat box behind its parapet, stepping down at the rear in two sloping roofs, with the stair box on the roof, is what the photo and the points show. What is left out is ducts, vents and a pole on the roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "044145e4715bebaf146ee4daf6d71aa6227f54ef11ffcef656fb3a453265cc89",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0da73700af79b24683504c3a9acca68cfc2fa01470c0277f4636f79ac60e938f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "044145e4715bebaf146ee4daf6d71aa6227f54ef11ffcef656fb3a453265cc89",

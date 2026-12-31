@@ -34,6 +34,20 @@
       {"name":"hatch","box":[6.8,-4.5,0,9.2,-2.1,8.36]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A low flat box with parapets, two gently pillowed roof halves and the three large skylights, all where the points and both photos have them. The two low arches of the front parapet are drawn as small blocks, which is a trifle.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "310aab22376764e07f5b184e8f5df6ca62830dd2d73f71ca0cc68526aaa8d284",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "204997a8d0253820be02463bd2daca1f09c56edea1e7d387e24bad2801410d9f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "310aab22376764e07f5b184e8f5df6ca62830dd2d73f71ca0cc68526aaa8d284",

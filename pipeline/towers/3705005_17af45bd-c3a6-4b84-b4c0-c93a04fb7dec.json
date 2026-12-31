@@ -45,15 +45,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tall and the low part, the penthouses, parapets and main roof plant stand where the points and photo have them. The high sheet of points along the +x side is the taller neighbour's wall, rightly left out; only small ducts and units are missing.",
+    "date": "2026-12-30",
+    "why": "The high part, the lower strip beside it, the parapets, penthouses and corner boxes stand as in the points and both photos, clean where today's roof is a tangle. What is left out is a flagpole and wire at the edge and small ducts and frames on the roof.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "297956854275475af6263caaa23b2cb6bf4f3184cf0ce7d6440c0535cd6e3bf7",
+      "shape": "c2a9728caed9703ab514dde26cc9cb863f8d5c84e50438009029bdb2953e8579",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6"
+      "points": "aba872c1566f0adb7953cd9aaff7a1ffa2804a49e2c91ec61d73174d197c7493"
     }
   },
   "comparison": {

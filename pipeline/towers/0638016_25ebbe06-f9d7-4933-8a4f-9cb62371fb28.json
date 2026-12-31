@@ -27,6 +27,20 @@
       {"name":"roof house","levels":[{"z":0,"outline":[[6.4,-3.7],[11.3,-3.7],[11.3,2.2],[6.4,2.2]]},{"z":9.68,"outline":[[6.4,-3.7],[11.3,-3.7],[11.3,2.2],[6.4,2.2]]},{"z":10.62,"outline":[[6.4,2.1],[11.3,2.1],[11.3,2.2],[6.4,2.2]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The stepped, gently sloping roof with its lower front strip and the small raised roof house at the east wall fits the points and both photos. The red band along the east wall is the taller neighbour's edge about 0.4 m away, and the rest left out is vents and small units.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0b5d94ee96065e3893c4506bd8e892d501078b4ef097a599ff53f402d895fcd5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "78d94ce17c499cc5689684d687499de3f35111acea496cfc8a6d12936634f8bb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0b5d94ee96065e3893c4506bd8e892d501078b4ef097a599ff53f402d895fcd5",

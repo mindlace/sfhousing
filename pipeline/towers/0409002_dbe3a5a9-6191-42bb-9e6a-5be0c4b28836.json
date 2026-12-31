@@ -53,23 +53,69 @@
       {"name":"porch pier 2","levels":[{"z":0,"outline":[[9.54,-15.38],[10.24,-15.46],[10.31,-14.76],[9.62,-14.69]]},{"z":3.48}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The hipped upper storey with its bay, the round-ended room, the hipped side wing, the flat-roofed wings and the open entrance porch all match points and photos, cleaner than today's. Patches 1 and 2 are the crown of the big tree over the corner.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 20.25,
+        "bounds": [
+          -23.76,
+          5.71,
+          -18.51,
+          9.71
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10,
+        "bounds": [
+          -15.76,
+          10.71,
+          -13.01,
+          14.71
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b5e662dcff81add1872d11dbf5f97fdfe072fcd60d35284a25dc4045ede36c3b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "655f4cd2bee1c8a4e82b038cbd9e618f094d6a4a23a54023db80a04805e80c4e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b5e662dcff81add1872d11dbf5f97fdfe072fcd60d35284a25dc4045ede36c3b",
       "today": "0c3a414d495026ef5e8d5fadee8f9ef8f5a718d04717e79a0fefc532f7323334",
       "points": "655f4cd2bee1c8a4e82b038cbd9e618f094d6a4a23a54023db80a04805e80c4e",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "5a3ce8de026571f5dfb703629e798d648c0166a6279c833219043b419390d7eb"
     },
-    "points": 110843,
-    "trees": null,
+    "points": 105974,
+    "trees": {
+      "places": 2,
+      "points": 4830
+    },
     "today": {
-      "wallM": 2.638,
-      "roofM": 0.327,
+      "wallM": 0.513,
+      "roofM": 0.23,
       "triangles": 484
     },
     "model": {
-      "wallM": 2.61,
-      "roofM": 0.332,
+      "wallM": 0.455,
+      "roofM": 0.236,
       "triangles": 450
     }
   }

@@ -20,6 +20,20 @@
       {"name":"front block","levels":[{"z":0,"outline":[[8.6,-11.2],[14.4,-11.2],[14.4,11.5],[8.6,11.5]]},{"z":2.87},{"z":2.87,"outline":[[8.6,-11.2],[15,-11.2],[15,11.5],[8.6,11.5]]},{"z":8.27}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A barrel-vaulted shed behind a flat, higher front block with a recessed ground floor, as the points and photos show; the tall points at the -x, -y corner are the neighbour's wall and the red band along +y is the neighbour's roof. Today's shape breaks the vault into crooked facets.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "86948e29bbcfd41f30a5beb2d8f51fae0e74ed2df87f7583e85ac49350e7c57b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "37cc3ca47c8c25e006f668e08868bf11c0603bc82335c8c30f76b294316d9d12"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "86948e29bbcfd41f30a5beb2d8f51fae0e74ed2df87f7583e85ac49350e7c57b",

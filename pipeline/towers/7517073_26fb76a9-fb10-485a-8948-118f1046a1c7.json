@@ -32,22 +32,22 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The stepped outline, both sloped stair heads, the roof box, the bridge landing and the south porch stand where the points and the photo have them. Patch 1 is the tree over the south porch, and the one wall 0.45 m off is short and would not be seen.",
+    "date": "2026-12-30",
+    "why": "The flat roof, the stepped side walls, both sloped stair tops and the roof box are all there, and the walls lie on the points. The one patch is a tree over the south porch.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
         "areaM2": 10.81,
         "bounds": [
-          -0.83,
-          -26.3,
-          4.17,
-          -23.16
+          -0.62,
+          -26.26,
+          4.38,
+          -23.12
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
@@ -63,7 +63,7 @@
       "shape": "fde96332af11c4b305c5fe068afc12a512c49907f12fef589475d0c785759a75",
       "today": "3495b162404fca0c4d45bb99f901d704d53096bcedbef822f31f3900d88bec4b",
       "points": "1c24a9e5a229ee045a2162174ac72bb1b7e16c86300412bcd4e603264d941673",
-      "trees": "bf0bbb8cd3f9c4b32c4a52e930f5946b6343f9684fa3edc65e15829924560bbf"
+      "trees": "7e8bb0599247e2ff15876ac45a71f8c42ee4cca97ebe02b6a84a22f4d030ea8d"
     },
     "points": 83739,
     "trees": {

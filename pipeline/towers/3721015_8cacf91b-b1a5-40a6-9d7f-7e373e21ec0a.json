@@ -50,6 +50,20 @@
       {"name":"lower fire escape","box":[-8.8,17.8,5.7,1.6,19.1,5.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The bowed roof with its sloped edges, the front parapet, the roof decks and the sheds are where the points and photo have them; the high wall left out along +x is the neighbour's parapet, which today's shape wrongly takes in.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4a7a8b61a7e13ef33ecb8efb6e1e203b89ecd99e92259ce49c0e39e53cda2573",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3b99d817b4cad84616613f7afb81ec53b734bcc897330f2f3a18c17ad3a5ecb1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4a7a8b61a7e13ef33ecb8efb6e1e203b89ecd99e92259ce49c0e39e53cda2573",

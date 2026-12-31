@@ -165,15 +165,15 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The shaft with rounded corners, stepped crown and roof plant, and the low banking hall with arches and three glazed hipped roofs, match the points and photos. The points outside it are the towers next door, stray returns and poles.",
+    "date": "2026-12-30",
+    "why": "The tower with its rounded corners, notched crown and roof screens, the arched bank front with its three glass hips and the low glazed passage on the north all agree with the points and both photos; the red bands on the map are neighbours' walls and the window-washing crane.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "9721f05e96790a5809c8fd9773a48c42948439b92c3ea31343a98e5257479c8d",
+      "shape": "1a46bb252387ad8cb98a34c19c8425ce77e9b8b428519b123335c10a5f8f44e7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "1660e4c753658f7dd8e04e780686978ee3a9174a8ad0ff8df4b22896c637c74f"
+      "points": "76aad3387fdd574e9ab77709f1bdabb87b6402c4523ab573374d877b0db4e44b"
     }
   },
   "comparison": {

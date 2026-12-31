@@ -23,6 +23,35 @@
       {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.77}]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main hall, the lower front wing and the side aisle are right, but patch 1 is a real part of the building that is missing: the low rear bay with its row of skylights, about 35 m long, 6 to 7 m deep and 5 m high, along the north side from x -5 to 30.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 198.44,
+        "bounds": [
+          -4.65,
+          26.71,
+          29.48,
+          34.71
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.94
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "39c3632834b6d047fe5fa6a18f0695fb2f03b084d185f03bef38291af8952e34",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f0e94984229fab27f98a5bf6aaa3d049b27015f45d5a31679cb63960f3f2566f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "39c3632834b6d047fe5fa6a18f0695fb2f03b084d185f03bef38291af8952e34",

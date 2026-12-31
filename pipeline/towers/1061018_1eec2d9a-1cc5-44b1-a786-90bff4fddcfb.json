@@ -43,6 +43,20 @@
       {"name":"west plant","box":[-17.7,-10.3,4,-16,-5.3,7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two raised bars, the low hipped roof between them, the sign fin, the west sign wall and the canopy on the street corner all stand as the points and both photos show them. Only a narrow awning about 1.7 m deep at the foot of the west sign wall, and rooftop machines, are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "62fbf7407938f60f30f3c3262fce8177f0ecf50f2a64ef0069ead79bc2a50c3f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5c4486964f0bb4df619ad3e15a0c8bd496f7cb7869cd62de5c09728958ac9ca4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "62fbf7407938f60f30f3c3262fce8177f0ecf50f2a64ef0069ead79bc2a50c3f",

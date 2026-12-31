@@ -39,6 +39,35 @@
       {"name":"south-west lean-to","levels":[{"z":0,"outline":[[-16,-28.26],[-10.9,-28.41],[-10.82,-25.71],[-15.92,-25.57]]},{"z":3.15}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The supermarket's flat roof, its long barrel vault, the two low roofs at the loading side and the lean-to are all right in place and height. Patch 1 is a shed in a neighbour's back yard, rightly left out; only roof plant is missing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.56,
+        "bounds": [
+          -19.07,
+          -3.13,
+          -16.32,
+          0.87
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.94
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8fb8ba8f1836a5bf4b9e229e4b0ad2f5401335a9824d4692dca6f5b20f5c29b0",
+      "outside": "5b15c05dd509defac399738ee87a9ba59532d12233bed2e5846461946ae63f39",
+      "points": "bd5034a8ff38fe4a032ce9239827035add0b4e51d3c6a0f81c21ccdf91001451"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8fb8ba8f1836a5bf4b9e229e4b0ad2f5401335a9824d4692dca6f5b20f5c29b0",

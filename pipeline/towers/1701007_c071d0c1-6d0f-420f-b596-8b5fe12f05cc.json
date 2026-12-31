@@ -23,6 +23,20 @@
       {"name":"roof edge past the south wall","box":[-5.6,-30.4,8.42,6.7,-27.4,8.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long narrow block with its lower strip along the west side and thin roof edge at the south fits the points and both photos within a few tenths of a metre. The taller stair box at the north-west corner stands on the ground the map gives to the neighbour, so it is not missing here.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "91c1368396f06d2b9012768019377527af1d8a8bbaae5551b9623345cc56526c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "815db3976681481fef49f5591d0e14034e3c9dec2899105209062e9a2c0647aa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "91c1368396f06d2b9012768019377527af1d8a8bbaae5551b9623345cc56526c",

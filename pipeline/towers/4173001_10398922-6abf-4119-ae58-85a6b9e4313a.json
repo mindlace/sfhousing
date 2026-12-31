@@ -30,13 +30,28 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long tapering block, its height, the three roof houses and the L-shaped roof screen all agree with the points and the photos. The thin canopy on the south side is drawn about 2.5 m deep where the photo shows about 7 m, which is small on a building 175 m long; the red marks along the long sides are trees and pipes.",
+    "date": "2026-12-30",
+    "why": "The main block and its roof boxes are right, but the low canopy over the loading dock on the south side (about 48 m long, 8 m deep, 5 m high, with a 9 m wide arm further south) is only a 2 m stub in the model; the photos of both years and the points show all of it (patch 1).",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 332.13,
+        "bounds": [
+          -26.68,
+          -105.56,
+          20.32,
+          -91.81
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.92
+        }
+      }
+    ],
     "hashes": {
       "shape": "155f43f425fdeed8fd3d94eb504e5bd47c2e16e44ff1caacfeeb6077e3993cd7",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

@@ -35,6 +35,20 @@
       {"name":"plant south","box":[0.2,-7.7,8,6.2,-5.1,10.55]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The box with its parapet, the lower entrance blocks at both ends, the canopies along +x and at the -x end of the front, and the two big roof units stand as in the photo and the points. The red strips on the long sides are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a63c1f3fd3780d8b4e5f8b830e3c77a966155f0730a4d0e1f19468801004a6f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8acf2755547350b77f7d671cbda59850b8b53c69e563d17702450f132a225dbe"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a63c1f3fd3780d8b4e5f8b830e3c77a966155f0730a4d0e1f19468801004a6f0",

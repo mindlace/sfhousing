@@ -23,8 +23,8 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "A plain flat-roofed box with a low parapet, as the photo and points show. The higher points along the south edge are the taller neighbour's wall, and the overlap with the west neighbour is only 0.3 m.",
+    "date": "2026-12-30",
+    "why": "A plain square block with a flat roof and a parapet all round, as in the points and both photos; the model stands only about 0.3 m into the neighbours on the south and west, against walls nobody sees, and the higher points at the south belong to the taller neighbour.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

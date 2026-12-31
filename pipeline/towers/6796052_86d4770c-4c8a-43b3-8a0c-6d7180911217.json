@@ -21,6 +21,20 @@
       {"name":"wing","levels":[{"z":0,"outline":[[-17.6,-18.2],[-8.2,-18.2],[-7.1,-2.5],[-17.6,-2.5]]},{"z":4.9},{"z":5.35,"outline":[[-8.5,-18.2],[-8.2,-18.2],[-7.1,-2.5],[-7.4,-2.5]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long wing with its one gentle roof slope and the lower wing at its end are as in the points and photos. The low wing's court side is drawn on the wall line, so a strip of its roof edge, up to about 1 m wide at the -y end, is left out, too little to see from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dc0bd472f9ce543bd828c8ca456a3907f8ad047d2a7981842d7ce36c83c43db7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2662c6a58ff9c0e0c32398b6961444fe0f7e1eaddb30fd9935766c2e77384154"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dc0bd472f9ce543bd828c8ca456a3907f8ad047d2a7981842d7ce36c83c43db7",

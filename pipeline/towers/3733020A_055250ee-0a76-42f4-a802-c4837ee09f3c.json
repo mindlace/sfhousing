@@ -25,6 +25,20 @@
       {"name":"plant","box":[3.2,-0.8,9.1,5,0.8,11]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The whole long south-west wall (-y) stands about 1.1 to 1.4 m too far in: the roof and its parapet go on to y -6.3 in the points and the photo, the model stops at -5.2 with no parapet there, which leaves a slit beside the neighbour, while a strip on the other side runs 1 m or more past the wall. The rest is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "28f45eba950a90386251e85b7131d12813881ba05a38e5f8979f220ab191c6a6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "45f2902e1da48b648ec2bc78de4fafb3e7d328ede88a415f026a7587005afdfd"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "28f45eba950a90386251e85b7131d12813881ba05a38e5f8979f220ab191c6a6",

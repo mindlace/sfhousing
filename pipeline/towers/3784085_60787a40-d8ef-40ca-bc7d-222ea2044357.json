@@ -30,10 +30,10 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The gabled roof with its raised long clerestory and the flat street front match the points and the photo. The strip along the west side is the neighbour's roof edge by the photo, but it lies inside the neighbour's shape at the same height and does not change what is seen.",
+    "date": "2026-12-30",
+    "why": "The roof and its raised half are right, but the model adds a strip 1.5 to 2 m wide and 9 to 12 m high along the -x side (y -31 to 10) that is the neighbour's edge and penthouse on the neighbour's ground, and its +x wall stands about 1 m short of the eave along the whole 64 m.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

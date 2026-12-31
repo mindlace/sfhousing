@@ -76,6 +76,20 @@
       {"name":"north end balcony at 6.6","box":[4,13,6.39,6,16.9,6.69]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The three roofs stepping down the slope, the two light wells, the terrace and the stacked balconies on the +x side all lie on the points and match both photos; the red along -x is the higher ground behind.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0657c8787b0bbf5927d8429012fa03481adbf0a7041e9e861026e36b15f409a2",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "07116fbc110c14b4c3e0d7fa31fc13d74a2e481dacd290c9fb8e23afa5c0baaf"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0657c8787b0bbf5927d8429012fa03481adbf0a7041e9e861026e36b15f409a2",

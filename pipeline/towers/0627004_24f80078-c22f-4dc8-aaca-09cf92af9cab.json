@@ -134,80 +134,80 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Slab tower, floor edges, roof house, stair wells and podium all match the points and photo. All five patches are planting on the podium roof: the survey shows rough, uneven crowns in rows there, though the photo has that terrace in shadow.",
+    "date": "2026-12-30",
+    "why": "The slab with its floor edges, blank west wall, roof house, stair wells and the two garden podiums all stand as in the points and photos; patches 1 to 5 are all shrubs and trees on the podium's garden.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 8.81,
+        "areaM2": 10.63,
         "bounds": [
-          -4.81,
-          9.45,
-          -1.06,
-          11.8
+          -6.4,
+          9.25,
+          -1.9,
+          11.91
         ],
         "named": {
-          "share": 0.94,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.96
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.69,
+        "areaM2": 18.44,
         "bounds": [
-          2.44,
+          2.35,
           9.5,
-          5.69,
-          12.06
+          9.88,
+          12
         ],
         "named": {
-          "share": 0.88,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.91
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 19.56,
+        "areaM2": 19.81,
         "bounds": [
-          -15.56,
+          -15.65,
           9.25,
-          -9.06,
+          -9.15,
           12.25
         ],
         "named": {
-          "share": 0.89,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 16.56,
+        "areaM2": 14.25,
         "bounds": [
-          11.26,
+          11.85,
           9.25,
-          17.44,
+          17.35,
           11.75
         ],
         "named": {
-          "share": 0.54,
-          "what": "open_ground"
+          "what": "tree",
+          "share": 0.61
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.31,
+        "areaM2": 11.25,
         "bounds": [
-          14.69,
+          13.6,
           16,
-          17.44,
+          17.6,
           19.25
         ],
         "named": {
-          "share": 0.39,
-          "what": "roof"
+          "what": "tree",
+          "share": 0.68
         }
       }
     ],
@@ -219,24 +219,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "47c156922de76635b68ee8b27b5c16d65f5c17a1bc0e6a3712b2b4ff86f12115",
-      "today": "50d7f66c9ed5ed4a4988718775df7efddc39012a896506db25cd95c57be969cf",
-      "points": "f872d189f89c707fbfedb22514a92c1a62b7b33f99a67ae4a029eac476751e2a",
-      "trees": "0ca30507b4c4285a18dd755b6b3491ed5fb693af3f117be00bedaab627bc2d59"
+      "shape": "c57fb314c7a024643a6af208d7c48103e43cf6fca49ae0930681a597ff7a5388",
+      "today": "c76c4ad9930bbc147b9af3db8fdbd8cb5ec7977f9d4725aefdbd72fe035acd2d",
+      "points": "19d5b7cae0d1f948a465f5db7b324512e363a8fd7dc9439cf5935e5a970f0181",
+      "trees": "d91835dffe1591c224de6a9a549eddd14568896d86885399027ba5cd8c8cf718"
     },
-    "points": 182486,
+    "points": 180680,
     "trees": {
       "places": 2,
-      "points": 1687
+      "points": 2749
     },
     "today": {
-      "wallM": 0.99,
-      "roofM": 2.105,
-      "triangles": 100
+      "wallM": 1.028,
+      "roofM": 2.102,
+      "triangles": 108
     },
     "model": {
-      "wallM": 0.128,
-      "roofM": 0.373,
+      "wallM": 0.126,
+      "roofM": 0.36,
       "triangles": 4460
     }
   }

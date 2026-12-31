@@ -28,6 +28,20 @@
       {"name":"roof plant","box":[-7.9,-1.6,8.4,-4.8,1.4,10.4]}
     ]
   },
+  "review": {
+    "verdict": "fix",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The full-height shaft on the south (-y) wall is missing: about 2.8 m wide and 2.5 m deep, up to z 9.3 m, at x -14.5 to -11.7, y -11 to -8.4. The points show its walls and its roof, both photos show it and today's shape has it; the rest of the building is right.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4fdd3a92698b9ab8c3383935a1eecd409c8a70dc2d220b98be431129493c7744",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "152e5a466bd054775e88f07d46223cbacf42f472d264febc9b2412b23e03c5b2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4fdd3a92698b9ab8c3383935a1eecd409c8a70dc2d220b98be431129493c7744",
