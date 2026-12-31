@@ -2,10 +2,7 @@
 // `loadSolidsDb` makes and the locked roof fits, and the work on them, kept.
 import type { Duck } from '../duck.js';
 import { keepEach, type Keeper, type KeptRun } from '../kept.js';
-import { readLock } from '../lock.js';
-import { roofFitsFileOf } from '../roofs/artifact.js';
 import type { RoofFitReason } from '../roofs/fit-solid.js';
-import type { RawFiles } from '../towers/site.js';
 import { createCutter, createFrontsUnion, type Cutter } from './cut.js';
 import type { FitRow } from './fitted.js';
 import { fitsOf, lotsOf, renderRows } from './read.js';
@@ -53,21 +50,21 @@ export async function* todayInputs(
 /**
  * The plain shape of every building, or of `bids`, from the store or made and kept. A building of
  * `bids` with no render piece has none. `code`: `keptCodeHash` of TODAY_WORK_CODE, taken when the
- * command started. `swapped`: what a test puts in the place of the library or the assembly.
+ * command started. `fitsParquet`: the roof fits of the lock as it was then, null for none.
+ * `swapped`: what a test puts in the place of the library or the assembly.
  */
 export async function todayOf(
   db: Duck,
-  o: RawFiles & { code: string },
+  o: { fitsParquet: string | null; code: string },
   keeper: Keeper,
   bids?: readonly string[],
   swapped: { cutter?: Cutter; assemble?: Assemble } = {}
 ): Promise<KeptRun<TodayResult>> {
-  const fits = o.roofFitsFile ?? roofFitsFileOf(readLock(o.lockPath), o.rawDir, o.byName);
   const cutter = swapped.cutter ?? (await createCutter());
   return keepEach(keeper, {
     step: 'solids',
     code: o.code,
-    items: todayInputs(db, fits, bids),
+    items: todayInputs(db, o.fitsParquet, bids),
     work: todayWork(cutter, await createFrontsUnion(), swapped.assemble)
   });
 }

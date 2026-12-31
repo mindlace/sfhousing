@@ -158,6 +158,8 @@ export interface SolidsCommandOpts {
   force?: boolean;
   /** `solidsWorkCode`, from a caller that reads or waits before this starts. */
   code?: SolidsWorkCode;
+  /** Told the shape files whose model threw: the run goes on, and is not one to use again. */
+  onFailedModels?: (files: string[]) => void;
 }
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
@@ -304,6 +306,9 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
     );
 }
 
+/** Whether the making threw, by an error that may pass. */
+const hasFailed = (made: ModelResult): boolean => 'fallback' in made && made.fallback === 'failed';
+
 /**
  * The models of the shape files, from the store or made and kept: all of them, drawn or not. A file
  * that throws is not kept, as its error may pass. An error that ends the run is thrown on, once
@@ -331,7 +336,7 @@ export async function modelsOf(
             o.err(`${shapeFileName(input.file)}: the run stopped while this tower was modelled`);
             throw error;
           }),
-        keeps: (made) => !('fallback' in made && made.fallback === 'failed')
+        keeps: (made) => !hasFailed(made)
       }
     );
   } finally {
@@ -423,10 +428,13 @@ const readRows = (path: string, columns: string): string =>
  * A database holding `render_pieces` and `parcels` as `solids` meshes them: the lock's sources
  * less building-solids normalised and loaded, the chosen outlines, the SQL through 50_clip.sql and
  * the render boxes (76). Checks nothing: the caller verifies the lock and the raw cache first. The
- * normalised files go in a temporary folder removed once loaded.
+ * normalised files go in a temporary folder removed once loaded. `lock`: the one at `lockPath`, from
+ * a caller that has read it.
  */
-export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
-  const lock = readLock(o.lockPath);
+export async function loadSolidsDb(
+  o: SolidsCommandOpts,
+  lock: Lock = readLock(o.lockPath)
+): Promise<Duck> {
   const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
   const norm = mkdtempSync(join(tmpdir(), 'sfh-solids-norm-'));
   const db = await openDuck({ vars: MAP_SQL_VARS });
@@ -619,7 +627,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
 
   const fitsParquet = roofFitsFileOf(lock, o.rawDir, o.byName);
   if (!fitsParquet) out(`no ${ROOF_FITS_ID}: every building is meshed from its boxes`);
-  const db = await loadSolidsDb(o);
+  const db = await loadSolidsDb(o, lock);
   // made once the load has returned, so a failed load leaves no work folder behind
   const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
   const { cutter, assemble } = o;
@@ -627,7 +635,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const keeper = keeperFor({ keptDir, force: o.force, out });
   try {
     const plain = (bids?: string[]) =>
-      todayOf(db, { ...o, code: workCode.today }, keeper, bids, { cutter, assemble });
+      todayOf(db, { fitsParquet, code: workCode.today }, keeper, bids, { cutter, assemble });
     const sites = await sitesOf(
       db,
       new Map([...shapes].map(([bid, file]) => [bid, replacedBy(file)]))
@@ -652,6 +660,8 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
         err
       });
       towers = towersOf(shapes, (bid) => models.read(bid));
+      const failed = [...shapes].filter(([bid]) => hasFailed(models.read(bid)));
+      if (failed.length) o.onFailedModels?.(failed.map(([, file]) => shapeFileName(file)));
     }
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
     const today = await plain();

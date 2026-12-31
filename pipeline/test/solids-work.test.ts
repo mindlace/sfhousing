@@ -27,6 +27,7 @@ import {
   MODEL_WORK_CODE,
   modelTools,
   modelWork,
+  projectionOf,
   type ModelInput,
   type ModelResult
 } from '../lib/towers/made';
@@ -149,7 +150,7 @@ describe('the plain shape of one building', () => {
   it('is what the towers are compared with', async () => {
     const keeper = keeperFor({ keptDir: null, out: () => {} });
     try {
-      const run = await todayOf(db, { ...mini, code: 'test' }, keeper, ['b13', 'b14']);
+      const run = await todayOf(db, { fitsParquet, code: 'test' }, keeper, ['b13', 'b14']);
       expect(run).toMatchObject({ made: 2, kept: 0 });
       for (const bid of ['b13', 'b14'])
         expect(unpackPieces(run.read(bid))).toEqual(await todayPieces(db, mini, [bid]));
@@ -193,6 +194,22 @@ describe('the model of one file', () => {
     expect(Math.round(made.pastM * 100) / 100).toBe(
       (await read(SOLIDS_FILES.buildings, 'model_past_m')).model_past_m
     );
+  });
+
+  it('is keyed on where a point is put, beside the version of what puts it', async () => {
+    expect(tools.projects).toMatch(/^\S+ -122\.\d{6,} 37\.\d{6,}$/);
+    // another grid or database for PROJ, the extension's version the same
+    const moved = {
+      ...tools.db,
+      all: async <T>(sql: string) =>
+        (await tools.db.all<Record<string, unknown>>(sql)).map((row) =>
+          typeof row.lng === 'number' ? { ...row, lng: row.lng + 1e-9 } : row
+        ) as T[]
+    };
+    expect(await projectionOf(tools.db)).toBe(tools.projects);
+    const other = await projectionOf(moved);
+    expect(other).not.toBe(tools.projects);
+    expect(other.split(' ')[0]).toBe(tools.projects.split(' ')[0]);
   });
 
   it('is keyed on the code that projects it', () => {

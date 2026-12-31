@@ -105,7 +105,12 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
     if (slot < keeper.sample) sample[slot] = { at, id, file, text };
   }
   for (const { id, file, text } of sample.sort((a, b) => a.at - b.at)) {
-    if ((await make(text)) !== readFileSync(file, 'utf8')) {
+    const again = await make(text);
+    if (again !== readFileSync(file, 'utf8')) {
+      if (keeps && !keeps(JSON.parse(again) as R))
+        throw new Error(
+          `${step}: the check of ${id} failed, which says nothing of the result kept: ${again}`
+        );
       throw new Error(
         `${step}: the kept result of ${id} is not what its inputs give: run it again with --force`
       );

@@ -34,7 +34,7 @@ export interface SolidsReuseOpts extends SolidsCommandOpts {
  * solidsCommand, skipped when an earlier run with the same code, config, shapes and inputs left its
  * files in raw: the lock entry is restored from the index and nothing is derived. A lock whose
  * building-outlines, building-roof-fits or building-fronts entry the command refuses always goes
- * to the command.
+ * to the command. A run with a model that failed is not indexed, so that the next one makes it.
  */
 export async function solidsReusing(
   o: SolidsReuseOpts,
@@ -87,12 +87,21 @@ export async function solidsReusing(
           return 0;
         }
       }
-      const exit = await run(cmd);
+      let failed: string[] = [];
+      const onFailedModels = (files: string[]) => {
+        failed = files;
+      };
+      const exit = await run({ ...cmd, onFailedModels });
       if (exit !== 0) return exit;
       const entry = readLock(o.lockPath).sources.find((s) => s.id === SOLIDS_ID);
       if (!entry) return exit;
       const sha = inputsFileOf(entry, SOLIDS_INDEXED).sha256;
-      if (sha === key) writeArtifactIndex(indexDir, key, entry);
+      if (failed.length)
+        out(
+          `solids: not indexed: ${failed.length} model${failed.length > 1 ? 's' : ''} failed, ` +
+            `and the next run makes ${failed.length > 1 ? 'them' : 'it'} again: ${failed.join(', ')}`
+        );
+      else if (sha === key) writeArtifactIndex(indexDir, key, entry);
       else out(`solids: not indexed: the run's inputs ${sha} are not ${key}`);
       return exit;
     },

@@ -245,6 +245,30 @@ describe('keepEach', () => {
     expect(files()).toHaveLength(1);
   });
 
+  it('stops when a check fails with a result that is not to be kept, and leaves the kept one', async () => {
+    let fails = false;
+    const run = () =>
+      keepEach(
+        { ...keeper, sample: 5 },
+        {
+          step: 'boxes',
+          code: 'c',
+          items: some(2),
+          work: ({ n }) => (fails && n === 1 ? { failed: 'no room' } : { n }),
+          keeps: (result) => !('failed' in result)
+        }
+      );
+    await run();
+    const before = files().map((f) => readFileSync(f, 'utf8'));
+    fails = true;
+    await expect(run()).rejects.toThrow(
+      'boxes: the check of b01 failed, which says nothing of the result kept: {"failed":"no room"}'
+    );
+    expect(files().map((f) => readFileSync(f, 'utf8'))).toEqual(before);
+    fails = false;
+    expect(await run()).toMatchObject({ made: 0, kept: 2 });
+  });
+
   it('refuses an id that comes twice', async () => {
     const { work } = doubling();
     const items = [...some(2), ...some(1, 5)];

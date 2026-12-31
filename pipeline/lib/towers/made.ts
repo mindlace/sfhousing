@@ -9,6 +9,7 @@ import { createCutter, type Cutter } from '../solids/cut.js';
 import { shapeMesh } from './join.js';
 import {
   curvedFallback,
+  lngLatOf,
   modelBuilding,
   modelFit,
   modelLngLat,
@@ -47,17 +48,29 @@ export interface ModelTools {
   cutter: Cutter;
 }
 
+/** The point of EPSG:7131, in the city, that `projectionOf` places. */
+const A_POINT: [number, number] = [50_000, 25_000];
+
 /**
- * A DuckDB with no table in it, which only turns coordinates, and the library that cuts. `projects`:
- * the version of what turns them, DuckDB's spatial extension, which is installed apart from the
- * package and so is not in the code's hash.
+ * What turns the coordinates, as no hash of the code tells it: the version of DuckDB's spatial
+ * extension, which is installed apart from the package, and where it puts one point, which also
+ * tells PROJ's environment (`PROJ_DATA`, `PROJ_NETWORK`) and two builds under one version.
+ */
+export async function projectionOf(db: Duck): Promise<string> {
+  const [{ version }] = await db.all<{ version: string }>(
+    "SELECT extension_version AS version FROM duckdb_extensions() WHERE extension_name = 'spatial'"
+  );
+  return [version, ...(await lngLatOf(db, [A_POINT]))].join(' ');
+}
+
+/**
+ * A DuckDB with no table in it, which only turns coordinates, and the library that cuts.
+ * `projects`: `projectionOf` it.
  */
 export async function modelTools(): Promise<ModelTools & { projects: string; close(): void }> {
   const db = await openDuck();
   try {
-    const [{ projects }] = await db.all<{ projects: string }>(
-      "SELECT extension_version AS projects FROM duckdb_extensions() WHERE extension_name = 'spatial'"
-    );
+    const projects = await projectionOf(db);
     return { db, projects, cutter: await createCutter(), close: () => db.close() };
   } catch (error) {
     db.close();

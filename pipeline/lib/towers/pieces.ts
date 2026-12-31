@@ -112,7 +112,7 @@ const settled = (v: number): number => Math.round(v * 1e6) / 1e6;
 const POINTS_A_QUERY = 1000;
 
 /** Points of EPSG:7131 as lng, lat pairs. */
-async function lngLatOf(db: Duck, points: readonly Point2[]): Promise<Float64Array> {
+export async function lngLatOf(db: Duck, points: readonly Point2[]): Promise<Float64Array> {
   const pairs: number[] = [];
   for (let first = 0; first < points.length; first += POINTS_A_QUERY) {
     const asked = points.slice(first, first + POINTS_A_QUERY);

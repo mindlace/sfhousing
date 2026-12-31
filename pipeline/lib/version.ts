@@ -67,7 +67,7 @@ export const BOXES_CODE_PATHS = [
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
  * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the code of the hand-made
  * towers (`pipeline/lib/towers`; their files are hashed apart, by what they say: `shapesHash`,
- * lib/solids/artifact.ts), the house fronts' kit and its join
+ * lib/towers/shapes-hash.ts), the house fronts' kit and its join
  * (`pipeline/lib/front-kit`, the places, the index of outlines and the face codec they import), the
  * roof error and the LiDAR reader that choose a house's body, the thresholds, the load and SQL that
  * render the boxes (render-boxes.ts `loadRenderBoxes`, 76) with that SQL's variables, the z15 grid
