@@ -81,7 +81,9 @@ describe("the table of sizes of the Bay Bridge's western span", () => {
       'bracingUnseen',
       'lowerRoadStrutHalf',
       'cableCoverFoot',
-      'w4EndsUnseen'
+      'w4EndsUnseen',
+      'ropeWidth',
+      'trussTop'
     ]);
   });
 });

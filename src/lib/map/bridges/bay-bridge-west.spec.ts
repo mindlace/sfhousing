@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bayBridgeWest } from './bay-bridge-west';
 import { roadZ, type TowerName } from './bay-bridge-west-sizes';
+import { cableCentreZ, cableLine, ropeLines } from './bay-bridge-west-spans';
 import { braceLines } from './bay-bridge-west-towers';
 import type { Pair, Point } from './parts';
 import { crossesBox, isInside, onlyParts, unmatchedEdges, volume } from './test/surface';
@@ -73,8 +74,8 @@ describe("the Bay Bridge's western span", () => {
     }
   });
 
-  it('stays under 40,000 triangles', () => {
-    expect(mesh.indices.length / 3).toBeLessThan(40_000);
+  it('stays under 40,000 triangles, with 3,000 left for the land ends', () => {
+    expect(mesh.indices.length / 3).toBeLessThan(37_000);
   });
 
   it('has the parts of each tower and of the central anchorage', () => {
@@ -584,5 +585,284 @@ describe('the central anchorage W4', () => {
     const floor = faceBetween(body, 60, 90, (z) => [20, 0.5, z]);
     expect(floor).toBeGreaterThan(slab[0]);
     expect(floor).toBeLessThan(slab[1]);
+  });
+});
+
+/** BB "Cables": each span's parabola, the cable's TOP: a, the vertex's X and height, to X. */
+const PARABOLAS: [a: number, at: number, low: number, to: number][] = [
+  [6.131e-4, -1454.1, 56.21, -1083.7],
+  [5.714e-4, -748.4, 75.92, -379.4],
+  [6.122e-4, -35.8, 81.51, 0],
+  [6.088e-4, 34.8, 81.51, 379.3],
+  [5.729e-4, 748.5, 75.72, 1083.6],
+  [6.163e-4, 1452.5, 56.37, Infinity]
+];
+const cableTop = (x: number): number => {
+  const [a, at, low] = PARABOLAS.find(([, , , to]) => x <= to)!;
+  return a * (x - at) ** 2 + low;
+};
+
+/** BB 7: each span's first node, panel and last k. */
+const SPANS: [first: number, panel: number, last: number][] = [
+  [-1437.15, 9.2375, 38],
+  [-1081.25, 9.2027, 76],
+  [-376.97, 9.2372, 38],
+  [25.91, 9.2378, 38],
+  [381.83, 9.2016, 76],
+  [1085.88, 9.2395, 38]
+];
+
+const SIDES = [
+  { name: 'north-west', side: 1 },
+  { name: 'south-east', side: -1 }
+] as const;
+
+/** The height of a line at x, straight between its points. */
+const lineZ = (line: readonly Point[], x: number): number => {
+  const next = line.findIndex(([at]) => at >= x);
+  const [a, b] = [line[next - 1], line[next]];
+  return a[2] + ((b[2] - a[2]) * (x - a[0])) / (b[0] - a[0]);
+};
+
+describe('the cables', () => {
+  it('have the parts of the spans', () => {
+    const kinds = Object.fromEntries(mesh.parts.map((p) => [p.name, p.kind]));
+    expect(kinds).toMatchObject({
+      'north-west cable': 'cable',
+      'south-east cable': 'cable',
+      'north-west ropes': 'rope',
+      'south-east ropes': 'rope',
+      truss: 'truss'
+    });
+  });
+
+  it('hang as the scan has them', () => {
+    const xs = [-1300, -1200, -900, -748, -500, -200, -36, 35, 200, 500, 748, 900, 1200, 1300];
+    for (const x of xs)
+      expect(Math.abs(cableCentreZ(x) + 0.365 - cableTop(x)), `x ${x}`).toBeLessThan(0.1);
+    for (const { name, side } of SIDES) {
+      const cable = onlyParts(mesh, [`${name} cable`]);
+      for (const x of xs) {
+        const top = faceBetween(cable, cableTop(x) - 0.365, cableTop(x) + 1, (z) => [
+          x,
+          side * 10.06,
+          z
+        ]);
+        expect(Math.abs(top - cableTop(x)), `${name} x ${x}`).toBeLessThan(0.15);
+      }
+    }
+  });
+
+  it('run from within W1 to within the Yerba Buena anchorage, each on its own side', () => {
+    for (const { side } of SIDES) {
+      const line = cableLine(side);
+      expect(line.every(([, y]) => Math.abs(y - side * 10.06) < 1e-9)).toBe(true);
+      expect(line.every(([x], i) => i === 0 || x > line[i - 1][0])).toBe(true);
+      // no longer a step than the Golden Gate's, but where the cable is inside W4
+      const long = line.slice(1).filter(([x], i) => x - line[i][0] > 15.22);
+      expect(long.map(([x]) => x)).toEqual([24.3]);
+      // W1 is X -1446.5 to -1434.6, the anchorage 1431 to 1476.5
+      expect(line[0][0]).toBeGreaterThan(-1446.5);
+      expect(line[0][0]).toBeLessThan(-1434.6);
+      expect(line.at(-1)![0]).toBeGreaterThan(1431);
+      expect(line.at(-1)![0]).toBeLessThan(1476.5);
+    }
+  });
+
+  it('pass through every tower top and into W4', () => {
+    for (const { side } of SIDES) {
+      const line = cableLine(side);
+      for (const { name, x } of TOWERS) {
+        const [near] = [...line].sort((a, b) => Math.abs(a[0] - x) - Math.abs(b[0] - x));
+        expect(isInside(onlyParts(mesh, [`${name} top`]), near), `${name} ${side}`).toBe(true);
+      }
+      const walls = onlyParts(mesh, ['W4 walls']);
+      for (const x of [-24, 0, 24])
+        expect(isInside(walls, [x, side * 10.06, lineZ(line, x)]), `W4 ${x}`).toBe(true);
+    }
+  });
+});
+
+describe('the ropes', () => {
+  const xsOf = (side: number): number[] =>
+    ropeLines()
+      .filter((r) => r.side === side)
+      .map((r) => r.foot[0])
+      .sort((a, b) => a - b);
+
+  it('hang at every panel point but the two ends of a span, alike on both sides', () => {
+    expect(xsOf(1)).toEqual(xsOf(-1));
+    const xs = xsOf(1);
+    let used = 0;
+    for (const [first, panel, last] of SPANS) {
+      const within = xs.filter((x) => x > first + 1 && x < first + panel * last - 1);
+      used += within.length;
+      expect(within, `span at ${first}`).toHaveLength(last - 1);
+      expect(Math.abs(within[0] - (first + panel)), `first of ${first}`).toBeLessThan(0.05);
+      // BB: 9.20 m in the two main spans on each side, 9.24 in the others
+      const spacing = last === 76 ? 9.2 : 9.24;
+      for (let i = 1; i < within.length; i++)
+        expect(Math.abs(within[i] - within[i - 1] - spacing), `${within[i]}`).toBeLessThan(0.01);
+    }
+    expect(used).toBe(xs.length);
+  });
+
+  // BB 7 has 11.6 to 11.8; its own table gives 11.52 by W6, whose first node is 2.28 from 1083.6
+  it('begin 11.5 to 11.8 m from a tower, so none stands at one', () => {
+    for (const { name, x } of TOWERS)
+      for (const way of [1, -1]) {
+        const nearest = Math.min(
+          ...xsOf(1)
+            .map((at) => way * (at - x))
+            .filter((d) => d > 0)
+        );
+        expect(nearest, `${name} ${way}`).toBeGreaterThan(11.5);
+        expect(nearest, `${name} ${way}`).toBeLessThan(11.85);
+      }
+  });
+
+  it('each reach from the truss to the cable and are drawn', () => {
+    const truss = onlyParts(mesh, ['truss']);
+    const loose: string[] = [];
+    for (const { name, side } of SIDES) {
+      const drawn = onlyParts(mesh, [`${name} ropes`]);
+      const line = cableLine(side);
+      for (const { foot, head } of ropeLines().filter((r) => r.side === side)) {
+        const [x, y, z] = foot;
+        if (!isInside(truss, foot)) loose.push(`${name} ${x} foot`);
+        if (!(Math.abs(head[2] - lineZ(line, x)) < 0.05)) loose.push(`${name} ${x} head`);
+        if (!(head[2] - z > 0.5)) loose.push(`${name} ${x} short`);
+        if (!isInside(drawn, [x + 0.01, y + 0.01, (z + head[2]) / 2]))
+          loose.push(`${name} ${x} not drawn`);
+      }
+      // 0.068 m across
+      const xs = new Set(pointsOf(`${name} ropes`).map(([x]) => x - ropeNear(x)));
+      expect(Math.max(...[...xs].map(Math.abs)), name).toBeCloseTo(0.034, 3);
+    }
+    expect(loose).toEqual([]);
+    // a ray through the whole truss for every rope
+  }, 60_000);
+});
+
+/** The X of the rope nearest to x. */
+function ropeNear(x: number): number {
+  const all = ropeLines().map((r) => r.foot[0]);
+  return all.reduce((best, at) => (Math.abs(at - x) < Math.abs(best - x) ? at : best), all[0]);
+}
+
+describe('the stiffening truss', () => {
+  const truss = () => onlyParts(mesh, ['truss']);
+  /** Inside the truss's width. */
+  const Y = 10;
+
+  it('follows the road', () => {
+    const part = truss();
+    const off: string[] = [];
+    for (let at = -1400; at <= 1400; at += 50) {
+      const span = SPANS.find(([first, panel, last]) => at < first + panel * last);
+      if (!span || at < span[0]) continue;
+      const [first, panel] = span;
+      // the middle of a panel, clear of the posts and diagonals
+      const x = first + (Math.floor((at - first) / panel) + 0.5) * panel;
+      const middle = roadZ(x) - 9.74;
+      for (const y of [Y, -Y]) {
+        const faces = [-1, 1].map((way) =>
+          faceBetween(part, middle, middle + way * 1.5, (z) => [x, y, z])
+        );
+        const found = (faces[0] + faces[1]) / 2;
+        if (!(Math.abs(found - middle) < 0.1)) off.push(`${x} ${y}: ${found - roadZ(x)}`);
+        // 9.28 to 10.2 under the road
+        if (!(Math.abs(faces[1] - faces[0] - 0.92) < 0.05)) off.push(`${x} ${y} deep`);
+      }
+    }
+    expect(off).toEqual([]);
+  });
+
+  it('has its top chord 0.6 under the road', () => {
+    const part = truss();
+    for (const x of [-900, -200, 200, 900]) {
+      const span = SPANS.find(([first, panel, last]) => x < first + panel * last)!;
+      const at = span[0] + (Math.floor((x - span[0]) / span[1]) + 0.5) * span[1];
+      const middle = roadZ(at) - 0.6;
+      const faces = [-1, 1].map((way) =>
+        faceBetween(part, middle, middle + way * 1.5, (z) => [at, Y, z])
+      );
+      expect(Math.abs((faces[0] + faces[1]) / 2 - middle), `${x}`).toBeLessThan(0.1);
+    }
+  });
+
+  it('has a post at every panel point', () => {
+    const part = truss();
+    const bare: number[] = [];
+    for (const [first, panel, last] of SPANS)
+      for (let k = 1; k < last; k++) {
+        const x = first + panel * k;
+        if (!isInside(part, [x, Y, roadZ(x) - 5])) bare.push(x);
+      }
+    expect(bare).toEqual([]);
+  });
+
+  it('the diagonals meet low where they were read', () => {
+    const part = truss();
+    // BB "Stiffening truss", each with the panel of its span, and the next low node
+    const read: [x: number, panel: number][] = [
+      [-1062.8, 9.203],
+      [400.3, 9.201],
+      [-1418.8, 9.24],
+      [-358.6, 9.24],
+      [44.35, 9.24],
+      [1104.4, 9.24]
+    ];
+    for (const [low, panel] of read)
+      for (const x of [low, low + 2 * panel]) {
+        // BB: they meet 9.6 under the road, the top chord 0.6 under it; 1.1 up from there
+        const along = (1.1 * panel) / 9;
+        const filled = (at: number) => isInside(part, [at, Y, roadZ(at) - 8.5]);
+        for (const way of [1, -1]) {
+          expect(filled(x + way * along), `${x} ${way}`).toBe(true);
+          // at the high node beside it they are not there
+          expect(filled(x + panel + way * along), `${x + panel} ${way}`).toBe(false);
+        }
+      }
+  });
+
+  it('leaves room for the lower road', () => {
+    const part = truss();
+    for (let x = -1440; x < 1440; x += 20) {
+      const [a, b] = [roadZ(x), roadZ(x + 20)];
+      const box = {
+        x: [x, x + 20] as Pair,
+        y: [-9.5, 9.5] as Pair,
+        z: [Math.max(a, b) - 9.6, Math.min(a, b) - 6.8] as Pair
+      };
+      expect(crossesBox(part, box), `${x}`).toBe(0);
+    }
+  });
+
+  it('stops at each tower and at W4', () => {
+    const part = truss();
+    const points = pointsOf('truss');
+    const all = { y: [-20, 20] as Pair, z: [0, 100] as Pair };
+    // BB 7: 2.4 from a tower's centre, at X +-25.9 by W4
+    const stops = [...TOWERS.map((t) => [t.name, t.x, 2.4] as const), ['W4', 0, 25.9] as const];
+    for (const [name, x, clear] of stops) {
+      const within = { x: [x - clear + 0.05, x + clear - 0.05] as Pair, ...all };
+      expect(crossesBox(part, within), name).toBe(0);
+      for (const way of [1, -1]) {
+        const nearest = Math.min(...points.map(([at]) => way * (at - x)).filter((d) => d > 0));
+        expect(nearest, `${name} ${way}`).toBeLessThan(clear + 0.2);
+      }
+    }
+    for (const { name, x } of TOWERS) {
+      const legs = onlyParts(mesh, [`${name} legs`]);
+      const inside = points.filter((p) => Math.abs(p[0] - x) < 8 && isInside(legs, p));
+      expect(inside, name).toEqual([]);
+    }
+  });
+
+  it('runs out to W1 and into the Yerba Buena anchorage', () => {
+    const xs = pointsOf('truss').map(([x]) => x);
+    expect(Math.abs(Math.min(...xs) - -1437.15)).toBeLessThan(0.05);
+    expect(Math.abs(Math.max(...xs) - 1436.98)).toBeLessThan(0.05);
   });
 });

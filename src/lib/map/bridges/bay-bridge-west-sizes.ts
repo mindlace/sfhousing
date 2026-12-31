@@ -283,6 +283,40 @@ const w4Tiers: readonly Tier[] = [
   }
 ];
 
+/** A cable's top over one span: top = `by` (x - `at`)² + `low`. */
+export interface CableCurve {
+  by: number;
+  at: number;
+  low: number;
+}
+
+// from W1 to Yerba Buena
+const cableCurves: readonly CableCurve[] = [
+  { by: 6.131e-4, at: -1454.1, low: 56.21 },
+  { by: 5.714e-4, at: -748.4, low: 75.92 },
+  { by: 6.122e-4, at: -35.8, low: 81.51 },
+  { by: 6.088e-4, at: 34.8, low: 81.51 },
+  { by: 5.729e-4, at: 748.5, low: 75.72 },
+  { by: 6.163e-4, at: 1452.5, low: 56.37 }
+];
+
+/** A span's panel points: at `first` + `panel` k, k from 0 to `last`; even k low, odd k high. */
+export interface NodeSpan {
+  first: number;
+  panel: number;
+  last: number;
+}
+
+// from W1 to Yerba Buena
+const nodeSpans: readonly NodeSpan[] = [
+  { first: -1437.15, panel: 9.2375, last: 38 },
+  { first: -1081.25, panel: 9.2027, last: 76 },
+  { first: -376.97, panel: 9.2372, last: 38 },
+  { first: 25.91, panel: 9.2378, last: 38 },
+  { first: 381.83, panel: 9.2016, last: 76 },
+  { first: 1085.88, panel: 9.2395, last: 38 }
+];
+
 export const SIZES = {
   road: {
     source: 'decks',
@@ -470,6 +504,60 @@ export const SIZES = {
     x: [5.2, 15.5],
     half: { foot: 1.4, top: 0.7 },
     rise: 0.72
+  },
+  cable: { source: 'scan', from: 'BB "Cables": |Y| of their centres', y: 10.06 },
+  cableWidth: { source: 'drawing', from: 'H356: 28 3/4 inches across', radius: 0.365 },
+  cableCurves: {
+    source: 'scan',
+    from: 'BB "Cables": the parabolas of the six spans, the top of the cable',
+    spans: cableCurves
+  },
+  cableStations: {
+    source: 'fit',
+    from: "points at equal steps, no longer than the Golden Gate's",
+    step: 15.2
+  },
+  cableEnds: {
+    source: 'fit',
+    from: "until the ends are built: at W1's cable bent (H366) and where BB 1's hood begins",
+    x: [-1440.3, 1444.4] as Pair
+  },
+  ropeWidth: {
+    source: 'guess',
+    from: "the plan's 0.068 for a group; H389 draws four ropes of 0.057 each",
+    across: 0.068
+  },
+  ropeLeast: { source: 'fit', from: 'a shorter rope is left out', length: 0.5 },
+  trussNodes: { source: 'scan', from: 'BB 7: every diagonal was found', spans: nodeSpans },
+  trussEnds: {
+    source: 'scan',
+    from: "BB 7: how far from a tower's centre and from X 0 the chords stop; the outer two ends",
+    fromTower: 2.4,
+    fromW4: 25.9,
+    west: -1437.15,
+    east: 1436.98
+  },
+  truss: {
+    source: 'scan',
+    from: 'BB "Stiffening truss": |Y| 9.55 to 10.5, kept 0.03 in from 10.5, clear of the wings',
+    y: 10,
+    across: 0.93,
+    bottomBelow: 9.74,
+    bottomDeep: 0.92
+  },
+  trussTop: {
+    source: 'guess',
+    from: 'BB: hidden under the slab, inferred from the diagonals (H389: 9.14 between chords)',
+    below: 0.6,
+    deep: 0.92
+  },
+  trussWeb: {
+    source: 'scan',
+    from: 'read for the model off the points, seen from the side',
+    post: 0.4,
+    diagonal: 0.5,
+    // under the road, where two diagonals meet at a low node (BB "Stiffening truss")
+    meetBelow: 9.6
   }
 } satisfies Record<string, Sized & Record<string, unknown>>;
 
