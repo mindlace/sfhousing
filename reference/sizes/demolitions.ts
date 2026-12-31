@@ -399,7 +399,12 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     };
     if (share) {
       const amount = (value: number): Amount => {
-        const part = amountFrom({ value, source: 'planning-share', from: share.from, ...of });
+        const part = amountFrom({
+          value,
+          source: 'planning-share-stated',
+          from: share.from,
+          ...of
+        });
         return { ...part, low: 0, high: Math.max(share.whole, part.high) };
       };
       const size: ThingSize = {

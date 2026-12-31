@@ -5,7 +5,8 @@ import type { LookedAt, Why } from './looked';
 export const sourceText: Record<SizeSource, string> = {
   planning: "Planning's figure",
   'planning-share': "a share of Planning's figure, by the shapes",
-  'planning-share-stated': "a share of Planning's figure, by the homes or stories stated",
+  'planning-share-stated':
+    "a share of Planning's figure, by the homes or stories stated, or evenly",
   roll: 'the tax roll',
   shape: "the building's shape",
   footprint: 'footprint times stories',

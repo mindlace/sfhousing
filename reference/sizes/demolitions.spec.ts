@@ -274,12 +274,13 @@ describe("Planning's floor before the work", () => {
     const ids = (...columns: string[]) => columns.map((c) => `figure#${CASE}:floorAreaBefore:${c}`);
     // Offices to the one that names them, evenly where two do; any part may be the whole.
     const offices = of([{}, { uses: 'office,industrial' }], { office: 8_000, industrial: 5_000 });
-    const part = { mark: 'estimated', source: 'planning-share', low: 0, high: 13_000 };
+    const part = { mark: 'estimated', source: 'planning-share-stated', low: 0, high: 13_000 };
     expect(offices[A]).toMatchObject({
       total: { ...part, squareFeet: 4_000, from: ids('office:8000', 'industrial:5000') },
       flags: []
     });
-    expect(offices[OTHER].total).toMatchObject({ ...part, squareFeet: 9_000 });
+    // The high of a part is its own where that is over the whole.
+    expect(offices[OTHER].total).toMatchObject({ ...part, squareFeet: 9_000, high: 18_000 });
     expect(uses(offices[OTHER])).toEqual({ office: 4_000, industrial: 5_000 });
     // By the homes that both state.
     const homes = (homesRemoved: number) => ({ uses: 'housing', figures: { homesRemoved } });
@@ -292,7 +293,7 @@ describe("Planning's floor before the work", () => {
     const rolls = [run('0001002', 5_000, old)];
     const rest = of([{}, {}], { office: 8_000 }, { rolls });
     expect(rest[OTHER]).toMatchObject({ total: { squareFeet: 5_000, source: 'roll' } });
-    expect(rest[A].total).toMatchObject({ squareFeet: 3_000, low: 0, high: 3_750 });
+    expect(rest[A].total).toMatchObject({ squareFeet: 3_000, low: 0, high: 6_000 });
     // Too little is left to be floor; a use that stays; another work on what stood there.
     expect(of([{}, {}], { office: 5_200 }, { rolls })[A].total).toBeNull();
     expect(of([{}, {}], { housing: 40_000 })[A].total).toBeNull();
