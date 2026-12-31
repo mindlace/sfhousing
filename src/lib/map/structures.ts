@@ -163,7 +163,7 @@ export function placeStructures(o: {
     o.layer.replaceDecks(new Set(replaced));
   }
 
-  /** In the table's order; a bridge's build is tens of milliseconds, so each has a task of its own. */
+  /** In the table's order; a build takes tens of milliseconds, so each gets its own task. */
   async function placeAll(): Promise<void> {
     const wanted = o.models.filter((m) => o.structures.has(m.structure));
     for (const [i, m] of wanted.entries()) {

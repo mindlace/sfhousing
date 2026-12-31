@@ -159,12 +159,14 @@ describe('made bridge models', () => {
   });
 
   /** Two bridges, the second north of the first's deck, and what has happened, in order. */
-  async function two(onPage: (undo: () => void) => void) {
+  async function two(onPage: (undo: () => void, standing: number) => void) {
     const m = await mountDecks({ decks: DECKS, camera: TOP });
+    // in before the start: only the placing's own wait lets the page's task in between
+    const mesh = await loadGlb(twoBoxesUrl);
     const order: string[] = [];
     const second = vi.fn(() => {
       order.push('B');
-      return loadGlb(twoBoxesUrl);
+      return Promise.resolve(mesh);
     });
     let paged!: () => void;
     const page = new Promise<void>((resolve) => (paged = resolve));
@@ -173,10 +175,10 @@ describe('made bridge models', () => {
       // a task of the page's own, waiting while the first is built
       setTimeout(() => {
         order.push('page');
-        onPage(undo);
+        onPage(undo, count(m));
         paged();
       });
-      return loadGlb(twoBoxesUrl);
+      return Promise.resolve(mesh);
     };
     const undo: () => void = placeStructures({
       models: [bridge({ load: first }), bridge({ structure: 'other-bridge', load: second })],
@@ -198,7 +200,13 @@ describe('made bridge models', () => {
   });
 
   it('undone while one waits, that one is never built', async () => {
-    const { m, order, second } = await two((undo) => undo());
+    let stood = 0;
+    const { m, order, second } = await two((undo, standing) => {
+      stood = standing;
+      undo();
+    });
+    // the first stood: the second is the one that waited
+    expect(stood).toBe(1);
     // a task queued after the one the second would have waited for
     await new Promise((resolve) => setTimeout(resolve));
     await m.settle();
