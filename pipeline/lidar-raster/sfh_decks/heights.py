@@ -6,8 +6,9 @@ request.json:
   runs       the runs in order, each with its `paint`, `kind`, `flagged`, `joined` (a gap known to
              be a bridge), `levels`, `connectors`, `crosses` and `atEdge` as
              pipeline/lib/decks/runs.ts gives them, its `line` and two `approaches` as [lng, lat,
-             metres along], and `continues`: for each end of a gap the [run, end] it runs on from,
-             or null
+             metres along], `continues`: for each end of a gap the [run, end] it runs on from, or
+             null, and `closedBy`: for each end the sets of runs that close it, as
+             pipeline/lib/decks/ends.ts gives them, each while all its runs are bridges
   ept        {url, cache}, the point cloud; --las files (EPSG:3857) stand in for it in tests
   usgs       path of the USGS GeoTIFF, the ground where the cloud has no point
   jobs, out  processes, and the folder to write to
@@ -407,14 +408,8 @@ class Decks:
     self._edges(np.where(is_lower, [top_of.get(i, np.nan) for i in range(len(first))], self.z))
 
   def is_met(self, k, end):
-    """Whether another deck is at a run's end. A road runs on past a footbridge that ends there."""
-    run = self.runs[k]
-    here = run['connectors'][-end]['id']
-    return any(
-      self.active[other] and (self.kinds[other] != 'path' or run['kind'] == 'path')
-      for other in self.runs_at[here]
-      if other != k
-    )
+    """Whether another deck goes on from a run's end: all the runs of a set that closes it stand."""
+    return any(self.active[closers].all() for closers in self.runs[k]['closedBy'][end])
 
   def solve(self, raised=(), ties=()):
     """The heights of the active runs, `raised` stations (each with its height) held there, and

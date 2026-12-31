@@ -4,30 +4,7 @@ import type { DeckLine, LngLat } from '../lib/decks/artifact';
 import { deckLines, requestRuns, type RunHeights } from '../lib/decks/lines';
 import { alongOf, distanceToLineM, pointAt } from '../lib/decks/polyline';
 import type { BridgeRun } from '../lib/decks/runs';
-
-type Metres = readonly [east: number, north: number];
-const place = ([east, north]: Metres): LngLat => [
-  Math.round((-122.42 + east / 88_117.9) * 1e7) / 1e7,
-  Math.round((37.76 + north / 110_991.9) * 1e7) / 1e7
-];
-
-/** A run through `points`, its ends' connectors named by their places. */
-function runOf(id: string, points: Metres[], over: Partial<BridgeRun> = {}): BridgeRun {
-  const line = points.map(place);
-  const lengthM = alongOf(line).at(-1)!;
-  const name = (at: Metres) => `c${at.join()}`;
-  return {
-    ...{ id, structure: null, paint: 'highway', kind: 'road', flagged: true, line },
-    levels: [[0, 1]],
-    connectors: [
-      { id: name(points[0]), alongM: 0 },
-      { id: name(points.at(-1)!), alongM: lengthM }
-    ],
-    ...{ crosses: [], approaches: [[], []] },
-    ...{ atEdge: [false, false], approachAtEdge: [false, false] },
-    ...over
-  } as BridgeRun;
-}
+import { place, runOf, type Metres } from './deck-run';
 
 type Station = RunHeights['stations'][number];
 
@@ -239,6 +216,74 @@ describe('deckLines', () => {
     ]);
   });
 
+  it('one of two ramps that meet comes down, the other ends against it', () => {
+    const beyond = [place([50, 0]), place([100, 0])];
+    const runs = [
+      runOf(
+        'w1',
+        [
+          [0, 0],
+          [50, 0]
+        ],
+        { approaches: [[], beyond] }
+      ),
+      // given from the join, so the end that closes is its first
+      runOf(
+        'w2',
+        [
+          [50, 0],
+          [0, 6]
+        ],
+        { approaches: [beyond, []] }
+      )
+    ];
+    const heights = [
+      heightsOf(runs[0], undefined, { approachTopM: [[], [9, 8]] }),
+      heightsOf(runs[1])
+    ];
+    const lines = deckLines(runs, heights);
+    expect(lines.map((l) => l.square)).toEqual([
+      [false, false],
+      [true, false]
+    ]);
+    expect(lines.map((l) => l.approaches.map((a) => a.map((at) => at[2])))).toEqual([
+      [[], [9, 8]],
+      [[], []]
+    ]);
+  });
+
+  it('a merged run keeps what closes its two outer ends, whichever way it is turned', () => {
+    // w20 and w9 with a gap between them, read from w9; a road leaves w20's far end straight on
+    const runs = [
+      runOf('w20', [
+        [0, 0],
+        [50, 0]
+      ]),
+      runOf(
+        'w30',
+        [
+          [50, 0],
+          [80, 0]
+        ],
+        { flagged: false }
+      ),
+      runOf('w9', [
+        [80, 0],
+        [120, 0]
+      ]),
+      runOf(
+        'w5',
+        [
+          [0, 0],
+          [-40, 0]
+        ],
+        { paint: 'link' }
+      )
+    ];
+    const merged = flat(runs).find((l) => l.id === 'w9+w30+w20')!;
+    expect(merged.square).toEqual([false, true]);
+  });
+
   it('never moves a line by more than 0.1 m when it thins it', () => {
     const points = Array.from({ length: 61 }, (_, i): Metres => [
       5 * i,
@@ -331,5 +376,22 @@ describe('requestRuns', () => {
     expect(asked[0].line.map((p) => Math.round(p[2]))).toEqual([0, 50]);
     expect(asked[1].joined).toBe(false);
     expect(asked[1].atEdge).toEqual([false, false]);
+  });
+
+  it('says what closes each end, by the place of the runs in the list', () => {
+    const asked = requestRuns([
+      runOf('w1', [
+        [0, 0],
+        [50, 0]
+      ]),
+      runOf('w2', [
+        [90, 0],
+        [50, 0]
+      ])
+    ]) as { closedBy: unknown }[];
+    expect(asked.map((r) => r.closedBy)).toEqual([
+      [[], [[1]]],
+      [[], [[0]]]
+    ]);
   });
 });

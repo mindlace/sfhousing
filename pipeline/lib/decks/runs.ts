@@ -49,7 +49,7 @@ export interface BridgeRun extends Pick<DeckLine, 'id' | 'structure' | 'paint'> 
 }
 
 /** The most a road may turn and still carry on, in degrees. */
-const TURN_LIMIT: Record<BridgeKind, number> = { road: 60, rail: 60, path: 90 };
+export const TURN_LIMIT: Record<BridgeKind, number> = { road: 60, rail: 60, path: 90 };
 /** A line's direction at its end is taken over this far. */
 const DIRECTION_M = 8;
 /** A road that crosses this near a place where it joins the run only meets it. */

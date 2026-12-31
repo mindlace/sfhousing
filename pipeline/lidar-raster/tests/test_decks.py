@@ -91,6 +91,23 @@ def run(name, start, end, *, past=(0, 0), joins=(None, None), level=1, crosses=(
   }
 
 
+def with_closers(runs):
+  """The runs, each with a `closedBy`: where a test gives none, any other run at an end closes it,
+  but no path a road or rail."""
+
+  def closers(k, end):
+    here = runs[k]['connectors'][-end]['id']
+    return [
+      [j]
+      for j, other in enumerate(runs)
+      if j != k
+      and any(c['id'] == here for c in other['connectors'])
+      and (other['kind'] != 'path' or runs[k]['kind'] == 'path')
+    ]
+
+  return [{'closedBy': [closers(k, 0), closers(k, 1)], **run} for k, run in enumerate(runs)]
+
+
 @pytest.fixture
 def decks_of(tmp_path):
   """(heights by run id, measured.json) of runs over a point cloud."""
@@ -100,7 +117,7 @@ def decks_of(tmp_path):
     path = tmp_path / 'points.las'
     write_las(path, x + X0, y + Y0, z, cls, np.ones(x.size), np.ones(x.size))
     usgs = write_usgs(tmp_path / 'usgs.tif', lambda lng, lat: np.zeros_like(lng))
-    request = {**NUMBERS, 'runs': runs, 'usgs': str(usgs), 'jobs': jobs}
+    request = {**NUMBERS, 'runs': with_closers(runs), 'usgs': str(usgs), 'jobs': jobs}
     found, measured, unseen, _ = heights.measure(request, LasSource([str(path)]))
     measure.unseen = unseen
     return {h['id']: h for h in found}, measured
@@ -403,6 +420,46 @@ def test_the_road_past_an_end_is_followed_where_no_other_deck_goes_on(decks_of):
   assert after == []
 
 
+def test_a_ramp_that_keeps_its_way_down_has_its_road_read(decks_of):
+  # two decks meet 5 m up; the road beyond falls to 0 over 40 m
+  decks = [surface((0, 100), (-4, 4), 5, DECK), surface((0, 100), (-40, -4), 5, DECK)]
+  road = surface((100, 160), (-10, 10), lambda x, y: np.maximum(5 - (x - 100) / 8, 0), STREET)
+  runs = [
+    run('keeps', (0, 0), (100, 0), past=(0, 40), joins=(None, 'x'), closedBy=[[], []]),
+    run('ends', (0, -30), (100, 0), past=(0, 40), joins=(None, 'x'), closedBy=[[], [[0]]]),
+  ]
+  found, _ = decks_of(runs, *decks, road)
+  after = found['keeps']['approachTopM'][1]
+  assert len(after) == 20
+  assert after[-1] == pytest.approx(0, abs=0.1)
+  assert found['ends']['approachTopM'] == [[], []]
+  # they still share a height where they meet
+  assert found['keeps']['stations'][-1]['topM'] == found['ends']['stations'][-1]['topM']
+
+
+def test_an_end_opens_when_the_gap_that_closed_it_is_none(decks_of):
+  street = surface((-20, 280), (-20, 20), 0, STREET)
+  # both bridges come down to a street between them
+  top = lambda x, y: np.clip(np.abs(x - 130) - 30, 0, 70) / 10
+  decks = [surface(x, (-7, 7), top, DECK) for x in ((0, 100), (160, 260))]
+  runs = [
+    run('a', (0, 0), (100, 0), past=(0, 40), joins=(None, 'x'), closedBy=[[], [[1]]]),
+    run('gap', (100, 0), (160, 0), joins=('x', 'y'), flagged=False, level=0),
+    run('b', (160, 0), (260, 0), joins=('y', None)),
+  ]
+  runs[1]['continues'] = [[0, 1], [2, 0]]
+  found, _ = decks_of(runs, street, *decks)
+  assert not found['gap']['isBridge']
+  assert found['a']['approachTopM'][1] == pytest.approx([0] * 20, abs=0.2)
+  # a set of two closes nothing once one of the two is gone
+  runs[0]['closedBy'] = [[], [[1, 2]]]
+  found, _ = decks_of(runs, street, *decks)
+  assert len(found['a']['approachTopM'][1]) == 20
+  runs[0]['closedBy'] = [[], [[2]]]
+  found, _ = decks_of(runs, street, *decks)
+  assert found['a']['approachTopM'][1] == []
+
+
 def test_where_the_cloud_has_no_point_the_ground_is_the_usgs_elevation(decks_of):
   far = surface((-900, -800), (-10, 10), 0, STREET)
   found, _ = decks_of([run('a', (0, 0), (60, 0), past=(40, 40), crosses=[(30, 'road')])], far)
@@ -554,7 +611,7 @@ def test_the_files_are_the_same_whatever_the_jobs(tmp_path):
   for jobs in (1, 3):
     out = tmp_path / str(jobs)
     request = tmp_path / f'{jobs}.json'
-    fields = {'runs': runs, 'usgs': str(usgs), 'jobs': jobs, 'out': str(out)}
+    fields = {'runs': with_closers(runs), 'usgs': str(usgs), 'jobs': jobs, 'out': str(out)}
     request.write_text(json.dumps(NUMBERS | fields))
     assert heights.main(['--request', str(request), '--las', str(las)]) == 0
     written.append({f.name: f.read_bytes() for f in out.iterdir()})
