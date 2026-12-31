@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runs } from '../score/score';
-import { guessCode, keptGuesses, MARKET_FILES } from './readings';
+import { theRecord } from '../record/sites';
+import { guessCode, keptGuesses, makeGuesses, MARKET_FILES } from './readings';
 
 const FILES: Record<string, string> = {
   'replay/measures/one.ts': "import { a } from '../lib/a';",
@@ -97,4 +98,20 @@ describe('the kept guesses', () => {
     kept();
     expect(make).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('the guesses on the committed record', () => {
+  const repoRoot = resolve(import.meta.dirname, '../..');
+  const { history, context } = theRecord(repoRoot);
+
+  it('give the pace model work space too, beside its own lines', () => {
+    const [drawn, model] = makeGuesses(repoRoot, history, context, [1, 2]);
+    const work = [...model.cells.keys()].filter((key) => key.startsWith('work/'));
+    expect(new Set(work.map((key) => key.split('|')[0]))).toEqual(
+      new Set(['work/authorised-all', 'work/irregular-all-authorised'])
+    );
+    expect(work).toHaveLength(21 + 2);
+    expect(model.cells.has('pace/homes-authorised|2005')).toBe(true);
+    for (const key of work) expect(drawn.cells.has(key)).toBe(true);
+  }, 60_000);
 });

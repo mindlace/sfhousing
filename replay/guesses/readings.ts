@@ -15,6 +15,7 @@ import { measure } from '../measures';
 import { yearsOf } from '../measures/ranges';
 import type { Runs } from '../score/score';
 import { paceModelGuess, paceModelTerms } from './pace-model';
+import { workModelCells } from './work-model';
 import { recordYearsGuess } from './years';
 
 export const GUESS_IDS = ['record-years', 'pace-model'] as const;
@@ -24,7 +25,8 @@ export type GuessId = (typeof GUESS_IDS)[number];
 export const GUESS_SAYS: Record<GuessId, string> = {
   'record-years': "each year one of the record's own years, drawn at random",
   'pace-model':
-    'from the year before and the change in home price; pace and two irregularity measures'
+    'from the year before and the change in home price, or for all work space authorised the ' +
+    'office vacancy; pace and two irregularity measures'
 };
 
 /** Printed beside a guess's score when the guess is the one reported. */
@@ -43,17 +45,21 @@ export const GUESS_NOTES: Record<GuessId, NonNullable<Engine['notes']>> = {
       'starts from the record of the year before the first',
       'is given no start state'
     ],
-    setToMatchPace: ["the three terms of each pace line, fitted on the record's yearly totals"],
+    setToMatchPace: [
+      "the three terms of each pace line, fitted on the record's yearly totals",
+      'the three terms of all work space authorised, fitted the same way'
+    ],
     eventsGiven: []
   }
 };
 
-/** The year before the window, the readings of it, and the market from its January. */
+/** The year before the window, the readings of it, and a market from its January, new each time. */
 function eveOf(repoRoot: string, record: ReplayedHistory, context: MeasureContext) {
   const eve = yearOf(context.from) - 1;
+  const points = readSeries(repoRoot);
   return {
     before: measure(record, { ...context, from: `${eve}-01-01`, until: `${eve}-12-31` }),
-    market: recordedMarket(readSeries(repoRoot), `${eve}-01`),
+    market: () => recordedMarket(points, `${eve}-01`),
     first: context.from.slice(0, 7),
     years: yearsOf(context).length
   };
@@ -67,16 +73,19 @@ export function makeGuesses(
   seeds: number[]
 ): Runs[] {
   const { before, market, first, years } = eveOf(repoRoot, record, context);
+  const readings = measure(record, context);
+  const model = paceModelGuess(readings, before, market(), first, years, seeds);
+  const work = workModelCells({ record: readings, before, market: market(), first, years, seeds });
   return [
     recordYearsGuess(record, context, seeds),
-    paceModelGuess(measure(record, context), before, market, first, years, seeds)
+    { ...model, cells: new Map([...model.cells, ...work]) }
   ];
 }
 
 /** The pace model's terms on each pace line, with and without stretches of years. */
 export function paceTerms(repoRoot: string, record: ReplayedHistory, context: MeasureContext) {
   const { market, first, years } = eveOf(repoRoot, record, context);
-  return paceModelTerms(measure(record, context), market, first, years);
+  return paceModelTerms(measure(record, context), market(), first, years);
 }
 
 /** The market's committed data. */

@@ -3,11 +3,11 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { importsOf } from '../../reference/lib/imports';
 import { guessCode } from '../guesses/readings';
-import type { Engine, EngineState, ReplayedHistory, Thing } from '../lib/form';
+import type { Engine, EngineState, FloorJob, ReplayedHistory, Thing } from '../lib/form';
 import { measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
-import { workThings } from '../test/work';
+import { approval, job, workThings } from '../test/work';
 import { averageYear } from './average-year';
 import { independent } from './independent';
 import { ENGINES, NO_LAWS, NO_MARKET, NO_START } from './index';
@@ -170,6 +170,93 @@ describe('moving a project', () => {
     expect(new Set(twice.map((p) => p.id)).size).toBe(2);
     expect(new Set(twice.flatMap((p) => p.things.map((t) => t.id))).size).toBe(2);
   });
+
+  const withJobs = (jobs: FloorJob[], sourceOf = to2008) =>
+    movedYears(historyOf([], { projects: [{ id: 'p', things: [thing] }], jobs }), sourceOf);
+  const daysOf = (jobs: FloorJob[] = []) =>
+    jobs.map((j) => [j.id, j.project, ...j.events.flatMap((e) => [e.when, ...e.also])]);
+
+  it("moves a project's jobs with it", () => {
+    // Its own year is 2023, which nothing draws.
+    const own = job({
+      id: 'j',
+      project: 'p',
+      events: { authorised: ['2023-03-01', '2022-12-31'], completed: '2024' }
+    });
+    const drawn = (y: number) => (y === 2008 || y === 2009 ? 2020 : 2005);
+    const { projects, jobs } = withJobs([own], drawn);
+    expect(projects.map((p) => p.id)).toEqual(['p@2008', 'p@2009']);
+    expect(daysOf(jobs)).toEqual([
+      ['j@2008', 'p@2008', '2011-03-01', '2010-12-31', '2012'],
+      ['j@2009', 'p@2009', '2012-03-01', '2011-12-31', '2013']
+    ]);
+  });
+
+  it('leaves the jobs of a project from before the first day where they are', () => {
+    const before = building({ events: { authorised: '2003-05-01' } });
+    const own = job({ id: 'j', project: 'old', events: { completed: '2020-05-01' } });
+    const history = historyOf([], { projects: [{ id: 'old', things: [before] }], jobs: [own] });
+    expect(movedYears(history, to2008).jobs).toEqual([own]);
+  });
+
+  it('moves a job of its own by its own year', () => {
+    const jobs = [
+      // Of a project with no things in the record, by the year it was authorised.
+      job({ id: 'a', project: 'q', events: { filed: '2018-01-01', authorised: '2020-05-01' } }),
+      // Never authorised, by its first event.
+      job({ id: 'b', project: null, events: { filed: '2020-02-01', completed: '2021-05-01' } }),
+      job({ id: 'c', project: null, events: { completed: '2003-05-01' } })
+    ];
+    const moved = withJobs(jobs, (y) => (y === 2008 ? 2020 : 2005)).jobs;
+    expect(daysOf(moved)).toEqual([
+      ['c', null, '2003-05-01'],
+      ['a@2008', 'q@2008', '2006-01-01', '2008-05-01'],
+      ['b@2008', null, '2008-02-01', '2009-05-01']
+    ]);
+  });
+
+  it('moves each part of an approval that grew by its own year, with what became of it', () => {
+    const parts = [
+      approval({ id: 'small', project: 'p', when: ['2010-05-01', '2009'], built: '2012-06-01' }),
+      approval({
+        id: 'more',
+        project: 'p',
+        when: '2020-05-01',
+        built: '2021-06-01',
+        builtLast: '2023',
+        givenBack: '2024-01-01'
+      }),
+      approval({ id: 'open', when: '2010-07-01', builtLast: null })
+    ];
+    const history = historyOf([], { officeApprovals: parts });
+    const drawn = (y: number) => (y === 2008 ? 2020 : y === 2015 ? 2010 : 2005);
+    const [grown, small, open] = movedYears(history, drawn).officeApprovals!;
+    expect(small).toMatchObject({ id: 'small@2015', project: 'p@2015', built: '2017-06-01' });
+    expect(small.when).toEqual({ name: 'entitled', when: '2015-05-01', also: ['2014'] });
+    expect(small).not.toHaveProperty('builtLast');
+    expect(grown).toMatchObject({
+      id: 'more@2008',
+      project: 'p@2008',
+      built: '2009-06-01',
+      builtLast: '2011',
+      givenBack: '2012-01-01'
+    });
+    expect(open).toMatchObject({ project: null, built: null, builtLast: null, givenBack: null });
+  });
+
+  it('moves the day a floor was known, and names the moved thing that holds the same floor', () => {
+    const floor = { uses: [], total: null, byUse: {}, known: '2021-02-01', sameAs: 'permit:9' };
+    expect(moved([{ ...thing, floor }])[0].things[0].floor).toEqual({
+      ...floor,
+      known: '2009-02-01',
+      sameAs: 'permit:9@2008'
+    });
+  });
+
+  it("does not take on the permits the record is unsure of, which are the record's alone", () => {
+    const unsure = [{ what: 'adds' as const, year: 2020, chance: 0.4 }];
+    expect(movedYears(historyOf([], { unsure }), to2008)).not.toHaveProperty('unsure');
+  });
 });
 
 describe('independent projects', () => {
@@ -274,6 +361,22 @@ describe('a run that starts in 1990', () => {
     const mean = drawn.reduce((a, b) => a + b, 0) / drawn.length;
     expect(mean / 15).toBeGreaterThan(55);
     expect(mean / 15).toBeLessThan(65);
+  });
+
+  it('moves the jobs and the approvals of the wrong order as far back as its projects', () => {
+    const made = historyOf(
+      YEARS.map((year) => building({ events: { authorised: `${year}-03-01` } })),
+      {
+        jobs: YEARS.map((year) => job({ events: { completed: `${year}-04-01` } })),
+        officeApprovals: YEARS.map((year) => approval({ when: `${year}-05-01` }))
+      }
+    );
+    const { jobs, officeApprovals, projects } = ran(shuffledYears(made));
+    const years = Array.from({ length: 15 }, (_, i) => String(1990 + i));
+    const yearsOfAll = (days: string[]) => days.map((day) => day.slice(0, 4)).sort();
+    expect(yearsOfAll(projects.map((p) => p.things[0].events[0].when))).toEqual(years);
+    expect(yearsOfAll(jobs!.map((j) => j.events[0].when))).toEqual(years);
+    expect(yearsOfAll(officeApprovals!.map((a) => a.when.when))).toEqual(years);
   });
 
   it('holds nothing dated after its last year', () => {

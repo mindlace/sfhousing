@@ -44,6 +44,7 @@ const guessing = (id: string, homes: number, lines = PACE_LINES): Runs => ({
 vi.mock('../guesses/pace-model', () => ({
   paceModelGuess: () => ({ id: 'pace-model', cells: new Map(), cannotSay: [] })
 }));
+vi.mock('../guesses/work-model', () => ({ workModelCells: () => new Map() }));
 // The command reads a record with nothing in it, on which no fault can show.
 vi.mock('../record/sites', async () => {
   const { CONTEXT, historyOf } = await import('../test/make');
