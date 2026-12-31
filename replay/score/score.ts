@@ -151,7 +151,7 @@ function noiseOf(records: Reading[], runs: Runs, guess: Runs): number {
   return Math.sqrt(squares / Math.max(1, differences.length - 1));
 }
 
-/** The ends of the record's range, where a finding has to hold too: the value, where it has none. */
+/** The ends of the record's range, where a finding has to hold too; the value where it has none. */
 const ENDS: ((record: Reading) => number)[] = [
   ({ value, low }) => low ?? value!,
   ({ value, high }) => high ?? value!
