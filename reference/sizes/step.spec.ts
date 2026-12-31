@@ -295,6 +295,14 @@ describe('the step', () => {
     }
   });
 
+  it("names the energy reports too when the City's lots moved, since they are on them", () => {
+    const { err } = runStep(newDir(), { check: true, behind: () => ['reference/data/lots'] });
+    expect(err).toContain(
+      'run npx tsx reference/cli.ts sizes lots, then npx tsx reference/cli.ts sizes fetch, ' +
+        'then npx tsx reference/cli.ts sizes'
+    );
+  });
+
   it('makes no size while a question has no answer', () => {
     const dataDir = newDir();
     const left = () => ['sizes whole: 3 with no answer'];

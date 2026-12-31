@@ -28,9 +28,9 @@ export interface Sizes {
 const files: z.ZodType<FileEntry[]> = z.array(
   z.strictObject({ bucket: z.string(), items: z.number(), sha256: z.string() })
 );
-/** The files of each folder of rows and the spreads' hash; its other keys are not read here. */
+/** The key, the files of each folder of rows and the spreads' hash; its other fields are not read here. */
 const manifestSchema = z.object({
-  spreads: z.string(),
+  ...{ key: z.string(), spreads: z.string() },
   ...{ things: files, jobs: files, projects: files, lots: files }
 });
 
@@ -44,8 +44,13 @@ function read<T>(path: string, schema: z.ZodType<T>): T {
   return parsed.data;
 }
 
+/** The sizes as they are committed, with the key of what they were made from. */
+export interface CommittedSizes extends Sizes {
+  key: string;
+}
+
 /** `dataDir` is reference/data. */
-export function readSizes(dataDir: string): Sizes {
+export function readSizes(dataDir: string): CommittedSizes {
   const dir = join(dataDir, 'sizes');
   const manifest = read(join(dir, 'manifest.json'), manifestSchema);
   const path = join(dir, 'spreads.json');
@@ -56,6 +61,7 @@ export function readSizes(dataDir: string): Sizes {
   const projects = readRows(join(dir, 'projects'), manifest.projects, projectSizeSchema);
   const lots = readRows(join(dir, 'lots'), manifest.lots, lotShapeSchema);
   return {
+    key: manifest.key,
     things: new Map(things.map((t) => [t.thing, t])),
     jobs: readRows(join(dir, 'jobs'), manifest.jobs, jobSizeSchema),
     projects: new Map(projects.map((p) => [p.project, p])),

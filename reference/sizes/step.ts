@@ -20,8 +20,9 @@ import {
 } from './buildings';
 import { handId, layOver, readHandSizes, type HandSize } from './by-hand';
 import { lotsOf } from './case-of-work';
+import { inOrder, yearIn } from './common';
 import { filedOn } from './days';
-import { inOrder, sizesOfDemolitions, type DemolitionSources } from './demolitions';
+import { sizesOfDemolitions, type DemolitionSources } from './demolitions';
 import { energyFar, type EnergyFloor } from './energy';
 import { extractBehind } from './extract';
 import type { Spreads, ThingSize } from './form';
@@ -31,14 +32,7 @@ import { SIZES_MANIFEST, sizesDir, sizesInputs, type SizesInputs } from './key';
 import { lotShapes, projectSizes } from './projects';
 import type { Sizes } from './read';
 import { splitByUse } from './split';
-import {
-  cleanBuildings,
-  comparisonsOf,
-  holdersOf,
-  measureSpreads,
-  yearIn,
-  type Clean
-} from './spreads';
+import { cleanBuildings, comparisonsOf, holdersOf, measureSpreads, type Clean } from './spreads';
 import { hashOf, prepareRows, writeBucketsOf } from './store';
 import { namedIn, traceAgainst } from './trace';
 
@@ -279,7 +273,9 @@ export function sizesStep(
   const moved = behind(repoRoot, dataDir);
   if (moved.length > 0) {
     for (const name of moved) o.err(`the rolls and shapes are behind on ${name}`);
-    o.err(`run ${RUN} sizes lots, then ${RUN} sizes`);
+    // The energy reports are put on the City's lots too.
+    const energy = moved.includes(`${DATA_DIR}/lots`) ? `, then ${RUN} sizes fetch` : '';
+    o.err(`run ${RUN} sizes lots${energy}, then ${RUN} sizes`);
     return 1;
   }
   const dir = sizesDir(dataDir);

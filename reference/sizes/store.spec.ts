@@ -139,6 +139,7 @@ describe('readSizes', () => {
       flags: []
     };
     const manifest = {
+      key: 'be77753b1385a7fd',
       spreads: hashOf(spreads),
       things: writeRows(join(at, 'things'), [size], (r) => r.thing, []),
       jobs: writeRows(join(at, 'jobs'), [job], (r) => r.id, []),
@@ -153,6 +154,7 @@ describe('readSizes', () => {
     expect(sizes.projects.get(project.project)).toEqual(project);
     expect(sizes.lots.get(lot.lot)).toEqual(lot);
     expect(sizes.spreads).toEqual(spreads);
+    expect(sizes.key).toBe('be77753b1385a7fd');
 
     writeJson(join(at, 'spreads.json'), { ...spreads, share: { ...spread, high: 1.3 } });
     expect(() => readSizes(dir)).toThrow(CannotRun);
