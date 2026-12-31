@@ -69,6 +69,13 @@ function refuseJobs({ flags }: ParsedArgs): number | null {
   return 2;
 }
 
+/** `--lock`, where given, has a path; the step says when nothing is there. */
+function refuseLock({ flags }: ParsedArgs): number | null {
+  if (flags.lock !== true) return null;
+  console.error('--lock needs a path: --lock <path>');
+  return 1;
+}
+
 async function runBuild({ lock, force, fresh, compare, skipTiles }: BuildChoices): Promise<number> {
   const lockPath = lock ? resolve(lock) : LOCK;
   if (!existsSync(lockPath)) {
@@ -189,8 +196,8 @@ const steps: Record<string, Command> = {
     }
   },
   decks: {
-    refuse: refuseJobs,
-    help: 'find the bridges of the map area in the locked roads and basemap, read their heights and widths from the LiDAR and lock the bridge-decks artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default up to 8] [--fixture: the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json; runs no Python]',
+    refuse: (args) => refuseJobs(args) ?? refuseLock(args),
+    help: 'find the bridges of the map area in the locked roads and basemap, read their heights and widths from the LiDAR and lock the bridge-decks artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default up to 8] [--lock <path>: a scratch lock] [--fixture: the mini fixture from its hand-made lines, pipeline/test/fixtures/mini/decks.json; runs no Python]',
     run: async (args) => {
       if (args.flags.fixture === true)
         return decksFixtureCommand({
@@ -200,9 +207,10 @@ const steps: Record<string, Command> = {
         });
       // Read here, after the turn: the allowance comes with it. The bytes do not depend on it.
       const jobs = str(args.flags.jobs);
+      const lock = str(args.flags.lock);
       const cache = sharedCache();
       return decksReusing({
-        lockPath: LOCK,
+        lockPath: lock ? resolve(lock) : LOCK,
         lidarLockPath: LIDAR_LOCK.live,
         rawDir: cache.raw,
         byName: false,
@@ -215,8 +223,8 @@ const steps: Record<string, Command> = {
     }
   },
   ground: {
-    refuse: refuseJobs,
-    help: 'compose the ground surface of the map area from the LiDAR, the USGS elevation and the basemap and lock the ground-surface artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default up to 12] [--fixture: the mini fixture from its grid file, pipeline/test/fixtures/mini/ground.bin; runs no Python]',
+    refuse: (args) => refuseJobs(args) ?? refuseLock(args),
+    help: 'compose the ground surface of the map area from the LiDAR, the USGS elevation and the basemap and lock the ground-surface artifact (needs uv and the network, or the points already in the shared cache); reuses an earlier run with the same code, config and inputs [--force: run in full] [--jobs <n>: processes, default up to 12] [--lock <path>: a scratch lock] [--fixture: the mini fixture from its grid file, pipeline/test/fixtures/mini/ground.bin; runs no Python]',
     run: async (args) => {
       if (args.flags.fixture === true)
         return groundFixtureCommand({
@@ -226,9 +234,10 @@ const steps: Record<string, Command> = {
         });
       // Read here, after the turn: the allowance comes with it. The bytes do not depend on it.
       const jobs = str(args.flags.jobs);
+      const lock = str(args.flags.lock);
       const cache = sharedCache();
       return groundReusing({
-        lockPath: LOCK,
+        lockPath: lock ? resolve(lock) : LOCK,
         lidarLockPath: LIDAR_LOCK.live,
         rawDir: cache.raw,
         byName: false,

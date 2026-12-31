@@ -32,6 +32,7 @@ import { fitsOf } from '../lib/solids/read';
 import { runSql } from '../lib/sql';
 import { solidFromBlobs } from '../lib/solids/blob';
 import { createCutter } from '../lib/solids/cut';
+import { BRIDGE_BUILDINGS, type BridgeBuilding } from '../lib/towers/bridges';
 import { comparisonHashes, staleComparison, todayHash } from '../lib/towers/comparison';
 import { isReviewed } from '../lib/towers/review';
 import { reviewHashes } from '../lib/towers/review-hashes';
@@ -56,6 +57,7 @@ import {
   type SolidsCommandOpts
 } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
+import { STRUCTURES } from '../structures';
 import { drums } from './tower-meshes';
 import { MINI, openMiniDuck } from './helpers';
 
@@ -859,6 +861,76 @@ describe('hand-made towers', () => {
       Number(out.find((l) => l.startsWith(`solids.buildings${key} `))!.split(' ')[1]);
     const kinds = ['prisms', 'parts', 'fitted', 'fit_fell_back', 'modelled', 'replaced'];
     expect(kinds.reduce((sum, kind) => sum + count(`.${kind}`), 0)).toBe(count(''));
+  });
+
+  describe('a building that a bridge stands for', () => {
+    const b13: BridgeBuilding = { bid: 'b13', lot: '3512013', structure: 'bay-bridge-west' };
+    const standsFor = (...bridgeBuildings: BridgeBuilding[]) => ({ bridgeBuildings });
+
+    it("draws nothing, and its lot's others stay", async () => {
+      const { code, err, rows, buildings, out } = await solidsWith([], standsFor(b13));
+      expect([code, err]).toEqual([0, '']);
+      const [was] = own(before, 'b13');
+      expect(own(rows, 'b13')).toEqual([
+        {
+          ...was,
+          ...{ replaced: true, triangles: 0, open_edges: 0, outside_vertices: 0 },
+          ...{ fallback: null, fit_fallback: null },
+          ...{ vertices: expect.anything(), indices: expect.anything() }
+        }
+      ]);
+      const [row] = own(rows, 'b13');
+      expect(solidFromBlobs(row.vertices, row.indices).indices).toHaveLength(0);
+      expect(own(buildings, 'b13')[0]).toMatchObject({ triangles: 0, piece_triangles: 0 });
+      expect(others(rows, 'b13')).toEqual(others(before, 'b13'));
+      expect(others(buildings, 'b13')).toEqual(others(beforeBuildings, 'b13'));
+      expect(out).toContain('solids.buildings.replaced 1');
+    });
+
+    it('stops where the data lacks it, has it on another lot, or a shape file names it', async () => {
+      const { c, code, err } = await solidsWith(
+        [await tower(replacing)],
+        standsFor(
+          b13,
+          { ...b13, bid: 'nobody' },
+          { ...b13, bid: 'b14', lot: '3512014' },
+          { ...b13, bid: 'b10', lot: '3512010' }
+        )
+      );
+      expect(code).toBe(1);
+      const list = 'pipeline/lib/towers/bridges.ts';
+      expect(err.split('\n')).toEqual([
+        `${list}: b13 is replaced by 3512014_b14.json`,
+        `${list}: the data has no building nobody`,
+        `${list}: b14 is drawn by 3512014_b14.json`,
+        `${list}: b10 stands on 3512010, 3512011 in the data, on 3512010 in the list`
+      ]);
+      expect(solidsEntry(c)).toBeUndefined();
+    });
+
+    it('stops at its start when it has a front', async () => {
+      const { c, code, err, out } = await solidsWith([], standsFor(b13), true, async () => {});
+      expect(code).toBe(1);
+      expect(err).toBe(
+        'building-fronts have a record of b13, a house: pipeline/lib/towers/bridges.ts cannot list it'
+      );
+      expect(out).toEqual([]);
+      expect(solidsEntry(c)).toBeUndefined();
+    });
+
+    it('is none of the fixture, which lists none', async () => {
+      const { code, out } = await solidsWith([]);
+      expect(code).toBe(0);
+      expect(out).toContain('solids.buildings.replaced 0');
+    });
+
+    it('is of a structure the pipeline knows, and listed once', () => {
+      expect(BRIDGE_BUILDINGS.length).toBeGreaterThan(0);
+      const known = STRUCTURES.map((s) => s.id);
+      for (const { structure } of BRIDGE_BUILDINGS) expect(known).toContain(structure);
+      const bids = BRIDGE_BUILDINGS.map((b) => b.bid);
+      expect(new Set(bids).size).toBe(bids.length);
+    });
   });
 
   it('draws a replaced building as today when the model falls back', async () => {
