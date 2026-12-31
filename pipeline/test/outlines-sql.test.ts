@@ -1,7 +1,8 @@
 // The shared SQL on chosen outlines (35_outlines.sql), on the mini fixture: what is drawn, what
 // stays as Overture has it, and what stops it.
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createTableFromRows, type Duck } from '../lib/duck';
+import { createTableFromRows, runSqlFile, type Duck } from '../lib/duck';
 import type { OutlineSource } from '../lib/outlines/choose';
 import { cityHeightsSql } from '../lib/outlines/heights';
 import { OUTLINES_COLUMNS, writeMappedOutlines } from '../lib/outlines/mapped';
@@ -229,6 +230,65 @@ describe('35_outlines', () => {
       'outlines.source.unanswered': 1,
       'outlines.split': 1
     });
+  });
+
+  it('adds a piece of a building of the city, wherever it stands', async () => {
+    const far = { dx: 50_000 };
+    await load(
+      withRest([
+        { ...(await added('city-0000001', far)), split_from: 'b02' },
+        { ...(await added('piece-1', { ...far, source: 'piece', dy: 30 })), split_from: 'b03' },
+        // of a building that is not one of the city's
+        { ...(await added('piece-2', { ...far, source: 'piece', dy: 60 })), split_from: 'who' }
+      ])
+    );
+    await runSql(db, '35_outlines.sql');
+    expect(await rows("SELECT bid FROM b_base WHERE bid NOT LIKE 'b%' ORDER BY bid")).toEqual([
+      { bid: 'city-0000001' },
+      { bid: 'piece-1' }
+    ]);
+    expect(await count('not_drawn')).toBe(1);
+  });
+
+  it('adds a building only the City has on a City lot in no neighborhood, and none beside it', async () => {
+    // b02 and its lot again, about 1.8 km east of the last neighborhood
+    const east = 'ST_Affine(geom::GEOMETRY, 1, 0, 0, 1, 0.04, 0)';
+    await db.run(`CREATE OR REPLACE TEMP TABLE kept AS SELECT * FROM src_parcels;
+      INSERT INTO src_parcels BY NAME
+        SELECT * REPLACE ('far' AS mapblklot, 'far' AS blklot, ${east} AS geom)
+        FROM src_parcels WHERE mapblklot = (
+          SELECT p.id FROM parcels p JOIN buildings_mapped b
+            ON ST_Contains(p.geom, ST_PointOnSurface(b.geom)) WHERE b.bid = 'b02')`);
+    try {
+      const geom = (await one(`SELECT hex(ST_AsWKB(
+        ST_Transform(${east}, 'EPSG:4326', 'EPSG:7131', always_xy := true)))
+        FROM src_overture WHERE id = 'b02'`)) as string;
+      await load(
+        withRest([
+          { ...(await added('city-0000001')), geom },
+          { ...(await added('city-0000002')), geom: await movedGeom(geom, 200, 0) }
+        ])
+      );
+      await runSql(db, '35_outlines.sql');
+      expect(await rows("SELECT bid FROM b_base WHERE bid NOT LIKE 'b%'")).toEqual([
+        { bid: 'city-0000001' }
+      ]);
+      expect(await count('not_drawn')).toBe(1);
+    } finally {
+      await db.run('CREATE OR REPLACE TABLE src_parcels AS SELECT * FROM kept');
+    }
+  });
+
+  it('names a piece that a rule leaves out though its building is drawn', async () => {
+    await load(withRest([{ ...(await added('city-0000001', { dx: 50_000 })), split_from: 'b02' }]));
+    await runSql(db, '30_buildings.sql');
+    // the rule of before: a neighborhood, for a piece too
+    await db.run(`CREATE OR REPLACE TEMP MACRO stands_in_city(src) AS TABLE
+      SELECT s.id FROM query_table(src) s, b_nb_union u
+      WHERE ST_Within(ST_PointOnSurface(s.geom), u.geom)`);
+    await expect(
+      runSqlFile(db, join(import.meta.dirname, '../sql/35_outlines.sql'))
+    ).rejects.toThrow('city-0000001 is not drawn, and its building b02 is');
   });
 
   it('names a building that has no outline, or two', async () => {

@@ -1,7 +1,7 @@
 -- 30_buildings: Overture buildings in EPSG:7131, minus underground and out-of-city. Spec §4.6.
 -- Reads src_overture, nb7131. Writes b_base (temp), buildings_mapped (the same outlines, to stay as
 -- they are: 35_outlines.sql puts the chosen ones in b_base) and the counts
--- buildings.input/underground_dropped/outside_nb_dropped.
+-- buildings.input/underground_dropped/outside_nb_dropped. Also defines stands_in_city.
 -- Note: renderSource 'datasf' would swap in 30_buildings_datasf.sql; not built in M1 (runSql throws).
 
 CREATE OR REPLACE TEMP TABLE b_nb_union AS
@@ -26,6 +26,20 @@ FROM b_flagged WHERE inside_nb
 ORDER BY bid;
 
 CREATE OR REPLACE TABLE buildings_mapped AS SELECT bid, geom FROM b_base ORDER BY bid;
+
+-- The ids of `src` that stand in the city: the one rule for an outline that b_base does not have, for
+-- 35_outlines.sql and lib/outlines/report.ts. `src` (the name of a table) has id, split_from and
+-- geom in EPSG:7131. A part split from one of the buildings above stands wherever that one does; any
+-- other outline when a point on it is in a neighborhood or on a City lot. The neighborhoods end some
+-- metres short of the county line, across lots and houses. The buildings above go by the
+-- neighborhoods alone: Overture's outline of such a house stays out, and the City's is added.
+CREATE OR REPLACE TEMP MACRO stands_in_city(src) AS TABLE
+WITH points AS (SELECT id, split_from, ST_PointOnSurface(geom) AS pt FROM query_table(src))
+SELECT id FROM points WHERE split_from IN (SELECT bid FROM buildings_mapped)
+UNION
+SELECT a.id FROM points a, b_nb_union u WHERE ST_Within(a.pt, u.geom)
+UNION
+SELECT a.id FROM points a JOIN parcels p ON ST_Within(a.pt, p.geom);
 
 INSERT INTO report_counts SELECT 'buildings.input', count(*) FROM src_overture;
 INSERT INTO report_counts

@@ -554,6 +554,21 @@ describe('what stops a run', () => {
   });
 });
 
+describe('the report', () => {
+  it('names the buildings added outside the city, and not a piece of one inside', async () => {
+    const o = mini();
+    const far = (bid: string, from: string) => `INSERT INTO src_outlines SELECT * REPLACE (
+      '${bid}' AS bid, 'city-only' AS source, ${from} AS split_from,
+      ST_AsWKB(ST_Affine(ST_GeomFromWKB(geom), 1, 0, 0, 1, 50000, 0))::BLOB AS geom)
+      FROM src_outlines WHERE bid = 'b02'`;
+    harm.sql = `${far('city-0000001', 'NULL')}; ${far('city-0000002', "'b02'")}`;
+    const code = await outlinesCommand(o).finally(() => (harm.sql = ''));
+    expect(code).toBe(0);
+    expect(reportOf(o).outsideTheCity).toMatchObject([{ bid: 'city-0000001' }]);
+    expect(lines.out).toContain('outlines.not_drawn 1');
+  });
+});
+
 describe('a run with other code', () => {
   /** A repository of its own with one covered file, the step. */
   function repoOf(name: string): { repo: string; step: string } {

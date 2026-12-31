@@ -31,7 +31,7 @@ export const OUTLINES = {
   /** and somebody looks when the two differ by over this and this share. */
   lookM2: 40,
   lookShare: 0.3,
-  /** A building only the City has is asked about from this size. */
+  /** A building only the City has is asked about from this size. An answer about a smaller counts. */
   addMinM2: 50,
   /** A split at a lot line is looked at over this size and under this step in height. */
   joinLookM2: 500,

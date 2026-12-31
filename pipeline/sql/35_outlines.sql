@@ -1,12 +1,13 @@
 -- 35_outlines: each building takes its chosen outline. Reads src_outlines (its columns are in
--- pipeline/lib/outlines/mapped.ts), b_base, b_nb_union, buildings_mapped. Writes b_base again, with
+-- pipeline/lib/outlines/mapped.ts), b_base, buildings_mapped. Writes b_base again, with
 -- city_height_m, and the outlines.* counts. Source none takes the building off; city-only and piece
--- add one, when it stands in a neighborhood; unanswered is only counted. A row to draw that is not
--- drawn is counted as not_drawn: a building only the City has outside the city, or an id that is no
--- building's.
+-- add one, when it stands in the city (stands_in_city, 30_buildings.sql); unanswered is only
+-- counted. A row to draw that is not drawn is counted as not_drawn: a building only the City has
+-- outside the city, or an id that is no building's. A part split from a building of the city is
+-- never one of them: that stops the run.
 
 CREATE OR REPLACE TEMP TABLE o_drawn AS
-SELECT bid, source, city_height_m, ST_GeomFromWKB(geom) AS geom
+SELECT bid, source, split_from, city_height_m, ST_GeomFromWKB(geom) AS geom
 FROM src_outlines WHERE source NOT IN ('none', 'unanswered');
 
 -- Buildings of the city with no row of their own, and rows to draw with nothing in them.
@@ -24,6 +25,9 @@ FROM o_drawn WHERE NOT ST_IsValid(geom);
 SELECT CASE WHEN count(*) > 0 THEN error('two outlines for ' || min(bid)) END
 FROM (SELECT bid FROM src_outlines GROUP BY bid HAVING count(*) > 1);
 
+CREATE OR REPLACE TEMP TABLE o_added AS
+SELECT bid AS id, split_from, geom FROM o_drawn WHERE source IN ('city-only', 'piece');
+
 -- A building only the City has comes from no Overture dataset, so its list is empty:
 -- 70_export.sql credits every dataset in it to Overture.
 CREATE OR REPLACE TEMP TABLE b_base AS
@@ -32,9 +36,13 @@ SELECT * FROM (
   FROM b_base b JOIN o_drawn o USING (bid)
   UNION ALL
   SELECT o.bid, NULL, NULL, NULL, []::VARCHAR[], o.city_height_m, o.geom
-  FROM o_drawn o, b_nb_union u
-  WHERE o.source IN ('city-only', 'piece') AND ST_Within(ST_PointOnSurface(o.geom), u.geom)
+  FROM o_drawn o JOIN stands_in_city('o_added') s ON s.id = o.bid
 ) ORDER BY bid;
+
+SELECT CASE WHEN count(*) > 0
+  THEN error(min(id || ' is not drawn, and its building ' || split_from || ' is')) END
+FROM o_added
+WHERE split_from IN (SELECT bid FROM buildings_mapped) AND id NOT IN (SELECT bid FROM b_base);
 
 -- Every pair with ground in common. Their areas are compared in the next step: a condition on them
 -- here makes DuckDB measure every pair of the city.

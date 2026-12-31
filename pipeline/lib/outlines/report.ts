@@ -39,14 +39,17 @@ export interface OutlinesReport {
   [list: string]: unknown;
 }
 
-/** City buildings nobody answered about that stand in a neighborhood, half built or more. */
+/** City buildings nobody answered about that stand in the city, half built or more. */
 async function cityOnlyToLook(db: Duck, lidar: LidarMosaic | null, d: Derived) {
   const ids = d.choice.notAdded.filter(({ why }) => why === 'no answer').map(({ city }) => city);
-  const inCity = await db.all<{ id: string }>(`
-    SELECT c.sf16_bldgid AS id FROM ol_city c, b_nb_union u
-    WHERE c.sf16_bldgid IN (${ids.map((id) => `'${id}'`).join(', ') || 'NULL'})
-      AND ST_Within(ST_PointOnSurface(c.geom), u.geom)
-    ORDER BY id`);
+  await db.run(`
+    CREATE OR REPLACE TEMP TABLE rp_open AS
+    SELECT sf16_bldgid AS id, NULL::VARCHAR AS split_from, geom FROM ol_city
+    WHERE sf16_bldgid IN (${ids.map((id) => `'${id}'`).join(', ') || 'NULL'})`);
+  const inCity = await db.all<{ id: string }>(
+    "SELECT id FROM stands_in_city('rp_open') ORDER BY id"
+  );
+  await db.run('DROP TABLE rp_open');
   return inTileOrder(inCity, ({ id }) => d.placed.city.get(id)!)
     .flatMap(({ id }) => {
       const outline = d.placed.city.get(id)!;
@@ -60,14 +63,17 @@ async function cityOnlyToLook(db: Duck, lidar: LidarMosaic | null, d: Derived) {
     .sort((a, b) => (a.city < b.city ? -1 : 1));
 }
 
-/** Added buildings and roofs in no neighborhood, which 35_outlines.sql leaves out for that. */
+/** Added buildings and roofs outside the city, which 35_outlines.sql leaves out for that. */
 async function outsideTheCity(db: Duck): Promise<string[]> {
-  const rows = await db.all<{ bid: string }>(`
-    SELECT o.bid FROM src_outlines o, b_nb_union u
-    WHERE o.source IN ('city-only', 'piece')
-      AND NOT ST_Within(ST_PointOnSurface(ST_GeomFromWKB(o.geom)), u.geom)
-    ORDER BY o.bid`);
-  return rows.map(({ bid }) => bid);
+  await db.run(`
+    CREATE OR REPLACE TEMP TABLE rp_added AS
+    SELECT bid AS id, split_from, ST_GeomFromWKB(geom) AS geom FROM src_outlines
+    WHERE source IN ('city-only', 'piece')`);
+  const rows = await db.all<{ id: string }>(`
+    SELECT id FROM rp_added WHERE id NOT IN (SELECT id FROM stands_in_city('rp_added'))
+    ORDER BY id`);
+  await db.run('DROP TABLE rp_added');
+  return rows.map(({ id }) => id);
 }
 
 /** Overture outlines with no City one beside them, on much open ground, that nobody looked at. */

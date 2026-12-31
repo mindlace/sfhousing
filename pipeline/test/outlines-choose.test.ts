@@ -282,7 +282,7 @@ describe('chooseOutlines', () => {
     expect(open({ ...one, ground: LOOK, answer: 'same' }, { seen: () => 'other' })).toEqual([key]);
   });
 
-  it('adds a building only the City has when somebody says so, from 50 m2', () => {
+  it('adds a building only the City has when somebody says so', () => {
     const only = (m2: number, answer?: Choice) =>
       chooseOutlines(input({ city: [{ id: c1, m2 }], answer }));
     expect(only(50, 'add').chosen).toEqual([
@@ -295,8 +295,12 @@ describe('chooseOutlines', () => {
       }
     ]);
     expect(only(50, 'add').report.notAdded).toEqual([]);
+    // nobody is asked about one under 50 m2, but an answer about it counts
+    expect(only(28, 'add').chosen).toEqual(only(50, 'add').chosen);
+    expect(only(28, 'add').report).toMatchObject({ notAdded: [], staleAnswers: [] });
     for (const [m2, answer, why] of [
-      [49.9, 'add', 'under 50 m2'],
+      [49.9, undefined, 'under 50 m2'],
+      [49.9, 'not-add', 'under 50 m2'],
       [9, undefined, 'under 50 m2'],
       [50, 'not-add', 'answer:not-add'],
       [50, undefined, 'no answer']

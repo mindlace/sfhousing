@@ -178,9 +178,7 @@ export function chooseOutlines(i: ChoiceInput): { chosen: Chosen[]; report: Choi
 
   /** A building only the City has. */
   const addCity = (id: string, choice: Choice | undefined): void => {
-    if (areaOf(id) < OUTLINES.addMinM2)
-      report.notAdded.push({ city: id, why: `under ${OUTLINES.addMinM2} m2` });
-    else if (choice === 'add')
+    if (choice === 'add')
       chosen.push({
         bid: cityBid(id),
         source: 'city-only',
@@ -188,6 +186,8 @@ export function chooseOutlines(i: ChoiceInput): { chosen: Chosen[]; report: Choi
         cityIds: [id],
         splitFrom: null
       });
+    else if (areaOf(id) < OUTLINES.addMinM2)
+      report.notAdded.push({ city: id, why: `under ${OUTLINES.addMinM2} m2` });
     else report.notAdded.push({ city: id, why: choice ? `answer:${choice}` : 'no answer' });
   };
 
