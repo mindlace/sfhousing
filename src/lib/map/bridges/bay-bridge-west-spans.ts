@@ -15,45 +15,53 @@ const range = (from: number, to: number): number[] =>
 /** Where the walls of W4 that hold the cables end, on each side of X 0. */
 const wallEnd = (): number => SIZES.w4Walls.top[SIZES.w4Walls.top.length - 1][0];
 
-/** The height of the cable's top on the parabola of the span that x is in. */
-function parabolaTop(x: number): number {
+/** The height of the cable's top at x: on land, on the parabola of its span or by a hood. */
+function cableTop(x: number): number {
+  if (x < SIZES.cableBend.x) {
+    const { zero, by, slope, at } = SIZES.landCable.curve;
+    return (by * (x - zero) + slope) * (x - zero) + at;
+  }
+  const { rows } = SIZES.cableIntoHood;
+  if (x >= rows[0][0]) return heightOn(rows, x);
   const { W2, W3, W5, W6 } = SIZES.towers.x;
   const span = [W2, W3, 0, W5, W6].filter((end) => x > end).length;
   const { by, at, low } = SIZES.cableCurves.spans[span];
   return by * (x - at) ** 2 + low;
 }
 
-/** The height of a cable's centre at x, over the six spans; straight where W4 hides it. */
+/** The height of a cable's centre at x, from end to end; straight where W4 hides it. */
 export function cableCentreZ(x: number): number {
   const wall = wallEnd();
   const top =
     Math.abs(x) < wall
-      ? between(parabolaTop(-wall), parabolaTop(wall), (x + wall) / (2 * wall))
-      : parabolaTop(x);
+      ? between(cableTop(-wall), cableTop(wall), (x + wall) / (2 * wall))
+      : cableTop(x);
   return top - SIZES.cableWidth.radius;
 }
 
-/** The X of the points of a cable over the spans: at the towers, the walls and in equal steps. */
+/** The X of the points of a cable: at W1, the towers, the walls and the hood, in equal steps. */
 function cableStations(): number[] {
-  const [west, east] = SIZES.cableEnds.x;
+  const bend = SIZES.cableBend.x;
+  const byHood = SIZES.cableIntoHood.rows.map(([x]) => x);
   const { W2, W3, W5, W6 } = SIZES.towers.x;
   const wall = wallEnd();
   const stretches: Pair[] = [
-    [west, W2],
+    [SIZES.landCableEnd.x, bend],
+    [bend, W2],
     [W2, W3],
     [W3, -wall],
     [wall, W5],
     [W5, W6],
-    [W6, east]
+    [W6, byHood[0]]
   ];
   const steps = stretches.flatMap(([from, to]) => {
     const count = Math.ceil((to - from) / SIZES.cableStations.step);
     return range(0, count).map((i) => (i === count ? to : between(from, to, i / count)));
   });
-  return [...new Set(steps)];
+  return [...new Set([...steps, ...byHood])];
 }
 
-/** From end to end. */
+/** From the San Francisco anchorage to the hood at Yerba Buena, in rising X. */
 export function cableLine(side: Side): Point[] {
   const y = side * SIZES.cable.y;
   return cableStations().map((x): Point => [x, y, cableCentreZ(x)]);

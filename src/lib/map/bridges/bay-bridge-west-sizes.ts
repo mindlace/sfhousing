@@ -317,6 +317,110 @@ const nodeSpans: readonly NodeSpan[] = [
   { first: 1085.88, panel: 9.2395, last: 38 }
 ];
 
+/** W1 at a height: its main block along X and its outer |Y|, and the same of its two wings. */
+export interface PierRow {
+  z: number;
+  main: Pair;
+  outer: number;
+  wings: Pair;
+  /** The outer |Y| of the west wing and of the east one. */
+  wingOuter: Pair;
+}
+
+// a tier has a row at its foot and one at its head
+const w1Tiers: readonly (readonly [PierRow, PierRow])[] = [
+  [
+    {
+      z: 6,
+      main: [-1445.08, -1435.81],
+      outer: 15.65,
+      wings: [-1447, -1434.16],
+      wingOuter: [14.34, 14.1]
+    },
+    {
+      z: 11,
+      main: [-1445.08, -1435.81],
+      outer: 15.65,
+      wings: [-1447, -1434.16],
+      wingOuter: [14.34, 14.1]
+    }
+  ],
+  [
+    {
+      z: 11,
+      main: [-1444.37, -1436.17],
+      outer: 15.33,
+      wings: [-1446.6, -1434.46],
+      wingOuter: [14.03, 13.77]
+    },
+    {
+      z: 14,
+      main: [-1444.37, -1436.17],
+      outer: 15.33,
+      wings: [-1446.6, -1434.46],
+      wingOuter: [14.03, 13.77]
+    }
+  ],
+  [
+    {
+      z: 14,
+      main: [-1444.46, -1436.6],
+      outer: 15.13,
+      wings: [-1446.46, -1434.66],
+      wingOuter: [13.84, 13.54]
+    },
+    {
+      z: 39.95,
+      main: [-1444.26, -1436.86],
+      outer: 14.88,
+      wings: [-1446.13, -1434.98],
+      wingOuter: [13.53, 13.23]
+    }
+  ]
+];
+
+/** A tier of the San Francisco anchorage: the outer |Y| of its two parts at its foot and head. */
+export interface AnchorageTier {
+  z: Pair;
+  main: Pair;
+  rear: Pair;
+}
+
+const sfTiers: readonly AnchorageTier[] = [
+  { z: [-1, 11.45], main: [14.88, 14.88], rear: [16.37, 16.37] },
+  { z: [11.45, 14.85], main: [14.54, 14.54], rear: [16, 16] },
+  { z: [14.85, 15.85], main: [14.54, 14.05], rear: [16, 15.57] },
+  { z: [15.85, 34.7], main: [14.05, 13.56], rear: [15.57, 15.38] },
+  { z: [34.7, 37.2], main: [13.42, 13.42], rear: [15.3, 15.3] }
+];
+
+/** A leg of the steel tower, with what it stands on and the bars from its foot to the middle. */
+export interface SteelLeg {
+  x: Pair;
+  shoeTop: number;
+  footingTop: number;
+  strutTop: number;
+  /** The top of the bars: at Y 0, and how fast it falls to the feet. */
+  bars: { middle: number; slope: number };
+}
+
+const steelLegs: Record<'A' | 'B', SteelLeg> = {
+  A: {
+    x: [-1589.13, -1587.45],
+    shoeTop: 9.95,
+    footingTop: 7.55,
+    strutTop: 9.85,
+    bars: { middle: 24.04, slope: 1.27 }
+  },
+  B: {
+    x: [-1559.93, -1558.25],
+    shoeTop: 10.85,
+    footingTop: 8.35,
+    strutTop: 10.65,
+    bars: { middle: 24.8, slope: 1.25 }
+  }
+};
+
 export const SIZES = {
   road: {
     source: 'decks',
@@ -517,10 +621,28 @@ export const SIZES = {
     from: "points at equal steps, no longer than the Golden Gate's",
     step: 15.2
   },
-  cableEnds: {
+  landCable: {
+    source: 'scan',
+    from: 'BB 3: the top of the cable from W1 down to the San Francisco anchorage',
+    // top = (by (x - zero) + slope) (x - zero) + at
+    curve: { zero: -1570, by: 1.01034e-4, slope: 0.168885, at: 32.7425 }
+  },
+  cableBend: { source: 'drawing', from: "BB 2, H366: over W1's cable bent", x: -1440.3 },
+  cableIntoHood: {
+    source: 'scan',
+    from: 'BB 1 from X 1438 on, the rest read for the model: (X, top), under the parabola here',
+    rows: [
+      [1400, 57.98],
+      [1415, 57.08],
+      [1430, 56.43],
+      [1444.4, 56.1],
+      [1445.4, 56.08]
+    ] as readonly Pair[]
+  },
+  landCableEnd: {
     source: 'fit',
-    from: "until the ends are built: at W1's cable bent (H366) and where BB 1's hood begins",
-    x: [-1440.3, 1444.4] as Pair
+    from: 'BB 3: 2 m into the block, whose front stands at X -1694.7 there',
+    x: -1696.7
   },
   ropeWidth: {
     source: 'drawing',
@@ -557,6 +679,330 @@ export const SIZES = {
     diagonal: 0.5,
     // under the road, where two diagonals meet at a low node (BB "Stiffening truss")
     meetBelow: 9.6
+  },
+  w1: {
+    source: 'scan',
+    from: 'BB 2: its rows between z 14 and 42 taken as one lean, 0.05 off one at most',
+    foot: { x: [-1450, -1432.9] as Pair, outerY: 17.9, top: 6.15 },
+    tiers: w1Tiers,
+    eastWingTop: 41.35,
+    // over the wings (-1444.28 in BB: kept 0.07 clear of the land truss's last post), and beside
+    // the upper road
+    head: { x: [-1444.33, -1436.51] as Pair, outerY: 14.85, top: 46.4 },
+    top: { x: [-1443.93, -1436.9] as Pair, outerY: 14.5, top: 57.23 }
+  },
+  w1Inside: {
+    source: 'drawing',
+    from: 'BB 2, H365: the inner |Y| of the shafts; the scan has it at 7.2 to 7.3',
+    y: 7.28
+  },
+  w1FootInside: {
+    source: 'scan',
+    from: 'read for the model: the ground between the shafts lies open from here in',
+    y: 6.9
+  },
+  w1TopInside: {
+    source: 'fit',
+    from: "BB 2 has 11.1, 0.15 (scan), where the drawn road's edge is: just inside that",
+    y: 11.05
+  },
+  w1Wall: {
+    source: 'drawing',
+    from: 'BB 2: between the shafts, with the beam under the lower road on it',
+    x: -1440.5,
+    half: 0.61,
+    low: { half: 1.83, top: 11 },
+    beam: { half: 1.83, foot: 41.5 }
+  },
+  w1WallEnds: {
+    source: 'fit',
+    from: "|Y| inside the shafts; the beam's top inside the drawn slab, under its real 46.1",
+    y: 7.6,
+    beamTop: 45.3
+  },
+  w1Bent: {
+    source: 'drawing',
+    from: 'BB 2, H366: a post under each cable and the strut between them',
+    side: 1.54,
+    z: [44, 55] as Pair,
+    strut: [50.87, 52.1] as Pair
+  },
+  w1Strut: { source: 'guess', from: 'its width along X: a little less than the posts', half: 0.7 },
+  w1Saddle: {
+    source: 'scan',
+    from: 'BB 2: (X, z) of its top',
+    y: [9.55, 10.6] as Pair,
+    top: [
+      [-1443.3, 55.7],
+      [-1443, 56.08],
+      [-1441.5, 56.28],
+      [-1440.4, 56.4],
+      [-1438.5, 56.18]
+    ] as readonly Pair[]
+  },
+  w1SaddleFoot: {
+    source: 'fit',
+    from: "inside the drawn upper road's slab",
+    z: 53.5
+  },
+  landFeet: {
+    source: 'fit',
+    from: "5 m or more under BB's ground: 3.6 at W1, 5.5 at the steel tower, 24.1 at Yerba Buena",
+    w1: -1.5,
+    steelTower: 0,
+    yerbaBuena: 18.5
+  },
+  landTruss: {
+    source: 'scan',
+    from: 'BB 4: heights are over the road',
+    y: [10.8, 12.1] as Pair,
+    top: [0.1, 1.25] as Pair,
+    bottom: [-11.5, -10.38] as Pair,
+    webAcross: 0.96,
+    diagonal: 0.96
+  },
+  landTrussPosts: {
+    source: 'scan',
+    from: 'read for the model, seen from the side; BB 4 has their width across, 0.96',
+    along: 0.4
+  },
+  landTrussNodes: {
+    source: 'scan',
+    from: 'BB 4: on each side of the panel with the X, whose two nodes are both high',
+    west: { first: -1703.66, panel: 9.605, last: 12 } satisfies NodeSpan,
+    over: [-1578.8, -1569] as Pair,
+    east: { first: -1559.31, panel: 9.604, last: 12 } satisfies NodeSpan
+  },
+  landTrussEnds: {
+    source: 'fit',
+    from: "BB 4 has X -1705 and -1443 (scan): the west end 0.1 into the anchorage's wall",
+    x: [-1705.1, -1443] as Pair
+  },
+  steelTower: {
+    source: 'scan',
+    from: 'BB 4: two legs a side, each with a shoe and a footing about its middle',
+    legs: steelLegs,
+    y: [10.8, 11.95] as Pair,
+    shoe: { half: 1.7, y: [10.5, 12.45] as Pair },
+    footing: { half: 2.1, y: [9.5, 13.7] as Pair },
+    // 0.8 in BB: kept 0.05 behind the sides of the bars it crosses
+    strutAlong: 0.75,
+    bar: { along: 0.85, deep: 0.7 }
+  },
+  steelTowerHeads: {
+    source: 'fit',
+    from: "BB 4 has the legs' tops at 38.0 and 38.8, 0.2 short of the truss: on into its chord",
+    into: 0.05
+  },
+  steelTowerStruts: {
+    source: 'guess',
+    from: 'BB 4: how deep the struts are, and how wide the upper ones, whose tops are read',
+    deep: 0.8,
+    upperTop: { A: 38, B: 38.85 },
+    upperAlong: 0.7
+  },
+  steelTowerUnseen: {
+    source: 'guess',
+    from: "BB 4: the bars from the middle up to the legs' tops, the lower half mirrored",
+    y: 11,
+    top: { A: 38, B: 38.8 }
+  },
+  steelTowerBarEnds: { source: 'fit', from: '|Y| inside the legs and the shoes', y: 11.4 },
+  steelTowerSides: {
+    source: 'scan',
+    from: "BB 4: the X on each long side, the middle of its bars at the legs' middles",
+    x: [-1588.3, -1559.1] as Pair,
+    bars: [
+      [22.7, 38.05],
+      [37.2, 23.7]
+    ] as readonly Pair[],
+    y: [11, 11.8] as Pair,
+    deep: 1
+  },
+  steelTowerPlate: {
+    source: 'scan',
+    from: 'read for the model: the plate on the crossing, 0.05 proud of the bars',
+    x: [-1575.8, -1571.6] as Pair,
+    y: [10.95, 11.85] as Pair,
+    z: [29, 31.7] as Pair
+  },
+  sfBody: {
+    source: 'scan',
+    from: 'BB 5: the main part and the wider rear block, up to the lower road',
+    x: { front: -1705, step: -1730, rear: -1747.4 },
+    tiers: sfTiers
+  },
+  sfButtress: {
+    source: 'scan',
+    from: 'BB 5, each side as one lean; X over the first ledge read for the model',
+    // z, the X of its front and its inner and outer |Y|, at the foot and the head of each tier
+    tiers: [
+      [
+        { z: -1, front: -1693.22, y: [6.2, 13.97] },
+        { z: 11.45, front: -1693.22, y: [6.2, 13.97] }
+      ],
+      [
+        { z: 11.45, front: -1694.05, y: [6.8, 13.65] },
+        { z: 15.85, front: -1695.65, y: [6.8, 13.35] }
+      ],
+      [
+        { z: 15.85, front: -1696.06, y: [7.25, 13.16] },
+        { z: 34.58, front: -1702.32, y: [7.8, 12.6] }
+      ]
+    ] as readonly (readonly { z: number; front: number; y: Pair }[])[]
+  },
+  sfFrontUnseen: {
+    source: 'guess',
+    from: 'BB 5: between the buttresses, upright, then 1 in 8 (drawing); from few points, how far',
+    // (z, X) at the foot and the head of each tier
+    tiers: [
+      [
+        [-1, -1700.2],
+        [11.45, -1700.2]
+      ],
+      [
+        [11.45, -1701.2],
+        [34.4, -1704.07]
+      ]
+    ] as readonly (readonly Pair[])[]
+  },
+  sfFit: {
+    source: 'fit',
+    from: "inside the buttresses, |Y|; in the body, X; in the drawn upper road's slab, |Y| and z",
+    y: 8,
+    innerY: 11.05,
+    x: { front: -1705.5, rear: -1731 },
+    z: 44.3,
+    lintel: 44.8
+  },
+  sfWalls: {
+    source: 'scan',
+    from: 'BB 5: beside the lower road; their tops 0.1 over the upper one, read for the model',
+    foot: 13.42,
+    outerY: 13,
+    rear: 14.93,
+    overRoad: 0.1,
+    // the parapet on them
+    parapet: { innerY: 12.55, overRoad: 1.12 }
+  },
+  sfMouth: {
+    source: 'drawing',
+    from: 'BB 5, H360 and H361: |Y| of the walls beside the lower road',
+    y: 10.36
+  },
+  sfOpenings: {
+    source: 'scan',
+    from: 'BB 5: three a side, between the roads',
+    z: [38.95, 43.9] as Pair,
+    x: [
+      [-1727.8, -1722.6],
+      [-1721, -1716.4],
+      [-1714.6, -1710.1]
+    ] as readonly Pair[]
+  },
+  sfHall: {
+    source: 'guess',
+    from: 'the body ends in the drawn slab of the lower road; past its end the floor is just over it',
+    raised: { x: -1719.5, y: 10.6, foot: 37, top: 37.8 }
+  },
+  sfRearBlocks: {
+    source: 'scan',
+    from: 'BB 5: beside the upper road; (X, z) of their tops',
+    y: [10.26, 14.65] as Pair,
+    top: [
+      [-1746, 48.15],
+      [-1731, 48.6]
+    ] as readonly [Pair, Pair]
+  },
+  sfFrontBlocks: {
+    source: 'scan',
+    from: "BB 5; read for the model: 13.05 wide by the wall only, lower along the truss's end",
+    innerY: 10,
+    // 47.45 in BB: 0.05 over the truss's chord, which ends inside it
+    wide: { x: [-1705.7, -1703.7] as Pair, outerY: 13.05, top: 47.55 },
+    narrow: { x: [-1703.7, -1699.1] as Pair, outerY: 12.45, top: 47.15 }
+  },
+  sfCoverFoot: {
+    source: 'guess',
+    from: 'the underside of the front blocks, in the slab',
+    z: 45.9
+  },
+  ybPylons: {
+    source: 'drawing',
+    from: 'BB 6, H376: |Y|; their faces, x = by z + at, and their tops are scan',
+    y: [6.71, 13.41] as Pair,
+    face: { by: 0.2496, at: 1424.84 },
+    top: 41.85
+  },
+  ybWall: {
+    source: 'drawing',
+    from: 'BB 6: (z, X) of the wall between the pylons; not seen',
+    front: [
+      [21, 1434.4],
+      [41.9, 1436.7]
+    ] as readonly [Pair, Pair]
+  },
+  ybBody: {
+    source: 'scan',
+    from: 'BB 6: the second front, (z, X); the sides step in at 42.55 and at 46.3',
+    front: [
+      [28, 1434.6],
+      [42, 1437.3]
+    ] as readonly [Pair, Pair],
+    innerY: 14.1,
+    lowY: 14.85,
+    lowTop: 42.55,
+    upper: { x: 1437.6, midY: 14.5, highY: 14.2 }
+  },
+  ybWalls: {
+    source: 'scan',
+    from: 'BB 6: beside the upper road; (X, z) of their tops',
+    innerY: 11.5,
+    top: [
+      [1439, 55.42],
+      [1460, 54.93]
+    ] as readonly [Pair, Pair]
+  },
+  ybWide: {
+    source: 'scan',
+    from: 'BB 6: the wider part at the rear',
+    x: [1461.7, 1476.5] as Pair,
+    lowY: 16.75,
+    lowTop: 45.35,
+    highY: 16.35,
+    top: 54.75
+  },
+  ybWalk: {
+    source: 'scan',
+    from: 'read for the model: a wall beside the lower road, whose top is the walk (BB 1)',
+    innerY: 9.8,
+    front: 1438.3,
+    overRoad: 0.2
+  },
+  ybHall: {
+    source: 'guess',
+    from: "the lower road's way in, to the wider part; its floor just over the end of the slab",
+    floor: 46.2
+  },
+  ybFit: {
+    source: 'fit',
+    from: "X inside the wider part and short of its rear; z inside the drawn upper road's slab",
+    x: { front: 1437.2, back: 1462, walkEnd: 1476.4 },
+    z: 52.8,
+    hoodFoot: 53.5
+  },
+  ybHoods: {
+    source: 'scan',
+    from: 'BB 1: (X, z) of the top of the hood over each cable',
+    y: [9.35, 10.65] as Pair,
+    top: [
+      [1444.4, 56.32],
+      [1446, 56.16],
+      [1447, 55.85],
+      [1448, 55.28],
+      [1449, 54.51],
+      [1450, 54.1]
+    ] as readonly Pair[]
   }
 } satisfies Record<string, Sized & Record<string, unknown>>;
 
