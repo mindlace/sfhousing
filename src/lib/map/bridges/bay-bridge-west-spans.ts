@@ -55,7 +55,8 @@ function cableStations(): number[] {
     [W6, byHood[0]]
   ];
   const steps = stretches.flatMap(([from, to]) => {
-    const count = Math.ceil((to - from) / SIZES.cableStations.step);
+    const { step } = to > bend ? SIZES.cableStations : SIZES.landCableStations;
+    const count = Math.ceil((to - from) / step);
     return range(0, count).map((i) => (i === count ? to : between(from, to, i / count)));
   });
   return [...new Set([...steps, ...byHood])];
@@ -117,12 +118,17 @@ function trussNodes(span: NodeSpan, [from, to]: Pair): TrussNode[] {
 
 /**
  * Where a span's chords have a point: where they bend (the road's points and the ends) and at
- * every fourth node, as the least width and faintness are worked out at the points.
+ * every fourth node, as the least width and faintness are worked out at the points. A node needs
+ * none where they bend beside it: they are straight between the bends.
  */
 function chordJoints(nodes: readonly TrussNode[], [from, to]: Pair): number[] {
+  const bends = SIZES.road.rows.map(([x]) => x);
+  const { nearBend } = SIZES.trussJoints;
   const joints = [
-    ...nodes.filter((_, i) => i % 4 === 0).map((n) => n.u),
-    ...SIZES.road.rows.map(([x]) => x)
+    ...nodes
+      .filter(({ u }, i) => i % 4 === 0 && bends.every((x) => Math.abs(x - u) > nearBend))
+      .map((n) => n.u),
+    ...bends
   ].filter((x) => x > nodes[0].u && x < nodes[nodes.length - 1].u);
   return [from, ...[...new Set(joints)].sort((a, b) => a - b), to];
 }

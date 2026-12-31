@@ -404,8 +404,10 @@ describe('the towers', () => {
       for (const side of [1, -1]) {
         for (const [dx, y, h] of [
           [0.5, 6, -1], // the strut
-          [0.5, 6, 2.1],
-          [0.5, 6, 5], // the high girder
+          [0.5, 6, 4.6], // the high girder, a trough
+          [1.15, 6, 5.6],
+          [0.5, 6, 1.15], // the strut's floor
+          [1.15, 6, 2.1],
           [0.5, 4.5, 3.5], // a post
           [2.3, 10, 6.1], // the housing
           [1.5, 10, 6.45],
@@ -416,6 +418,8 @@ describe('the towers', () => {
         ])
           expect(filled(dx, side * y, h), `${name} ${dx} ${y} ${h}`).toBe(true);
         for (const [dx, y, h] of [
+          [0.5, 6, 5], // between the lips of the two girders
+          [0.5, 6, 1.5],
           [0, 2.5, 3.5], // the openings between the girders
           [0, 6.5, 3.5],
           [2.3, 10, 6.45], // where the housing slopes
@@ -447,7 +451,7 @@ describe('the piers', () => {
       const pier = onlyParts(mesh, [`${name} pier`]);
       const [halfX, halfY, cutY, cutX, upperY] = read[name];
       const z = 9.9;
-      expect(faceBetween(pier, 0, 12, (dx) => [x + dx, 5, z])).toBeCloseTo(halfX, 1);
+      expect(faceBetween(pier, 0, 12, (dx) => [x + dx, 12, z])).toBeCloseTo(halfX, 1);
       expect(faceBetween(pier, 0, 40, (y) => [x + 0.5, y, z])).toBeCloseTo(halfY, 1);
       // midway along the cut
       const [dx, y] = [(halfX + cutX) / 2, (cutY + halfY) / 2];
@@ -460,6 +464,25 @@ describe('the piers', () => {
       expect(isInside(pier, [x + 0.5, 7.5, 11])).toBe(true);
       expect(isInside(pier, [x + 0.5, 7.3, 11])).toBe(false);
       expect(faceBetween(pier, 15, 40, (at) => [x + 0.5, at, 11.85])).toBeCloseTo(upperY, 1);
+    }
+  });
+
+  it('stand back at the sides between the legs', () => {
+    // read off the points: half X there, over z 7.45 and under it
+    const read = { W2: [6.62, 7.13], W3: [7.47], W5: [7.43], W6: [7.15] };
+    for (const { name, x } of TOWERS) {
+      const pier = onlyParts(mesh, [`${name} pier`]);
+      const [over, under] = read[name];
+      const face = (y: number, z: number, side: number) =>
+        Math.abs(faceBetween(pier, 0, side * 12, (dx) => [x + dx, y, z]));
+      for (const side of [1, -1])
+        for (const y of [-8.7, 0, 8.7]) {
+          expect(Math.abs(face(y, 9, side) - over), `${name} ${y}`).toBeLessThan(0.05);
+          if (under) expect(Math.abs(face(y, 6, side) - under), `${name} ${y}`).toBeLessThan(0.05);
+        }
+      expect(face(9.1, 9, 1), name).toBeGreaterThan(over + 0.35);
+      // the upper step's inner corners are cut: none stands out over that
+      for (const y of [7.5, 8.5]) expect(isInside(pier, [x + over + 0.1, y, 10.2])).toBe(false);
     }
   });
 
@@ -664,8 +687,15 @@ describe('the cables', () => {
       expect(line.every(([, y]) => Math.abs(y - side * 10.06) < 1e-9)).toBe(true);
       expect(line.every(([x], i) => i === 0 || x > line[i - 1][0])).toBe(true);
       // no longer a step than the Golden Gate's, but where the cable is inside W4
-      const long = line.slice(1).filter(([x], i) => x - line[i][0] > 15.22);
+      const bay = line.filter(([x]) => x >= -1440.3);
+      const long = bay.slice(1).filter(([x], i) => x - bay[i][0] > 15.22);
       expect(long.map(([x]) => x)).toEqual([24.3]);
+      // on land it hardly bends: half way along a step it is as near to its curve as those are
+      const land = line.filter(([x]) => x <= -1440.3);
+      for (let i = 1; i < land.length; i++) {
+        const x = (land[i][0] + land[i - 1][0]) / 2;
+        expect(Math.abs((land[i][2] + land[i - 1][2]) / 2 - cableCentreZ(x))).toBeLessThan(0.035);
+      }
       expect(line[0][0]).toBeLessThan(-1693);
       expect(line.at(-1)![0]).toBeGreaterThan(1444.4);
     }
@@ -893,8 +923,8 @@ describe('the parts of the two ends', () => {
   it('no foot floats', () => {
     // a place on each foot, and BB's ground there
     const feet: [part: string, x: number, y: number, ground: number][] = [
-      ['W1', -1449.9, 17.8, 3.6],
-      ['W1', -1433, 7.4, 3.6],
+      ['W1', -1446.9, 14.2, 3.6],
+      ['W1', -1434.3, 7.4, 3.6],
       ['W1', -1440.5, 0, 3.6],
       ['steel tower', -1590.3, 13.6, 5.5],
       ['steel tower', -1586.3, 9.6, 5.5],
@@ -972,13 +1002,14 @@ describe('pier W1', () => {
       ['shaft', top(-1442, side * 8, 45), 46.4],
       ['west wing', top(-1445.5, side * 12, 38), 39.95],
       ['east wing', top(-1435.5, side * 12, 38), 41.35],
-      ['foot', top(-1449, side * 12, 5), 6.15],
       // the way between the shafts, and between their tops for the road
       ['shaft inside', faceBetween(part, 9, 3, (y) => [-1443, side * y, 25]), 7.28],
       ['top inside', faceBetween(part, 13, 10.9, (y) => [-1442, side * y, 56.8]), 11.1]
     ]);
     expect(apart(rows, 0.06)).toEqual([]);
     expect(Math.abs(highest(pointsOf('W1')) - 57.23)).toBeLessThan(0.05);
+    // what stands round it 6.15 high is a fence: the ground lies open inside it
+    for (const y of [16.5, -17]) expect(isInside(part, [-1440, y, 3.7])).toBe(false);
   });
 
   it('has the wall, the beam and the cable bent of the drawing', () => {
@@ -1116,7 +1147,7 @@ describe('the ends of the cables', () => {
       const over = line.find(([x]) => x === -1440.3)!;
       expect(isInside(pier, over)).toBe(true);
       const land = slopes.filter(({ x }) => x < -1440.4);
-      expect(land.length).toBeGreaterThan(10);
+      expect(land.length).toBeGreaterThan(6);
       // 0.154, 0.02 to each side, but by W1, where BB 3's curve is at 0.195
       expect(Math.min(...land.map((s) => s.slope))).toBeGreaterThan(0.143);
       expect(Math.max(...land.map((s) => s.slope))).toBeLessThan(0.196);
@@ -1371,6 +1402,36 @@ describe('the San Francisco anchorage', () => {
     expect(apart(loose, 0.2)).toEqual([]);
   });
 
+  it('its rear block stands back at both ends', () => {
+    const part = anchorage();
+    // read for the model: z, |Y| at the ends
+    const table = [
+      [13, 15.4],
+      [18, 14.97],
+      [24, 14.9],
+      [31, 14.82],
+      [36, 14.69],
+      [41, 14.35],
+      [47, 14.1]
+    ];
+    const rows = table.flatMap(([z, end]) =>
+      [1, -1].flatMap((side) =>
+        [-1746.8, -1730.7].map((x): [string, number, number] => [
+          `z ${z} X ${x}`,
+          faceBetween(part, 11.5, 25, (y) => [x, side * y, z]),
+          end
+        ])
+      )
+    );
+    expect(apart(rows, 0.1)).toEqual([]);
+    for (const [from, to] of [
+      [-1746.4, -1746],
+      [-1731.6, -1731.2]
+    ]) {
+      expect(isInside(part, [from, 15.2, 30])).not.toBe(isInside(part, [to, 15.2, 30]));
+    }
+  });
+
   it('its front leans back to the seat of the truss', () => {
     const part = anchorage();
     const front = (z: number) => faceBetween(part, -1704, -1680, (x) => [x, 10.5, z]);
@@ -1466,7 +1527,9 @@ describe('the San Francisco anchorage', () => {
         const y: Pair = side > 0 ? [5, 20] : [-20, -5];
         expect(crossesBox(part, { ...way, y }), `${x} ${side}`).toBe(0);
         rows.push(
-          [`${x} sill`, faceBetween(part, 38.5, 41, (z) => [x, side * 12, z]), 38.95],
+          // level, then down to the outside
+          [`${x} sill`, faceBetween(part, 38.5, 41, (z) => [x, side * 12, z]), 38.77],
+          [`${x} sill, outside`, faceBetween(part, 37.5, 41, (z) => [x, side * 12.9, z]), 37.93],
           [`${x} head`, faceBetween(part, 44.2, 41, (z) => [x, side * 12, z]), 43.9],
           [`${x} west`, faceBetween(part, west - 0.3, x, (at) => [at, side * 12, 41]), west],
           [`${x} east`, faceBetween(part, east + 0.3, x, (at) => [at, side * 12, 41]), east]
@@ -1531,16 +1594,39 @@ describe('the Yerba Buena anchorage', () => {
         ['z 50', outer(1450, 50), 14.2],
         ['step', faceBetween(part, 42, 50, (z) => [1450, side * 14.7, z]), 42.55],
         ['top, front', top(1439, 13), 55.42],
-        ['top, rear', top(1460, 13), 54.93],
         ['wide, low', outer(1470, 40), 16.75],
         ['wide, high', outer(1470, 50), 16.35],
-        ['wide, top', top(1470, 14), 54.75],
         ['wide, from', faceBetween(part, 1470, 1450, (x) => [x, side * 15.5, 50]), 1461.7],
         ['wide, to', faceBetween(part, 1470, 1490, (x) => [x, side * 15.5, 50]), 1476.5],
-        ['walls inside', faceBetween(part, 13, 9, (y) => [1455, side * y, 54.6]), 11.5]
+        ['walls inside', faceBetween(part, 13, 9, (y) => [1445, side * y, 54.8]), 11.5]
       ];
     });
     expect(apart(rows, 0.05)).toEqual([]);
+  });
+
+  it('stands high to the south-east, and has a walk behind a parapet to the north-west', () => {
+    // all read for the model
+    const part = anchorage();
+    const top = (x: number, y: number) => faceBetween(part, 53, 60, (z) => [x, y, z]);
+    const rows: [string, number, number][] = [
+      ['south-east, rear', top(1460, -13), 54.93],
+      ['south-east, wide', top(1470, -14), 54.75],
+      ['south-east, inside', faceBetween(part, -13, -9, (y) => [1455, y, 54.6]), -12.35],
+      ['south-east, from', faceBetween(part, 1447, 1453, (x) => [x, -12, 54.8]), 1449.6],
+      ['north-west, to', faceBetween(part, 1447, 1456, (x) => [x, 13, 54.7]), 1451.3],
+      ['parapet', top(1456, 14), 54.5],
+      ['parapet, wide', top(1468, 16.1), 54.3],
+      ['parapet, inside', faceBetween(part, 14, 12, (y) => [1456, y, 54.3]), 13.75],
+      ['parapet, wide, inside', faceBetween(part, 16.1, 12, (y) => [1468, y, 54]), 15.85]
+    ];
+    for (const [x, y, z] of [
+      [1455, 12.5, 53.85],
+      [1455, -12, 53.93],
+      [1470, 14, 53.55],
+      [1470, -12, 53.64]
+    ])
+      rows.push([`walk ${x} ${y}`, top(x, y), z]);
+    expect(apart(rows, 0.11)).toEqual([]);
   });
 
   it('closes each cable with a hood on the walk', () => {

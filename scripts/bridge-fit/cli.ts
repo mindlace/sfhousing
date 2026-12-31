@@ -1,83 +1,111 @@
-// `npx tsx scripts/bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]`: a bridge's model
-// against the laser scan, both ways, a line a check. The scan's points (400 MB) are fetched into
-// scratch/bridge-fit/ on the first run and kept: needs uv. With `--dataset`, a folder that
-// `npm run data:local -- <version> --out <dir>` wrote, the drawn decks are held to the model too.
-// Exit 0 when all is within its limit, 1 when something is not, 2 when it cannot run. What the
-// numbers mean, and what each mask is, is in
-// docs/superpowers/design/2026-12-29-bridge-models/golden-gate.md, section 7.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+// `npx tsx scripts/bridge-fit/cli.ts <golden-gate|bay-bridge-west> [--dataset <dir>] [--json]`: a
+// bridge's model against the laser scan, both ways, a line a check. The scan's points (400 to
+// 600 MB) are fetched into scratch/bridge-fit/ on the first run and kept: needs uv. With
+// `--dataset`, a folder that `npm run data:local -- <version> --out <dir>` wrote, the drawn decks
+// are held to the model too. Exit 0 when all is within its limit, 1 when something is not, 2 when
+// it cannot run. What the numbers mean, and what each mask is, is in
+// docs/superpowers/design/2026-12-29-bridge-models/golden-gate.md, section 7; what is held where,
+// in a record a bridge beside this file.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import { uvRun } from '../../pipeline/lib/lidar/python';
 import { decodeDecks } from '../../src/lib/data/decks-codec';
-import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
-import { roadZ } from '../../src/lib/map/bridges/golden-gate-sizes';
 import type { BridgeMesh } from '../../src/lib/map/bridges/parts';
-import { nearestFace, placed, roadOff } from './decks';
+import { BRIDGES, type FittedBridge } from './bridge';
+import { nearestFace, offReadings, placed, roadDecks, roadOff, sidesOf } from './decks';
 import { fit, passes, strays, takenOut, type PartResult } from './fit';
-import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED, UNLOOKED } from './golden-gate';
 
-const USAGE = 'usage: bridge-fit/cli.ts golden-gate [--dataset <dir>] [--json]';
+type BridgeName = keyof typeof BRIDGES;
+const NAMES = Object.keys(BRIDGES) as BridgeName[];
+const USAGE = `usage: bridge-fit/cli.ts <${NAMES.join('|')}> [--dataset <dir>] [--json]`;
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SCAN = join(HERE, '../../scratch/bridge-fit/golden-gate.f32');
-const STRUCTURE = 'golden-gate-bridge';
-const TRUSSES = [
-  'truss',
-  'truss ends at S2',
-  'arch truss',
-  'south viaduct truss',
-  'north viaduct truss'
-];
-const ROAD_OFF_M = 0.2;
+const SCANS = join(HERE, '../../scratch/bridge-fit');
 const EDGE_APART_M = 0.29;
+const ROAD_STEP_M = 10;
+
+interface RoadResult {
+  offM: number;
+  u: number;
+  /** From the road's middle to its edges, where those have a range. */
+  sides?: ReturnType<typeof sidesOf>;
+  /** The points of the scan it is off, where it is held to some. */
+  offReadings?: ReturnType<typeof offReadings>;
+}
 
 interface DeckResult {
-  road: { offM: number; u: number };
+  /** By the roads' names. */
+  roads: Record<string, RoadResult>;
   edge: ReturnType<typeof nearestFace>;
 }
 
 function parse(args: readonly string[]): {
+  name: BridgeName;
   dataset: string | null;
   json: boolean;
 } {
   const [bridge, ...rest] = args;
-  if (bridge !== 'golden-gate') throw new Error(USAGE);
+  const name = NAMES.find((known) => known === bridge);
+  if (!name) throw new Error(USAGE);
   let dataset: string | null = null;
   let json = false;
   for (let i = 0; i < rest.length; i++)
     if (rest[i] === '--json') json = true;
     else if (rest[i] === '--dataset' && rest[i + 1]) dataset = resolve(rest[++i]);
     else throw new Error(USAGE);
-  return { dataset, json };
+  return { name, dataset, json };
 }
 
-async function scan(): Promise<Float32Array> {
-  if (!existsSync(SCAN)) {
-    mkdirSync(dirname(SCAN), { recursive: true });
-    const { code, stderr } = await uvRun(['python', '-I', join(HERE, 'points.py'), SCAN]);
+async function scanOf(name: BridgeName): Promise<Float32Array> {
+  const file = join(SCANS, `${name}.f32`);
+  if (!existsSync(file)) {
+    mkdirSync(SCANS, { recursive: true });
+    const { frame, scan } = BRIDGES[name];
+    const request = join(SCANS, `${name}.json`);
+    writeFileSync(request, JSON.stringify({ ...frame, ...scan }));
+    const { code, stderr } = await uvRun(['python', '-I', join(HERE, 'points.py'), request, file]);
     if (code !== 0) throw new Error(`the scan could not be fetched: ${stderr}`);
   }
-  const bytes = readFileSync(SCAN);
+  const bytes = readFileSync(file);
   return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
 }
 
 /** The drawn decks of a dataset kept in a folder, against the model. */
-function decksOf(dataset: string, mesh: BridgeMesh): DeckResult {
+function decksOf(dataset: string, bridge: FittedBridge, mesh: BridgeMesh): DeckResult {
+  const { structure, frame, roads, readings = [], trusses } = bridge;
   const decks = decodeDecks(inflateRawSync(readFileSync(join(dataset, 'decks.bin')))).filter(
-    (deck) => deck.structure === STRUCTURE
+    (deck) => deck.structure === structure
   );
-  const carriageways = decks.filter((deck) => deck.paint === 'highway');
-  if (carriageways.length !== 2)
-    throw new Error(`${STRUCTURE} has ${carriageways.length} carriageways in ${dataset}, not 2`);
+  const inFrame = (own: typeof decks) => own.map((deck) => placed(deck, frame));
+  const held = roads.map((road): [string, RoadResult] => {
+    const own = inFrame(roadDecks(decks, road));
+    const { name, z, range, edge } = road;
+    const points = readings.filter((reading) => reading.road === name);
+    return [
+      name,
+      {
+        ...roadOff(own, z, range, ROAD_STEP_M),
+        ...(edge && { sides: sidesOf(own, { edge, range }) }),
+        ...(points.length && {
+          offReadings: points.flatMap(({ at, offM }) => offReadings(own, at, offM))
+        })
+      }
+    ];
+  });
   return {
-    road: roadOff(carriageways.map(placed), roadZ, [-1300, 1300], 10),
-    edge: nearestFace(decks.filter((deck) => deck.slab).map(placed), mesh, TRUSSES)
+    roads: Object.fromEntries(held),
+    edge: nearestFace(inFrame(decks.filter((deck) => deck.slab)), mesh, trusses)
   };
 }
 
-const deckFits = ({ road, edge }: DeckResult): boolean =>
-  road.offM <= ROAD_OFF_M && edge !== null && edge.apartM >= EDGE_APART_M;
+const decksFit = ({ roads, edge }: DeckResult, bridge: FittedBridge): boolean =>
+  bridge.roads.every(({ name, offM }) => {
+    const { offM: off, sides, offReadings: missed } = roads[name];
+    return off <= offM && (!sides || sides.fits) && !missed?.length;
+  }) &&
+  edge !== null &&
+  edge.apartM >= EDGE_APART_M;
 
 const word = (ok: boolean): string => (ok ? 'ok  ' : 'MISS');
 const percent = (share: number): string => (100 * share).toFixed(1).padStart(6);
@@ -86,7 +114,8 @@ function print(
   results: readonly PartResult[],
   outside: ReturnType<typeof strays>,
   masks: readonly { why: string; points: number }[],
-  decks: DeckResult | null
+  decks: DeckResult | null,
+  bridge: FittedBridge
 ): void {
   console.log(`${' '.repeat(50)} limit  points  model   seen  least  cells of each`);
   for (const r of results)
@@ -108,10 +137,21 @@ function print(
     );
   if (!outside.length) console.log('ok   every checked part stays in its boxes and `UNLOOKED`');
   if (decks) {
-    const { road, edge } = decks;
-    console.log(
-      `${word(road.offM <= ROAD_OFF_M)} the drawn road: at most ${road.offM.toFixed(2)} m off, at u ${road.u}`
-    );
+    const { roads, edge } = decks;
+    for (const { name, offM, edge: range } of bridge.roads) {
+      const { offM: off, u, sides, offReadings: missed } = roads[name];
+      console.log(
+        `${word(off <= offM)} the drawn ${name}: at most ${off.toFixed(2)} m off, at u ${u}`
+      );
+      if (sides && range)
+        console.log(
+          `${word(sides.fits)} the drawn ${name}'s sides: ${sides.leastM.toFixed(2)} to ${sides.mostM.toFixed(2)} m, for ${range.join(' to ')}; its middle ${sides.asideM.toFixed(2)} m beside the axis`
+        );
+      if (missed)
+        console.log(
+          `${word(!missed.length)} the drawn ${name} beside its points in the scan: off ${missed.length} of them${missed.map((m) => `, ${m.offM.toFixed(2)} m at u ${m.u}`).join('')}`
+        );
+    }
     console.log(
       edge
         ? `${word(edge.apartM >= EDGE_APART_M)} the drawn slabs' edges: a truss face ${edge.apartM.toFixed(2)} m off, at ${edge.at.map((x) => x.toFixed(1)).join(', ')}`
@@ -121,32 +161,37 @@ function print(
   console.log('\nPoints left out:');
   for (const { why, points } of masks) console.log(`  ${why}: ${points}`);
   console.log('\nIn no box of a check, by name:');
-  for (const line of new Set(UNLOOKED.map(({ why, parts }) => `  ${parts.join(', ')}: ${why}`)))
+  for (const line of new Set(
+    bridge.unlooked.map(({ why, parts }) => `  ${parts.join(', ')}: ${why}`)
+  ))
     console.log(line);
   console.log('\nBuilt off the scan on purpose, not checked there:');
-  for (const [name, why] of Object.entries(BUILT_OFF)) console.log(`  ${name}: ${why}`);
+  for (const [name, why] of Object.entries(bridge.builtOff)) console.log(`  ${name}: ${why}`);
   console.log('\nNot checked:');
-  for (const [name, why] of Object.entries(NOT_CHECKED)) console.log(`  ${name}: ${why}`);
+  for (const [name, why] of Object.entries(bridge.notChecked)) console.log(`  ${name}: ${why}`);
 }
 
 async function main(args: readonly string[]): Promise<number> {
-  const { dataset, json } = parse(args);
-  const mesh = goldenGate();
-  const decks = dataset ? decksOf(dataset, mesh) : null;
-  const points = await scan();
-  const results = fit(mesh, points, CHECKS, MASKS, roadZ);
-  const outside = strays(mesh, CHECKS, MASKS, UNLOOKED, roadZ);
-  const masks = takenOut(points, CHECKS, MASKS, roadZ);
-  if (json)
+  const { name, dataset, json } = parse(args);
+  const bridge = BRIDGES[name];
+  const { checks, masks, unlooked, builtOff, notChecked, roadZ } = bridge;
+  const mesh = bridge.mesh();
+  const decks = dataset ? decksOf(dataset, bridge, mesh) : null;
+  const points = await scanOf(name);
+  const results = fit(mesh, points, checks, masks, roadZ);
+  const outside = strays(mesh, checks, masks, unlooked, roadZ);
+  const taken = takenOut(points, checks, masks, roadZ);
+  if (json) {
+    const drawn = decks && { ...decks.roads, edge: decks.edge };
     console.log(
       JSON.stringify(
-        { results, outside, decks, masks, builtOff: BUILT_OFF, notChecked: NOT_CHECKED },
+        { results, outside, decks: drawn, masks: taken, builtOff, notChecked },
         null,
         2
       )
     );
-  else print(results, outside, masks, decks);
-  const fits = results.every(passes) && !outside.length && (!decks || deckFits(decks));
+  } else print(results, outside, taken, decks, bridge);
+  const fits = results.every(passes) && !outside.length && (!decks || decksFit(decks, bridge));
   return fits ? 0 : 1;
 }
 

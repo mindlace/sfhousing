@@ -64,7 +64,7 @@ function shaftOutline({ z, main, outer, wings, wingOuter }: PierRow, side: numbe
 }
 
 function pierW1(b: BridgeBuilder): void {
-  const { foot, tiers, eastWingTop, head, top } = SIZES.w1;
+  const { tiers, eastWingTop, head, top } = SIZES.w1;
   const inner = SIZES.w1Inside.y;
   const ground = SIZES.landFeet.w1;
   const wall = SIZES.w1Wall;
@@ -73,8 +73,9 @@ function pierW1(b: BridgeBuilder): void {
   const [, wingHead] = tiers[tiers.length - 1];
   b.part('W1', 'solid');
   for (const side of SIDES) {
-    b.box(foot.x, mirrored([SIZES.w1FootInside.y, foot.outerY], side), [ground, foot.top]);
-    for (const [low, high] of tiers) b.loft(shaftOutline(low, side), shaftOutline(high, side));
+    tiers.forEach(([low, high], i) =>
+      b.loft(shaftOutline(i ? low : { ...low, z: ground }, side), shaftOutline(high, side))
+    );
     b.box(
       [middleOf(wingHead.main), wingHead.wings[1]],
       mirrored([inner, wingHead.wingOuter[1]], side),
@@ -189,24 +190,43 @@ function steelTower(b: BridgeBuilder): void {
   }
 }
 
+/** A half of the rear block, from its rear to where the main part begins, notched at both ends. */
+function rearSide(y: number, side: number): Pair[] {
+  const { x, notch } = SIZES.sfBody;
+  const back = side * (y - notch.deep);
+  return [
+    [x.rear, back],
+    [notch.x[0], back],
+    [notch.x[0], side * y],
+    [notch.x[1], side * y],
+    [notch.x[1], back],
+    [x.step, back]
+  ];
+}
+
 /** Up to the lower road: the stepped body and the two buttresses. */
 function sanFranciscoFront(b: BridgeBuilder): void {
   const { x, tiers } = SIZES.sfBody;
   const { x: inside, head } = SIZES.sfFit;
   const upright = SIZES.sfButtressHead;
-  for (const { z, front, main, rear } of tiers) {
+  tiers.forEach(({ z, front, main, rear }, tier) => {
+    const block = (i: 0 | 1, side: number): Pair[] =>
+      tier
+        ? rearSide(rear[i], side)
+        : [
+            [x.rear, side * rear[i]],
+            [x.step, side * rear[i]]
+          ];
     const outline = (i: 0 | 1): Pair[] => [
-      [x.rear, -rear[i]],
-      [x.step, -rear[i]],
+      ...block(i, -1),
       [x.step, -main[i]],
       [front[i], -main[i]],
       [front[i], main[i]],
       [x.step, main[i]],
-      [x.step, rear[i]],
-      [x.rear, rear[i]]
+      ...block(i, 1).reverse()
     ];
     b.loft(at(outline(0), z[0]), at(outline(1), z[1]));
-  }
+  });
   for (const side of SIDES) {
     for (const [low, high] of SIZES.sfButtress.tiers)
       b.taper(
@@ -225,7 +245,7 @@ function sanFranciscoHall(b: BridgeBuilder): void {
   const { x: inside, z: inSlab, lintel } = SIZES.sfFit;
   const { raised } = SIZES.sfHall;
   const { foot, outerY, rear, overRoad, parapet } = SIZES.sfWalls;
-  const { z: openZ, x: openings } = SIZES.sfOpenings;
+  const { z: openZ, x: openings, sill } = SIZES.sfOpenings;
   const mouth = SIZES.sfMouth.y;
   const {
     z: [, floor],
@@ -233,9 +253,9 @@ function sanFranciscoHall(b: BridgeBuilder): void {
   } = tiers[tiers.length - 1];
   const over = (by: number) => (at: number) => roadZ(at) + by;
   b.box([inside.rear, raised.x], both(raised.y), [raised.foot, raised.top]);
-  const rearX: Pair = [x.rear, x.step];
-  b.taper({ x: rearX, y: both(rearFoot) }, floor, { x: rearX, y: both(rear) }, openZ[0]);
-  b.box(rearX, both(rear), [openZ[0], inSlab]);
+  const rearOutline = (y: number): Pair[] => [...rearSide(y, -1), ...rearSide(y, 1).reverse()];
+  b.loft(at(rearOutline(rearFoot), floor), at(rearOutline(rear), openZ[0]));
+  b.prism(rearOutline(rear), openZ[0], inSlab);
   const wallX: Pair = [inside.rear, x.front];
   // the piers between the openings
   const edges = [wallX[0], ...openings.flat(), wallX[1]];
@@ -247,16 +267,27 @@ function sanFranciscoHall(b: BridgeBuilder): void {
       { x: wallX, y: mirrored([mouth, foot], side) },
       floor,
       { x: wallX, y: mirrored([mouth, outerY], side) },
-      openZ[0]
+      sill.outside
     );
     const across = mirrored([mouth, outerY], side);
-    for (const pier of piers) b.box(pier, across, openZ);
+    b.taper(
+      { x: wallX, y: across },
+      sill.outside,
+      { x: wallX, y: mirrored([mouth, sill.level], side) },
+      openZ[0]
+    );
+    for (const pier of piers) b.box(pier, across, [sill.outside, openZ[1]]);
     b.box(wallX, across, [openZ[1], lintel]);
     sloped(b, wallX, mirrored([SIZES.sfFit.innerY, outerY], side), lintel, over(overRoad));
     sloped(b, wallX, mirrored([parapet.innerY, outerY], side), lintel, over(parapet.overRoad));
+    const block = (outer: number): Pair[] => [
+      [x.step, side * blocks.y[0]],
+      [x.rear, side * blocks.y[0]],
+      ...rearSide(outer, side)
+    ];
     b.loft(
-      at(corners(rearX, mirrored([blocks.y[0], rear], side)), inSlab),
-      corners(rearX, mirrored(blocks.y, side)).map(([u, v]): Point => [u, v, onLine(blocks.top, u)])
+      at(block(rear), inSlab),
+      block(blocks.y[1]).map(([u, v]): Point => [u, v, onLine(blocks.top, u)])
     );
     for (const { x: along, outerY: outer, top } of [wide, narrow])
       b.box(along, mirrored([innerY, outer], side), [SIZES.sfCoverFoot.z, top]);
@@ -296,16 +327,36 @@ function yerbaBuena(b: BridgeBuilder): void {
     leaning(mirrored([body.innerY, body.lowY], side), body.lowTop, inside.back, (z) =>
       onLine(body.front, z)
     );
-    const { innerY, top } = SIZES.ybWalls;
-    sloped(b, [upperX, wide.x[0]], mirrored([innerY, highY], side), floor, (x) => onLine(top, x));
-    b.box(wide.x, mirrored([innerY, wide.highY], side), [inSlab, wide.top]);
-    sloped(
-      b,
-      [walk.front, inside.walkEnd],
-      mirrored([walk.innerY, innerY], side),
-      floor,
-      (x) => roadZ(x) + walk.overRoad
-    );
+    const { innerY, top, northWest, southEast, parapet } = SIZES.ybWalls;
+    const wall = (x: Pair, inner: number) =>
+      sloped(b, x, mirrored([inner, highY], side), floor, (at) => onLine(top, at));
+    const walkway = (from: number, outer: number, overRoad: number) =>
+      sloped(
+        b,
+        [from, inside.walkEnd],
+        mirrored([walk.innerY, outer], side),
+        floor,
+        (at) => roadZ(at) + overRoad
+      );
+    if (side > 0) {
+      wall([upperX, northWest.to], innerY);
+      walkway(walk.front, innerY, walk.overRoad);
+      walkway(walk.wide.front, parapet.innerY, walk.wide.overRoad);
+      b.box([northWest.to, wide.x[0]], [parapet.innerY, highY], [floor, parapet.top]);
+      sloped(
+        b,
+        wide.x,
+        [parapet.innerY, parapet.wideInnerY],
+        inSlab,
+        (at) => roadZ(at) + walk.wide.overRoad
+      );
+      b.box(wide.x, [parapet.wideInnerY, wide.highY], [inSlab, parapet.wideTop]);
+    } else {
+      wall([upperX, southEast.from], innerY);
+      wall([southEast.from, wide.x[0]], southEast.innerY);
+      walkway(walk.front, southEast.innerY, walk.overRoad);
+      b.box(wide.x, mirrored([southEast.innerY, wide.highY], side), [inSlab, wide.top]);
+    }
     ridge(b, mirrored(hoods.y, side), hoodFoot, hoods.top);
   }
 }

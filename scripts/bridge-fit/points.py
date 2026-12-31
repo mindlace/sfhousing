@@ -1,5 +1,8 @@
-"""Every point of the 2023 USGS scan within 75 m of the Golden Gate Bridge's line, all classes, as
-float32 (u, v, z) triples in the bridge's frame (GG "Frame"; z NAVD88 metres). `points.py <out>`."""
+"""Every point of the 2023 USGS scan near a bridge, all classes, as float32 (u, v, z) triples in the
+bridge's own frame (z NAVD88 metres). `points.py <request.json> <out>`; the request is
+{ at, turnDeg, line, reachM }: the frame's origin in degrees (lng, lat), how far u is turned from
+east, and the line in degrees with the metres to either side of it that are read."""
+import json
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -15,27 +18,10 @@ from sfh_lidar.ept import Ept
 
 URL = 'https://s3-us-west-2.amazonaws.com/usgs-lidar-public/CA_SanFrancisco_1_B23/ept.json'
 CACHE = os.path.expanduser('~/.cache/sfhousing/ept')
-FRAME = '+proj=aeqd +lat_0=37.8197541 +lon_0=-122.4785486 +ellps=WGS84'
-# the axis runs to a bearing of 354.7053
-TURN = np.radians(95.2947)
-REACH = 75
-# the road's line from the south approach to the north one, degrees
-LINE = [
-  (-122.47652, 37.80805),
-  (-122.47775, 37.8128),
-  (-122.4779, 37.8140),
-  (-122.47922, 37.8255),
-  (-122.4800, 37.8305),
-  (-122.4808, 37.8323),
-]
 
 
-def turn(x, y):
-  return x * np.cos(TURN) + y * np.sin(TURN), -x * np.sin(TURN) + y * np.cos(TURN)
-
-
-def unturn(u, v):
-  return u * np.cos(TURN) - v * np.sin(TURN), u * np.sin(TURN) + v * np.cos(TURN)
+def turned(x, y, by):
+  return x * np.cos(by) + y * np.sin(by), -x * np.sin(by) + y * np.cos(by)
 
 
 def off_line(line, u, v):
@@ -48,24 +34,29 @@ def off_line(line, u, v):
   return far
 
 
-def main(out):
+def main(request, out):
+  with open(request) as f:
+    asked = json.load(f)
+  (lng, lat), reach = asked['at'], asked['reachM']
+  by = np.radians(asked['turnDeg'])
+  frame = f'+proj=aeqd +lat_0={lat} +lon_0={lng} +ellps=WGS84'
   scan = Ept(URL, CACHE)
-  from_scan = Transformer.from_crs('EPSG:3857', FRAME, always_xy=True)
-  to_scan = Transformer.from_crs(FRAME, 'EPSG:3857', always_xy=True)
-  from_degrees = Transformer.from_crs('EPSG:4326', FRAME, always_xy=True)
-  line = np.array([turn(*from_degrees.transform(*p)) for p in LINE])
+  from_scan = Transformer.from_crs('EPSG:3857', frame, always_xy=True)
+  to_scan = Transformer.from_crs(frame, 'EPSG:3857', always_xy=True)
+  from_degrees = Transformer.from_crs('EPSG:4326', frame, always_xy=True)
+  line = np.array([turned(*from_degrees.transform(*p), by) for p in asked['line']])
 
   nodes = set()
   for a, b in zip(line[:-1], line[1:]):
     for s in np.linspace(0, 1, max(2, int(np.hypot(*(b - a)) / 60) + 1)):
-      x, y = unturn(*(a + s * (b - a)))
-      X, Y = to_scan.transform([x - REACH - 30, x + REACH + 30], [y - REACH - 30, y + REACH + 30])
+      x, y = turned(*(a + s * (b - a)), -by)
+      X, Y = to_scan.transform([x - reach - 30, x + reach + 30], [y - reach - 30, y + reach + 30])
       nodes |= {key for key, _ in scan.nodes_for((X[0], Y[0], X[1], Y[1]))}
 
   def read(key):
     las = laspy.read(scan.node_path(key))
-    u, v = turn(*from_scan.transform(np.asarray(las.x), np.asarray(las.y)))
-    near = off_line(line, u, v) < REACH
+    u, v = turned(*from_scan.transform(np.asarray(las.x), np.asarray(las.y)), by)
+    near = off_line(line, u, v) < reach
     return np.c_[u[near], v[near], np.asarray(las.z)[near]].astype('<f4')
 
   count = 0
@@ -78,4 +69,4 @@ def main(out):
   print(count)
 
 
-main(sys.argv[1])
+main(*sys.argv[1:])

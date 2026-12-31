@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
-import { guesses, roadZ, SIZES } from '../../src/lib/map/bridges/golden-gate-sizes';
+import * as bayBridgeSizes from '../../src/lib/map/bridges/bay-bridge-west-sizes';
+import * as goldenGateSizes from '../../src/lib/map/bridges/golden-gate-sizes';
 import { BridgeBuilder, type Pair } from '../../src/lib/map/bridges/parts';
+import type { Sized } from '../../src/lib/map/bridges/sized';
+import { BRIDGES } from './bridge';
 import { fit, passes, strays, takenOut, type Mask, type PartCheck } from './fit';
-import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED, UNLOOKED } from './golden-gate';
 
 const level = (): number => 0;
 const SIDE: Pair = [0, 20];
@@ -195,34 +196,45 @@ describe('the measure of a bridge model against the scan', () => {
   });
 });
 
-describe('the checks of the Golden Gate', () => {
+const TABLES = {
+  'golden-gate': {
+    ...goldenGateSizes,
+    unseen: ['south tower bracing', 'north tower bracing', 'third south leg']
+  },
+  'bay-bridge-west': { ...bayBridgeSizes, unseen: ['W6 lower bracing'] }
+};
+
+describe.each(['golden-gate', 'bay-bridge-west'] as const)('the checks of %s', (name) => {
+  const { mesh, roadZ, checks, masks, unlooked, builtOff, notChecked } = BRIDGES[name];
+  const { guesses, SIZES, unseen } = TABLES[name];
+
   it('every guess is named as not checked', () => {
-    for (const name of [
-      ...guesses(),
-      'south tower bracing',
-      'north tower bracing',
-      'third south leg'
-    ])
-      expect(Object.keys(NOT_CHECKED)).toContain(name);
+    for (const guess of [...guesses(), ...unseen]) expect(Object.keys(notChecked)).toContain(guess);
   });
 
   it('every size fitted to the drawn map is named', () => {
-    const fits = Object.entries(SIZES).filter(([, group]) => group.source === 'fit');
-    expect(Object.keys(BUILT_OFF).sort()).toEqual(fits.map(([name]) => name).sort());
+    const groups: Readonly<Record<string, Sized>> = SIZES;
+    const fits = Object.keys(groups).filter((group) => groups[group].source === 'fit');
+    expect(Object.keys(builtOff)).toEqual(expect.arrayContaining(fits));
+    // a size of the scan may stand off it in one number, as the Bay Bridge's walls at W4 do
+    expect(Object.keys(groups)).toEqual(expect.arrayContaining(Object.keys(builtOff)));
   });
 
   it('every part is checked or named as not', () => {
-    const checked = new Set(CHECKS.flatMap((c) => c.parts));
-    const names = goldenGate().parts.map((p) => p.name);
-    expect(names.filter((name) => !checked.has(name) && !(name in NOT_CHECKED))).toEqual([]);
-    expect([...checked].filter((name) => !names.includes(name))).toEqual([]);
+    const checked = new Set(checks.flatMap((c) => c.parts));
+    const names = mesh().parts.map((p) => p.name);
+    expect(names.filter((part) => !checked.has(part) && !(part in notChecked))).toEqual([]);
+    expect([...checked].filter((part) => !names.includes(part))).toEqual([]);
   });
 
   it('every checked part stays in the boxes of its checks and those named beside them', () => {
-    expect(strays(goldenGate(), CHECKS, MASKS, UNLOOKED, roadZ)).toEqual([]);
+    expect(strays(mesh(), checks, masks, unlooked, roadZ)).toEqual([]);
   });
 
-  it('no limit is wider than the plan has it', () => {
-    for (const { name, limitM } of CHECKS) expect([0.3, 0.5], name).toContain(limitM);
+  it('no limit is wider than the plan has it, and each check has what it saw', () => {
+    for (const { name: check, limitM, leastSeen } of checks) {
+      expect([0.3, 0.5], check).toContain(limitM);
+      expect(leastSeen, check).toBeGreaterThan(0);
+    }
   });
 });

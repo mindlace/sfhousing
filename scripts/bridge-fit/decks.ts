@@ -3,9 +3,10 @@
 import proj4 from 'proj4';
 import type { Deck } from '../../src/lib/data/decks-codec';
 import type { BridgeMesh, Pair } from '../../src/lib/map/bridges/parts';
+import type { DrawnRoad, Frame } from './bridge';
 import { Surface } from './fit';
 
-/** A deck's stations in the bridge's own frame, u along it and v to the west. */
+/** A deck's stations in the bridge's own frame, u along it and v to its left. */
 export type PlacedDeck = Pick<Deck, 'topM' | 'leftM' | 'rightM'> & {
   places: Pair[];
 };
@@ -16,26 +17,48 @@ const STEP_M = 1;
 /** Heights of a slab's side looked along, as shares of it. */
 const LEVELS = [0.02, 0.25, 0.5, 0.75, 0.98];
 
-// GG "Frame"
-const toMetres = proj4('+proj=aeqd +lat_0=37.8197541 +lon_0=-122.4785486 +ellps=WGS84');
-const TURN = (95.2947 * Math.PI) / 180;
+/** How far a road's middle, between its edges, may lie beside the bridge's axis. */
+const ASIDE_M = 0.3;
+/** The sides are stored as float32. */
+const ROUNDING_M = 1e-3;
 
-export function placed({ lng, lat, topM, leftM, rightM }: Deck): PlacedDeck {
+export function placed({ lng, lat, topM, leftM, rightM }: Deck, frame: Frame): PlacedDeck {
+  const [lng0, lat0] = frame.at;
+  const toMetres = proj4(`+proj=aeqd +lat_0=${lat0} +lon_0=${lng0} +ellps=WGS84`);
+  const turn = (frame.turnDeg * Math.PI) / 180;
   const places = Array.from(lng, (degrees, i): Pair => {
     const [x, y] = toMetres.forward([degrees, lat[i]]);
-    return [x * Math.cos(TURN) + y * Math.sin(TURN), -x * Math.sin(TURN) + y * Math.cos(TURN)];
+    return [x * Math.cos(turn) + y * Math.sin(turn), -x * Math.sin(turn) + y * Math.cos(turn)];
   });
   return { places, topM, leftM, rightM };
 }
 
-/** The height of a deck where it passes u; NaN where it does not. */
-function topAt({ places, topM }: PlacedDeck, u: number): number {
+/** The decks of a road among a structure's; it must be drawn as it was. */
+export function roadDecks(
+  decks: readonly Deck[],
+  { name, holds, count }: Pick<DrawnRoad, 'name' | 'holds' | 'count'>
+): Deck[] {
+  const own = decks.filter(holds);
+  if (own.length !== count) throw new Error(`the ${name} has ${own.length} decks, not ${count}`);
+  return own;
+}
+
+/** What stands in `values` for each station of a deck, where it passes u; NaN where it does not. */
+function valueAt({ places }: PlacedDeck, values: ArrayLike<number>, u: number): number {
   for (let i = 1; i < places.length; i++) {
     const [from, to] = [places[i - 1][0], places[i][0]];
     if (u < Math.min(from, to) || u > Math.max(from, to) || from === to) continue;
-    return topM[i - 1] + ((topM[i] - topM[i - 1]) * (u - from)) / (to - from);
+    return values[i - 1] + ((values[i] - values[i - 1]) * (u - from)) / (to - from);
   }
   return NaN;
+}
+
+/** How far the mean height of some decks side by side is off `z` at u. */
+function offAt(decks: readonly PlacedDeck[], z: number, u: number): number {
+  const tops = decks.map((deck) => valueAt(deck, deck.topM, u));
+  const offM = Math.abs(tops.reduce((sum, top) => sum + top, 0) / tops.length - z);
+  if (Number.isNaN(offM)) throw new Error(`a deck of the road does not reach u ${u}`);
+  return offM;
 }
 
 /** The most that a road's height is off the mean of the carriageways, every `stepM` of u. */
@@ -47,12 +70,49 @@ export function roadOff(
 ): { offM: number; u: number } {
   let most = { offM: 0, u: from };
   for (let u = from; u <= to; u += stepM) {
-    const tops = carriageways.map((deck) => topAt(deck, u));
-    const offM = Math.abs(tops.reduce((sum, z) => sum + z, 0) / tops.length - roadZ(u));
-    if (Number.isNaN(offM)) throw new Error(`no two carriageways at u ${u}`);
+    const offM = offAt(carriageways, roadZ(u), u);
     if (offM > most.offM) most = { offM, u };
   }
   return most;
+}
+
+/** The readings (u, z) that a road is more than `offM` off. */
+export const offReadings = (
+  carriageways: readonly PlacedDeck[],
+  readings: readonly Pair[],
+  offM: number
+): { offM: number; u: number }[] =>
+  readings
+    .map(([u, z]) => ({ offM: offAt(carriageways, z, u), u }))
+    .filter((reading) => reading.offM > offM);
+
+/**
+ * How wide a road of one deck is over `range` of u, from its middle to its edges, and how far that
+ * middle lies beside the axis. The drawn line need not be the road's middle, so its two sides are
+ * taken together.
+ */
+export function sidesOf(
+  [deck]: readonly PlacedDeck[],
+  { edge, range }: { edge: Pair; range: Pair }
+): { leastM: number; mostM: number; asideM: number; fits: boolean } {
+  const { places, leftM, rightM } = deck;
+  const [from, to] = range;
+  const vs = places.map(([, v]) => v);
+  // to the left of the way it runs
+  const left = places[places.length - 1][0] > places[0][0] ? 1 : -1;
+  const stations = places.map(([u]) => u).filter((u) => u > from && u < to);
+  const sides = [from, ...stations, to].map((u) => {
+    const [v, toLeft, toRight] = [vs, leftM, rightM].map((values) => valueAt(deck, values, u));
+    return {
+      half: (toLeft + toRight) / 2,
+      aside: Math.abs(v + (left * (toLeft - toRight)) / 2)
+    };
+  });
+  const halves = sides.map(({ half }) => half);
+  const [leastM, mostM] = [Math.min(...halves), Math.max(...halves)];
+  const asideM = Math.max(...sides.map(({ aside }) => aside));
+  const fits = leastM >= edge[0] - ROUNDING_M && mostM <= edge[1] + ROUNDING_M && asideM <= ASIDE_M;
+  return { leastM, mostM, asideM, fits };
 }
 
 interface EdgeFace {

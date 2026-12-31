@@ -186,9 +186,14 @@ function struts(b: BridgeBuilder, x: number, kind: TowerKind): void {
 function top(b: BridgeBuilder, x: number, platform: number): void {
   const { strut, girder, post, pillar, innerShoulder, housing, outerShoulder, cableCover } =
     SIZES.top;
+  const { floor, lipFrom } = SIZES.topTroughs;
   const over = ([foot, head]: Pair): Pair => [platform + foot, platform + head];
-  b.box(about(x, strut.half), both(SIZES.topStrutEnds.y), over(strut.h));
-  b.box(about(x, girder.half), both(girder.y), over(girder.h));
+  const trough = ([foot, head]: Pair, floorAt: number, half: number, y: Pair): void => {
+    b.box(about(x, half), y, over([foot, floorAt]));
+    for (const way of SIDES) b.box([x + way * lipFrom, x + way * half], y, over([floorAt, head]));
+  };
+  trough(strut.h, floor.strut, strut.half, both(SIZES.topStrutEnds.y));
+  trough(girder.h, floor.girder, girder.half, both(girder.y));
   b.box(about(x, pillar.half), both(pillar.y), over(pillar.h));
   /** A block whose top slopes along X or across Y: its height at each corner. */
   const sloped = (xs: Pair, ys: Pair, foot: number, topAt: (i: 0 | 1, j: 0 | 1) => number) => {
@@ -251,7 +256,7 @@ function baseOutline({ sides, rows, tip }: PierBase, x: number, to?: Pair): Pair
 }
 
 function pier(b: BridgeBuilder, x: number, size: PierSize, base?: PierBase): void {
-  const { lowerTop, upperTop, upperFrom } = SIZES.piers;
+  const { lowerTop, upperTop, upperFrom, betweenTo, ledge } = SIZES.piers;
   const { rim, top: head } = SIZES.pierBases;
   const { sideY, endX } = size.cut;
   /** One end of the pier, from side to side, its corners cut. */
@@ -268,16 +273,26 @@ function pier(b: BridgeBuilder, x: number, size: PierSize, base?: PierBase): voi
       at(baseOutline(base, x, base.slopeHead), head)
     );
   }
-  b.prism(
-    [...endOf(size.lower, 1), ...endOf(size.lower, -1)],
-    base ? rim : SIZES.pierFoot.z,
-    lowerTop
-  );
+  /** The lower step, its sides `half` from the middle between the legs. */
+  const waisted = (half: number): Pair[] =>
+    SIDES.flatMap((side): Pair[] => [
+      [x + side * half, side * betweenTo],
+      [x + side * size.lower[0], side * betweenTo],
+      ...endOf(size.lower, side),
+      [x - side * size.lower[0], side * betweenTo],
+      [x - side * half, side * betweenTo]
+    ]);
+  const { over, under } = size.between;
+  const foot = base ? rim : SIZES.pierFoot.z;
+  if (under) b.prism(waisted(under), foot, ledge);
+  b.prism(waisted(over), under ? ledge : foot, lowerTop);
   for (const side of SIDES) {
     const step = (half: Pair): Pair[] => [
-      [x - side * half[0], side * upperFrom],
-      [x + side * half[0], side * upperFrom],
-      ...endOf(half, side)
+      [x - side * endX, side * upperFrom],
+      [x + side * endX, side * upperFrom],
+      [x + side * half[0], side * betweenTo],
+      ...endOf(half, side),
+      [x - side * half[0], side * betweenTo]
     ];
     b.loft(at(step(size.lower), lowerTop), at(step(size.upper), upperTop));
   }

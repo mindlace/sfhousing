@@ -172,13 +172,35 @@ export interface PierSize {
   lower: Pair;
   upper: Pair;
   cut: { sideY: number; endX: number };
+  /** Half X between the legs, over the ledge there and under it. */
+  between: { over: number; under?: number };
 }
 
 const pierSizes: Record<TowerName, PierSize> = {
-  W2: { lower: [7.55, 18.25], upper: [7.25, 17.95], cut: { sideY: 16.1, endX: 3.7 } },
-  W3: { lower: [7.85, 18.83], upper: [7.55, 18.5], cut: { sideY: 16.4, endX: 3.7 } },
-  W5: { lower: [7.85, 19.4], upper: [7.55, 19.05], cut: { sideY: 17.1, endX: 3.7 } },
-  W6: { lower: [7.55, 18.55], upper: [7.25, 18.2], cut: { sideY: 16.4, endX: 3.8 } }
+  W2: {
+    lower: [7.55, 18.25],
+    upper: [7.25, 17.95],
+    cut: { sideY: 16.1, endX: 3.7 },
+    between: { over: 6.62, under: 7.13 }
+  },
+  W3: {
+    lower: [7.85, 18.83],
+    upper: [7.55, 18.5],
+    cut: { sideY: 16.4, endX: 3.7 },
+    between: { over: 7.47 }
+  },
+  W5: {
+    lower: [7.85, 19.4],
+    upper: [7.55, 19.05],
+    cut: { sideY: 17.1, endX: 3.7 },
+    between: { over: 7.43 }
+  },
+  W6: {
+    lower: [7.55, 18.55],
+    upper: [7.25, 18.2],
+    cut: { sideY: 16.4, endX: 3.8 },
+    between: { over: 7.15 }
+  }
 };
 
 /** A pointed base: its two sides up to |Y| `sidesTo`, then (|Y|, half X) up to the tip. */
@@ -518,15 +540,23 @@ export const SIZES = {
   top: {
     source: 'scan',
     from: 'BB 8 "Tower top": h is over the platform; the top strut is one with the girder on it',
+    // each is a trough between two lips (`topTroughs`): h is from its foot to the lips' tops
     strut: { half: 1.3, h: [-1.15, 2.2] as Pair },
-    girder: { half: 1.3, y: 7.9, h: [4.75, 5.65] as Pair },
-    post: { half: 1.3, y: [3.9, 5.1] as Pair, h: [2.2, 4.75] as Pair },
+    girder: { half: 1.3, y: 7.9, h: [4.4, 5.75] as Pair },
+    post: { half: 1.3, y: [3.9, 5.1] as Pair, h: [1.27, 4.77] as Pair },
     pillar: { half: 1.3, y: 0.95, h: [1.3, 7.57] as Pair },
     // from the axis outwards
     innerShoulder: { half: 1.2, y: [7.9, 8.75] as Pair, h: 5.65 },
     housing: { half: 2.4, y: [8.75, 11.15] as Pair, h: 6.2, crown: { half: 1.6, h: 6.53 } },
     outerShoulder: { half: 1.2, y: [11.15, 11.93] as Pair, h: [5.55, 5.33] as Pair },
     cableCover: { x: [2.4, 3.5] as Pair, y: [9.2, 10.9] as Pair, h: [3.55, 3.2] as Pair }
+  },
+  topTroughs: {
+    source: 'scan',
+    from: 'read for the model: the floors and the lips; BB 8 has the girder solid, h 4.75 to 5.65',
+    floor: { strut: 1.27, girder: 4.77 },
+    // the inner side of a lip from the middle
+    lipFrom: 0.95
   },
   topStrutEnds: { source: 'fit', from: '|Y| inside the legs, whose faces stand at 8.3', y: 9 },
   cableCoverFoot: { source: 'guess', from: 'BB 8: the underside of the covers', h: 1.2 },
@@ -536,6 +566,10 @@ export const SIZES = {
     lowerTop: 10.05,
     upperTop: 11.9,
     upperFrom: 7.4,
+    // read for the model, where BB leaves it out: the sides stand back between the legs, up to
+    // this |Y|, W2's in two steps; the upper step's inner corners are cut from there
+    betweenTo: 8.9,
+    ledge: 7.45,
     sizes: pierSizes
   },
   pierBases: {
@@ -623,6 +657,11 @@ export const SIZES = {
     from: "points at equal steps, no longer than the Golden Gate's",
     step: 15.2
   },
+  landCableStations: {
+    source: 'fit',
+    from: 'it bends so little that with these steps it is as near to its curve as the spans are',
+    step: 32.1
+  },
   landCable: {
     source: 'scan',
     from: 'BB 3: the top of the cable from W1 down to the San Francisco anchorage',
@@ -668,6 +707,11 @@ export const SIZES = {
     bottomBelow: 9.74,
     bottomDeep: 0.92
   },
+  trussJoints: {
+    source: 'fit',
+    from: "how near a bend of the road a panel point has no point of the chords' own",
+    nearBend: 6
+  },
   trussTop: {
     source: 'guess',
     from: 'BB: hidden under the slab, inferred from the diagonals (H389: 9.14 between chords)',
@@ -684,8 +728,9 @@ export const SIZES = {
   },
   w1: {
     source: 'scan',
+    // Settled has a foot under it, X -1450 to -1432.9, to |Y| 17.9 and z 6.15: the points show a
+    // fence there, with the ground open inside it, and the shafts go down to that
     from: 'BB 2: its rows between z 14 and 42 taken as one lean, 0.05 off one at most',
-    foot: { x: [-1450, -1432.9] as Pair, outerY: 17.9, top: 6.15 },
     tiers: w1Tiers,
     eastWingTop: 41.35,
     // over the wings (-1444.28 in BB: kept 0.07 clear of the land truss's last post), and beside
@@ -697,11 +742,6 @@ export const SIZES = {
     source: 'drawing',
     from: 'BB 2, H365: the inner |Y| of the shafts; the scan has it at 7.2 to 7.3',
     y: 7.28
-  },
-  w1FootInside: {
-    source: 'scan',
-    from: 'read for the model: the ground between the shafts lies open from here in',
-    y: 6.9
   },
   w1TopInside: {
     source: 'fit',
@@ -834,7 +874,9 @@ export const SIZES = {
     // `front` over the lower road; under it each tier has its own, round the buttresses, read for
     // the model: Settled has -1700.2, then 1 in 8 with no step at the ledges
     x: { front: -1705, step: -1730, rear: -1747.4 },
-    tiers: sfTiers
+    tiers: sfTiers,
+    // read for the model: over the first ledge the rear block's sides stand back at both ends
+    notch: { x: [-1746.2, -1731.4] as Pair, deep: 0.6 }
   },
   sfButtress: {
     source: 'scan',
@@ -888,8 +930,10 @@ export const SIZES = {
   },
   sfOpenings: {
     source: 'scan',
-    from: 'BB 5: three a side, between the roads',
-    z: [38.95, 43.9] as Pair,
+    // the sill, 38.95 in BB, is level to |Y| `level` and falls to `outside` at the wall's face
+    from: 'BB 5: three a side, between the roads; their sills read for the model',
+    z: [38.77, 43.9] as Pair,
+    sill: { level: 12.15, outside: 37.85 },
     x: [
       [-1727.8, -1722.6],
       [-1721, -1716.4],
@@ -954,12 +998,17 @@ export const SIZES = {
   },
   ybWalls: {
     source: 'scan',
-    from: 'BB 6: beside the upper road; (X, z) of their tops',
+    from: 'BB 6: beside the upper road; (X, z) of their tops; the rest read for the model',
     innerY: 11.5,
     top: [
       [1439, 55.42],
       [1460, 54.93]
-    ] as readonly [Pair, Pair]
+    ] as readonly [Pair, Pair],
+    // BB has both sides alike. To the north-west the wall ends at X `to`: behind it there is a walk
+    // with a parapet; to the south-east it goes on from `from` with its inner side farther out
+    northWest: { to: 1451.3 },
+    southEast: { from: 1449.6, innerY: 12.35 },
+    parapet: { innerY: 13.75, top: 54.5, wideInnerY: 15.85, wideTop: 54.3 }
   },
   ybWide: {
     source: 'scan',
@@ -972,10 +1021,13 @@ export const SIZES = {
   },
   ybWalk: {
     source: 'scan',
-    from: 'read for the model: a wall beside the lower road, whose top is the walk (BB 1)',
+    // from the wall beside the lower road out to where the walls beside the upper one begin
+    from: 'read for the model: on a wall beside the lower road, whose top is the walk (BB 1)',
     innerY: 9.8,
     front: 1438.3,
-    overRoad: 0.2
+    overRoad: 0.2,
+    // to the north-west, out to the parapet
+    wide: { front: 1451, overRoad: 0.1 }
   },
   ybHall: {
     source: 'guess',
