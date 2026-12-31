@@ -11,6 +11,7 @@ import type { LotRow, SiteBefore } from '../lots/facts';
 import { building } from '../test/make';
 import { job } from '../test/work';
 import type { RecordFloor } from './floor';
+import { OFFICE_LIST_PATH } from './office';
 import { recordKey } from './read';
 import { SITES_CODE, sitesKey, theRecord } from './sites';
 
@@ -27,6 +28,12 @@ const other = building({
   id: 'case:1',
   kind: 'planning-case',
   events: { filed: '1999-06-01' }
+});
+/** 660 Alabama Street, in the City's list of the office limit. */
+const officeCase = building({
+  id: 'case:2009.0847',
+  kind: 'planning-case',
+  events: { filed: '2009-09-01' }
 });
 
 const spreads = { heightPerFloor: { 'homes-only': 3, other: 4 } } as RecordFloor['spreads'];
@@ -89,10 +96,11 @@ describe('the record with its sites', () => {
       quality: 5,
       key: 'projects-key'
     });
+    cpSync(join(REPO, OFFICE_LIST_PATH), join(root, OFFICE_LIST_PATH), { recursive: true });
     const key = recordKey(root);
     writeData(
       join(root, 'cache', 'replay', 'record', key),
-      { projects: [{ id: 'case:1', things: [built, other] }] },
+      { projects: [{ id: 'case:1', things: [built, other, officeCase] }] },
       { record: key }
     );
   });
@@ -124,6 +132,28 @@ describe('the record with its sites', () => {
     expect(history.cannotSay).toEqual([]);
     // The second reading is from the cache.
     expect(theRecord(root)).toEqual({ history, context: expect.anything(), key });
+  });
+
+  it('gives the office approvals beside them, each with its project, to the last day', () => {
+    writeLots([]);
+    const { officeApprovals } = theRecord(root).history;
+    expect(officeApprovals!.find((a) => a.id === 'small-2009-2010-1')).toMatchObject({
+      project: 'case:1',
+      netSqft: 39_691
+    });
+    // The list goes on to September 2026.
+    const last = officeApprovals!
+      .map((a) => a.when.when)
+      .sort()
+      .at(-1);
+    expect(last).toBe('2025-04-03');
+  });
+
+  it('has another key when the list of office approvals changes', () => {
+    writeLots([]);
+    const { key } = theRecord(root);
+    appendFileSync(join(root, OFFICE_LIST_PATH), '\n');
+    expect(sitesKey(root)).not.toBe(key);
   });
 
   it('has another key when the floor has', () => {
@@ -163,7 +193,11 @@ describe('the record with its sites', () => {
     const code = join(root, 'code');
     for (const path of SITES_CODE) cpSync(join(REPO, path), join(code, path));
     expect(SITES_CODE).toEqual(
-      expect.arrayContaining(['replay/record/floor.ts', 'replay/record/estimates.ts'])
+      expect.arrayContaining([
+        'replay/record/floor.ts',
+        'replay/record/estimates.ts',
+        'replay/record/office.ts'
+      ])
     );
     const key = sitesKey(root, code);
     expect(key).toBe(theRecord(root).key);

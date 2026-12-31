@@ -6,6 +6,7 @@ import { WINDOW } from '../lib/days';
 import { cut, type MeasureContext, type Project, type ReplayedHistory } from '../lib/form';
 import { blockCount, type LotRow, type SiteBefore } from '../lots/facts';
 import { floorKey, recordFloor } from './floor';
+import { OFFICE_LIST_PATH, officeApprovals } from './office';
 import { readRecord, RECORD_LAST_DAY, recordKey } from './read';
 
 const LOTS = 'replay/data/lots';
@@ -19,6 +20,7 @@ export const SITES_CODE = [
   'replay/lots/facts.ts',
   'replay/record/estimates.ts',
   'replay/record/floor.ts',
+  'replay/record/office.ts',
   'replay/record/sites.ts',
   'replay/score/crps.ts'
 ];
@@ -58,9 +60,15 @@ function withFloor({ history, told }: Joined, repoRoot: string): Joined {
   }));
   const cannotSay = history.cannotSay.filter((what) => what !== 'floor-area');
   return {
-    history: cut({ ...history, projects, jobs, unsure, cannotSay }, RECORD_LAST_DAY),
+    history: { ...history, projects, jobs, unsure, cannotSay },
     told: { ...told, spreads }
   };
+}
+
+/** With the approvals of office space under the yearly limit. */
+function withOffice({ history, told }: Joined, repoRoot: string): Joined {
+  const approvals = officeApprovals(repoRoot, history.projects);
+  return { history: { ...history, officeApprovals: approvals }, told };
 }
 
 /** The keys of what is joined, and the code, read under `codeRoot`, that shapes the rest. */
@@ -69,13 +77,14 @@ export function sitesKey(repoRoot: string, codeRoot: string = CODE_ROOT): string
     record: recordKey(repoRoot),
     lots: hashFiles(repoRoot, [`${LOTS}/before.ndjson.br`, `${LOTS}/lots.ndjson.br`]),
     floor: floorKey(repoRoot),
+    office: hashFiles(repoRoot, [OFFICE_LIST_PATH]),
     code: hashFiles(codeRoot, SITES_CODE)
   });
 }
 
 /**
- * The record with its sites and its floor, and what it is measured over, kept in the shared cache
- * by `key`.
+ * The record with its sites, its floor and its office approvals, cut at RECORD_LAST_DAY, and what it
+ * is measured over, kept in the shared cache by `key`.
  */
 export function theRecord(repoRoot: string): {
   history: ReplayedHistory;
@@ -91,7 +100,11 @@ export function theRecord(repoRoot: string): {
     told = held;
     history = { ...rest, projects: readData<Project>(cache, 'projects') };
   } else {
-    ({ history, told } = withFloor(withSites(readRecord(repoRoot), repoRoot), repoRoot));
+    const floored = withFloor(withSites(readRecord(repoRoot), repoRoot), repoRoot);
+    const joined = withOffice(floored, repoRoot);
+    // The jobs, the unsure and the approvals go on past the record's last day.
+    history = cut(joined.history, RECORD_LAST_DAY);
+    told = joined.told;
     const { projects, ...rest } = history;
     writeData(cache, { projects, record: [{ ...rest, told }] }, { sites: key });
   }
