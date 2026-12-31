@@ -24,10 +24,10 @@
           "url": "derived:bridge-decks/unseen.json"
         },
         {
-          "archiveKey": "sources/3ee11de315329cc6883221f87a4d5ee6d706fb6d728bc5db80d57da4395746db.json",
+          "archiveKey": "sources/c0ea6118434fd4f07de77e9f120e69a214b2b9ea2c60a4d5a1a2034ad285fa8a.json",
           "bytes": 380,
           "name": "bridge-decks/inputs.json",
-          "sha256": "3ee11de315329cc6883221f87a4d5ee6d706fb6d728bc5db80d57da4395746db",
+          "sha256": "c0ea6118434fd4f07de77e9f120e69a214b2b9ea2c60a4d5a1a2034ad285fa8a",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -37,7 +37,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 1,
-      "upstreamVersion": "decks/2 code=458ac0e77a1d config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=a72a113c6fd2"
+      "upstreamVersion": "decks/2 code=eb2f510bc32c config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=a72a113c6fd2"
     },
     {
       "files": [
@@ -184,10 +184,10 @@
           "url": "derived:building-solids/fronts.parquet"
         },
         {
-          "archiveKey": "sources/336562ef92a648072c9449aea9fe20b89a70100c6f2a8da45c457c5fe66bcdbd.json",
+          "archiveKey": "sources/e4738edeec09f445dc041707c45e88a68bf1dce8f4e86ec7e9cd6a67bd01fd2a.json",
           "bytes": 1293,
           "name": "building-solids/inputs.json",
-          "sha256": "336562ef92a648072c9449aea9fe20b89a70100c6f2a8da45c457c5fe66bcdbd",
+          "sha256": "e4738edeec09f445dc041707c45e88a68bf1dce8f4e86ec7e9cd6a67bd01fd2a",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -197,7 +197,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 15,
-      "upstreamVersion": "solids/5 code=776197fe4a94 config=d7230595ab2b shapes=0f2d4391be20 building-outlines=021db77bf4ec building-boxes=1be7c9847deb overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=09ea468327cd building-fronts=61c2a741f02c ground-surface=7efd9880e5e5 overture-building-parts=f8921c1a7b5c datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=a72a113c6fd2"
+      "upstreamVersion": "solids/5 code=9e57e90e2ba2 config=d7230595ab2b shapes=0f2d4391be20 building-outlines=021db77bf4ec building-boxes=1be7c9847deb overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=09ea468327cd building-fronts=61c2a741f02c ground-surface=7efd9880e5e5 overture-building-parts=f8921c1a7b5c datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=a72a113c6fd2"
     },
     {
       "files": [
