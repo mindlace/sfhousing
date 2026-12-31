@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { importedPackages, type ReadFile } from './import-closure';
 
 /** The version of the package `name` that a module in `root` gets, or null when there is none. */
-function versionIn(root: string, name: string): string | null {
+export function versionIn(root: string, name: string): string | null {
   for (let dir = root; ; dir = dirname(dir)) {
     try {
       const text = readFileSync(join(dir, 'node_modules', name, 'package.json'), 'utf8');

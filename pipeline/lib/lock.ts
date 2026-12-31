@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { dropChecked, markChecked, wasChecked } from './checked.js';
 
 export interface LockFile {
   url: string;
@@ -91,11 +92,15 @@ export function rawPath(rawDir: string, f: LockFile, byName = false): string {
   return path.join(rawDir, byName ? f.name : f.sha256);
 }
 
-/** Verify every raw file against the lock (see rawPath). Returns mismatch messages; [] = ok. */
+/**
+ * Verify every raw file against the lock (see rawPath). Returns mismatch messages; [] = ok. A file
+ * found right is read again only when its size or time changed (`checked.ts`), or with `full`. A
+ * file kept by name is read each time: its name does not say what it should hold.
+ */
 export async function verifyRaw(
   lock: Lock,
   rawDir: string,
-  opts: { byName?: boolean } = {}
+  opts: { byName?: boolean; full?: boolean } = {}
 ): Promise<string[]> {
   const msgs: string[] = [];
   for (const entry of lock.sources) {
@@ -105,8 +110,14 @@ export async function verifyRaw(
         msgs.push(`${entry.id}: missing raw file ${f.name} (${f.sha256})`);
         continue;
       }
+      if (!opts.byName && !opts.full && wasChecked(rawDir, f.sha256, p)) continue;
+      // from before the reading, so that a file changed meanwhile is read again
+      const before = fs.statSync(p, { bigint: true });
       const actual = await sha256File(p);
-      if (actual !== f.sha256) {
+      if (actual === f.sha256) {
+        if (!opts.byName) markChecked(rawDir, f.sha256, before);
+      } else {
+        if (!opts.byName) dropChecked(rawDir, f.sha256);
         msgs.push(
           `${entry.id}: sha256 mismatch for ${f.name} (expected ${f.sha256}, got ${actual})`
         );

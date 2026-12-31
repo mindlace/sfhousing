@@ -92,7 +92,7 @@ const isFile = (path: string): boolean => existsSync(path) && statSync(path).isF
 
 /**
  * Every file of measures/ and guesses/ but the specs, and whatever they import by a relative path,
- * followed to the end.
+ * followed to the end. The pipeline's own imports may name a `.ts` file as `.js`.
  */
 export function guessCode(codeRoot: string): string[] {
   const queue = CODE_FOLDERS.flatMap((folder) =>
@@ -106,7 +106,8 @@ export function guessCode(codeRoot: string): string[] {
     seen.add(file);
     if (!file.endsWith('.ts')) continue;
     for (const target of importsOf(codeRoot, file)) {
-      const found = [target, `${target}.ts`, `${target}/index.ts`].find((path) =>
+      const typed = target.replace(/\.js$/, '.ts');
+      const found = [typed, target, `${target}.ts`, `${target}/index.ts`].find((path) =>
         isFile(join(codeRoot, path))
       );
       if (!found) throw new CannotRun(`${file}: an import of ${target} resolves to no file`);

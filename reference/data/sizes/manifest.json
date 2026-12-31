@@ -9,7 +9,7 @@
       "whole": "540fc4f6961dbaa3"
     },
     "energy": "6c424993f79ce39a319047c0dcad476fbeb0f1d55545b704ba82b13df8e92f45",
-    "evidence": "80a94d8b8c0901be",
+    "evidence": "c0d4b1713144969a",
     "extract": "4cffbcde9526f8f8",
     "files": [
       {
@@ -22,7 +22,7 @@
       },
       {
         "path": "pipeline/lib/cache-root.ts",
-        "sha256": "fec0bffd79c855a21fe2cf0523f6c460807b436cba64df53da63b86469c5bc13"
+        "sha256": "fbd94c9cc1a82f10862cc3ff7e2b782c5985eb3f6c03c986f51820fcc0d331a6"
       },
       {
         "path": "pipeline/lib/http.ts",
@@ -30,7 +30,7 @@
       },
       {
         "path": "pipeline/lib/lock.ts",
-        "sha256": "7be5089465e94267cce741b72b4f3be86ec08f76eb4ad37b912d854890d5cd2a"
+        "sha256": "2fe376f248a6d3fd6cfe435946a46905156d5aa62cdb7ba56cdb9688bd92b19c"
       },
       {
         "path": "pipeline/lib/raw.ts",
@@ -591,10 +591,10 @@
     ],
     "form": 1,
     "history": {
-      "projects": "ad68ce8d2f4177cc",
-      "things": "1cca49486007bd63"
+      "projects": "27ac54a8091b6850",
+      "things": "44bddb78b491a1e3"
     },
-    "lots": "ce0d5a784a0782c1",
+    "lots": "b1266f0614b94d2a",
     "step": "sizes"
   },
   "jobs": [
@@ -759,7 +759,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "33efa2d9c1bc9b4b",
+  "key": "7d47538698de8a9e",
   "lots": [
     {
       "bucket": "0",
