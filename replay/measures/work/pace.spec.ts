@@ -1,6 +1,8 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { exactly, floorOf } from '../../lib/floor';
 import type { CannotSay, FloorIn, ReplayedHistory, Thing } from '../../lib/form';
+import { theRecord } from '../../record/sites';
 import { building, cellOf, CONTEXT, historyOf } from '../../test/make';
 import { job } from '../../test/work';
 import { measure } from '../index';
@@ -123,5 +125,34 @@ describe('the flows of floor', () => {
       Array(4).fill(['hotel', 'medical', 'institutional']).flat()
     );
     expect(pace.lines.some((l) => l.manyRecords)).toBe(false);
+  });
+});
+
+describe('the committed record', () => {
+  const { history, context } = theRecord(resolve(import.meta.dirname, '../../..'));
+  const got = pace.read(history, context);
+  const millionsOf = (...lines: string[]): number =>
+    got
+      .filter((r) => lines.includes(r.line))
+      .reduce((sum, r) => sum + (r.value ?? NaN) / 1_000_000, 0);
+
+  it('authorises 22.9 million square feet of work space from 2005 to 2025', () => {
+    expect(Math.abs(millionsOf('work/authorised-all') - 22.9)).toBeLessThan(0.1);
+  });
+
+  it('demolishes no more than 6.9 million, housing among it', () => {
+    const demolished = millionsOf(
+      'work/demolished-all',
+      'work/demolished-housing',
+      'work/demolished-unknown'
+    );
+    expect(demolished).toBeGreaterThan(5);
+    expect(demolished).toBeLessThan(6.9);
+  });
+
+  it('has every value inside its range', () => {
+    expect(got.filter((r) => !(r.low! >= 0 && r.low! <= r.value! && r.value! <= r.high!))).toEqual(
+      []
+    );
   });
 });
