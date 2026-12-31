@@ -146,7 +146,7 @@ describe('the record with its sites', () => {
       .map((a) => a.when.when)
       .sort()
       .at(-1);
-    expect(last).toBe('2025-04-03');
+    expect(last).toBe('2025-12-04');
   });
 
   it('has another key when the list of office approvals changes', () => {

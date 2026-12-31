@@ -151,9 +151,9 @@ function dayOfCase(row: ListRow, projectOf: Map<string, Project>): ListRow['day'
 /**
  * Every approval from the period of October 2004 on, those later taken back among them.
  *
- * - One that went from the small part to the large with the same address is one, with the day of the
- *   first and the size of the second. Taken in by an approval of a larger place, it stands, and the
- *   larger one is what it added.
+ * - One that went from the small part to the large is two, in one project: the small one, and on the
+ *   large one's day what that added. The list prints the whole there, and gives the small one back.
+ *   Each has its own ending where the list has one, else that of the whole.
  * - Those that a later row adds up stand, each in its own period, and that row does not.
  * - One rescinded and given anew is the new one.
  */
@@ -166,6 +166,7 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
   // By the id of the large approval, the small one that went into it. The entry that moves it has
   // the case of the large one, and the address and size of the small.
   const movedFrom = new Map<string, ListRow>();
+  const movedTo = new Map<string, ListRow>();
   for (const move of list.rows.filter((r) => r.entry === 'moved-to-large')) {
     const large = approved.find(
       (r) => r.cap === 'large' && r.caseId === move.caseId && r.period === move.period
@@ -174,15 +175,14 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
       (r) => r.cap === 'small' && r.address === move.address && r.squareFeet === -move.squareFeet
     );
     if (!large || !small) throw new Error(`${OFFICE_LIST_PATH}: ${move.id} moves no approval`);
+    if (large.squareFeet <= small.squareFeet) {
+      throw new Error(`${OFFICE_LIST_PATH}: ${move.id} adds nothing`);
+    }
     movedFrom.set(large.id, small);
+    movedTo.set(small.id, large);
   }
-  const isAnew = (large: ListRow, small: ListRow): boolean => large.address === small.address;
   const addedUp = countedLater(list);
-  const left = new Set(addedUp.map(({ later }) => later.id));
-  for (const large of approved) {
-    const small = movedFrom.get(large.id);
-    if (small && isAnew(large, small)) left.add(small.id);
-  }
+  const sums = new Set(addedUp.map(({ later }) => later.id));
 
   const made = (o: {
     id: string;
@@ -208,20 +208,22 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
   };
 
   const fromRows = approved
-    .filter((row) => row.period >= FIRST_PERIOD && !left.has(row.id))
+    .filter((row) => row.period >= FIRST_PERIOD && !sums.has(row.id))
     .map((row) => {
-      const moved = movedFrom.get(row.id);
-      const small = moved && isAnew(row, moved) ? moved : undefined;
+      const large = movedTo.get(row.id);
+      const cases = [large?.caseId ?? null, row.caseId];
       const back = revoked.find(
-        (r) => r.caseId !== null && r.caseId === row.caseId && r.period > row.period
+        (r) => r.caseId !== null && cases.includes(r.caseId) && r.period > row.period
       );
+      const own = statusesOf(list, row);
+      const hasOwnEnding = own.some((s) => s.completed.length > 0);
       return made({
         id: row.id,
-        cases: [row.caseId, small?.caseId ?? null],
-        given: approvedWhen(small ?? row),
-        netSqft: row.squareFeet - (moved && !small ? moved.squareFeet : 0),
+        cases,
+        given: approvedWhen(row),
+        netSqft: row.squareFeet - (movedFrom.get(row.id)?.squareFeet ?? 0),
         part: row.cap === 'small' ? 'small' : 'large',
-        statuses: [row, ...(small ? [small] : [])].flatMap((r) => statusesOf(list, r)),
+        statuses: large && !hasOwnEnding ? statusesOf(list, large) : own,
         givenBack: back ? approvedWhen(back).when : null
       });
     });

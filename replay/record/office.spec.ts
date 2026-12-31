@@ -34,28 +34,83 @@ function listWith(was: string, is: string): string {
 }
 
 describe('the office approvals', () => {
-  it('counts an approval that went from the small part to the large one once', () => {
-    // 117 rows approved, less the three small ones given anew and the Alexandria District of 2008;
-    // the four of the district's five from this period on, and one status without a row.
-    expect(all).toHaveLength(118);
-    expect(new Set(all.map((a) => a.id)).size).toBe(118);
-    const moved = all.filter((a) => /^large-202[45]-/.test(a.id) && a.when.when < '2024');
-    expect(moved.map((a) => [a.id, a.when.when, a.netSqft, a.part, a.built])).toEqual([
-      ['large-2024-2025-6', '2020-05-21', 70_000, 'large', null], // 30 Van Ness
-      ['large-2024-2025-7', '2021-08-31', 420_000, 'large', null], // 530 Sansome
-      ['large-2025-2026-7', '2018-06-04', 111_660, 'large', '2024'] // 120 Stockton
-    ]);
-    for (const small of ['small-2019-2020-5', 'small-2020-2021-7'])
-      expect(byId(small)).toBe(undefined);
+  it('holds each approval of the list once', () => {
+    // 117 rows approved, less the Alexandria District of 2008; the four of the district's five from
+    // this period on, and one status without a row.
+    expect(all).toHaveLength(121);
+    expect(new Set(all.map((a) => a.id)).size).toBe(121);
   });
 
-  it('keeps a small approval that a larger place took in, by its own day, and what that added', () => {
-    // 1450 Owens went into the Alexandria District, whose row of 518,242 holds it.
-    const [small, large] = ['small-2020-2021-1', 'large-2025-2026-6'].map((id) => byId(id)!);
-    expect(small).toMatchObject({ netSqft: 49_999, part: 'small', built: '2025' });
-    expect(small.when.when).toBe('2020-11-19');
-    expect(large).toMatchObject({ netSqft: 468_243, part: 'large', built: null });
-    expect(large.when).toEqual({ name: 'entitled', when: '2026', also: ['2025'] });
+  it('counts one that went from the small part to the large in two, each on its own day', () => {
+    const said = (id: string) => {
+      const { when, netSqft, part, built, givenBack } = byId(id)!;
+      return [when.when, netSqft, part, built, givenBack];
+    };
+    const moves: [address: string, small: string, large: string, whole: number][] = [
+      ['30 Van Ness', 'small-2019-2020-5', 'large-2024-2025-6', 70_000],
+      ['530 Sansome', 'small-2020-2021-7', 'large-2024-2025-7', 420_000],
+      ['1450 Owens', 'small-2020-2021-1', 'large-2025-2026-6', 518_242],
+      ['120 Stockton', 'small-2017-2018-2', 'large-2025-2026-7', 111_660]
+    ];
+    expect(moves.map(([address, small, large]) => [address, said(small), said(large)])).toEqual([
+      [
+        '30 Van Ness',
+        ['2020-05-21', 49_999, 'small', null, null],
+        ['2024-11-07', 20_001, 'large', null, null]
+      ],
+      [
+        '530 Sansome',
+        ['2021-08-31', 40_500, 'small', null, null],
+        ['2025-07-17', 379_500, 'large', null, null]
+      ],
+      // The Alexandria District took it in; its row has no day.
+      [
+        '1450 Owens',
+        ['2020-11-19', 49_999, 'small', '2025', null],
+        ['2026', 468_243, 'large', null, null]
+      ],
+      // The part of 2018 was finished; the list says nothing yet of what was added.
+      [
+        '120 Stockton',
+        ['2018-06-04', 49_999, 'small', '2024', null],
+        ['2025-12-04', 61_661, 'large', null, null]
+      ]
+    ]);
+    for (const [, small, large, whole] of moves) {
+      expect(byId(small)!.netSqft + byId(large)!.netSqft).toBe(whole);
+    }
+  });
+
+  it('puts 40,500 square feet of 530 Sansome in 2021 and 379,500 in 2025, in one project', () => {
+    const projects = [projectOf('2019-017481PRJ'), projectOf('2024-007066PRJ')];
+    const sansome = officeApprovals(REPO, projects).filter((a) => a.project !== null);
+    const inYear = (year: string) =>
+      sansome.filter((a) => a.when.when.startsWith(year)).reduce((sum, a) => sum + a.netSqft, 0);
+    expect([inYear('2021'), inYear('2025')]).toEqual([40_500, 379_500]);
+    expect(sansome.map((a) => a.project)).toEqual(Array(2).fill('project:2024-007066PRJ'));
+  });
+
+  it('gives both parts of a move the ending of the whole', () => {
+    // 530 Sansome, were it complete, or taken back.
+    const parts = (was: string, is: string) => {
+      const changed = officeApprovals(listWith(was, is), []);
+      return ['small-2020-2021-7', 'large-2024-2025-7'].map((id) => byId(id, changed)!);
+    };
+    const status = '"motion": "21779",\n      "status": ';
+    const complete = parts(
+      `${status}"approved",\n      "completed": []`,
+      `${status}"complete",\n      "completed": [2026]`
+    );
+    expect(complete.map((a) => a.built)).toEqual(['2026', '2026']);
+    const entry = (id: string, kind: string) =>
+      `"caseId": "${id}PRJ",\n      "printedCase": "${id}",\n      "squareFeet": 555390,\n      "entry": "${kind}"`;
+    const revoked = parts(entry('2025-007507', 'approved'), entry('2024-007066', 'revoked'));
+    expect(revoked.map((a) => a.givenBack)).toEqual(['2026-09-10', '2026-09-10']);
+  });
+
+  it('refuses a move that adds nothing', () => {
+    const root = listWith('"squareFeet": 111660', '"squareFeet": 49999');
+    expect(() => officeApprovals(root, [])).toThrow('small-2025-2026-2 adds nothing');
   });
 
   it('holds the approvals a later row adds up, and not that row', () => {
