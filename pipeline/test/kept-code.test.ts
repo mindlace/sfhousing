@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { keptCodeHash } from '../lib/kept-code';
@@ -21,7 +21,14 @@ const write = (file: string, text: string): void => {
 };
 const install = (name: string, version: string, under = ''): void =>
   write(`${under}node_modules/${name}/package.json`, JSON.stringify({ name, version }));
-const hash = (): string => keptCodeHash(dir, [ENTRY]);
+/** These tests write the code after the process started: `started` is after that too. */
+const hash = (started = Infinity): string => keptCodeHash(dir, [ENTRY], started);
+const ctime = (file: string): number => statSync(join(dir, file)).ctimeMs;
+/** Waits for the clock to pass the last write, and gives the time. */
+const later = async (): Promise<number> => {
+  await new Promise((done) => setTimeout(done, 5));
+  return performance.timeOrigin + performance.now();
+};
 
 beforeEach(() => {
   dir = tempRepo().dir;
@@ -93,5 +100,50 @@ describe('keptCodeHash', () => {
   it('stops on a package that is not installed', () => {
     rmSync(join(dir, 'node_modules/polyclip-ts'), { recursive: true });
     expect(hash).toThrow('polyclip-ts, which pipeline/work.ts imports, is not installed');
+  });
+
+  it('refuses code that was written after the process started', () => {
+    expect(() => keptCodeHash(dir, [ENTRY])).toThrow(
+      /^pipeline\/[\w-]+\.\w+ changed since this command started: run it again$/
+    );
+  });
+
+  it('refuses a module that changed after the start, also one moved into place', async () => {
+    const started = await later();
+    expect(hash(started)).toBe(hash());
+    write('pipeline/unused.ts', 'export const u = 1;\n');
+    expect(hash(started)).toBe(hash());
+    // written elsewhere with an old time, then moved: only the ctime tells
+    write('new.ts', 'export const half = (n: number) => n / 3;\n');
+    utimesSync(join(dir, 'new.ts'), 1, 1);
+    renameSync(join(dir, 'new.ts'), join(dir, 'pipeline/half.ts'));
+    const refusal = 'pipeline/half.ts changed since this command started: run it again';
+    expect(() => hash(started)).toThrow(refusal);
+    expect(hash(ctime('pipeline/half.ts'))).toBe(hash());
+  });
+
+  it('refuses a package that was installed after the start, if the code imports it', async () => {
+    const started = await later();
+    install('earcut', '3.0.1');
+    expect(hash(started)).toBe(hash());
+    install('polyclip-ts', '1.0.1');
+    expect(() => hash(started)).toThrow(
+      'node_modules/polyclip-ts/package.json changed since this command started: run it again'
+    );
+  });
+
+  it('refuses with a plain message, no stack, where a command prints what stopped it', async () => {
+    const started = await later();
+    write(ENTRY, `${WORK}export const more = 1;\n`);
+    let refusal: unknown;
+    try {
+      hash(started);
+    } catch (e) {
+      refusal = e;
+    }
+    // exit-when-written.ts prints the stack
+    expect((refusal as Error).stack).toBe(
+      `${ENTRY} changed since this command started: run it again`
+    );
   });
 });

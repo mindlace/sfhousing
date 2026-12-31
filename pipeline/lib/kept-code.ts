@@ -1,7 +1,8 @@
 // The code that a kept result depends on (kept.ts), found by its imports, so that no list of files
 // can go out of date.
 import { createHash } from 'node:crypto';
-import { dirname, join } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import ts from 'typescript';
 import { importClosure, importedPackages, treeReader } from './import-closure';
 import { versionIn } from './installed-packages';
@@ -21,27 +22,52 @@ function asItRuns(file: string, source: string): string {
 }
 
 /**
+ * Throws when `file` changed after `started`. By its ctime: a file moved into place keeps its old
+ * mtime. The error has no stack, since a command prints one where there is one
+ * (exit-when-written.ts), and this is for whoever ran it.
+ */
+function refuseIfChanged(repoRoot: string, file: string, started: number): void {
+  if (statSync(join(repoRoot, file)).ctimeMs <= started) return;
+  const refusal = new Error(`${file} changed since this command started: run it again`);
+  refusal.stack = refusal.message;
+  throw refusal;
+}
+
+/** The package.json that `versionIn` reads for a package that is installed. */
+function manifestOf(from: string, name: string): string {
+  const file = join(from, 'node_modules', name, 'package.json');
+  return existsSync(file) ? file : manifestOf(dirname(from), name);
+}
+
+/**
  * sha256 of the code that `entries` run: every module reached by import, as it runs, the version
  * of each package that is installed for the file that imports it, and Node's major version. A file
  * that the code opens by its path is not seen: what it says belongs in the work's input.
  *
- * Call it first thing in a command, before any long read. It reads the files as they are now, and
- * the process runs them as they were when it started: after an edit in between, the old code's
- * results would be kept under the new code's hash.
+ * The process runs the code as it was when it started, and a command may wait for its turn before
+ * it calls this. So it refuses a file or an installed package that changed after `started`: the old
+ * code's results would be kept under the new code's hash.
  */
-export function keptCodeHash(repoRoot: string, entries: readonly string[]): string {
+export function keptCodeHash(
+  repoRoot: string,
+  entries: readonly string[],
+  started: number = performance.timeOrigin
+): string {
   const read = treeReader(repoRoot);
   const files: Record<string, string> = {};
   for (const file of importClosure(repoRoot, entries, read)) {
     files[file] = asItRuns(file, read(file)!.toString());
+    refuseIfChanged(repoRoot, file, started);
   }
   const packages: Record<string, Record<string, string>> = {};
   for (const [file, text] of Object.entries(files)) {
     for (const name of importedPackages([file], () => text)) {
-      const version = versionIn(dirname(join(repoRoot, file)), name);
+      const from = dirname(join(repoRoot, file));
+      const version = versionIn(from, name);
       if (version === null) {
         throw new Error(`${name}, which ${file} imports, is not installed: run npm install`);
       }
+      refuseIfChanged(repoRoot, relative(repoRoot, manifestOf(from, name)), started);
       (packages[file] ??= {})[name] = version;
     }
   }
