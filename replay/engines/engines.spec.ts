@@ -3,7 +3,14 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { importsOf } from '../../reference/lib/imports';
 import { guessCode } from '../guesses/readings';
-import type { Engine, EngineState, FloorJob, ReplayedHistory, Thing } from '../lib/form';
+import type {
+  Engine,
+  EngineState,
+  FloorJob,
+  OfficeApproval,
+  ReplayedHistory,
+  Thing
+} from '../lib/form';
 import { measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
@@ -244,6 +251,18 @@ describe('moving a project', () => {
     expect(open).toMatchObject({ project: null, built: null, builtLast: null, givenBack: null });
   });
 
+  it("ends a moved approval's watch when its years run out", () => {
+    const watch = (given: Partial<OfficeApproval>, drawn: (y: number) => number) => {
+      const officeApprovals = [approval({ ...given, when: '2020-05-01' })];
+      return movedYears(historyOf([], { officeApprovals }), drawn).officeApprovals![0].seenUntil;
+    };
+    const to = (target: number) => (y: number) => (y === target ? 2020 : 2005);
+    expect(watch({}, to(2008))).toBe('2013-12-31');
+    expect(watch({ seenUntil: '2022-06-30' }, to(2008))).toBe('2010-06-30');
+    expect(watch({}, to(2020))).toBeUndefined();
+    expect(watch({}, to(2022))).toBeUndefined();
+  });
+
   it('moves the day a floor was known, and names the moved thing that holds the same floor', () => {
     const floor = { uses: [], total: null, byUse: {}, known: '2021-02-01', sameAs: 'permit:9' };
     expect(moved([{ ...thing, floor }])[0].things[0].floor).toEqual({
@@ -377,6 +396,10 @@ describe('a run that starts in 1990', () => {
     expect(yearsOfAll(projects.map((p) => p.things[0].events[0].when))).toEqual(years);
     expect(yearsOfAll(jobs!.map((j) => j.events[0].when))).toEqual(years);
     expect(yearsOfAll(officeApprovals!.map((a) => a.when.when))).toEqual(years);
+    // One given in the last years of the record was watched for less than the run goes on.
+    const watched = officeApprovals!.flatMap((a) => a.seenUntil ?? []);
+    expect(watched.length).toBeGreaterThan(0);
+    expect(watched.every((day) => day < '2004-12-31')).toBe(true);
   });
 
   it('holds nothing dated after its last year', () => {

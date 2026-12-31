@@ -12,7 +12,7 @@ import type {
   When
 } from '../../lib/form';
 import { firstOutcome } from '../incidence';
-import { ranged, reading, yearlyFlow, yearsOf, type Claim } from '../ranges';
+import { ranged, reading, watchedUntil, yearlyFlow, yearsOf, type Claim } from '../ranges';
 import type { MeasuredLine } from '../unit';
 import { YEAR_GROUPS } from './counted';
 
@@ -78,13 +78,14 @@ function outcomeBy(day: IsoDay, approval: OfficeApproval, days: Days): Outcome {
   return first.how === 'reached' ? 'built' : 'given-back';
 }
 
-/** The shares of the square feet approved, among the approvals whose time is up. */
+/** The shares of the square feet approved, among the approvals watched until their time was up. */
 function readShares({ officeApprovals = [], until }: ReplayedHistory, days: Days): Reading[] {
   const cells = CELLS.map(({ cell, from, to, years }) => {
     const settled = officeApprovals.flatMap((approval) => {
       const start = startOf(approval.when, days);
       const day = shiftYears(start, years);
-      if (yearOf(start) < from || yearOf(start) > to || day > until) return [];
+      if (yearOf(start) < from || yearOf(start) > to) return [];
+      if (day > watchedUntil(approval, { until })) return [];
       return [{ approval, outcome: outcomeBy(day, approval, days) }];
     });
     return { cell, settled };

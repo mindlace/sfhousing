@@ -44,11 +44,15 @@ export function endedWith(
 ): ReplayedHistory {
   if (until >= history.until) return { ...history, from, until };
   const held = cut({ ...history, from }, until);
-  const watched = ({ seenUntil, ...thing }: Thing): Thing =>
-    seenUntil !== undefined && seenUntil < until ? { ...thing, seenUntil } : thing;
+  const watched = <T extends { seenUntil?: IsoDay }>(item: T): T => {
+    const { seenUntil, ...rest } = item;
+    return seenUntil === undefined || seenUntil < until ? item : (rest as T);
+  };
+  const { projects, officeApprovals } = held;
   return {
     ...held,
-    projects: held.projects.map((p) => ({ ...p, things: p.things.map(watched) }))
+    projects: projects.map((p) => ({ ...p, things: p.things.map(watched) })),
+    ...(officeApprovals && { officeApprovals: officeApprovals.map(watched) })
   };
 }
 
@@ -137,23 +141,27 @@ function movedJob(job: FloorJob, years: number, tag: string | number): FloorJob 
 }
 
 /**
- * A copy of the approval with all its days `years` later, under an id of its own. It does not say
- * how long it was watched: moved back from the last years, one still open reads as never built.
+ * A copy of the approval with all its days `years` later, under an id of its own. Its watch ends as
+ * a moved thing's does.
  */
 function movedApproval(
   approval: OfficeApproval,
   years: number,
+  until: IsoDay,
   tag: string | number
 ): OfficeApproval {
   const shift = (when: When | null) => when && shiftYears(when, years);
-  const { when, built, builtLast, givenBack } = approval;
+  const { seenUntil = until, ...rest } = approval;
+  const { when, built, builtLast, givenBack } = rest;
+  const watched = shiftYears(seenUntil, years);
   return {
-    ...approval,
+    ...rest,
     id: `${approval.id}@${tag}`,
     when: redatedEvent(when, (w) => shiftYears(w, years)),
     built: shift(built),
     ...(builtLast !== undefined && { builtLast: shift(builtLast) }),
-    givenBack: shift(givenBack)
+    givenBack: shift(givenBack),
+    ...(watched < until && { seenUntil: watched })
   };
 }
 
@@ -214,7 +222,7 @@ export function movedYears(
       officeApprovals: moved(
         officeApprovals,
         ({ when }) => yearOf(when.when),
-        (approval, years, to) => inProject(movedApproval(approval, years, to), to)
+        (approval, years, to) => inProject(movedApproval(approval, years, record.until, to), to)
       )
     })
   };
@@ -250,7 +258,7 @@ export function shuffledYears(record: ReplayedHistory): ListedEngine {
         projects,
         ...(jobs && { jobs: jobs.map((j) => movedJob(j, shift, 'on')) }),
         ...(officeApprovals && {
-          officeApprovals: officeApprovals.map((a) => movedApproval(a, shift, 'on'))
+          officeApprovals: officeApprovals.map((a) => movedApproval(a, shift, record.until, 'on'))
         })
       };
       return endedWith(later, run);

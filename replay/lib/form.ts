@@ -120,6 +120,8 @@ export interface OfficeApproval {
   givenBack: When | null;
   /** Its site was given to homes instead. */
   becameHomes: boolean;
+  /** The last day it was watched, when before the history's `until`. The record gives none. */
+  seenUntil?: IsoDay;
 }
 
 export interface Thing {

@@ -116,6 +116,17 @@ describe('office approvals', () => {
     });
   });
 
+  it('counts an approval for a wait only when it was watched that long', () => {
+    const got = readings(
+      approval({ when: '2006-03-01', built: '2008-03-01' }),
+      approval({ when: '2006-03-01', seenUntil: '2013-02-28' }),
+      approval({ when: '2006-03-01', seenUntil: '2011-02-28' })
+    );
+    const built = (cell: string) => cellOf(got, 'work/office-built', cell);
+    expect(built('2005 to 2009 after 5')).toMatchObject({ value: 0.5, n: 2 });
+    expect(built('2005 to 2009 after 10')).toMatchObject({ value: 1, n: 1 });
+  });
+
   it('counts a year alone when its last day is within the time, and else ranges over both', () => {
     const built = (year: string) =>
       cellOf(
