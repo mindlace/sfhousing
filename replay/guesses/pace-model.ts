@@ -1,7 +1,7 @@
 /** A guess of the pace alone: each year from the year before and the change in home price. */
 
 import { monthAt, yearOf } from '../lib/days';
-import type { Market, Month, Reading } from '../lib/form';
+import type { Conditions, Known, Market, Month, Reading } from '../lib/form';
 import { seeded } from '../lib/random';
 import { allLines } from '../measures';
 import { IRREGULARITY_CELLS, irregularityOf } from '../measures/irregularity';
@@ -18,7 +18,7 @@ export interface PaceFit {
   errors: number[];
 }
 
-interface Point {
+export interface Point {
   year: number;
   value: number;
 }
@@ -58,7 +58,7 @@ function fit(rows: Row[], line: string): PaceFit {
     throw new Error(`${line}: ${rows.length} years are too few to fit`);
   }
   if (rows.every((r) => r.change === rows[0].change)) {
-    throw new Error(`${line}: the price does not vary`);
+    throw new Error(`${line}: what the market gives does not vary`);
   }
   const terms = (['last', 'change', 'root'] as const).map((key) => {
     const values = rows.map((r) => r[key]);
@@ -70,7 +70,7 @@ function fit(rows: Row[], line: string): PaceFit {
   const [xy, zy] = [dot(x.apart, y.apart), dot(z.apart, y.apart)];
   const determinant = xx * zz - xz * xz;
   if (!(determinant > ONE * xx * zz)) {
-    throw new Error(`${line}: last year's pace does not vary apart from the price`);
+    throw new Error(`${line}: last year's pace does not vary apart from the market`);
   }
   const lastYear = (xy * zz - zy * xz) / determinant;
   const priceChange = (zy * xx - xy * xz) / determinant;
@@ -116,34 +116,53 @@ export function steadiness(
 const NOTHING_BUILT = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
 
 /**
- * The change of each year from `from` to `until`: the county home price, in constant dollars, its
- * January sees over the one the January before saw, less 1. The market is asked every month from
- * the January before `from`.
+ * What each January from `from` to `until` sees of a condition, by year; an error where it sees
+ * none. The market is asked every month from the first of these.
  */
-function changes(market: Market, from: number, until: number): Map<number, number> {
-  const found = new Map<number, number>();
-  let last = 0;
-  const first: Month = `${from - 1}-01`;
-  for (let at = first; at <= `${until}-01`; at = monthAt(at, 1)) {
+export function januaries(
+  market: Market,
+  from: number,
+  until: number,
+  name: string,
+  read: (conditions: Conditions) => Known | null | undefined
+): Map<number, number> {
+  const seen = new Map<number, number>();
+  for (let at: Month = `${from}-01`; at <= `${until}-01`; at = monthAt(at, 1)) {
     const conditions = market.month(at, NOTHING_BUILT);
     if (!at.endsWith('-01')) continue;
-    const price = conditions.homePriceCounty?.value;
-    if (price === undefined) throw new Error(`no county home price is known in ${at}`);
-    if (at !== first) found.set(yearOf(at), price / last - 1);
-    last = price;
+    const known = read(conditions);
+    if (!known) throw new Error(`no ${name} is known in ${at}`);
+    seen.set(yearOf(at), known.value);
   }
-  return found;
+  return seen;
 }
 
-/** The price changes a fit of these series and a run from `first` to `last` need. */
+/**
+ * The Januaries that a fit of these points and a run from `first` to `last` read: from the one
+ * before the first year of either, the first of the points having no year before it to fit from.
+ */
+export function yearsRead(points: Point[], first: number, last: number) {
+  const held = points.map((p) => p.year);
+  return { from: Math.min(first, Math.min(...held) + 1) - 1, until: Math.max(last, ...held) };
+}
+
+/**
+ * The price changes a fit of these series and a run from `first` to `last` need: the county home
+ * price, in constant dollars, a year's January sees over the one the January before saw, less 1.
+ */
 function priceChanges(
   series: Map<string, Point[]>,
   market: Market,
   first: number,
   last: number
 ): Map<number, number> {
-  const held = [...series.values()].flat().map((p) => p.year);
-  return changes(market, Math.min(first, Math.min(...held) + 1), Math.max(last, ...held));
+  const { from, until } = yearsRead([...series.values()].flat(), first, last);
+  const prices = januaries(market, from, until, 'county home price', (c) => c.homePriceCounty);
+  return new Map(
+    [...prices]
+      .filter(([year]) => year > from)
+      .map(([year, price]) => [year, price / prices.get(year - 1)! - 1])
+  );
 }
 
 /**
@@ -167,7 +186,7 @@ export function paceModelTerms(
 
 const STEPS = ['authorised', 'completed'] as const;
 /** The variance ratio needs the sizes of buildings, which the model does not have. */
-const SERIES_CELLS = IRREGULARITY_CELLS.filter(([cell]) => cell !== 'variance-ratio');
+export const SERIES_CELLS = IRREGULARITY_CELLS.filter(([cell]) => cell !== 'variance-ratio');
 
 /** Each pace line's values by year, of the readings that have one. */
 function paceSeries(readings: Reading[]): Map<string, Point[]> {
