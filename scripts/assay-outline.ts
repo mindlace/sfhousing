@@ -9,7 +9,14 @@ import { join } from 'node:path';
 import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root.js';
 import { copyFiles } from '../pipeline/lib/copy-file.js';
 import { openDuck } from '../pipeline/lib/duck.js';
-import { entryHash, rawPath, readLock, sha256File, writeLock } from '../pipeline/lib/lock.js';
+import { readLock, sha256File, writeLock, type Lock } from '../pipeline/lib/lock.js';
+import {
+  loadOutlines,
+  OUTLINES_FILES,
+  OUTLINES_ID,
+  outlinesHash
+} from '../pipeline/lib/outlines/artifact.js';
+import { outlinesParquet } from '../pipeline/lib/outlines/table.js';
 import { toFrame, type Point2, type ShapeFile } from '../pipeline/lib/towers/shape.js';
 import { cutRing, movedPoint, type Side } from './assay-damage.js';
 
@@ -27,7 +34,6 @@ export interface ChangedOutline {
   change: OutlineChange;
 }
 
-const OUTLINES = 'overture-buildings';
 const LOCK = 'pipeline/sources.lock.json';
 
 /** A ring without its closing repeat, in the file's frame. */
@@ -47,16 +53,20 @@ function fromFrame(frame: ShapeFile['frame'], point: Point2): Point2 {
 
 const q = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
-/** The locked outlines written to `to` with those of the buildings changed, all else as it was. */
-async function writeOutlines(from: string, to: string, changes: ChangedOutline[]): Promise<void> {
+/** The lock's outlines written to `to` with those of the buildings changed, all else as it was. */
+async function writeOutlines(
+  lock: Lock,
+  rawDir: string,
+  to: string,
+  changes: ChangedOutline[]
+): Promise<void> {
   const db = await openDuck();
   try {
-    const cases: string[] = [];
+    await loadOutlines(db, lock, rawDir, false);
     for (const { file, change } of changes) {
       const [row] = await db.all<{ outline: string }>(`
-        SELECT ST_AsGeoJSON(ST_Transform(geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131',
-                                         always_xy := true)) AS outline
-        FROM read_parquet(${q(from)}) WHERE id = ${q(file.bid)}`);
+        SELECT ST_AsGeoJSON(ST_GeomFromWKB(geom)) AS outline FROM src_outlines
+        WHERE bid = ${q(file.bid)} AND source NOT IN ('none', 'unanswered')`);
       if (!row) throw new Error(`the map has no outline of ${file.bid}`);
       const { type, coordinates } = JSON.parse(row.outline) as {
         type: string;
@@ -67,15 +77,11 @@ async function writeOutlines(from: string, to: string, changes: ChangedOutline[]
       const ring = coordinates[0].slice(0, -1).map((point) => toFrame(file.frame, point));
       const changed = changedRing(ring, change).map((point) => fromFrame(file.frame, point));
       const text = [...changed, changed[0]].map((point) => point.join(' ')).join();
-      cases.push(`WHEN ${q(file.bid)} THEN ST_Transform(ST_GeomFromText('POLYGON((${text}))'),
-        'EPSG:7131', 'EPSG:4326', always_xy := true)`);
+      await db.run(`
+        UPDATE src_outlines SET geom = ST_AsWKB(ST_GeomFromText('POLYGON((${text}))'))::BLOB
+        WHERE bid = ${q(file.bid)}`);
     }
-    await db.run(`
-      COPY (
-        SELECT * REPLACE (
-          (CASE id ${cases.join(' ')} ELSE geom::GEOMETRY END)::GEOMETRY('OGC:CRS84') AS geom)
-        FROM read_parquet(${q(from)}) ORDER BY id
-      ) TO ${q(to)} (FORMAT parquet, COMPRESSION zstd)`);
+    await outlinesParquet(db, to);
   } finally {
     db.close();
   }
@@ -101,9 +107,9 @@ function ownCache(shared: string, cache: string, raw: string[]): void {
 
 /**
  * Gives the copy of the tree the outlines changed: a cache of its own in the new folder `cache`, and a
- * lock that names the changed file. The boxes and roof fits stay as they were and are said to be
- * derived from the changed outlines. So the shift stays, and of today's shape only what is made from
- * the outline itself follows the change.
+ * lock that names the changed file. The boxes, the roof fits and all else made from the outlines stay
+ * as they were and are said to be derived from the changed ones. So the ground height and the shift
+ * stay, and of today's shape only what is made from the outline itself follows the change.
  */
 export async function withOutlines(
   tree: string,
@@ -112,31 +118,29 @@ export async function withOutlines(
   changes: ChangedOutline[]
 ): Promise<void> {
   const lockPath = join(tree, LOCK);
-  const { sources } = readLock(lockPath);
-  const outlines = sources.find(({ id }) => id === OUTLINES);
-  if (outlines?.files.length !== 1) throw new Error(`the lock has no one file of ${OUTLINES}`);
-  const [file] = outlines.files;
-  const used = sources.flatMap(({ id, files }) => (id === 'building-solids' ? [] : files));
-  const names = used.map(({ sha256 }) => sha256).filter((sha256) => sha256 !== file.sha256);
+  const lock = readLock(lockPath);
+  const was = outlinesHash(lock);
+  if (!was) throw new Error(`the lock has no ${OUTLINES_FILES.outlines}`);
+  const used = lock.sources.flatMap(({ id, files }) => (id === 'building-solids' ? [] : files));
+  const names = used.map(({ sha256 }) => sha256).filter((sha256) => sha256 !== was);
   ownCache(shared, cache, [...new Set(names)]);
 
   const { raw } = sharedCache(cache);
   const part = join(raw, 'outlines.part');
-  await writeOutlines(rawPath(sharedCache(shared).raw, file), part, changes);
+  await writeOutlines(lock, sharedCache(shared).raw, part, changes);
   const sha256 = await sha256File(part);
-  const changed = { ...outlines, files: [{ ...file, sha256, bytes: statSync(part).size }] };
-  renameSync(part, rawPath(raw, changed.files[0]));
-  const nameOf = (entry: typeof outlines) => `${OUTLINES}=${entryHash(entry).slice(0, 12)}`;
-  writeLock(lockPath, {
-    sources: sources.map((entry) =>
-      entry === outlines
-        ? changed
-        : {
-            ...entry,
-            upstreamVersion: entry.upstreamVersion.replace(nameOf(outlines), nameOf(changed))
-          }
-    )
-  });
+  const { size: bytes } = statSync(part);
+  // as `sourceHash` has it: a later artifact names the outlines by their one file
+  const nameOf = (hash: string) => `${OUTLINES_ID}=${hash.slice(0, 12)}`;
+  const changed: Lock = {
+    sources: lock.sources.map((entry) => ({
+      ...entry,
+      upstreamVersion: entry.upstreamVersion.replace(nameOf(was), nameOf(sha256)),
+      files: entry.files.map((file) => (file.sha256 === was ? { ...file, sha256, bytes } : file))
+    }))
+  };
+  renameSync(part, join(raw, sha256));
+  writeLock(lockPath, changed);
 }
 
 /** For `inCopy`: the outlines changed in the copy, and the environment that its assayer needs. */

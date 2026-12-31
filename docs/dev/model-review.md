@@ -229,9 +229,9 @@ The order is the first by the seed in which each reader's eight have two to four
 
 What is said of the outlines of the 8 changed ones is printed and not marked.
 
-**How an outline is changed** (`scripts/assay-outline.ts`). The assayer finds the outlines by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
+**How an outline is changed** (`scripts/assay-outline.ts`). The assayer reads the outlines of the locked `building-outlines` and finds the file by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
 
-- **The boxes and roof fits stay as they were**, so today's shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
+- **The boxes and roof fits stay as they were**, and the copy's lock says that they are of the changed outlines. So today's shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
 - **Choose a building** that stands free, whose outline is one ring, and whose changed outline stays on the lots its file names: past them the shape has a fault and gets no packet. Look at each picture: a bridge above it, trees or a low part at that side hide the change.
 
 ### The result
@@ -256,7 +256,7 @@ Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today
 - **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
 - **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
 - **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
-- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too.
+- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too. The result above is of Overture's outlines. Since `building-outlines` took their place, three of the six `outlineMisses` have another outline (`7347e35d`, `c0f3d19d`, `0500324f`) and `db06fba4` has moved 3.7 m; nobody has looked at the lists again.
 
 What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 

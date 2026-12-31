@@ -207,7 +207,7 @@ V37 "render boxes": without the artifact it is OK with `no boxes artifact`. Othe
 5. `npm run pipeline -- build` (only the map runs: the boxes are in its key alone), then the review script ([Review a round](#review-a-round)).
 6. Finish as [pipeline.md](pipeline.md) says ("Finishing a branch that changes the dataset", from step 3). Staging deploys; the owner reviews there.
 
-After any Overture refresh (`fetch` of `overture-buildings`), run `boxes`, `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, before `build`: `build` refuses a stale artifact. List the reviews of the hand-made shapes before the refresh and carry them over before `score --stale`, or those of every building that moved lapse, the owner's `draw` too ([model-review.md](model-review.md#when-the-ground-moves)).
+After any Overture refresh (`fetch` of `overture-buildings`), run `outlines`, `boxes`, `roofs`, `scripts/assay score --stale`, `fronts` and `solids`, in that order, before `build`: `build` refuses a stale artifact. List the reviews of the hand-made shapes before the refresh and carry them over before `score --stale`, or those of every building that moved lapse, the owner's `draw` too ([model-review.md](model-review.md#when-the-ground-moves)).
 
 ## Review a round
 
