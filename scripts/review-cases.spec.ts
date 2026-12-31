@@ -41,6 +41,7 @@ import {
   type ShapeFile,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape';
+import { shapesHash, shapesIn } from '../pipeline/lib/towers/shapes-hash';
 import { damaged, heights, withChange, type Damage } from './assay-damage';
 import { changedRing, withOutlines } from './assay-outline';
 import {
@@ -519,7 +520,9 @@ describe('an outline that is changed', () => {
       );
       boxes.upstreamVersion = boxesUpstreamVersion(boxesInputsOf(now, null, code));
       fits.upstreamVersion = roofFitsUpstreamVersion(roofFitsInputsOf(now, null, run));
-      solids.upstreamVersion = solidsUpstreamVersion(solidsInputsOf(now, null, code));
+      solids.upstreamVersion = solidsUpstreamVersion(
+        solidsInputsOf(now, null, code, shapesHash(shapesIn(join(tree, 'pipeline/towers'))))
+      );
       const problems = (lock: typeof now) => [
         outlinesLockProblem(lock, answers),
         boxesLockProblem(lock),
