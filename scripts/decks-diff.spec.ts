@@ -3,17 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { place } from '../pipeline/test/deck-run';
 import { encodeDecks, type Deck } from '../src/lib/data/decks-codec';
 import { encodeGround, type GroundGrid } from '../src/lib/data/ground-codec';
 import { decksDiff, groundDiff, main } from './decks-diff';
 
 type Station = [east: number, north: number, topM: number, leftM?: number, rightM?: number];
-const placeOf = (east: number, north: number): [number, number] => [
-  Math.round((-122.42 + east / 88_117.9) * 1e7) / 1e7,
-  Math.round((37.76 + north / 110_991.9) * 1e7) / 1e7
-];
 function deck(id: string, stations: Station[], over: Partial<Deck> = {}): Deck {
-  const places = stations.map(([east, north]) => placeOf(east, north));
+  const places = stations.map(([east, north]) => place([east, north]));
   return {
     ...{ id, structure: null, paint: 'highway', slab: true, rule: 'measured' },
     ends: ['landed', 'square'],
@@ -87,7 +84,10 @@ describe('decksDiff', () => {
     const diff = decksDiff(before, after);
     expect(diff).toMatchObject({ moved: [], goneM: 0 });
     expect(diff.ends).toEqual([
-      { at: placeOf(50, 0), paint: 'highway', before: 'square', after: 'landed' }
+      {
+        ...{ at: place([50, 0]), paint: 'highway', before: 'square', after: 'landed' },
+        movedM: expect.closeTo(20, 1)
+      }
     ]);
     // to the metre, as it is read
     expect(diff.addedM).toBeCloseTo(20, 0);
@@ -99,21 +99,40 @@ describe('decksDiff', () => {
     expect(decksDiff([...before, other], [other, ...after]).ends).toEqual(diff.ends);
     // and the other way
     expect(decksDiff(after, before)).toMatchObject({
-      ends: [{ at: placeOf(70, 0), before: 'landed', after: 'square' }],
+      ends: [
+        { at: place([70, 0]), before: 'landed', after: 'square', movedM: expect.closeTo(20, 1) }
+      ],
       addedM: 0
     });
+  });
+
+  it('tells an end that moves on by a little, and no less than a side may', () => {
+    const to = (east: number) => [
+      deck('w1', [
+        [0, 0, 5],
+        [east, 0, 5]
+      ])
+    ];
+    expect(decksDiff(to(50), to(50.2))).toEqual(NOTHING);
+    for (const byM of [0.4, 0.9, 3])
+      expect(decksDiff(to(50), to(50 + byM)).ends).toEqual([
+        {
+          ...{ at: place([50, 0]), paint: 'highway', before: 'square', after: 'square' },
+          movedM: expect.closeTo(byM, 1)
+        }
+      ]);
   });
 
   it('tells an end that closes otherwise where it is, and ends of only one side', () => {
     const [road, , , across] = city();
     const solid: Deck = { ...road, ends: ['landed', 'solid'] };
     expect(decksDiff([road], [solid]).ends).toEqual([
-      { at: placeOf(60, 0), paint: 'highway', before: 'square', after: 'solid' }
+      { at: place([60, 0]), paint: 'highway', before: 'square', after: 'solid', movedM: 0 }
     ]);
     const { ends, moved, goneM, addedM } = decksDiff([road, across], [road]);
     expect(ends).toEqual([
-      { at: placeOf(30, -50), paint: 'highway', before: 'landed', after: null },
-      { at: placeOf(30, 50), paint: 'highway', before: 'square', after: null }
+      { at: place([30, -50]), paint: 'highway', before: 'landed', after: null, movedM: null },
+      { at: place([30, 50]), paint: 'highway', before: 'square', after: null, movedM: null }
     ]);
     // the road it crosses is not taken for it
     expect([moved, addedM]).toEqual([[], 0]);
@@ -131,7 +150,7 @@ describe('decksDiff', () => {
     expect(rest).toEqual({ ends: [], goneM: 0, addedM: 0 });
     expect(moved).toEqual([
       {
-        ...{ from: placeOf(0, 0.5), to: placeOf(100, 0.5), paint: 'highway' },
+        ...{ from: place([0, 0.5]), to: place([100, 0.5]), paint: 'highway' },
         ...{ topM: expect.closeTo(0.06, 3), sideM: 0 }
       }
     ]);
@@ -158,10 +177,81 @@ describe('decksDiff', () => {
     expect(decksDiff(before, wider(0.2))).toEqual(NOTHING);
     const { moved } = decksDiff(before, wider(0.5));
     expect(moved).toEqual([
-      expect.objectContaining({ to: placeOf(100, 0), topM: 0, sideM: expect.closeTo(0.5, 3) })
+      expect.objectContaining({ to: place([100, 0]), topM: 0, sideM: expect.closeTo(0.5, 3) })
     ]);
     expect((moved[0].from[0] + 122.42) * 88_117.9).toBeCloseTo(40, 0);
     expect(decksDiff(before, wider(0.5).map(reversed)).moved).toHaveLength(1);
+  });
+
+  it('tells a deck that moved sideways, by however little under 2 m', () => {
+    const aside = (north: number) => [
+      deck('w1', [
+        [0, north, 10],
+        [100, north, 10]
+      ])
+    ];
+    expect(decksDiff(aside(0), aside(0.2))).toEqual(NOTHING);
+    for (const byM of [0.5, 1.5, 1.9, -1.5])
+      for (const after of [aside(byM), aside(byM).map(reversed)]) {
+        const { moved, goneM, addedM } = decksDiff(aside(0), after);
+        // out to the left, which is north, and in on the right
+        expect(moved).toEqual([
+          {
+            ...{ from: place([0, 0]), to: place([100, 0]), paint: 'highway' },
+            ...{ topM: 0, sideM: expect.closeTo(byM, 1) }
+          }
+        ]);
+        expect([goneM, addedM]).toEqual([0, 0]);
+      }
+    // further than that it is another deck
+    const { moved, goneM, addedM } = decksDiff(aside(0), aside(2.5));
+    expect([moved, Math.round(goneM), Math.round(addedM)]).toEqual([[], 100, 100]);
+  });
+
+  describe('two decks of one paint, one over the other', () => {
+    const at = (id: string, north: number, topM: number) =>
+      deck(id, [
+        [0, north, topM],
+        [500, north, topM]
+      ]);
+    const [upper, lower] = [at('w1', 0, 60), at('w2', 0.5, 52)];
+
+    it.each([
+      ['lower', upper],
+      ['upper', lower]
+    ])('tells all of the %s one, gone or added', (_, left) => {
+      const gone = decksDiff([upper, lower], [left]);
+      expect([gone.moved, Math.round(gone.goneM), gone.addedM]).toEqual([[], 500, 0]);
+      const added = decksDiff([left], [lower, upper]);
+      expect([added.moved, added.goneM, Math.round(added.addedM)]).toEqual([[], 0, 500]);
+    });
+
+    it('tells one that moves up as moved, and not the other', () => {
+      for (const byM of [3, 5]) {
+        const { moved, goneM, addedM } = decksDiff(
+          [upper, lower],
+          [upper, at('w2', 0.5, 52 + byM)]
+        );
+        expect(moved).toMatchObject([{ from: place([0, 0.5]), topM: byM, sideM: 0 }]);
+        expect([goneM, addedM]).toEqual([0, 0]);
+      }
+    });
+
+    it('holds for one road that winds over itself', () => {
+      const [ring, up] = [40, 6];
+      const winding = (turns: number) =>
+        deck(
+          'w1',
+          Array.from({ length: turns * 36 + 1 }, (_, i): Station => {
+            const angle = (i / 36) * 2 * Math.PI;
+            return [ring * Math.cos(angle), ring * Math.sin(angle), (i / 36) * up];
+          })
+        );
+      expect(decksDiff([winding(3)], [winding(3)])).toEqual(NOTHING);
+      const { moved, goneM } = decksDiff([winding(3)], [winding(2)]);
+      expect(moved).toEqual([]);
+      expect(goneM).toBeCloseTo(2 * Math.PI * ring, -1);
+    });
   });
 });
 
@@ -208,17 +298,23 @@ describe('main', () => {
   it('prints what differs and exits 0; --json gives the same as data', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const before = folder(city(), grid());
-    const after = folder(city().slice(0, -1), grid({ 0: 20, 1: 20, 2: 20, 3: 20 }));
+    const further = deck('w3', [
+      [30, -50, 20],
+      [30, 53, 20]
+    ]);
+    const after = folder([...city().slice(0, 3), further], grid({ 0: 20, 1: 20, 2: 20, 3: 20 }));
     expect(await main([before, after])).toBe(0);
     const text = log.mock.calls.flat().join('\n');
-    expect(text).toContain('highway  square -> none');
-    expect(text).toContain('50 m gone, 0 m added');
+    expect(text).toContain('highway  square -> none\n');
+    expect(text).toContain('highway  square -> square, moved 3.0 m\n');
+    expect(text).toContain('50 m gone, 3 m added');
     expect(text).toContain('4 ground samples differ');
     log.mockClear();
     expect(await main([before, after, '--json'])).toBe(0);
     const json = JSON.parse(String(log.mock.calls[0][0]));
     expect(Object.keys(json)).toEqual(['ends', 'moved', 'goneM', 'addedM', 'ground']);
     expect(json.ground.samples).toBe(4);
+    expect(json.ends.map((e: { movedM: number | null }) => e.movedM)).toEqual([3, null, null]);
   });
 
   it('exits 2 when it cannot run', async () => {

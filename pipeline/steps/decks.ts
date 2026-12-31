@@ -20,7 +20,12 @@ import {
 } from '../lib/decks/artifact.js';
 import { basemapBridges } from '../lib/decks/basemap-bridges.js';
 import { deckLines, requestRuns, type RunHeights } from '../lib/decks/lines.js';
-import { bridgeRuns, missingGapWarnings, type BridgeRun } from '../lib/decks/runs.js';
+import {
+  bridgeRuns,
+  missingGapWarnings,
+  twoRoadProblems,
+  type BridgeRun
+} from '../lib/decks/runs.js';
 import { openDuck } from '../lib/duck.js';
 import { uvRun } from '../lib/lidar/python.js';
 import {
@@ -154,9 +159,10 @@ async function lockDecks(
 }
 
 /**
- * Refuse without the sources locked and in raw (`decksSourcesProblem`); find the runs, read their
- * heights in a temporary folder and lock their lines. A failed run locks nothing. Nothing is
- * fetched twice: `eptDir` keeps the points. Returns the exit code.
+ * Refuse without the sources locked and in raw (`decksSourcesProblem`); find the runs, stopping
+ * where a structure's two roads are not two (`twoRoadProblems`); read their heights in a temporary
+ * folder and lock their lines. A failed run locks nothing. Nothing is fetched twice: `eptDir` keeps
+ * the points. Returns the exit code.
  */
 export async function decksCommand(o: DecksCommandOpts): Promise<number> {
   const t0 = Date.now();
@@ -167,6 +173,11 @@ export async function decksCommand(o: DecksCommandOpts): Promise<number> {
   }
   const inputs = await decksInputsNow(o);
   const runs = await readRuns(o);
+  const twoRoads = twoRoadProblems(runs);
+  if (twoRoads.length > 0) {
+    console.error(twoRoads.join('\n'));
+    return 1;
+  }
   for (const warning of missingGapWarnings(runs)) console.log(warning);
   const gaps = runs.filter((run) => !run.flagged).length;
   console.log(`decks: ${runs.length - gaps} runs of bridge, ${gaps} gaps between two`);

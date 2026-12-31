@@ -2,7 +2,8 @@ import type { LngLat } from './lib/decks/artifact';
 
 /**
  * A bridge a hand-made model can stand with or replace. It is found by place, as the way of its
- * deck may run on over land: it is what lies within `withinM` of `along` for 100 m or more.
+ * deck may run on over land: it is what lies within `withinM` of `along` for 100 m or more. With
+ * `twoRoads` a gap that runs on from the lower road is part of it there, however short.
  */
 export interface Structure {
   id: string;

@@ -369,6 +369,32 @@ function gapFrom([{ run }, end]: Step<Part>, parts: readonly Part[]): Step<Part>
   return gaps.sort((a, b) => turnInto(a) - turnInto(b))[0] ?? null;
 }
 
+/** The flagged roads of a structure, in parts of their own there. */
+const isRoadOf = (run: BridgeRun, { id }: Structure): boolean =>
+  run.structure === id && run.kind === 'road' && run.flagged;
+const highestLevel = ({ levels }: BridgeRun): number =>
+  Math.max(...levels.map(([, level]) => level));
+const levelsOf = (roads: readonly BridgeRun[]): number[] =>
+  [...new Set(roads.map(highestLevel))].sort((a, b) => a - b);
+
+/**
+ * A line for each structure of two roads where the data has some, but not of two levels: nothing
+ * tells then which is the upper one, and `bridgeRuns` gives them no place. None of them at all is
+ * no fault: the map area does not reach there.
+ */
+export function twoRoadProblems(runs: readonly BridgeRun[]): string[] {
+  return STRUCTURES.filter((s) => s.twoRoads).flatMap((structure) => {
+    const roads = runs.filter((run) => isRoadOf(run, structure));
+    const levels = levelsOf(roads);
+    if (roads.length === 0 || levels.length === 2) return [];
+    return [
+      `${structure.id} has two roads in pipeline/structures.ts, one over the other: the data has ` +
+        `${roads.length} ${roads.length === 1 ? 'road' : 'roads'} there, ` +
+        `of ${levels.length === 1 ? 'level' : 'levels'} ${levels.join(', ')}`
+    ];
+  });
+}
+
 /**
  * The two roads of a structure at their measured place. The lower one's flag may stop short of the
  * structure's edge: a gap that runs on from it is part of it up to there, however short that is.
@@ -377,14 +403,11 @@ function placeRoads(parts: readonly Part[], structure: Structure): readonly Part
   const { id, along: axis, twoRoads } = structure;
   if (!twoRoads) return parts;
   const { upperSideM, lowerSideM, lowerDownM } = twoRoads;
-  const roads = parts.filter(
-    ({ run }) => run.structure === id && run.kind === 'road' && run.flagged
-  );
-  const levelOf = ({ run }: Part) => Math.max(...run.levels.map(([, level]) => level));
-  const highest = Math.max(...roads.map(levelOf));
-  const lower = roads.filter((part) => levelOf(part) < highest);
-  // of one road alone nothing tells which it is
-  if (lower.length === 0) return parts;
+  const roads = parts.filter(({ run }) => isRoadOf(run, structure));
+  const levels = levelsOf(roads.map(({ run }) => run));
+  // twoRoadProblems tells of these
+  if (levels.length !== 2) return parts;
+  const lower = roads.filter(({ run }) => highestLevel(run) === levels[0]);
 
   const gapEnds = new Map<Part, End[]>();
   for (const part of lower)
@@ -417,7 +440,7 @@ function placeRoads(parts: readonly Part[], structure: Structure): readonly Part
   return placed.map((part) => (lowerParts.has(part) ? endedInside(part, lowerParts) : part));
 }
 
-/** A part of a lower road, with each end closed that is no cut and that no other part goes on from. */
+/** A part of a lower road, each end closed that is no cut and that no other part goes on from. */
 function endedInside(part: Part, others: ReadonlySet<Part>): Part {
   const { run, isCut } = part;
   const isInside = (end: End) =>
@@ -518,6 +541,6 @@ export function bridgeRuns(
     ...flagged.map((route) => runOf(route, true, ground)),
     ...gapRoutes(flagged).map((route) => runOf(route, false, ground))
   ].sort((a, b) => inOrder(a.id, b.id) || byPlace(a.line, b.line));
-  const parts = STRUCTURES.reduce(placeRoads, runs.flatMap(cutAtStructures) as readonly Part[]);
+  const parts = STRUCTURES.reduce<readonly Part[]>(placeRoads, runs.flatMap(cutAtStructures));
   return numberDecks(parts.map((part) => part.run));
 }

@@ -264,6 +264,21 @@ def test_a_given_lower_deck_lies_as_far_down_as_it_is_said_to(decks_of):
   assert rules(found['under']) == {'lower'}
 
 
+def test_a_given_lower_deck_lies_there_though_its_own_points_do_not_show_the_upper_one(decks_of):
+  # the upper deck is not class 17, and beside it the truss's bottom chord is
+  runs = [
+    run('over', (0, 0), (200, 0), level=2),
+    run('under', (0, 6), (200, 6), placed=placed(9.3, 8.05)),
+  ]
+  street = surface((-20, 220), (-24, -16), 0, STREET)
+  upper = surface((0, 200), (-8, 8), 18, OTHER)
+  chord = surface((0, 200), (7, 10), 8.7, DECK)
+  found, _ = decks_of(runs, street, upper, chord)
+  assert column(found['over'], 'topM') == pytest.approx(18, abs=0.05)
+  assert column(found['under'], 'topM') == pytest.approx(9.95, abs=0.05)
+  assert rules(found['under']) == {'lower'}
+
+
 def test_a_given_lower_deck_is_read_where_no_deck_is_over_it(decks_of):
   runs, points = stacked()
   runs[1] = run('under', (0, 0.5), (300, 0.5), placed=placed(9.3, 8.05))

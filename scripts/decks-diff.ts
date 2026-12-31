@@ -1,6 +1,11 @@
 // `npx tsx scripts/decks-diff.ts <before> <after> [--json]`: what differs between the bridge decks
 // and the ground of two datasets, each a folder with decks.bin and ground.bin. Decks are matched by
 // place, as their ids' '#' numbers move. A report, never a gate: exit 0, or 2 when it cannot run.
+//
+// With no row and no metre gone or added, no end lies over 0.3 m from where it was, no top moved
+// over 0.05 m and no side over 0.3 m. Two limits: decks are compared once a metre along them, so a
+// shorter change may be missed; and a deck's name, structure, slab and rule are not compared. One
+// over 2 m to the side of where it was is told as gone and added.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -20,21 +25,28 @@ import type { Deck, DeckEnd, DeckPaint } from '../src/lib/data/decks-codec';
 import type { GroundGrid } from '../src/lib/data/ground-codec';
 
 export interface DecksDiff {
-  /** Ends with none of the same sort and paint within 2 m on the other side. One that moved along
-   *  its road is one row, at its place before. */
-  ends: { at: LngLat; paint: DeckPaint; before: DeckEnd | null; after: DeckEnd | null }[];
+  /** Ends with none of the same sort and paint within 0.3 m on the other side. One that moved along
+   *  its road is one row, at its place before, with how far it moved. */
+  ends: {
+    at: LngLat;
+    paint: DeckPaint;
+    before: DeckEnd | null;
+    after: DeckEnd | null;
+    /** Null for an end of only one side. */
+    movedM: number | null;
+  }[];
   /** Stretches whose top moved over 0.05 m or a side over 0.3 m, by the most each moved: up and
-   *  outwards are positive. */
+   *  outwards are positive. A deck that moved sideways has one side out and the other in. */
   moved: { from: LngLat; to: LngLat; paint: DeckPaint; topM: number; sideM: number }[];
   /** Metres of deck that only one of the two has. */
   goneM: number;
   addedM: number;
 }
 
-/** A deck or an end this near is the same one. */
+/** Decks no further apart than this may be the same one. */
 const SAME_M = 2;
-/** SAME_M in degrees, with room to spare: a degree of longitude is about 88 km here. */
-const SAME_DEGREES = 3e-5;
+/** A degree of longitude, the shorter one, is about 88 km here: this is less, to have room. */
+const DEGREE_M = 80_000;
 /** An end follows its road for as far as an approach is known. */
 const END_MOVES_M = DECKS.approachM + SAME_M;
 const TOP_M = 0.05;
@@ -48,10 +60,14 @@ const PARALLEL = 0.85;
 /** A place this far past a deck's end is not on it. */
 const PAST_END_M = 0.1;
 
-type Sides = Pick<Deck, 'topM' | 'leftM' | 'rightM'>;
-/** A deck at one place: its direction (metres east and north), height and sides. */
+/** A deck where it passes a place, its sides as seen along the direction that was asked for. */
 interface Section {
-  along: [east: number, north: number];
+  deck: Deck;
+  /** Its edges here: the one that ends at station `first`, to the one that ends at `last`. */
+  first: number;
+  last: number;
+  /** Its nearest place, in metres from the one asked for. */
+  at: [east: number, north: number];
   topM: number;
   leftM: number;
   rightM: number;
@@ -59,32 +75,35 @@ interface Section {
 
 const lineOf = (deck: Deck): LngLat[] =>
   Array.from(deck.lng, (lng, i): LngLat => [lng, deck.lat[i]]);
+const apart = (a: Section, b: Section): [east: number, north: number] => [
+  b.at[0] - a.at[0],
+  b.at[1] - a.at[1]
+];
 
-function sectionAt(deck: Deck, i: number, share: number): Section {
-  const between = (key: keyof Sides) =>
-    deck[key][i - 1] + share * (deck[key][i] - deck[key][i - 1]);
-  const along = eastNorthM([deck.lng[i - 1], deck.lat[i - 1]], [deck.lng[i], deck.lat[i]]);
-  return { along, topM: between('topM'), leftM: between('leftM'), rightM: between('rightM') };
-}
-
-/** The other's section at a deck's place, seen in the deck's own direction. */
-class OtherDecks {
-  private readonly edges = new EdgeIndex<{ deck: Deck; i: number }>();
+class DecksByPlace {
+  private readonly edges = new EdgeIndex<{ deck: Deck; rank: number; i: number }>();
 
   constructor(decks: readonly Deck[]) {
-    for (const deck of decks) {
+    for (const [rank, deck] of decks.entries()) {
       const line = lineOf(deck);
-      for (let i = 1; i < line.length; i++) this.edges.add([line[i - 1], line[i]], { deck, i });
+      for (let i = 1; i < line.length; i++)
+        this.edges.add([line[i - 1], line[i]], { deck, rank, i });
     }
   }
 
-  /** Of the decks of one paint that run along here, the one most like `own`; null with none. */
-  at(place: LngLat, paint: DeckPaint, own: Section): Section | null {
-    let best: Section | null = null;
-    let least = Infinity;
-    for (const { from, to, of } of this.edges.near(place, place, SAME_DEGREES)) {
+  /** The decks of one paint that run along here, one that winds over itself once for each turn. */
+  at(
+    place: LngLat,
+    paint: DeckPaint,
+    along: readonly [east: number, north: number],
+    withinM: number
+  ): Section[] {
+    const edges = [...this.edges.near(place, place, withinM / DEGREE_M)]
+      .filter(({ of }) => of.deck.paint === paint)
+      .sort((a, b) => a.of.rank - b.of.rank || a.of.i - b.of.i);
+    const found: Section[] = [];
+    for (const { from, to, of } of edges) {
       const { deck, i } = of;
-      if (deck.paint !== paint) continue;
       const [ax, ay] = eastNorthM(place, from);
       const [bx, by] = eastNorthM(place, to);
       const [dx, dy] = [bx - ax, by - ay];
@@ -94,22 +113,54 @@ class OtherDecks {
       const share = Math.min(1, Math.max(0, straight));
       const pastM = Math.abs(straight - share) * lengthM;
       const isEnd = straight < 0 ? i === 1 : i === deck.lng.length - 1;
-      const awayM = Math.hypot(ax + share * dx, ay + share * dy);
-      if (awayM > SAME_M || (isEnd && pastM > PAST_END_M)) continue;
-      const cosine = (dx * own.along[0] + dy * own.along[1]) / (lengthM * Math.hypot(...own.along));
+      const at: Section['at'] = [ax + share * dx, ay + share * dy];
+      if (Math.hypot(...at) > withinM || (isEnd && pastM > PAST_END_M)) continue;
+      const cosine = (dx * along[0] + dy * along[1]) / (lengthM * Math.hypot(...along));
       if (Math.abs(cosine) < PARALLEL) continue;
-      const found = sectionAt(deck, i, share);
-      if (cosine < 0) [found.leftM, found.rightM] = [found.rightM, found.leftM];
-      const widerM = Math.max(
-        Math.abs(found.leftM - own.leftM),
-        Math.abs(found.rightM - own.rightM)
-      );
-      // the widths tell two apart that meet at one height
-      const unlike = Math.hypot(awayM, found.topM - own.topM) + widerM / 10;
-      if (unlike < least) [best, least] = [found, unlike];
+      const between = (key: 'topM' | 'leftM' | 'rightM') =>
+        deck[key][i - 1] + share * (deck[key][i] - deck[key][i - 1]);
+      const [left, right] =
+        cosine < 0 ? (['rightM', 'leftM'] as const) : (['leftM', 'rightM'] as const);
+      const section: Section = {
+        ...{ deck, first: i, last: i, at },
+        ...{ topM: between('topM'), leftM: between(left), rightM: between(right) }
+      };
+      const before = found.at(-1);
+      if (before?.deck !== deck || before.last !== i - 1) found.push(section);
+      else if (Math.hypot(...at) < Math.hypot(...before.at))
+        found[found.length - 1] = { ...section, first: before.first };
+      else before.last = i;
     }
-    return best;
+    return found;
   }
+}
+
+/** How unlike two decks at one place are; the widths tell two apart that meet at one height. */
+function unlike(a: Section, b: Section): number {
+  const widerM = Math.max(Math.abs(b.leftM - a.leftM), Math.abs(b.rightM - a.rightM));
+  return Math.hypot(...apart(a, b), b.topM - a.topM) + widerM / 10;
+}
+
+/**
+ * Which of the other side's decks at a place is `own`, or null. Each deck of both sides goes to one
+ * other at most, the most alike first: so one under another is not taken for that one.
+ */
+function sameDeck(
+  own: Section,
+  ours: readonly Section[],
+  theirs: readonly Section[]
+): Section | null {
+  const pairs = ours
+    .flatMap((a) => theirs.map((b) => ({ a, b, by: unlike(a, b) })))
+    .filter(({ a, b }) => Math.hypot(...apart(a, b)) <= SAME_M)
+    .sort((x, y) => x.by - y.by);
+  const taken = new Set<Section>();
+  for (const { a, b } of pairs) {
+    if (taken.has(a) || taken.has(b)) continue;
+    if (a === own) return b;
+    taken.add(a).add(b);
+  }
+  return null;
 }
 
 /** Never -0. */
@@ -117,12 +168,22 @@ const rounded = (v: number, places: number): number =>
   Math.round(v * 10 ** places) / 10 ** places + 0;
 const further = (a: number, b: number): number => (Math.abs(b) > Math.abs(a) ? b : a);
 
+/** How far the top of a deck went up, and its sides out, by the one that moved the most. */
+function moveOf(own: Section, other: Section, [x, y]: readonly [number, number]) {
+  const [east, north] = apart(own, other);
+  const leftwardsM = (north * x - east * y) / Math.hypot(x, y);
+  return {
+    topM: other.topM - own.topM,
+    sideM: further(other.leftM - own.leftM + leftwardsM, other.rightM - own.rightM - leftwardsM)
+  };
+}
+
 /** Where the decks of one side moved in the other, and the metres that the other lacks. */
 function compared(
   decks: readonly Deck[],
-  others: readonly Deck[]
+  ours: DecksByPlace,
+  theirs: DecksByPlace
 ): { moved: DecksDiff['moved']; missingM: number } {
-  const index = new OtherDecks(others);
   const moved: DecksDiff['moved'] = [];
   let missingM = 0;
   for (const deck of decks) {
@@ -135,11 +196,14 @@ function compared(
     for (let step = 0; step < steps; step++) {
       const m = (step + 0.5) * stepM;
       while (i < line.length - 1 && alongM[i] < m) i++;
-      const own = sectionAt(deck, i, (m - alongM[i - 1]) / (alongM[i] - alongM[i - 1]));
-      const other = index.at(pointAt(line, alongM, m), deck.paint, own);
+      const place = pointAt(line, alongM, m);
+      const along = eastNorthM(line[i - 1], line[i]);
+      // wide enough for all that may be the same as one of theirs
+      const here = ours.at(place, deck.paint, along, 2 * SAME_M);
+      const own = here.find((s) => s.deck === deck && s.first <= i && i <= s.last)!;
+      const other = sameDeck(own, here, theirs.at(place, deck.paint, along, SAME_M));
       if (!other) missingM += stepM;
-      const topM = other ? other.topM - own.topM : 0;
-      const sideM = other ? further(other.leftM - own.leftM, other.rightM - own.rightM) : 0;
+      const { topM, sideM } = other ? moveOf(own, other, along) : { topM: 0, sideM: 0 };
       if (Math.abs(topM) <= TOP_M + HAIR_M && Math.abs(sideM) <= SIDE_M + HAIR_M) {
         stretch = null;
         continue;
@@ -175,7 +239,7 @@ const endsOf = (decks: readonly Deck[]): EndAt[] =>
 /** The ends that are not the same on both sides: each is matched with one other at most. */
 function endsDiff(before: readonly Deck[], after: readonly Deck[]): DecksDiff['ends'] {
   const [ours, theirs] = [endsOf(before), endsOf(after)];
-  const partnerOf = new Map<EndAt, EndAt>();
+  const partnerOf = new Map<EndAt, { end: EndAt; apartM: number }>();
   const taken = new Set<EndAt>();
   /** Pairs what is left of both, the nearest first. */
   const pairUp = (withinM: number, holds: (a: EndAt, b: EndAt) => boolean) => {
@@ -189,31 +253,35 @@ function endsDiff(before: readonly Deck[], after: readonly Deck[]): DecksDiff['e
           .filter(({ apartM }) => apartM <= withinM)
       )
       .sort((x, y) => x.apartM - y.apartM)
-      .forEach(({ a, b }) => {
+      .forEach(({ a, b, apartM }) => {
         if (partnerOf.has(a) || taken.has(b)) return;
-        partnerOf.set(a, b);
+        partnerOf.set(a, { end: b, apartM });
         taken.add(b);
       });
   };
-  pairUp(SAME_M, (a, b) => a.sort === b.sort);
+  pairUp(SIDE_M, (a, b) => a.sort === b.sort);
   const same = new Set(partnerOf.keys());
   pairUp(END_MOVES_M, () => true);
   return [
     ...ours
       .filter((a) => !same.has(a))
-      .map((a) => ({
-        ...{ at: a.at, paint: a.paint },
-        ...{ before: a.sort, after: partnerOf.get(a)?.sort ?? null }
-      })),
+      .map((a) => {
+        const partner = partnerOf.get(a);
+        return {
+          ...{ at: a.at, paint: a.paint, before: a.sort, after: partner?.end.sort ?? null },
+          movedM: partner ? rounded(partner.apartM, 2) : null
+        };
+      }),
     ...theirs
       .filter((b) => !taken.has(b))
-      .map(({ at, paint, sort }) => ({ at, paint, before: null, after: sort }))
+      .map(({ at, paint, sort }) => ({ at, paint, before: null, after: sort, movedM: null }))
   ];
 }
 
 export function decksDiff(before: readonly Deck[], after: readonly Deck[]): DecksDiff {
-  const { moved, missingM } = compared(before, after);
-  const addedM = compared(after, before).missingM;
+  const [ours, theirs] = [new DecksByPlace(before), new DecksByPlace(after)];
+  const { moved, missingM } = compared(before, ours, theirs);
+  const addedM = compared(after, theirs, ours).missingM;
   return { ends: endsDiff(before, after), moved, goneM: missingM, addedM };
 }
 
@@ -265,7 +333,9 @@ export function formatDiff(decks: DecksDiff, ground: GroundDiff): string {
   return [
     `${decks.ends.length} ends differ`,
     ...decks.ends.map(
-      (e) => `  ${placeText(e.at)}  ${e.paint}  ${e.before ?? 'none'} -> ${e.after ?? 'none'}`
+      (e) =>
+        `  ${placeText(e.at)}  ${e.paint}  ${e.before ?? 'none'} -> ${e.after ?? 'none'}` +
+        (e.movedM === null ? '' : `, moved ${e.movedM.toFixed(1)} m`)
     ),
     `${decks.moved.length} stretches moved`,
     ...decks.moved.map(

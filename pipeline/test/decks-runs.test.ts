@@ -14,6 +14,7 @@ import {
   cutRun,
   missingGapWarnings,
   numberDecks,
+  twoRoadProblems,
   type BridgeRun
 } from '../lib/decks/runs';
 import { gridBounds } from '../lib/ground/terrain';
@@ -771,8 +772,31 @@ describe('bridgeRuns', () => {
       expect(runs.map((r) => r.endsInside)).toEqual(runs.map(() => [false, false]));
     });
 
-    it('gives a road alone no place, as nothing tells which of the two it is', () => {
-      expect(bridgeRuns([upper], []).map((r) => r.placed)).toEqual([null, null, null]);
+    it('names the structure whose two roads are not two levels, and gives them no place', () => {
+      const one = bridgeRuns([upper], []);
+      expect(one.map((r) => r.placed)).toEqual([null, null, null]);
+      expect(twoRoadProblems(one)).toEqual([
+        'bay-bridge-west has two roads in pipeline/structures.ts, one over the other: ' +
+          'the data has 1 road there, of level 2'
+      ]);
+      const level = bridgeRuns([upper, onAxis('s2', 'lower', 1600, -1850, deck(2))], []);
+      expect(level.every((r) => r.placed === null)).toBe(true);
+      expect(twoRoadProblems(level)).toEqual([expect.stringMatching(/2 roads there, of level 2$/)]);
+      const three = bridgeRuns([...withGap, onAxis('s6', 'third', 200, -200, deck(3))], []);
+      expect(three.every((r) => r.placed === null)).toBe(true);
+      expect(twoRoadProblems(three)).toEqual([
+        expect.stringMatching(/3 roads there, of levels 1, 2, 3$/)
+      ]);
+    });
+
+    it('says nothing of two roads as they should be, nor of a map area with neither', () => {
+      expect(twoRoadProblems(bridgeRuns(withGap, []))).toEqual([]);
+      // a road that is no bridge, and a footbridge, are none of the two
+      const path = { ...onAxis('s2', 'path', 1000, 500, { bridge: true }), class: 'footway' };
+      expect(twoRoadProblems(bridgeRuns([onAxis('s1', 'street', 900, 0, {}), path], []))).toEqual(
+        []
+      );
+      expect(twoRoadProblems([])).toEqual([]);
     });
 
     it('the lower road ends inside the anchorage', () => {

@@ -409,7 +409,8 @@ class Decks:
     stacked = {
       i: (other, is_higher)
       for i, (other, is_higher) in self.stacks().items()
-      if np.isfinite(first[other]) and shows(i, first[other])
+      # one given how far under is there whatever its own section shows
+      if np.isfinite(first[other]) and (self._down(i) is not None or shows(i, first[other]))
     }
     top_of = {i: first[other] for i, (other, _) in stacked.items()}
     lower = self._lower(sorted(stacked), top_of)
