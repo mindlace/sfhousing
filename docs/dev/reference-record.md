@@ -1971,7 +1971,7 @@ What a bar lets in wrongly and leaves out wrongly, by the readings, each weighed
 
 `sizes known` makes the sizes again without those read by hand and prints them beside what is known. `reference/sizes/committed.spec.ts` holds the results.
 
-**Planning hidden.** Each finished building that Planning alone sizes is sized by its next source. Planning's figure is in the low and high for 258 of 331 of homes only (77.9%) and 254 of 332 others (76.5%); 80% is what the ranges say, and 75 to 85% was asked. Of the buildings that no spread was measured on it is 8 of 15 and 85 of 120 (70.8%): many have a use with no column at Planning, whose own figure is then short.
+**Planning hidden.** Each finished building that Planning alone sizes is sized by its next source. Planning's figure is in the low and high for 258 of 331 of homes only (77.9%) and 254 of 332 others (76.5%); 80% is what the ranges say, and 75 to 85% was asked. Of the buildings that no spread was measured on it is 8 of 15 and 85 of 120 (70.8%): many have a use with no column at Planning, whose own figure is then short. **The ranges of a shape are too narrow**: where the next source is the roll it is 81.7% and 79.4%, a shape 64.2% (34 of 53) and 71.2% (42 of 59), a part of a shape 5 of 9 and 19 of 29.
 
 **Fifteen large buildings** with documents (`reference/known/large-buildings.json`). A known size is in the low and high of 13. The two that miss:
 
@@ -1985,6 +1985,8 @@ The uses are right, no more and no fewer than the documents name, on 5 of the 15
 **Read blind.** Agents sized 40 buildings and 40 jobs from the records and documents (`reference/known/sizes-blind.json`), drawn by a seed, ten from each quarter of cost, without a look at the sizes. On the first sizes, 27 of the 33 buildings that both sides sized were in the low and high, and 5 had no size here; of the jobs 16 of 20, and 13 had none. The rules were then mended with those misses in hand, so what `sizes known` prints now (28 of 32 and 17 of 21) is no blind test. Many of the readers' figures come from the same roll, so it tests the choice of a source and the reading of it more than the source.
 
 **The 200 largest jobs** (`reference/known/large-jobs.json`): of 144 with a number to hold to, 83 are within a tenth and 104 in the low and high, by whichever of added, removed, moved, or added with moved is nearest.
+
+**The Downtown Plan's offices** of 2005 to 2009: of 12, 8 have a size, and 6 of those are within 2% of the plan. 405 Howard is a third too high, by a roll. 1500 Owens has 61,581 where the plan says 158,500: it goes by case 2008.0690, and the approval of 160,600 is in 2006.1212.
 
 ### Coverage
 
