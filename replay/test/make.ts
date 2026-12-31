@@ -12,25 +12,32 @@ import type {
 
 let made = 0;
 
-/**
- * A building for a test. `events` names each event's day, or a list whose first is the day and the
- * rest are `also`. `homes` is dated at the first event.
- */
+/** A day, or a list whose first is the day and the rest are `also`. */
+export type Days = When | [When, ...When[]];
+export type NamedEvents = Partial<Record<EventName, Days>>;
+
+export function eventAt(name: EventName, days: Days): DatedEvent {
+  const [when, ...also] = typeof days === 'string' ? [days] : days;
+  return { name, when, also };
+}
+
+export function eventsAt(named: NamedEvents): DatedEvent[] {
+  return (Object.entries(named) as [EventName, Days][])
+    .map(([name, days]) => eventAt(name, days))
+    .sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : 0));
+}
+
+/** A building for a test. `events` names each event's day; `homes` is dated at the first event. */
 export function building(
   o: {
     id?: string;
     homes?: number | null;
     lots?: string[];
-    events: Partial<Record<EventName, When | [When, ...When[]]>>;
+    events: NamedEvents;
   } & Partial<Omit<Thing, 'events'>>
 ): Thing {
   const { homes, events: named, figures = [], ...rest } = o;
-  const events: DatedEvent[] = (Object.entries(named) as [EventName, When | [When, ...When[]]][])
-    .map(([name, days]) => {
-      const [when, ...also] = typeof days === 'string' ? [days] : days;
-      return { name, when, also };
-    })
-    .sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : 0));
+  const events = eventsAt(named);
   const given: Figure[] =
     homes === undefined || homes === null
       ? []

@@ -122,7 +122,7 @@ const ANSWERS: [target: RegExp, instead: string][] = [
   [/^replay\/lots\/(roll|parcels)$/, START],
   [/^replay\/sales\//, `${START}, with each lot's lastSale`],
   [/^replay\/market\/(series|gather|office|hotels-and-shops)$/, MARKET],
-  [/^replay\/law\/office-rules$/, 'laws.officeLimit(at)'],
+  [/^replay\/law\/office-rules$/, 'laws.officeLaw(at)'],
   [/^replay\/lib\/(files|sources)$/, GIVEN],
   [/^(replay\/(hand|data)|pipeline\/enrichment)\/.*\.json$/, GIVEN]
 ];
@@ -273,7 +273,7 @@ describe('what an engine cannot reach', () => {
     ['the sizes', '../../reference/sizes/read', START],
     ['the claims of the record', '../../reference/lib/evidence', START],
     ['the sources read into claims', '../../reference/lib/build', START],
-    ['a later law', '../law/office-rules', 'laws.officeLimit(at)'],
+    ['a later law', '../law/office-rules', 'laws.officeLaw(at)'],
     ['any committed data', '../lib/files', GIVEN],
     ['any locked file', '../lib/sources', GIVEN],
     ['a hand file', '../hand/office-market.json', GIVEN],

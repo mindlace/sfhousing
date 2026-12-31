@@ -7,6 +7,7 @@ import type { Engine, EngineState, ReplayedHistory, Thing } from '../lib/form';
 import { measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
+import { workThings } from '../test/work';
 import { averageYear } from './average-year';
 import { independent } from './independent';
 import { ENGINES, NO_LAWS, NO_MARKET, NO_START } from './index';
@@ -103,6 +104,17 @@ describe('a history of the record’s buildings moved or drawn', () => {
       expect(engine.run(NO_START, NO_MARKET, 252, 1, NO_LAWS).cannotSay).toContain(
         'event:work-began'
       );
+  });
+});
+
+describe('an engine that draws no jobs and no approvals', () => {
+  it("leaves the record's out, and says so", () => {
+    const { things: _things, ...lists } = workThings();
+    for (const make of [independent, averageYear]) {
+      const history = make({ ...record, ...lists }).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+      expect(Object.keys(history).sort()).toEqual(['cannotSay', 'from', 'projects', 'until']);
+      expect(history.cannotSay).toEqual(expect.arrayContaining(['floor-jobs', 'office-approvals']));
+    }
   });
 });
 
@@ -209,7 +221,9 @@ describe('independent projects', () => {
       'kind:alteration',
       'kind:demolition',
       'kind:planning-case',
-      'projects'
+      'projects',
+      'floor-jobs',
+      'office-approvals'
     ]);
   });
 });

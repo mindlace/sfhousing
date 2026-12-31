@@ -12,6 +12,7 @@ import {
   type ThingKind
 } from '../lib/form';
 import { building, historyOf } from '../test/make';
+import { workThings } from '../test/work';
 import { allLines, measure } from './index';
 
 const figure = (name: FigureName, value: number): Figure => ({ name, value, when: null });
@@ -72,9 +73,11 @@ const plannedAs: Thing = building({
   homes: 13,
   events: { filed: '2013-01-01' }
 });
+const { things: withFloor, ...lists } = workThings();
+const alone = historyOf([...things, ...withFloor], lists);
 const record: ReplayedHistory = {
-  ...historyOf(things),
-  projects: [...historyOf(things).projects, { id: 'pair', things: [...pair, plannedAs] }]
+  ...alone,
+  projects: [...alone.projects, { id: 'pair', things: [...pair, plannedAs] }]
 };
 
 type Without = (history: ReplayedHistory) => ReplayedHistory;
@@ -129,7 +132,9 @@ const WITHOUT: Record<CannotSay, Without> = {
   'site:combined': withoutSite('combined'),
   'site:earlier-use': withoutSite('earlierUse'),
   'site:lot-area': withoutSite('lotAreaSqft'),
-  'floor-area': (history) => history
+  'floor-area': each(({ floor: _floor, ...t }) => t),
+  'floor-jobs': ({ jobs: _jobs, unsure: _unsure, ...history }) => history,
+  'office-approvals': ({ officeApprovals: _approvals, ...history }) => history
 };
 
 const context = { from: '2005-01-01', until: '2025-12-31', blocks: 100 };

@@ -4,6 +4,8 @@
  */
 
 import type { FloorUse } from '../../reference/lib/uses';
+import type { Amount, Spreads } from '../../reference/sizes/form';
+import type { OfficeOpening } from '../law/office-limit';
 import type { OfficeLaw } from '../law/office-rules';
 import type { JobGroup } from '../market/space';
 import { isEarlier, lastDayOf } from './days';
@@ -32,8 +34,7 @@ export type FigureName =
   | 'homes-after'
   | 'homes-removed'
   // Homes an alteration adds or takes away, counted once however many permits restate the change.
-  | 'net-homes'
-  | `floor-area:${FloorUse}`;
+  | 'net-homes';
 /** `also`: other days a source claims for the same event. The record gives none for work-began. */
 export interface DatedEvent {
   name: EventName;
@@ -53,6 +54,60 @@ export interface Site {
   earlierUse: EarlierUse | null;
   lotAreaSqft: number | null;
 }
+
+/** Gross square feet without parking, with the low and high it may be off by. */
+export type FloorSize = Amount;
+export type FloorByUse = Partial<Record<FloorUse, FloorSize>>;
+/**
+ * A building's floor after its work, a demolished one's before it, or a Planning case's plan. An
+ * engine writes it by floorOf (floor.ts).
+ */
+export interface FloorIn {
+  /** The uses it is known to hold, with a size or without; [] when nobody could tell. */
+  uses: FloorUse[];
+  total: FloorSize | null;
+  byUse: FloorByUse;
+  /** The latest day of the figures its size rests on; null for the roll, a shape or a hand reading. */
+  known: When | null;
+  /** The thing that holds this same floor: it has no size here, and is not counted as lacking one. */
+  sameAs?: string;
+}
+export interface FloorMove {
+  from: FloorUse | 'parking';
+  to: FloorUse | 'parking';
+  size: FloorSize | null;
+}
+/** Work on a standing building that adds floor or changes its use. */
+export interface FloorJob {
+  id: string;
+  project: string | null;
+  lots: string[];
+  events: DatedEvent[]; // as a thing's
+  adds: boolean;
+  added: FloorByUse;
+  moved: FloorMove[];
+  /** The record's chance that it does what it is counted for; an engine leaves it out. */
+  chance?: { adds?: number; changes?: number; fromParking?: number };
+}
+/** A permit the record could not judge: it is in no list, and widens the range of `what`. */
+export interface UnsureWork {
+  what: 'adds' | 'changes' | 'fromParking';
+  year: number;
+  chance: number;
+}
+/** Office space approved under the yearly limit (law/office-rules.ts). */
+export interface OfficeApproval {
+  id: string;
+  project: string | null;
+  when: DatedEvent;
+  netSqft: number;
+  part: 'small' | 'large';
+  built: When | null;
+  givenBack: When | null;
+  /** Its site was given to homes instead. */
+  becameHomes: boolean;
+}
+
 export interface Thing {
   id: string;
   kind: ThingKind;
@@ -60,6 +115,7 @@ export interface Thing {
   events: DatedEvent[]; // at most one of each name, in time order
   figures: Figure[];
   site: Site | null;
+  floor?: FloorIn;
   /** The last day this thing was watched, when before the history's `until`. */
   seenUntil?: IsoDay;
 }
@@ -85,11 +141,18 @@ export type CannotSay =
   | 'site:combined'
   | 'site:earlier-use'
   | 'site:lot-area'
-  | 'floor-area';
+  | 'floor-area'
+  | 'floor-jobs' // what adds floor to a standing building or changes its use
+  | 'office-approvals';
 export interface ReplayedHistory {
   from: IsoDay;
   until: IsoDay;
   projects: Project[];
+  /** Beside the projects, not among their things: no line about homes reads one. */
+  jobs?: FloorJob[];
+  /** The record's alone. */
+  unsure?: UnsureWork[];
+  officeApprovals?: OfficeApproval[];
   /** All it leaves out. What it leaves out and does not name here is read as none. */
   cannotSay: CannotSay[];
 }
@@ -119,7 +182,7 @@ export interface Engine {
   notes?: { concessions: string[]; setToMatchPace: string[]; eventsGiven: string[] };
 }
 export type Family =
-  'pace' | 'irregularity' | 'kinds' | 'size' | 'time' | 'endings' | 'sites' | 'affordable';
+  'pace' | 'irregularity' | 'kinds' | 'size' | 'time' | 'endings' | 'sites' | 'affordable' | 'work';
 export interface Line {
   id: string; // 'pace/homes-authorised'
   family: Family;
@@ -128,7 +191,10 @@ export interface Line {
   manyRecords: boolean; // false for pace and irregularity
   needs: CannotSay[];
 }
-/** `low` and `high`: the record's range. `n`: the records behind the value. */
+/**
+ * `low` and `high`: the record's range. `n`: the records behind the value. Of a line of floor,
+ * `unsized`: those of them with no size, and `estimated`: those whose size is an estimate.
+ */
 export interface Reading {
   line: string;
   cell: string;
@@ -136,11 +202,17 @@ export interface Reading {
   low: number | null;
   high: number | null;
   n: number;
+  unsized?: number;
+  estimated?: number;
 }
 export interface MeasureContext {
   from: IsoDay;
   until: IsoDay;
   blocks: number;
+  /** How far off each source of a size is; the record's lines of floor take their range from it. */
+  spreads?: Spreads;
+  /** Set for an engine's runs, of which only the values are read. */
+  ranges?: false;
 }
 export interface FamilyModule {
   lines: Line[];
@@ -191,13 +263,28 @@ export interface Market {
 }
 /** The law month by month. Refuses a month the market has not been asked for yet. */
 export interface Laws {
-  officeLimit(at: Month): OfficeLaw;
+  officeLaw(at: Month): OfficeLaw;
 }
 
 export type From = 'recorded' | 'undone' | 'carried-back';
 export interface Sourced<T> {
   value: T;
   from: From;
+}
+/** Square feet with its range alone: a source would tell an engine how it came to be known. */
+export interface FloorSpan {
+  squareFeet: number;
+  low: number;
+  high: number;
+}
+export interface StartFloor {
+  uses: FloorUse[];
+  byUse: Partial<Record<FloorUse, FloorSpan>>;
+}
+/** `floor`: whether its sizes were known by the day; null when it has none. */
+export interface JobUnderWay {
+  job: FloorJob;
+  floor: From | null;
 }
 /**
  * A value that is null is not known. That is no fact about the lot: many are null because the lot
@@ -212,6 +299,8 @@ export interface StartLot {
   homes: Sourced<number> | null;
   stories: Sourced<number> | null;
   floorAreaSqft: Sourced<number> | null;
+  floorUse: Sourced<FloorUse> | null; // finer than `use`
+  floor: Sourced<FloorSpan> | null; // from the roll or another source
   yearBuilt: Sourced<number> | null;
   lotAreaSqft: Sourced<number> | null;
   heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
@@ -230,7 +319,9 @@ export interface StartLot {
 export interface UnderWay {
   project: Project; // only events and figures dated on or before the day
   quiet: boolean; // no event in the five years before the day
-  sizes: { building: string; homes: Sourced<number> | null }[];
+  sizes: { building: string; homes: Sourced<number> | null; floor: Sourced<StartFloor> | null }[];
+  /** The floor planned by a project with only a Planning case. */
+  plan: Sourced<StartFloor> | null;
 }
 export interface StartCounts {
   buildingsUnderWay: number;
@@ -241,12 +332,23 @@ export interface StartCounts {
   noSize: number;
   quiet: number;
   lotsNotOnRoll: number;
+  /** Buildings under way by where their floor is from, then plans, jobs and lots by their shape. */
+  floor: {
+    recorded: number;
+    carriedBack: number;
+    none: number;
+    plans: number;
+    jobs: number;
+    lotsByShape: number;
+  };
 }
 export interface CityState {
   day: IsoDay;
   rollYear: number;
   lots: StartLot[];
   underWay: UnderWay[];
+  jobsUnderWay: JobUnderWay[];
+  office: OfficeOpening;
   counts: StartCounts;
 }
 
@@ -290,17 +392,38 @@ export function endingOf(thing: Thing): DatedEvent | null {
 }
 
 /**
- * Drops events after `until`; a thing left with no event goes, and so does an empty project. A year
- * is past `until` unless the whole of it is within. A kept thing keeps its figures, and a kept
- * event its `also` days, even those dated after `until`.
+ * Drops events after `until`; a thing or a job left with no event goes, and so does an empty
+ * project. A year is past `until` unless the whole of it is within. A kept thing keeps its figures
+ * and floor, a kept job its sizes, and a kept event its `also` days, even those dated after `until`.
+ * An approval after `until` goes, and a kept one says nothing of what became of it later: that its
+ * site went to homes has no day but that of being given back, and goes with it.
  */
 export function cut(history: ReplayedHistory, until: IsoDay): ReplayedHistory {
+  const within = (when: When): boolean => lastDayOf(when) <= until;
+  const withEvents = <T extends { events: DatedEvent[] }>(held: T): T[] => {
+    const events = held.events.filter((e) => within(e.when));
+    return events.length > 0 ? [{ ...held, events }] : [];
+  };
   const projects = history.projects.flatMap((project) => {
-    const things = project.things.flatMap((thing) => {
-      const events = thing.events.filter((e) => lastDayOf(e.when) <= until);
-      return events.length > 0 ? [{ ...thing, events }] : [];
-    });
+    const things = project.things.flatMap(withEvents);
     return things.length > 0 ? [{ ...project, things }] : [];
   });
-  return { ...history, until: until < history.until ? until : history.until, projects };
+  const { jobs, unsure, officeApprovals } = history;
+  return {
+    ...history,
+    until: until < history.until ? until : history.until,
+    projects,
+    ...(jobs && { jobs: jobs.flatMap(withEvents) }),
+    ...(unsure && { unsure: unsure.filter((u) => within(String(u.year))) }),
+    ...(officeApprovals && {
+      officeApprovals: officeApprovals
+        .filter((a) => within(a.when.when))
+        .map((a) => {
+          const byThen = (when: When | null) => (when !== null && within(when) ? when : null);
+          const givenBack = byThen(a.givenBack);
+          const becameHomes = a.becameHomes && givenBack !== null;
+          return { ...a, built: byThen(a.built), givenBack, becameHomes };
+        })
+    })
+  };
 }

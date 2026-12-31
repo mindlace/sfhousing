@@ -63,7 +63,8 @@ const input: ReportInput = {
     fromPlanning: 30,
     noSize: 5,
     quiet: 1,
-    lotsNotOnRoll: 2
+    lotsNotOnRoll: 2,
+    floor: { recorded: 0, carriedBack: 0, none: 0, plans: 0, jobs: 0, lotsByShape: 0 }
   },
   startYear: 2005,
   recordKey: '0123456789abcdef',

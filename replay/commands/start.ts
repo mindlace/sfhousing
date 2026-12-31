@@ -78,7 +78,7 @@ function committed(repoRoot: string): { state: CityState; inputs: unknown } {
   };
 }
 
-/** The files of replay/data/start/. */
+/** The files of replay/data/start/, without the jobs and the office balance, which are empty yet. */
 export function startRows({ day, rollYear, lots, underWay, counts }: CityState) {
   return { lots, 'under-way': underWay, state: [{ day, rollYear, counts }] };
 }
@@ -185,7 +185,9 @@ export async function run(args: string[], io: Io): Promise<number> {
   io.out(`homes on the lots ${state.lots.reduce((sum, l) => sum + (l.homes?.value ?? 0), 0)}`);
   io.out(`lots with unknown homes ${state.lots.filter((l) => !l.homes).length}`);
   io.out(`projects under way ${state.underWay.length}, with only a Planning case ${caseOnly}`);
-  for (const [name, value] of Object.entries(state.counts)) io.out(`${name} ${value}`);
+  const { floor, ...counts } = state.counts;
+  for (const [name, value] of Object.entries(counts)) io.out(`${name} ${value}`);
+  for (const [name, value] of Object.entries(floor)) io.out(`floor ${name} ${value}`);
   for (const line of underWayLines(state, theRecord(repoRoot).history)) io.out(line);
   return 0;
 }

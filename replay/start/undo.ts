@@ -285,6 +285,8 @@ export function startLots(o: Undoing): StartLot[] {
         homes: read(d.homes),
         stories: read(d.stories),
         floorAreaSqft: read(d.floorAreaSqft),
+        floorUse: null,
+        floor: null,
         yearBuilt: read(d.yearBuilt),
         lotAreaSqft: read(d.lotAreaSqft),
         heightLimitFt: today(d.row.heightLimitTodayFt),

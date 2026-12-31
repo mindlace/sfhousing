@@ -53,7 +53,9 @@ const UNSAID: Record<CannotSay, string> = {
   'site:combined': 'whether a site was put together from several lots',
   'site:earlier-use': 'what stood on a site before',
   'site:lot-area': 'how large a site is',
-  'floor-area': 'how much floor area a building has'
+  'floor-area': 'how much floor area a building has',
+  'floor-jobs': 'which jobs added floor or changed its use',
+  'office-approvals': 'which offices were approved'
 };
 const unsaidWords = (names: CannotSay[]): string => names.map((n) => UNSAID[n]).join(' or ');
 const PACE_NOTE = 'It is fitted on the same years it is scored on, so its scores flatter it.';

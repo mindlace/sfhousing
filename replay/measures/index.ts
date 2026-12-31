@@ -15,6 +15,7 @@ import { pace } from './pace';
 import { sites } from './sites';
 import { size } from './size';
 import { time } from './time';
+import { work } from './work';
 
 export const FAMILIES: Record<Family, FamilyModule> = {
   pace,
@@ -24,7 +25,8 @@ export const FAMILIES: Record<Family, FamilyModule> = {
   time,
   endings,
   sites,
-  affordable
+  affordable,
+  work
 };
 
 const families = (): FamilyModule[] => Object.values(FAMILIES);

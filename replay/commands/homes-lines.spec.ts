@@ -133,6 +133,53 @@ describe('the differences of two sets of homes lines', () => {
   });
 });
 
+describe('the lines of work space', () => {
+  const cells = (record: Record<string, string>): HomesLines => ({
+    ...empty(),
+    record,
+    guesses: { 'record-years': record, 'pace-model': {} }
+  });
+  const office = 'work/authorised-office';
+
+  it('takes a new line of work space for no difference, on the record and on a guess', () => {
+    const after = cells({ [`${office}|2005`]: 'value 1', [`${office}|2006`]: 'value 2' });
+    expect(differences(empty(), after)).toEqual([]);
+  });
+
+  it('still tells a new line of homes, a changed one and one that is gone', () => {
+    const before = cells({ 'pace/changed|2005': 'value 1', 'pace/gone|2005': 'value 1' });
+    const after = cells({
+      'pace/changed|2005': 'value 2',
+      'pace/new|2005': 'value 1',
+      [`${office}|2005`]: 'value 1'
+    });
+    const told = [
+      'pace/changed|2005 value 1 -> value 2',
+      'pace/gone|2005 value 1 -> absent',
+      'pace/new|2005 absent -> value 1'
+    ];
+    expect(differences(before, after)).toEqual([
+      ...told.map((line) => `record ${line}`),
+      ...told.map((line) => `guesses record-years ${line}`)
+    ]);
+  });
+
+  it('tells a changed line of work space that was saved', () => {
+    const before = cells({ [`${office}|2005`]: 'value 1', [`${office}|2006`]: 'value 1' });
+    // A year that a saved line did not have is a change of that line.
+    const after = cells({ [`${office}|2005`]: 'value 2', [`${office}|2007`]: 'value 1' });
+    const told = [
+      `${office}|2005 value 1 -> value 2`,
+      `${office}|2006 value 1 -> absent`,
+      `${office}|2007 absent -> value 1`
+    ];
+    expect(differences(before, after)).toEqual([
+      ...told.map((line) => `record ${line}`),
+      ...told.map((line) => `guesses record-years ${line}`)
+    ]);
+  });
+});
+
 describe('the committed history', () => {
   const dir = mkdtempSync(join(tmpdir(), 'homes-lines-'));
   const file = join(dir, 'lines.json');

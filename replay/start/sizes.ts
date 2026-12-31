@@ -78,7 +78,8 @@ export function projectsUnderWay(
     carriedBackHomes: 0,
     fromPlanning: 0,
     noSize: 0,
-    quiet: 0
+    quiet: 0,
+    floor: { recorded: 0, carriedBack: 0, none: 0, plans: 0, jobs: 0, lotsByShape: 0 }
   };
 
   const sizesOf = (buildings: Thing[], cases: Thing[]): UnderWay['sizes'] => {
@@ -101,7 +102,7 @@ export function projectsUnderWay(
           counts.carriedBackHomes += later;
         }
       }
-      return { building: b.id, homes };
+      return { building: b.id, homes, floor: null };
     });
   };
 
@@ -124,7 +125,7 @@ export function projectsUnderWay(
     // A project is not named after a thing that starts later.
     const id = things.some((t) => t.id === project.id) ? project.id : things[0].id;
     const known: Project = { id, things };
-    return [{ project: known, quiet, sizes }];
+    return [{ project: known, quiet, sizes, plan: null }];
   });
   underWay.sort((a, b) => cmp(a.project.id, b.project.id));
   return { underWay, counts };

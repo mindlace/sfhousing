@@ -45,6 +45,8 @@ const stateOf = (homes: [string, number | null][]): CityState => ({
       }) as StartLot
   ),
   underWay: [],
+  jobsUnderWay: [],
+  office: {} as CityState['office'],
   counts: {} as CityState['counts']
 });
 let made = 0;

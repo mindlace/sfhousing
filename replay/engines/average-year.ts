@@ -30,7 +30,9 @@ const LEFT_OUT: CannotSay[] = [
   'lots',
   'site:combined',
   'site:earlier-use',
-  'site:lot-area'
+  'site:lot-area',
+  'floor-jobs',
+  'office-approvals'
 ];
 
 /**
@@ -79,7 +81,6 @@ export function averageYear(record: ReplayedHistory): ListedEngine {
     sameEveryRun: true,
     reads: { start: 'day', market: null },
     run: madeByRun((run) => ({
-      ...record,
       from: run.from,
       until: run.until,
       projects: projectsOf(run.years, run.shift),

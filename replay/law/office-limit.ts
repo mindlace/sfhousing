@@ -20,7 +20,13 @@ export interface OfficeOpening extends OfficeLeft {
   day: IsoDay;
   lostSqft: number;
   /** Approved before the start and not built; their space is already out of the balance. */
-  approved: { id: string; netSqft: number; part: 'small' | 'large' }[];
+  approved: {
+    id: string;
+    netSqft: number;
+    part: 'small' | 'large';
+    /** The id of its project under way; null when it is in none. */
+    project: string | null;
+  }[];
 }
 
 type Part = 'small' | 'large' | 'exempt';
@@ -57,7 +63,8 @@ export function openPeriod(
 export interface OfficeLimit {
   /**
    * Once a month, in order, from the opening's month. An October opens a period.
-   * `affordableHomes`: those this run gave a first construction document in a calendar year.
+   * `affordableHomes`: those this run gave a first construction document in a calendar year, so
+   * homes permitted, not homes finished.
    */
   month(law: OfficeLaw, affordableHomes: (year: number) => number): void;
   left(): OfficeLeft;
@@ -71,8 +78,9 @@ export interface OfficeLimit {
    * One project's office space lost: called for a conversion at its first certificate of
    * occupancy, and for a demolition at its completed permit.
    *
-   * From April 2024 a demolition may also be taken off its project's `netSqft`. Taken off there
-   * and passed here too, it is credited twice, and nothing here sees it: the caller chooses one.
+   * Space taken off its project's `netSqft` and passed here too is credited twice: a demolition
+   * from April 2024, when it may first be taken off, and a conversion from October 2024, when space
+   * lost first comes back. Nothing here sees it: the caller chooses one.
    */
   lose(sqft: number): void;
 }

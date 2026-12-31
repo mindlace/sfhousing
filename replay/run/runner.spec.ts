@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { NO_START } from '../engines';
 import { independent } from '../engines/independent';
 import { officeLawOf } from '../law/office-rules';
 import type { CityState, Engine, EngineState, Laws, Market, StartLot } from '../lib/form';
@@ -34,6 +35,8 @@ const lot: StartLot = {
   homes: { value: 3, from: 'recorded' },
   stories: null,
   floorAreaSqft: null,
+  floorUse: null,
+  floor: null,
   yearBuilt: null,
   lotAreaSqft: null,
   heightLimitFt: null,
@@ -45,16 +48,9 @@ const start: CityState = {
   rollYear: 2007,
   lots: [lot, { ...lot, lot: '0001002', lastSale: '2003-07-30' }],
   underWay: [],
-  counts: {
-    buildingsUnderWay: 0,
-    notIssued: 0,
-    carriedBack: 0,
-    carriedBackHomes: 0,
-    fromPlanning: 0,
-    noSize: 0,
-    quiet: 0,
-    lotsNotOnRoll: 0
-  }
+  jobsUnderWay: [],
+  office: NO_START.office,
+  counts: NO_START.counts
 };
 
 const record = historyOf(
@@ -167,7 +163,7 @@ describe('running an engine', () => {
     expect(() => ran(catching(() => readSales(repoRoot)))).toThrow(
       /seed 1.*an engine may not read this as it runs/
     );
-    expect(() => ran(catching((laws) => laws.officeLimit('2016-12')))).toThrow(
+    expect(() => ran(catching((laws) => laws.officeLaw('2016-12')))).toThrow(
       'asked for the law of 2016-12, but the market has been asked only to 2005-01'
     );
   });
@@ -189,7 +185,7 @@ describe('running an engine', () => {
     const asking = (at: string) =>
       engine((_, market, __, laws) => {
         market.month('2005-01', NOTHING);
-        expect(laws.officeLimit(at)).toEqual(officeLawOf(at));
+        expect(laws.officeLaw(at)).toEqual(officeLawOf(at));
       });
     expect(() => ran(asking('2005-01'))).not.toThrow();
     expect(() => ran(asking('2004-06'))).not.toThrow();
@@ -201,7 +197,7 @@ describe('running an engine', () => {
   it('gives no law before the market is asked, in each run anew', () => {
     const early = engine((_, market, seed, laws) => {
       if (seed === 1) market.month('2005-01', NOTHING);
-      laws.officeLimit('2005-01');
+      laws.officeLaw('2005-01');
     });
     expect(() => ran(early)).toThrow(
       'engine tried, seed 2: asked for the law of 2005-01, but the market has not been asked'
@@ -212,7 +208,7 @@ describe('running an engine', () => {
     const skipping = engine((_, market, __, laws) => {
       market.month('2005-01', NOTHING);
       expect(() => market.month('2016-12', NOTHING)).toThrow('the next month is 2005-02');
-      laws.officeLimit('2016-12');
+      laws.officeLaw('2016-12');
     });
     expect(() => ran(skipping)).toThrow('the market has been asked only to 2005-01');
   });
@@ -220,7 +216,7 @@ describe('running an engine', () => {
   it('says when there was no limit yet', () => {
     const old = engine((_, market, __, laws) => {
       market.month('2005-01', NOTHING);
-      laws.officeLimit('1985-09');
+      laws.officeLaw('1985-09');
     });
     expect(() => ran(old)).toThrow('there was no limit on offices in 1985-09');
   });

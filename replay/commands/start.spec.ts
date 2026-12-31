@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NO_START } from '../engines';
 import { writeData } from '../lib/files';
 import type { CityState, Thing, UnderWay } from '../lib/form';
 import { building, historyOf } from '../test/make';
@@ -20,6 +21,8 @@ const state = (homes: number): CityState => ({
       homes: { value: homes, from: 'undone' },
       stories: null,
       floorAreaSqft: null,
+      floorUse: null,
+      floor: null,
       yearBuilt: null,
       lotAreaSqft: null,
       heightLimitFt: null,
@@ -28,16 +31,9 @@ const state = (homes: number): CityState => ({
     }
   ],
   underWay: [],
-  counts: {
-    buildingsUnderWay: 0,
-    notIssued: 0,
-    carriedBack: 0,
-    carriedBackHomes: 0,
-    fromPlanning: 0,
-    noSize: 0,
-    quiet: 0,
-    lotsNotOnRoll: 0
-  }
+  jobsUnderWay: [],
+  office: NO_START.office,
+  counts: NO_START.counts
 });
 
 const differs = ['replay/data/start: differs from its inputs; run npx tsx replay/cli.ts start'];
@@ -90,7 +86,8 @@ describe('what became of the projects under way', () => {
   const caseOnly = (id: string, homes: number | null, quiet: boolean): UnderWay => ({
     project: { id, things: [planned(id, homes)] },
     quiet,
-    sizes: []
+    sizes: [],
+    plan: null
   });
   const built = (id: string, homes: number) =>
     building({ id, homes, events: { authorised: '2006-01-01' } });
@@ -110,9 +107,10 @@ describe('what became of the projects under way', () => {
         project: { id: 'p', things: [placed, unplaced] },
         quiet: false,
         sizes: [
-          { building: 'permit:a', homes: { value: 4, from: 'recorded' } },
-          { building: 'permit:b', homes: { value: 7, from: 'recorded' } }
-        ]
+          { building: 'permit:a', homes: { value: 4, from: 'recorded' }, floor: null },
+          { building: 'permit:b', homes: { value: 7, from: 'recorded' }, floor: null }
+        ],
+        plan: null
       }
     ];
     const history = historyOf([], {

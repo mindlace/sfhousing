@@ -24,6 +24,8 @@ export const NO_START: CityState = {
   rollYear: 0,
   lots: [],
   underWay: [],
+  jobsUnderWay: [],
+  office: { day: WINDOW.from, smallSqft: 0, largeSqft: 0, lostSqft: 0, approved: [] },
   counts: {
     buildingsUnderWay: 0,
     notIssued: 0,
@@ -32,7 +34,8 @@ export const NO_START: CityState = {
     fromPlanning: 0,
     noSize: 0,
     quiet: 0,
-    lotsNotOnRoll: 0
+    lotsNotOnRoll: 0,
+    floor: { recorded: 0, carriedBack: 0, none: 0, plans: 0, jobs: 0, lotsByShape: 0 }
   }
 };
 
@@ -43,7 +46,7 @@ export const NO_MARKET: Market = {
 };
 
 export const NO_LAWS: Laws = {
-  officeLimit() {
+  officeLaw() {
     throw new Error('this engine is given no law');
   }
 };

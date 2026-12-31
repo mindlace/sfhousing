@@ -41,7 +41,7 @@ function givenTo(start: CityState): EngineState {
 
 /** The law up to the month `reached` gives, null while the market has not been asked. */
 const lawsTo = (reached: () => Month | null): Laws => ({
-  officeLimit(at) {
+  officeLaw(at) {
     const last = reached();
     if (last === null || at > last) {
       const so = last === null ? 'has not been asked' : `has been asked only to ${last}`;

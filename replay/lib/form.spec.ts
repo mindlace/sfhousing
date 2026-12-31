@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { building, historyOf } from '../test/make';
+import { approval, job } from '../test/work';
 import { cut, endingOf, eventOf, figureOf, finishedOf } from './form';
 
 describe('reading a thing', () => {
@@ -58,5 +59,42 @@ describe('cut', () => {
     ]);
     expect(cut(history, '2025-12-31').projects.map((p) => p.id)).toEqual(['permit:old']);
     expect(history.projects).toHaveLength(2);
+  });
+
+  it('cuts jobs and approvals at the day, and forgets what became of an approval later', () => {
+    const taken = { when: '2006-05-01', givenBack: '2012-03-01', becameHomes: true };
+    const history = historyOf([], {
+      jobs: [
+        job({ id: 'job:open', events: { 'permit-filed': '2009-01-01', completed: '2011-01-01' } }),
+        job({ id: 'job:later', events: { 'permit-filed': '2010', completed: '2011-01-01' } })
+      ],
+      unsure: [
+        { what: 'adds', year: 2009, chance: 0.3 },
+        { what: 'adds', year: 2010, chance: 0.3 }
+      ],
+      officeApprovals: [
+        approval({ id: 'office:taken', ...taken }),
+        approval({ id: 'office:built', when: '2006-05-01', built: '2009-12-31' }),
+        approval({ id: 'office:slow', when: '2006-05-01', built: '2010' }),
+        approval({ id: 'office:later', when: '2010' })
+      ]
+    });
+    const out = cut(history, '2010-06-30');
+    expect(out.jobs!.map((j) => [j.id, names(j.events)])).toEqual([['job:open', ['permit-filed']]]);
+    expect(out.unsure!.map((u) => u.year)).toEqual([2009]);
+    expect(out.officeApprovals!.map((a) => [a.id, a.built, a.givenBack, a.becameHomes])).toEqual([
+      ['office:taken', null, null, false],
+      ['office:built', '2009-12-31', null, false],
+      ['office:slow', null, null, false]
+    ]);
+    expect(cut(history, '2012-12-31').officeApprovals![0]).toMatchObject({
+      givenBack: '2012-03-01',
+      becameHomes: true
+    });
+  });
+
+  it('gives no list that the history does not have', () => {
+    const history = historyOf([building({ events: { filed: '2004-12-31' } })]);
+    expect(Object.keys(cut(history, '2005-12-31')).sort()).toEqual(Object.keys(history).sort());
   });
 });

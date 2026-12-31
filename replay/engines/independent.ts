@@ -15,7 +15,9 @@ const LEFT_OUT: CannotSay[] = [
   'kind:alteration',
   'kind:demolition',
   'kind:planning-case',
-  'projects'
+  'projects',
+  'floor-jobs',
+  'office-approvals'
 ];
 
 const alone = (thing: Thing) => ({ id: thing.id, things: [thing] });
@@ -55,7 +57,7 @@ export function independent(record: ReplayedHistory): ListedEngine {
           drawn += 1;
           projects.push(alone(movedThing(from.thing, year - from.year, record.until, drawn)));
         }
-      return endedWith({ ...record, projects, cannotSay }, run);
+      return endedWith({ from: record.from, until: record.until, projects, cannotSay }, run);
     },
     notes: {
       concessions: [

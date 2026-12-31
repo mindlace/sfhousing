@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { NO_START } from '../engines';
 import type { CityState, StartLot } from '../lib/form';
 import { readStart } from '../start/state';
 import { building } from '../test/make';
@@ -127,6 +128,8 @@ const lot: StartLot = {
   homes: { value: 2, from: 'recorded' },
   stories: null,
   floorAreaSqft: null,
+  floorUse: null,
+  floor: null,
   yearBuilt: { value: 1928, from: 'recorded' },
   lotAreaSqft: null,
   heightLimitFt: null,
@@ -145,16 +148,12 @@ describe('movedStart', () => {
     day: '2005-01-01',
     rollYear: 2007,
     lots: [lot, { ...lot, lot: '0001002', yearBuilt: null, lastSale: '2004-02-29' }],
-    underWay: [{ project: { id: 'p', things: [thing] }, quiet: false, sizes: [] }],
+    underWay: [{ project: { id: 'p', things: [thing] }, quiet: false, sizes: [], plan: null }],
+    jobsUnderWay: [],
+    office: NO_START.office,
     counts: {
-      buildingsUnderWay: 1,
-      notIssued: 0,
-      carriedBack: 0,
-      carriedBackHomes: 0,
-      fromPlanning: 0,
-      noSize: 0,
-      quiet: 0,
-      lotsNotOnRoll: 0
+      ...NO_START.counts,
+      buildingsUnderWay: 1
     }
   };
   const before = structuredClone(start);

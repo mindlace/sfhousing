@@ -578,13 +578,17 @@ describe('the projects under way', () => {
   it("takes a permit's own size by the day first", () => {
     const things = [permit('permit:1', 44, '2004-06-01'), planning('case:1', 40)];
     expect(sizesOf(things)).toEqual([
-      { building: 'permit:1', homes: { value: 44, from: 'recorded' } }
+      { building: 'permit:1', homes: { value: 44, from: 'recorded' }, floor: null }
     ]);
   });
 
   it("takes Planning's size before a later permit's", () => {
     const [size] = sizesOf([permit('permit:1', 44), planning('case:1', 40)]);
-    expect(size).toEqual({ building: 'permit:1', homes: { value: 40, from: 'recorded' } });
+    expect(size).toEqual({
+      building: 'permit:1',
+      homes: { value: 40, from: 'recorded' },
+      floor: null
+    });
   });
 
   it("splits Planning's size over the unsized buildings, the remainder to the first", () => {
@@ -605,7 +609,7 @@ describe('the projects under way', () => {
   it('carries a later size back and marks it', () => {
     const state = start({ things: [permit('permit:1', 44)] });
     expect(state.underWay[0].sizes).toEqual([
-      { building: 'permit:1', homes: { value: 44, from: 'carried-back' } }
+      { building: 'permit:1', homes: { value: 44, from: 'carried-back' }, floor: null }
     ]);
     expect(state.counts).toMatchObject({ carriedBack: 1, carriedBackHomes: 44, fromPlanning: 0 });
   });
@@ -617,7 +621,7 @@ describe('the projects under way', () => {
 
   it('leaves a permit that never shows a size without one', () => {
     const state = start({ things: [permit('permit:1', null)] });
-    expect(state.underWay[0].sizes).toEqual([{ building: 'permit:1', homes: null }]);
+    expect(state.underWay[0].sizes).toEqual([{ building: 'permit:1', homes: null, floor: null }]);
     expect(state.counts).toMatchObject({ noSize: 1, carriedBack: 0 });
   });
 
