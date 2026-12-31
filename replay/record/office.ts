@@ -3,7 +3,14 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { refuseDuringRun } from '../lib/during-run';
 import { isWholeDay, yearOf } from '../lib/days';
-import { eventOf, finishedOf, type OfficeApproval, type Project, type When } from '../lib/form';
+import {
+  eventOf,
+  finishedOf,
+  type OfficeApproval,
+  type Project,
+  type ReplayedHistory,
+  type When
+} from '../lib/form';
 import { cmp } from '../lib/order';
 
 /**
@@ -40,6 +47,7 @@ const listSchema = z.object({
       squareFeet: z.number().nullable(),
       status: z.enum(['complete', 'approved', 'under-construction', 'does-not-count']),
       completed: z.array(z.number()),
+      permits: z.array(z.string()),
       comment: z.string().nullable()
     })
   )
@@ -52,6 +60,39 @@ export function readOfficeList(repoRoot: string): OfficeList {
   refuseDuringRun(OFFICE_LIST_PATH);
   return listSchema.parse(JSON.parse(readFileSync(join(repoRoot, OFFICE_LIST_PATH), 'utf8')));
 }
+
+/**
+ * The permits read by an agent for approvals that the list has as complete with no year and no case
+ * that leads to the work. The day is not in the file: it is the history's.
+ */
+export const FINISHED_PATH = 'replay/hand/office-finished.json';
+
+const finishedSchema = z.array(
+  z.strictObject({
+    approval: z.string().min(1), // the id of its row in the list
+    address: z.string().min(1),
+    permit: z.string().regex(/^\d{12}$/),
+    why: z.string().min(1)
+  })
+);
+
+/** The permit named for each approval, by the approval's id, held to the list's address. */
+function permitsNamed(repoRoot: string, list: OfficeList): Map<string, string> {
+  refuseDuringRun(FINISHED_PATH);
+  const named = finishedSchema.parse(
+    JSON.parse(readFileSync(join(repoRoot, FINISHED_PATH), 'utf8'))
+  );
+  for (const { approval, address } of named) {
+    if (list.rows.find((r) => r.id === approval)?.address !== address) {
+      throw new Error(`${FINISHED_PATH}: ${approval} is not as the list has it`);
+    }
+  }
+  return new Map(named.map(({ approval, permit }) => [approval, permit]));
+}
+
+/** The part an approval of so much space is in. */
+export const partBySize = (squareFeet: number): 'small' | 'large' =>
+  squareFeet < 50_000 ? 'small' : 'large';
 
 /** The first period whose approvals the replay may hold. */
 export const FIRST_PERIOD = '2004-2005';
@@ -109,19 +150,26 @@ export function statusesOf(list: OfficeList, row: ListRow): ListStatus[] {
 }
 
 /**
- * The first year a status says it was complete, or the first day in that year a building or an
- * alteration of the project was finished. A status complete with no year says nothing of when.
+ * When it was finished. The list gives years: each is the first day in that year, or for the last
+ * of several buildings the last, that a building or an alteration of the project was finished.
+ * `builtLast` is there only for several buildings, and null while one of them is not complete.
  */
-function builtWhen(statuses: ListStatus[], project: Project | undefined): When | null {
-  const years = statuses.flatMap((s) => s.completed);
-  if (years.length === 0) return null;
-  const year = Math.min(...years);
-  const [first] = (project?.things ?? [])
-    .filter((thing) => thing.kind === 'building' || thing.kind === 'alteration')
-    .flatMap((thing) => finishedOf(thing)?.when ?? [])
-    .filter((when) => isWholeDay(when) && yearOf(when) === year)
-    .sort(cmp);
-  return first ?? String(year);
+function finishIn(
+  statuses: ListStatus[],
+  project: Project | undefined
+): Pick<OfficeApproval, 'built' | 'builtLast'> {
+  const years = [...new Set(statuses.flatMap((s) => s.completed))].sort((a, b) => a - b);
+  if (years.length === 0) return { built: null };
+  const daysIn = (year: number): When[] =>
+    (project?.things ?? [])
+      .filter((thing) => thing.kind === 'building' || thing.kind === 'alteration')
+      .flatMap((thing) => finishedOf(thing)?.when ?? [])
+      .filter((when) => isWholeDay(when) && yearOf(when) === year)
+      .sort(cmp);
+  const last = years[years.length - 1];
+  const built = daysIn(years[0])[0] ?? String(years[0]);
+  if (statuses.some((s) => s.status !== 'complete')) return { built, builtLast: null };
+  return years.length > 1 ? { built, builtLast: daysIn(last).at(-1) ?? String(last) } : { built };
 }
 
 /** The last 'on 12/30/09' of a comment. */
@@ -151,14 +199,21 @@ function dayOfCase(row: ListRow, projectOf: Map<string, Project>): ListRow['day'
 /**
  * Every approval from the period of October 2004 on, those later taken back among them.
  *
- * - One that went from the small part to the large is two, in one project: the small one, and on the
+ * - One that went from the small part to the large is two: the small one, and on the
  *   large one's day what that added. The list prints the whole there, and gives the small one back.
- *   Each has its own ending where the list has one, else that of the whole.
+ *   Each has its own ending where the list has one, else that of the whole, which a revocation
+ *   under either case takes back.
  * - Those that a later row adds up stand, each in its own period, and that row does not.
  * - One rescinded and given anew is the new one.
+ *
+ * It throws where the list says that something came of one and not when, or of how much of it.
  */
-export function officeApprovals(repoRoot: string, projects: Project[]): OfficeApproval[] {
+export function officeApprovals(
+  repoRoot: string,
+  { projects, jobs = [] }: Pick<ReplayedHistory, 'projects' | 'jobs'>
+): OfficeApproval[] {
   const list = readOfficeList(repoRoot);
+  const permitOf = permitsNamed(repoRoot, list);
   const projectOf = projectsOfThings(projects);
   const approved = list.rows.filter((r) => r.entry === 'approved');
   const revoked = list.rows.filter((r) => r.entry === 'revoked');
@@ -184,9 +239,27 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
   const addedUp = countedLater(list);
   const sums = new Set(addedUp.map(({ later }) => later.id));
 
+  /** The work under the permit named for an approval, which is a thing of the history or a job. */
+  const workNamed = (id: string): { project: string | null; built: When } => {
+    const permit = permitOf.get(id);
+    if (!permit) throw new Error(`${OFFICE_LIST_PATH}: ${id} is complete and has no year`);
+    permitOf.delete(id);
+    const work = `permit:${permit}`;
+    const project = projectOf.get(work);
+    const job = jobs.find((j) => j.id === work);
+    const found = project?.things.find((t) => t.id === work) ?? job;
+    const built = found && finishedOf(found)?.when;
+    if (!built) {
+      throw new Error(
+        `${FINISHED_PATH}: ${work} is not in the history, or has no day it was finished`
+      );
+    }
+    return { project: project?.id ?? job?.project ?? null, built };
+  };
+
   const made = (o: {
     id: string;
-    cases: (string | null)[];
+    cases: string[]; // its own, and then that of the other part of a move
     given: ReturnType<typeof approvedWhen>;
     netSqft: number;
     part: 'small' | 'large';
@@ -194,13 +267,19 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
     givenBack: When | null;
   }): OfficeApproval => {
     const project = o.cases.flatMap((id) => projectOf.get(`case:${id}`) ?? [])[0];
+    const finish = finishIn(o.statuses, project);
+    const saysNoYear =
+      o.givenBack === null &&
+      finish.built === null &&
+      o.statuses.some((s) => s.status === 'complete');
     return {
       id: o.id,
       project: project?.id ?? null,
       when: { name: 'entitled', ...o.given },
       netSqft: o.netSqft,
       part: o.part,
-      built: builtWhen(o.statuses, project),
+      ...finish,
+      ...(saysNoYear && workNamed(o.id)),
       givenBack: o.givenBack,
       becameHomes:
         o.givenBack !== null && o.statuses.some((s) => /residential/i.test(s.comment ?? ''))
@@ -211,17 +290,25 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
     .filter((row) => row.period >= FIRST_PERIOD && !sums.has(row.id))
     .map((row) => {
       const large = movedTo.get(row.id);
-      const cases = [large?.caseId ?? null, row.caseId];
+      const small = movedFrom.get(row.id);
+      const cases = [row, large, small].flatMap((r) => r?.caseId ?? []);
       const back = revoked.find(
         (r) => r.caseId !== null && cases.includes(r.caseId) && r.period > row.period
       );
+      const whole = large ?? row;
+      if (back && back.squareFeet !== -whole.squareFeet) {
+        throw new Error(
+          `${OFFICE_LIST_PATH}: ${back.id} takes back ${-back.squareFeet} square feet of the ` +
+            `${whole.squareFeet} of ${whole.id}`
+        );
+      }
       const own = statusesOf(list, row);
       const hasOwnEnding = own.some((s) => s.completed.length > 0);
       return made({
         id: row.id,
         cases,
         given: approvedWhen(row),
-        netSqft: row.squareFeet - (movedFrom.get(row.id)?.squareFeet ?? 0),
+        netSqft: row.squareFeet - (small?.squareFeet ?? 0),
         part: row.cap === 'small' ? 'small' : 'large',
         statuses: large && !hasOwnEnding ? statusesOf(list, large) : own,
         givenBack: back ? approvedWhen(back).when : null
@@ -233,7 +320,7 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
     .map(({ row, netSqft }) =>
       made({
         id: row.id,
-        cases: [row.caseId],
+        cases: row.caseId === null ? [] : [row.caseId],
         given: approvedWhen({ period: row.period, day: dayOfCase(row, projectOf) }),
         netSqft,
         part: row.cap === 'small' ? 'small' : 'large',
@@ -257,13 +344,16 @@ export function officeApprovals(repoRoot: string, projects: Project[]): OfficeAp
       }
       return made({
         id: `does-not-count-${s.caseId}`,
-        cases: [s.caseId],
+        cases: s.caseId === null ? [] : [s.caseId],
         given: approvedWhen(s),
         netSqft: s.squareFeet,
-        part: s.squareFeet < 50_000 ? 'small' : 'large',
+        part: partBySize(s.squareFeet),
         statuses: [s],
         givenBack
       });
     });
+  for (const id of permitOf.keys()) {
+    throw new Error(`${FINISHED_PATH}: ${id} needs no permit named`);
+  }
   return [...fromRows, ...fromParts, ...fromStatuses].sort((a, b) => cmp(a.id, b.id));
 }

@@ -11,7 +11,7 @@ import type { LotRow, SiteBefore } from '../lots/facts';
 import { building } from '../test/make';
 import { job } from '../test/work';
 import type { RecordFloor } from './floor';
-import { OFFICE_LIST_PATH } from './office';
+import { FINISHED_PATH, OFFICE_LIST_PATH } from './office';
 import { recordKey } from './read';
 import { SITES_CODE, sitesKey, theRecord } from './sites';
 
@@ -45,7 +45,9 @@ const floorGiven = (): RecordFloor => ({
   ]),
   jobs: [
     job({ id: 'permit:7', events: { issued: '2024-02-01', completed: '2026-01-15' }, added }),
-    job({ id: 'permit:8', events: { issued: '2026-02-01' }, added })
+    job({ id: 'permit:8', events: { issued: '2026-02-01' }, added }),
+    // 680 Folsom Street, whose permit has the day the City's list does not.
+    job({ id: 'permit:200712039403', events: { completed: '2014-06-13' }, added })
   ],
   unsure: [
     { what: 'adds', year: 2025, chance: 0.4 },
@@ -96,7 +98,9 @@ describe('the record with its sites', () => {
       quality: 5,
       key: 'projects-key'
     });
-    cpSync(join(REPO, OFFICE_LIST_PATH), join(root, OFFICE_LIST_PATH), { recursive: true });
+    for (const path of [OFFICE_LIST_PATH, FINISHED_PATH]) {
+      cpSync(join(REPO, path), join(root, path), { recursive: true });
+    }
     const key = recordKey(root);
     writeData(
       join(root, 'cache', 'replay', 'record', key),
@@ -126,7 +130,8 @@ describe('the record with its sites', () => {
     expect(things.get('permit:1')!.floor).toEqual(floorOf({ housing: 4000 }));
     expect(things.get('case:1')).not.toHaveProperty('floor');
     expect(history.jobs).toEqual([
-      { ...given.floor.jobs[0], events: [{ name: 'issued', when: '2024-02-01', also: [] }] }
+      { ...given.floor.jobs[0], events: [{ name: 'issued', when: '2024-02-01', also: [] }] },
+      given.floor.jobs[2]
     ]);
     expect(history.unsure).toEqual([{ what: 'adds', year: 2025, chance: 0.4 }]);
     expect(history.cannotSay).toEqual([]);
@@ -141,6 +146,7 @@ describe('the record with its sites', () => {
       project: 'case:1',
       netSqft: 39_691
     });
+    expect(officeApprovals!.find((a) => a.id === 'large-2007-2008-3')!.built).toBe('2014-06-13');
     // The list goes on to September 2026.
     const last = officeApprovals!
       .map((a) => a.when.when)
@@ -149,11 +155,13 @@ describe('the record with its sites', () => {
     expect(last).toBe('2025-12-04');
   });
 
-  it('has another key when the list of office approvals changes', () => {
+  it('has another key when the list of office approvals or the days by hand change', () => {
     writeLots([]);
-    const { key } = theRecord(root);
-    appendFileSync(join(root, OFFICE_LIST_PATH), '\n');
-    expect(sitesKey(root)).not.toBe(key);
+    for (const path of [OFFICE_LIST_PATH, FINISHED_PATH]) {
+      const { key } = theRecord(root);
+      appendFileSync(join(root, path), '\n');
+      expect(sitesKey(root)).not.toBe(key);
+    }
   });
 
   it('has another key when the floor has', () => {

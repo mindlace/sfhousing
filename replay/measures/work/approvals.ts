@@ -66,9 +66,14 @@ function endOf(when: When | null, days: Days): IsoDay | null {
   return days === 'recorded' || days === 'longest' ? lastDayOf(when) : firstDayOf(when);
 }
 
-/** What had come of an approval by a day. */
-function outcomeBy(day: IsoDay, { built, givenBack }: OfficeApproval, days: Days): Outcome {
-  const first = firstOutcome(endOf(built, days), endOf(givenBack, days));
+/**
+ * What had come of an approval by a day. One of several buildings is built when the first is, and
+ * for the longest waits only when the last is: an approval has no size for each building.
+ */
+function outcomeBy(day: IsoDay, approval: OfficeApproval, days: Days): Outcome {
+  const { built, builtLast = built, givenBack } = approval;
+  const finished = days === 'longest' ? builtLast : built;
+  const first = firstOutcome(endOf(finished, days), endOf(givenBack, days));
   if (!first || first.when > day) return 'neither';
   return first.how === 'reached' ? 'built' : 'given-back';
 }

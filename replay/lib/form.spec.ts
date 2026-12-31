@@ -76,7 +76,8 @@ describe('cut', () => {
         approval({ id: 'office:taken', ...taken }),
         approval({ id: 'office:built', when: '2006-05-01', built: '2009-12-31' }),
         approval({ id: 'office:slow', when: '2006-05-01', built: '2010' }),
-        approval({ id: 'office:later', when: '2010' })
+        approval({ id: 'office:later', when: '2010' }),
+        approval({ id: 'office:in-parts', when: '2006-05-01', built: '2009', builtLast: '2012' })
       ]
     });
     const out = cut(history, '2010-06-30');
@@ -85,8 +86,18 @@ describe('cut', () => {
     expect(out.officeApprovals!.map((a) => [a.id, a.built, a.givenBack, a.becameHomes])).toEqual([
       ['office:taken', null, null, false],
       ['office:built', '2009-12-31', null, false],
-      ['office:slow', null, null, false]
+      ['office:slow', null, null, false],
+      ['office:in-parts', '2009', null, false]
     ]);
+    // Not all of it is finished by then; the others say nothing of a last building.
+    expect(out.officeApprovals!.map((a) => a.builtLast)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      null
+    ]);
+    expect(out.officeApprovals![0]).not.toHaveProperty('builtLast');
+    expect(cut(history, '2012-12-31').officeApprovals!.at(-1)!.builtLast).toBe('2012');
     expect(cut(history, '2012-12-31').officeApprovals![0]).toMatchObject({
       givenBack: '2012-03-01',
       becameHomes: true

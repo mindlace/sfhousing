@@ -68,6 +68,25 @@ describe('office approvals', () => {
     expect(three(got, '2010 to 2014 after 5')).toEqual([1, 0, 0]);
   });
 
+  it('counts one of several buildings from its first, and not before its last in the low', () => {
+    const built = (o: Pick<OfficeApproval, 'builtLast'>) => {
+      const got = readings(
+        approval({ when: '2006-03-01', netSqft: 300_000, built: '2009-03-01', ...o }),
+        approval({ when: '2006-03-01', netSqft: 100_000 })
+      );
+      return ['2005 to 2009 after 5', '2005 to 2009 after 10'].map((cell) => {
+        const { value, low, high } = cellOf(got, 'work/office-built', cell)!;
+        return [value, low, high];
+      });
+    };
+    const sure = [0.75, 0.75, 0.75];
+    const unsure = [0.75, 0, 0.75];
+    expect(built({})).toEqual([sure, sure]);
+    expect(built({ builtLast: '2014-03-01' })).toEqual([unsure, sure]);
+    expect(built({ builtLast: '2021' })).toEqual([unsure, unsure]);
+    expect(built({ builtLast: null })).toEqual([unsure, unsure]);
+  });
+
   it('has no share after 10 for approvals of 2016', () => {
     const got = readings(approval({ when: '2016-03-01', built: '2018-03-01' }));
     expect(cellOf(got, 'work/office-built', '2015 to 2019 after 5')).toMatchObject({ value: 1 });

@@ -11,10 +11,12 @@ import {
   countedLater,
   FIRST_PERIOD,
   OFFICE_LIST_PATH,
+  partBySize,
   projectsOfThings,
   readOfficeList,
   statusesOf,
   type ListRow,
+  type ListStatus,
   type OfficeList
 } from '../record/office';
 
@@ -91,6 +93,11 @@ export function heldApprovals(
     if (status?.squareFeet !== h.squareFeet || status.address !== h.address) {
       throw new Error(`${HELD_PATH}: ${h.case} is not as the list has it`);
     }
+    if (h.part !== partBySize(h.squareFeet)) {
+      throw new Error(
+        `${HELD_PATH}: ${h.case} is in the ${h.part} part, with ${h.squareFeet} square feet`
+      );
+    }
   }
   for (const id of statuses.keys()) {
     if (id === null || !seen.has(id)) throw new Error(`${HELD_PATH}: ${id} has no row`);
@@ -105,6 +112,27 @@ function printed(list: OfficeList, part: 'small' | 'large'): number {
   return year.adjusted;
 }
 
+/**
+ * How much of an approval of several buildings was finished before the day: the sizes its comment
+ * gives beside their permits, '216,000 gsf office - 200006172952', of those the list has in an
+ * earlier year. The list has a year for each permit, in their order.
+ */
+function finishedBefore({ caseId, completed, permits, comment }: ListStatus): number {
+  const early = completed.flatMap((year, i) => (year < YEAR ? [permits[i]] : []));
+  if (early.length === 0) return 0;
+  const sizes = new Map(
+    [...(comment ?? '').matchAll(/([\d,]+) gsf office - (\d{12})/g)].map(
+      ([, size, permit]) => [permit, Number(size.replaceAll(',', ''))] as const
+    )
+  );
+  if (completed.length !== permits.length || early.some((permit) => !sizes.has(permit))) {
+    throw new Error(
+      `${OFFICE_LIST_PATH}: ${caseId} was built in part by ${YEAR}, and nothing says how much`
+    );
+  }
+  return early.reduce((sum, permit) => sum + sizes.get(permit)!, 0);
+}
+
 /** `underWay`: the projects under way on the day; one that holds an approval's case is named. */
 export function officeOpening(repoRoot: string, underWay: Project[]): OfficeOpening {
   const list = readOfficeList(repoRoot);
@@ -114,25 +142,27 @@ export function officeOpening(repoRoot: string, underWay: Project[]): OfficeOpen
   const approvalOf = (
     o: { period: string; caseId: string | null; address: string },
     netSqft: number,
-    part: 'small' | 'large',
-    caseMeant = o.caseId
+    part: 'small' | 'large'
   ): OfficeOpening['approved'][number] => ({
     id: `office:${o.period}:${o.caseId ?? o.address}`,
     netSqft,
     part,
-    project: projectOf.get(`case:${caseMeant}`)?.id ?? null
+    project: projectOf.get(`case:${o.caseId}`)?.id ?? null
   });
 
   const statuses = new Map(noLongerCounted(list).map((s) => [s.caseId, s]));
   const held = heldApprovals(repoRoot, list)
     .filter((h) => h.heldOnTheDay !== 'no')
-    .map((h) => approvalOf(statuses.get(h.case)!, h.squareFeet, h.part, h.caseMeant));
+    .map((h) => {
+      const status = statuses.get(h.case)!;
+      return approvalOf({ ...status, caseId: h.caseMeant ?? h.case }, h.squareFeet, h.part);
+    });
   const heldIn = (part: 'small' | 'large'): number =>
     held.filter((h) => h.part === part).reduce((sum, h) => sum + h.netSqft, 0);
 
   const beforeTheDay = (r: ListRow): boolean => lastDayOf(approvedWhen(r).when) < DAY;
-  const isNotBuilt = (r: ListRow): boolean =>
-    statusesOf(list, r).some(
+  const notComplete = (r: ListRow): ListStatus[] =>
+    statusesOf(list, r).filter(
       (s) => s.status !== 'complete' || s.completed.some((year) => year >= YEAR)
     );
   const partOf = (r: ListRow): 'small' | 'large' => (r.cap === 'small' ? 'small' : 'large');
@@ -144,15 +174,17 @@ export function officeOpening(repoRoot: string, underWay: Project[]): OfficeOpen
     notYetCounted
       .filter(({ row }) => partOf(row) === part)
       .reduce((sum, { netSqft }) => sum + netSqft, 0);
-  // The others are out of it already.
+  // The others are out of it already, with those of their buildings that were finished by the day.
   const notBuilt = [
     ...list.rows
       .filter((r) => r.entry === 'approved' && beforeTheDay(r))
       .map((row) => ({ row, netSqft: row.squareFeet })),
     ...notYetCounted
-  ]
-    .filter(({ row }) => isNotBuilt(row))
-    .map(({ row, netSqft }) => approvalOf(row, netSqft, partOf(row)));
+  ].flatMap(({ row, netSqft }) => {
+    const open = notComplete(row);
+    const finished = open.reduce((sum, s) => sum + finishedBefore(s), 0);
+    return open.length > 0 ? [approvalOf(row, netSqft - finished, partOf(row))] : [];
+  });
 
   const { rows: lost } = lostSchema.parse(readJsonFile(repoRoot, LOST_PATH));
   return {

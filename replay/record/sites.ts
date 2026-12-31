@@ -6,7 +6,7 @@ import { WINDOW } from '../lib/days';
 import { cut, type MeasureContext, type Project, type ReplayedHistory } from '../lib/form';
 import { blockCount, type LotRow, type SiteBefore } from '../lots/facts';
 import { floorKey, recordFloor } from './floor';
-import { OFFICE_LIST_PATH, officeApprovals } from './office';
+import { FINISHED_PATH, OFFICE_LIST_PATH, officeApprovals } from './office';
 import { readRecord, RECORD_LAST_DAY, recordKey } from './read';
 
 const LOTS = 'replay/data/lots';
@@ -67,7 +67,7 @@ function withFloor({ history, told }: Joined, repoRoot: string): Joined {
 
 /** With the approvals of office space under the yearly limit. */
 function withOffice({ history, told }: Joined, repoRoot: string): Joined {
-  const approvals = officeApprovals(repoRoot, history.projects);
+  const approvals = officeApprovals(repoRoot, history);
   return { history: { ...history, officeApprovals: approvals }, told };
 }
 
@@ -77,7 +77,7 @@ export function sitesKey(repoRoot: string, codeRoot: string = CODE_ROOT): string
     record: recordKey(repoRoot),
     lots: hashFiles(repoRoot, [`${LOTS}/before.ndjson.br`, `${LOTS}/lots.ndjson.br`]),
     floor: floorKey(repoRoot),
-    office: hashFiles(repoRoot, [OFFICE_LIST_PATH]),
+    office: hashFiles(repoRoot, [OFFICE_LIST_PATH, FINISHED_PATH]),
     code: hashFiles(codeRoot, SITES_CODE)
   });
 }

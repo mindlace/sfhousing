@@ -19,8 +19,8 @@ const sum = (rows: HeldApproval[], part: 'small' | 'large') =>
 const COUNTED_LATER = '2002.0300';
 const ofCase = (id: string) => opening.approved.filter((a) => a.id.endsWith(`:${id}`));
 
-/** A folder with the three files, the one read by an agent changed. */
-function rootWith(change: (rows: HeldApproval[]) => HeldApproval[]): string {
+/** A folder with the three files, the one read by an agent changed, or one text of the City's list. */
+function rootWith(change: (rows: HeldApproval[]) => HeldApproval[], was = '', is = was): string {
   const root = mkdtempSync(join(tmpdir(), 'replay-opening-'));
   onTestFinished(() => rmSync(root, { recursive: true }));
   for (const path of [OFFICE_LIST_PATH, LOST_PATH, HELD_PATH]) {
@@ -28,7 +28,9 @@ function rootWith(change: (rows: HeldApproval[]) => HeldApproval[]): string {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(
       join(root, path),
-      path === HELD_PATH ? JSON.stringify(change(JSON.parse(text) as HeldApproval[])) : text
+      path === HELD_PATH
+        ? JSON.stringify(change(JSON.parse(text) as HeldApproval[]))
+        : text.replace(was, is)
     );
   }
   return root;
@@ -47,7 +49,7 @@ describe('the office balance of 1 January 2005', () => {
   it('gives back to the printed balance when every approval held is revoked', () => {
     const limit = officeLimit(opening);
     for (const h of heldThen) {
-      const [approved, ...more] = ofCase(h.case);
+      const [approved, ...more] = ofCase(h.caseMeant ?? h.case);
       expect(more).toEqual([]);
       expect(approved).toMatchObject({ netSqft: h.squareFeet, part: h.part });
       limit.revoke(approved.id);
@@ -100,6 +102,17 @@ describe('the office balance of 1 January 2005', () => {
     expect(before.map((r) => r.caseId)).toEqual([COUNTED_LATER]);
   });
 
+  it('holds of First & Howard what was not built: its third building was finished in 2003', () => {
+    expect(ofCase('1998.902').map((a) => [a.id, a.netSqft])).toEqual([
+      ['office:1999-2000:1998.902', 460_000 + 178_000],
+      ['office:2000-2001:1998.902', 295_000]
+    ]);
+    const root = rootWith((rows) => rows, '216,000 gsf office - 200006172952', '200006172952');
+    expect(() => officeOpening(root, [])).toThrow(
+      '1998.902 was built in part by 2005, and nothing says how much'
+    );
+  });
+
   it('names the project under way that holds the case', () => {
     const bush = building({
       id: 'case:2000.541',
@@ -121,7 +134,7 @@ describe('the office balance of 1 January 2005', () => {
     }));
     const { approved } = officeOpening(REPO, underWay);
     expect(approved.flatMap((a) => (a.project === null ? [] : [[a.id, a.project]]))).toEqual([
-      ['office:2000-2001:2000.122', 'project:2000.1215'] // 48 Tehama
+      ['office:2000-2001:2000.1215', 'project:2000.1215'] // 48 Tehama
     ]);
   });
 
@@ -151,6 +164,11 @@ describe('the approvals read by an agent', () => {
       'one of another case',
       (rows) => [{ ...rows[0], case: '2005.0106' }, ...rows.slice(1)],
       '2005.0106 is not as the list has it'
+    ],
+    [
+      'one in the other part',
+      (rows) => [{ ...rows[0], part: 'large' }, ...rows.slice(1)],
+      '1988.287 is in the large part, with 39000 square feet'
     ]
   ])('are refused with %s', (_what, change, message) => {
     const root = rootWith(change);

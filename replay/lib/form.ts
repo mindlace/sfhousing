@@ -109,7 +109,13 @@ export interface OfficeApproval {
   when: DatedEvent;
   netSqft: number;
   part: 'small' | 'large';
+  /** The day it was finished; of several buildings, the first. */
   built: When | null;
+  /**
+   * Of several buildings, the day the last was finished, null while one is not. Left out where all
+   * of it was finished at `built`, or nothing was.
+   */
+  builtLast?: When | null;
   givenBack: When | null;
   /** Its site was given to homes instead. */
   becameHomes: boolean;
@@ -429,7 +435,8 @@ export function cut(history: ReplayedHistory, until: IsoDay): ReplayedHistory {
           const byThen = (when: When | null) => (when !== null && within(when) ? when : null);
           const givenBack = byThen(a.givenBack);
           const becameHomes = a.becameHomes && givenBack !== null;
-          return { ...a, built: byThen(a.built), givenBack, becameHomes };
+          const last = a.builtLast === undefined ? {} : { builtLast: byThen(a.builtLast) };
+          return { ...a, built: byThen(a.built), ...last, givenBack, becameHomes };
         })
     })
   };
