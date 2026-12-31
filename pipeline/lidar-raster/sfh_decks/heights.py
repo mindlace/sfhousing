@@ -4,11 +4,11 @@
 
 request.json:
   runs       the runs in order, each with its `paint`, `kind`, `flagged`, `joined` (a gap known to
-             be a bridge), `levels`, `connectors`, `crosses` and `atEdge` as
-             pipeline/lib/decks/runs.ts gives them, its `line` and two `approaches` as [lng, lat,
-             metres along], `continues`: for each end of a gap the [run, end] it runs on from, or
-             null, and `closedBy`: for each end the sets of runs that close it, as
-             pipeline/lib/decks/ends.ts gives them, each while all its runs are bridges
+             be a bridge), `levels`, `connectors`, `crosses`, `atEdge` and `placed` (its measured
+             place, or null) as pipeline/lib/decks/runs.ts gives them, its `line` and two
+             `approaches` as [lng, lat, metres along], `continues`: for each end of a gap the [run,
+             end] it runs on from, or null, and `closedBy`: for each end the sets of runs that
+             close it, as pipeline/lib/decks/ends.ts gives them, each while all its runs are bridges
   ept        {url, cache}, the point cloud; --las files (EPSG:3857) stand in for it in tests
   usgs       path of the USGS GeoTIFF, the ground where the cloud has no point
   jobs, out  processes, and the folder to write to
@@ -33,7 +33,7 @@ from scipy import ndimage
 from sfh_decks.choose import Surface, cheapest_path
 from sfh_decks.sections import densest, read_sections
 from sfh_decks.solve import LEVEL, TIE, Rows, add_bends, one_unknown, solve
-from sfh_decks.stations import TO_LNGLAT, lay_stations, nearest_station, pair_up
+from sfh_decks.stations import TO_LNGLAT, TO_METRES, lay_stations, nearest_station, pair_up
 from sfh_lidar.ept import Ept
 from sfh_lidar.rasterize import LasSource
 
@@ -102,6 +102,24 @@ def elevation_at(tif_path, place):
     z = np.array(image.crop((left, top, right, bottom)), np.float32)
   z[z == nodata] = np.nan
   return ndimage.map_coordinates(z, [rows - top, cols - left], order=1, cval=np.nan)
+
+
+def right_of(axis, place, along):
+  """How far each place is to the right of an axis, a line of [lng, lat], as one goes `along`. The
+  axis goes straight on past its ends."""
+  line = np.column_stack(TO_METRES.transform(*np.array(axis, float).T))
+  nearest, out = np.full(len(place), np.inf), np.zeros(len(place))
+  for i, (start, end) in enumerate(zip(line, line[1:])):
+    length = np.hypot(*(end - start))
+    way = (end - start) / length
+    from_m, to_m = -np.inf if i == 0 else 0, np.inf if i == len(line) - 2 else length
+    away = place - start - ((place - start) @ way).clip(from_m, to_m)[:, None] * way
+    apart = np.hypot(*away.T)
+    here = apart < nearest
+    nearest[here] = apart[here]
+    right = (away[:, 0] * way[1] - away[:, 1] * way[0]) * np.sign(along @ way)
+    out[here] = right[here]
+  return out
 
 
 def stretches(t, holds, break_m):
@@ -223,8 +241,8 @@ class Decks:
 
   def stacks(self, reach=None):
     """{station: (the station over it, whether that is of a higher level)} where a run lies under
-    another for STACK_M or more, the road past its ends included. The two may change levels where
-    they share one deck."""
+    another for STACK_M or more, the road past its ends included, or for any length where it is
+    given how far under. The two may change levels where they share one deck."""
     st, p = self.st, self.pairs
     within = np.abs(p.aside) <= reach[p.other] if reach is not None else self._within(p, ASIDE_M)
     rise = st.level[p.other] - st.level[p.one]
@@ -240,7 +258,8 @@ class Decks:
       t = st.t[p.one[i]]
       for first, last in stretches(t, np.ones(len(i), bool), BREAK_M):
         here = i[first : last + 1]
-        if t[last] - t[first] < STACK_M or not (rise[here][st.inside[p.one[here]]] > 0).any():
+        is_long = t[last] - t[first] >= STACK_M or self._down(p.one[here[0]]) is not None
+        if not is_long or not (rise[here][st.inside[p.one[here]]] > 0).any():
           continue
         for j in here:
           one = p.one[j]
@@ -336,13 +355,21 @@ class Decks:
         return float(np.median(down[first : first + count])), is_deck
     return None
 
+  def _down(self, i):
+    """How far station i lies under the road over it where that is measured, or None."""
+    return (self.runs[self.st.run_of[i]].get('placed') or {}).get('downM')
+
   def _lower(self, stacked, top_of):
-    """The height of the lower deck at each stacked station: the median of what is read near it,
-    of class 17 alone where there is enough of that. {station: (height, kind)}"""
+    """The height of the lower deck at each stacked station: as far down as it is given; else the
+    median of what is read near it, of class 17 alone where there is enough of that. {station:
+    (height, kind)}"""
     st, lower = self.st, self.r['lower']
-    read = {i: self._shoulder(i, top_of[i]) for i in stacked}
+    read = {i: self._shoulder(i, top_of[i]) for i in stacked if self._down(i) is None}
     found = {}
     for i in stacked:
+      if (down := self._down(i)) is not None:
+        found[i] = top_of[i] - down, 'lower'
+        continue
       run = st.runs[st.run_of[i]]
       near = [
         read[j]
@@ -400,6 +427,8 @@ class Decks:
             s._replace(cost=0.1) if is_higher and abs(s.z - top_of[i]) < SAME_LAYER_M else s
             for s in own
           ]
+          if self._down(i) is not None:
+            own = []  # what shows there is the truss
           own.append(Surface(lower[i][0], 0.02 if is_higher else 0.5, lower[i][1]))
         found.append(own)
       self.take(k, found)
@@ -567,7 +596,8 @@ class Decks:
         self.grounded[k] = (self.h[own] - self.floor[own] <= self.r['onGroundM']).all()
 
   def widths(self, on):
-    """Each side to its measured edge or halfway to a neighbour, as medians along the run."""
+    """Each side to its measured edge or halfway to a neighbour, as medians along the run; of a run
+    with a given place, as far from its axis as it is given."""
     st, p = self.st, self.pairs
     kind = self.kinds[st.run_of]
     away = st.place[p.other] - st.place[p.one]
@@ -588,6 +618,11 @@ class Decks:
       for run in st.runs:
         own = np.flatnonzero(st.inside[run]) + run.start
         column[own] = ndimage.median_filter(column[own], WIDTH_STATIONS, mode='nearest')
+    for run, stations in zip(self.runs, st.runs):
+      if placed := run.get('placed'):
+        own = np.flatnonzero(st.inside[stations]) + stations.start
+        right = right_of(placed['axis'], st.place[own], st.along[own])
+        self.left[own], self.right[own] = placed['sideM'] + right, placed['sideM'] - right
 
   def on_ground(self, raised):
     """The runs that are never `onGroundM` over the ground: boardwalks, culverts, embankments. Not

@@ -85,8 +85,8 @@ export function requestRuns(runs: readonly BridgeRun[]): object[] {
   const next = neighboursOf(runs);
   const closedBy = closersOf(runs);
   return runs.map(
-    ({ id, paint, kind, flagged, levels, connectors, crosses, atEdge, ...run }, k) => ({
-      ...{ id, paint, kind, flagged, levels, connectors, crosses, atEdge },
+    ({ id, paint, kind, flagged, levels, connectors, crosses, atEdge, placed, ...run }, k) => ({
+      ...{ id, paint, kind, flagged, levels, connectors, crosses, atEdge, placed },
       joined: !flagged && isJoinedGap(run.line),
       line: measuredLine(run.line),
       approaches: run.approaches.map(measuredLine),
@@ -124,7 +124,8 @@ function turned({ run, heights, isMet }: Part): Part {
       crosses: back(run.crosses),
       approaches: swap(run.approaches),
       atEdge: swap(run.atEdge),
-      approachAtEdge: swap(run.approachAtEdge)
+      approachAtEdge: swap(run.approachAtEdge),
+      endsInside: swap(run.endsInside)
     },
     heights: {
       ...heights,
@@ -161,7 +162,8 @@ function joined(a: Part, b: Part): Part {
       crosses: [...a.run.crosses, ...past(b.run.crosses)],
       approaches: [a.run.approaches[0], b.run.approaches[1]],
       atEdge: [a.run.atEdge[0], b.run.atEdge[1]],
-      approachAtEdge: [a.run.approachAtEdge[0], b.run.approachAtEdge[1]]
+      approachAtEdge: [a.run.approachAtEdge[0], b.run.approachAtEdge[1]],
+      endsInside: [a.run.endsInside[0], b.run.endsInside[1]]
     },
     heights: {
       ...a.heights,
@@ -304,6 +306,7 @@ export function deckLines(runs: readonly BridgeRun[], heights: readonly RunHeigh
       ends[0] === ends[1] ||
       part.heights.stations.at(end === 0 ? 0 : -1)!.on !== null ||
       run.atEdge[end] ||
+      run.endsInside[end] ||
       part.isMet[end];
     let fromM = 0;
     return cutRun(run, cutsM).map((cut, i, all): DeckLine => {

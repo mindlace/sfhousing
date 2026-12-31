@@ -247,6 +247,85 @@ def test_a_lower_deck_is_read_at_the_shoulder_7_5_m_down_and_falls_to_8_m_unseen
   assert rules(found['under']) == {'lower'}
 
 
+def placed(side_m, down_m, y=0.5):
+  """A measured place, its axis along `y`."""
+  axis = [at[:2] for at in measured_line((-40, y), (240, y))]
+  return {'axis': axis, 'sideM': side_m, 'downM': down_m}
+
+
+def test_a_given_lower_deck_lies_as_far_down_as_it_is_said_to(decks_of):
+  runs, points = stacked()
+  runs[1]['placed'] = placed(9.3, 8.05)
+  # the truss's bottom chord, 9.3 m down: seen past the upper deck's edges and under it
+  chord = [surface((0, 200), y, 10.7, DECK) for y in ((-10, -8), (8, 10), (-2, 2))]
+  found, _ = decks_of(runs, *points, *chord)
+  assert column(found['over'], 'topM') == pytest.approx(20, abs=0.05)
+  assert column(found['under'], 'topM') == pytest.approx(20 - 8.05, abs=0.05)
+  assert rules(found['under']) == {'lower'}
+
+
+def test_a_given_lower_deck_is_read_where_no_deck_is_over_it(decks_of):
+  runs, points = stacked()
+  runs[1] = run('under', (0, 0.5), (300, 0.5), placed=placed(9.3, 8.05))
+  deck = surface((200, 300), (-8, 8), 12.2, DECK)
+  found, _ = decks_of(runs, *points, deck)
+  assert column(found['under'], 'topM', 0, 180) == pytest.approx(11.95, abs=0.05)
+  assert column(found['under'], 'topM', 230, 300) == pytest.approx(12.2, abs=0.05)
+  assert rules(found['under'], 210, 300) == {'measured'}
+
+
+def test_given_sides_are_measured_from_the_axis_not_the_line(decks_of):
+  # the lines run east, so what is to their right has the lesser y
+  runs, points = stacked()
+  runs[0]['placed'] = placed(11.1, None, y=0)
+  runs[1]['placed'] = placed(9.3, 8.05, y=1.1)
+  found, _ = decks_of(runs, *points)
+  assert column(found['over'], 'leftM') == pytest.approx(11.1, abs=0.05)
+  assert column(found['over'], 'rightM') == pytest.approx(11.1, abs=0.05)
+  assert column(found['under'], 'leftM') == pytest.approx(9.9, abs=0.05)
+  assert column(found['under'], 'rightM') == pytest.approx(8.7, abs=0.05)
+  # the same road drawn the other way round
+  back = run('under', (200, 0.5), (0, 0.5), placed=placed(9.3, 8.05, y=1.1))
+  found, _ = decks_of([runs[0], back], *points)
+  assert column(found['under'], 'leftM') == pytest.approx(8.7, abs=0.05)
+  assert column(found['under'], 'rightM') == pytest.approx(9.9, abs=0.05)
+
+
+def test_given_sides_hold_past_the_end_of_the_axis(decks_of):
+  # the line leaves the axis by 1 in 50, and runs on for 40 m past the axis's end
+  _, points = stacked()
+  axis = [at[:2] for at in measured_line((0, 0), (160, 0))]
+  place = {'axis': axis, 'sideM': 11.1, 'downM': None}
+  found, _ = decks_of([run('over', (0, 0), (200, 4), placed=place)], *points)
+  along = column(found['over'], 'alongM')
+  assert column(found['over'], 'leftM') == pytest.approx(11.1 - along / 50, abs=0.05)
+  assert column(found['over'], 'rightM') == pytest.approx(11.1 + along / 50, abs=0.05)
+
+
+def test_a_given_lower_deck_may_be_as_short_as_a_gap_of_16_m(decks_of):
+  runs, points = stacked()
+  runs[1] = run('under', (0, 0.5), (184, 0.5), joins=(None, 'x'), placed=placed(9.3, 8.05))
+  gap = {'flagged': False, 'joined': True, 'level': 0, 'placed': placed(9.3, 8.05)}
+  runs.append(run('gap', (184, 0.5), (200, 0.5), joins=('x', None), **gap))
+  runs[2]['continues'] = [[1, 1], None]
+  chord = [surface((0, 200), y, 10.7, DECK) for y in ((-10, -8), (8, 10), (-2, 2))]
+  found, _ = decks_of(runs, *points, *chord)
+  for name in ('under', 'gap'):
+    assert column(found[name], 'topM') == pytest.approx(11.95, abs=0.05)
+    assert rules(found[name]) == {'lower'}
+
+
+def test_a_lower_deck_with_nothing_given_is_read_as_before(decks_of):
+  runs, points = stacked()
+  shoulders = [surface((0, 200), y, 12.5, DECK) for y in ((-10, -8), (8, 10))]
+  as_before, _ = decks_of(runs, *points, *shoulders)
+  assert column(as_before['under'], 'topM') == pytest.approx(12.5, abs=0.05)
+  for each in runs:
+    each['placed'] = None
+  found, _ = decks_of(runs, *points, *shoulders)
+  assert found == as_before
+
+
 def test_class_17_beats_the_shoulder_and_a_2_m_dip_is_turned_down(decks_of):
   runs, points = stacked()
   shoulder = surface((0, 200), (8, 11), 12, OTHER)

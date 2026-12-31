@@ -1,5 +1,6 @@
 // Hand-made runs of bridge: metres east and north of one point.
 import type { LngLat } from '../lib/decks/artifact';
+import type { RunHeights } from '../lib/decks/lines';
 import { alongOf } from '../lib/decks/polyline';
 import type { BridgeRun } from '../lib/decks/runs';
 
@@ -23,6 +24,25 @@ export function runOf(id: string, points: Metres[], over: Partial<BridgeRun> = {
     ],
     ...{ crosses: [], approaches: [[], []] },
     ...{ atEdge: [false, false], approachAtEdge: [false, false] },
+    ...{ placed: null, endsInside: [false, false] },
     ...over
   } as BridgeRun;
+}
+
+export type Station = RunHeights['stations'][number];
+
+/** Its heights, a station every 2 m or so. */
+export function heightsOf(
+  run: BridgeRun,
+  at: (alongM: number) => Partial<Station> = () => ({}),
+  over: Partial<RunHeights> = {}
+): RunHeights {
+  const lengthM = alongOf(run.line).at(-1)!;
+  const n = Math.max(1, Math.round(lengthM / 2));
+  const stations = Array.from({ length: n + 1 }, (_, i): Station => {
+    const alongM = (i / n) * lengthM;
+    const usual = { topM: 10, leftM: 5, rightM: 6, rule: 'measured' as const, on: null };
+    return { alongM, ...usual, ...at(alongM) };
+  });
+  return { id: run.id, isBridge: true, stations, onGround: false, approachTopM: [[], []], ...over };
 }

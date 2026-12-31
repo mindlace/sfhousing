@@ -4,7 +4,7 @@
  */
 import { DECKS } from '../../decks-config';
 import type { RoadSegment } from '../../sources/overture-roads';
-import { STRUCTURES } from '../../structures';
+import { STRUCTURES, type Structure } from '../../structures';
 import type { DeckLine, LngLat } from './artifact';
 import type { BasemapBridge } from './basemap-bridges';
 import { inOrder, isJoinedGap, passes, roadPieces, type Junction, type Piece } from './pieces';
@@ -21,6 +21,7 @@ import {
   stretchesWhere,
   stretchOf,
   VERTEX_M,
+  type End,
   type Step
 } from './polyline';
 
@@ -46,6 +47,13 @@ export interface BridgeRun extends Pick<DeckLine, 'id' | 'structure' | 'paint'> 
   atEdge: [boolean, boolean];
   /** The approach is: the road goes on past it, and does not stop there. */
   approachAtEdge: [boolean, boolean];
+  /**
+   * On a road of a structure whose roads are measured, else null: how far each side is from the
+   * axis, and how far it lies under the road over it.
+   */
+  placed: { axis: LngLat[]; sideM: number; downM: number | null } | null;
+  /** It ends here inside an anchorage: closed, with no road past it. */
+  endsInside: [boolean, boolean];
 }
 
 /** The most a road may turn and still carry on, in degrees. */
@@ -293,28 +301,146 @@ function runOf(chain: Route, flagged: boolean, ground: EdgeIndex<Piece>): Bridge
     ),
     approaches: [approaches[0].line, approaches[1].line],
     atEdge: [junctions[0][0].atEdge, junctions.at(-1)![0].atEdge],
-    approachAtEdge: [approaches[0].atEdge, approaches[1].atEdge]
+    approachAtEdge: [approaches[0].atEdge, approaches[1].atEdge],
+    placed: null,
+    endsInside: [false, false]
   };
 }
 
-/** A run cut where it enters or leaves a structure. */
-function cutAtStructures(run: BridgeRun): BridgeRun[] {
-  const alongM = alongOf(run.line);
-  const parts = STRUCTURES.flatMap(({ id, along, withinM }) =>
-    stretchesWhere(run.line, alongM, (at) => distanceToLineM(at, along) <= withinM)
-      .filter(([from, to]) => to - from >= STRUCTURE_M)
-      .map(([from, to]) => ({ id, from, to }))
-  );
+/** A part of a run, and which of its ends are cuts at the edge of a structure. */
+interface Part {
+  run: BridgeRun;
+  isCut: [boolean, boolean];
+}
+type Stretch = [fromM: number, toM: number];
+
+/** A part cut at the ends of stretches of it, each piece with the stretch it is, or null. */
+function cutOut<S extends { stretch: Stretch }>(
+  { run, isCut }: Part,
+  stretches: readonly S[]
+): { part: Part; of: S | null }[] {
   let startM = 0;
   return cutRun(
     run,
-    parts.flatMap(({ from, to }) => [from, to])
-  ).map((cut) => {
+    stretches.flatMap((s) => s.stretch)
+  ).map((cut, i, all) => {
     const middle = startM + alongOf(cut.line).at(-1)! / 2;
     startM = 2 * middle - startM;
-    const structure = parts.find(({ from, to }) => from <= middle && to >= middle)?.id ?? null;
-    return { ...cut, structure };
+    return {
+      part: { run: cut, isCut: [i > 0 || isCut[0], i + 1 < all.length || isCut[1]] },
+      of: stretches.find(({ stretch: [from, to] }) => from <= middle && to >= middle) ?? null
+    };
   });
+}
+
+/** Where a line is within a structure. */
+function stretchesWithin(line: readonly LngLat[], { along, withinM }: Structure): Stretch[] {
+  return stretchesWhere(line, alongOf(line), (at) => distanceToLineM(at, along) <= withinM);
+}
+
+/** A run cut where it enters or leaves a structure. */
+function cutAtStructures(run: BridgeRun): Part[] {
+  const stretches = STRUCTURES.flatMap((structure) =>
+    stretchesWithin(run.line, structure)
+      .filter(([from, to]) => to - from >= STRUCTURE_M)
+      .map((stretch) => ({ id: structure.id, stretch }))
+  );
+  return cutOut({ run, isCut: [false, false] }, stretches).map(({ part, of }) => ({
+    ...part,
+    run: { ...part.run, structure: of?.id ?? null }
+  }));
+}
+
+const connectorAt = ({ connectors }: BridgeRun, end: End): string =>
+  connectors.at(end === 0 ? 0 : -1)!.id;
+
+/**
+ * The gap that runs on from a part's end, with the end it has there: the straightest of its paint,
+ * as `deckLines` would merge them. Null with none.
+ */
+function gapFrom([{ run }, end]: Step<Part>, parts: readonly Part[]): Step<Part> | null {
+  const measured = ({ line }: BridgeRun) => ({ line, lengthM: alongOf(line).at(-1)! });
+  const turnInto = ([gap, at]: Step<Part>) =>
+    turnDegrees([measured(run), end], [measured(gap.run), at]);
+  const gaps = parts
+    .filter((p) => !p.run.flagged && p.run.paint === run.paint && p.run.kind === run.kind)
+    .flatMap((p) => ([0, 1] as const).map((at): Step<Part> => [p, at]))
+    .filter(([p, at]) => connectorAt(p.run, at) === connectorAt(run, end));
+  return gaps.sort((a, b) => turnInto(a) - turnInto(b))[0] ?? null;
+}
+
+/**
+ * The two roads of a structure at their measured place. The lower one's flag may stop short of the
+ * structure's edge: a gap that runs on from it is part of it up to there, however short that is.
+ */
+function placeRoads(parts: readonly Part[], structure: Structure): readonly Part[] {
+  const { id, along: axis, twoRoads } = structure;
+  if (!twoRoads) return parts;
+  const { upperSideM, lowerSideM, lowerDownM } = twoRoads;
+  const roads = parts.filter(
+    ({ run }) => run.structure === id && run.kind === 'road' && run.flagged
+  );
+  const levelOf = ({ run }: Part) => Math.max(...run.levels.map(([, level]) => level));
+  const highest = Math.max(...roads.map(levelOf));
+  const lower = roads.filter((part) => levelOf(part) < highest);
+  // of one road alone nothing tells which it is
+  if (lower.length === 0) return parts;
+
+  const gapEnds = new Map<Part, End[]>();
+  for (const part of lower)
+    for (const end of [0, 1] as const) {
+      const gap = part.isCut[end] ? null : gapFrom([part, end], parts);
+      if (gap) gapEnds.set(gap[0], [...(gapEnds.get(gap[0]) ?? []), gap[1]]);
+    }
+
+  const placedAt = (part: Part, sideM: number, downM: number | null): Part => ({
+    ...part,
+    run: { ...part.run, structure: id, placed: { axis, sideM, downM } }
+  });
+  const lowerParts = new Set<Part>();
+  const asLower = (part: Part): Part => {
+    const own = placedAt(part, lowerSideM, lowerDownM);
+    lowerParts.add(own);
+    return own;
+  };
+  const placed = parts.flatMap((part): Part[] => {
+    if (lower.includes(part)) return [asLower(part)];
+    if (roads.includes(part)) return [placedAt(part, upperSideM, null)];
+    const ends = gapEnds.get(part);
+    if (!ends) return [part];
+    const lengthM = alongOf(part.run.line).at(-1)!;
+    const stretches = stretchesWithin(part.run.line, structure)
+      .filter(([from, to]) => ends.some((end) => (end === 0 ? from === 0 : to === lengthM)))
+      .map((stretch) => ({ stretch }));
+    return cutOut(part, stretches).map((cut) => (cut.of ? asLower(cut.part) : cut.part));
+  });
+  return placed.map((part) => (lowerParts.has(part) ? endedInside(part, lowerParts) : part));
+}
+
+/** A part of a lower road, with each end closed that is no cut and that no other part goes on from. */
+function endedInside(part: Part, others: ReadonlySet<Part>): Part {
+  const { run, isCut } = part;
+  const isInside = (end: End) =>
+    !isCut[end] &&
+    ![...others].some(
+      (other) =>
+        other !== part &&
+        ([0, 1] as const).some((at) => connectorAt(other.run, at) === connectorAt(run, end))
+    );
+  const endsInside: [boolean, boolean] = [isInside(0), isInside(1)];
+  const [first, last] = run.approaches;
+  return {
+    ...part,
+    run: {
+      ...run,
+      approaches: [endsInside[0] ? [] : first, endsInside[1] ? [] : last],
+      approachAtEdge: [
+        !endsInside[0] && run.approachAtEdge[0],
+        !endsInside[1] && run.approachAtEdge[1]
+      ],
+      endsInside
+    }
+  };
 }
 
 /**
@@ -354,7 +480,8 @@ export function cutRun(run: BridgeRun, alongM: readonly number[]): BridgeRun[] {
       crosses: run.crosses.filter((c) => c.alongM >= from && (c.alongM < to || isLast)).map(past),
       approaches: [isFirst ? run.approaches[0] : [], isLast ? run.approaches[1] : []],
       atEdge: [isFirst && run.atEdge[0], isLast && run.atEdge[1]],
-      approachAtEdge: [isFirst && run.approachAtEdge[0], isLast && run.approachAtEdge[1]]
+      approachAtEdge: [isFirst && run.approachAtEdge[0], isLast && run.approachAtEdge[1]],
+      endsInside: [isFirst && run.endsInside[0], isLast && run.endsInside[1]]
     };
   });
   return numberDecks(parts);
@@ -391,5 +518,6 @@ export function bridgeRuns(
     ...flagged.map((route) => runOf(route, true, ground)),
     ...gapRoutes(flagged).map((route) => runOf(route, false, ground))
   ].sort((a, b) => inOrder(a.id, b.id) || byPlace(a.line, b.line));
-  return numberDecks(runs.flatMap(cutAtStructures));
+  const parts = STRUCTURES.reduce(placeRoads, runs.flatMap(cutAtStructures) as readonly Part[]);
+  return numberDecks(parts.map((part) => part.run));
 }

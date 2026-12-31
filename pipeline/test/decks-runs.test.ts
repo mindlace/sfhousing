@@ -7,6 +7,7 @@ import { GROUND } from '../ground-config';
 import type { LngLat } from '../lib/decks/artifact';
 import { basemapBridges, joinTiles, tileBridges } from '../lib/decks/basemap-bridges';
 import type { BasemapBridge } from '../lib/decks/basemap-bridges';
+import { deckLines } from '../lib/decks/lines';
 import { alongOf, distanceToLineM, eastNorthM, metresApart } from '../lib/decks/polyline';
 import {
   bridgeRuns,
@@ -19,6 +20,7 @@ import { gridBounds } from '../lib/ground/terrain';
 import type { RoadSegment } from '../sources/overture-roads';
 import { tileBounds } from '../sources/land';
 import { STRUCTURES } from '../structures';
+import { heightsOf } from './deck-run';
 import { OVERPASS, lngLatAt } from './fixtures/mini/mini-decks';
 
 const ORIGIN: LngLat = [-122.42, 37.76];
@@ -703,6 +705,161 @@ describe('bridgeRuns', () => {
     expect(a.at(-1)).toBe(b[0]);
     expect(b.at(-1)).toBe(c[0]);
     expect(runs[1].approaches).toEqual([[], []]);
+  });
+
+  describe('the two roads of the Bay Bridge', () => {
+    const { along } = STRUCTURES.find((s) => s.id === 'bay-bridge-west')!;
+    /** On the axis, X metres from the central anchorage towards Yerba Buena. */
+    const at = (x: number): LngLat => {
+      const share = (1447 - x) / (1447 + 1680);
+      return [
+        along[0][0] + share * (along[1][0] - along[0][0]),
+        along[0][1] + share * (along[1][1] - along[0][1])
+      ];
+    };
+    type Over = Pick<Road, 'bridge' | 'level'>;
+    /** A road through `line`, whose ends are joined to others of its `name` that end there. */
+    const through = (id: string, name: string, line: LngLat[], over: Over): RoadSegment => {
+      const points: Metres[] = [
+        [0, 0],
+        [1, 0]
+      ];
+      const ends = [line[0], line.at(-1)!].map((p) => p.map((v) => v.toFixed(7)).join());
+      const connectors = ends.map((end, i) => ({ connector_id: `${name} ${end}`, at: i }));
+      return { ...road({ id, points, ...over }), line, connectors };
+    };
+    const onAxis = (id: string, name: string, from: number, to: number, over: Over) =>
+      through(id, name, [at(from), at(to)], over);
+    const deck = (level: number): Over => ({ bridge: true, level: [[level, null]] });
+    const upper = onAxis('s1', 'upper', 1600, -1850, deck(2));
+    /** As the roads are: the lower one's flag ends at the anchorage's mouth, and a gap goes on. */
+    const withGap = [
+      upper,
+      onAxis('s2', 'lower', 1560, 1438, {}),
+      onAxis('s3', 'lower', 1438, -1705.2, deck(1)),
+      onAxis('s4', 'lower', -1705.2, -1824.4, {}),
+      onAxis('s5', 'lower', -1824.4, -1850, deck(1))
+    ];
+    const ends = (line: readonly LngLat[]) =>
+      [line[0], line.at(-1)!].map((p) => metresApart(at(0), p) * (p[0] > at(0)[0] ? 1 : -1));
+    const isNear = (x: number) => expect.closeTo(x, 0);
+    /** Which end of a run is the one at Yerba Buena. */
+    const eastOf = (line: readonly LngLat[]) => (line[0][0] > line.at(-1)![0] ? 0 : 1);
+    const inside = (runs: BridgeRun[]) => runs.filter((r) => r.structure === 'bay-bridge-west');
+    const lowerOf = (runs: BridgeRun[]) => inside(runs).filter((r) => r.placed?.downM);
+
+    it('takes in the Bay Bridge from anchorage to anchorage', () => {
+      const [run, ...others] = inside(bridgeRuns([upper], []));
+      expect(others).toEqual([]);
+      const west: LngLat = [-122.3904856, 37.7863805];
+      const east = eastOf(run.line);
+      expect(metresApart(run.line.at(east === 0 ? -1 : 0)!, west)).toBeLessThan(1);
+      expect(metresApart(run.line.at(east === 0 ? 0 : -1)!, at(1487))).toBeLessThan(1);
+    });
+
+    it('gives the two roads of the Bay Bridge their measured place', () => {
+      const runs = bridgeRuns([upper, onAxis('s2', 'lower', 1600, -1850, deck(1))], []);
+      const placed = runs.map((r) => [r.id, r.structure, r.placed]);
+      expect(placed).toEqual([
+        ['w1#1', null, null],
+        ['w1#2', 'bay-bridge-west', { axis: along, sideM: 11.1, downM: null }],
+        ['w1#3', null, null],
+        ['w2#1', null, null],
+        ['w2#2', 'bay-bridge-west', { axis: along, sideM: 9.3, downM: 8.05 }],
+        ['w2#3', null, null]
+      ]);
+      expect(runs.map((r) => r.endsInside)).toEqual(runs.map(() => [false, false]));
+    });
+
+    it('gives a road alone no place, as nothing tells which of the two it is', () => {
+      expect(bridgeRuns([upper], []).map((r) => r.placed)).toEqual([null, null, null]);
+    });
+
+    it('the lower road ends inside the anchorage', () => {
+      const rows = [
+        upper,
+        onAxis('s2', 'lower', 1560, 1438, {}),
+        onAxis('s3', 'lower', 1438, -1850, deck(1))
+      ];
+      for (const some of [rows, rows.map(reversed)]) {
+        const [lower, ...others] = lowerOf(bridgeRuns(some, []));
+        expect(others).toEqual([]);
+        const east = eastOf(lower.line);
+        expect(ends(lower.line)[east]).toBeCloseTo(1438, 0);
+        expect(lower.approaches).toEqual([[], []]);
+        expect(lower.approachAtEdge).toEqual([false, false]);
+        expect(lower.endsInside[east]).toBe(true);
+        expect(lower.endsInside[1 - east]).toBe(false);
+      }
+    });
+
+    it('a gap that runs on from the lower road is part of it up to the cut', () => {
+      for (const rows of [withGap, withGap.map(reversed)]) {
+        const runs = bridgeRuns(rows, []);
+        const gaps = runs.filter((r) => !r.flagged);
+        expect(gaps).toHaveLength(2);
+        const [inner, outer] = gaps.toSorted((a, b) => lengthM(a) - lengthM(b));
+        expect(inner).toMatchObject({
+          structure: 'bay-bridge-west',
+          placed: { axis: along, sideM: 9.3, downM: 8.05 },
+          endsInside: [false, false]
+        });
+        expect(ends(inner.line).sort((a, b) => a - b)).toEqual([isNear(-1720), isNear(-1705.2)]);
+        expect(outer).toMatchObject({ structure: null, placed: null, endsInside: [false, false] });
+        expect(ends(outer.line).sort((a, b) => a - b)).toEqual([isNear(-1824.4), isNear(-1720)]);
+
+        const road = lowerOf(runs).find((r) => r.flagged)!;
+        const east = eastOf(road.line);
+        expect([road.endsInside[east], road.endsInside[1 - east]]).toEqual([true, false]);
+
+        const lines = deckLines(
+          runs,
+          runs.map((run) => heightsOf(run))
+        );
+        const decks = lines.map(({ structure, stations, square }) => {
+          const line = stations.map(([lng, lat]): LngLat => [lng, lat]);
+          const [west, last] = ends(line).sort((a, b) => a - b);
+          return { structure, west, east: last, square };
+        });
+        expect(decks).toHaveLength(5);
+        expect(decks).toContainEqual({
+          structure: 'bay-bridge-west',
+          west: isNear(-1720),
+          east: isNear(1438),
+          square: [true, true]
+        });
+        // past the cut the gap goes on with the bridge after it
+        expect(decks).toContainEqual(
+          expect.objectContaining({ structure: null, west: isNear(-1850), east: isNear(-1720) })
+        );
+      }
+    });
+
+    it('no other structure has a place given, and a gap there stays whole', () => {
+      const bridge = STRUCTURES.find((s) => s.id === 'golden-gate-bridge')!.along;
+      const [before, last] = bridge.slice(-2);
+      const past = (m: number): LngLat => {
+        const share = m / metresApart(before, last);
+        return [last[0] + share * (last[0] - before[0]), last[1] + share * (last[1] - before[1])];
+      };
+      const runs = bridgeRuns(
+        [
+          through('s1', 'upper', bridge, deck(2)),
+          through('s2', 'lower', bridge, deck(1)),
+          through('s3', 'lower', [last, past(100)], {}),
+          through('s4', 'lower', [past(100), past(130)], deck(1))
+        ],
+        []
+      );
+      expect(runs.map((r) => [r.id, r.structure, Math.round(lengthM(r))])).toEqual([
+        ['w1', 'golden-gate-bridge', expect.any(Number)],
+        ['w2', 'golden-gate-bridge', expect.any(Number)],
+        ['w3', null, 100],
+        ['w4', null, 30]
+      ]);
+      expect(runs.map((r) => r.placed)).toEqual([null, null, null, null]);
+      expect(runs.map((r) => r.endsInside)).toEqual(runs.map(() => [false, false]));
+    });
   });
 
   it('follows the road 100 m past an end, and stops where the road or the grid does', () => {
