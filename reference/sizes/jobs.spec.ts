@@ -314,6 +314,41 @@ describe('what a job adds', () => {
     expect(jobsOf([words])[A].flags).toEqual([]);
   });
 
+  it('adds no floor over 10,000 square feet that no source and no cost bears out', () => {
+    const costs = { costs: { [`permit:${A}`]: 100_000 } };
+    const of = (grown: number, words: Words = []) =>
+      readsOf([work({ words }), columns({ housing: 2_000 }, { housing: 2_000 + grown })], {
+        ...ofCase,
+        ...costs
+      })[A];
+    // As 202212087876: 921,371 square feet of a whole campus, at $10 each.
+    const large = of(10_001);
+    expect(large.size).toMatchObject({
+      added: {},
+      flags: ['planning-set-aside', 'cost-too-low']
+    });
+    expect(large.size.none).toBeUndefined();
+    expect(large.looked[0]).toMatchObject({ source: 'planning', why: 'cost-too-low' });
+    // A small job's stated cost is often low.
+    expect(of(10_000).size).toMatchObject({
+      added: { housing: { squareFeet: 10_000, low: 0 } },
+      flags: ['cost-apart']
+    });
+    // Another that is as much too large is no better; one that is not gives the size.
+    const both = of(30_000, [added('housing', 20_000)]);
+    expect(both.size).toMatchObject({ added: {}, flags: ['planning-set-aside', 'cost-too-low'] });
+    expect(both.looked[1]).toMatchObject({ source: 'words', why: 'cost-too-low' });
+    expect(of(30_000, [added('housing', 900)]).size.added).toMatchObject({
+      housing: { squareFeet: 900 }
+    });
+    // By all its uses together.
+    const mixed = jobsOf([work(), columns({ housing: 2_000 }, { housing: 9_000, office: 7_000 })], {
+      ...ofCase,
+      ...costs
+    })[A];
+    expect(mixed).toMatchObject({ added: {} });
+  });
+
   it('takes the next source that the cost could have built for one that it could not', () => {
     const costs = { costs: { [`permit:${A}`]: 10_000 } };
     const planned = (words: Words) =>

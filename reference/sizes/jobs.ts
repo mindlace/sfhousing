@@ -267,18 +267,20 @@ function byRolls(w: Work, by: Reader, moved: Moved[]): ReadOff {
   const of = { [only(w.after) ?? 'unknown']: left };
   return { source: 'roll-change', of, squareFeet: left.squareFeet, why: null };
 }
+/** Square feet: a small job's cost is often stated low, and speaks against no more than its low. */
+const LARGE = 10_000;
+const total = (of: ByUse): number => sum(Object.values(of).map((a) => a.squareFeet));
 /**
  * What a job adds by its first source, its range held to the others, and what the lots gave. Where
- * the permit's cost could not have built that much, by the first that it could; `aside` are then
- * the stated ones passed over.
+ * the permit's cost could not have built that much, by the first that it could; with none of those,
+ * over 10,000 square feet are not added at all. `aside` are the stated ones passed over.
  */
 function addedBy(
   w: Work,
   by: Reader,
   { planning, words, moved }: { planning: Parts; words: Parts; moved: Moved[] }
 ): { added: ByUse; flags: Flag[]; looked: Looked[]; aside: ('planning' | 'words')[] } {
-  const isShort = (of: ByUse): boolean =>
-    isCostShort(costOf(w, by.from), sum(Object.values(of).map((a) => a.squareFeet)), by.spreads);
+  const isShort = (of: ByUse): boolean => isCostShort(costOf(w, by.from), total(of), by.spreads);
   // Words may repeat what Planning has as moved.
   const plannedMoves = moved.filter((m) => m.source === 'planning').map(byAfter);
   const alsoAdded = sum([...planning.values()].map((p) => p.squareFeet));
@@ -289,7 +291,8 @@ function addedBy(
   const found = read.map(({ of }) => of).filter((of) => !isNone(of));
   const given = [...stated, ...found.filter((of) => !isShort(of))].filter((of) => !isNone(of));
   const sound = given.filter((of) => !isShort(of));
-  const isAside = given.length > 0 && isShort(given[0]) && sound.length > 0;
+  const isAside =
+    given.length > 0 && isShort(given[0]) && (sound.length > 0 || total(given[0]) > LARGE);
   const [first = {}, ...passed] = isAside ? sound : given;
   const aside = (['planning', 'words'] as const).filter(
     (_, i) => isAside && !isNone(stated[i]) && isShort(stated[i])
@@ -310,7 +313,13 @@ function addedBy(
   if (isNone(first))
     return {
       added: {},
-      flags: isTold ? ['told-as-moved'] : found.length > 0 ? ['cost-too-low'] : [],
+      flags:
+        isTold && !isAside
+          ? ['told-as-moved']
+          : [
+              ...(aside.includes('planning') ? (['planning-set-aside'] as const) : []),
+              ...(isAside || found.length > 0 ? (['cost-too-low'] as const) : [])
+            ],
       ...{ looked, aside }
     };
 
