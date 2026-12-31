@@ -8,7 +8,7 @@
     {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "ce1585b9610380a5c6643882caa31d06a1dafed87ba915aedcb5c2c59fc34be9"
+      "sha256": "e3bec08f9062506ecd3d1a48cead598c8d1a90fbd88cb27a465199a05e2e11d2"
     },
     {
       "bucket": "state",
@@ -76,10 +76,10 @@
     "standing": [
       {
         "path": "replay/hand/standing-2005.json",
-        "sha256": "26a049e006266c59dbe985c388a51ee3b7784cac8dd41243744b81bc634a99ce"
+        "sha256": "19c2972a6e63e56fd929aa7d4cbbe79c3fed336df644083b7fcae4bee8055f0f"
       }
     ]
   },
-  "key": "bce701bb148b1faa",
+  "key": "24b5f828172fd47e",
   "schema": 1
 }
