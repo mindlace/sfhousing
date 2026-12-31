@@ -622,10 +622,17 @@ What part 4 has to decide or work out:
 - **No figure at all.** An open building, or a garage made into homes, that no source sizes has no
   estimate. `none` says why, and `cost-too-low` that floor is missing. For the 4,039 garages, an
   estimate a home from those that state one is worth weighing.
-- **`unknown` use.** 7.2 million of the 74.3 million square feet built in 2005 to 2025 are in
+- **`unknown` use.** 7.2 million of the 73.2 million square feet built in 2005 to 2025 are in
   buildings whose uses nothing splits. A score by use needs a line for it.
-- **Approved is not built.** 758 finished buildings, a third of all the floor of those sized, have
-  Planning's figure as approved, whole. Another 241 have a share of one, 6.7 million square feet.
+- **Approved is not built.** 740 finished buildings, three tenths of all the floor of those sized,
+  have Planning's figure as approved, whole. Another 235 have a share of one, 5.8 million square
+  feet.
+- **Planning's figure alone is often of more than the building**: a campus, a whole case, a plan
+  given up. The large ones were read and mended by hand. 243 smaller ones of 2005 to 2025 stay as
+  they are, about 3 million square feet with no roll or shape within 1.5 times.
+- **Two towers told as one.** `permit:201606149952` is `sameAs` `permit:201606149954`, whose size by
+  hand holds both, so a count of buildings that leaves out `sameAs` loses one. Nobody has looked for
+  others.
 
 ## The files
 
