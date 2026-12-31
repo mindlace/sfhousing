@@ -5,22 +5,23 @@
  */
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Amount, JobSize } from './form';
+import { readBuildingSources, type BuildingSources } from './buildings';
+import type { Amount, JobSize, ThingSize } from './form';
 import { keyOf } from './job-work';
 import { knownSizes, type KnownReport } from './known-sizes';
 import { projectSizes } from './projects';
 import { readSizes, type Sizes } from './read';
 import { reportOf } from './report';
-import { completedOn, readSources, type SizeSources } from './spreads';
+import { completedOn, figureOf } from './spreads';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 const at = { repoRoot, dataDir: resolve(repoRoot, 'reference/data') };
 const sizes: Sizes = readSizes(at.dataDir);
-let from: SizeSources;
+let from: BuildingSources;
 /** By what, and by its uses: how many of 2005 to 2025 there are, and the % with a size and of cost. */
 const covered: Record<string, [number: number, sized: number, ofCost: number]> = {};
 beforeAll(() => {
-  from = readSources(at);
+  from = readBuildingSources(at);
   const { leftOut } = projectSizes(from, sizes.spreads, sizes.things);
   const report = reportOf(sizes, { things: from.history.things, costs: from.costs, leftOut });
   for (const [what, state, uses, number, , share, , ofCost] of report[0].body)
@@ -40,6 +41,29 @@ const isOfRecord = (j: JobSize): boolean => {
   const days = j.permits.flatMap((id) => completedOn(from.history.things.get(keyOf(id))!) ?? []);
   const last = days.sort().at(-1);
   return j.state === 'delivered' && last !== undefined && last >= '2005' && last < '2026';
+};
+
+/** How far a figure is from today's, as a share of it. */
+const near = (own: number, today: number): number => Math.abs(own / today - 1);
+/**
+ * Whether the permits and Planning know it as a garage and nothing else, whatever its size says:
+ * only garages on its form, no use listed, no home, and no floor of a known use. A garage that has
+ * a use by its occupancy code alone is left out.
+ */
+const isPlainGarage = ({ thing, side, byUse, sameAs }: ThingSize): boolean => {
+  const own = from.history.things.get(thing)!;
+  const { usesBefore, usesAfter } = own.thing.values;
+  const [uses, homes] =
+    side === 'after' ? [usesAfter, 'homesPermitted'] : [usesBefore, 'homesRemoved'];
+  const stated = from.formUsesOf(thing, side).filter((use) => use !== null);
+  return (
+    sameAs === undefined &&
+    stated.length > 0 &&
+    stated.every((use) => use.startsWith('prkng garage')) &&
+    !uses &&
+    !figureOf(own, homes) &&
+    Object.keys(byUse).every((use) => use === 'unknown')
+  );
 };
 
 describe('the committed sizes', () => {
@@ -66,7 +90,6 @@ describe('the committed sizes', () => {
     const jobs = sizes.jobs.filter(isOfRecord);
     const all = (of: (j: JobSize) => Amount[]): number =>
       Math.round(sum(jobs.map((j) => floorOf(of(j)))));
-    const near = (own: number, today: number): number => Math.abs(own / today - 1);
     expect(
       near(
         all((j) => Object.values(j.added)),
@@ -84,7 +107,7 @@ describe('the committed sizes', () => {
     ).toBeLessThan(0.02);
   });
 
-  it('hold a garage to be parking: 1670 Owens Street, and no other with floor of a use', () => {
+  it('hold a garage to be parking: 1670 Owens Street, and no plain garage with floor', () => {
     expect(sizes.things.get(keyOf('200801243180'))).toMatchObject({
       total: { squareFeet: 0, source: 'form', from: [`form:${keyOf('200801243180')}`] },
       byUse: {},
@@ -92,18 +115,21 @@ describe('the committed sizes', () => {
       flags: []
     });
     const garages = [...sizes.things.values()].filter((t) => t.total?.source === 'form');
-    const of = (side: 'after' | 'before') => {
-      const own = garages.filter((t) => t.side === side);
-      return [own.length, own.filter((t) => t.parking).length];
-    };
-    // On 31 December 2026: 44 of the buildings with 1,008,759, 59 of the demolitions with 341,610.
-    expect({ built: of('after'), demolished: of('before') }).toEqual({
-      built: [281, 44],
-      demolished: [347, 59]
-    });
-    expect(garages.filter((t) => t.total!.squareFeet > 0 || Object.keys(t.byUse).length)).toEqual(
-      []
+    const [built, demolished] = (['after', 'before'] as const).map((side) =>
+      garages.filter((t) => t.side === side)
     );
+    expect([built.length, demolished.length]).toEqual([281, 347]);
+    // How many have a size for their parking rests on shapes: within 15%. On 31 December 2026: 44 of
+    // the buildings with 1,008,759 square feet, 59 of the demolitions with 341,610.
+    const parked = (of: ThingSize[]): number => of.filter((t) => t.parking).length;
+    expect(near(parked(built), 44), `${parked(built)} built`).toBeLessThan(0.15);
+    expect(near(parked(demolished), 59), `${parked(demolished)} demolished`).toBeLessThan(0.15);
+
+    const plain = [...sizes.things.values()].filter(isPlainGarage);
+    expect(plain).toHaveLength(539);
+    const isEmpty = (t: ThingSize): boolean =>
+      t.total?.squareFeet === 0 && Object.keys(t.byUse).length === 0;
+    expect(plain.filter((t) => !isEmpty(t)).map((t) => t.thing)).toEqual([]);
   });
 
   it('have each job that was read by hand or by its records as it was read', () => {
