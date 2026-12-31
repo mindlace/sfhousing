@@ -15,9 +15,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A plain long shed with one roof falling to -x: the model is that, and lies on the points on all four sides, where today's roof is flat.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

@@ -32,9 +32,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The low box with its parapet all round, the four skylights, the small street awning and the open canopy at the back are as in the points and photos, and it rightly goes on to the parapets that the map cuts off on +x and -y.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

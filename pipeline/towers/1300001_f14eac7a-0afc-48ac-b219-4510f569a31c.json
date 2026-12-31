@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The long hipped roof with its wider north half is right to the eaves; the three patches are the trees along the west side, and only small roof vents are left out.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

@@ -28,9 +28,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The gabled front range with its raised end walls, the flat-roofed block behind it with its parapet and the roof hatch lie on the points and match both photos. The front eave comes out about 1 m further than the model's and a 1.5 m wide chimney is left out, both small.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

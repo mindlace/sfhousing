@@ -24,9 +24,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "Sloping flat roof, long low gabled monitor, street parapet and the roof unit are all right. The high row of points along -y is the taller neighbour's wall, which the model rightly leaves out and today's shape wrongly draws as a fin.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

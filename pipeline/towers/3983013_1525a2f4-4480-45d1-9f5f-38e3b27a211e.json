@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The low domed roof with its four slopes, the thin parapet and the walls follow the points; the one wall that is off is off by 0.3 m, which nobody would see. What it leaves out is a duct and a small box on the roof, and today's shape has a broken, uneven roof.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

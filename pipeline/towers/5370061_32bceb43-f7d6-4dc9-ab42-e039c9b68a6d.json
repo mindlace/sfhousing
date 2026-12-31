@@ -44,9 +44,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The low flat halls, the ridged shed with its raised roof strip and the front block by the yard are all in place and match the points. The high strip along +x is really the edge of the neighbour's taller building, but it stands against that building at the same height and would not be seen as a fault.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

@@ -34,9 +34,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The low gabled pier shed with its raised ridge, west dock and canopy is right, and patch 1 is the Bay Bridge overhead, which today's shape draws as a tower. The south-east corner, hidden under the bridge, is up to about 3 m short, which would hardly be noticed; the roof ducts are left out.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

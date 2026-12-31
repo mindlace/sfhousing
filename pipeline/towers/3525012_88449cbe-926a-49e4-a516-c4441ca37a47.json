@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A barrel-vaulted shed behind a flat, higher front block with a recessed ground floor, as the points and photos show; the tall points at the -x, -y corner are the neighbour's wall and the red band along +y is the neighbour's roof. Today's shape breaks the vault into crooked facets.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

@@ -37,9 +37,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The long hipped-and-gabled barrack with both cross gables, six dormers, eaves and chimney is clean and right. Only the two shallow bays or balconies, about 4 m wide and 1 m deep, on the -x gable ends are left out, a small fault.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

@@ -30,9 +30,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A plain warehouse box with a slightly crowned roof and a thin parapet, right in outline and height on every side; only the neighbour's low gable edge and small skylights are left out.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

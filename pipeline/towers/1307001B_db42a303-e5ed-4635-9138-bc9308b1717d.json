@@ -50,9 +50,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The two gabled wings, round stair tower with its glass cone, both chimneys, the garden terraces and the hipped side room follow points and photos; only a shallow one-storey bay on the garden side (x 0 to 1, y -14 to -10, 0.7 m deep) is left out, which is not seen from across the street.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

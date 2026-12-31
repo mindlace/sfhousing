@@ -42,9 +42,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The corner block with its cornice on two streets, the shallow notch in the -x wall, the stair house and the ducts are all where the points and photos have them; the high band on the -y side is the taller neighbour's wall and is rightly left out.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

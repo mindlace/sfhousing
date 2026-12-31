@@ -25,9 +25,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The long low shed with its gabled roof, flat front strip and squared rear corners is right in form and height, and cleaner than today's shape. The rear wall stands about 0.9 m and the north wall about 0.7 m too far in, which nobody would see from across the street.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

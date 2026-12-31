@@ -23,9 +23,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The block, its parapet and its two roof houses stand where the points and both photos have them. Both patches are the edge of the taller west neighbour, seen on the photo as that building's own roof, so the model is right to stop short of the mapped line; today's shape draws that strip as a false high wall.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

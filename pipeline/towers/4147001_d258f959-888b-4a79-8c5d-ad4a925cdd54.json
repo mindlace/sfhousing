@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A plain flat-roofed corner block with low parapets on its two streets, at the right height. Patch 1 is the taller building next door, rightly left out where today's shape takes a slice of it; the back wall stands about 1 m too far in over a lower neighbour, too little to notice.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

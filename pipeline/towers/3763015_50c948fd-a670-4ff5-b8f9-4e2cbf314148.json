@@ -36,9 +36,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The long shed with its low hipped roof, front parapets and roof units is as the points and photos show; patch 1 is the parapet of the taller building next door. The whole stands about 0.7 m too far to the +x side, which nobody would see from across the street.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

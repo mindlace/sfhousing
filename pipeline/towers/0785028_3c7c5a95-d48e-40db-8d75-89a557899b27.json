@@ -40,44 +40,43 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 15.19,
+        "areaM2": 14.38,
         "bounds": [
-          3.66,
-          16.89,
-          9.91,
-          19.39
+          3.61,
+          17.12,
+          9.61,
+          19.37
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.97
         }
-      }
-    ],
-    "unexplained": [
+      },
       {
         "kind": "missing",
-        "areaM2": 11.13,
+        "areaM2": 13.06,
         "bounds": [
-          10.66,
-          -6.11,
-          12.91,
-          -1.36
+          10.61,
+          -6.13,
+          13.11,
+          -0.88
         ],
         "named": {
-          "share": 0.68,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.82
         }
       }
     ],
+    "unexplained": [],
     "hashes": {
-      "shape": "f2d0b579541a97d1f58080234750f18f4759191697c3361a0c5b437a4a03fc59",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "shape": "20a77cedd346aca24d443dccc343fdcea58fe355d17b8ed3ac0ea7f3e44b30c3",
+      "outside": "ae2ad2027654b2cd9d8e508a707ed04f7cfbc23975489150293ee386af10eac3",
       "points": "25841f3d61774ad659818072425936b56378040bfd474fc6f886d871a67b70d6"
     }
   },
@@ -86,18 +85,21 @@
       "shape": "20a77cedd346aca24d443dccc343fdcea58fe355d17b8ed3ac0ea7f3e44b30c3",
       "today": "78e8d3895bc7cd973eb9f5f5df3365366ca8d4f41a2d8f156add27e7d1b88984",
       "points": "25841f3d61774ad659818072425936b56378040bfd474fc6f886d871a67b70d6",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "12c6937a3bbe7d461300a4df5878b6572f98abb3723ffc76fd71aa304019c873"
     },
-    "points": 76970,
-    "trees": null,
+    "points": 73855,
+    "trees": {
+      "places": 2,
+      "points": 3090
+    },
     "today": {
-      "wallM": 1.345,
-      "roofM": 0.805,
+      "wallM": 0.768,
+      "roofM": 0.685,
       "triangles": 12
     },
     "model": {
-      "wallM": 1.227,
-      "roofM": 0.503,
+      "wallM": 0.379,
+      "roofM": 0.362,
       "triangles": 56
     }
   }

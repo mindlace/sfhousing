@@ -47,9 +47,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A stadium's stand with its press box: the curved upper storey, the low wings, the back walls and the sloping seats all follow the points and the photo, where today's shape is a flat block. Patch 1 is the separate white shed behind the stand; the lowest rows left out lie under the map's ground.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

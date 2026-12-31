@@ -54,25 +54,10 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 29.63,
-        "bounds": [
-          -17,
-          -16.26,
-          -6,
-          -13.76
-        ],
-        "named": {
-          "share": 0.99,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [],
     "hashes": {
       "shape": "f89eb7c4535352b69931697c13af0f2786d7675f00be32526be41efa394696e5",
@@ -82,24 +67,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6597a74fd6198bdbce64d9269be8a6944a8e3f1be2dd3722c7bef4fe7679a76c",
-      "today": "af12dd7e1ea8c0f0e5e739d5ae1f5515322fb2519c1ea002a482ad222a209daa",
-      "points": "fb123cf9ef55567e775ef767fc40cceddad58c7c394d1b8ca19f013f58d98bcf",
-      "trees": "af51ea5a31d9146ecf8911425ece0634bcd90fbace1cc1542bbd25800bb88ed6"
+      "shape": "f89eb7c4535352b69931697c13af0f2786d7675f00be32526be41efa394696e5",
+      "today": "074358b65535bbb7160cb72c4223e76b93f4a265743e99350615fabf1969f326",
+      "points": "0f8584f5547ff0fe19f5a18dd62cccf337d9b778c4dff77ea5c1e3e23afaa95e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 71688,
-    "trees": {
-      "places": 1,
-      "points": 2506
-    },
+    "points": 68462,
+    "trees": null,
     "today": {
-      "wallM": 0.455,
-      "roofM": 0.167,
-      "triangles": 288
+      "wallM": 0.354,
+      "roofM": 0.151,
+      "triangles": 316
     },
     "model": {
-      "wallM": 0.35,
-      "roofM": 0.137,
+      "wallM": 0.265,
+      "roofM": 0.081,
       "triangles": 310
     }
   }

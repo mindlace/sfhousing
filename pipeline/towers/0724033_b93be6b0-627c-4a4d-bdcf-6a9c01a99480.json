@@ -37,9 +37,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The gabled church with its small spire, the low link and the mansard block with its two hipped corner turrets are all of the right form and place, far cleaner than today's. The one patch is a street tree.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

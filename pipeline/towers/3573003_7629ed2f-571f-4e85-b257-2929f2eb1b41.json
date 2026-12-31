@@ -59,9 +59,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The long white bar over its low base, the angled stair block, the two stubs at the ends, the sloped red roofs along the street and the raised court all stand as in the photos and the points. The red bands at the edges are neighbours' walls, trees and cars.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

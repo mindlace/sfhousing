@@ -46,9 +46,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The slightly slanted block, its parapet, the light well on the -x side, the skylights and the ducts match the points and both photos; walls are at most 0.4 m out. Only thin sign or screen frames on the roof are left out or simplified.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

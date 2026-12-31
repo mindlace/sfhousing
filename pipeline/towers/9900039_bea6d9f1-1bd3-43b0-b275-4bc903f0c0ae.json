@@ -43,9 +43,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The pier building's long sheds, the hipped upper roofs, the angled front and the corner cap are all there with walls on the points; the band round it is the upper walkway, which is no part of the house.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

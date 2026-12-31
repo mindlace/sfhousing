@@ -28,9 +28,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The shallow ridged metal shed with its notch and the long loading canopy matches points and photos to within centimetres. The high line of points along +y is the taller neighbour's wall, which today's shape wrongly draws as a fin.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

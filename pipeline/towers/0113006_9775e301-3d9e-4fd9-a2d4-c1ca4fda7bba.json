@@ -29,9 +29,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A low box with parapets, a flat west roof and a hipped raised east roof, as in the points and photos; patch 1 is a tree over the roof, and the west wall about 0.6 m too far in would not be seen from across the street.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

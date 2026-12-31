@@ -15,9 +15,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "It is a plain flat-roofed box in the points and in both photos, and the model is that box at the right place and height. What stands outside it is a corner tree, a yard canopy and the sidewalk.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

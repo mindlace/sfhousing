@@ -55,9 +55,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The hipped upper storey with its bay, the round-ended room, the hipped side wing, the flat-roofed wings and the open entrance porch all match points and photos, cleaner than today's. Patches 1 and 2 are the crown of the big tree over the corner.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

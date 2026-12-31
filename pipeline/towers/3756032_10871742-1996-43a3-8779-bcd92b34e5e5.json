@@ -27,9 +27,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The square block, its slightly dished roof, the parapets, the front cornice and the two awnings follow the points and both photos; the outline's slanted north (+y) side lies over the neighbour's lower roof and the model rightly stops at the wall. The low parapet is left out on half of the +y side, which nobody would see.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

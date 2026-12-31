@@ -29,9 +29,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The flat-roofed block, the notches of its long sides, the sloped stair tower on the east side and the roof plant all stand where the points show them, and the walls agree within 0.1 m. Patch 1 is a tree, and the footbridge that comes in at the west side lies outside the outline, where today's shape has none either.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

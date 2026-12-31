@@ -52,9 +52,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The bowed roof with its sloped edges, the front parapet, the roof decks and the sheds are where the points and photo have them; the high wall left out along +x is the neighbour's parapet, which today's shape wrongly takes in.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

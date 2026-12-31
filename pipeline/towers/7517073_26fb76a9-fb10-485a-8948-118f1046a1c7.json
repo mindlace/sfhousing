@@ -31,9 +31,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The flat roof, the stepped side walls, both sloped stair tops and the roof box are all there, and the walls lie on the points. The one patch is a tree over the south porch.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

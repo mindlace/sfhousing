@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The low flat building with its slightly sagging roof, front parapet and the raised skylight roof at the north side matches the points and both photos. Only small roof units are left out; the roofed link to the building on the north is not drawn, but it stands between the two and is no plain part of this one.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

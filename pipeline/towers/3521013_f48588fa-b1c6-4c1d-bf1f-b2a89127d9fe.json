@@ -34,9 +34,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The low white block with its parapet, corner stair house and hatch is right and unchanged in 2025. Patches 1 and 2 are the edge of the higher dark-roofed neighbour, which the model rightly leaves out and today's shape draws as a jagged wall.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

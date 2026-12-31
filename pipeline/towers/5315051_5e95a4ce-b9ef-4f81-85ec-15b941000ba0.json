@@ -23,9 +23,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A warehouse with a low ridged roof that bends down to a gutter behind an even parapet: the model has all of it within a few tenths of a metre and is cleaner than today's shape. Only skylights and vents are left out.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

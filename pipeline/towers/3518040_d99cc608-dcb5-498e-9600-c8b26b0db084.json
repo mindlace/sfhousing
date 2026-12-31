@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "A plain square block with a flat roof and a parapet all round, as in the points and both photos; the model stands only about 0.3 m into the neighbours on the south and west, against walls nobody sees, and the higher points at the south belong to the taller neighbour.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

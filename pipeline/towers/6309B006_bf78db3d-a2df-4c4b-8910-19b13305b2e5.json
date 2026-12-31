@@ -41,9 +41,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The supermarket's flat roof, its long barrel vault, the two low roofs at the loading side and the lean-to are all right in place and height. Patch 1 is a shed in a neighbour's back yard, rightly left out; only roof plant is missing.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

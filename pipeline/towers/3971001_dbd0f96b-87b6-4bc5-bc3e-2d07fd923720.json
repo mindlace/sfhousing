@@ -51,9 +51,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The bus yard's parking deck with its long shop block, office wing, parapets and gate opening is right; patches 2 to 13, 15 and 16 are parked trolley buses with their poles, 17 a van, 1 and 14 street trees. Today's shape draws some of the buses as building.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {

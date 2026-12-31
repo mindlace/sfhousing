@@ -81,9 +81,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The tapering tower with its sloped lower wing, the diagonal ribs, the open floor at about 148 m, the jagged crown and the spire are all there. Patches 1 to 10 lie on steep leaning faces, where a small shift gives a large height difference (at 1 the beams went through the glass), and 11 is rooftop plant.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [

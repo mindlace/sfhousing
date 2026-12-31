@@ -48,9 +48,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
+    "by": "owner",
     "date": "2026-12-30",
-    "why": "The L of the building, its sloping roof, the two roof screens, the party wall with its high end and the low shed on the -x side (mapped as a separate building) match the points and both photos. Left out are the roof ducts and a small box of some 3 by 3 m against the rear wall at x -12.5 to -9, y -15 to -12, hidden from the street.",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
