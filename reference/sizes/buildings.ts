@@ -97,7 +97,17 @@ export function buildingInputs(
   repeats: ReadonlyMap<string, string>
 ): Map<string, BuildingInputs> {
   const { things, projects, projectOf } = from.history;
-  const { byLot, alone } = holdersOf(from, repeats);
+  const { byLot, byCase, alone } = holdersOf(from, repeats);
+  /** Where something is taken down: the lots, projects and cases of the live demolitions. */
+  const cleared = new Set(
+    [...things]
+      .filter(([, s]) => s.thing.values.kind === 'demolition' && stateOf(s) !== 'ended')
+      .flatMap(([key, s]) => [
+        ...lotsOf(s).map((lot) => `lot:${lot}`),
+        ...(from.cases.get(key) ?? []),
+        projectOf.get(key) ?? key
+      ])
+  );
   /** A case may be tied only to a permit that repeats the building. */
   const casesOf = new Map(from.cases);
   for (const [key, kept] of repeats) {
@@ -123,6 +133,13 @@ export function buildingInputs(
     const texts = [key, ...cases].flatMap((k) => from.wordsOf(k).texts);
     const codeOnly = codeOnlyUses(uses, { codes, texts, sized });
     return { uses: uses.filter((u) => !codeOnly.includes(u)), codeOnly };
+  };
+
+  const isBesideOld = (key: string, s: ThingSummary): boolean => {
+    const [first] = casesOf.get(key) ?? [];
+    const others = (byCase.get(first ?? '') ?? []).filter((k) => k !== key);
+    const places = [first, projectOf.get(key), ...lotsOf(s).map((lot) => `lot:${lot}`)];
+    return others.length === 0 && !places.some((at) => at !== undefined && cleared.has(at));
   };
 
   const rollOf = (key: string, s: ThingSummary): number | null => {
@@ -157,6 +174,7 @@ export function buildingInputs(
       rooms: from.rooms.get(key) ?? 'not-said',
       lots,
       cases: (casesOf.get(key) ?? []).map((c) => things.get(c)!),
+      besideOld: isBesideOld(key, s),
       beside: [],
       roll: isEnded ? null : rollOf(key, s),
       ...shape,

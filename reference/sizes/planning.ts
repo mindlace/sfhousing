@@ -39,6 +39,11 @@ export interface BuildingInputs {
    * approval is not needed, since for many cases the City's list records no decision.
    */
   cases: ThingSummary[];
+  /**
+   * Whether its case is of its work alone and nothing is taken down for it, so that what stood
+   * there stays; not so where it is left out.
+   */
+  besideOld?: boolean;
   /** The buildings of its project and those its case is of, itself among them. */
   beside: BuildingInputs[];
   /** Square feet, alone on its lots: the first roll that shows the building. */
@@ -294,6 +299,30 @@ export function isOutsideBand(
 const isOverBand = (b: BuildingInputs, housing: number, { housingPerHome }: Spreads): boolean =>
   housing > housingPerHome.high * figureOf(b.summary, 'homesPermitted')!;
 
+/**
+ * A new building on the lot of one that stays: the case is of the homes of both, and gives the
+ * floor of both, so the floor that it adds is the new one's. Null where any of that is not so.
+ */
+function growthOf(b: BuildingInputs, planningCase: ThingSummary): PlanningFloor | null {
+  if (!b.besideOld) return null;
+  const [before, after] = (['before', 'after'] as const).map((side) =>
+    columnsOf(planningCase, side)
+  );
+  const stood = sum(Object.values(before));
+  const falls = usesOf(before).some((use) => (after[use] ?? 0) < before[use]!);
+  const byUse = Object.fromEntries(
+    usesOf(after).flatMap((use) => {
+      const grown = after[use]! - (before[use] ?? 0);
+      return grown >= LEAST_COLUMN ? [[use, grown]] : [];
+    })
+  );
+  if (stood < LEAST_COLUMN || falls || usesOf(byUse).length === 0) return null;
+  const from = (['after', 'before'] as const).flatMap((side) =>
+    planningFigures(planningCase, side).flatMap((f) => (f.use in byUse ? [f.id] : []))
+  );
+  return { case: thingKey(planningCase.thing.about), byUse, parking: 0, from };
+}
+
 export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   const nothing: PlanningPart = {
     floor: null,
@@ -308,11 +337,14 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   };
   const found = figureFor(b);
   if (!found) return nothing;
-  const { floor: whole, tooSmall, none } = floorOf(found);
   const { planningCase, sharers, all } = found;
+  const { floor: stands, tooSmall, none } = floorOf(found);
   const flags: Flag[] = tooSmall ? ['planning-set-aside'] : [];
-  if (usesOf(whole.byUse).length === 0) return { ...nothing, flags, why: 'no-floor-after' };
-  if (isMissingFor(planningCase, all))
+  if (usesOf(stands.byUse).length === 0) return { ...nothing, flags, why: 'no-floor-after' };
+  const isMissing = isMissingFor(planningCase, all);
+  const growth = isMissing && sharers.length === 1 ? growthOf(b, planningCase) : null;
+  const whole = growth ?? stands;
+  if (!growth && isMissing)
     return {
       ...{ ...nothing, isMissing: true, flags: ['planning-set-aside'] },
       why: 'buildings-missing'
@@ -327,7 +359,7 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   if (!share) return { ...nothing, flags, why: 'no-floor-of-it' };
   const { floor } = share;
   // The project has the homes, but the others of it are sized by a case of their own.
-  if (isMissingFor(planningCase, sharers)) flags.push('planning-more-homes');
+  if (!growth && isMissingFor(planningCase, sharers)) flags.push('planning-more-homes');
   if (isOutsideBand(b, floor.byUse.housing, spreads)) {
     // Over it, a figure for just the homes of its buildings is no whole site's: large homes.
     const isTheirs = hasSameHomes(

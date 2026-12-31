@@ -16,6 +16,7 @@ const [A, B, C] = ['permit:201301010001', 'permit:201301010002', 'permit:2013010
 const CASE = 'case:2012.0001';
 
 type Options = NonNullable<Parameters<typeof buildingSources>[1]>;
+type Members = Parameters<typeof buildingSources>[0];
 /** One building and its case. */
 function one(
   columns: Record<string, number>,
@@ -278,6 +279,48 @@ describe('sharePlanning', () => {
     expect(byUse(shared(two))).toMatchObject({
       [A]: { housing: Math.round((400_000 * first) / (first + second)) }
     });
+  });
+
+  it('sizes a new home beside a house that stays by the growth of the floor', () => {
+    const site = { 'floorAreaBefore:housing': 2_000, 'floorAreaAfter:housing': 5_700 };
+    const of = (columns: Record<string, number>, ...more: Members) => {
+      const from = buildingSources(
+        [
+          building({ uses: 'housing', homes: 1 }),
+          planning({ ...site, homesAppliedFor: 2, ...columns }),
+          ...more
+        ],
+        { cases: Object.fromEntries([[A, [CASE]], ...more.map(([t]) => [t.key, [CASE]])]) }
+      );
+      return planningOf(buildingInputs(from, spreads, new Map()).get(A)!, spreads);
+    };
+    expect(of({})).toMatchObject({
+      floor: {
+        byUse: { housing: 3_700 },
+        from: [
+          `figure#${CASE}:floorAreaAfter:housing:5700`,
+          `figure#${CASE}:floorAreaBefore:housing:2000`
+        ]
+      },
+      ...{ source: 'planning', isTotal: true, isMissing: false, flags: [], why: null }
+    });
+    const missing = { floor: null, isMissing: true, why: 'buildings-missing' };
+    // Nothing stood there; some of it goes; what is new is no floor.
+    expect(of({ 'floorAreaBefore:housing': 0 })).toMatchObject(missing);
+    expect(of({ 'floorAreaBefore:retail': 900, 'floorAreaAfter:retail': 0 })).toMatchObject(
+      missing
+    );
+    expect(of({ 'floorAreaAfter:housing': 2_250 })).toMatchObject(missing);
+    // The case is of other work too, or something is taken down for it.
+    const beside = (kind: string): Members[number] => [
+      {
+        key: 'permit:201201010009',
+        values: { kind, state: 'delivered', lots: '0001001', addsFloorArea: 'yes' }
+      },
+      'one'
+    ];
+    expect(of({}, beside('alteration'))).toMatchObject(missing);
+    expect(of({}, beside('demolition'))).toMatchObject(missing);
   });
 
   it('gives a use to the buildings whose permits name it, or to all when none does', () => {
