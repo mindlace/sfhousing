@@ -76,10 +76,7 @@ const THING_STEPS: Record<
   Exclude<FloorStep, 'added'>,
   { kind: ThingKind; event(thing: Thing): DatedEvent | null }
 > = {
-  authorised: {
-    kind: 'building',
-    event: (thing) => eventOf(thing, 'authorised')
-  },
+  authorised: { kind: 'building', event: (thing) => eventOf(thing, 'authorised') },
   completed: { kind: 'building', event: finishedOf },
   demolished: { kind: 'demolition', event: finishedOf }
 };
@@ -96,7 +93,8 @@ function addedItems(jobs: FloorJob[], uses: readonly FloorUse[]): Counted[] {
         ? [{ event, sizes: [], unsized: true, chance }]
         : [];
     const sizes = uses.map((use) => job.added[use]).filter(isKnown);
-    return sizes.length > 0 ? [{ event, sizes, unsized: false, chance }] : [];
+    const isAny = sizes.some((s) => s.squareFeet > 0);
+    return isAny ? [{ event, sizes, unsized: false, chance }] : [];
   });
 }
 
@@ -196,7 +194,9 @@ function periodsOf(context: MeasureContext, by: 'year' | 'group'): Period[] {
   if (by === 'year') return years.map((year) => ({ cell: String(year), from: year, to: year }));
   const [first, last] = [years[0], years[years.length - 1]];
   return YEAR_GROUPS.map(({ cell, from, to }) => ({
-    ...{ cell, from: Math.max(from, first), to: Math.min(to, last) }
+    cell,
+    from: Math.max(from, first),
+    to: Math.min(to, last)
   })).filter(({ from, to }) => from <= to);
 }
 

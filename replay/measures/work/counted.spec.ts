@@ -223,6 +223,8 @@ describe('what counts as floor', () => {
     ]);
     expect(floorItems(history, 'authorised', ['office', 'unknown'])).toEqual([]);
     expect(floorItems(history, 'authorised', ['retail'])).toHaveLength(1);
+    const none = job({ events: { completed: '2012' }, added: { office: exactly(0) } });
+    expect(floorItems(historyOf([], { jobs: [none] }), 'added', ['office', 'unknown'])).toEqual([]);
   });
 
   it('never counts parking', () => {

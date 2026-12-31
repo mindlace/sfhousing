@@ -248,10 +248,12 @@ export function runsOf(
   sameEveryRun?: boolean
 ): Runs {
   const measured = new WeakMap<ReplayedHistory, Reading[]>();
+  // Only the values of a run are read, and a sum's range takes time.
+  const valuesOnly: MeasureContext = { ...context, ranges: false };
   const runs: Reading[][] = [];
   const cannotSay = new Set<CannotSay>();
   for (const history of histories) {
-    const readings = measured.get(history) ?? measure(history, context);
+    const readings = measured.get(history) ?? measure(history, valuesOnly);
     measured.set(history, readings);
     const differs = sameEveryRun && runs.length > 0 ? differsAt(runs[0], readings) : null;
     if (differs !== null) {
