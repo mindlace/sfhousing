@@ -31,6 +31,7 @@ export type Why =
   | 'no-homes-column'
   | 'several-works'
   | 'floor-stays'
+  | 'over-its-lots'
   | 'columns-set-aside'
   | 'no-change-told'
   | 'none-stated'

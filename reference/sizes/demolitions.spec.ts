@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sizesOfDemolitions, type DemolitionSources } from './demolitions';
+import { readDemolitions, sizesOfDemolitions, type DemolitionSources } from './demolitions';
 import type { Role } from './figures';
 import { thingSizeSchema, type ThingSize } from './form';
 import {
@@ -302,6 +302,79 @@ describe("Planning's floor before the work", () => {
     expect(of([{}, {}], { office: 8_000 }, { cases }, third)[A].total).toBeNull();
     // Over 2,000 square feet a home: it is of more than these 4.
     expect(of([homes(3), homes(1)], { housing: 9_000 })[A].total).toBeNull();
+    // One that names homes and states none took one at least; one of shops took none.
+    const unstated = { uses: 'housing' };
+    expect(of([homes(3), unstated], { housing: 9_000 })[A].total).toBeNull();
+    expect(of([homes(3), unstated], { housing: 7_000 })[A].total?.squareFeet).toBe(3_500);
+    expect(of([homes(3), { uses: 'retail' }], { housing: 7_000 })[A].total).toBeNull();
+    // The homes of one that a roll sizes are in the figure too.
+    const sized = of([homes(1), homes(3)], { housing: 7_500 }, { rolls });
+    expect([A, OTHER].map((key) => sized[key].total?.squareFeet)).toEqual([2_500, 5_000]);
+  });
+
+  it('parts no more of a case than is left by what another case gives its demolitions', () => {
+    // As 1999.603: the second demolition goes by a case of its own, and is of this one too.
+    const [other, third] = ['case:2012.0002', 'permit:201201010003'];
+    const s = sizesOf(
+      [
+        demolition(),
+        demolition({ id: '201201010002', lots: '0001002' }),
+        demolition({ id: '201201010003', lots: '0001003' }),
+        planning({ 'floorAreaBefore:office': 100_000 }),
+        planning({ 'floorAreaBefore:office': 20_000 }, { id: '2012.0002' })
+      ],
+      { cases: { [A]: [CASE], [OTHER]: [other, CASE], [third]: [other, CASE] }, rolls: [] }
+    );
+    expect([A, OTHER, third].map((key) => s[key].total?.squareFeet)).toEqual([
+      80_000, 10_000, 10_000
+    ]);
+  });
+
+  it('gives no part of a site that mostly stays to a lot that could not hold it', () => {
+    // As the Produce Market: 336,774 square feet, of which two sheds are taken down.
+    const [shed, hall] = [A, OTHER];
+    const open = { state: 'open', days: { 'permit-filed': '2024-01-01' }, uses: 'industrial' };
+    const from = (texts: Record<string, string[]>, o: Options = {}): DemolitionSources => ({
+      ...buildingSources(
+        [
+          demolition(open),
+          demolition({ id: '201201010002', lots: '0001002', ...open }),
+          before({ industrial: 40_000 }, { industrial: 90_000 })
+        ],
+        {
+          ...{ cases: { [shed]: [CASE], [hall]: [CASE] }, rolls: [], texts },
+          // 5,382 and 21,528 square feet on the ground.
+          shapes: [piece(LOT), piece('0001002', { footprint: 2_000, volume: 16_000 })],
+          ...o
+        }
+      ),
+      roomsBefore: new Map()
+    });
+    const of = (...args: Parameters<typeof from>) =>
+      readDemolitions(from(...args), spreads).map(({ size, looked }) => ({
+        ...{ total: size.total?.squareFeet ?? null, none: size.none, flags: size.flags },
+        planning: looked[0]
+      }));
+    const stories = (one: string, two: string) => ({ [shed]: [one], [hall]: [two] });
+    // The least the footprint times the stories has been is 0.8 of the floor: 6,727 and 26,910.
+    const [aside, kept] = of(stories('demo (e) type vb 1 story market', 'demo one-story hall'));
+    expect(aside).toEqual({
+      ...{ total: null, none: 'no-source', flags: ['planning-set-aside'] },
+      planning: {
+        source: 'planning',
+        gives: { byUse: { industrial: 20_000 } },
+        why: 'over-its-lots'
+      }
+    });
+    // The other has its own part and no more.
+    expect(kept).toMatchObject({ total: 20_000, flags: [] });
+    expect(of(stories('demo 2 stories', 'demo'))[0].total).toBeNull();
+    expect(of(stories('demo 3 stories', 'demo'))[0].total).toBe(20_000);
+    // By the volume where no stories are told: 10,764 square feet, at the most 21,528.
+    expect(of({})[0].total).toBe(20_000);
+    expect(of({}, { shapes: [piece(LOT, { volume: 3_000 })] })[0].total).toBeNull();
+    // Nothing shows what stood there.
+    expect(of(stories('demo 1 story', 'demo'), { shapes: [] })[0].total).toBe(20_000);
   });
 
   it('is set aside where it is of more than the demolition', () => {

@@ -70,6 +70,7 @@ export const whyText: Record<Why, string> = {
   'no-homes-column': 'it has no column for the homes',
   'several-works': 'set aside: of several works, and nothing says which floor is whose',
   'floor-stays': 'set aside: of floor that stays',
+  'over-its-lots': 'set aside: more than what stands on its lots could hold',
   'columns-set-aside': 'set aside: of more than the job, no floor, or not what the job does',
   'no-change-told': 'it tells of no floor added, taken away or put to another use',
   'none-stated': 'none state its floor',

@@ -12,12 +12,13 @@ import {
   type ByUse,
   type Flag,
   type RollRun,
+  type SizeClass,
   type Spreads,
   type ThingSize
 } from './form';
 import type { Looked, LookedAt, Why } from './looked';
 import type { BuildingInputs } from './planning';
-import { amountFrom, reach } from './range';
+import { amountFrom, reach, SQUARE_FEET, squareFeetOf } from './range';
 import { roomsOf, usesByRooms, type Rooms } from './rooms';
 import { readSizesTable } from './rules';
 import { partsOf, shareByUse, type UseFloor } from './shares';
@@ -216,6 +217,38 @@ function wordsTotal({ words, class: of }: BuildingInputs, spreads: Spreads): Amo
 
 const homesTaken = (s: ThingSummary): number => figureOf(s, 'homesRemoved') ?? 0;
 
+const NUMBERS = 'one two three four five six seven eight nine ten'.split(' ');
+const STORIES = new RegExp(
+  `\\b(\\d+|${NUMBERS.join('|')})(?: ?\\(\\d+\\))?[ -]*stor(?:y|ie|ey)`,
+  'gi'
+);
+/** The most stories that words tell of; null where they tell of none. */
+function storiesIn(texts: string[]): number | null {
+  const told = texts
+    .flatMap((text) => [...text.matchAll(STORIES)].map(([, n]) => n.toLowerCase()))
+    .map((n) => (NUMBERS.includes(n) ? NUMBERS.indexOf(n) + 1 : Number(n)));
+  return told.length > 0 ? Math.max(...told) : null;
+}
+/**
+ * The most floor that what stood on a demolition's lots can have had: the footprint there times the
+ * stories its words tell, else the volume, each by the least that such a figure has been of the
+ * floor. Null where it was gone before the flight, or nothing shows what stood.
+ */
+function mostOnLots(
+  s: ThingSummary,
+  { shapes, wordsOf }: DemolitionSources,
+  key: string,
+  { class: of, spreads }: { class: SizeClass; spreads: Spreads }
+): number | null {
+  if (isFlown(completedOn(s))) return null;
+  const { footprint, volume } = shapeOf(shapes, lotsOf(s), LAST_BEFORE_FLIGHT);
+  const stories = storiesIn(wordsOf(key).texts);
+  if (footprint !== null && stories !== null)
+    return (footprint * SQUARE_FEET * stories) / spreads.footprint[of].low;
+  if (volume === null) return null;
+  return squareFeetOf(volume, 'shape', of, spreads) / spreads.shape[of].low;
+}
+
 /**
  * The size of each of some demolitions as a part of what they all took off their lots: by the homes
  * they took where all of them state them, else evenly. A part may be anything up to the whole.
@@ -241,11 +274,16 @@ interface CasePart {
   /** The ids of the figures. */
   from: string[];
 }
+/** The homes that a demolition took: one at the least where it names homes, or no use at all. */
+const homesAtLeast = (s: ThingSummary, uses: Use[]): number =>
+  Math.max(homesTaken(s), uses.length === 0 || uses.includes('housing') ? 1 : 0);
 /**
  * Planning's floor before the work, parted among the demolitions of the case that no other source
  * sizes, less what the others of it are known to have had. Each use goes to those that name it, or
  * all to all where one would get nothing: by the homes taken where all state them, else evenly.
- * Only of a case with no other work on what stood there, and not of housing over what homes have.
+ * Only of a case with no other work on what stood there, and not of housing over what the homes of
+ * all its demolitions have. A demolition of two cases has its part of the first, and those of the
+ * second share what that leaves.
  */
 function partsOfCases(
   from: DemolitionSources,
@@ -256,21 +294,32 @@ function partsOfCases(
 ): Map<string, CasePart> {
   const { things } = from.history;
   const out = new Map<string, CasePart>();
-  for (const [name, keys] of byCase) {
-    const kindOf = (key: string) => things.get(key)!.thing.values.kind;
+  const kindOf = (key: string): string => things.get(key)!.thing.values.kind;
+  const isFirst = (name: string, key: string): boolean => from.cases.get(key)![0] === name;
+  const demolitions = [...byCase].map(([name, keys]) => {
     const taken = keys.filter((key) => kindOf(key) === 'demolition');
+    return { name, keys, taken, isApart: taken.every((key) => isFirst(name, key)) };
+  });
+  // Those that share a demolition with another case come last, when its part there is known.
+  for (const { name, keys, taken } of [
+    ...demolitions.filter((c) => c.isApart),
+    ...demolitions.filter((c) => !c.isApart)
+  ]) {
     if (taken.length < 2 || keys.some((k) => kindOf(k) !== 'building' && !taken.includes(k)))
       continue;
     const own = taken
-      .filter((key) => !sizes.get(key)!.size.total && from.cases.get(key)![0] === name)
+      .filter((key) => !sizes.get(key)!.size.total && isFirst(name, key))
       .map((key) => ({ key, uses: usesOf(key), homes: homesTaken(things.get(key)!) }));
     if (own.length === 0) continue;
     const homes = own.map((d) => d.homes);
-    const most = homes.includes(0) ? Infinity : housingPerHome.high * sum(homes);
+    const most =
+      housingPerHome.high * sum(taken.map((key) => homesAtLeast(things.get(key)!, usesOf(key))));
     const gone = goneBy(things.get(name)!).gone.filter(
       ([use, n]) => use !== 'housing' || n <= most
     );
-    const known = sum(taken.map((key) => sizes.get(key)!.size.total?.squareFeet ?? 0));
+    const floorOfOne = (key: string): number =>
+      sizes.get(key)!.size.total?.squareFeet ?? sum(Object.values(out.get(key)?.byUse ?? {}));
+    const known = sum(taken.map(floorOfOne));
     const whole = sum(gone.map(([, n]) => n)) - known;
     if (gone.length === 0 || whole < LEAST_COLUMN * own.length) continue;
     const left = partsOf(
@@ -310,6 +359,8 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     const listed = (usesBefore ?? '').split(',').filter(Boolean) as Use[];
     return usesByRooms(listed, from.roomsBefore.get(key) ?? 'not-said');
   };
+  /** The parts of a case's floor that a demolition's own lots could not hold. */
+  const tooMuch = new Map<string, CasePart>();
   /**
    * Where no other source sizes it: `share` is its part of its case's floor, else `part` is that
    * of what was cleared off its lots.
@@ -365,11 +416,16 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
             : { why: nothing };
       const shown = runs.length > 0 ? runs : runsBefore(from.rolls, lots, upTo);
       const isPlanned = typeof planned !== 'string';
-      const byUse = share?.byUse ?? (isPlanned ? planned.byUse : null);
+      const over = tooMuch.get(key);
+      const byUse = (share ?? over)?.byUse ?? (isPlanned ? planned.byUse : null);
       return [
         {
           ...{ source: 'planning', gives: byUse && { byUse } },
-          ...why('planning', byUse !== null, isPlanned ? 'used' : planned)
+          ...why(
+            'planning',
+            byUse !== null && !over,
+            over ? 'over-its-lots' : isPlanned ? 'used' : planned
+          )
         },
         {
           ...{ source: 'roll', gives: shown.length > 0 ? { runs: shown } : null },
@@ -485,8 +541,14 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
       .filter(([, s]) => s.thing.values.kind === 'demolition')
       .map(([key, s]) => [key, sizeOf(key, s)])
   );
-  for (const [key, share] of partsOfCases(from, byCase, sizes, usesOf, spreads))
-    sizes.set(key, sizeOf(key, things.get(key)!, { share }));
+  for (const [key, share] of partsOfCases(from, byCase, sizes, usesOf, spreads)) {
+    const s = things.get(key)!;
+    const most = mostOnLots(s, from, key, { class: classOf(usesOf(key)), spreads });
+    const isHeld = most === null || sum(Object.values(share.byUse)) <= most;
+    // What it cannot have had goes to none of the others: nothing says that they had it.
+    if (!isHeld) tooMuch.set(key, share);
+    sizes.set(key, sizeOf(key, s, isHeld ? { share } : {}));
+  }
   for (const group of new Set(demolitionsTogether(from).values())) {
     const unsized = [...group].filter((key) => sizes.get(key)!.size.total === null);
     if (unsized.length === 0) continue;
