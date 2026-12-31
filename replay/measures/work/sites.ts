@@ -15,6 +15,7 @@ import {
   type Thing
 } from '../../lib/form';
 import { reading } from '../ranges';
+import { EARLIER_USES } from '../sites';
 import { floorItems, flowReadings, isWithoutHomes, middlesOf, type Counted } from './counted';
 import {
   behind,
@@ -26,15 +27,6 @@ import {
   type End
 } from './shares';
 
-const EARLIER_USES: readonly EarlierUse[] = [
-  'vacant-or-parking',
-  'housing',
-  'commercial',
-  'industrial',
-  'government',
-  'other'
-];
-
 const line = (id: string, title: string, manyRecords: boolean, needs: CannotSay[]): Line => ({
   id: `work/${id}`,
   family: 'work',
@@ -45,25 +37,25 @@ const line = (id: string, title: string, manyRecords: boolean, needs: CannotSay[
 });
 
 /**
- * By what the site held; a building whose site is unknown is in no share. `withUnsized` adds
- * what each that lacks a size may gain.
+ * By what the site held; a building whose site is unknown is in no share. `gains` adds what each
+ * that lacks a size may gain: those on the sites a share is of, those on the rest, or both at once.
  */
 function stoodBefore(
   things: Thing[],
   end: End,
   context: MeasureContext,
-  withUnsized = false
+  gains?: 'own' | 'rest' | 'both'
 ): Reading[] {
   const known = things.filter((thing) => thing.site?.earlierUse);
   const withoutHomes = known.filter(isWithoutHomes);
   const working = holding(known, WORK_USES);
   const middles = middlesOf(working);
-  const floorOn = (test: (use: EarlierUse) => boolean): Counted[] => {
+  const floorOn = (test: (use: EarlierUse) => boolean, gain: boolean): Counted[] => {
     const items = holding(
       known.filter((thing) => test(thing.site!.earlierUse!)),
       WORK_USES
     );
-    return withUnsized ? withGain(items, middles) : items;
+    return gain ? withGain(items, middles) : items;
   };
   return [
     ...EARLIER_USES.map((use) => {
@@ -72,7 +64,8 @@ function stoodBefore(
       return reading('work/stood-before', use, share, withoutHomes.length);
     }),
     ...EARLIER_USES.map((use) => {
-      const [part, rest] = [floorOn((held) => held === use), floorOn((held) => held !== use)];
+      const part = floorOn((held) => held === use, gains === 'own' || gains === 'both');
+      const rest = floorOn((held) => held !== use, gains === 'rest' || gains === 'both');
       const share = shareOfFloor(part, rest, end, context);
       return { ...reading('work/stood-before-floor', use, share, 0), ...behind(working) };
     })
@@ -101,11 +94,14 @@ function replacedByHomes(history: ReplayedHistory, context: MeasureContext): Rea
   return forHomes.map((homes, i): Reading => {
     const others = forOthers[i];
     const value = shareOf(homes.value!, homes.value! + others.value!);
+    // With nothing sure on either side an end is a share of nothing, and the value stands.
+    const end = (part: number, rest: number): number | null =>
+      value === null ? null : (shareOf(part, part + rest) ?? value);
     return {
       ...homes,
       value,
-      low: value === null ? null : shareOf(homes.low!, homes.low! + others.high!),
-      high: value === null ? null : shareOf(homes.high!, homes.high! + others.low!),
+      low: end(homes.low!, others.high!),
+      high: end(homes.high!, others.low!),
       n: homes.n + others.n,
       unsized: homes.unsized! + others.unsized!,
       estimated: homes.estimated! + others.estimated!
@@ -132,7 +128,9 @@ export const sites: FamilyModule = {
   ],
   read: (history, context) => [
     ...readAuthorised(history, context, (things, end) => stoodBefore(things, end, context), [
-      (things) => stoodBefore(things, 'squareFeet', context, true)
+      (things) => stoodBefore(things, 'squareFeet', context, 'own'),
+      (things) => stoodBefore(things, 'squareFeet', context, 'rest'),
+      (things) => stoodBefore(things, 'squareFeet', context, 'both')
     ]),
     ...replacedByHomes(history, context)
   ]

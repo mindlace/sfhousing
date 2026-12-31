@@ -107,6 +107,24 @@ describe('the sizes of buildings with work space', () => {
     expect(largest(none, { ...CONTEXT, ranges: false })).toMatchObject({ low: 6000 / 11_000 });
   });
 
+  it('ranges the largest share up by the buildings with no size, each at next to no floor', () => {
+    const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const things = [1000, ...Array(9).fill(100)].map((office) => authorised(floorOf({ office })));
+    const tenth = (...more: FloorIn[]) =>
+      cellOf(
+        readings([...things, ...more.map((floor) => authorised(floor))]),
+        'work/largest-share',
+        '10%'
+      )!;
+    // The largest of ten is 1,000 of 1,900; of eleven it is the largest two.
+    const got = tenth(none);
+    expect(got).toMatchObject({ value: 1000 / 1900, low: 1000 / 1900, n: 11, unsized: 1 });
+    expect(got.high).toBeCloseTo(1100 / 1900, 3);
+    // One that has nothing to gain is no building that holds work space for sure.
+    expect(tenth({ ...none, uses: ['retail'] })).toMatchObject({ high: 1000 / 1900 });
+    expect(tenth({ ...none, total: exactly(0) })).toMatchObject({ high: 1000 / 1900 });
+  });
+
   it('gives the largest 1% of 40 buildings as the largest one', () => {
     const things = Array.from({ length: 40 }, (_, i) =>
       authorised(floorOf({ office: i === 7 ? 6100 : 100 }))

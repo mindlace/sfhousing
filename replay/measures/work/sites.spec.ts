@@ -96,6 +96,19 @@ describe('buildings with no size on a known site', () => {
     expect(share('commercial')).toMatchObject({ value: 0, low: 0, high: 0.5, n: 4, unsized: 2 });
     expect(share('industrial')).toMatchObject({ value: 0.75, low: 0.375, high: 0.75 });
   });
+
+  it('reads each site with its own gain alone, and with that of the rest alone', () => {
+    const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
+    const got = readings([
+      ...[on('housing', floorOf({ office: 1000 })), on('housing', none)],
+      ...[on('industrial', floorOf({ office: 1000 })), on('industrial', none)]
+    ]);
+    // 1,000 or 2,000 on each side; at once they leave the share at the half.
+    for (const use of ['housing', 'industrial'])
+      expect(cellOf(got, 'work/stood-before-floor', use)).toMatchObject({
+        ...{ value: 0.5, low: 1 / 3, high: 2 / 3 }
+      });
+  });
 });
 
 describe('work space replaced by homes', () => {
@@ -131,6 +144,12 @@ describe('work space replaced by homes', () => {
       [down(floorOf({ retail: 3000 })), planned]
     );
     expect(share(got)).toMatchObject({ value: 0.25 });
+  });
+
+  it('takes the value for an end that nothing is left to say', () => {
+    const maybe = down(floorOf({ retail: 1000 }), ['2012-05-01', '2016-05-01']);
+    expect(share(read([maybe, offices()]))).toMatchObject({ value: 0, low: 0, high: 0 });
+    expect(share(read([maybe, homes()]))).toMatchObject({ value: 1, low: 1, high: 1 });
   });
 
   it('leaves out the homes taken down, and widens by a demolition with no size', () => {

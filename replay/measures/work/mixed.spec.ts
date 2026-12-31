@@ -123,6 +123,35 @@ describe('mixed buildings', () => {
     expect(cell(things, 'mixed-floor', '5-9')).toMatchObject({ value: 0, high: 1000 / 20_000 });
   });
 
+  it('takes the middle shop of a group only from five buildings or more', () => {
+    const withShops = (count: number) =>
+      cell(
+        [
+          ...Array.from({ length: 6 }, () => authorised(1, floorOf({ housing: 900, retail: 100 }))),
+          ...Array.from({ length: count }, () =>
+            authorised(8, floorOf({ housing: 10_000, retail: 2000 }))
+          ),
+          authorised(8, shopUnsized)
+        ],
+        'mixed-floor',
+        '5-9'
+      );
+    // Over 9,000 of homes, a shop of 100, the middle of all ten; with a fifth its own 2,000.
+    expect(withShops(4)).toMatchObject({ low: 8100 / 57_100, high: 8000 / 48_000 });
+    expect(withShops(5)).toMatchObject({ low: 10_000 / 60_000, high: 12_000 / 71_000 });
+  });
+
+  it('holds what homes and the shop under them gain together to what the total leaves', () => {
+    const things = [
+      authorised(8, floorOf({ housing: 8000, retail: 6000 })),
+      authorised(8, { uses: ['housing', 'retail'], total: exactly(10_000), byUse: {}, known: null })
+    ];
+    // The shop of 6,000 and homes of 4,000, or homes of 8,000 and a shop of 2,000.
+    expect(cell(things, 'mixed-floor', '5-9')).toMatchObject({
+      ...{ value: 6 / 14, low: 8 / 24, high: 12 / 24 }
+    });
+  });
+
   it('takes what the sizes of many buildings are off by as less than all of it at once', () => {
     const { spreads } = readSizes(resolve(import.meta.dirname, '../../../reference/data'));
     const sizeOf = (value: number) =>

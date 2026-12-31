@@ -4,19 +4,17 @@
  */
 
 import type { FloorUse } from '../../../reference/lib/uses';
-import { rangeOfSum } from '../../../reference/sizes/range';
 import { WINDOW, yearOf } from '../../lib/days';
 import { exactly } from '../../lib/floor';
 import {
   eventOf,
-  type FloorSize,
   type MeasureContext,
   type Reading,
   type ReplayedHistory,
   type Thing
 } from '../../lib/form';
 import { ranged, yearsOf } from '../ranges';
-import { floorItems, gainOf, type Counted, type Place } from './counted';
+import { endsOf, floorItems, gainOf, isEstimate, type Counted, type Place } from './counted';
 
 /** Which of its three numbers a size is read by. */
 export type End = 'squareFeet' | 'low' | 'high';
@@ -67,40 +65,38 @@ export function readAuthorised(
 export const holding = (things: Thing[], uses: readonly FloorUse[]): Counted[] =>
   floorItems({ ...WINDOW, projects: [{ id: '', things }], cannotSay: [] }, 'authorised', uses);
 
-const isEstimate = ({ from }: FloorSize): boolean => from.some((id) => id.startsWith('estimate:'));
-
 /** How many records are behind a reading of these, and what is known of their sizes. */
 export const behind = (items: Counted[]): Pick<Reading, 'n' | 'unsized' | 'estimated'> => ({
   n: items.length,
   unsized: items.filter((i) => i.unsized).length,
-  estimated: items.filter((i) => i.sizes.some(isEstimate)).length
+  estimated: items.filter(isEstimate).length
 });
 
 export const sizeAt = ({ sizes }: Counted, end: End): number => sum(sizes.map((s) => s[end]));
 
 /**
  * These with what each that lacks a size may gain, as the high of a flow has it. A line that counts
- * floor on `unknown` has already counted that floor whole, and what the item lacks is in it.
+ * floor on `unknown` has already counted that floor whole, and what the item lacks is in it. None
+ * gains more than `most`.
  */
-export const withGain = (items: Counted[], middles: Map<Place, number>): Counted[] =>
+export const withGain = (
+  items: Counted[],
+  middles: ReadonlyMap<Place, number>,
+  most = Infinity
+): Counted[] =>
   items.map((item) => {
     if (!item.unsized) return item;
     const gain = item.places.includes('unknown') ? 0 : gainOf(item, middles);
     return {
       ...item,
-      sizes: [...item.sizes, exactly(gain)],
+      sizes: [...item.sizes, exactly(Math.min(gain, most))],
       places: [...item.places, item.lacks[0]],
       ...{ lacks: [], unsized: false }
     };
   });
 
-function floorAt(items: Counted[], end: End, { spreads }: MeasureContext): number {
-  if (end === 'squareFeet' || !spreads) return sum(items.map((i) => sizeAt(i, end)));
-  return rangeOfSum(
-    items.map((i) => i.sizes),
-    spreads
-  )[end];
-}
+const floorAt = (items: Counted[], end: End, { spreads }: MeasureContext): number =>
+  end === 'squareFeet' ? sum(items.map((i) => sizeAt(i, end))) : endsOf(items, spreads)[end];
 
 /** The share of all this floor in `part`. At its low the rest is at its high, and the reverse. */
 export function shareOfFloor(

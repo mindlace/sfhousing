@@ -48,10 +48,10 @@ function bySize(things: Thing[], end: End, chance: number | null = null): Readin
   });
 }
 
-/** `withUnsized` adds what each building that lacks a size may gain. */
-function largestShare(things: Thing[], end: End, withUnsized = false): Reading[] {
+/** `most` adds what each building that lacks a size may gain, held to so many square feet. */
+function largestShare(things: Thing[], end: End, most = 0): Reading[] {
   const working = holding(things, WORK_USES);
-  const items = withUnsized ? withGain(working, middlesOf(working)) : working;
+  const items = most > 0 ? withGain(working, middlesOf(working), most) : working;
   const sizes = items.map((item) => sizeAt(item, end)).filter((sqft) => sqft > 0);
   return SHARES.map((percent) => ({
     ...reading('work/largest-share', `${percent}%`, largest(sizes, percent), 0),
@@ -70,7 +70,9 @@ export const size: FamilyModule = {
       (things) => bySize(things, 'squareFeet', REACH)
     ]),
     ...readAuthorised(history, context, largestShare, [
-      (things) => largestShare(things, 'squareFeet', true)
+      (things) => largestShare(things, 'squareFeet', Infinity),
+      // At next to no floor they raise the share: more buildings are among the largest.
+      (things) => largestShare(things, 'squareFeet', 1)
     ])
   ]
 };

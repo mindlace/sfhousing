@@ -197,6 +197,10 @@ export function moveItems(history: ReplayedHistory, move: { from?: Place; to?: P
 
 const squareFeetOf = ({ sizes }: Counted): number => sum(sizes.map((s) => s.squareFeet));
 
+/** Whether a size of it is an estimate. */
+export const isEstimate = ({ sizes }: Counted): boolean =>
+  sizes.some((s) => s.from.some((id) => id.startsWith('estimate:')));
+
 /** The middle of the sizes; 0 of none. */
 function middleOf(sizes: number[]): number {
   const sorted = [...sizes].sort((a, b) => a - b);
@@ -211,7 +215,10 @@ function middleOf(sizes: number[]): number {
  * these uses are of, so it is that floor whole, however many of them the line counts. `middles`
  * are `middlesOf` the items of the line, those of the years measured.
  */
-export function gainOf({ lacks, left, unsaid }: Counted, middles: Map<Place, number>): number {
+export function gainOf(
+  { lacks, left, unsaid }: Counted,
+  middles: ReadonlyMap<Place, number>
+): number {
   if (lacks.length === 0) return 0;
   if (unsaid > 0) return unsaid;
   return Math.min(sum(lacks.map((place) => middles.get(place) ?? 0)), left ?? Infinity);
@@ -236,7 +243,10 @@ export function middlesOf(items: Counted[]): Map<Place, number> {
  * The low and high of all these together. Where nothing says how far the sources are off as one, no
  * less than all the lows and no more than all the highs.
  */
-function endsOf(items: Counted[], spreads: Spreads | undefined): { low: number; high: number } {
+export function endsOf(
+  items: Counted[],
+  spreads: Spreads | undefined
+): { low: number; high: number } {
   const together = items.map((i) => i.sizes);
   if (spreads) return rangeOfSum(together, spreads);
   const sizes = together.flat();
@@ -324,8 +334,6 @@ export function flowReadings(o: {
     // A count is the same whatever its items hold, so it says nothing of their sizes.
     if (count) return { line, cell: period.cell, value, low, high, n: own.length };
     const length = period.to - period.from + 1;
-    const isEstimate = ({ sizes }: Counted): boolean =>
-      sizes.some((s) => s.from.some((id) => id.startsWith('estimate:')));
     return {
       line,
       cell: period.cell,

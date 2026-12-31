@@ -19,6 +19,7 @@ import {
   readAuthorised,
   shareOf,
   shareOfFloor,
+  sizeAt,
   withGain,
   type End
 } from './shares';
@@ -41,6 +42,9 @@ interface Split {
   housing: Counted[];
 }
 
+const floorOf = (items: Counted[]): number =>
+  items.reduce((sum, i) => sum + sizeAt(i, 'squareFeet'), 0);
+
 /** The buildings with a size for each use they hold. */
 function splitOfSized(own: Thing[]): Split {
   const sized = own.filter((thing) => !holding([thing], FLOOR_USES)[0]?.unsized);
@@ -48,33 +52,47 @@ function splitOfSized(own: Thing[]): Split {
 }
 
 /**
- * All the buildings, each that lacks a size with what it may gain. Where homes have no size and the
- * building has floor on `unknown`, that floor is all of the `side` named, so that it counts once.
+ * All the buildings, each that lacks a size with what it may gain: the `side` named first, and the
+ * other what a known total leaves. Where homes have no size and the building has floor on
+ * `unknown`, that floor is all of the side named, so that it counts once.
  */
 function splitOfAll(own: Thing[], side: keyof Split, middles: Map<Place, number>): Split {
-  const isOpen = (thing: Thing): boolean => {
+  const USES_OF = { other: OTHER_USES, housing: ['housing'] } as const;
+  const opposite = side === 'other' ? 'housing' : 'other';
+  const split: Split = { other: [], housing: [] };
+  for (const thing of own) {
     const [homes] = holding([thing], ['housing']);
-    return homes?.unsized === true && homes.unsaid > 0;
-  };
-  const [open, others] = [own.filter(isOpen), own.filter((thing) => !isOpen(thing))];
-  const openHomes = holding(open, ['housing']);
-  return {
-    other: [
-      ...withGain(holding(others, OTHER_USES), middles),
-      ...holding(open, side === 'other' ? OTHER_USES : WORK_USES)
-    ],
-    housing: [
-      ...withGain(holding(others, ['housing']), middles),
-      ...(side === 'housing' ? withGain(openHomes, middles) : openHomes)
-    ]
-  };
+    const isOpen = homes?.unsized === true && homes.unsaid > 0;
+    if (isOpen && side === 'housing') {
+      split.housing.push(...withGain([homes], middles));
+      split.other.push(...holding([thing], WORK_USES));
+      continue;
+    }
+    const known = holding([thing], USES_OF[side]);
+    const grown = withGain(known, middles);
+    const gained = floorOf(grown) - floorOf(known);
+    const left = isOpen ? 0 : Math.max(0, (known[0]?.left ?? Infinity) - gained);
+    split[side].push(...grown);
+    split[opposite].push(...withGain(holding([thing], USES_OF[opposite]), middles, left));
+  }
+  return split;
+}
+
+/** The sized buildings it takes for the middle of a group of its own. */
+const LEAST_SIZED = 5;
+
+/** The middle size of each use in the group; of too few, that of all buildings with homes. */
+function middlesIn(group: Counted[], ofAll: Map<Place, number>): Map<Place, number> {
+  const own = [...middlesOf(group)].filter(
+    ([place]) => group.filter((i) => i.places.includes(place)).length >= LEAST_SIZED
+  );
+  return new Map([...ofAll, ...own]);
 }
 
 /**
  * Whether a building is mixed needs no size. The share of floor is over the buildings with a size
  * for each use they hold, and one whose floor another permit holds is neither in it nor unsized.
- * `side` takes in the others too, as `splitOfAll` has them: by the middle sizes of their group, and
- * of all buildings with homes for a use that has no size in the group.
+ * `side` takes in the others too, as `splitOfAll` has them.
  */
 function readMixed(
   things: Thing[],
@@ -98,7 +116,7 @@ function readMixed(
     ...groups.map(({ cell, own }) => {
       const all = holding(own, FLOOR_USES);
       const { other, housing } = side
-        ? splitOfAll(own, side, new Map([...ofAll, ...middlesOf(all)]))
+        ? splitOfAll(own, side, middlesIn(all, ofAll))
         : splitOfSized(own);
       const share = shareOfFloor(other, housing, end, context);
       return { ...reading('work/mixed-floor', cell, share, own.length), ...behind(all) };
