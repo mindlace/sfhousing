@@ -6,6 +6,7 @@ import { areaNumbers } from '../history/area-words';
 import { atOrAbove } from '../history/new-structure';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
+import { cmp } from './common';
 import { readHistory, readRecords } from './inputs';
 import { swept } from './known';
 import { permitView, type Records } from './permit-view';
@@ -152,7 +153,6 @@ export function sumsAmong(figures: Stated[], quoted: string[]): string[] {
 
 /** Whether a figure is asked about where it stands alone. */
 const isAsked = (f: Stated): boolean => f.side === 'added' || f.side === 'converted';
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * One request a job of floor area and use, and one a permit that is in no job, where it states two

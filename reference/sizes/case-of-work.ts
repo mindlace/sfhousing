@@ -7,6 +7,7 @@ import { sweepBars, type BarCase } from '../history/bars';
 import type { ThingClaims } from '../history/gather';
 import { atOrAbove } from '../history/new-structure';
 import type { ThingSummary } from '../history/summary';
+import { cmp } from './common';
 import { dayOf, filedOn } from './days';
 import { readHistory, readRecords } from './inputs';
 import {
@@ -32,7 +33,6 @@ export interface CasePair {
   hasOwnCase: boolean;
 }
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 /** The source of Planning's columns of square feet by use. */
 export const PLANNING_FLOOR = 'datasf-planning-floor-area';
 const PLANNING_COLUMNS = `${PLANNING_FLOOR}#`;

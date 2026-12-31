@@ -4,10 +4,11 @@ import { OFFICE_FIGURE } from '../history/rules';
 import { formOf, readHandReadSpace } from '../history/space';
 import type { ThingSummary } from '../history/summary';
 import { lotsOf } from './case-of-work';
+import { cmp, inOrder, yearIn } from './common';
 import { isCostFar } from './cost';
 import { filedOn } from './days';
 import { onceEach, statedFigures } from './figures';
-import { FLAGS, type Amount, type Flag, type NoSize, type Spreads, type ThingSize } from './form';
+import type { Amount, Flag, NoSize, Spreads, ThingSize } from './form';
 import { readRecords } from './inputs';
 import type { Looked, Why } from './looked';
 import { floorSum, isOutsideBand, planningOf, type BuildingInputs } from './planning';
@@ -46,10 +47,7 @@ export interface BuildingSources extends SizeSources {
   usesRead: ReadonlySet<string>;
 }
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
-const yearIn = (day: string | null): number | null =>
-  day === null ? null : Number(day.slice(0, 4));
 const stateOf = (s: ThingSummary) => s.thing.values.state as BuildingInputs['state'];
 
 /**
@@ -145,7 +143,8 @@ export function buildingInputs(
   const rollOf = (key: string, s: ThingSummary): number | null => {
     if (!alone(key)) return null;
     if (stateOf(s) === 'delivered') return rollOfFinished(from.rolls, s);
-    const filed = yearIn(filedOn(s, 'permit-filed'));
+    const day = filedOn(s, 'permit-filed');
+    const filed = day === null ? null : yearIn(day);
     // It has to show an open one standing: a year built no earlier than the filing itself.
     return filed === null ? null : rollAfter(from.rolls, lotsOf(s), filed, filed + 1);
   };
@@ -245,7 +244,6 @@ const OFF_THE_LOT: ReadonlySet<string> = new Set([
 ]);
 
 /** The flags in the order of the form, each once. */
-const inOrder = (flags: Flag[]): Flag[] => FLAGS.filter((f) => flags.includes(f));
 
 /** Why a building has no total. */
 function reasonFor(o: { isMissing: boolean; isUnshared: boolean; b: BuildingInputs }): NoSize {
@@ -445,8 +443,3 @@ export function readBuildingSources(
     )
   };
 }
-
-export const buildingSizes = (
-  at: { dataDir: string; repoRoot: string },
-  spreads: Spreads
-): ThingSize[] => sizesOfBuildings(readBuildingSources(at), spreads);

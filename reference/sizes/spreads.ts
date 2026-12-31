@@ -8,6 +8,7 @@ import type { Use } from '../lib/uses';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
 import { casesOfWork, lotsOf, movesFloor } from './case-of-work';
+import { yearIn } from './common';
 import { costsOf, decadeOf, isCostFar } from './cost';
 import { dayOf, filedOn } from './days';
 import { readEnergy, type EnergyFloor } from './energy';
@@ -145,7 +146,6 @@ const isLiveBuilding = (s: ThingSummary): boolean =>
   kindOf(s) === 'building' && s.thing.values.state !== 'ended';
 const isDelivered = (s: ThingSummary): boolean => s.thing.values.state === 'delivered';
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
-export const yearIn = (day: string): number => Number(day.slice(0, 4));
 
 /** The day or year its floor was finished: the first certificate or the permit's completion. */
 export const completedOn = (s: ThingSummary): string | null =>

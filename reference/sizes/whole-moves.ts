@@ -2,6 +2,7 @@
 import type { WholeJob } from '../history/whole-jobs';
 import type { Use } from '../lib/uses';
 import { totalOf } from './buildings';
+import { yearIn } from './common';
 import { filedOn } from './days';
 import { buildingsShown, floorOf, idsOfColumns, isFloor, runsBefore } from './demolitions';
 import { onceEach } from './figures';
@@ -29,8 +30,7 @@ import {
   heightFits,
   isAgreed,
   LAST_BEFORE_FLIGHT,
-  shapeOf,
-  yearIn
+  shapeOf
 } from './spreads';
 
 /** What the Assessor's use codes name; the others (COMM, MISC, GOVT) are of no one use. */

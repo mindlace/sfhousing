@@ -3,13 +3,13 @@ import type { ThingSummary } from '../history/summary';
 import { wholeJobs, type WholeJob } from '../history/whole-jobs';
 import type { FloorUse } from '../lib/uses';
 import { lotsOf } from './case-of-work';
+import { cmp, inOrder, yearIn } from './common';
 import { isCostShort } from './cost';
 import { filedOn } from './days';
-import { idsOfLots, inOrder } from './demolitions';
+import { idsOfLots } from './demolitions';
 import type { Amount, ByUse, Flag, JobSize, Move, NoSize, Spreads } from './form';
 import { byAfter, notToldTwice, planningOf, wordsOf } from './job-told';
 import {
-  cmp,
   each,
   idOf,
   keyOf,
@@ -41,8 +41,7 @@ import {
   LAST_BEFORE_FLIGHT,
   readSources,
   rollGrowth,
-  shapeOf,
-  yearIn
+  shapeOf
 } from './spreads';
 import { wholeBuilding } from './whole-building';
 import { wholeMoves } from './whole-moves';
@@ -629,6 +628,3 @@ export function readJobSources(at: { dataDir: string; repoRoot: string }): JobSo
     same: (a, b) => (byHand.has(pairOf(a, b)) ? 'yes' : byAnswer(a, b))
   };
 }
-
-export const jobSizes = (at: { dataDir: string; repoRoot: string }, spreads: Spreads): JobSize[] =>
-  sizesOfJobs(readJobSources(at), spreads);

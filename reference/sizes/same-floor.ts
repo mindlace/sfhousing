@@ -7,6 +7,7 @@ import { areaChanged } from '../history/space-jobs';
 import type { ThingSummary } from '../history/summary';
 import { wholeJobs } from '../history/whole-jobs';
 import { altersFloor } from './case-of-work';
+import { cmp } from './common';
 import { filedOn } from './days';
 import { readHistory, readRecords, type History } from './inputs';
 import { swept } from './known';
@@ -29,7 +30,6 @@ export interface FloorPair {
   kind: PairKind;
 }
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const pairKey = (a: string, b: string): string => (cmp(a, b) < 0 ? `${a}+${b}` : `${b}+${a}`);
 
 const isBuilding = (s: ThingSummary): boolean => s.thing.values.kind === 'building';

@@ -2,6 +2,7 @@
 import type { ThingSummary } from '../history/summary';
 import type { Use } from '../lib/uses';
 import { lotsOf, movesFloor } from './case-of-work';
+import { cmp } from './common';
 import { dayOf, filedOn } from './days';
 import { idsOfColumns, isFloor } from './demolitions';
 import {
@@ -25,7 +26,6 @@ import {
   type SizeSources
 } from './spreads';
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 
 /** Planning's floor before and after, of the uses whose two columns are floor or none; null where none changes. */

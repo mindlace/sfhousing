@@ -1,26 +1,17 @@
 /** A size by use for each demolition of the history: the building before the work that takes it. */
 import type { ThingSummary } from '../history/summary';
 import type { Use } from '../lib/uses';
-import { readBuildingSources, type BuildingSources } from './buildings';
+import type { BuildingSources } from './buildings';
 import { lotsOf } from './case-of-work';
+import { cmp, inOrder, yearIn } from './common';
 import { filedOn } from './days';
 import { eachOnce, rollAt } from './extract';
 import { onceEach, statedFigures } from './figures';
-import {
-  FLAGS,
-  type Amount,
-  type ByUse,
-  type Flag,
-  type RollRun,
-  type SizeClass,
-  type Spreads,
-  type ThingSize
-} from './form';
+import type { Amount, ByUse, Flag, RollRun, SizeClass, Spreads, ThingSize } from './form';
 import type { Looked, LookedAt, Why } from './looked';
 import type { BuildingInputs } from './planning';
 import { amountFrom, reach, SQUARE_FEET, squareFeetOf } from './range';
-import { roomsOf, usesByRooms, type Rooms } from './rooms';
-import { readSizesTable } from './rules';
+import { usesByRooms, type Rooms } from './rooms';
 import { partsOf, shareByUse, type UseFloor } from './shares';
 import { codeOnlyUses, splitByUse } from './split';
 import {
@@ -36,7 +27,6 @@ import {
   LEAST_COLUMN,
   planningFigures,
   shapeOf,
-  yearIn,
   type SizeSources
 } from './spreads';
 
@@ -46,12 +36,10 @@ export interface DemolitionSources extends BuildingSources {
   roomsBefore: Map<string, Rooms>;
 }
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 const isEnded = (s: ThingSummary): boolean => s.thing.values.state === 'ended';
 export const idsOfLots = (lots: string[]): string[] => lots.map((lot) => `lot:${lot}`);
 /** The flags in the order of the form, each once. */
-export const inOrder = (flags: Flag[]): Flag[] => FLAGS.filter((f) => flags.includes(f));
 
 /** A column that is floor, or none of it: some of the small ones hold the count of homes. */
 export const isFloor = (squareFeet: number): boolean =>
@@ -301,7 +289,9 @@ function partsOfCases(
     const taken = keys.filter((key) => kindOf(key) === 'demolition');
     return { name, keys, taken, isApart: taken.every((key) => isFirst(name, key)) };
   });
-  // Those that share a demolition with another case come last, when its part there is known.
+  // Those that share a demolition with another case come last, when its part there is known. Two
+  // that share one with each other go in the order of the history: the first of them parts all of
+  // its floor, with nothing taken off for a demolition that only the second gives a size.
   for (const { name, keys, taken } of [
     ...demolitions.filter((c) => c.isApart),
     ...demolitions.filter((c) => !c.isApart)
@@ -565,13 +555,4 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     unsized.forEach((key, i) => sizes.set(key, sizeOf(key, own[i], { part: parts[i] })));
   }
   return [...sizes.values()].sort((a, b) => cmp(a.size.thing, b.size.thing));
-}
-
-export function demolitionSizes(
-  at: { dataDir: string; repoRoot: string },
-  spreads: Spreads
-): ThingSize[] {
-  const rooms = roomsOf(at.dataDir, readSizesTable(at.repoRoot, 'rooms'));
-  const roomsBefore = new Map([...rooms].map(([thing, { before }]) => [thing, before]));
-  return sizesOfDemolitions({ ...readBuildingSources(at), roomsBefore }, spreads);
 }

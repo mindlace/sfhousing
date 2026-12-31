@@ -20,6 +20,7 @@ import { csvCannotRun, streamCsv } from '../lib/csv';
 import { DATA_DIR, readBuckets, readJson, writeJson, type FileEntry } from '../lib/store';
 import { mapLot, type LotFile } from '../lots/map';
 import { readLotsManifest } from '../lots/run';
+import { cmp } from './common';
 import { rollRunSchema, shapePieceSchema, type RollRun, type ShapePiece } from './form';
 import { meshVolume } from './mesh-volume';
 import { BUILD_RESTORE, checkRaw, cityLots, entryOf } from './raw-files';
@@ -48,7 +49,6 @@ interface ExtractManifest {
 
 const sizesDir = (dataDir: string): string => join(dataDir, 'sizes');
 const manifestPath = (dataDir: string): string => join(sizesDir(dataDir), 'extract.json');
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 function readManifest(dataDir: string): ExtractManifest {
   const m = readJson<ExtractManifest>(manifestPath(dataDir));

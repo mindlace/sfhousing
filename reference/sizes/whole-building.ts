@@ -16,6 +16,7 @@ import {
   putOutBar,
   yearsApart
 } from './case-of-work';
+import { cmp, yearIn } from './common';
 import { filedOn } from './days';
 import { readRolls, rollAt } from './extract';
 import type { RollRun } from './form';
@@ -29,9 +30,7 @@ import {
   type SizesQuestion
 } from './question';
 import { readSizesTable, type SizesTable } from './rules';
-import { yearIn } from './spreads';
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 const keyOf = (id: string): string => `permit:${id}`;
 

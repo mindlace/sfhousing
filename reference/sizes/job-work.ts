@@ -22,7 +22,6 @@ export interface JobSources extends SizeSources {
   wholeBuilding: (job: string) => Said;
 }
 
-export const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 export const keyOf = (id: string): string => `permit:${id}`;
 export const idOf = (key: string): string => key.slice('permit:'.length);

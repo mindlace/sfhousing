@@ -8,6 +8,7 @@ import { atOrAbove } from '../history/new-structure';
 import { formOf } from '../history/space';
 import type { ThingSummary } from '../history/summary';
 import { altersFloor } from './case-of-work';
+import { cmp } from './common';
 import { readHistory, readRecords } from './inputs';
 import {
   answerOf,
@@ -21,7 +22,6 @@ import type { SizesTable } from './rules';
 
 export type Rooms = 'night' | 'homes' | 'both' | 'none' | 'not-said';
 
-const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const HOTEL_FORM = /hotel|motel/i;
 
 /** Whether the history's uses of the work, or a use its form states, name a hotel or a motel. */
