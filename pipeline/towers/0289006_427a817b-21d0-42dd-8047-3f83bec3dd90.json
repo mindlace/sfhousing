@@ -23,7 +23,7 @@
       "why": "few points reach it, and only on the west"
     },
     {
-      "what": "the south edge of the low roof east of x 3.6",
+      "what": "the south edge of the low roof east of x 6.5",
       "value": "y -18.5, the mapped footprint",
       "why": "the roof runs on to y -26, past the mapped ground, and nothing shows where one owner ends"
     },
@@ -112,8 +112,8 @@
       {"name":"low wing east, north rim","box":[14,10.95,8.04,20.9,11.35,9.64]},
       {"name":"low wing east, south rim","box":[14,-11.5,8.04,20.9,-11.1,9.64]},
       {"name":"low wing east, rooflight","box":[16.5,-1.4,8.04,19.1,2.8,9.99]},
-      {"name":"low roof south-east","box":[3.6,-18.5,0,20.9,-11,5.04]},
-      {"name":"low roof south","box":[-19.4,-15.8,0,4,-14,5.04]}
+      {"name":"low roof south-east","levels":[{"z":0,"outline":[[6.48,-18.5],[20.9,-18.5],[20.9,-11],[3.6,-11],[3.6,-15.61],[6.46,-15.59]]},{"z":5.04}]},
+      {"name":"low roof south","levels":[{"z":0,"outline":[[-19.4,-15.77],[4,-15.61],[4,-14],[-19.4,-14]]},{"z":5.04}]}
     ]
   },
   "review": {
@@ -161,22 +161,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7ce61c96a0324405a35ccd22d28dfde55625e09d7d01cf3018bd8e81e7467d3e",
+      "shape": "41aea9937050ce29e94ea8e1afdf4f20dca76124af2af46ee11b3a7c11ab1786",
       "today": "95bf4daac1eaa37f1f3f42d29a0240c465ce9f85f1c532a4ed6f6aa2231d889b",
       "points": "44324367eaf0a50a1d418edbc9d95b5238b71372a33ae4d3afba1f03eb3c5a5a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 346807,
+    "points": 346815,
     "trees": null,
     "today": {
-      "wallM": 0.7,
+      "wallM": 0.708,
       "roofM": 1.534,
       "triangles": 408
     },
     "model": {
       "wallM": 0.089,
-      "roofM": 0.263,
-      "triangles": 5858
+      "roofM": 0.264,
+      "triangles": 5862
     }
   }
 }
