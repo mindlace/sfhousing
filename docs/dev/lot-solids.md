@@ -165,6 +165,8 @@ A run with shape files takes the plain shapes of the buildings they name first, 
 
 `TOWERS` is in the same file as `SOLIDS` (`pipeline/solids-config.ts`), so an edit of either makes the plain shapes again too.
 
+Measured on 31 December 2026 (Apple M5 Pro, other work beside it), without house fronts: 165,641 plain shapes and 60 models made took 653 s. With one outline cut, two joined, one removed and three models changed, 2 plain shapes and 4 models were made and the rest taken as kept, in 139 s. The files were the same bytes, and the same as those of the step before it kept results, whose `pieces.parquet` has no `mesh` ([pipeline.md](pipeline.md#kept-results), The proof on the city). All 2,375 models made with every plain shape kept took 530 s.
+
 ## Mesh tiles
 
 `mesh-tiles.pmtiles` is a PMTiles v3 archive written by `pipeline/lib/pmtiles-write.ts`: tiles in tile-id order, each gzip level 9, metadata `{ "format": "sfh-mesh-tile", "version": 5 }`. It holds every building at z14 and z15, and at z12 and z13 only the lots with a hand-made tower (Towers in the tiles, below). The manifest names it as `meshTiles` exactly when the build wrote it; a dataset with the key is drawn from it ([mesh-lots.md](mesh-lots.md)). Tile bytes are deterministic on one machine; gzip output can differ between zlib builds, so the golden compares decoded tiles.

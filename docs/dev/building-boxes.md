@@ -166,6 +166,8 @@ One lock per key (`boxes-index/<key>.lock`, created with the directory) lets two
 
 So a building is made again when its outline, height, parts, a street beside it or a tile under it changes, or the work's code does, and not when a neighbour does. The buildings are taken in the order of the tiles, so that each tile is decoded once or little more (16 are held). `--fixture` keeps nothing. `--probe` runs the same work, and neither reads nor writes what is kept.
 
+Measured on 31 December 2026 (Apple M5 Pro, other work beside it): all 165,644 buildings made took 1,051 s, and `boxes.parquet` and `roofs.parquet` are byte for byte those of the step before it kept results. With one outline cut, two joined and one removed, 2 buildings were made and 165,640 taken as kept, in 62 s; the same made in full took 1,014 s and gave the same bytes ([pipeline.md](pipeline.md#kept-results), The proof on the city).
+
 `build` never runs the boxes code, so an edit of it moves no key and no dataset version until `boxes` has run and locked a new artifact: the map group's key holds the `building-boxes` entry whole. What `build` does read of the artifact (`pipeline/lib/lidar/artifact.ts` and what it imports) is in the map's key ([pipeline.md](pipeline.md), Lock and datasetVersion).
 
 ## Derived files

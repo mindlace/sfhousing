@@ -172,6 +172,14 @@ A step that works on one building at a time (`boxes` and `solids`) keeps each bu
 - The assayer reads and writes the results of `solids` too, for the scores of the hand-made models ([assayer.md](assayer.md#the-score)). It makes no sample.
 - A step skipped through its index (`<step>: reused <key>`) does not mark its results, so after 30 days of that `--clean` removes them and the next change makes every one again.
 
+**The proof on the city.** `scripts/kept-proof.ts` shows that a run which makes only what changed gives what a full run gives. Run it once for a step that begins to keep its results, before it is trusted, and again after a change to `kept.ts` or to what a work is given.
+
+- `npx tsx scripts/kept-proof.ts prepare --out <dir>` writes two scratch locks and two folders of shapes into `<dir>` (use one under `scratch/`): `base`, the live lock without house fronts and with 60 of the hand-made models, and `changed`, with one outline cut, two joined and one removed, one model that replaces a neighbour gone, one new and one with a corner moved. The buildings are fixed ids, each outline within 12 m of a model. The live lock and `pipeline/towers` are only read. The changed outlines go into the raw cache, and every run adds its own files there.
+- `… run boxes|solids|outlines base|changed --out <dir> [--code <root>] [--kept <dir>]` runs one step on one of them and leaves `<dir>/runs/<name>/` with its lock, what it said, its seconds and its most memory. `--kept` takes another folder of kept results, an empty one for a full run; `--code` takes the step of another tree, whose results are not kept. `run boxes changed` comes before `run solids changed`: it also brings the hashes in the scratch shapes and in the scratch lock's roof fits up to date, whose checks are not what is proved.
+- `… compare <runA> <runB> [--without <column,…>]` holds the files to each other by sha256, then row by row. It exits 1 on a difference and prints the building, the column and both values; a column that only one of them has is a difference too, unless `--without` names it.
+
+Measured on 31 December 2026 (Apple M5 Pro, other work beside it), every pair equal byte for byte: `boxes` 1,014 s with nothing kept and 62 s with all but the changed kept, `solids` 653 s and 139 s. What is kept of the whole city is 675 MB for `boxes` and 3.5 GB for `solids`, about 166,000 files each.
+
 ## The build's parts
 
 `build` checks the lock and the locked artifacts, then runs three parts one after the other, and last writes the manifest, evaluates the invariants and writes `report.json`:
