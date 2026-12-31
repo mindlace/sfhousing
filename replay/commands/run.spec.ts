@@ -110,6 +110,15 @@ vi.mock('../guesses/pace-model', () => ({
     };
   }
 }));
+vi.mock('../guesses/work-model', () => ({
+  workModelTerms: (_record: unknown, market: { month(at: string): { at: string } }) => {
+    const line = 'work/authorised-all';
+    // The market of the test knows the month it starts in alone.
+    if (market.month('2004-01').at !== '2004-01') throw new Error('starts in another month');
+    const fit = { line, constant: 1200, lastYear: 0.1, officeVacancy: -34, errors: [] };
+    return { fit, without: [{ ...fit, lastYear: -0.1 }] };
+  }
+}));
 vi.mock('../start/state', () => ({
   readStart: () => ({
     day: '2005-01-01',
@@ -117,8 +126,14 @@ vi.mock('../start/state', () => ({
     lots: [],
     underWay: [],
     jobsUnderWay: [],
-    office: { day: '2005-01-01', smallSqft: 0, largeSqft: 0, lostSqft: 0, approved: [] },
-    counts: { buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 }
+    office: {
+      ...{ day: '2005-01-01', lostSqft: 0, approved: [] },
+      ...{ smallSqft: 314_714, largeSqft: 385_861 }
+    },
+    counts: {
+      ...{ buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 },
+      floor: { recorded: 3, heldBack: 5, none: 0, plans: 0, jobs: 0, jobsHeldBack: 0 }
+    }
   })
 }));
 vi.mock('./start-check', () => ({ startComparison: () => ({ gap: 0.5, causes: [] }) }));
@@ -149,6 +164,19 @@ describe('run', () => {
     expect(`${got.out}\n`).toBe(written('tried-3-seeds.txt'));
     expect(got.out).toContain('seeds 1 to 3');
     expect(JSON.parse(written('tried-3-seeds.json'))).toMatchObject({ engine: 'tried', seeds: 3 });
+  });
+
+  it('says what the start has of floor and of office space', async () => {
+    const got = await ran('tried', '--seeds', '2', '--json');
+    const { floor, office } = JSON.parse(got.out).start;
+    expect(floor[0]).toEqual({ what: 'buildings', known: 3, heldBack: 5 });
+    expect(office).toEqual({ smallSqft: 314_714, largeSqft: 385_861 });
+  });
+
+  it('fits the model of work space from the January before the window', async () => {
+    const got = await ran('tried', '--seeds', '2');
+    expect(got.out).toMatch(/\n {2}authorised-all +1200 .*-34 \(-34 to -34\)\n/);
+    expect(got.out).toContain('Change sign when years are left out: last year (authorised-all).');
   });
 
   it("sets the engine's totals beside the record's, in parts if it reads the city", async () => {

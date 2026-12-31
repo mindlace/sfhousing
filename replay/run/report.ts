@@ -6,10 +6,22 @@
 import type { ListedEngine, Reads } from '../engines';
 import { GUESS_IDS, GUESS_SAYS, type GuessId } from '../guesses/readings';
 import type { PaceFit } from '../guesses/pace-model';
+import type { WorkFit } from '../guesses/work-model';
+import type { OfficeLeft } from '../law/office-limit';
 import { monthAt, yearOf } from '../lib/days';
 import type { CannotSay, Family, StartCounts } from '../lib/form';
 import { coverage, type CellScore, type LineScore, type Verdict } from '../score/score';
 import { START_BAR, type Comparison } from '../start/compare';
+import {
+  countSaid,
+  inRows,
+  isSquareFeet,
+  shown,
+  thousands,
+  titleRows,
+  WIDEST,
+  wrapped
+} from './figures';
 import { SWING_YEARS, type SwingRow } from './swings';
 import type { TotalRow } from './totals';
 
@@ -21,6 +33,8 @@ export interface ReportInput {
   seeds: number;
   months: number;
   start: StartCounts;
+  /** What may still be approved under the office limit. */
+  office: OfficeLeft;
   startYear: number;
   recordKey: string;
   /** What the engine's runs said they cannot say; the lines show only what leaves one out. */
@@ -31,10 +45,11 @@ export interface ReportInput {
   startCauses: Comparison['causes'];
   /** One for each pace line the model fits. */
   paceModel: { fit: PaceFit; without: PaceFit[] }[];
+  /** The model of work space; null when it was not fitted. */
+  workModel: { fit: WorkFit; without: WorkFit[] } | null;
 }
 
 const START_CHECK = 'npx tsx replay/cli.ts start-check';
-const FLOOR_AREA = 'a measure with no data';
 /** What each name of `cannotSay` (lib/form.ts) says, after "cannot say". */
 const UNSAID: Record<CannotSay, string> = {
   'event:permit-filed': 'when a permit was filed',
@@ -58,14 +73,19 @@ const UNSAID: Record<CannotSay, string> = {
   'office-approvals': 'which offices were approved'
 };
 const unsaidWords = (names: CannotSay[]): string => names.map((n) => UNSAID[n]).join(' or ');
-const PACE_NOTE = 'It is fitted on the same years it is scored on, so its scores flatter it.';
+const FITTED_NOTE = 'It is fitted on the same years it is scored on, so its scores flatter it.';
 const TOTALS_NOTE =
   'A run can have the right total with every year, size and place wrong, so a total is no sign ' +
   'of skill. Each row takes its own middle run: parts need not add up.';
-const TERMS = [
+const PACE_TERMS = [
   ['constant', 'constant'],
   ['lastYear', 'last year'],
   ['priceChange', 'price change']
+] as const;
+const WORK_TERMS = [
+  ['constant', 'constant'],
+  ['lastYear', 'last year'],
+  ['officeVacancy', 'office vacancy']
 ] as const;
 
 const MONTHS = [
@@ -97,6 +117,9 @@ function cellData(cell: CellScore, runs: number) {
     record: cell.record.value,
     low: cell.record.low,
     high: cell.record.high,
+    n: cell.record.n,
+    unsized: cell.record.unsized,
+    estimated: cell.record.estimated,
     runsWithValue: cell.runsWithValue,
     runs,
     middle: cell.middle,
@@ -122,6 +145,8 @@ function lineData(score: LineScore) {
   return {
     id: line.id,
     title: line.title,
+    /** Whether its figures and its scores are square feet. */
+    squareFeet: isSquareFeet(line),
     recordCells,
     /** Set when the record has values and the engine none; `cannotSay` empty: it gives nothing. */
     missing,
@@ -146,7 +171,8 @@ function lineData(score: LineScore) {
 type LineData = ReturnType<typeof lineData>;
 
 const CAUTION: Partial<Record<Family, string>> = {
-  pace: 'too few independent years to judge'
+  pace: 'too few independent years to judge',
+  work: 'sizes are known to within a third, and few buildings make most of the floor'
 };
 
 /**
@@ -194,10 +220,14 @@ function gaps(cannotSay: CannotSay[], lines: { id: string; needs: CannotSay[] | 
   };
 }
 
-function paceData(paceModel: ReportInput['paceModel']) {
-  const lines = paceModel.map(({ fit, without }) => ({
+/** A model's terms on each line it is fitted on, and how far each moves with years left out. */
+function modelData<Term extends string>(
+  terms: readonly (readonly [Term, string])[],
+  fits: { fit: { line: string } & Record<Term, number>; without: Record<Term, number>[] }[]
+) {
+  const lines = fits.map(({ fit, without }) => ({
     line: fit.line,
-    terms: TERMS.map(([key, name]) => {
+    terms: terms.map(([key, name]) => {
       const others = without.map((w) => w[key]);
       return {
         name,
@@ -208,8 +238,15 @@ function paceData(paceModel: ReportInput['paceModel']) {
       };
     })
   }));
-  return { note: PACE_NOTE, lines };
+  return { note: FITTED_NOTE, lines };
 }
+
+/** The work under way whose floor by use an engine is given, and that known only from later. */
+const startFloor = ({ floor }: StartCounts) => [
+  { what: 'buildings', known: floor.recorded, heldBack: floor.heldBack },
+  { what: 'jobs on standing buildings', known: floor.jobs, heldBack: floor.jobsHeldBack },
+  { what: 'plans of projects with only a Planning case', known: floor.plans, heldBack: null }
+];
 
 export function reportData(r: ReportInput) {
   const { start, scores } = r;
@@ -238,6 +275,8 @@ export function reportData(r: ReportInput) {
       carriedBack: start.carriedBack,
       carriedBackHomes: start.carriedBackHomes,
       noSize: start.noSize,
+      floor: startFloor(start),
+      office: { smallSqft: r.office.smallSqft, largeSqft: r.office.largeSqft },
       check: {
         met: r.startGap <= START_BAR,
         gap: r.startGap,
@@ -280,39 +319,18 @@ export function reportData(r: ReportInput) {
       )
     })),
     totals: { note: TOTALS_NOTE, rows: r.totals },
-    floorArea: FLOOR_AREA,
-    paceModel: paceData(r.paceModel)
+    paceModel: modelData(PACE_TERMS, r.paceModel),
+    workModel: r.workModel && modelData(WORK_TERMS, [r.workModel])
   };
 }
 export type Report = ReturnType<typeof reportData>;
 
-/** Large figures whole, small ones to three figures. */
-function shown(value: number | null): string {
-  if (value === null) return '-';
-  return String(Math.abs(value) >= 100 ? Math.round(value) : Number(value.toPrecision(3)));
-}
-
-const span = (low: number | null, high: number | null): string =>
-  low === null ? '-' : `${shown(low)} to ${shown(high)}`;
+const span = (low: number | null, high: number | null, say = shown): string =>
+  low === null ? '-' : `${say(low)} to ${say(high)}`;
 
 const counted = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
 
-/** Words in rows of at most 100 characters, each begun with `indent` spaces. */
-function wrapped(words: string[], indent: number): string[] {
-  const rows: string[] = [];
-  let row = '';
-  for (const piece of words) {
-    if (row && indent + row.length + 1 + piece.length > 100) {
-      rows.push(row);
-      row = '';
-    }
-    row = row ? `${row} ${piece}` : piece;
-  }
-  if (row) rows.push(row);
-  return rows.map((r) => ' '.repeat(indent) + r);
-}
-
-/** Line ids in such rows, with commas between. */
+/** Line ids in rows, with commas between. */
 const idRows = (ids: string[]): string[] =>
   wrapped(
     ids.map((id, i) => (i < ids.length - 1 ? `${id},` : id)),
@@ -321,39 +339,56 @@ const idRows = (ids: string[]): string[] =>
 
 /**
  * The rows of a table: the cell, the record, its range, the middle, the 80% of runs, whether it is
- * inside, the score. A column is wider than usual where one of its entries needs it.
+ * inside, the score and what is to say of it. A column is wider than usual where one of its entries
+ * needs it. What is said of a score stands under its row where the row would be too wide.
  */
 function tableRows(table: string[][]): string[] {
   const wide = (column: number, usual: number, gap: number) =>
     Math.max(usual, ...table.map((row) => row[column].length + gap));
   const [cell, record, range] = [wide(0, 21, 0), wide(1, 8, 2), wide(2, 19, 0)];
   const [middle, most] = [wide(3, 8, 2), wide(4, 19, 2)];
-  return table.map(
-    (r) =>
+  return table.flatMap((r) => {
+    const row =
       `  ${r[0].padEnd(cell)}${r[1].padStart(record)}  ${r[2].padEnd(range)}` +
-      `${r[3].padStart(middle)}  ${r[4].padEnd(most)}${r[5].padEnd(11)}${r[6]}`
-  );
+      `${r[3].padStart(middle)}  ${r[4].padEnd(most)}${r[5].padEnd(11)}${r[6]}`;
+    if (!r[7]) return row;
+    const whole = `${row}, ${r[7]}`;
+    return whole.length <= WIDEST ? whole : [row, `    ${r[7]}`];
+  });
 }
 
-function cellRow(c: CellData): string[] {
+type Say = (value: number | null) => string;
+
+function cellRow(c: CellData, say: Say): string[] {
   const short = c.runsWithValue < c.runs ? `${c.runsWithValue} of ${c.runs} runs` : '';
-  const score =
+  const note =
     c.noScore === null
-      ? [shown(c.score), short]
-      : [`no score: ${c.noScore}`, c.noScore === 'under half the runs' ? short : ''];
+      ? short
+      : [`no score: ${c.noScore}`, c.noScore === 'under half the runs' ? short : '']
+          .filter(Boolean)
+          .join(', ');
   return [
     c.cell,
-    shown(c.record),
-    span(c.low, c.high),
-    shown(c.middle),
-    span(c.low80, c.high80),
+    say(c.record),
+    span(c.low, c.high, say),
+    say(c.middle),
+    span(c.low80, c.high80, say),
     c.inside === null ? '-' : c.inside ? 'inside' : 'outside',
-    score.filter(Boolean).join(', ')
+    say(c.score),
+    note
   ];
 }
 
+/** The records behind each cell that has some of no size. */
+function unsizedRows(cells: CellData[]): string[] {
+  const held = cells.filter((c) => (c.unsized ?? 0) > 0);
+  if (held.length === 0) return [];
+  const pieces = held.map((c, i) => `${c.cell}: ${countSaid(c)}${i < held.length - 1 ? ';' : ''}`);
+  return ['  behind the record, where some have no size:', ...wrapped(pieces, 4)];
+}
+
 /** The verdict on the engine against the guess `id`, naming both. */
-function againstRow(engine: string, id: string, a: LineData['against'][string]): string {
+function againstRow(engine: string, id: string, a: LineData['against'][string], say: Say): string {
   if (a.verdict === 'not compared') {
     const why =
       a.cannotSay.length > 0
@@ -361,7 +396,7 @@ function againstRow(engine: string, id: string, a: LineData['against'][string]):
         : a.givesNothing
           ? ', which gives nothing'
           : ': no cell both score';
-    return `  ${engine} is not compared with ${id}${why}`;
+    return `${engine} is not compared with ${id}${why}`;
   }
   const verdict =
     a.verdict === 'too few runs'
@@ -370,13 +405,13 @@ function againstRow(engine: string, id: string, a: LineData['against'][string]):
         ? `no finding between ${engine} and ${id}`
         : `${engine} is ${a.verdict} than ${id}`;
   return (
-    `  ${verdict}. Over ${counted(a.cells, 'cell')} both score: ` +
-    `${engine} ${shown(a.engineScore)}, ${id} ${shown(a.guessScore)}.`
+    `${verdict}. Over ${counted(a.cells, 'cell')} both score: ` +
+    `${engine} ${say(a.engineScore)}, ${id} ${say(a.guessScore)}.`
   );
 }
 
 function lineRows(engine: string, line: LineData): string[] {
-  const rows = [`${line.id}  ${line.title}`];
+  const rows = titleRows(line);
   if (line.recordCells === 0) return [...rows, '  the record has no value'];
   // A line with nothing of the engine's has nothing to compare, and the row says why.
   if (line.missing) {
@@ -384,20 +419,24 @@ function lineRows(engine: string, line: LineData): string[] {
       line.missing.cannotSay.length > 0
         ? `${engine} cannot say ${unsaidWords(line.missing.cannotSay)}`
         : `${engine} gives nothing`;
-    const said = `missing: ${why} (the record has ${counted(line.recordCells, 'cell')})`;
-    return [...rows, ...wrapped(said.split(' '), 2)];
+    const cells = counted(line.recordCells, 'cell');
+    return [...rows, ...inRows(`missing: ${why} (the record has ${cells})`, 2)];
   }
+  const say = line.squareFeet ? thousands : shown;
   return [
     ...rows,
     ...tableRows([
-      ['cell', 'record', "record's range", 'middle', '80% of runs', 'record is', 'score'],
-      ...line.cells.map(cellRow)
+      ['cell', 'record', "record's range", 'middle', '80% of runs', 'record is', 'score', ''],
+      ...line.cells.map((c) => cellRow(c, say))
     ]),
+    ...unsizedRows(line.cells),
     line.meanScore === null
       ? `  no mean score for ${engine}: no cell is scored`
-      : `  mean score of ${engine}: ${shown(line.meanScore)} ` +
+      : `  mean score of ${engine}: ${say(line.meanScore)} ` +
         `over ${counted(line.scoredCells, 'cell')}`,
-    ...Object.entries(line.against).map(([id, a]) => againstRow(engine, id, a))
+    ...Object.entries(line.against).flatMap(([id, a]) =>
+      inRows(againstRow(engine, id, a, say), 2, 4)
+    )
   ];
 }
 
@@ -407,15 +446,15 @@ const readsSaid = ({ start, market }: Reads): string =>
   `of the start, ${START_READ[start]}; of the market, ${market ?? 'nothing'}`;
 
 const listed = (label: string, said: string[]): string[] =>
-  said.length === 0 ? [`${label}: none`] : [`${label}:`, ...said.map((s) => `  ${s}`)];
+  said.length === 0 ? [`${label}: none`] : [`${label}:`, ...said.flatMap((s) => inRows(s, 2, 4))];
 
 /** What the engine, or the guess `id`, leaves out and why. */
 function gapRows(id: string, of: Report['gaps']): string[] {
   const rows = of.cannotSay.flatMap(({ what, lines }) => {
-    const head = `  ${id} cannot say ${unsaidWords([what])}`;
+    const head = `${id} cannot say ${unsaidWords([what])}, which leaves out`;
     return lines.length === 0
-      ? [`${head}, which leaves out no line`]
-      : [`${head}, which leaves out:`, ...idRows(lines)];
+      ? inRows(`${head} no line`, 2, 4)
+      : [...inRows(`${head}:`, 2, 4), ...idRows(lines)];
   });
   if (of.givesNothing.length === 0) return rows;
   return [
@@ -432,6 +471,8 @@ function startRows(start: Report['start']): string[] {
   const size = (what: string, n: number) => `    ${what.padEnd(40)}${count(n)}`;
   const cause = (name: string, over: number | string, under: number | string) =>
     `      ${name.padEnd(42)}${String(over).padStart(7)}${String(under).padStart(8)}`;
+  const floor = (what: string, of: (number | string)[]) =>
+    `    ${what.padEnd(45)}${of.map((n) => String(n).padStart(11)).join('')}`;
   return [
     `The start, ${Number(start.day.slice(8))} ${monthSaid(start.day.slice(0, 7))}`,
     `  ${'Buildings under way'.padEnd(42)}${count(start.buildingsUnderWay)}`,
@@ -441,6 +482,11 @@ function startRows(start: Report['start']): string[] {
     `${size("buildings with later permits' figure", start.carriedBack)}, ` +
       `which is ${start.carriedBackHomes} homes`,
     size('buildings with no figure', start.noSize),
+    '  Floor by use known by that day, and held back since only a later source tells it:',
+    floor('', ['known', 'held back']),
+    ...start.floor.map((f) => floor(f.what, [f.known, f.heldBack ?? '-'])),
+    `  Office space the yearly limit still allows: ${thousands(start.office.smallSqft)} square feet ` +
+      `in small buildings, ${thousands(start.office.largeSqft)} in large`,
     `  The 2007 state, built as the start is, against the 2015 roll: ` +
       `${check.met ? 'met' : 'missed'} (gap ${Number(check.gap.toFixed(3))}, bar ${check.bar})`,
     "    The gap is how far the history's added homes, 2007 to 2015, are from the roll's,",
@@ -505,28 +551,31 @@ const legend = (engine: string): string[] => [
   "  record is    inside when the record's range and the 80% of runs meet, else outside",
   "  score        how far the runs are from the record, in the line's own units. Lower is closer;",
   '               0 is every run on the record. A cell under half the runs have is not scored.',
-  ...wrapped(
-    (
-      `Under each line, ${engine} is judged against each guess. Better or worse needs a ` +
+  '  k            thousands of square feet',
+  ...inRows(
+    `Under each line, ${engine} is judged against each guess. Better or worse needs a ` +
       "difference at least half as wide as the record's range and more than chance between " +
       'runs gives; else it is no finding. A side that draws at random needs 5 runs to be ' +
-      'compared.'
-    ).split(' '),
+      'compared.',
     2
   )
 ];
 
-function paceRows(model: Report['paceModel']): string[] {
-  const flips = TERMS.flatMap(([, name]) => {
-    const lines = model.lines
-      .filter((l) => l.terms.some((t) => t.name === name && t.changesSign))
-      .map((l) => l.line.replace('pace/', ''));
-    return lines.length > 0 ? `${name} (${lines.join(', ')})` : [];
+/** A model's terms as a table, a row a line, under what the model is. */
+function modelRows(
+  { note, lines }: Report['paceModel'],
+  { head, family, formula }: { head: string; family: Family; formula: string[] }
+): string[] {
+  const names = lines[0]?.terms.map((t) => t.name) ?? [];
+  const nameOf = (line: string) => line.replace(`${family}/`, '');
+  const flips = names.flatMap((name) => {
+    const flipped = lines.filter((l) => l.terms.some((t) => t.name === name && t.changesSign));
+    return flipped.length > 0 ? `${name} (${flipped.map((l) => nameOf(l.line)).join(', ')})` : [];
   });
   const table = [
-    ['pace line', ...TERMS.map(([, name]) => name)],
-    ...model.lines.map((l) => [
-      l.line.replace('pace/', ''),
+    [`${family} line`, ...names],
+    ...lines.map((l) => [
+      nameOf(l.line),
       ...l.terms.map((t) => `${shown(t.value)} (${shown(t.low)} to ${shown(t.high)})`)
     ])
   ];
@@ -534,29 +583,51 @@ function paceRows(model: Report['paceModel']): string[] {
   const widths = table[0].map((_, i) => Math.max(...table.map((r) => r[i].length)) + 2);
   const aligned = table.map((r) => `  ${r.map((c, i) => c.padEnd(widths[i])).join('')}`.trimEnd());
   return [
-    'The pace model (a guess)',
-    model.note,
-    "The square root of a year's figure = constant + last year x the square root of the year",
-    'before + price change x the change in county home price, in constant dollars (0.1 is 10% up).',
+    head,
+    note,
+    ...formula,
     'In brackets: the least and most a term is when about five years are left out in turn.',
     ...aligned,
-    ...wrapped(`Change sign when years are left out: ${flips.join('; ') || 'none'}.`.split(' '), 0)
+    ...inRows(`Change sign when years are left out: ${flips.join('; ') || 'none'}.`, 0)
   ];
 }
 
+const paceRows = (model: Report['paceModel']): string[] =>
+  modelRows(model, {
+    head: 'The pace model (a guess)',
+    family: 'pace',
+    formula: [
+      "The square root of a year's figure = constant + last year x the square root of the year",
+      'before + price change x the change in county home price, in constant dollars (0.1 is 10% up).'
+    ]
+  });
+
+const workRows = (model: Report['paceModel']): string[] =>
+  modelRows(model, {
+    head: 'The model of work space (a guess)',
+    family: 'work',
+    formula: [
+      "The square root of a year's square feet = constant + last year x the square root of the year",
+      'before + office vacancy x the percent of offices empty as January sees it.'
+    ]
+  });
+
 function insideRows(engine: string, { inside, scored, recordCells }: Report['inside']): string[] {
   if (scored === 0) {
-    return [
+    return inRows(
       `Inside its 80% range: nothing to count. ${engine} has no score on any of the ` +
-        `${recordCells} cells with many`,
-      '  records that the record has.'
-    ];
+        `${recordCells} cells with many records that the record has.`,
+      0,
+      2
+    );
   }
   return [
     `Inside its 80% range: ${inside} of ${scored} cells with many records (about 8 in 10 is right)`,
-    `  ${recordCells - scored} of the ${recordCells} such cells the record has are not scored: ` +
-      'their line is left out, or under half the runs',
-    '  have a value.'
+    ...inRows(
+      `${recordCells - scored} of the ${recordCells} such cells the record has are not scored: ` +
+        'their line is left out, or under half the runs have a value.',
+      2
+    )
   ];
 }
 
@@ -566,7 +637,7 @@ function totalRows(d: Report): string[] {
     `  ${what.padEnd(54)}${engine.padStart(10)}${record.padStart(10)}`;
   return [
     `Totals over ${yearOf(d.from)} to ${yearOf(d.until)}: no sign of skill`,
-    ...wrapped(note.split(' '), 2),
+    ...inRows(note, 2),
     row('', 'middle run', 'record'),
     ...rows.map(({ what, part, engine, record }) =>
       row(`${part ? '  ' : ''}${what}`, shown(engine), shown(record))
@@ -617,9 +688,9 @@ export function reportText(r: ReportInput): string {
     'What cannot be said, and the lines left out',
     ...gapRows(d.engine, d.gaps),
     ...d.guessGaps.flatMap((guess) => gapRows(guess.id, guess)),
-    `Floor area by use: ${d.floorArea}.`,
     '',
-    ...paceRows(d.paceModel)
+    ...paceRows(d.paceModel),
+    ...(d.workModel ? ['', ...workRows(d.workModel)] : [])
   );
   return out.map((row) => row.trimEnd()).join('\n');
 }
@@ -765,7 +836,7 @@ function givenRows(id: string, reads: Reads, startYear: number): string[] {
         `to ${yearOf(until)} is by chance alone: a year of the low or high inside its range is ` +
         'no success.'
       : '';
-  return wrapped(`${said}${chance}`.split(' '), 0);
+  return inRows(`${said}${chance}`, 0);
 }
 
 export function swingsText(r: SwingsInput): string {
