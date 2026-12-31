@@ -258,12 +258,16 @@ function byRolls(w: Work, by: Reader, moved: Moved[]): ReadOff {
   const of = { [only(w.after) ?? 'unknown']: left };
   return { source: 'roll-change', of, squareFeet: left.squareFeet, why: null };
 }
-/** What a job adds by its first source, its range held to the others, and what the lots gave. */
+/**
+ * What a job adds by its first source, its range held to the others, and what the lots gave. Where
+ * the permit's cost could not have built that much, by the first that it could; `aside` are then
+ * the stated ones passed over.
+ */
 function addedBy(
   w: Work,
   by: Reader,
   { planning, words, moved }: { planning: Parts; words: Parts; moved: Moved[] }
-): { added: ByUse; flags: Flag[]; looked: Looked[] } {
+): { added: ByUse; flags: Flag[]; looked: Looked[]; aside: ('planning' | 'words')[] } {
   const isShort = (of: ByUse): boolean =>
     isCostShort(costOf(w, by.from), sum(Object.values(of).map((a) => a.squareFeet)), by.spreads);
   // Words may repeat what Planning has as moved.
@@ -274,8 +278,12 @@ function addedBy(
   const readings = [byStories, byRolls];
   const read = readings.map((of) => of(w, by, moved));
   const found = read.map(({ of }) => of).filter((of) => !isNone(of));
-  const [first = {}, ...passed] = [...stated, ...found.filter((of) => !isShort(of))].filter(
-    (of) => !isNone(of)
+  const given = [...stated, ...found.filter((of) => !isShort(of))].filter((of) => !isNone(of));
+  const sound = given.filter((of) => !isShort(of));
+  const isAside = given.length > 0 && isShort(given[0]) && sound.length > 0;
+  const [first = {}, ...passed] = isAside ? sound : given;
+  const aside = (['planning', 'words'] as const).filter(
+    (_, i) => isAside && !isNone(stated[i]) && isShort(stated[i])
   );
   // Whether floor said to be added is what was moved: by the words, or by all that is read.
   const isWordsTold = planning.size === 0 && inWords.size < words.size;
@@ -294,7 +302,7 @@ function addedBy(
     return {
       added: {},
       flags: isTold ? ['told-as-moved'] : found.length > 0 ? ['cost-too-low'] : [],
-      looked
+      ...{ looked, aside }
     };
 
   const uses = Object.entries(first) as [FloorUse, Amount][];
@@ -316,14 +324,15 @@ function addedBy(
   const added: ByUse = Object.fromEntries(uses.map(([use], i) => [use, sizes[i]]));
   const isDisagreed = whole.disagree || byUse.some((r) => r.disagree);
   const flags: Flag[] = [
+    ...(aside.includes('planning') ? (['planning-set-aside'] as const) : []),
     ...(isDisagreed ? (['disagree'] as const) : []),
     ...(isTold ? (['told-as-moved'] as const) : [])
   ];
   // The words' own floor is told, so what is read beside them may be the same.
-  if (isTold && inWords.size === 0) return { added: inDoubtByUse(added), flags, looked };
+  if (isTold && inWords.size === 0) return { added: inDoubtByUse(added), flags, looked, aside };
   return isShort(first)
-    ? { added: inDoubtByUse(added), flags: [...flags, 'cost-apart'], looked }
-    : { added, flags, looked };
+    ? { added: inDoubtByUse(added), flags: [...flags, 'cost-apart'], looked, aside }
+    : { added, flags, looked, aside };
 }
 
 /** A job's size, and what each source gave of it, in the order they are taken. */
@@ -393,11 +402,12 @@ export function readJobs(from: JobSources, spreads: Spreads): JobRead[] {
       ...{ source, gives: null, why: 'adds-no-floor' }
     }));
     let ofWhole: Why = 'changes-no-use';
+    let tooDear: ('planning' | 'words')[] = [];
     const read = (why?: Why): JobRead => {
       return {
         size,
         looked: [
-          ...lookedInWords(w, size, planning, words, why),
+          ...lookedInWords(w, size, planning, words, { why, tooDear }),
           ...(why ? onLots.map((l) => ({ ...l, why })) : onLots),
           { source: 'whole-building', gives: { said: wholes.said(w) }, why: why ?? ofWhole }
         ]
@@ -446,8 +456,8 @@ export function readJobs(from: JobSources, spreads: Spreads): JobRead[] {
 
     const own = { planning: planning?.added ?? new Map(), words: words.added, moved };
     if (w.adds || words.added.size > 0) {
-      const { added, flags: more, looked } = addedBy(w, by, own);
-      onLots = looked;
+      const { added, flags: more, looked, aside } = addedBy(w, by, own);
+      [onLots, tooDear] = [looked, aside];
       flags.push(...more, ...(w.adds ? [] : (['disagree'] as const)));
       // Planning's growth and the rolls' hold the garage too, and nothing says how much it was.
       const isBoth = Object.values(added).some((a) => HOLDS_GARAGE.includes(a.source));
@@ -520,14 +530,14 @@ export function readJobs(from: JobSources, spreads: Spreads): JobRead[] {
 
 /**
  * What Planning and the words gave of a job, by its made size. `why` is said of all that is not in
- * it, where the job is in no total.
+ * it, where the job is in no total, and `tooDear` are those whose floor added is passed over.
  */
 function lookedInWords(
   w: Work,
   size: JobSize,
   planning: ReturnType<typeof planningOf>,
   words: ReturnType<typeof wordsOf>,
-  why: Why | undefined
+  { why, tooDear }: { why: Why | undefined; tooDear: ('planning' | 'words')[] }
 ): Looked[] {
   const own = [...madeBy(size), ...Object.values(size.removed)];
   const isUsed = (source: 'planning' | 'words'): boolean => own.some((a) => a.source === source);
@@ -540,12 +550,14 @@ function lookedInWords(
         ? { why: 'after', after: 'planning' }
         : { why: w.sameRooms ? 'same-rooms' : 'told-as-moved' };
   const planned = (): Why => {
+    if (tooDear.includes('planning')) return 'cost-too-low';
     if (isUsed('planning')) return 'used';
     if (!planning) return 'no-case';
     if (planning.isAside) return 'columns-set-aside';
     return isTelling(planning) ? beside().why : 'no-change-told';
   };
   const inWords = (): Pick<Looked, 'why' | 'after'> => {
+    if (tooDear.includes('words')) return { why: 'cost-too-low' };
     if (isUsed('words')) return { why: 'used' };
     if (w.figures.length === 0) return { why: 'none-stated' };
     if (isTelling(words)) return beside();

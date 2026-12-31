@@ -4,7 +4,7 @@ import type { FloorUse } from '../lib/uses';
 import type { Role } from './figures';
 import { jobSizeSchema, type ByUse, type JobSize } from './form';
 import type { JobSources, Said } from './job-work';
-import { floorGroups, sizesOfJobs } from './jobs';
+import { floorGroups, readJobs, type JobRead } from './jobs';
 import type { Rooms } from './rooms';
 import {
   alteration,
@@ -31,17 +31,17 @@ type Options = NonNullable<Parameters<typeof sources>[1]> & {
   whole?: Record<string, Said>;
 };
 
-/** What each job changes, by its counted permit, held to the form. */
-function jobsOf(
+/** What each job changes, by its counted permit, held to the form, and what each source gave. */
+function readsOf(
   members: Members,
   { same = {}, rooms = {}, relation, roles = {}, whole = {}, ...o }: Options = {}
-): Record<string, JobSize> {
+): Record<string, JobRead> {
   const from = sources(members, { cases: {}, rolls: [], shapes: [], ...o });
   const pairs = Object.keys(same).map((pair) => {
     const [a, b] = pair.split(' ').map((id) => `permit:${id}`);
     return { a, b, kind: 'works' as const };
   });
-  const jobs = sizesOfJobs(
+  const jobs = readJobs(
     {
       ...from,
       relation: relation ?? from.relation,
@@ -54,9 +54,11 @@ function jobsOf(
     },
     spreads
   );
-  for (const j of jobs) expect(jobSizeSchema.safeParse(j).error, j.id).toBeUndefined();
-  return Object.fromEntries(jobs.map((j) => [j.id, j]));
+  for (const { size } of jobs) expect(jobSizeSchema.safeParse(size).error, size.id).toBeUndefined();
+  return Object.fromEntries(jobs.map((j) => [j.size.id, j]));
 }
+const jobsOf = (members: Members, o: Options = {}): Record<string, JobSize> =>
+  Object.fromEntries(Object.entries(readsOf(members, o)).map(([id, { size }]) => [id, size]));
 type Words = MadeThing['words'];
 /** An alteration that adds floor to homes, unless it says otherwise. */
 const work = (
@@ -310,6 +312,37 @@ describe('what a job adds', () => {
     const planned = [work(), columns({ housing: 2_000 }, { housing: 2_700 })];
     expect(jobsOf(planned, { ...ofCase, ...costs })[A]).toMatchObject(apart);
     expect(jobsOf([words])[A].flags).toEqual([]);
+  });
+
+  it('takes the next source that the cost could have built for one that it could not', () => {
+    const costs = { costs: { [`permit:${A}`]: 10_000 } };
+    const planned = (words: Words) =>
+      readsOf([work({ words }), columns({ housing: 2_000 }, { housing: 9_000 })], {
+        ...ofCase,
+        ...costs
+      })[A];
+    // 7,000 square feet for $10,000, and 300 of them for $33 each.
+    const job = planned([added('housing', 300)]);
+    expect(job.size).toMatchObject({
+      added: { housing: { squareFeet: 300, low: 150, high: 600, source: 'words' } },
+      flags: ['planning-set-aside']
+    });
+    expect(job.looked.slice(0, 2).map(({ source, why }) => [source, why])).toEqual([
+      ['planning', 'cost-too-low'],
+      ['words', 'used']
+    ]);
+    // Neither: the first stays, with a low of 0.
+    expect(planned([added('housing', 5_000)]).size).toMatchObject({
+      added: { housing: { squareFeet: 7_000, low: 0, source: 'planning' } },
+      flags: ['cost-apart']
+    });
+    // The added story after words.
+    const story = work({ words: [added('housing', 9_000)] }, { storiesAdded: '1' });
+    const shapes = [piece(LOT, { footprint: 60 })];
+    expect(jobsOf([story], { shapes, ...costs })[A]).toMatchObject({
+      added: { housing: { squareFeet: 287, source: 'stories' } },
+      flags: []
+    });
   });
 
   it("sets aside Planning's columns that do not say what the job adds", () => {
