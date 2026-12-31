@@ -4,7 +4,8 @@
   "lots": ["1032001"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -16,6 +17,11 @@
       "what": "eave thickness",
       "value": "0.5 m",
       "why": "the points show the top of the edge only"
+    },
+    {
+      "what": "thickness of the ledge",
+      "value": "0.45 m",
+      "why": "the points show its top only"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48278.977,27952.383],"angle":12.8},
@@ -27,7 +33,8 @@
       {"name":"west roof","levels":[{"z":7.5,"outline":[[-18.16,-6],[-5.69,-6.87],[-5,3.06],[-17.47,3.93]]},{"z":8},{"z":8.57,"outline":[[-17.82,-1.11],[-5.35,-1.98],[-5.34,-1.88],[-17.81,-1.01]]}]},
       {"name":"link roof","levels":[{"z":7.3,"outline":[[-7.69,3.24],[-5,3.06],[-4.7,7.35],[-7.39,7.53]]},{"z":7.5},{"z":8,"outline":[[-7.69,3.24],[-5,3.06],[-4.99,3.16],[-7.69,3.34]]}]},
       {"name":"stair house","levels":[{"z":0,"outline":[[-9.94,7.71],[-3.55,7.27],[-3.28,11.21],[-9.66,11.65]]},{"z":9.42}]},
-      {"name":"south wing","levels":[{"z":0,"outline":[[-17.99,-9.32],[12.78,-11.47],[13.06,-7.53],[-17.72,-5.38]]},{"z":3.13},{"z":3.55,"outline":[[-17.77,-6.13],[13,-8.28],[13.06,-7.53],[-17.72,-5.38]]}]}
+      {"name":"south wing","levels":[{"z":0,"outline":[[-17.99,-9.32],[12.78,-11.47],[13.06,-7.53],[-17.72,-5.38]]},{"z":3.13},{"z":3.55,"outline":[[-17.77,-6.13],[13,-8.28],[13.06,-7.53],[-17.72,-5.38]]}]},
+      {"name":"ledge at the upper floor","levels":[{"z":4.15,"outline":[[11.5,-8.1],[18.36,-8.5],[19.75,11.4],[-4.55,13.1],[-4.65,11.4],[16.9,9.9],[15.7,-7.6],[11.5,-7.3]]},{"z":4.6}]}
     ]
   },
   "review": {
@@ -61,25 +68,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b6bb953cea98c10d2b11df01be0b94afb1fd3a29e7560347fbc3507bf1e5c8a4",
+      "shape": "184828cfd63c1df81af151d15c79fec91851dccffd047f10e65abe436e9de1a1",
       "today": "c3a8a6ee4492b1a40f5ab1af543c3a7a4623418ad9292e38cd93fa110b87e5c7",
       "points": "23dae65f624326a352e4b1b9af55bed340e096e472a36a4c7d25240342a3ab61",
-      "trees": "dd0f56133bf3f7ddb923932ab8283cbeb27b331331980e60dccc3d767659ab21"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 66957,
-    "trees": {
-      "places": 1,
-      "points": 5029
-    },
+    "points": 73413,
+    "trees": null,
     "today": {
-      "wallM": 0.452,
-      "roofM": 0.259,
+      "wallM": 1.621,
+      "roofM": 0.455,
       "triangles": 192
     },
     "model": {
-      "wallM": 0.802,
-      "roofM": 0.283,
-      "triangles": 166
+      "wallM": 1.405,
+      "roofM": 0.472,
+      "triangles": 196
     }
   }
 }

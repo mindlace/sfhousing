@@ -4,7 +4,8 @@
   "lots": ["3746669"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -26,6 +27,11 @@
       "what": "corner terrace outer edge without its low rail",
       "value": "open at 24.0 m",
       "why": "a rail is too thin to draw"
+    },
+    {
+      "what": "two plant units added since the survey",
+      "value": "31.5 m, as high as the plant houses beside them",
+      "why": "only the 2025 photo shows them; their shadows are about as long as those of the houses"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53184.677,28231.89],"angle":44.9},
@@ -54,7 +60,9 @@
       {"name":"plant N","box":[1,29.5,26.92,7.2,32.5,29.82]},
       {"name":"cooler 1","box":[27.3,7,26.92,35.4,9.8,29.92]},
       {"name":"cooler 2","box":[27.3,11,26.92,35.4,13.8,29.92]},
-      {"name":"cooler 3","box":[27.3,15,26.92,35.4,17.7,29.92]}
+      {"name":"cooler 3","box":[27.3,15,26.92,35.4,17.7,29.92]},
+      {"name":"new plant beside house NW","levels":[{"z":26.92,"outline":[[-8.2,29.4],[-6.1,29.4],[-6.1,26.9],[-1.9999999999999991,26.9],[-1.9999999999999991,33.4],[-8.2,33.4]]},{"z":31.5}]},
+      {"name":"new plant beside house N","levels":[{"z":26.92,"outline":[[27.1,29.4],[29.200000000000003,29.4],[29.200000000000003,26.9],[33.300000000000004,26.9],[33.300000000000004,33.4],[27.1,33.4]]},{"z":31.5}]}
     ]
   },
   "review": {
@@ -201,25 +209,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "006e45ca14993d8774f838845b57cafe479ccfb8c9f19d7b95982f22b478188d",
+      "shape": "1e5a3ea39c2fa441e4ebb3db21ac5d97477f3e3fb0b433a1096a3da646c8a362",
       "today": "edf81f4c7e6081a86d28d51fd48cfca252a9334cfd6f887b56fc0401239310af",
       "points": "227fcc6880cdafd62bfe7b488338dedf5d565c839181d35eb9e0b7d23755336a",
-      "trees": "bc80b7768e5e6ef7a15d8dc4835128b5f66175c6db2bdad263365f931e29c379"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1108330,
-    "trees": {
-      "places": 1,
-      "points": 2043
-    },
+    "points": 1110401,
+    "trees": null,
     "today": {
-      "wallM": 0.411,
-      "roofM": 0.933,
+      "wallM": 0.406,
+      "roofM": 0.93,
       "triangles": 1320
     },
     "model": {
-      "wallM": 0.189,
-      "roofM": 0.319,
-      "triangles": 462
+      "wallM": 0.191,
+      "roofM": 0.321,
+      "triangles": 510
     }
   }
 }

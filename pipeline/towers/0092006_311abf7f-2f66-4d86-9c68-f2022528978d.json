@@ -29,7 +29,9 @@
       {"name":"skylight","levels":[{"z":14.18,"outline":[[-1.9,0.5],[3.5,0.5],[3.5,3.9],[-1.9,3.9]]},{"z":15.08},{"z":16.28,"outline":[[-1.9,2.15],[3.5,2.15],[3.5,2.25],[-1.9,2.25]]}]},
       {"name":"west vent house","levels":[{"z":14.18,"outline":[[-9.1,1.1],[-5.7,1.1],[-5.7,3.4],[-9.1,3.4]]},{"z":16.38},{"z":16.93,"outline":[[-9.1,2.2],[-5.7,2.2],[-5.7,2.3],[-9.1,2.3]]}]},
       {"name":"east vent house","levels":[{"z":14.18,"outline":[[7.3,1.1],[10.7,1.1],[10.7,3.4],[7.3,3.4]]},{"z":16.38},{"z":16.93,"outline":[[7.3,2.2],[10.7,2.2],[10.7,2.3],[7.3,2.3]]}]},
-      {"name":"entrance bridge","box":[-0.9,-19.3,3.38,2.6,-10,4.08]}
+      {"name":"entrance bridge","box":[-0.95,-21.5,3.38,2.65,-10,4.03]},
+      {"name":"entrance bridge west wall","box":[-0.95,-21.5,3.38,-0.6,-10,6.02]},
+      {"name":"entrance bridge east wall","box":[2.3,-19.6,3.38,2.65,-10,6.02]}
     ]
   },
   "review": {
@@ -63,22 +65,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bf31a349b4376d2502995ce891811e5a534164403ee27cac963048ea9a816d36",
+      "shape": "5016eb48b906e3351cceafc02f78ec8f2094d6f57f41f0b8e8cc50cb3db5616a",
       "today": "65c405a81375fa476d535322cdd328060f02316b292aa8988b8fe83aa189f499",
       "points": "8f66514a5c8ed576d6d2b6d15d7b2502f176fd4df143dd16d6839cc49a655882",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 98124,
+    "points": 98268,
     "trees": null,
     "today": {
-      "wallM": 0.346,
-      "roofM": 0.184,
+      "wallM": 0.347,
+      "roofM": 0.186,
       "triangles": 494
     },
     "model": {
-      "wallM": 0.121,
-      "roofM": 0.136,
-      "triangles": 388
+      "wallM": 0.117,
+      "roofM": 0.097,
+      "triangles": 408
     }
   }
 }

@@ -26,6 +26,11 @@
       "what": "sign wall",
       "value": "0.5 m thick, solid",
       "why": "the points show its top and its frame"
+    },
+    {
+      "what": "west eave of the south wing",
+      "value": "0.35 m thick",
+      "why": "only its top is in the points"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50968.745,30546.718],"angle":-2.6},
@@ -53,7 +58,9 @@
       {"name":"roof pavilion","levels":[{"z":7,"outline":[[15.8,6.3],[19.8,6.3],[19.8,10.4],[15.8,10.4]]},{"z":10.95},{"z":11.65,"outline":[[17.75,8.3],[17.85,8.3],[17.85,8.4],[17.75,8.4]]}]},
       {"name":"roof plant","box":[-0.2,2.8,9,2.5,5.2,11]},
       {"name":"duct","box":[0.2,5.1,8,1.4,9.6,10.2]},
-      {"name":"awning","box":[25.5,-21.1,2.8,30,9.7,3.05]}
+      {"name":"awning","box":[25.5,-21.1,2.8,30,9.7,3.05]},
+      {"name":"annex with a green roof","box":[6.4,-13.7,0,12.8,-6,5.5]},
+      {"name":"south wing, west eave","box":[11.5,-21.1,5.55,12.8,-13.6,5.9]}
     ]
   },
   "review": {
@@ -101,22 +108,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2ef255e2917b8249aa88676c65a91891c6f4681d25cf8778dac92057a87bd304",
+      "shape": "3c248f9b8c3b70dbd4cadc4653803975af92eaea06a340e30a66b55d8f65fc97",
       "today": "e86ffbb6b471e8a9da637c9c901487d0234d8007b28c51459874fb08db8002c7",
       "points": "d02034897b047d16e68eb91488e9ed973177f259934a7447996e908cf361f05d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 132011,
+    "points": 132521,
     "trees": null,
     "today": {
-      "wallM": 0.795,
-      "roofM": 0.324,
+      "wallM": 0.798,
+      "roofM": 0.331,
       "triangles": 1072
     },
     "model": {
-      "wallM": 0.351,
-      "roofM": 0.436,
-      "triangles": 318
+      "wallM": 0.34,
+      "roofM": 0.337,
+      "triangles": 346
     }
   }
 }

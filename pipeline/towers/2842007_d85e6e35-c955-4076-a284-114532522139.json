@@ -26,6 +26,11 @@
       "what": "court floor",
       "value": "flat at 6.5 m",
       "why": "the points in the court lie near that height; the garden hides the rest"
+    },
+    {
+      "what": "posts under the glass entrance canopy",
+      "value": "four, at x -20.4",
+      "why": "one point shows something at the south edge there; the roof hides the rest"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47395.055,23918.557],"angle":14.2},
@@ -54,7 +59,18 @@
       {"name":"east strip","box":[6,-50.5,0,16.3,49,10.5]},
       {"name":"east parapet south","box":[15.9,-50.5,10.2,16.3,-3.4,11.5]},
       {"name":"east parapet north","box":[15.9,6.8,10.2,16.3,49,11.5]},
-      {"name":"north parapet","box":[7,48.6,10.2,16.3,49,11.5]}
+      {"name":"north parapet","box":[7,48.6,10.2,16.3,49,11.5]},
+      {"name":"north link","levels":[{"z":0,"outline":[[-9.9,48.5],[-4.9,48.5],[-4.9,75.85],[20.3,75.85],[20.3,79.85],[-0.8,79.85],[-0.8,87.05],[-9.9,87.05],[-9.9,86.4],[-14.65,86.4],[-14.65,82.3],[-9.9,82.3]]},{"z":18.36}]},
+      {"name":"north link, south end","levels":[{"z":18,"rect":[-9.5,48.9,-5.3,57]},{"z":18.75}]},
+      {"name":"north link parapet","levels":[{"z":18.1,"outline":[[-9.9,48.5],[-4.9,48.5],[-4.9,75.85],[20.3,75.85],[20.3,79.85],[-0.8,79.85],[-0.8,87.05],[-9.9,87.05],[-9.9,86.4],[-14.65,86.4],[-14.65,82.3],[-9.9,82.3]],"holes":[[[-9.5,48.9],[-5.3,48.9],[-5.3,76.25],[19.9,76.25],[19.9,79.45],[-1.2,79.45],[-1.2,86.65],[-9.5,86.65],[-9.5,86],[-14.25,86],[-14.25,82.7],[-9.5,82.7]]]},{"z":20}]},
+      {"name":"north green roof","levels":[{"z":0,"rect":[-14.5,85.8,11.35,94.1]},{"z":9.55},{"z":10.5,"rect":[-14.5,85.8,11.35,85.89999999999999]}]},
+      {"name":"east green roof, north","levels":[{"z":0,"rect":[6.6,79.5,20.3,86.4]},{"z":9.95},{"z":10.45,"rect":[6.6,79.5,20.3,79.6]}]},
+      {"name":"east green roof, south","levels":[{"z":0,"rect":[10.75,69.2,20.3,76.2]},{"z":9.95},{"z":10.5,"rect":[10.75,76.10000000000001,20.3,76.2]}]},
+      {"name":"glass entrance canopy","box":[-25.45,-3.7,4.95,-13,13.4,5.33]},
+      {"name":"glass canopy post 1","box":[-20.6,-3.5,0,-20.2,-3.1,5.1]},
+      {"name":"glass canopy post 2","box":[-20.6,1.9,0,-20.2,2.3,5.1]},
+      {"name":"glass canopy post 3","box":[-20.6,7.4,0,-20.2,7.8,5.1]},
+      {"name":"glass canopy post 4","box":[-20.6,12.8,0,-20.2,13.2,5.1]}
     ]
   },
   "review": {
@@ -102,22 +118,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d0a735af0df6425bb9ac8e49228735b7fbb985744a195fc740dbc3d154d8699b",
+      "shape": "4e1cc41cf9295124a7c4875911cd01c7e8faee082fcc179ca2175963b9d477a3",
       "today": "14d6f299f46a76e33a615dc8babdc1703dbd9e3dd9dda7a8dc99f2b8aa8cffc1",
       "points": "76b6818af72a3cf41ea8afc316330a0811baaad5d27988fcf631ab57055ed1bd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 429578,
+    "points": 429490,
     "trees": null,
     "today": {
-      "wallM": 0.804,
-      "roofM": 1.299,
+      "wallM": 0.799,
+      "roofM": 1.308,
       "triangles": 2076
     },
     "model": {
-      "wallM": 1.342,
-      "roofM": 1.157,
-      "triangles": 310
+      "wallM": 0.245,
+      "roofM": 0.192,
+      "triangles": 598
     }
   }
 }

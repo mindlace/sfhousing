@@ -24,9 +24,9 @@
       "why": "the points show the open edge and the pavement under it, not the wall behind"
     },
     {
-      "what": "where the podium ends to the south, south east and north east",
-      "value": "y -24.4 at the pavilion, x 34.3 south of y -16.4, x 38.1 north of y 19.9",
-      "why": "the plaza runs on past the 8 m a shape may pass its footprint; the open corner shaft in the north east is left out with it"
+      "what": "where the podium ends in the north east",
+      "value": "x 38.1 north of y 19.9",
+      "why": "the open corner shaft there is left out"
     },
     {
       "what": "the walls and piers of the north court below 2.9 m",
@@ -47,53 +47,73 @@
       "what": "the south west corner of the podium",
       "value": "a flat court at 3.65 m",
       "why": "bushes hide the steps and planters there"
+    },
+    {
+      "what": "the walls under the plaza",
+      "value": "flat to the ground, at the edge of the plaza; shops not set back",
+      "why": "the points show walls there on the south and the east, few in the sunken court"
+    },
+    {
+      "what": "the undersides of the glass roof and the footbridge",
+      "value": "5.85 m and 4.4 m",
+      "why": "the points show their tops; the edge of the bridge begins at 4.45 m"
+    },
+    {
+      "what": "the bottom of the round planter",
+      "value": "2.6 m",
+      "why": "the bush hides it: points from 0.3 to 3.4 m"
+    },
+    {
+      "what": "the rows of slats 11.3 m up along the plaza",
+      "value": "left out",
+      "why": "they are the eaves of the two pavilions, which are buildings of their own"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52635.259,29009.82],"angle":9.2},
   "outside": [
     {
       "part": "north wing fin north west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "north wing fin south west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "north slab fin north west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "north slab fin south west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "south slab fin north west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "south slab fin south west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "south wing fin north west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "south wing fin south west",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the concrete fin out to x -41.8, 7.7 to 11.1 m up, over the pavement"
     },
     {
       "part": "entrance canopy",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the canopy over the north entrance out to y 24.2, over the pavement"
     },
     {
       "part": "entrance canopy, lower",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the canopy over the north entrance out to y 24.2, over the pavement"
     },
     {
       "part": "entrance canopy rail",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "the survey shows the canopy over the north entrance out to y 24.2, over the pavement"
     }
   ],
   "shape": {
@@ -205,7 +225,74 @@
       {"name":"court pier 4","box":[11.62,21.6,0,12.28,22.3,3.02]},
       {"name":"entrance canopy","box":[-7.6,22.3,5.62,14.2,24.2,5.97]},
       {"name":"entrance canopy, lower","box":[-7.6,22.3,3.67,14.2,24.2,4.02]},
-      {"name":"entrance canopy rail","box":[-7.6,23.85,5.62,14.2,24.2,7.37]}
+      {"name":"entrance canopy rail","box":[-7.6,23.85,5.62,14.2,24.2,7.37]},
+      {"name":"plaza","levels":[{"z":0,"outline":[[-22.6,-37],[-8,-37],[-8,-51.2],[15,-51.2],[15,-24.3],[-22.6,-24.3]],"holes":[[[-1.7,-42.5],[-1.7,-30.2],[7.4,-30.2],[7.4,-42.5]]]},{"z":7.33}]},
+      {"name":"plaza, along the south pavilion","box":[-8,-58.8,0,-5.2,-51,7.33]},
+      {"name":"plaza, along the round roof pavilion","box":[11.7,-58.8,0,15,-51,7.33]},
+      {"name":"plaza, south west edge","box":[-37.3,-58.8,0,-7.9,-57,7.33]},
+      {"name":"plaza, south east edge","box":[14.9,-58.8,0,42.4,-56.3,7.33]},
+      {"name":"plaza, east edge","box":[41,-58.8,0,42.8,-24.3,7.33]},
+      {"name":"plaza, at the footbridge","box":[34.2,-25,0,40.75,-16.3,7.33]},
+      {"name":"plaza, north of the round roof pavilion","box":[14.9,-25,0,34.3,-24.3,7.33]},
+      {"name":"edge planter south west","box":[-33.3,-58.8,7,-9.6,-57.2,8.2]},
+      {"name":"edge planter south east","box":[16,-58.8,7,39.6,-57.2,8.2]},
+      {"name":"edge planter east","box":[41.05,-55,7,42.6,-28.3,8.2]},
+      {"name":"sunken court wall","levels":[{"z":7,"outline":[[-3.4,-43.6],[8.8,-43.6],[8.8,-29],[-3.4,-29]],"holes":[[[-1.7,-42.5],[-1.7,-30.2],[7.4,-30.2],[7.4,-42.5]]]},{"z":8.1}]},
+      {"name":"lower court","levels":[{"z":0,"outline":[[-32.7,-34.8],[-22.4,-34.8],[-22.4,-22.6],[-32.7,-22.6]],"holes":[[[-24.6,-28.29],[-25.16,-29.14],[-26.01,-29.7],[-27,-29.9],[-27.99,-29.7],[-28.84,-29.14],[-29.4,-28.29],[-29.6,-27.3],[-29.4,-26.31],[-28.84,-25.46],[-27.99,-24.9],[-27,-24.7],[-26.01,-24.9],[-25.16,-25.46],[-24.6,-26.31],[-24.4,-27.3]]]},{"z":3.67}]},
+      {"name":"round planter","levels":[{"z":0,"outline":[[-24.3,-27.3],[-24.51,-26.27],[-25.09,-25.39],[-25.97,-24.81],[-27,-24.6],[-28.03,-24.81],[-28.91,-25.39],[-29.49,-26.27],[-29.7,-27.3],[-29.49,-28.33],[-28.91,-29.21],[-28.03,-29.79],[-27,-30],[-25.97,-29.79],[-25.09,-29.21],[-24.51,-28.33]]},{"z":2.6}]},
+      {"name":"round stair north 1","levels":[{"z":0,"outline":[[-29.12,-23.11],[-29.66,-23.42],[-30.14,-23.81],[-28.71,-25.4],[-28.44,-25.2],[-28.15,-25.03]]},{"z":3.93}]},
+      {"name":"round stair south 1","levels":[{"z":0,"outline":[[-30.14,-30.79],[-29.66,-31.18],[-29.12,-31.49],[-28.15,-29.57],[-28.44,-29.4],[-28.71,-29.2]]},{"z":3.93}]},
+      {"name":"round stair north 2","levels":[{"z":0,"outline":[[-27.95,-22.7],[-28.55,-22.86],[-29.12,-23.11],[-28.15,-25.03],[-27.84,-24.89],[-27.52,-24.8]]},{"z":4.45}]},
+      {"name":"round stair south 2","levels":[{"z":0,"outline":[[-29.12,-31.49],[-28.55,-31.74],[-27.95,-31.9],[-27.52,-29.8],[-27.84,-29.71],[-28.15,-29.57]]},{"z":4.45}]},
+      {"name":"round stair north 3","levels":[{"z":0,"outline":[[-26.72,-22.61],[-27.34,-22.61],[-27.95,-22.7],[-27.52,-24.8],[-27.18,-24.76],[-26.85,-24.75]]},{"z":4.98}]},
+      {"name":"round stair south 3","levels":[{"z":0,"outline":[[-27.95,-31.9],[-27.34,-31.99],[-26.72,-31.99],[-26.85,-29.85],[-27.18,-29.84],[-27.52,-29.8]]},{"z":4.98}]},
+      {"name":"round stair north 4","levels":[{"z":0,"outline":[[-25.5,-22.84],[-26.1,-22.69],[-26.72,-22.61],[-26.85,-24.75],[-26.51,-24.8],[-26.19,-24.88]]},{"z":5.5}]},
+      {"name":"round stair south 4","levels":[{"z":0,"outline":[[-26.72,-31.99],[-26.1,-31.91],[-25.5,-31.76],[-26.19,-29.72],[-26.51,-29.8],[-26.85,-29.85]]},{"z":5.5}]},
+      {"name":"round stair north 5","levels":[{"z":0,"outline":[[-24.39,-23.39],[-24.93,-23.08],[-25.5,-22.84],[-26.19,-24.88],[-25.88,-25.01],[-25.58,-25.18]]},{"z":6.02}]},
+      {"name":"round stair south 5","levels":[{"z":0,"outline":[[-25.5,-31.76],[-24.93,-31.52],[-24.39,-31.21],[-25.58,-29.42],[-25.88,-29.59],[-26.19,-29.72]]},{"z":6.02}]},
+      {"name":"round stair north 6","levels":[{"z":0,"outline":[[-23.46,-24.21],[-23.9,-23.77],[-24.39,-23.39],[-25.58,-25.18],[-25.32,-25.38],[-25.08,-25.62]]},{"z":6.55}]},
+      {"name":"round stair south 6","levels":[{"z":0,"outline":[[-24.39,-31.21],[-23.9,-30.83],[-23.46,-30.39],[-25.08,-28.98],[-25.32,-29.22],[-25.58,-29.42]]},{"z":6.55}]},
+      {"name":"round stair north 7","levels":[{"z":0,"outline":[[-22.78,-25.24],[-23.08,-24.7],[-23.46,-24.21],[-25.08,-25.62],[-24.88,-25.89],[-24.71,-26.18]]},{"z":7.07}]},
+      {"name":"round stair south 7","levels":[{"z":0,"outline":[[-23.46,-30.39],[-23.08,-29.9],[-22.78,-29.36],[-24.71,-28.42],[-24.88,-28.71],[-25.08,-28.98]]},{"z":7.07}]},
+      {"name":"round stair landing","box":[-25,-29.2,0,-22.4,-25.4,7.25]},
+      {"name":"planter lower court east, north part","box":[-22.7,-25.6,3.5,-21.3,-20.5,8.2]},
+      {"name":"planter lower court east, south part","box":[-22.7,-36.4,3.5,-21.3,-28.8,8.2]},
+      {"name":"planter lower court south","box":[-32.7,-37,0,-21.3,-34.7,8.02]},
+      {"name":"glass roof over the south entrance","levels":[{"z":5.85,"rect":[-4.6,-58.6,10.5,-51.1]},{"z":6.2}]},
+      {"name":"glass roof over the south entrance, outer part","levels":[{"z":5.85,"rect":[-4.6,-62.9,10.5,-58.4]},{"z":6.2},{"z":6.55,"outline":[[-4.6,-62.9],[10.5,-62.9],[10.5,-62.5],[-4.6,-62.5]]}]},
+      {"name":"glass roof rib 1","box":[-4.18,-59.2,6,-3.82,-51.1,6.92]},
+      {"name":"glass roof rib 2","box":[-2.18,-59.2,6,-1.82,-51.1,6.92]},
+      {"name":"glass roof rib 3","box":[-0.18,-59.2,6,0.18,-51.1,6.92]},
+      {"name":"glass roof rib 4","box":[1.82,-59.2,6,2.18,-51.1,6.92]},
+      {"name":"glass roof rib 5","box":[3.82,-59.2,6,4.18,-51.1,6.92]},
+      {"name":"glass roof rib 6","box":[5.82,-59.2,6,6.18,-51.1,6.92]},
+      {"name":"glass roof rib 7","box":[7.82,-59.2,6,8.18,-51.1,6.92]},
+      {"name":"glass roof rib 8","box":[9.82,-59.2,6,10.18,-51.1,6.92]},
+      {"name":"footbridge","box":[40.6,-23.9,4.4,74.5,-14.8,5.35]},
+      {"name":"footbridge edge north","box":[40.9,-15.9,4.4,74.3,-14.8,6.3]},
+      {"name":"footbridge edge south","box":[40.9,-23.9,4.4,74.3,-22.9,6.5]},
+      {"name":"footbridge stair west north 1","levels":[{"z":4.4,"outline":[[42.41,-17.06],[42.08,-17.56],[41.83,-18.1],[43.61,-18.75],[43.74,-18.48],[43.9,-18.23]]},{"z":7.42}]},
+      {"name":"footbridge stair west south 1","levels":[{"z":4.4,"outline":[[41.83,-20.7],[42.08,-21.24],[42.41,-21.74],[43.9,-20.57],[43.74,-20.32],[43.61,-20.05]]},{"z":7.42}]},
+      {"name":"footbridge stair west north 2","levels":[{"z":4.4,"outline":[[43.28,-16.25],[42.81,-16.62],[42.41,-17.06],[43.9,-18.23],[44.1,-18.01],[44.34,-17.82]]},{"z":6.96}]},
+      {"name":"footbridge stair west south 2","levels":[{"z":4.4,"outline":[[42.41,-21.74],[42.81,-22.18],[43.28,-22.55],[44.34,-20.98],[44.1,-20.79],[43.9,-20.57]]},{"z":6.96}]},
+      {"name":"footbridge stair west north 3","levels":[{"z":4.4,"outline":[[44.35,-15.75],[43.79,-15.96],[43.28,-16.25],[44.34,-17.82],[44.6,-17.68],[44.88,-17.57]]},{"z":6.5}]},
+      {"name":"footbridge stair west south 3","levels":[{"z":4.4,"outline":[[43.28,-22.55],[43.79,-22.84],[44.35,-23.05],[44.88,-21.23],[44.6,-21.12],[44.34,-20.98]]},{"z":6.5}]},
+      {"name":"footbridge stair west north 4","levels":[{"z":4.4,"outline":[[45.53,-15.6],[44.94,-15.63],[44.35,-15.75],[44.88,-17.57],[45.17,-17.51],[45.47,-17.5]]},{"z":6.04}]},
+      {"name":"footbridge stair west south 4","levels":[{"z":4.4,"outline":[[44.35,-23.05],[44.94,-23.17],[45.53,-23.2],[45.47,-21.3],[45.17,-21.29],[44.88,-21.23]]},{"z":6.04}]},
+      {"name":"footbridge stair west north 5","levels":[{"z":4.4,"outline":[[46.7,-15.83],[46.13,-15.67],[45.53,-15.6],[45.47,-17.5],[45.76,-17.53],[46.05,-17.61]]},{"z":5.58}]},
+      {"name":"footbridge stair west south 5","levels":[{"z":4.4,"outline":[[45.53,-23.2],[46.13,-23.13],[46.7,-22.97],[46.05,-21.19],[45.76,-21.27],[45.47,-21.3]]},{"z":5.58}]},
+      {"name":"footbridge landing west","box":[41,-20.9,4.4,43.5,-17.9,7.65]},
+      {"name":"footbridge stair east north 1","levels":[{"z":4.4,"outline":[[73.47,-18.1],[73.22,-17.56],[72.89,-17.06],[71.4,-18.23],[71.56,-18.48],[71.69,-18.75]]},{"z":7.42}]},
+      {"name":"footbridge stair east south 1","levels":[{"z":4.4,"outline":[[72.89,-21.74],[73.22,-21.24],[73.47,-20.7],[71.69,-20.05],[71.56,-20.32],[71.4,-20.57]]},{"z":7.42}]},
+      {"name":"footbridge stair east north 2","levels":[{"z":4.4,"outline":[[72.89,-17.06],[72.49,-16.62],[72.02,-16.25],[70.96,-17.82],[71.2,-18.01],[71.4,-18.23]]},{"z":6.96}]},
+      {"name":"footbridge stair east south 2","levels":[{"z":4.4,"outline":[[72.02,-22.55],[72.49,-22.18],[72.89,-21.74],[71.4,-20.57],[71.2,-20.79],[70.96,-20.98]]},{"z":6.96}]},
+      {"name":"footbridge stair east north 3","levels":[{"z":4.4,"outline":[[72.02,-16.25],[71.51,-15.96],[70.95,-15.75],[70.42,-17.57],[70.7,-17.68],[70.96,-17.82]]},{"z":6.5}]},
+      {"name":"footbridge stair east south 3","levels":[{"z":4.4,"outline":[[70.95,-23.05],[71.51,-22.84],[72.02,-22.55],[70.96,-20.98],[70.7,-21.12],[70.42,-21.23]]},{"z":6.5}]},
+      {"name":"footbridge stair east north 4","levels":[{"z":4.4,"outline":[[70.95,-15.75],[70.36,-15.63],[69.77,-15.6],[69.83,-17.5],[70.13,-17.51],[70.42,-17.57]]},{"z":6.04}]},
+      {"name":"footbridge stair east south 4","levels":[{"z":4.4,"outline":[[69.77,-23.2],[70.36,-23.17],[70.95,-23.05],[70.42,-21.23],[70.13,-21.29],[69.83,-21.3]]},{"z":6.04}]},
+      {"name":"footbridge stair east north 5","levels":[{"z":4.4,"outline":[[69.77,-15.6],[69.17,-15.67],[68.6,-15.83],[69.25,-17.61],[69.54,-17.53],[69.83,-17.5]]},{"z":5.58}]},
+      {"name":"footbridge stair east south 5","levels":[{"z":4.4,"outline":[[68.6,-22.97],[69.17,-23.13],[69.77,-23.2],[69.83,-21.3],[69.54,-21.27],[69.25,-21.19]]},{"z":5.58}]},
+      {"name":"footbridge landing east","box":[71.8,-20.9,4.4,74.5,-17.9,7.65]}
     ]
   },
   "review": {
@@ -282,25 +369,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9a37c23a8c0dbbd5aaaf75fa4dbc8d230281888cc323006a4cff3f09d9c166fd",
+      "shape": "75a71dc0527c7b65e960bfa14d3ea2506205e5bc39e6cfe561f5369143f9a0c6",
       "today": "98074827ca69c261917e7e1f1384e479328bc56dbf71b8626a6d16bde104c424",
       "points": "d0f4896f49ea61481809dda156ff4e13d55d867c3849372cf6743f2c3cfeca2a",
-      "trees": "5b6196302808b2f2661b70ae2341de142fe5e84db39accb7d29477959d75a675"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1004294,
-    "trees": {
-      "places": 2,
-      "points": 5795
-    },
+    "points": 1014564,
+    "trees": null,
     "today": {
       "wallM": 0.858,
-      "roofM": 2.355,
+      "roofM": 2.352,
       "triangles": 1678
     },
     "model": {
-      "wallM": 0.56,
-      "roofM": 1.825,
-      "triangles": 9728
+      "wallM": 0.209,
+      "roofM": 0.896,
+      "triangles": 11048
     }
   }
 }

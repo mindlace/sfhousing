@@ -1,5 +1,5 @@
 {
-  "format": "sfh-shape/2",
+  "format": "sfh-shape/3",
   "bid": "5ec08fe4-2ac5-41a5-807d-59846db010c8",
   "lots": ["4277013"],
   "sources": [
@@ -11,15 +11,50 @@
       "what": "parapet thickness",
       "value": "0.5 m",
       "why": "the points show only a narrow raised edge"
+    },
+    {
+      "what": "parking deck and ramp below their tops",
+      "value": "solid to the ground",
+      "why": "the points show the tops only"
+    },
+    {
+      "what": "foot of the ramp",
+      "value": "ends at x 27.2, 0.5 m high",
+      "why": "it runs on to about x 31, over 8 m past the mapped outline"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51905.916,24171.751],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-30.5,-15,30.5,15.1]},{"z":12.44}]},
-      {"name":"parapet","levels":[{"z":12.24,"rect":[-30.5,-15,30.5,15.1],"holes":[[[-30,-14.5],[-30,14.6],[30,14.6],[30,-14.5]]]},{"z":13.24}]},
+      {
+        "name": "parapet",
+        "levels": [{"z":12.24,"rect":[-30.5,-15,30.5,15.1],"holes":[[[-30,-14.5],[-30,14.6],[30,14.6],[30,-14.5]]]},{"z":13.24}]
+      },
       {"name":"roof stair house","box":[-23,-13.5,12.24,-18.9,-8.8,15.44]},
-      {"name":"roof plant","box":[2.1,4.3,12.24,4.2,7.7,14.64]}
+      {"name":"roof plant","box":[2.1,4.3,12.24,4.2,7.7,14.64]},
+      {
+        "name": "parking deck",
+        "levels": [{"z":0,"outline":[[-30.6,-31.1],[9.3,-31.1],[9.3,-27],[20.5,-27],[20.5,-22.5],[30.7,-22.5],[30.7,-14.9],[-30.6,-14.9]]},{"z":3.4}],
+        "cut": [
+          {"name":"north-west stair","box":[-30.1,-19.5,1.5,-26,-17.1,3.6]},
+          {"name":"east stair","box":[25,-21.9,2.3,28.7,-20.5,3.6]}
+        ]
+      },
+      {
+        "name": "ramp to the deck",
+        "levels": [{"z":0,"rect":[9.3,-31.1,27.2,-26.9]},{"z":0.5},{"z":3.4,"rect":[9.3,-31.1,9.4,-26.9]}]
+      },
+      {"name":"deck parapet, west","box":[-30.6,-31.1,3,-30.2,-19.5,5.1]},
+      {"name":"deck parapet, south","box":[-30.6,-31.1,3,19,-30.7,4.55]},
+      {"name":"ramp wall, south","box":[18.9,-31.1,0,27.2,-30.7,3.5]},
+      {"name":"ramp wall, north","box":[8.3,-27.2,3,20.5,-26.8,4.5]},
+      {"name":"deck parapet, south-east","box":[20,-27,3,20.5,-22.1,5.1]},
+      {"name":"deck parapet, by the east stair","box":[20,-22.5,3,30.7,-22.1,4.7]},
+      {"name":"deck parapet, east","box":[30.3,-22.5,3,30.7,-14.9,4.4]},
+      {"name":"shed on the deck, west","box":[-25.5,-17,3.2,-24,-14.9,7]},
+      {"name":"shed on the deck, middle","box":[-11.6,-17,3.2,-9.4,-14.9,7.2]},
+      {"name":"shed on the deck, east","box":[27.2,-16.9,3.2,30.4,-14.9,5.4]}
     ]
   },
   "review": {
@@ -53,22 +88,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "32ba8858dcf6f3eb8da99b8c7af012213ee2eea329dd7139b1da7f1f60960141",
+      "shape": "74ecf3dd68acd63596f42b4245b0acf446ff68a0906af17b15e6841edfb0cfe1",
       "today": "972c4c3595328bcf36a78aeaa3d93b3bef2271506c240aaa588389daf9198c20",
       "points": "a8197bcb5f2a9a0b8abf32a13dc3bf36ac6fbb6c75ebb66b0f4f853bdf6c8a7b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 254697,
+    "points": 266060,
     "trees": null,
     "today": {
-      "wallM": 0.541,
-      "roofM": 0.404,
+      "wallM": 0.99,
+      "roofM": 0.441,
       "triangles": 368
     },
     "model": {
-      "wallM": 0.609,
-      "roofM": 0.512,
-      "triangles": 60
+      "wallM": 0.815,
+      "roofM": 0.291,
+      "triangles": 284
     }
   }
 }

@@ -6,13 +6,7 @@
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
   ],
-  "guesses": [
-    {
-      "what": "links on the west side",
-      "value": "end at x -31, solid to the ground",
-      "why": "the low roofs and the bridge run on to the next building; points do not show what is under the bridge"
-    }
-  ],
+  "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[47421.298,24002.324],"angle":14.3},
   "shape": {
     "solids": [
@@ -35,10 +29,7 @@
       {"name":"north-west duct","box":[-16.8,6.5,27,-9.8,10.1,29.6]},
       {"name":"south-west tower","levels":[{"z":0,"outline":[[-22.2,-33.6],[-14.6,-33.6],[-14.6,-26.1],[-22.2,-26.1]]},{"z":27.3},{"z":27.3,"outline":[[-22.2,-33.6],[-14.6,-33.6],[-14.6,-26.1],[-22.2,-26.1]],"holes":[[[-21.4,-32.8],[-15.4,-32.8],[-15.4,-26.9],[-21.4,-26.9]]]},{"z":31.4}]},
       {"name":"south-east tower","levels":[{"z":0,"outline":[[14.8,-33.7],[22.5,-33.7],[22.5,-26.2],[14.8,-26.2]]},{"z":27.5},{"z":27.5,"outline":[[14.8,-33.7],[22.5,-33.7],[22.5,-26.2],[14.8,-26.2]],"holes":[[[15.6,-32.9],[21.7,-32.9],[21.7,-27],[15.6,-27]]]},{"z":31.4}]},
-      {"name":"south-east stair","levels":[{"z":0,"rect":[11.5,-26.7,19.2,-23.2]},{"z":30}]},
-      {"name":"low link north","levels":[{"z":0,"rect":[-31,5.2,-25,11.9]},{"z":3.8}]},
-      {"name":"low link south","levels":[{"z":0,"rect":[-31,-5.5,-25,1]},{"z":3.8}]},
-      {"name":"link to the west","levels":[{"z":0,"rect":[-31,1,-25,5.2]},{"z":11.4}]}
+      {"name":"south-east stair","levels":[{"z":0,"rect":[11.5,-26.7,19.2,-23.2]},{"z":30}]}
     ]
   },
   "review": {
@@ -82,22 +73,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "405008ee6408f6316ac4f95e0889d52163e0e255cc82dff4fba128dc03daa2c3",
+      "shape": "3dc16127425a072b1279ce04b4acbf88d97ad6332fbed159d83ba93ef58aa93a",
       "today": "166421392abca6a26e0f6a19c6e5ebe675b3e75e3a93a9f2e1c38f6b3b0d9ea0",
       "points": "ddb9c3f708002c7d6f9c36dda77b82f3f7fdfec349625086ddb22ad9d811cc2e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 391378,
+    "points": 390761,
     "trees": null,
     "today": {
       "wallM": 0.236,
-      "roofM": 0.898,
+      "roofM": 0.884,
       "triangles": 1336
     },
     "model": {
-      "wallM": 0.136,
-      "roofM": 0.585,
-      "triangles": 588
+      "wallM": 0.139,
+      "roofM": 0.58,
+      "triangles": 546
     }
   }
 }

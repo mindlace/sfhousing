@@ -16,8 +16,7 @@
   "frame": {"crs":"EPSG:7131","origin":[52544.283,25772.73],"angle":4.2},
   "shape": {
     "solids": [
-      {"name":"north hall","levels":[{"z":0,"rect":[-20.8,-0.7,13.6,30]},{"z":5.9},{"z":6.4,"rect":[-20.8,-0.7,13.6,-0.6]}]},
-      {"name":"party wall","levels":[{"z":0,"rect":[11.9,-0.7,12.6,30]},{"z":6.9},{"z":7.4,"rect":[11.9,-0.7,12.6,-0.6]}]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-20.8,-0.7,11.95,30]},{"z":5.9},{"z":6.4,"rect":[-20.8,-0.7,11.95,-0.6]}]},
       {"name":"south west hall","levels":[{"z":0,"outline":[[-20.8,-24.7],[4.1,-24.7],[4.1,-19.5],[12,-19.5],[12,-0.5],[-20.8,-0.5]]},{"z":4.7}]},
       {"name":"low roof","box":[4,-24.7,0,12,-19.4,4.2]},
       {"name":"sawtooth south","levels":[{"z":0,"rect":[-14.8,-18.1,4,-12.3]},{"z":4.8},{"z":7.6,"rect":[-14.8,-12.4,4,-12.3]}]},
@@ -59,22 +58,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "78a5d758cc5357db86f47ace547d19701b74a7d570a4d79099491c0d81904733",
+      "shape": "e0dc5a8ad56e6a30565d3b2799f647828efdd9e245005d8c602f6171ef34952f",
       "today": "d437283bd604ee023ed9671958caff587e19cca53a83b43c82ae93f7fd95ca3d",
       "points": "6f3c92f5305a256d53c9a003346b5e125a439d4710ede333b2ff19536806791e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 149127,
+    "points": 149004,
     "trees": null,
     "today": {
       "wallM": 0.56,
-      "roofM": 0.842,
+      "roofM": 0.841,
       "triangles": 242
     },
     "model": {
-      "wallM": 0.177,
-      "roofM": 0.152,
-      "triangles": 520
+      "wallM": 0.178,
+      "roofM": 0.153,
+      "triangles": 516
     }
   }
 }

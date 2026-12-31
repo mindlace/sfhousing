@@ -4,7 +4,8 @@
   "lots": ["1313023"],
   "sources": [
     "LiDAR",
-    "City aerial 2023"
+    "City aerial 2023",
+    "City aerial 2025"
   ],
   "guesses": [
     {
@@ -26,6 +27,16 @@
       "what": "ground floor wall under the east canopy",
       "value": "at x 13.4",
       "why": "few points reach under the canopy"
+    },
+    {
+      "what": "north corner part added since the survey",
+      "value": "2.2 m high, closed to the ground",
+      "why": "only the 2025 photo shows it; its roof goes on from the east canopy and its shadow is about as long as that height gives"
+    },
+    {
+      "what": "underside of the link at the south end",
+      "value": "5.3 m",
+      "why": "taken from the bridge at the north end; no point is under it"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[43091.715,27671.01],"angle":39.3},
@@ -48,7 +59,15 @@
       {"name":"south bay","box":[2.8,-22.2,0,13.3,-13.8,11.08]},
       {"name":"southwest annex","box":[-20.9,-9.6,0,-8.1,-6,6.58]},
       {"name":"outside stair, upper","box":[-10.5,12.2,0,-8.1,17,10.78]},
-      {"name":"outside stair, lower","box":[-10.5,16.8,0,-8.1,19,6.58]}
+      {"name":"outside stair, lower","box":[-10.5,16.8,0,-8.1,19,6.58]},
+      {"name":"south block","box":[-4.15,-47.25,0,7.25,-28.95,10.62]},
+      {"name":"south block parapet","levels":[{"z":10.3,"rect":[-4.15,-47.25,7.25,-28.95],"holes":[[[-3.75,-46.85],[6.85,-46.85],[6.85,-29.35],[-3.75,-29.35]]]},{"z":11.6}]},
+      {"name":"bridge to the south block","box":[0.15,-29.2,5.3,2.9,-20,10.68]},
+      {"name":"bridge parapet, west","box":[0.15,-29.2,10.5,0.5,-20,11.55]},
+      {"name":"bridge parapet, east","box":[2.55,-29.2,10.5,2.9,-22,11.55]},
+      {"name":"link to the next building","box":[0.2,-50.4,5.3,2.9,-47,10.68]},
+      {"name":"north corner, added by 2025","box":[11,14.7,0,17.7,22.3,2.18]},
+      {"name":"south block plant","box":[0.2,-41,10.5,4.6,-32,12.35]}
     ]
   },
   "review": {
@@ -82,12 +101,12 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cdafb6d7264edbbfb4f4de5ebf953271d6a61c9b9e824a281ec98d270b598dce",
+      "shape": "12fabd9e6a8f72df54437baf409e739eda574e20c184f196ce6c34112f457efc",
       "today": "cebbf62b94adac81149566620b37b0b16814747daa4f39311ed3fa6035e72620",
       "points": "ea06acaa8259cc10912c8e19333430e974796c8ecac6e0b06012ca8eb9f333d8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 156098,
+    "points": 156447,
     "trees": null,
     "today": {
       "wallM": 0.48,
@@ -95,9 +114,9 @@
       "triangles": 1292
     },
     "model": {
-      "wallM": 1.008,
-      "roofM": 1.262,
-      "triangles": 264
+      "wallM": 0.132,
+      "roofM": 0.442,
+      "triangles": 384
     }
   }
 }

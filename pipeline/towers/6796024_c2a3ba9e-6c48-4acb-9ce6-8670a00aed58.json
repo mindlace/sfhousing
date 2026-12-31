@@ -11,21 +11,14 @@
       "what": "low roof thickness",
       "value": "0.4 m",
       "why": "the points show the roof edge but not its underside"
-    },
-    {
-      "what": "walls under the tall roof's eaves on the upper floor",
-      "value": "0.3 m behind the edge",
-      "why": "the roof hides them from above"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49274.56,21418.092],"angle":-30.9},
   "shape": {
     "solids": [
-      {"name":"low hall","levels":[{"z":0,"outline":[[-19.9,-12.7],[12,-12.7],[12,10.3],[-1.6,10.3],[-1.6,6.9],[-19.9,6.9]]},{"z":3.28}]},
-      {"name":"low roof","levels":[{"z":3.28,"outline":[[-20.2,-13],[12,-13],[12,10.7],[-1.1,10.7],[-1.1,7.4],[-20.2,7.4]]},{"z":3.68}]},
-      {"name":"tall wing","levels":[{"z":0,"outline":[[4.7,-13.6],[12,-13.6],[12,-11.7],[15.4,-11.7],[15.4,23.8],[10.7,23.8],[10.7,11.2],[3.4,11.2],[3.4,3],[9.8,3],[9.8,-5.7],[4.7,-5.7]]},{"z":6.28}]},
-      {"name":"tall roof","levels":[{"z":6.28,"outline":[[4.4,-13.9],[12.2,-13.9],[12.2,-11.9],[15.4,-11.9],[15.4,24.2],[9.5,24.2],[9.5,11.5],[3.1,11.5],[3.1,2.8],[9.5,2.8],[9.5,-5.4],[4.4,-5.4]]},{"z":7.08}]},
-      {"name":"front parapet","box":[-2.4,-12.7,0,4.7,-12.3,5.28]}
+      {"name":"low hall","levels":[{"z":0,"outline":[[-19.9,-12.7],[4.6,-12.7],[4.6,-5.7],[9.9,-5.7],[9.9,3.2],[3.3,3.2],[3.3,10.3],[-1.6,10.3],[-1.6,6.9],[-19.9,6.9]]},{"z":3.28}]},
+      {"name":"low roof","levels":[{"z":3.28,"outline":[[-20.2,-13],[4.6,-13],[4.6,-5.7],[9.9,-5.7],[9.9,3.2],[3.3,3.2],[3.3,10.7],[-1.1,10.7],[-1.1,7.4],[-20.2,7.4]]},{"z":3.68}]},
+      {"name":"front parapet","box":[-2.4,-12.7,0,4.6,-12.3,5.28]}
     ]
   },
   "review": {
@@ -80,25 +73,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bb4c98c1b7ea222c6a01e5467c804ba170963be75b3f2849c3cdd7627004c2f1",
+      "shape": "de1c5cc1baa65533bf9338ec6dad41f04566404e483d5d05e57b344e8f3691f0",
       "today": "26feeb3bd7dee4d41d0d293ad128380480849d7c948b05be4a15f994d4faadad",
       "points": "7bf724c96fcae1cec68e8917d5af8ba837613c7d097c34b1b6669192c124bf5d",
-      "trees": "f520bbfe6c662e3b892e52facd88ea6766a13032175b2624afc5fbda564f52d9"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 58649,
-    "trees": {
-      "places": 1,
-      "points": 9335
-    },
+    "points": 65508,
+    "trees": null,
     "today": {
-      "wallM": null,
-      "roofM": 2.905,
+      "wallM": 3.773,
+      "roofM": 3.684,
       "triangles": 126
     },
     "model": {
-      "wallM": null,
-      "roofM": 0.418,
-      "triangles": 160
+      "wallM": 3.752,
+      "roofM": 3.823,
+      "triangles": 80
     }
   }
 }

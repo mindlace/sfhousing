@@ -16,6 +16,11 @@
       "what": "canopy thickness",
       "value": "0.3 m at its low edge",
       "why": "Its underside is not in the points"
+    },
+    {
+      "what": "low sheds",
+      "value": "solid to the ground",
+      "why": "the points show their roofs; which sides stand open is not known"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53536.997,21106.955],"angle":-35.5},
@@ -36,7 +41,9 @@
       {"name":"east shed","levels":[{"z":0,"outline":[[-0.4,-19.2],[18.1,-19.2],[18.1,-5.9],[-0.4,-5.9]]},{"z":3.66},{"z":5.21,"outline":[[-0.4,-6],[18.1,-6],[18.1,-5.9],[-0.4,-5.9]]}]},
       {"name":"yard deck","box":[-6.3,2.6,0,-0.3,9,4.31]},
       {"name":"yard roof","levels":[{"z":0,"outline":[[-6.3,8.8],[-0.3,8.8],[-0.3,18],[-6.3,18]]},{"z":4.71},{"z":5.66,"outline":[[-6.3,8.8],[-0.3,8.8],[-0.3,8.9],[-6.3,8.9]]}]},
-      {"name":"south canopy","levels":[{"z":2.96,"outline":[[-11.1,-20.6],[-0.3,-20.6],[-0.3,-12.6],[-11.1,-12.6]]},{"z":3.26},{"z":4.26,"outline":[[-11.1,-12.7],[-0.3,-12.7],[-0.3,-12.6],[-11.1,-12.6]]}]}
+      {"name":"south canopy","levels":[{"z":2.96,"outline":[[-11.1,-20.6],[-0.3,-20.6],[-0.3,-12.6],[-11.1,-12.6]]},{"z":3.26},{"z":4.26,"outline":[[-11.1,-12.7],[-0.3,-12.7],[-0.3,-12.6],[-11.1,-12.6]]}]},
+      {"name":"low shed, south end","levels":[{"z":0,"rect":[11.7,-37.1,17.5,-30.9]},{"z":2.15},{"z":3.15,"rect":[17.4,-37.1,17.5,-30.9]}]},
+      {"name":"low shed beside the east hall","levels":[{"z":0,"rect":[11.7,-31,16.3,-19.1]},{"z":2.15},{"z":2.95,"rect":[16.2,-31,16.3,-19.1]}]}
     ]
   },
   "review": {
@@ -112,22 +119,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "21fa9fd3ea3f9c4df04a818369da67d5d7c575436bd10419f4236933ec114398",
+      "shape": "f7276df428838e70f830e78ca1b45af0fc6a62a6f3c36a00cee01f027aca3f34",
       "today": "7f73c0c6a7070f19bac0c0263f6a92d3b553375633eec4725b97988cb47ba122",
       "points": "63fa894c5a202bb7e48add2f1f897213c77700fd9433ebf1c9276d6f1c19feb3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 133195,
+    "points": 133568,
     "trees": null,
     "today": {
-      "wallM": 0.33,
-      "roofM": 0.221,
+      "wallM": 0.327,
+      "roofM": 0.22,
       "triangles": 566
     },
     "model": {
       "wallM": 0.164,
-      "roofM": 0.069,
-      "triangles": 136
+      "roofM": 0.064,
+      "triangles": 174
     }
   }
 }

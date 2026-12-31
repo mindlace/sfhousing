@@ -46,7 +46,8 @@
       {"name":"west roof room","box":[-26,-0.4,0,-23.2,1.7,8.04]},
       {"name":"south-west rockwork","box":[-27.6,-11.3,0,-20.7,-8.9,6.24]},
       {"name":"west rockwork","box":[-27.6,-8.9,0,-25.5,-3.2,6.24]},
-      {"name":"west entrance wall","box":[-27.6,-0.4,0,-25.5,5,6.44]}
+      {"name":"west entrance wall","box":[-27.6,-0.4,0,-25.5,5,6.44]},
+      {"name":"north annex","box":[-23.4,10.4,0,-13.7,15.2,3.95]}
     ]
   },
   "review": {
@@ -235,25 +236,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "50e4ac43ab54ed595e60a7ef1fd06b30e1e572b7c23edd7b7734193a610ba257",
+      "shape": "acf61e5b0b14686882132e11c1a061ac77aa20a90fc255c13790e519caa1e133",
       "today": "56d1d70f40922eeceb2fa46078f09dd4a27c18134cf737a09866ba58b9853857",
       "points": "3e3cae1bf46a65d013ea00091081fc00296900babf48f9a96f51b15f09f52530",
-      "trees": "561c324a2cc10fb709db5654f6b4685550d9c842ead3441b5580dc45e9214e82"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 146817,
-    "trees": {
-      "places": 6,
-      "points": 11452
-    },
+    "points": 158545,
+    "trees": null,
     "today": {
-      "wallM": 0.738,
-      "roofM": 0.589,
+      "wallM": 1.022,
+      "roofM": 0.784,
       "triangles": 312
     },
     "model": {
-      "wallM": 2.027,
-      "roofM": 1.192,
-      "triangles": 250
+      "wallM": 2.242,
+      "roofM": 1.355,
+      "triangles": 266
     }
   }
 }

@@ -21,13 +21,14 @@
   "frame": {"crs":"EPSG:7131","origin":[51479.908,25386.583],"angle":4.1},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"rect":[-15.2,-12.1,15.15,11.8]},{"z":18.25}]},
+      {"name":"main block","levels":[{"z":0,"rect":[-15.2,-13.95,15.15,11.8]},{"z":18.25}]},
       {"name":"west parapet","box":[-15.2,-8,17.05,-14.9,11.8,19.15]},
       {"name":"north parapet","box":[-15.2,11.3,17.05,15.15,11.8,19.15]},
-      {"name":"east parapet","box":[14.75,-12.1,17.05,15.15,11.8,19.35]},
-      {"name":"south-west stair house","box":[-15.4,-12.1,17.05,-9.4,-8.9,22.15]},
+      {"name":"east parapet","box":[14.75,-13.95,17.05,15.15,11.8,19.35]},
+      {"name":"south-west stair house","box":[-15.4,-14.4,17.05,-9.4,-8.9,22.15]},
       {"name":"north-east stair house","box":[11.5,8.6,17.05,13.9,11.8,21.25]},
-      {"name":"roof plant","box":[-14.1,-1.9,17.05,-10.6,5.2,20.65]}
+      {"name":"roof plant","box":[-14.1,-1.9,17.05,-10.6,5.2,20.65]},
+      {"name":"south parapet","box":[-9.5,-13.95,17.05,15.15,-13.6,19.1]}
     ]
   },
   "review": {
@@ -75,12 +76,12 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b2535a6663288d22a065cc7181eff3561feab2b3d4234cfc4a881a751e7677ca",
+      "shape": "03bf37b9e1c0964cbc88bb4b7a8abfe1d89d6f26b9b8d41d7c49e55939891ed6",
       "today": "2956df6c0878756bdda9b4d464e0dacdc67818882880e178a4498cd07f0b0d5c",
       "points": "e45813d2aa64de94fab15251aaceab6a99c51ed2d85139d1b1b757a732c6fde6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 91865,
+    "points": 91872,
     "trees": null,
     "today": {
       "wallM": 0.483,
@@ -88,9 +89,9 @@
       "triangles": 156
     },
     "model": {
-      "wallM": 0.58,
-      "roofM": 0.463,
-      "triangles": 96
+      "wallM": 0.276,
+      "roofM": 0.263,
+      "triangles": 110
     }
   }
 }

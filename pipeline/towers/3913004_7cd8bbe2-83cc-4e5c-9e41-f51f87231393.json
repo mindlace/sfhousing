@@ -17,18 +17,17 @@
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"rect":[-14.9,-15.5,5.1,15.4]},{"z":6.65},{"z":10.3,"rect":[-4.75,-15.5,-4.65,15.4]}]},
-      {"name":"east bay","levels":[{"z":0,"rect":[5.1,-15.5,15.7,15.4]},{"z":6.65},{"z":8.65,"rect":[10.25,-15.5,10.350000000000001,15.4]}]},
-      {"name":"east fire wall","box":[15.6,-15.5,0,16,15.4,9.2]}
+      {"name":"east bay","levels":[{"z":0,"rect":[5.1,-15.5,15.7,15.4]},{"z":6.65},{"z":8.65,"rect":[10.25,-15.5,10.350000000000001,15.4]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "8cad483408719345d9fcc8367ce7cb58978462159cc7549e87f2b73c14649209",
+      "shape": "01d37a13959b22ca4f01df9073ea9a0de102e8df04288e19615cef73eab27c0d",
       "today": "35e9303f8a010171bcfb5d48fdd4ccfe369d591115590f9c6185c377b1861911",
       "points": "e26a2400112b56e5d2046e6aaf3e219aaed60f17325143cd9e4eeb4009a21d14",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 93969,
+    "points": 93965,
     "trees": null,
     "today": {
       "wallM": 0.807,
@@ -36,9 +35,9 @@
       "triangles": 146
     },
     "model": {
-      "wallM": 0.718,
-      "roofM": 0.12,
-      "triangles": 40
+      "wallM": 0.719,
+      "roofM": 0.202,
+      "triangles": 32
     }
   }
 }

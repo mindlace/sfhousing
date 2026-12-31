@@ -34,7 +34,6 @@
       {"name":"east penthouse","box":[7.8,1.2,0,12.8,4.8,12.4]},
       {"name":"south-west plant","box":[-18.4,-21.8,9,-14.4,-19.8,12]},
       {"name":"east wing","levels":[{"z":0,"outline":[[13.6,-10.6],[22.5,-9.8],[19.1,15.4],[10.8,14.8]]},{"z":5.2}]},
-      {"name":"east wing north","levels":[{"z":0,"outline":[[10.8,14.6],[19.1,15.2],[18.4,20],[10.3,19.3]]},{"z":4.8}]},
       {"name":"east link","levels":[{"z":0,"outline":[[10.8,14.7],[12.4,14.9],[11.9,19.4],[10.3,19.3]]},{"z":8.2}]},
       {"name":"east shed","levels":[{"z":0,"outline":[[14,-15.9],[23.1,-14.9],[22.5,-9.8],[13.6,-10.6]]},{"z":3.1},{"z":4,"outline":[[13.6,-10.7],[22.5,-9.9],[22.5,-9.8],[13.6,-10.6]]}]},
       {"name":"entrance canopy","box":[-20.8,-14.4,3,-18.8,-10.2,3.3]}
@@ -67,22 +66,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",
+      "shape": "f874e4661193d0974eec6a2fe888654638d1c088f4fad31a5c40fc473e45eb50",
       "today": "37ae8af0a0d74c021654bad413803f5fc73d6a486f9160bb32e14295745dd25b",
       "points": "0f9959015e1aae65f619c5c718ca0cb3e2d8389e577401df2148d45903e796d9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 164571,
+    "points": 163933,
     "trees": null,
     "today": {
       "wallM": 0.466,
-      "roofM": 0.646,
+      "roofM": 0.629,
       "triangles": 208
     },
     "model": {
-      "wallM": 0.172,
-      "roofM": 0.281,
-      "triangles": 202
+      "wallM": 0.171,
+      "roofM": 0.263,
+      "triangles": 188
     }
   }
 }

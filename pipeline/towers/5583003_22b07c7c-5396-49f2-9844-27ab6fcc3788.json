@@ -4,7 +4,8 @@
   "lots": ["5583003","5583014","5583015"],
   "sources": [
     "LiDAR 2023",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -16,17 +17,25 @@
       "what": "lower west and north walls",
       "value": "plumb below the parapets",
       "why": "neighbouring buildings hide parts of them from the points"
+    },
+    {
+      "what": "thickness of the entrance porch and its posts",
+      "value": "0.4 m thick, two posts of 0.3 m",
+      "why": "the points show its top and the ground under it, not what holds it up"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51986.442,22831.278],"angle":-3.9},
   "shape": {
     "solids": [
-      {"name":"shop","levels":[{"z":0,"rect":[-21.05,-35.2,20.3,35.3]},{"z":4.85}]},
-      {"name":"west parapet","levels":[{"z":0,"rect":[-21.05,-35.2,-20.6,35.3]},{"z":5.42}]},
+      {"name":"shop","levels":[{"z":0,"rect":[-20.85,-35.2,20.3,35.3]},{"z":4.85}]},
+      {"name":"west parapet","levels":[{"z":0,"rect":[-20.85,-35.2,-20.4,35.3]},{"z":5.42}]},
       {"name":"east parapet","levels":[{"z":0,"rect":[19.9,-35.2,20.3,35.3]},{"z":5.42}]},
-      {"name":"south parapet","levels":[{"z":0,"rect":[-21.05,-35.2,20.3,-34.85]},{"z":5.42}]},
-      {"name":"north parapet","levels":[{"z":0,"rect":[-21.05,34.85,20.3,35.3]},{"z":5.42}]},
-      {"name":"plant","box":[-2.2,-25.5,4.5,-0.1,-22.9,7]}
+      {"name":"south parapet","levels":[{"z":0,"rect":[-20.85,-35.2,20.3,-34.85]},{"z":5.42}]},
+      {"name":"north parapet","levels":[{"z":0,"rect":[-20.85,34.85,20.3,35.3]},{"z":5.42}]},
+      {"name":"plant","box":[-2.2,-25.5,4.5,-0.1,-22.9,7]},
+      {"name":"entrance porch","box":[20.2,-28.4,2.65,22.8,-22.8,3.05]},
+      {"name":"entrance porch, post 1","box":[22.4,-23.2,0,22.7,-22.9,2.8]},
+      {"name":"entrance porch, post 2","box":[22.4,-28.3,0,22.7,-28,2.8]}
     ]
   },
   "review": {
@@ -60,12 +69,12 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "be4fef9b25f4767c5a1d34b2d3019c8255ef1744d4f90a022ba05fe76ee45fdf",
+      "shape": "06ba2bc55b49d56cbdf0fa3e0a007afbecd11a9223f74f57b3f453b02d34360d",
       "today": "f119685b71e8e70c9997556ed9f033024bbc1f98a14e2c313822bfe741ddee5e",
       "points": "2a11bffc851f5e0c91f6b0c083d3a2f32caf2e95885df0eb67cadebc72d31d08",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 195105,
+    "points": 194563,
     "trees": null,
     "today": {
       "wallM": 0.212,
@@ -73,9 +82,9 @@
       "triangles": 56
     },
     "model": {
-      "wallM": 0.226,
+      "wallM": 0.203,
       "roofM": 0.082,
-      "triangles": 44
+      "triangles": 92
     }
   }
 }

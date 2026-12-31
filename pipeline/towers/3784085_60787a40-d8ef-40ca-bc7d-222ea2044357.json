@@ -8,11 +8,6 @@
   ],
   "guesses": [
     {
-      "what": "west side bay",
-      "value": "solid to the ground",
-      "why": "the points show only its roof; it lies against the building next door and may belong to it"
-    },
-    {
       "what": "east wall",
       "value": "under the roof's edge",
       "why": "the building next door hides it"
@@ -21,12 +16,10 @@
   "frame": {"crs":"EPSG:7131","origin":[52266.098,26497.075],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"shed","levels":[{"z":0,"rect":[-7.1,-33.9,8.5,30.15]},{"z":7.76},{"z":10.61,"rect":[1.02,-33.9,1.12,30.15]}]},
       {"name":"roof monitor","levels":[{"z":9,"rect":[1,-25.1,4.05,20.1]},{"z":10.6},{"z":11.61,"rect":[3.95,-25.1,4.05,20.1]}]},
-      {"name":"street front","box":[-7.1,-33.9,0,8.8,-33.5,10.85]},
-      {"name":"west side bay","box":[-8.3,-31.5,0,-7.1,10.1,9.5]},
-      {"name":"west party parapet","box":[-7.1,-31.5,7,-6.6,10.1,10.15]},
-      {"name":"west side bay, raised end","box":[-8.3,-30.5,0,-6.6,-25.1,11.9]}
+      {"name":"street front","box":[-6.5,-33.9,0,9.3,-33.5,10.85]},
+      {"name":"shed beside the neighbour","levels":[{"z":0,"rect":[-6.5,-33.9,9.3,10.1]},{"z":7.45},{"z":7.94,"rect":[-6.5,-33.9,8.03,10.1]},{"z":10.61,"rect":[1.02,-33.9,1.12,10.1]}]},
+      {"name":"shed, free end","levels":[{"z":0,"rect":[-6.9,10.1,9.3,30.15]},{"z":7.45},{"z":7.83,"rect":[-6.9,10.1,8.32,30.15]},{"z":10.61,"rect":[1.02,10.1,1.12,30.15]}]}
     ]
   },
   "review": {
@@ -45,22 +38,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4eca729723d4e154b8b6140e4e70a8ee713d38929b718aa453ea498c7bae2d53",
+      "shape": "f7d8d20149bddc041046fb6ac9d5b7b0874dab626918deb2b29cf54cd5d691b5",
       "today": "f700531b792609043a258234d72bf5f4b8f01ead3e13c96e379197587e31b8b0",
       "points": "5949c1df38e4cbb0d9d10964be819cbf737bc1adf1e63b7bb45bacc29a258ad3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 95086,
+    "points": 95001,
     "trees": null,
     "today": {
-      "wallM": 0.222,
-      "roofM": 0.147,
+      "wallM": 0.204,
+      "roofM": 0.139,
       "triangles": 142
     },
     "model": {
-      "wallM": 0.255,
-      "roofM": 0.103,
-      "triangles": 110
+      "wallM": 0.158,
+      "roofM": 0.137,
+      "triangles": 62
     }
   }
 }

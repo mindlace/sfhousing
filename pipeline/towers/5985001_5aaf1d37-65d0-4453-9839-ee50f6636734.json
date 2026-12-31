@@ -8,11 +8,6 @@
   ],
   "guesses": [
     {
-      "what": "south end of the south-west gable",
-      "value": "closed at y = -26 m",
-      "why": "It runs on as a covered walk to the next building, past the footprint"
-    },
-    {
       "what": "walls under the entry gables",
       "value": "down to the ground",
       "why": "The points show the gables but few points below them"
@@ -29,13 +24,16 @@
       {"name":"north wing court parapet","box":[-21.5,19.8,4,21.1,20.3,7.15]},
       {"name":"north wing end parapet","box":[20.7,19.8,4,21.1,27.5,7.1]},
       {"name":"south-west rooms","levels":[{"z":0,"rect":[-34.4,-26,-21,-18.6]},{"z":6.35},{"z":7.1,"rect":[-34.4,-25.1,-21,-25]}]},
-      {"name":"south-west gable","levels":[{"z":0,"rect":[-37.2,-26.1,-33.4,-18.6]},{"z":6.4},{"z":7.5,"rect":[-35.35,-26.1,-35.25,-18.6]}]},
+      {"name":"south-west gable","levels":[{"z":0,"rect":[-37.2,-38,-33.4,-18.6]},{"z":6.4},{"z":7.5,"rect":[-35.35,-38,-35.25,-18.6]}]},
       {"name":"hall","levels":[{"z":0,"rect":[-38.2,-18.7,-24.3,3.7]},{"z":8.55},{"z":11.55,"rect":[-31.3,-18.7,-31.2,3.7]}]},
       {"name":"west room","box":[-37.6,3.6,0,-34,9.8,4]},
       {"name":"north-east entry gable","levels":[{"z":0,"rect":[18.8,26.9,23.1,32.3]},{"z":6.3},{"z":7.3,"rect":[20.9,26.9,21,32.3]}]},
       {"name":"south-east entry gable","levels":[{"z":0,"rect":[18.8,-47.2,23.1,-43.6]},{"z":6.3},{"z":7.3,"rect":[20.9,-47.2,21,-43.6]}]},
       {"name":"north-west entry gable","levels":[{"z":0,"rect":[-25.4,26.9,-21.1,32.2]},{"z":7.9},{"z":8.9,"rect":[-23.3,26.9,-23.2,32.2]}]},
-      {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]}
+      {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]},
+      {"name":"south-west stair landing","box":[-28.5,-37.2,0,-25.4,-34.5,3.07]},
+      {"name":"south-west stair lower","levels":[{"z":0,"rect":[-26,-37.2,-18.9,-34.5]},{"z":1,"rect":[-26,-37.2,-21.3,-34.5]}]},
+      {"name":"south-west stair upper","levels":[{"z":0.5,"rect":[-26,-37.2,-22.4,-34.5]},{"z":1,"rect":[-26,-37.2,-22.4,-34.5]},{"z":3.05,"rect":[-26,-37.2,-25.9,-34.5]}]}
     ]
   },
   "review": {
@@ -84,25 +82,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "640b2d94f7db6bdc1125a4f926ac9b147e44cc406416d6d30d432332bde884e4",
+      "shape": "6e00b2db42066b46d689502836abe869513659068e50d70d8148c8353d749f02",
       "today": "4e9b3a0a25b0fe2c65d58fe97d0d4c8a02b39cbd38e5d273e5fdc470ed616910",
       "points": "0ff1c0af86d6c686992c9e535f044d1ac34d6b62190f1b17087b5240fcb2e2f8",
-      "trees": "05ebbb4183301e8d84fca58250233a8986b3b60135307e73337b3bd67cd32acc"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 259096,
-    "trees": {
-      "places": 1,
-      "points": 796
-    },
+    "points": 259853,
+    "trees": null,
     "today": {
-      "wallM": 0.654,
-      "roofM": 0.821,
+      "wallM": 0.648,
+      "roofM": 0.822,
       "triangles": 316
     },
     "model": {
-      "wallM": 0.695,
-      "roofM": 0.236,
-      "triangles": 352
+      "wallM": 0.405,
+      "roofM": 0.171,
+      "triangles": 374
     }
   }
 }

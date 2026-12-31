@@ -21,6 +21,11 @@
       "what": "north and west walls beside the next wings",
       "value": "straight down from the roof edge",
       "why": "the neighbours stand against them"
+    },
+    {
+      "what": "west walk",
+      "value": "open between its floor at 4 m and its roof",
+      "why": "its long side has no wall point between the two and points lie on the floor at its west end; it may be glazed"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47944.598,21085.575],"angle":0.1},
@@ -38,7 +43,9 @@
       {"name":"pier 7","box":[8.2,27.4,0,9.3,27.8,7.98]},
       {"name":"penthouse","box":[-6.8,6.6,7.88,-0.4,14.25,10.48]},
       {"name":"duct","box":[-7.95,-7.9,7.88,-5.1,4.4,9.98]},
-      {"name":"return duct","box":[-4.7,-7.2,7.88,-3.4,3.4,9.58]}
+      {"name":"return duct","box":[-4.7,-7.2,7.88,-3.4,3.4,9.58]},
+      {"name":"west walk, roof","levels":[{"z":7.68,"outline":[[-26.6,-10.3],[-15.8,-12.35],[-15.8,-6.7],[-26.6,-6.7]]},{"z":8.18}]},
+      {"name":"west walk, floor","levels":[{"z":0,"outline":[[-26.6,-10.3],[-15.8,-12.35],[-15.8,-6.7],[-26.6,-6.7]]},{"z":3.95}]}
     ]
   },
   "review": {
@@ -87,25 +94,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "476b12fd55aa9365751fa602575b54c69ae7efcd025f6e10169f5643286f0ba9",
+      "shape": "b9eaa2f1ce4bcc62a33793bca2f84044b1ab91706b62c8f9fac7b006cdec2fc7",
       "today": "65f46a73d8cf0e877eae8371913af2205175118500d9084c54708e7eefdfbe2d",
       "points": "966bd8da1543f814df93a7b2a82fe3e03c33c2ef2c670c07ffc8fce1826e80df",
-      "trees": "da9947d4b3f9aad63add9e5ea132dd968407c0d253531eb0ce35737f65f6e58a"
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 124502,
-    "trees": {
-      "places": 1,
-      "points": 15919
-    },
+    "points": 140422,
+    "trees": null,
     "today": {
-      "wallM": 0.507,
-      "roofM": 0.158,
+      "wallM": 2.509,
+      "roofM": 0.504,
       "triangles": 168
     },
     "model": {
-      "wallM": 0.525,
-      "roofM": 0.394,
-      "triangles": 250
+      "wallM": 2.444,
+      "roofM": 0.556,
+      "triangles": 270
     }
   }
 }

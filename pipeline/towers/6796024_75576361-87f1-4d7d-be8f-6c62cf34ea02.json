@@ -29,7 +29,10 @@
       {"name":"north east fin","box":[10.3,27.5,0,10.7,28.9,10.75]},
       {"name":"west skylight","box":[-9.8,-18.5,10.2,-8,23.3,11.1]},
       {"name":"east skylight","box":[7.6,-18.5,10.2,9.2,23.3,11.1]},
-      {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,5.5]}
+      {"name":"east entrance","box":[10.5,-26,0,12.8,-18.4,5.5]},
+      {"name":"west wing","levels":[{"z":0,"outline":[[-17,-11.2],[-17,-20.1],[-22.3,-20.1],[-22.3,-28.1],[-14.85,-28.1],[-14.85,-26.1],[-11.1,-26.1],[-11.1,9.75],[-17.35,9.75],[-17.35,-3],[-23.6,-3],[-23.6,-11.2]]},{"z":3.12}]},
+      {"name":"west wing roof unit north","box":[-14.9,-0.2,3,-13.1,0.8,3.55]},
+      {"name":"west wing roof unit south","box":[-14.9,-14.7,3,-13.1,-13.7,3.6]}
     ]
   },
   "review": {
@@ -63,12 +66,12 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8849a5833b6698bdfe58c983a6ead839be1cec392082a614c8a8c3342ef5fde5",
+      "shape": "d57579fd89d5b1baeb14db6100fa808e79b1ed3de7ac64447cedde5e1a7792aa",
       "today": "9543608b0b9c5eaecb12a6d649fc37ae92cb207a5805c598dd1081998c9c0889",
       "points": "3d0e2ef2dccac8dc885bc13d14b5d32c5d647bca33ec759a4117409e22a2bc85",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 180481,
+    "points": 180721,
     "trees": null,
     "today": {
       "wallM": 1.42,
@@ -77,8 +80,8 @@
     },
     "model": {
       "wallM": 0.104,
-      "roofM": 0.08,
-      "triangles": 86
+      "roofM": 0.079,
+      "triangles": 170
     }
   }
 }

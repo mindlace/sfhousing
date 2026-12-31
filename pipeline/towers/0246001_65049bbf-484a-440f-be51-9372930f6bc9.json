@@ -4,7 +4,8 @@
   "lots": ["0246001"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -40,7 +41,10 @@
       {"name":"garden wall","box":[-15.8,-4,5.36,-15.4,8.7,6.96]},
       {"name":"garden wall, north part","box":[-15.8,8.3,5.36,-10.9,8.7,6.96]},
       {"name":"stair wall, north","box":[-20.9,-0.8,5.36,-16.6,-0.4,7.01]},
-      {"name":"stair wall, east","box":[-17,-5.3,5.36,-16.6,-0.4,7.01]}
+      {"name":"stair wall, east","box":[-17,-5.3,5.36,-16.6,-0.4,7.01]},
+      {"name":"south wing","levels":[{"z":0,"rect":[-6.9,-18.5,22.4,-12.6]},{"z":6.55}]},
+      {"name":"south wing, south parapet","box":[-6.9,-18.5,6,22.4,-18.1,7.85]},
+      {"name":"south wing, east parapet","box":[22,-18.5,6,22.4,-12.6,7.85]}
     ]
   },
   "review": {
@@ -74,22 +78,22 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "27688ea6eaecd08f13b7f1859188b4612acbf0e37327aef7d8247469992ea6b6",
+      "shape": "8d091d37257e3998cf84e413ace425074c2f2cba2bba78eae1b985ec038cfff7",
       "today": "0d4aea049dd79e57acf6f1c53a748c7741e20cb195e1ae0fb30de6cab6b63f1e",
       "points": "75b3ee5e2f004923b95f6f399e0d57a2419f4fcc8e8e19db7dd91bfbf5de3240",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 99244,
+    "points": 99887,
     "trees": null,
     "today": {
-      "wallM": 0.399,
-      "roofM": 0.461,
+      "wallM": 0.311,
+      "roofM": 0.463,
       "triangles": 380
     },
     "model": {
-      "wallM": 0.432,
-      "roofM": 0.708,
-      "triangles": 188
+      "wallM": 0.255,
+      "roofM": 0.359,
+      "triangles": 222
     }
   }
 }

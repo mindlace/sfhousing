@@ -4,14 +4,15 @@
   "lots": ["3516066"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[51106.597,26407.498],"angle":-41.1},
   "shape": {
     "solids": [
-      {"name":"north hall","levels":[{"z":0,"outline":[[-11.75,2.5],[11.65,2.5],[11.65,18.5],[-11.75,19.3]]},{"z":5.62},{"z":5.83,"outline":[[-6.5,5.2],[7.6,5.2],[7.6,17.2],[-6.5,17.2]]}]},
-      {"name":"south hall","levels":[{"z":0,"outline":[[-11.75,-18.2],[12.4,-18.6],[12.9,2.9],[-11.75,3.2]]},{"z":5.62},{"z":5.95,"outline":[[-6.6,-15.6],[7,-15.6],[7,0.8],[-6.6,0.8]]}]}
+      {"name":"north hall","levels":[{"z":0,"outline":[[-11.75,2.5],[11.4,2.5],[11.4,19.7],[-11.75,20.6]]},{"z":5.62},{"z":5.83,"outline":[[-6.5,5.2],[7.6,5.2],[7.6,17.2],[-6.5,17.2]]}]},
+      {"name":"south hall","levels":[{"z":0,"outline":[[-11.75,-18.2],[12.05,-18.6],[12.5,2.9],[-11.75,3.2]]},{"z":5.62},{"z":5.95,"outline":[[-6.6,-15.6],[7,-15.6],[7,0.8],[-6.6,0.8]]}]}
     ]
   },
   "review": {
@@ -30,12 +31,12 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "07ed47c66d4db863421be3070df3c3b79cece068cef0f1a8192d3357812fcc1e",
+      "shape": "ee0726696ab4820b98d57a35801f79b18e92d0f461e9e8bb04871e8835820373",
       "today": "eb347306177208fa6c1f83d95f690bbed7471d60e7e6c03541093d36c0bd6171",
       "points": "620c14094804ce91db3e43b29425679572e6788fbff19700a5615b8c9e498e9e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 68569,
+    "points": 68520,
     "trees": null,
     "today": {
       "wallM": 0.145,
@@ -43,8 +44,8 @@
       "triangles": 40
     },
     "model": {
-      "wallM": 0.468,
-      "roofM": 0.233,
+      "wallM": 0.157,
+      "roofM": 0.231,
       "triangles": 42
     }
   }
