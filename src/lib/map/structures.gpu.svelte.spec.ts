@@ -191,6 +191,22 @@ describe('made bridge models', () => {
     return { m, order, second };
   }
 
+  /** Settles once the wait that `placeAll` queues is over and it has gone on. */
+  function waitOver(): Promise<void> {
+    const queue = window.setTimeout.bind(window);
+    return new Promise((over) => {
+      const spy = (run: () => void, ms?: number) => {
+        // the placing's own timer, not the page's or the map's
+        if (!new Error().stack!.includes('placeAll')) return queue(run, ms);
+        return queue(() => {
+          run();
+          over();
+        }, ms);
+      };
+      vi.spyOn(window, 'setTimeout').mockImplementation(spy as typeof window.setTimeout);
+    });
+  }
+
   it('builds the bridges apart, with room for the page between', async () => {
     const { m, order } = await two(() => {});
     await vi.waitFor(() => expect(count(m)).toBe(2));
@@ -200,6 +216,7 @@ describe('made bridge models', () => {
   });
 
   it('undone while one waits, that one is never built', async () => {
+    const over = waitOver();
     let stood = 0;
     const { m, order, second } = await two((undo, standing) => {
       stood = standing;
@@ -207,8 +224,7 @@ describe('made bridge models', () => {
     });
     // the first stood: the second is the one that waited
     expect(stood).toBe(1);
-    // a task queued after the one the second would have waited for
-    await new Promise((resolve) => setTimeout(resolve));
+    await over;
     await m.settle();
     expect(second).not.toHaveBeenCalled();
     expect(order).toEqual(['A', 'page']);
