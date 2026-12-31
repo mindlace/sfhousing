@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "3c7c5a95-d48e-40db-8d75-89a557899b27",
-  "lots": ["0785028"],
+  "lots": ["0785028","0785035"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -32,9 +32,9 @@
   ],
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.7,11,17.4]},{"z":7.22},{"z":7.22,"rect":[-11.6,-15.9,12.3,18.6]},{"z":8.02}]},
-      {"name":"raised roof","box":[-9.6,-13.8,7.52,10.3,16.6,8.67]},
-      {"name":"link","box":[-8.1,-22.8,0,2.1,-14.9,4.42]}
+      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.7,11,17.4]},{"z":7.2},{"z":7.2,"rect":[-11.6,-15.9,12.3,18.6]},{"z":8}]},
+      {"name":"raised roof","box":[-9.6,-13.8,7.5,10.3,16.6,8.65]},
+      {"name":"link","box":[-8.1,-22.8,0,2.1,-14.9,4.4]}
     ]
   },
   "review": {
@@ -75,31 +75,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "20a77cedd346aca24d443dccc343fdcea58fe355d17b8ed3ac0ea7f3e44b30c3",
+      "shape": "dc8c8c98deefbd124b1980731bfcccd6618450307e80b9afddf29dd967f60162",
       "outside": "ae2ad2027654b2cd9d8e508a707ed04f7cfbc23975489150293ee386af10eac3",
-      "points": "25841f3d61774ad659818072425936b56378040bfd474fc6f886d871a67b70d6"
+      "points": "3df4cc063b929f84b01979cb9bfe6587353de5975e34ce24a575b52317ef3ad5"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "20a77cedd346aca24d443dccc343fdcea58fe355d17b8ed3ac0ea7f3e44b30c3",
-      "today": "78e8d3895bc7cd973eb9f5f5df3365366ca8d4f41a2d8f156add27e7d1b88984",
-      "points": "25841f3d61774ad659818072425936b56378040bfd474fc6f886d871a67b70d6",
+      "shape": "dc8c8c98deefbd124b1980731bfcccd6618450307e80b9afddf29dd967f60162",
+      "today": "c432806e10c051a25ed7d9cf78273e6720cf38a65b60677c67ffe2c6b9fcda57",
+      "points": "3df4cc063b929f84b01979cb9bfe6587353de5975e34ce24a575b52317ef3ad5",
       "trees": "12c6937a3bbe7d461300a4df5878b6572f98abb3723ffc76fd71aa304019c873"
     },
-    "points": 73855,
+    "points": 74219,
     "trees": {
       "places": 2,
       "points": 3090
     },
     "today": {
-      "wallM": 0.768,
-      "roofM": 0.685,
-      "triangles": 12
+      "wallM": 0.347,
+      "roofM": 0.378,
+      "triangles": 158
     },
     "model": {
-      "wallM": 0.379,
-      "roofM": 0.362,
+      "wallM": 0.374,
+      "roofM": 0.365,
       "triangles": 56
     }
   }

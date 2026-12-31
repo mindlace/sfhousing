@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f48588fa-b1c6-4c1d-bf1f-b2a89127d9fe",
-  "lots": ["3521013","3521077"],
+  "lots": ["3521013"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -70,28 +70,28 @@
       }
     ],
     "hashes": {
-      "shape": "b7ca69b75b63c65e3bc646c99f4f2654df985192b4a7274ed89a0ad6b2762b5a",
+      "shape": "88075b1dd60295881fda0603d74ad1f602d741730080410ad1644bd3aec14bce",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "32de2447960acb2fb3a0e90ddf9daf8d2e1bfc71e935fa6f880a5a08d00d7a89"
+      "points": "ceaab3d460e57172215df3f8627b701ef627b58a2ee4810a328514e7a60e3393"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b7ca69b75b63c65e3bc646c99f4f2654df985192b4a7274ed89a0ad6b2762b5a",
-      "today": "2281316ef491a2679c551aa79b56259ab013265ca473a12bc087dff2a38e6295",
-      "points": "32de2447960acb2fb3a0e90ddf9daf8d2e1bfc71e935fa6f880a5a08d00d7a89",
+      "shape": "88075b1dd60295881fda0603d74ad1f602d741730080410ad1644bd3aec14bce",
+      "today": "2251e172bc359015d4d05474d906961f7402a1a9a263614c726ca1d08fe97bb4",
+      "points": "ceaab3d460e57172215df3f8627b701ef627b58a2ee4810a328514e7a60e3393",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 84817,
+    "points": 82629,
     "trees": null,
     "today": {
-      "wallM": 0.177,
-      "roofM": 0.184,
-      "triangles": 464
+      "wallM": 0.234,
+      "roofM": 0.42,
+      "triangles": 172
     },
     "model": {
-      "wallM": 0.229,
-      "roofM": 0.493,
+      "wallM": 0.194,
+      "roofM": 0.397,
       "triangles": 66
     }
   }

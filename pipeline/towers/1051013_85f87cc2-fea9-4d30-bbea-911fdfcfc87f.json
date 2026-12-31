@@ -19,11 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48961.148,27981.43],"angle":9.1},
-  "replaces": [
-    {
-      "bid": "city-0009749"
-    }
-  ],
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-9.4,-46.2],[-5.1,-46.2],[-5.1,-45],[16.9,-45],[16.9,-12],[-2.2,-12],[-2.2,3.3],[16.9,3.3],[16.9,36.6],[-5.1,36.6],[-5.1,38.2],[-9.4,38.2],[-9.4,13.3],[-7.7,13.3],[-7.7,3.8],[-8.8,3.8],[-8.8,-15.4],[-9.4,-15.4]]},{"z":19.6}]},
@@ -86,20 +81,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "609426e1f8f5b641ad9686c2ae38027dab05de6c7735c8a65c115222278bde6e",
-      "today": "93b9b6cc2cef79328444e636e8fd7b11222a2aad2566ecf09f9231d62d55992b",
-      "points": "adf5178b8d3087a5db05c3c2df09ec6e1909779dd898c6c2f04fd21f5eac92ed",
+      "shape": "92b3ad941db31b6f4936cf7ea91480d473910431c0c06a5aaa1d41050fd5062c",
+      "today": "071a1578d11fed149484fad8f4998adcaff68964848f61e71d98e9e4de81037e",
+      "points": "db321b316f76d27e2ece0d118782c0c74a1a4845d647b63ca1b97aaa9b2eb8ae",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 312851,
+    "points": 312507,
     "trees": null,
     "today": {
-      "wallM": 0.815,
-      "roofM": 1.195,
-      "triangles": 1358
+      "wallM": 0.777,
+      "roofM": 1.426,
+      "triangles": 1346
     },
     "model": {
-      "wallM": 0.282,
+      "wallM": 0.28,
       "roofM": 0.479,
       "triangles": 690
     }
