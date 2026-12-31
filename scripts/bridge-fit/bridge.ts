@@ -21,7 +21,7 @@ export interface DrawnRoad {
   z: (u: number) => number;
   range: Pair;
   offM: number;
-  /** The least and most from its middle to its edges. */
+  /** The least and most from the bridge's axis to its edges, each side by itself. */
   edge?: Pair;
 }
 

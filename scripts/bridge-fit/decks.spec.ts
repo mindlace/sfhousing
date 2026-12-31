@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Deck } from '../../src/lib/data/decks-codec';
 import { BridgeBuilder } from '../../src/lib/map/bridges/parts';
 import { BRIDGES } from './bridge';
-import { nearestFace, offReadings, placed, roadDecks, roadOff, sidesOf } from './decks';
+import { edgesOf, nearestFace, offReadings, placed, roadDecks, roadOff } from './decks';
 
 /** A straight deck along u at `v`, with its ends in the bridge's own frame. */
 function deck(v: number, topM: [number, number], widthM = 5) {
@@ -95,29 +95,38 @@ describe('the drawn decks beside a bridge model', () => {
     expect(() => offReadings(flat, [[140, 10]], 0.2)).toThrow('140');
   });
 
-  it("tells a slab's edge that leaves its range", () => {
-    const road = { edge: [9.25, 9.35] as [number, number], range: [-90, 90] as [number, number] };
-    const sides = (...decks: ReturnType<typeof deck>[]) => sidesOf(decks, road);
-    expect(sides(deck(0, [10, 10], 9.3)).fits).toBe(true);
-    expect(sides(deck(0, [10, 10], 9.6)).fits).toBe(false);
-    expect(sides(deck(0, [10, 10], 9)).fits).toBe(false);
-    // as wide on both sides together, but its line lies beside the axis
+  it("holds each edge of a slab by itself, from the bridge's axis", () => {
+    const road = { edge: [9.1, 9.5] as [number, number], range: [-90, 90] as [number, number] };
+    const edges = (...decks: ReturnType<typeof deck>[]) => edgesOf(decks, road);
+    expect(edges(deck(0, [10, 10], 9.3)).fits).toBe(true);
+    expect(edges(deck(0, [10, 10], 9.6)).fits).toBe(false);
+    expect(edges(deck(0, [10, 10], 9)).fits).toBe(false);
+    // as wide as it should be, but 0.19 and 0.3 beside the axis: one edge is out at 0.3
+    expect(edges(deck(-0.19, [10, 10], 9.3))).toEqual({
+      toLeft: [expect.closeTo(9.11, 5), expect.closeTo(9.11, 5)],
+      toRight: [expect.closeTo(9.49, 5), expect.closeTo(9.49, 5)],
+      fits: true
+    });
+    expect(edges(deck(-0.3, [10, 10], 9.3)).fits).toBe(false);
+    expect(edges(deck(0.3, [10, 10], 9.3)).fits).toBe(false);
+    // its line lies beside the axis, and its edges do not
     const beside = deck(0.6, [10, 10]);
     beside.leftM.fill(8.7);
     beside.rightM.fill(9.9);
-    expect(sides(beside)).toMatchObject({ fits: true, asideM: expect.closeTo(0, 5) });
-    expect(sides(deck(0.6, [10, 10], 9.3))).toMatchObject({
-      fits: false,
-      asideM: expect.closeTo(0.6, 5)
-    });
-    // wide past the range only
-    const flared = {
+    expect(edges(beside).fits).toBe(true);
+    // the same road run the other way
+    const back = { ...beside, places: beside.places.map(([u, v]): [number, number] => [-u, v]) };
+    expect(edges(back).fits).toBe(false);
+    // wide past the range only, and at one station within it
+    const wide = (at: number) => ({
       ...deck(0, [10, 10]),
-      places: [-100, -91, 100].map((u): [number, number] => [u, 0]),
-      leftM: Float32Array.from([10, 9.3, 9.3]),
-      rightM: Float32Array.from([10, 9.3, 9.3])
-    };
-    expect(sides(flared).fits).toBe(true);
+      places: [-100, at, 100].map((u): [number, number] => [u, 0]),
+      topM: Float32Array.from([10, 10, 10]),
+      leftM: Float32Array.from(at < -90 ? [10, 9.3, 9.3] : [9.3, 9.8, 9.3]),
+      rightM: Float32Array.from([9.3, 9.3, 9.3])
+    });
+    expect(edges(wide(-91)).fits).toBe(true);
+    expect(edges(wide(3)).fits).toBe(false);
   });
 
   it('counts a road with another number of decks as an error', () => {

@@ -54,8 +54,8 @@ const alongRoad = (x: Pair, y: Pair, [low, high]: Pair): Box[] =>
   });
 
 // BB "Towers" and 8
-const LOW = { bend: 40, platform: 136.8, road: 64.8, strut: 14.35, plate: 38.9 };
-const TALL = { bend: 48, platform: 150.4, road: 78.3, strut: 15.05, plate: 47.5 };
+const LOW = { bend: 40, platform: 136.8, road: 64.8, strut: 14.35, plate: 38.9, cross: 85.1 };
+const TALL = { bend: 48, platform: 150.4, road: 78.3, strut: 15.05, plate: 47.5, cross: 98.7 };
 const TOWERS = [
   { name: 'W2', x: -1083.7, ...LOW },
   { name: 'W3', x: -379.4, ...TALL },
@@ -63,53 +63,78 @@ const TOWERS = [
   { name: 'W6', x: 1083.6, ...LOW }
 ] as const;
 
-const towerChecks = TOWERS.flatMap(({ name, x, bend, platform, road, strut, plate }): Look[] => [
-  {
-    name: `${name} legs, under the bend`,
-    parts: [`${name} legs`],
-    limitM: SOLID_M,
-    boxes: [both(about(x, 5.6), [9.5, 16.8], [11.95, bend])]
-  },
-  {
-    name: `${name} legs, over the bend`,
-    parts: [`${name} legs`],
-    limitM: SOLID_M,
-    boxes: [both(about(x, 4.2), [7.5, 15], [bend, platform])]
-  },
-  {
-    name: `${name} top`,
-    parts: [`${name} top`],
-    limitM: SOLID_M,
-    boxes: [both(about(x, 3.8), [0, 12.4], [platform - 1.4, platform + 8])]
-  },
-  {
-    name: `${name} bracing, over the roads`,
-    parts: [`${name} bracing`],
-    limitM: SOLID_M,
-    boxes: [{ u: about(x, 1.7), v: [-9.5, 9.5], z: [road + 4.6, platform - 1.4] }]
-  },
-  // W6 is thin there
-  ...(name === 'W6'
-    ? []
-    : [
-        {
-          name: `${name} bracing, under the roads`,
-          parts: [`${name} lower bracing`],
-          limitM: SOLID_M,
-          boxes: [{ u: about(x, 1.7), v: [-10, 10] as Pair, z: [strut - 0.2, plate + 0.4] as Pair }]
-        }
-      ]),
-  {
-    name: `${name} pier`,
-    parts: [`${name} pier`],
-    limitM: SOLID_M,
-    boxes: [
-      name === 'W2'
-        ? both(about(x, 8), [0, 18.8], [4.4, 12.2])
-        : both(about(x, 17.4), [0, 29.4], [2, 12.2])
-    ]
-  }
-]);
+/**
+ * From the underside of the lowest X up. Under it, up to 14 m over the road, there are a few
+ * points at every tower, in sheets that lean the same way along X: not identified. BB "Bracing":
+ * the X is 1.8 deep and falls 1.10 a metre from its crossing; the boxes begin 1.2 under it, and at
+ * the legs, where its plates reach down, over the vehicles.
+ */
+const bracingOver = ({
+  x,
+  road,
+  platform,
+  cross
+}: Record<'x' | 'road' | 'platform' | 'cross', number>): Box[] => {
+  const top = platform - 1.4;
+  const u = about(x, 1.7);
+  const deep = 1.8 * Math.hypot(1, 1.1);
+  return [
+    ...steps([0, 7.5], 0.5).map((v) => both(u, v, [cross - 1.1 * v[1] - deep - 1.2, top])),
+    both(u, [7.5, 9.5], [road + 4.6, top])
+  ];
+};
+
+const towerChecks = TOWERS.flatMap(
+  ({ name, x, bend, platform, road, strut, plate, cross }): Look[] => [
+    {
+      name: `${name} legs, under the bend`,
+      parts: [`${name} legs`],
+      limitM: SOLID_M,
+      boxes: [both(about(x, 5.6), [9.5, 16.8], [11.95, bend])]
+    },
+    {
+      name: `${name} legs, over the bend`,
+      parts: [`${name} legs`],
+      limitM: SOLID_M,
+      boxes: [both(about(x, 4.2), [7.5, 15], [bend, platform])]
+    },
+    {
+      name: `${name} top`,
+      parts: [`${name} top`],
+      limitM: SOLID_M,
+      boxes: [both(about(x, 3.8), [0, 12.4], [platform - 1.4, platform + 8])]
+    },
+    {
+      name: `${name} bracing, over the roads`,
+      parts: [`${name} bracing`],
+      limitM: SOLID_M,
+      boxes: bracingOver({ x, road, platform, cross })
+    },
+    // W6 is thin there
+    ...(name === 'W6'
+      ? []
+      : [
+          {
+            name: `${name} bracing, under the roads`,
+            parts: [`${name} lower bracing`],
+            limitM: SOLID_M,
+            boxes: [
+              { u: about(x, 1.7), v: [-10, 10] as Pair, z: [strut - 0.2, plate + 0.4] as Pair }
+            ]
+          }
+        ]),
+    {
+      name: `${name} pier`,
+      parts: [`${name} pier`],
+      limitM: SOLID_M,
+      boxes: [
+        name === 'W2'
+          ? both(about(x, 8), [0, 18.8], [4.4, 12.2])
+          : both(about(x, 17.4), [0, 29.4], [2, 12.2])
+      ]
+    }
+  ]
+);
 
 // BB "Cables" and 3: the top of the cable, whose centre is 0.37 lower
 const CABLES: readonly { name: string; x: Pair; top: (x: number) => number }[] = [
@@ -232,17 +257,24 @@ const FOUR_ROPES: readonly Pair[] = [
   [0.27, -0.46],
   [0.27, 0.46]
 ];
+/** The groups by what is looked at of each: from over the vehicles to under the cable's bands. */
+const ROPES = ROPE_XS.map((x) => {
+  const [road, cable] = [heightOn(ROAD, x), cableTop(x) - CENTRE_M];
+  const z: Pair = [road + 4.5, cable - 1.5];
+  // of one so short that nothing is left between, nothing is looked at
+  return { x, z, road, cable, short: z[1] <= z[0] + 1 };
+});
 const ropeChecks = SIDES.map(({ name, side }): Look => ({
   name: `${name} ropes`,
   parts: [`${name} ropes`],
   limitM: STEELWORK_M,
   standsFor: FOUR_ROPES,
-  // from over the vehicles to under the cable's bands
-  boxes: ROPE_XS.map((x) => ({
+  everyBox: true,
+  boxes: ROPES.filter(({ short }) => !short).map(({ x, z }) => ({
     u: about(x, 0.9),
     v: onSide([9.2, 10.9], side),
-    z: [heightOn(ROAD, x) + 4.5, cableTop(x) - CENTRE_M - 1.5] as Pair
-  })).filter(({ z }) => z[1] > z[0] + 1)
+    z
+  }))
 }));
 
 /** BB "Central anchorage W4" and 8. */
@@ -335,7 +367,7 @@ const endChecks: Look[] = [
     // over the ground; higher up beside the cable's bent, and the saddles
     boxes: [
       both([-1447.4, -1434], [6.7, 16.1], [4.6, 41.8]),
-      both([-1444.6, -1436], [11, 16.1], [41.8, 57.8]),
+      both([-1444.6, -1436], [10.9, 16.1], [41.8, 57.8]),
       both([-1443.4, -1438.4], [9.3, 10.9], [55.5, 56.9])
     ]
   },
@@ -433,7 +465,7 @@ const SEEN: Readonly<Record<string, number>> = {
   'W5 legs, under the bend': 62.9,
   'W5 legs, over the bend': 69.0,
   'W5 top': 91.9,
-  'W5 bracing, over the roads': 80.6,
+  'W5 bracing, over the roads': 80.1,
   'W5 bracing, under the roads': 84.1,
   'W5 pier': 93.2,
   'W6 legs, under the bend': 58.6,
@@ -460,21 +492,21 @@ const SEEN: Readonly<Record<string, number>> = {
   'south-east cable, W6 to Yerba Buena': 100.0,
   'north-west ropes': 64.7,
   'south-east ropes': 68.5,
-  'truss, W1 to W2': 88.8,
+  'truss, W1 to W2': 88.9,
   'truss, W2 to W3': 89.6,
   'truss, W3 to W4': 83.3,
   'truss, W4 to W5': 87.1,
   'truss, W5 to W6': 86.8,
-  'truss, W6 to Yerba Buena': 80.1,
-  W1: 67.6,
-  'land truss': 96.6,
+  'truss, W6 to Yerba Buena': 80.2,
+  W1: 68.7,
+  'land truss': 96.5,
   'steel tower, legs': 88.9,
   'steel tower, bracing': 92.8,
   'San Francisco anchorage, front': 60.1,
   'San Francisco anchorage, sides': 99.0,
   'San Francisco anchorage, top': 99.5,
   'Yerba Buena anchorage, front': 76.5,
-  'Yerba Buena anchorage, sides': 94.2,
+  'Yerba Buena anchorage, sides': 94.7,
   'Yerba Buena anchorage, top': 100.0
 };
 
@@ -661,12 +693,6 @@ const MASKS: readonly Mask[] = [
     overRoad: [0.3, 1.3]
   },
   {
-    why: 'stray points at W5 over the road',
-    u: [378.4, 380.2],
-    v: [-9.3, 9.3],
-    z: [83, 86.3]
-  },
-  {
     why: "rails and lamps on W4's walls",
     u: [-25, 25],
     v: [8.8, 12.4],
@@ -674,27 +700,14 @@ const MASKS: readonly Mask[] = [
     eachSide: true
   },
   {
-    why: "the groove under the coping of W4's walls",
+    // 0.15 deep in the scan, and past the limit only as the walls are built 0.21 out
+    why: "the groove under the coping of W4's walls, 0.15 deep, behind walls built 0.21 out",
     u: [-23, 23],
     v: [10.4, 11.05],
     z: [83, 84.1],
     eachSide: true
   },
   { why: 'a sign on the wall of W4', u: [-14, -7], v: [-14, -11.42], z: [81.3, 84.4] },
-  {
-    why: 'the ends of the trusses at W1, their bearings and walks',
-    u: [-1438.2, -1433],
-    v: [9, 12.6],
-    z: [41.8, 55],
-    eachSide: true
-  },
-  {
-    why: 'the ends of the trusses at W1, their bearings and walks',
-    u: [-1448, -1442.9],
-    v: [10, 12.6],
-    z: [41.8, 55],
-    eachSide: true
-  },
   {
     why: 'walks on brackets outside the San Francisco anchorage',
     u: [-1734, -1719.5],
@@ -705,7 +718,8 @@ const MASKS: readonly Mask[] = [
   {
     why: 'trees beside the Yerba Buena anchorage',
     u: [1439, 1461.4],
-    v: [14.65, 19],
+    // the wall's own face is at 14.85, and nearer over z 42.5
+    v: [14.95, 19],
     z: [35, 57]
   },
   { why: 'trees beside the Yerba Buena anchorage', u: [1461.4, 1478], v: [16.6, 19], z: [40, 58] },
@@ -754,7 +768,8 @@ const BUILT_OFF: Readonly<Record<string, string>> = {
   landCableStations: "the lengths of the cables' straight pieces, on land",
   landCableEnd: 'inside the San Francisco anchorage',
   trussJoints: "where the truss's chords have a joint of their own",
-  w1TopInside: 'at 11.05, just inside the edge of the drawn road; 11.1 in the scan',
+  w1TopInside:
+    'at 10.98, inside the edge of the drawn road, 11.02 on one side; 11.1 to 11.25 in the scan',
   w1WallEnds: 'inside the shafts, and the top of the beam inside the drawn lower road',
   w1SaddleFoot: 'inside the drawn upper road',
   landFeet: 'under the ground',
@@ -887,14 +902,25 @@ const UNLOOKED: readonly Unlooked[] = [
       ...[-1087.5, -375.8, 375.5].map((u) => at('at a tower', [u, u + 0.2], [137.5, 152.8]))
     ];
   }),
-  ...SIDES.map(({ name }): Unlooked => ({
-    why: 'the short ones, and the ends beside the road and by the cable',
-    parts: [`${name} ropes`],
-    u: [-1428.5, 1428.5],
-    v: [9.91, 10.21],
-    z: [50, 153],
-    eachSide: true
-  })),
+  ...SIDES.flatMap(({ name, side }) =>
+    ROPES.flatMap(({ x, z, road, cable, short }): Unlooked[] => {
+      const at = (why: string, height: Pair): Unlooked => ({
+        why,
+        parts: [`${name} ropes`],
+        // the bar is 0.228 wide
+        u: about(x, 0.2),
+        v: onSide([9.91, 10.21], side),
+        z: height
+      });
+      const [foot, head] = [road - 0.9, cable + 0.2];
+      return short
+        ? [at('those so short that vehicles and hand ropes hide them', [foot, head])]
+        : [
+            at('the feet, beside the road', [foot, z[0]]),
+            at('the heads, by the cable', [z[1], head])
+          ];
+    })
+  ),
   {
     why: 'in the ground',
     parts: ['W1'],
@@ -1012,6 +1038,10 @@ const UNLOOKED: readonly Unlooked[] = [
 const NOT_CHECKED: Readonly<Record<string, string>> = {
   ...Object.fromEntries(guesses().map((name) => [name, 'a guess'])),
   'how many ropes a group has, and how thick': 'one bar stands for the four of the scan',
+  // no check looks at 83 groups a side; of 13, no more than 2 m high, the road's mask hides all
+  'the ropes under about 7 m, near the low points':
+    'hidden by vehicles and hand ropes: a group left out is not told, nor one under 2 m that is moved',
+  'a few points under the lowest X of every tower': 'not identified, and in no box',
   "truss's top chord": 'hidden by the slab',
   'crossings under the lower road': 'worked out from the bars under them, not seen',
   "legs' inner faces under the road": 'thinly seen',
@@ -1036,6 +1066,10 @@ export const BAY_BRIDGE_WEST: FittedBridge = {
     reachM: 70
   },
   trusses: ['truss', 'land truss'],
+  // The edges are 11.1 and 9.3 from the road's own line, give or take 0.05. That line lies up to
+  // 0.19 south-east of the axis at mid-bridge and on it at the ends: the pipeline lays a run's
+  // stations on a line straight in metres, and `pointAt` (pipeline/lib/decks/lines.ts) puts them
+  // back on one straight in degrees.
   roads: [
     {
       name: 'upper road',
@@ -1044,7 +1078,7 @@ export const BAY_BRIDGE_WEST: FittedBridge = {
       z: roadZ,
       range: [-1700, 1430],
       offM: 0.2,
-      edge: [11, 11.2]
+      edge: [10.9, 11.3]
     },
     {
       name: 'lower road',
@@ -1053,7 +1087,7 @@ export const BAY_BRIDGE_WEST: FittedBridge = {
       z: (x) => roadZ(x) - LOWER_M,
       range: [-1700, 1430],
       offM: 0.2,
-      edge: [9.2, 9.4]
+      edge: [9.1, 9.5]
     }
   ],
   readings: [{ road: 'lower road', at: LOWER_ROAD, offM: 0.2 }],

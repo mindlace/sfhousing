@@ -956,6 +956,16 @@ describe('the parts of the two ends', () => {
 describe('pier W1', () => {
   const pier = () => onlyParts(mesh, ['W1']);
 
+  it('begins inside the edge of the drawn upper road', () => {
+    const inner = (side: number) => faceBetween(pier(), 13, 10.8, (y) => [-1442, side * y, 56.8]);
+    // the edge lies at 11.02 from the axis to the north-west and at 11.18 to the south-east; the
+    // scan has the face at 11.1 to 11.25
+    for (const side of [1, -1]) {
+      expect(inner(side)).toBeLessThan(11.02);
+      expect(inner(side)).toBeGreaterThan(10.95);
+    }
+  });
+
   it('has the sections of the scan', () => {
     const part = pier();
     // BB 2: z, the main block's X and outer |Y|, the wings' X and their |Y|, west and east
@@ -1002,9 +1012,8 @@ describe('pier W1', () => {
       ['shaft', top(-1442, side * 8, 45), 46.4],
       ['west wing', top(-1445.5, side * 12, 38), 39.95],
       ['east wing', top(-1435.5, side * 12, 38), 41.35],
-      // the way between the shafts, and between their tops for the road
-      ['shaft inside', faceBetween(part, 9, 3, (y) => [-1443, side * y, 25]), 7.28],
-      ['top inside', faceBetween(part, 13, 10.9, (y) => [-1442, side * y, 56.8]), 11.1]
+      // the way between the shafts
+      ['shaft inside', faceBetween(part, 9, 3, (y) => [-1443, side * y, 25]), 7.28]
     ]);
     expect(apart(rows, 0.06)).toEqual([]);
     expect(Math.abs(highest(pointsOf('W1')) - 57.23)).toBeLessThan(0.05);
@@ -1048,7 +1057,7 @@ describe('pier W1', () => {
       ]),
       ...[
         [9.8, 9, 9.55],
-        [10.4, 11, 10.6]
+        [10.4, 10.9, 10.6]
       ].map(([from, to, y]): [string, number, number] => [
         `|Y| ${y}`,
         faceBetween(part, from, to, (at) => [-1441.5, side * at, 55.6]),

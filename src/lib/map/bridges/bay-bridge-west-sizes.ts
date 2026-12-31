@@ -543,6 +543,7 @@ export const SIZES = {
     // each is a trough between two lips (`topTroughs`): h is from its foot to the lips' tops
     strut: { half: 1.3, h: [-1.15, 2.2] as Pair },
     girder: { half: 1.3, y: 7.9, h: [4.4, 5.75] as Pair },
+    // from floor to floor, read for the model; h 2.2 to 4.75 in BB
     post: { half: 1.3, y: [3.9, 5.1] as Pair, h: [1.27, 4.77] as Pair },
     pillar: { half: 1.3, y: 0.95, h: [1.3, 7.57] as Pair },
     // from the axis outwards
@@ -745,8 +746,9 @@ export const SIZES = {
   },
   w1TopInside: {
     source: 'fit',
-    from: "BB 2 has 11.1, 0.15 (scan), where the drawn road's edge is: just inside that",
-    y: 11.05
+    // the drawn edge is at 11.02 to the north-west there and at 11.18 to the south-east
+    from: "BB 2 has 11.1, 0.15 (scan): inside the drawn road's edge on both sides; 11.05 before",
+    y: 10.98
   },
   w1Wall: {
     source: 'drawing',

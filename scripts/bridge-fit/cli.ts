@@ -14,7 +14,15 @@ import { uvRun } from '../../pipeline/lib/lidar/python';
 import { decodeDecks } from '../../src/lib/data/decks-codec';
 import type { BridgeMesh } from '../../src/lib/map/bridges/parts';
 import { BRIDGES, type FittedBridge } from './bridge';
-import { nearestFace, offReadings, placed, roadDecks, roadOff, sidesOf } from './decks';
+import {
+  edgesOf,
+  nearestFace,
+  offReadings,
+  placed,
+  roadDecks,
+  roadOff,
+  type RoadEdges
+} from './decks';
 import { fit, passes, strays, takenOut, type PartResult } from './fit';
 
 type BridgeName = keyof typeof BRIDGES;
@@ -28,8 +36,8 @@ const ROAD_STEP_M = 10;
 interface RoadResult {
   offM: number;
   u: number;
-  /** From the road's middle to its edges, where those have a range. */
-  sides?: ReturnType<typeof sidesOf>;
+  /** From the bridge's axis to its edges, where those have a range. */
+  edges?: RoadEdges;
   /** The points of the scan it is off, where it is held to some. */
   offReadings?: ReturnType<typeof offReadings>;
 }
@@ -86,7 +94,7 @@ function decksOf(dataset: string, bridge: FittedBridge, mesh: BridgeMesh): DeckR
       name,
       {
         ...roadOff(own, z, range, ROAD_STEP_M),
-        ...(edge && { sides: sidesOf(own, { edge, range }) }),
+        ...(edge && { edges: edgesOf(own, { edge, range }) }),
         ...(points.length && {
           offReadings: points.flatMap(({ at, offM }) => offReadings(own, at, offM))
         })
@@ -101,8 +109,8 @@ function decksOf(dataset: string, bridge: FittedBridge, mesh: BridgeMesh): DeckR
 
 const decksFit = ({ roads, edge }: DeckResult, bridge: FittedBridge): boolean =>
   bridge.roads.every(({ name, offM }) => {
-    const { offM: off, sides, offReadings: missed } = roads[name];
-    return off <= offM && (!sides || sides.fits) && !missed?.length;
+    const { offM: off, edges, offReadings: missed } = roads[name];
+    return off <= offM && (!edges || edges.fits) && !missed?.length;
   }) &&
   edge !== null &&
   edge.apartM >= EDGE_APART_M;
@@ -131,22 +139,30 @@ function print(
         ` ${r.cells.join(', ')}`
       ].join(' ')
     );
-  for (const { part, places, at } of outside)
+  for (const { part, places, at } of outside) {
+    const where = at.map((x) => x.toFixed(1)).join(', ');
     console.log(
-      `MISS ${part}: ${places} places in no box of its checks, one at ${at.map((x) => x.toFixed(1)).join(', ')}`
+      places
+        ? `MISS ${part}: ${places} places in no box of its checks, one at ${where}`
+        : `MISS ${part}: nothing of it in the box round ${where}`
     );
+  }
   if (!outside.length) console.log('ok   every checked part stays in its boxes and `UNLOOKED`');
   if (decks) {
     const { roads, edge } = decks;
     for (const { name, offM, edge: range } of bridge.roads) {
-      const { offM: off, u, sides, offReadings: missed } = roads[name];
+      const { offM: off, u, edges, offReadings: missed } = roads[name];
       console.log(
         `${word(off <= offM)} the drawn ${name}: at most ${off.toFixed(2)} m off, at u ${u}`
       );
-      if (sides && range)
-        console.log(
-          `${word(sides.fits)} the drawn ${name}'s sides: ${sides.leastM.toFixed(2)} to ${sides.mostM.toFixed(2)} m, for ${range.join(' to ')}; its middle ${sides.asideM.toFixed(2)} m beside the axis`
+      if (edges && range) {
+        const [left, right] = [edges.toLeft, edges.toRight].map((side) =>
+          side.map((m) => m.toFixed(2)).join(' to ')
         );
+        console.log(
+          `${word(edges.fits)} the drawn ${name}'s edges from the axis: ${left} m to the left, ${right} m to the right, for ${range.join(' to ')}`
+        );
+      }
       if (missed)
         console.log(
           `${word(!missed.length)} the drawn ${name} beside its points in the scan: off ${missed.length} of them${missed.map((m) => `, ${m.offM.toFixed(2)} m at u ${m.u}`).join('')}`

@@ -18,6 +18,8 @@ export interface PartCheck {
    * not to the shape itself, both ways; which faces are looked at stays with the model's own.
    */
   standsFor?: readonly Pair[];
+  /** Each box is to hold a piece of the parts: `strays` tells one that holds none. */
+  everyBox?: boolean;
   /** Fixed boxes, typed from GG and never worked out from the model: u, |v| or v, z. */
   boxes: readonly Box[];
 }
@@ -539,7 +541,7 @@ export function fit(
     const toModel = ofPoints.medians();
     // both sides of a cable are in one cell, so its place across is held by itself
     if (cable) {
-      const axis = middleAcross(mesh, parts);
+      const axis = middleAcross(mesh, parts, check.boxes);
       for (const [key, distance] of toModel)
         toModel.set(key, Math.max(distance, Math.abs(median(across.get(key)!) - axis)));
     }
@@ -594,17 +596,29 @@ export function fit(
   });
 }
 
-/** The middle of some parts across the bridge. */
-function middleAcross(mesh: BridgeMesh, parts: readonly BridgePart[]): number {
-  const vs = parts.flatMap(({ from, count }) =>
-    Array.from(mesh.indices.subarray(from, from + count), (i) => mesh.positions[i * 3 + 1])
-  );
+/** The middle of some parts across the bridge, as far along it as the boxes go. */
+function middleAcross(
+  mesh: BridgeMesh,
+  parts: readonly BridgePart[],
+  boxes: readonly Box[]
+): number {
+  const [low, high] = [
+    Math.min(...boxes.map(({ u }) => u[0])),
+    Math.max(...boxes.map(({ u }) => u[1]))
+  ];
+  const corners = parts.flatMap(({ from, count }) => [
+    ...mesh.indices.subarray(from, from + count)
+  ]);
+  const inside = corners.filter((i) => within([low, high], mesh.positions[i * 3]));
+  // a straight piece may have its ends outside the boxes
+  const vs = (inside.length ? inside : corners).map((i) => mesh.positions[i * 3 + 1]);
   return (Math.min(...vs) + Math.max(...vs)) / 2;
 }
 
 /**
  * The checked parts with open faces in no box of their checks, under no mask and not in `unlooked`:
- * a part built too tall or too long would else be looked at no further than its boxes.
+ * a part built too tall or too long would else be looked at no further than its boxes. And the
+ * boxes with no such face in them, where each is to hold one: 0 places, `at` its middle.
  */
 export function strays(
   mesh: BridgeMesh,
@@ -626,14 +640,22 @@ export function strays(
     if (!part) return [];
     let places = 0;
     let at: number[] = [];
+    const empty = new Set(own.flatMap((check) => (check.everyBox ? check.boxes : [])));
     surface.samples(part.from, part.count, (u, v, z, normal) => {
-      if (normal[2] < LOOKS_DOWN || boxes.some((box) => inBox(box, u, v, z))) return;
+      if (normal[2] < LOOKS_DOWN) return;
+      for (const box of empty) if (inBox(box, u, v, z)) empty.delete(box);
+      if (boxes.some((box) => inBox(box, u, v, z))) return;
       if (masked.over(u, v, z) || named.over(u, v, z)) return;
       if (!surface.open([u, v, z], normal)) return;
       places++;
       at = [u, v, z];
     });
-    return places ? [{ part: name, places, at }] : [];
+    const bare = [...empty].map(({ u, v, z }) => ({
+      part: name,
+      places: 0,
+      at: [u, v, z].map(([low, high]) => (low + high) / 2)
+    }));
+    return places ? [{ part: name, places, at }, ...bare] : bare;
   });
 }
 

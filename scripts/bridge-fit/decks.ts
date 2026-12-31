@@ -17,8 +17,6 @@ const STEP_M = 1;
 /** Heights of a slab's side looked along, as shares of it. */
 const LEVELS = [0.02, 0.25, 0.5, 0.75, 0.98];
 
-/** How far a road's middle, between its edges, may lie beside the bridge's axis. */
-const ASIDE_M = 0.3;
 /** The sides are stored as float32. */
 const ROUNDING_M = 1e-3;
 
@@ -86,33 +84,37 @@ export const offReadings = (
     .map(([u, z]) => ({ offM: offAt(carriageways, z, u), u }))
     .filter((reading) => reading.offM > offM);
 
+/** The least and most from the bridge's axis to a road's edge, on each side of it. */
+export interface RoadEdges {
+  toLeft: Pair;
+  toRight: Pair;
+  fits: boolean;
+}
+
 /**
- * How wide a road of one deck is over `range` of u, from its middle to its edges, and how far that
- * middle lies beside the axis. The drawn line need not be the road's middle, so its two sides are
- * taken together.
+ * How far the edges of a road of one deck lie from the axis, at each of its stations over `range`
+ * of u and at the ends of that; each side by itself. Left is as one looks along u.
  */
-export function sidesOf(
+export function edgesOf(
   [deck]: readonly PlacedDeck[],
   { edge, range }: { edge: Pair; range: Pair }
-): { leastM: number; mostM: number; asideM: number; fits: boolean } {
+): RoadEdges {
   const { places, leftM, rightM } = deck;
   const [from, to] = range;
-  const vs = places.map(([, v]) => v);
-  // to the left of the way it runs
-  const left = places[places.length - 1][0] > places[0][0] ? 1 : -1;
+  // a deck may run the other way than u
+  const back = places[places.length - 1][0] < places[0][0];
+  const [left, right] = back ? [rightM, leftM] : [leftM, rightM];
   const stations = places.map(([u]) => u).filter((u) => u > from && u < to);
-  const sides = [from, ...stations, to].map((u) => {
-    const [v, toLeft, toRight] = [vs, leftM, rightM].map((values) => valueAt(deck, values, u));
-    return {
-      half: (toLeft + toRight) / 2,
-      aside: Math.abs(v + (left * (toLeft - toRight)) / 2)
-    };
-  });
-  const halves = sides.map(({ half }) => half);
-  const [leastM, mostM] = [Math.min(...halves), Math.max(...halves)];
-  const asideM = Math.max(...sides.map(({ aside }) => aside));
-  const fits = leastM >= edge[0] - ROUNDING_M && mostM <= edge[1] + ROUNDING_M && asideM <= ASIDE_M;
-  return { leastM, mostM, asideM, fits };
+  const reach = (offs: readonly number[]): Pair => {
+    const values = [from, ...stations, to].map((u) => valueAt(deck, offs, u));
+    return [Math.min(...values), Math.max(...values)];
+  };
+  const toLeft = reach(places.map(([, v], i) => left[i] + v));
+  const toRight = reach(places.map(([, v], i) => right[i] - v));
+  const fits = [toLeft, toRight].every(
+    ([least, most]) => least >= edge[0] - ROUNDING_M && most <= edge[1] + ROUNDING_M
+  );
+  return { toLeft, toRight, fits };
 }
 
 interface EdgeFace {
