@@ -64,6 +64,8 @@ describe("today's engine started in 2005", () => {
           'buildings-without-homes',
           'site:combined',
           'floor-area',
+          'floor-jobs',
+          'office-approvals',
           'demolitions-without-homes',
           'projects'
         ]

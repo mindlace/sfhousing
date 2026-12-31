@@ -105,7 +105,7 @@
       {
         "bucket": "9",
         "items": 189,
-        "sha256": "4bddec0acba858b3e27a70039c3ee56580eb316102f5b4b1ed4d8c672dfd0ed7"
+        "sha256": "7790dfd5e876df30c7167c468542f70612742085e18d9171b8b6f2c6287e006c"
       },
       {
         "bucket": "other",
@@ -442,7 +442,7 @@
       "files": [
         {
           "name": "building-solids/pieces.parquet",
-          "sha256": "e2b9fc2e030f2a49d16c02056f1492f0b27d8df7ceb13b7e996a69debde3caec"
+          "sha256": "51dfac276db5cb89bb7dbd6e51451cf9b5cdad65c14fe2fa10e94e00f655856e"
         }
       ],
       "id": "building-solids"

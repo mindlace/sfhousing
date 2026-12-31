@@ -103,6 +103,7 @@ export function rollRows(tallies: Map<string, Tally>): RollRow[] {
       lot,
       homes: t.homes,
       use: useOf(t),
+      code: t.main.use,
       stories: t.stories,
       floorAreaSqft: t.floor,
       yearBuilt: t.yearBuilt,

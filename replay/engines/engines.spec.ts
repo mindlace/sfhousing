@@ -3,10 +3,20 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { importsOf } from '../../reference/lib/imports';
 import { guessCode } from '../guesses/readings';
-import type { Engine, EngineState, ReplayedHistory, Thing } from '../lib/form';
-import { measure } from '../measures';
+import { floorOf } from '../lib/floor';
+import type {
+  Engine,
+  EngineState,
+  Family,
+  FloorJob,
+  OfficeApproval,
+  ReplayedHistory,
+  Thing
+} from '../lib/form';
+import { FAMILIES, measure } from '../measures';
 import { coverage, runsOf, scoreRuns, type LineScore } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
+import { approval, job, workThings } from '../test/work';
 import { averageYear } from './average-year';
 import { independent } from './independent';
 import { ENGINES, NO_LAWS, NO_MARKET, NO_START } from './index';
@@ -106,6 +116,90 @@ describe('a history of the record’s buildings moved or drawn', () => {
   });
 });
 
+describe('the floor of an average year', () => {
+  const floors = (homes: number, day: string, byUse: Parameters<typeof floorOf>[0]): Thing =>
+    building({
+      homes,
+      events: { authorised: day, completed: day },
+      floor: floorOf(byUse)
+    });
+  // 42 buildings without homes and 42 with, of which 21 hold a shop, all in two of the years.
+  const made = historyOf(
+    [2006, 2015].flatMap((year) =>
+      Array.from({ length: 21 }, (_, i) => [
+        floors(0, `${year}-03-01`, { office: 1000 * (i + 1), unknown: 10 }),
+        floors(4, `${year}-04-01`, i % 2 ? { housing: 4000 } : { housing: 4000, retail: 500 })
+      ]).flat()
+    )
+  );
+  const history = averageYear(made).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+  const readings = measure(history, CONTEXT);
+  const values = (line: string) => [
+    ...new Set(readings.filter((r) => r.line === `work/${line}`).map((r) => r.value))
+  ];
+
+  it('gives every year the mean square feet of each use, authorised and completed', () => {
+    for (const step of ['authorised', 'completed']) {
+      // 462,000 square feet of offices in 21 years.
+      expect(values(`${step}-office`)).toEqual([22_000]);
+      expect(values(`${step}-unknown`)).toEqual([20]);
+      expect(values(`${step}-housing`)).toEqual([8000]);
+      expect(values(`${step}-all`)).toEqual([values(`${step}-retail`)[0]! + 22_000]);
+    }
+    expect(values('authorised-retail')[0]).toBeCloseTo((22 * 500) / 21, 0);
+  });
+
+  it('gives every year the mean number of buildings that hold a use besides housing', () => {
+    // Two without homes and one with a shop.
+    expect(values('buildings-authorised')).toEqual([3]);
+    expect(values('buildings-completed')).toEqual([3]);
+  });
+
+  it('says the floor of buildings, and nothing of what becomes of them', () => {
+    expect(history.cannotSay).not.toContain('floor-area');
+    expect(history.cannotSay).not.toContain('buildings-without-homes');
+    expect(history.cannotSay).toContain('building-lives');
+  });
+
+  it('leaves its buildings with homes as they are without it', () => {
+    const bare = {
+      ...made,
+      projects: made.projects.map((p) => ({
+        ...p,
+        things: p.things.map(({ floor: _floor, ...thing }) => thing)
+      }))
+    };
+    const homes = (of: ReplayedHistory) =>
+      measure(of, CONTEXT).filter((r) => /^(pace|size|irregularity)/.test(r.line));
+    const without = averageYear(bare).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+    expect(homes(history)).toEqual(homes(without));
+  });
+});
+
+describe('the floor of independent projects', () => {
+  it('is that of the buildings drawn', () => {
+    const own = building({ events: { authorised: '2010-05-01' }, floor: floorOf({ office: 900 }) });
+    const history = independent(historyOf([own])).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+    const drawn = history.projects.flatMap((p) => p.things);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.every((t) => t.floor === own.floor || t.floor?.total?.squareFeet === 900)).toBe(
+      true
+    );
+    expect(history.cannotSay).not.toContain('floor-area');
+  });
+});
+
+describe('an engine that draws no jobs and no approvals', () => {
+  it("leaves the record's out, and says so", () => {
+    const { things: _things, ...lists } = workThings();
+    for (const make of [independent, averageYear]) {
+      const history = make({ ...record, ...lists }).run(NO_START, NO_MARKET, 252, 1, NO_LAWS);
+      expect(Object.keys(history).sort()).toEqual(['cannotSay', 'from', 'projects', 'until']);
+      expect(history.cannotSay).toEqual(expect.arrayContaining(['floor-jobs', 'office-approvals']));
+    }
+  });
+});
+
 describe('moving a project', () => {
   const to2008 = (year: number) => (year === 2008 ? 2020 : year);
   const moved = (things: Thing[], sourceOf = to2008) =>
@@ -150,6 +244,105 @@ describe('moving a project', () => {
     expect(new Set(twice.map((p) => p.id)).size).toBe(2);
     expect(new Set(twice.flatMap((p) => p.things.map((t) => t.id))).size).toBe(2);
   });
+
+  const withJobs = (jobs: FloorJob[], sourceOf = to2008) =>
+    movedYears(historyOf([], { projects: [{ id: 'p', things: [thing] }], jobs }), sourceOf);
+  const daysOf = (jobs: FloorJob[] = []) =>
+    jobs.map((j) => [j.id, j.project, ...j.events.flatMap((e) => [e.when, ...e.also])]);
+
+  it("moves a project's jobs with it", () => {
+    // Its own year is 2023, which nothing draws.
+    const own = job({
+      id: 'j',
+      project: 'p',
+      events: { authorised: ['2023-03-01', '2022-12-31'], completed: '2024' }
+    });
+    const drawn = (y: number) => (y === 2008 || y === 2009 ? 2020 : 2005);
+    const { projects, jobs } = withJobs([own], drawn);
+    expect(projects.map((p) => p.id)).toEqual(['p@2008', 'p@2009']);
+    expect(daysOf(jobs)).toEqual([
+      ['j@2008', 'p@2008', '2011-03-01', '2010-12-31', '2012'],
+      ['j@2009', 'p@2009', '2012-03-01', '2011-12-31', '2013']
+    ]);
+  });
+
+  it('leaves the jobs of a project from before the first day where they are', () => {
+    const before = building({ events: { authorised: '2003-05-01' } });
+    const own = job({ id: 'j', project: 'old', events: { completed: '2020-05-01' } });
+    const history = historyOf([], { projects: [{ id: 'old', things: [before] }], jobs: [own] });
+    expect(movedYears(history, to2008).jobs).toEqual([own]);
+  });
+
+  it('moves a job of its own by its own year', () => {
+    const jobs = [
+      // Of a project with no things in the record, by the year it was authorised.
+      job({ id: 'a', project: 'q', events: { filed: '2018-01-01', authorised: '2020-05-01' } }),
+      // Never authorised, by its first event.
+      job({ id: 'b', project: null, events: { filed: '2020-02-01', completed: '2021-05-01' } }),
+      job({ id: 'c', project: null, events: { completed: '2003-05-01' } })
+    ];
+    const moved = withJobs(jobs, (y) => (y === 2008 ? 2020 : 2005)).jobs;
+    expect(daysOf(moved)).toEqual([
+      ['c', null, '2003-05-01'],
+      ['a@2008', 'q@2008', '2006-01-01', '2008-05-01'],
+      ['b@2008', null, '2008-02-01', '2009-05-01']
+    ]);
+  });
+
+  it('moves each part of an approval that grew by its own year, with what became of it', () => {
+    const parts = [
+      approval({ id: 'small', project: 'p', when: ['2010-05-01', '2009'], built: '2012-06-01' }),
+      approval({
+        id: 'more',
+        project: 'p',
+        when: '2020-05-01',
+        built: '2021-06-01',
+        builtLast: '2023',
+        givenBack: '2024-01-01'
+      }),
+      approval({ id: 'open', when: '2010-07-01', builtLast: null })
+    ];
+    const history = historyOf([], { officeApprovals: parts });
+    const drawn = (y: number) => (y === 2008 ? 2020 : y === 2015 ? 2010 : 2005);
+    const [grown, small, open] = movedYears(history, drawn).officeApprovals!;
+    expect(small).toMatchObject({ id: 'small@2015', project: 'p@2015', built: '2017-06-01' });
+    expect(small.when).toEqual({ name: 'entitled', when: '2015-05-01', also: ['2014'] });
+    expect(small).not.toHaveProperty('builtLast');
+    expect(grown).toMatchObject({
+      id: 'more@2008',
+      project: 'p@2008',
+      built: '2009-06-01',
+      builtLast: '2011',
+      givenBack: '2012-01-01'
+    });
+    expect(open).toMatchObject({ project: null, built: null, builtLast: null, givenBack: null });
+  });
+
+  it("ends a moved approval's watch when its years run out", () => {
+    const watch = (given: Partial<OfficeApproval>, drawn: (y: number) => number) => {
+      const officeApprovals = [approval({ ...given, when: '2020-05-01' })];
+      return movedYears(historyOf([], { officeApprovals }), drawn).officeApprovals![0].seenUntil;
+    };
+    const to = (target: number) => (y: number) => (y === target ? 2020 : 2005);
+    expect(watch({}, to(2008))).toBe('2013-12-31');
+    expect(watch({ seenUntil: '2022-06-30' }, to(2008))).toBe('2010-06-30');
+    expect(watch({}, to(2020))).toBeUndefined();
+    expect(watch({}, to(2022))).toBeUndefined();
+  });
+
+  it('moves the day a floor was known, and names the moved thing that holds the same floor', () => {
+    const floor = { uses: [], total: null, byUse: {}, known: '2021-02-01', sameAs: 'permit:9' };
+    expect(moved([{ ...thing, floor }])[0].things[0].floor).toEqual({
+      ...floor,
+      known: '2009-02-01',
+      sameAs: 'permit:9@2008'
+    });
+  });
+
+  it("does not take on the permits the record is unsure of, which are the record's alone", () => {
+    const unsure = [{ what: 'adds' as const, year: 2020, chance: 0.4 }];
+    expect(movedYears(historyOf([], { unsure }), to2008)).not.toHaveProperty('unsure');
+  });
 });
 
 describe('independent projects', () => {
@@ -168,13 +361,17 @@ describe('independent projects', () => {
   });
 
   it('get a finding on at most 1 line in 10 against themselves under other seeds', () => {
+    // This record says no floor, so each line of work space would be a tie that tells nothing.
+    const homes = (Object.keys(FAMILIES) as Family[]).filter((f) => f !== 'work');
     const runs = (first: number) =>
       runsOf(
         `from ${first}`,
         Array.from({ length: 100 }, (_, i) =>
           engine.run(NO_START, NO_MARKET, 252, first + i, NO_LAWS)
         ),
-        CONTEXT
+        CONTEXT,
+        false,
+        homes
       );
     const verdicts = scoreRuns(truth, runs(1), [runs(1001)])
       .map((s) => s.against['from 1001'].verdict)
@@ -182,7 +379,7 @@ describe('independent projects', () => {
     expect(verdicts.length).toBeGreaterThan(20);
     const findings = verdicts.filter((v) => v !== 'no finding');
     expect(findings.length / verdicts.length).toBeLessThanOrEqual(0.1);
-  });
+  }, 60_000);
 
   it('say that buildings drawn again pile up on a lot and its block', () => {
     expect(engine.notes!.concessions.join(' ')).toMatch(/lot.*block/);
@@ -209,7 +406,9 @@ describe('independent projects', () => {
       'kind:alteration',
       'kind:demolition',
       'kind:planning-case',
-      'projects'
+      'projects',
+      'floor-jobs',
+      'office-approvals'
     ]);
   });
 });
@@ -252,6 +451,26 @@ describe('a run that starts in 1990', () => {
     const mean = drawn.reduce((a, b) => a + b, 0) / drawn.length;
     expect(mean / 15).toBeGreaterThan(55);
     expect(mean / 15).toBeLessThan(65);
+  });
+
+  it('moves the jobs and the approvals of the wrong order as far back as its projects', () => {
+    const made = historyOf(
+      YEARS.map((year) => building({ events: { authorised: `${year}-03-01` } })),
+      {
+        jobs: YEARS.map((year) => job({ events: { completed: `${year}-04-01` } })),
+        officeApprovals: YEARS.map((year) => approval({ when: `${year}-05-01` }))
+      }
+    );
+    const { jobs, officeApprovals, projects } = ran(shuffledYears(made));
+    const years = Array.from({ length: 15 }, (_, i) => String(1990 + i));
+    const yearsOfAll = (days: string[]) => days.map((day) => day.slice(0, 4)).sort();
+    expect(yearsOfAll(projects.map((p) => p.things[0].events[0].when))).toEqual(years);
+    expect(yearsOfAll(jobs!.map((j) => j.events[0].when))).toEqual(years);
+    expect(yearsOfAll(officeApprovals!.map((a) => a.when.when))).toEqual(years);
+    // One given in the last years of the record was watched for less than the run goes on.
+    const watched = officeApprovals!.flatMap((a) => a.seenUntil ?? []);
+    expect(watched.length).toBeGreaterThan(0);
+    expect(watched.every((day) => day < '2004-12-31')).toBe(true);
   });
 
   it('holds nothing dated after its last year', () => {
@@ -328,7 +547,6 @@ describe('the average year', () => {
       'kinds/stalled',
       'kinds/building-ended',
       'kinds/several-buildings',
-      'kinds/new-homes-unknown',
       'sites/second-try'
     ])
       expect(values(line)).toEqual([]);

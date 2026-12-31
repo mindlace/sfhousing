@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
-import { guesses, roadZ, SIZES } from '../../src/lib/map/bridges/golden-gate-sizes';
+import * as bayBridgeSizes from '../../src/lib/map/bridges/bay-bridge-west-sizes';
+import * as goldenGateSizes from '../../src/lib/map/bridges/golden-gate-sizes';
 import { BridgeBuilder, type Pair } from '../../src/lib/map/bridges/parts';
+import type { Sized } from '../../src/lib/map/bridges/sized';
+import { BRIDGES } from './bridge';
 import { fit, passes, strays, takenOut, type Mask, type PartCheck } from './fit';
-import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED, UNLOOKED } from './golden-gate';
 
 const level = (): number => 0;
 const SIDE: Pair = [0, 20];
@@ -182,6 +183,35 @@ describe('the measure of a bridge model against the scan', () => {
     expect([at('chord', 10), at('chord', 10.6), at('chord', 9.4)]).toEqual([true, false, false]);
   });
 
+  it('one span of a cable aside is found, though the rest is in its place', () => {
+    const next = noise(5);
+    const cable: number[] = [];
+    for (let i = 0; i < 2000; i++) {
+      // the half of it that a scan from above shows
+      const turn = (Math.PI / 2) * (1 + next());
+      cable.push(40 + 40 * next(), 5 + 0.5 * Math.cos(turn), 10 + 0.5 * Math.sin(turn));
+    }
+    const aside = (off: number) => {
+      const b = new BridgeBuilder();
+      b.part('box', 'cable').tube(
+        [
+          [0, 5, 10],
+          [39, 5, 10],
+          [41, 5 + off, 10],
+          [80, 5 + off, 10]
+        ],
+        0.5
+      );
+      const spans = [[0, 39] as Pair, [41, 80] as Pair].map((u) => ({
+        ...check('box', u),
+        leastSeen: 0.5
+      }));
+      return fit(b.finish(), Float32Array.from(cable), spans, [], level).map(passes);
+    };
+    expect(aside(0)).toEqual([true, true]);
+    expect(aside(0.4)).toEqual([true, false]);
+  });
+
   it('what lies inside another part is not looked for', () => {
     const b = new BridgeBuilder();
     b.part('box', 'solid').box(SIDE, SIDE, SIDE);
@@ -195,34 +225,189 @@ describe('the measure of a bridge model against the scan', () => {
   });
 });
 
-describe('the checks of the Golden Gate', () => {
+/** The four ropes of a group, from its middle. */
+const FOUR: readonly Pair[] = [
+  [-0.27, -0.46],
+  [-0.27, 0.46],
+  [0.27, -0.46],
+  [0.27, 0.46]
+];
+/** The middles of three groups, 9 m apart. */
+const GROUPS: readonly Pair[] = [2.5, 11.5, 20.5].map((u): Pair => [u, 10.05]);
+
+/** Points every 0.2 m up each rope, up to 0.03 m off its middle. */
+function ropePoints(ropes = FOUR, groups = GROUPS): Float32Array {
+  const next = noise(11);
+  const cloud: number[] = [];
+  for (const [u, v] of groups)
+    for (const [du, dv] of ropes)
+      for (let z = 0.1; z < 20; z += 0.2)
+        cloud.push(u + du + 0.03 * next(), v + dv + 0.03 * next(), z);
+  return Float32Array.from(cloud);
+}
+
+/** A bar a group, `off` from the middle, against ropes; without `standsFor` as it is itself. */
+function ropesHeld({ off = [0, 0] as Pair, scan = ropePoints(), standsFor = true }) {
+  const b = new BridgeBuilder();
+  b.part('ropes', 'solid');
+  for (const [u, v] of GROUPS) {
+    const about = (middle: number): Pair => [middle - 0.03, middle + 0.03];
+    b.box(about(u + off[0]), about(v + off[1]), [0, 20]);
+  }
+  const held: PartCheck = {
+    name: 'ropes',
+    parts: ['ropes'],
+    limitM: 0.5,
+    leastSeen: 0.98,
+    boxes: GROUPS.map(([u]) => ({ u: [u - 1.5, u + 1.5], v: [8.5, 11.8], z: [0, 20] })),
+    ...(standsFor && { standsFor: FOUR })
+  };
+  return fit(b.finish(), scan, [held], [], level)[0];
+}
+
+describe('a bar that stands for a group of ropes', () => {
+  it('passes in the middle of the four, and only as what it stands for', () => {
+    const four = ropesHeld({});
+    expect(four).toMatchObject({ toModel: 1, toPoints: 1, seen: 1 });
+    expect(passes(four)).toBe(true);
+    const alone = ropesHeld({ standsFor: false });
+    expect(alone.toModel).toBeLessThan(0.95);
+    expect(passes(alone)).toBe(false);
+  });
+
+  it.each<[string, Pair]>([
+    ['along', [0.6, 0]],
+    ['back along', [-0.6, 0]],
+    ['across', [0, 0.6]],
+    ['back across', [0, -0.6]]
+  ])('misses when it is 0.6 m off %s', (_, off) => {
+    const moved = ropesHeld({ off });
+    // the points tell it: a rope beside another is near one of the four again
+    expect(moved.toModel).toBeLessThan(0.7);
+    expect(passes(moved)).toBe(false);
+  });
+
+  it('misses where the scan has no ropes, or half of them', () => {
+    // a group that is not there is not seen, as with any part
+    const gone = ropesHeld({ scan: ropePoints(FOUR, GROUPS.slice(1)) });
+    expect(gone.seen).toBeLessThan(0.7);
+    expect(passes(gone)).toBe(false);
+    const row = ropesHeld({ scan: ropePoints(FOUR.filter(([, dv]) => dv > 0)) });
+    expect(passes(row)).toBe(false);
+  });
+
+  it('misses where the model has no bar', () => {
+    const more = ropesHeld({ scan: ropePoints(FOUR, [...GROUPS, [3.6, 10.05]]) });
+    expect(more.toModel).toBeLessThan(0.95);
+  });
+
+  it('leaves the other checks as they are', () => {
+    const mesh = built({ name: 'box' });
+    const [box, held] = fit(
+      mesh,
+      points,
+      [check('box'), { ...check('box'), name: 'held', standsFor: [[0, 0]] }],
+      [],
+      level
+    );
+    expect(held).toEqual({ ...box, name: 'held' });
+    expect(box).toEqual(only(mesh));
+  });
+});
+
+it('a box that is to hold a piece of its part, and holds none, is told', () => {
+  const boxes = [
+    { u: [-2, 22] as Pair, v: [-2, 22] as Pair, z: [-2, 22] as Pair },
+    { u: [30, 34] as Pair, v: [0, 2] as Pair, z: [4, 6] as Pair }
+  ];
+  const told = (everyBox: boolean) =>
+    strays(built({ name: 'box' }), [{ ...check('box'), boxes, everyBox }], [], [], level);
+  expect(told(false)).toEqual([]);
+  expect(told(true)).toEqual([{ part: 'box', places: 0, at: [32, 1, 5] }]);
+});
+
+const TABLES = {
+  'golden-gate': {
+    ...goldenGateSizes,
+    unseen: ['south tower bracing', 'north tower bracing', 'third south leg'],
+    offOnPurpose: []
+  },
+  // the walls at W4 are sizes of the scan, and stand off it in one number
+  'bay-bridge-west': {
+    ...bayBridgeSizes,
+    unseen: ['W6 lower bracing'],
+    offOnPurpose: ['w4Walls']
+  }
+};
+
+describe.each(['golden-gate', 'bay-bridge-west'] as const)('the checks of %s', (name) => {
+  const { mesh, roadZ, checks, masks, unlooked, builtOff, notChecked } = BRIDGES[name];
+  const { guesses, SIZES, unseen, offOnPurpose } = TABLES[name];
+
   it('every guess is named as not checked', () => {
-    for (const name of [
-      ...guesses(),
-      'south tower bracing',
-      'north tower bracing',
-      'third south leg'
-    ])
-      expect(Object.keys(NOT_CHECKED)).toContain(name);
+    for (const guess of [...guesses(), ...unseen]) expect(Object.keys(notChecked)).toContain(guess);
   });
 
   it('every size fitted to the drawn map is named', () => {
-    const fits = Object.entries(SIZES).filter(([, group]) => group.source === 'fit');
-    expect(Object.keys(BUILT_OFF).sort()).toEqual(fits.map(([name]) => name).sort());
+    const groups: Readonly<Record<string, Sized>> = SIZES;
+    const fits = Object.keys(groups).filter((group) => groups[group].source === 'fit');
+    expect(Object.keys(builtOff).sort()).toEqual([...fits, ...offOnPurpose].sort());
+    expect(Object.keys(groups)).toEqual(expect.arrayContaining(offOnPurpose));
   });
 
   it('every part is checked or named as not', () => {
-    const checked = new Set(CHECKS.flatMap((c) => c.parts));
-    const names = goldenGate().parts.map((p) => p.name);
-    expect(names.filter((name) => !checked.has(name) && !(name in NOT_CHECKED))).toEqual([]);
-    expect([...checked].filter((name) => !names.includes(name))).toEqual([]);
+    const checked = new Set(checks.flatMap((c) => c.parts));
+    const names = mesh().parts.map((p) => p.name);
+    expect(names.filter((part) => !checked.has(part) && !(part in notChecked))).toEqual([]);
+    expect([...checked].filter((part) => !names.includes(part))).toEqual([]);
   });
 
   it('every checked part stays in the boxes of its checks and those named beside them', () => {
-    expect(strays(goldenGate(), CHECKS, MASKS, UNLOOKED, roadZ)).toEqual([]);
+    expect(strays(mesh(), checks, masks, unlooked, roadZ)).toEqual([]);
   });
 
-  it('no limit is wider than the plan has it', () => {
-    for (const { name, limitM } of CHECKS) expect([0.3, 0.5], name).toContain(limitM);
+  it('no limit is wider than the plan has it, and each check has what it saw', () => {
+    for (const { name: check, limitM, leastSeen } of checks) {
+      expect([0.3, 0.5], check).toContain(limitM);
+      expect(leastSeen, check).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("the Bay Bridge's ropes", () => {
+  const { mesh, checks, masks, unlooked, roadZ } = BRIDGES['bay-bridge-west'];
+  const ropes = checks.filter(({ name }) => name.endsWith('ropes'));
+
+  /** The strays of the ropes with the groups near u moved by `along`, or left out. */
+  function told(near: number, along: number | null) {
+    const whole = mesh();
+    const [positions, indices] = [whole.positions.slice(), whole.indices.slice()];
+    const moved = new Set<number>();
+    for (const { from, count } of whole.parts.filter(({ kind }) => kind === 'rope'))
+      for (let i = from; i < from + count; i++) {
+        const corner = whole.indices[i];
+        if (Math.abs(whole.positions[corner * 3] - near) > 1) continue;
+        if (along === null) indices[i] = whole.indices[from];
+        else if (!moved.has(corner)) positions[corner * 3] += along;
+        moved.add(corner);
+      }
+    expect(moved.size).toBeGreaterThan(0);
+    return strays({ ...whole, positions, indices }, ropes, masks, unlooked, roadZ);
+  }
+  const BOTH = ['north-west ropes', 'south-east ropes'];
+
+  // half a panel is 4.6 m, a whole one 9.2: there the next group stands
+  it.each([0.5, 3, 4.6, 9.2, -3])('a group %s m along from its place is told', (along) => {
+    expect([...new Set(told(-998.4, along).map(({ part }) => part))].sort()).toEqual(BOTH);
+  });
+
+  it('a group left out is told', () => {
+    expect(told(-998.4, null)).toEqual(
+      BOTH.map((part) => expect.objectContaining({ part, places: 0 }))
+    );
+  });
+
+  it('a short group moved is told, though no check looks at it', () => {
+    expect(told(-814.4, 3).map(({ part }) => part)).toEqual(BOTH);
   });
 });

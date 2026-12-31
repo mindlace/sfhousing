@@ -13,7 +13,7 @@ import { reading, yearsOf } from './ranges';
 
 /** A group by its name and the largest it holds. */
 type Group = [name: string, most: number];
-const HOMES: Group[] = [
+export const HOMES: Group[] = [
   ['1', 1],
   ['2-4', 4],
   ['5-9', 9],

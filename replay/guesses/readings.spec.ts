@@ -1,9 +1,19 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runs } from '../score/score';
-import { guessCode, keptGuesses, MARKET_FILES } from './readings';
+import { theRecord } from '../record/sites';
+import { HOMES_FAMILIES } from '../commands/selftest';
+import { measure } from '../measures';
+import {
+  guessCode,
+  keptGuesses,
+  makeGuesses,
+  MARKET_FILES,
+  paceTerms,
+  workTerms
+} from './readings';
 
 const FILES: Record<string, string> = {
   'replay/measures/one.ts': "import { a } from '../lib/a';",
@@ -97,4 +107,55 @@ describe('the kept guesses', () => {
     kept();
     expect(make).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('the guesses on the committed record', () => {
+  const repoRoot = resolve(import.meta.dirname, '../..');
+  const { history, context } = theRecord(repoRoot);
+  let whole: Runs[];
+  beforeAll(() => {
+    whole = makeGuesses(repoRoot, history, context, [1, 2]);
+  }, 120_000);
+
+  it('give the pace model work space too, beside its own lines', () => {
+    const [drawn, model] = whole;
+    const work = [...model.cells.keys()].filter((key) => key.startsWith('work/'));
+    expect(new Set(work.map((key) => key.split('|')[0]))).toEqual(
+      new Set(['work/authorised-all', 'work/irregular-all-authorised'])
+    );
+    expect(work).toHaveLength(21 + 2);
+    expect(model.cells.has('pace/homes-authorised|2005')).toBe(true);
+    for (const key of work) expect(drawn.cells.has(key)).toBe(true);
+  });
+
+  it('are the same on the flows alone, as the self-test asks for them, as in whole', () => {
+    for (const [part, families] of [
+      ['pace', HOMES_FAMILIES],
+      ['work', ['work']]
+    ] as const) {
+      const readings = measure(history, context, families);
+      const flows = makeGuesses(repoRoot, history, context, [1, 2], { families: [part], readings });
+      expect(flows.map(({ id, cannotSay }) => ({ id, cannotSay }))).toEqual(
+        whole.map(({ id, cannotSay }) => ({ id, cannotSay }))
+      );
+      flows.forEach(({ cells }, i) => {
+        // Every line by year of the part, and nothing that the whole guess has otherwise.
+        const yearly = [...whole[i].cells].filter(([key]) => /^[^|]*\|\d{4}$/.test(key));
+        const own = yearly.filter(([key]) => key.startsWith(`${part}/`));
+        expect(own.length).toBeGreaterThan(0);
+        for (const [key] of own) expect(cells.has(key)).toBe(true);
+        for (const [key, values] of cells) expect(values, key).toEqual(whole[i].cells.get(key));
+      });
+    }
+  }, 120_000);
+
+  it('have terms of homes on each pace line and of work space on one', () => {
+    const readings = measure(history, { ...context, ranges: false });
+    const pace = paceTerms(repoRoot, readings, context);
+    expect(pace.length).toBeGreaterThan(0);
+    expect(pace.every(({ fit }) => fit.line.startsWith('pace/'))).toBe(true);
+    const { fit, without } = workTerms(repoRoot, readings, context);
+    expect(fit.line).toBe('work/authorised-all');
+    expect(without).toHaveLength(4);
+  }, 60_000);
 });

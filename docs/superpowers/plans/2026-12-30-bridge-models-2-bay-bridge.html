@@ -1,0 +1,708 @@
+<article>
+  <header>
+    <h1>The Bay Bridge's Western Span: Implementation Plan (step 2 of 3)</h1>
+    <p>The second bridge model, and three repairs of the map data with one rebuild of the dataset.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task, one implementer at a time. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> the Bay Bridge stands on the map from its San Francisco anchorage to its Yerba Buena one, with its lower road inside the truss, its first tower no longer a block, and four ramps elsewhere that reach the ground.</p>
+    <p><strong>Architecture:</strong> the model is a second builder in <code>src/lib/map/bridges/</code>, made as the Golden Gate's is: a table of sizes with sources, the shared closed shapes, one pure function that returns a mesh. <code>structures.ts</code> gets a second row and places the bridges one after another. The data repairs are small rules in <code>pipeline/lib/decks</code>, <code>sfh_decks</code> and <code>pipeline/lib/towers</code>. The scan check, the steadiness test and the bench, written for one bridge, take either.</p>
+    <p><strong>Tech stack:</strong> as step 1: TypeScript, WebGL2 in a MapLibre layer, Vitest, Playwright bench, Python through the pinned uv project. No new dependency.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2026-12-29-bridge-models-design.html">docs/superpowers/specs/2026-12-29-bridge-models-design.html</a>. Measurements: <code>docs/superpowers/design/2026-12-29-bridge-models/bay-bridge-west.md</code>, called <strong>BB</strong> below, and its section "Settled for the model" (<strong>BB Settled</strong>), which overrides the rest of the file where they differ.</p>
+    <table id="tbl-tasks">
+      <caption>Tasks, what each needs, and the suggested model</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Needs</th><th scope="col">Model</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. Ramps that reach the ground; a report of what moved</th><td>none</td><td>opus</td></tr>
+        <tr><th scope="row">2. The Bay Bridge's two roads</th><td>1</td><td>opus</td></tr>
+        <tr><th scope="row">3. The block goes; fixtures; the scratch dataset</th><td>2</td><td>sonnet; its last step is the controller's</td></tr>
+        <tr><th scope="row">4. Size table, towers, central anchorage</th><td>none</td><td>opus</td></tr>
+        <tr><th scope="row">5. Cables, ropes, truss</th><td>4</td><td>sonnet</td></tr>
+        <tr><th scope="row">6. The two ends</th><td>5, BB Settled</td><td>opus</td></tr>
+        <tr><th scope="row">7. Placing, one bridge at a time</th><td>6</td><td>sonnet</td></tr>
+        <tr><th scope="row">8. Close to the scan and to the drawn roads</th><td>3, 6</td><td>opus</td></tr>
+        <tr><th scope="row">9. Steady, pictures, bench cases</th><td>3, 7, 8</td><td>opus</td></tr>
+        <tr><th scope="row">10. Docs, the one rebuild, signoff</th><td>all</td><td>sonnet for the docs, then the controller</td></tr>
+      </tbody>
+    </table>
+    <p>Tasks 1 to 3 come first, so that the scratch dataset (about 30 minutes of machine time) is made while Tasks 4 to 7 are written. In the test blocks a comment that stands in for a body states its exact assertions; write them as code.</p>
+    <p>Not in this step: the eastern span, the tunnel's face, the pier 24 wharf, and the speed test on a quiet machine. The controller runs that one later; its cases are written here (Task 9).</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li><strong>One rebuild, by the controller, at the end (Task 10).</strong> Implementers never write <code>pipeline/sources.lock.json</code>, and never run <code>upload</code> without <code>--local</code>.</li>
+      <li>Edit nothing in <code>pipeline/lidar-raster/pyproject.toml</code>, <code>uv.lock</code> or <code>sfh_lidar/</code>. Fetch no locked source again. The simulation's files stay byte for byte as they are, apart from the dataset version.</li>
+      <li>The scan decides over the drawings. Cable width 0.73 m and rope 0.068 m come from drawings, as the laser blurs them.</li>
+      <li>Every size sits in <code>src/lib/map/bridges/bay-bridge-west-sizes.ts</code> with its source. What neither scan nor drawing gives has the source <code>guess</code>. No measured number appears in a builder.</li>
+      <li>At most 40,000 triangles. Every part closed.</li>
+      <li>Least widths in device pixels are those of <code>LEAST_PX</code> (<code>parts.ts:10</code>): cables 1.5 and braces 1, solid; ropes and trusses 1, fainter. No part appears or disappears at a set zoom.</li>
+      <li>Left out: lamps, railings, hand ropes, signs, the pier 24 wharf, vehicles, platforms, scaffolds, ledges under 0.5 m.</li>
+      <li>Piers run down to z −11, 12 m under the map's sea. Parts on land run 5 m under their measured ground.</li>
+      <li>The buildings' plain colour, light and dark. No colour of its own, no feature flag. A model that fails warns once and leaves the decks.</li>
+      <li>Node 24.24.0: <code>export PATH=/Users/mindlace/.nvm/versions/node/v24.24.0/bin:$PATH</code>. Tests run only as <code>npm run test:unit|test:pipeline|test:e2e -- &lt;files&gt;</code>, other heavy commands as <code>npx chreode run -- &lt;command&gt;</code>. <code>npm run pipeline</code> takes its own turn in that queue: do not wrap it. No full suite before signoff. A throwaway probe is a script in the scratchpad, never a spec file.</li>
+      <li>Tests and helpers under <code>src/lib/map/bridges/</code> import nothing from <code>massing/</code>.</li>
+      <li>Port 4173 is shared: never stop what holds it; wait. Implementers dispatch no subagents and run everything in the foreground.</li>
+      <li>Conventional Commits with <code>-m</code> flags, no heredocs. No Claude attribution anywhere. Never a bare <code>git stash</code>. Add paths by name; <code>package-lock.json</code> is not ours to commit.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns. Descriptive names, never Greek letters. Every test calls <code>expect</code>. Plain, short wording in comments and docs.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <p>What the spec implies and does not say, most likely first. Each has its test in the task named.</p>
+    <ul>
+      <li>A gap between bridges that turns out not to be one must stop closing the ramp beside it. Veterans Boulevard is such a place, and only Python knows which gaps stand. Task 1, <code>a gap that is no bridge closes nothing</code>.</li>
+      <li>The drawn lower road lies 0.2 to 0.7 m off the bridge's axis, so 9.3 m measured from it would cut through the truss. Task 2, <code>test_given_sides_are_measured_from_the_axis_not_the_line</code>.</li>
+      <li>The page goes while the second bridge waits its turn: it must never come. Task 7, <code>undone while one waits, that one is never built</code>.</li>
+      <li>Block and model on one lot with another hand-made building: only the block goes. Task 3, <code>a building a bridge stands for draws nothing, and its lot's others stay</code>.</li>
+      <li>A mirrored or turned model would still look like a bridge. Task 7, <code>the Bay Bridge stands at its measured places</code>, has a point off the axis.</li>
+    </ul>
+  </section>
+
+  <section id="sec-frame">
+    <h2>The frame, once</h2>
+    <ul>
+      <li>BB gives <code>X</code> along the bridge (Yerba Buena positive), <code>Y</code> to the left of that (north-west), z NAVD88. The builder uses them as they are. W2, W3, W5 and W6 are the towers from the city outwards, W4 the central anchorage, W1 the first pier on land.</li>
+      <li>X bears 40.3652°, so by the Golden Gate's rule (x's bearing less 90) <strong><code>bearingDeg</code> is 310.3652</strong>. <code>at</code> is <code>[-122.3778393, 37.7981885]</code>, <code>baseM</code> 0, <code>scale</code> 1. For the scan script the frame is <code>+proj=aeqd +lat_0=37.7981885 +lon_0=-122.3778393 +ellps=WGS84</code>, turned by 49.6348°.</li>
+      <li>Worked out with PROJ: (−1083.7, 0) is −122.3858077, 37.7907489; (1083.6, 0) is −122.3698701, 37.8056268; (0, 10.06) is −122.3779263, 37.7982472; (−1693, 0) is −122.3902871, 37.7865659.</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>Files made or changed</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">What it is for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/lib/decks/ends.ts</code> (new); <code>lines.ts</code></th><td>Which runs close each end of a run; its use in the request and in the deck lines</td></tr>
+        <tr><th scope="row"><code>pipeline/structures.ts</code>, <code>lib/decks/runs.ts</code>, <code>lidar-raster/sfh_decks/heights.py</code></th><td>The Bay Bridge's extent and its two roads' measured place</td></tr>
+        <tr><th scope="row"><code>scripts/decks-diff.ts</code> (new)</th><td>What moved between two datasets' decks and ground</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/towers/bridges.ts</code> (new); <code>draw.ts</code>, <code>pipeline/steps/solids.ts</code></th><td>The buildings a bridge model stands for</td></tr>
+        <tr><th scope="row"><code>pipeline/cli.ts</code></th><td><code>--lock</code> for <code>decks</code> and <code>ground</code></td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/sized.ts</code> (new)</th><td><code>Sized</code>, a table's guesses, a line through rows; out of the Golden Gate's files</td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/bay-bridge-west{,-sizes,-towers,-spans,-ends}.ts</code> (new)</th><td>The builder and its table; towers and central anchorage; cables, ropes, trusses; the two ends with their anchorages</td></tr>
+        <tr><th scope="row"><code>src/lib/map/structures.ts</code></th><td>The second row; one bridge at a time; measures named by bridge</td></tr>
+        <tr><th scope="row"><code>src/lib/map/bridges/test/steady.ts</code> (new)</th><td>Test only: the steadiness test for any bridge, out of the Golden Gate's spec</td></tr>
+        <tr><th scope="row"><code>scripts/bridge-fit/{cli,decks,bridge}.ts</code>, <code>points.py</code>, <code>bay-bridge-west.ts</code></th><td>The closeness script for either bridge; this bridge's boxes and masks</td></tr>
+        <tr><th scope="row"><code>e2e/bench/bridge-models.bench.ts</code></th><td>Cases for both bridges</td></tr>
+        <tr><th scope="row"><code>docs/dev/{decks,mesh-lots,map-perf,lot-solids,towers,pipeline}.md</code>, <code>CLAUDE.md</code></th><td>Docs</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-calls">
+    <h2>Decisions the spec left open</h2>
+    <p>Builder's calls, each with its reason. Change one before its task starts.</p>
+    <ul>
+      <li><strong>Bridges are built one after another on the page's own thread</strong>, with a <code>setTimeout</code> between. No task then grows past today's (about 48 ms, 246 slowed six times). The mesh worker is not as simple: the thin data and the laying out would have to go there, and the upload stays here anyway.</li>
+      <li><strong>Where the ends close is a list of sets of runs</strong>, worked out in TypeScript. An end is closed while every run of one of its sets stands. Python and <code>lines.ts</code> both read it, and neither repeats the rule. A plain yes or no would not do, as Python drops gaps later.</li>
+      <li><strong>Of two ramps that meet, the one that turns less into the road beyond keeps it</strong>, then the lesser id. Both have the same road and height there, so nothing else depends on it. Where no road lies beyond, all stay closed as today.</li>
+      <li><strong>The two roads' place is data on the structure's row</strong>, given to Python with the run, and measured from the row's <code>along</code>, which is moved onto the axis.</li>
+      <li><strong>The extent ends at X −1720</strong>, in the middle of the San Francisco anchorage, so the joint with the ordinary road is hidden. At Yerba Buena the road's line ends at X 1438, already 6 m inside the anchorage's foot, so nothing has to be added there.</li>
+      <li><strong>The block's list is for live data only.</strong> The mini fixture has no such building. On live data a listed building that is missing stops <code>solids</code>, so that the list cannot go stale unseen.</li>
+      <li><strong>Before the rebuild, implementers use a scratch dataset</strong> made from a copy of the lock by the full chain. Cutting only this bridge into the old data would need code nobody keeps, and would leave the block standing. The finished steps are kept by their inputs, so the real rebuild reuses them if nothing has moved.</li>
+      <li><strong>A group of four ropes is one bar</strong>, as at the Golden Gate and in the spec's table. Four bars a group would come to about 30,000 triangles alone.</li>
+    </ul>
+  </section>
+
+  <section id="sec-questions">
+    <h2>Settled while planning</h2>
+    <aside data-kind="decision"><strong>The upper road's edges are set too, 11.1 m each side of the axis.</strong> The spec sets the lower road's width only. But the upper slab's drawn edges wander: on today's decks they lie anywhere from 8.2 to 11.2 m from the axis. The real edge slab is at 11.1 all along (BB, truss table), and the truss's outer face is at 10.55. Each time the edge crosses that face, the two would flicker, and the spec's cure (move the face out to stay 0.3 m clear) would need it at 11.4, past the 0.5 m limit against the scan. So the edge gets its measured place in the same rule and the same rebuild. The top chord is then hidden in the slab, as it is on the real bridge.</aside>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: Ramps that reach the ground</h2>
+    <p>Two ramps that join each take the other for the road going on, so both stop in the air (<code>isSquare</code>, <code>pipeline/lib/decks/lines.ts</code>; <code>is_met</code>, <code>heights.py</code>). Run on today's roads for this plan, the new rule changes these ends and no other: (−122.40144, 37.72390), (−122.40473, 37.74910), (−122.40389, 37.74986), (−122.46944, 37.80012), and the road at both ends of the Third Street bridge, (−122.38631, 37.74822) and (−122.38618, 37.74679).</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/decks/ends.ts</code>, <code>pipeline/test/decks-ends.test.ts</code>, <code>scripts/decks-diff.ts</code>, <code>scripts/decks-diff.spec.ts</code></li>
+      <li>Modify: <code>pipeline/lib/decks/lines.ts</code>, <code>pipeline/lidar-raster/sfh_decks/heights.py</code> (its docstring, <code>is_met</code>)</li>
+      <li>Test: <code>pipeline/test/decks-lines.test.ts</code>, <code>pipeline/lidar-raster/tests/test_decks.py</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>BridgeRun</code>, <code>turnDegrees</code> (<code>runs.ts</code>; turns are taken out of one run and into the other); <code>readDecksBin</code> (<code>pipeline/steps/deck-files.ts</code>); <code>readGroundBin</code> (<code>ground-files.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/lib/decks/ends.ts
+/** Sets of runs, by their place in the list. An end is closed while all the runs of one set stand. */
+export type Closers = readonly (readonly number[])[];
+/** For each run, what closes its two ends. */
+export function closersOf(runs: readonly BridgeRun[]): [Closers, Closers][];
+export function isClosed(closers: Closers, stands: (run: number) =&gt; boolean): boolean;
+
+// scripts/decks-diff.ts &lt;before&gt; &lt;after&gt; [--json]: folders with decks.bin and ground.bin.
+// A report, never a gate: exit 0, or 2 when it cannot run.
+export interface DecksDiff {
+  /** Ends with none of the same sort and paint within 2 m on the other side. */
+  ends: { at: LngLat; paint: DeckPaint; before: DeckEnd | null; after: DeckEnd | null }[];
+  /** Stretches whose top moved over 0.05 m or a side over 0.3 m, by the most each moved. */
+  moved: { from: LngLat; to: LngLat; paint: DeckPaint; topM: number; sideM: number }[];
+  /** Metres of deck that only one of the two has. */
+  goneM: number; addedM: number;
+}
+export function decksDiff(before: readonly Deck[], after: readonly Deck[]): DecksDiff;</code></pre>
+        In the request each run gains <code>closedBy: [Closers, Closers]</code>.</li>
+    </ul>
+    <p><strong>The rule.</strong> A path's end is closed by any other run at its connector, a rail's by any road or rail: today's test, each as a set of one. A road's end looks at roads only, and is closed by:</p>
+    <ul>
+      <li>a road that passes through the point;</li>
+      <li>a road it leaves turning no more than 60° (<code>TURN_LIMIT.road</code>);</li>
+      <li>two others that run on into each other there, as a set of two;</li>
+      <li>where a road lies beyond, a road that ranks before it: with an approach before without, then the lesser turn into its approach, then the lesser id. With no road beyond any of them, every other road.</li>
+    </ul>
+    <p>A run whose two ends are one point, a station on another's deck and the edge of the grid still make an end square, as in <code>isSquare</code> today. The tie of heights where runs meet does not change.</p>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// decks-ends.test.ts, with the runOf helper of decks-lines.test.ts (export it from there or helpers)
+it('a road that goes straight on closes both', /* [0,0]-[50,0] and [50,0]-[90,20]: each closes the other */);
+it('of two ramps that turn back on each other one keeps its way down', /* [0,0]-[50,0] and [0,6]-[50,0], both
+  with an approach [50,0]-[100,0]: exactly one is closed, the one that turns more ([0,6]) */);
+it('gives the same answer in any order of the runs', /* the three reversed: the same run keeps it */);
+it('a road that passes through the point closes both', /* a third through [50,-40]-[50,0]-[50,40] */);
+it('two that run on into each other close a third', /* a joins b straight, c leaves at 100 degrees: c is closed while
+  both stand, and with b gone the ranking decides between a and c */);
+it('a gap that is no bridge closes nothing', /* two ramps and an unflagged gap straight on from both; stands(gap) false:
+  exactly one ramp is open */);
+it('a road is not closed by a rail that turns back, the rail is by the road', /* Third Street */);
+it('paths keep their rule', /* a path end at a road: closed; a road end at a path: open */);
+it('with no road beyond, both stay closed', /* the two ramps with approaches [] */);
+
+// decks-lines.test.ts
+it('one of two ramps that meet comes down, the other ends against it', /* deckLines: squares true and false,
+  approaches [] and not [] */);
+// the existing 'ends square where it meets a deck, a cut or the edge of the grid' stays as it is</code></pre>
+        <pre><code data-lang="python"># test_decks.py: the run() helper gets closedBy; where a test gives none, the old rule, worked out in decks_of
+def test_a_ramp_that_keeps_its_way_down_has_its_road_read(decks_of):
+  # two decks meet 5 m up, the class 2 road beyond falls to 0 over 40 m; closedBy [[], []] on one, [[], [[0]]] on the other:
+  # the first has approachTopM[1] of about 20 stations, the last within 0.1 of the ground; the other has []
+def test_an_end_opens_when_the_gap_that_closed_it_is_none(decks_of):
+  # closedBy [[], [[gap]]] with a gap on the street: isBridge false, and approachTopM[1] is not empty</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run them. Expected: FAIL.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/decks-ends.test.ts pipeline/test/decks-lines.test.ts pipeline/test/lidar-python.test.ts</code></pre>
+      </li>
+      <li id="t1-s3"><input type="checkbox"> Implement. <code>requestRuns</code> sends <code>closedBy</code>. <code>is_met</code> reads it with <code>self.active</code>. In <code>deckLines</code>, work out each run's two ends before <code>mergeGaps</code>, from the runs that are bridges; a merged part takes its two outer ends, and <code>turned</code> swaps them.</li>
+      <li id="t1-s4"><input type="checkbox"> Run the same command. Expected: PASS, the old tests unchanged but for the new request field.</li>
+      <li id="t1-s5"><input type="checkbox"> Write <code>decks-diff.spec.ts</code>, failing: the same decks give nothing; an end that was <code>square</code> and lands 20 m on is told with both sorts; a top moved by 0.04 m is not told and by 0.06 is; decks in another order and with other <code>#</code> numbers give nothing (they are matched by place). Implement. The command also prints how many ground samples differ by over 0.1 m and the place and size of each group of 4 or more, largest first.</li>
+      <li id="t1-s6"><input type="checkbox"> Run <code>npm run test:unit -- scripts/decks-diff.spec.ts</code>. Expected: PASS.</li>
+      <li id="t1-s7"><input type="checkbox"> Check the rule on the real roads with a scratchpad script: read the runs as <code>readRuns</code> does (<code>pipeline/steps/decks.ts:102</code>) from the locked files, and list every road end that <code>closersOf</code> leaves open with the unflagged gaps gone, and today's rule closes. Expected: one ramp at each of the four places and the two ends of Third Street, six in all. Any other: stop and report.</li>
+      <li id="t1-s8"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/lib/decks pipeline/lidar-raster/sfh_decks pipeline/lidar-raster/tests/test_decks.py pipeline/test/decks-ends.test.ts pipeline/test/decks-lines.test.ts scripts/decks-diff.ts scripts/decks-diff.spec.ts
+git commit -m "fix(pipeline): one of two ramps that meet comes down to the ground"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: The Bay Bridge's two roads</h2>
+    <p>Today the lower road sits on the truss's bottom chord, about 1.3 m too low, stops counting as this bridge at X −1470, and climbs 6 m past Yerba Buena on a ramp that does not exist. It gets its measured place.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/structures.ts</code>, <code>pipeline/lib/decks/runs.ts</code> (<code>BridgeRun</code>, <code>cutAtStructures</code>), <code>lines.ts</code> (<code>requestRuns</code>, <code>isSquare</code>), <code>pipeline/lidar-raster/sfh_decks/heights.py</code> (<code>_lower</code>, <code>widths</code>, docstring)</li>
+      <li>Test: <code>pipeline/test/decks-runs.test.ts</code> (the case at line 657), <code>decks-lines.test.ts</code>, <code>pipeline/lidar-raster/tests/test_decks.py</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>closedBy</code> of Task 1.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/structures.ts
+export interface Structure {
+  id: string; along: LngLat[]; withinM: number;
+  /** Two roads, one over the other, whose place is measured: sides from `along`, which is the axis. */
+  twoRoads?: { upperSideM: number; lowerSideM: number; lowerDownM: number };
+}
+// bay-bridge-west: withinM 40, twoRoads { upperSideM: 11.1, lowerSideM: 9.3, lowerDownM: 8.05 },
+// along [[-122.3671971, 37.8081212], [-122.3901916, 37.7866551]]   X 1447 and X -1680, both at Y 0
+
+// BridgeRun gains, both null but on a road of such a structure:
+/** Its measured place: how far each side is from the axis, and how far it lies under the road over it. */
+placed: { axis: LngLat[]; sideM: number; downM: number | null } | null;
+/** It ends here inside an anchorage: closed, with no road past it. */
+endsInside: [boolean, boolean];</code></pre>
+        The request passes <code>placed</code> as it is.</li>
+    </ul>
+    <p>An end of <code>along</code> reaches 40 m further, so the cut falls at X −1720. The lower road is the structure's road of the lower <code>levels</code>. An end of it that is not a cut is <code>endsInside</code> and loses its approach.</p>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// decks-runs.test.ts
+it('takes in the Bay Bridge from anchorage to anchorage', /* a line on the axis from X -1850 to 1600: cut within 1 m of
+  X -1720 (-122.3904856, 37.7863805) and of X 1487 */);
+it('gives the two roads of the Bay Bridge their measured place', /* two roads on the axis, levels 1 and 2: the lower has
+  sideM 9.3 and downM 8.05, the upper 11.1 and null; the part past the cut has placed null */);
+it('the lower road ends inside the anchorage', /* a lower road that ends at X 1438 with a ground road beyond: approaches[end]
+  is [], endsInside true there and false at the cut */);
+it('no other structure has a place given', /* golden-gate-bridge: placed null */);
+// decks-lines.test.ts
+it('an end inside an anchorage is square', /* square true, approaches [] with no other run there */);</code></pre>
+        <pre><code data-lang="python">def test_a_given_lower_deck_lies_as_far_down_as_it_is_said_to(decks_of):
+  # stacked() with a truss chord read at 9.3 m down and downM 8.05: every station 8.05 under the upper one, to 0.05; rule 'lower'
+def test_given_sides_are_measured_from_the_axis_not_the_line(decks_of):
+  # a line 0.6 m to the right of the axis, sideM 9.3: leftM 9.9 and rightM 8.7 at every station, to 0.05
+def test_a_lower_deck_with_nothing_given_is_read_as_before(decks_of):
+  # placed None: the same heights and sides as today's stacked test</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run them. Expected: FAIL.
+        <pre><code data-lang="sh">npm run test:pipeline -- pipeline/test/decks-runs.test.ts pipeline/test/decks-lines.test.ts pipeline/test/lidar-python.test.ts</code></pre>
+      </li>
+      <li id="t2-s3"><input type="checkbox"> Implement. In <code>_lower</code> a station of a run with <code>downM</code> takes the upper top less that, kind <code>lower</code>, without reading the shoulder. The sides are set last in <code>widths</code>, after the medians, on the run's own stations. <code>straightSides</code> (<code>sides.ts</code>) then finds nothing to change on them; leave it alone.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the same command. Expected: PASS.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit.
+        <pre><code data-lang="sh">git add pipeline/structures.ts pipeline/lib/decks pipeline/lidar-raster/sfh_decks pipeline/lidar-raster/tests/test_decks.py pipeline/test/decks-runs.test.ts pipeline/test/decks-lines.test.ts
+git commit -m "fix(pipeline): the Bay Bridge's roads lie where they were measured"</code></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: The block goes; fixtures; the scratch dataset</h2>
+    <p>Tower W2 is building <code>b7712d6a-ed17-481b-8363-33fd5dd5a925</code>, drawn as a block of prisms with 1,048 triangles on lot 9900024. On the same lot stands <code>4d9c931c</code>, a hand-made shape, which stays. The mesh tiles and their checks already honour a piece marked <code>replaced</code> (<code>mesh-tiles.ts:207</code>, <code>mesh-tile-checks.ts:45</code>, <code>tiles.ts:97</code>). It has no house front today.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/towers/bridges.ts</code></li>
+      <li>Modify: <code>pipeline/lib/towers/draw.ts</code>, <code>pipeline/steps/solids.ts</code>, <code>pipeline/cli.ts</code>, the mini fixture's lock and golden, <code>e2e/fixtures/data/fixture-0/</code></li>
+      <li>Test: <code>pipeline/test/solids-command.test.ts</code> (beside line 848), <code>pipeline/test/cli.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>Towers.replaced</code> and <code>withTowers</code> (<code>draw.ts</code>), <code>frontsOfTowers</code> (<code>solids.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// pipeline/lib/towers/bridges.ts
+/** A mapped building that a bridge's made model (src/lib/map/structures.ts) stands for. */
+export interface BridgeBuilding { bid: string; lot: string; structure: string }
+export const BRIDGE_BUILDINGS: readonly BridgeBuilding[];
+/** What stops them, a line each: not in the data, on other lots, or with a shape file that draws or replaces it. */
+export function bridgeBuildingProblems(db: Duck, buildings: readonly BridgeBuilding[],
+  files: ReadonlyMap&lt;string, ShapeFile&gt;): Promise&lt;string[]&gt;;
+
+// SolidsCommandOpts gains, for tests; else BRIDGE_BUILDINGS, and none with `fixture`
+bridgeBuildings?: readonly BridgeBuilding[];</code></pre>
+        <code>npm run pipeline -- decks --lock &lt;path&gt;</code> and <code>ground --lock &lt;path&gt;</code>, as <code>fronts --lock</code> has it.</li>
+    </ul>
+    <p>The file lies in <code>pipeline/lib/towers</code>, which <code>SOLIDS_CODE_PATHS</code> hashes, so the key of <code>solids</code> moves by itself. Do not import <code>pipeline/structures.ts</code> there: it would join that code. Only a test holds the ids together.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// solids-command.test.ts, with solidsWith taking bridgeBuildings
+it("a building a bridge stands for draws nothing, and its lot's others stay", /* b13 listed: its piece keeps lot, boxes and
+  ground, replaced true, triangles 0; its audit row is empty; every other row toEqual before; 'solids.buildings.replaced 1' */);
+it('stops on a listed building the data lacks, on another lot, or with a shape file', /* exit 1, nothing written, a line each
+  that names pipeline/lib/towers/bridges.ts and the building */);
+it('stops when a listed building has a front', /* as a tower's does */);
+it('the fixture lists none', /* fixture run with no option: replaced 0 */);
+it('every bridge building is of a structure the pipeline knows', /* BRIDGE_BUILDINGS against STRUCTURES; the bids once each */);
+// cli.test.ts
+it('decks and ground take a scratch lock', /* '--lock' with no value: exit 1 and a line; a path that is not there: 'no &lt;path&gt;' */);</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/solids-command.test.ts pipeline/test/cli.test.ts</code>. Expected: FAIL.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement. The listed ids join <code>towers.replaced</code>; <code>withTowers</code> does the rest.</li>
+      <li id="t3-s4"><input type="checkbox"> Run it again with <code>pipeline/test/version.test.ts</code> and <code>pipeline/test/version-paths.test.ts</code>. Expected: PASS.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit the code, then bring the fixture up to date, in this order.
+        <pre><code data-lang="sh">git add pipeline/lib/towers pipeline/steps/solids.ts pipeline/cli.ts pipeline/test/solids-command.test.ts pipeline/test/cli.test.ts
+git commit -m "feat(pipeline): a list of buildings that a bridge model stands for"
+for step in decks ground fronts solids; do npm run pipeline -- $step --fixture || break; done
+npm run pipeline -- fixture --update-golden
+git diff --stat</code></pre>
+        Expected: the mini lock's recorded code hashes, and nothing drawn: <code>decks.bin</code>, <code>ground.bin</code> and <code>mesh-tiles.pmtiles</code> of fixture-0 stay byte for byte. If one moves, stop and find out why.</li>
+      <li id="t3-s6"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/golden.test.ts pipeline/test/decks-command.test.ts pipeline/test/ground-command.test.ts</code>. Expected: PASS. Commit.
+        <pre><code data-lang="sh">git add pipeline/test/fixtures/mini e2e/fixtures/data/fixture-0
+git commit -m "test(pipeline): fixtures for the new deck rules"</code></pre>
+      </li>
+      <li id="t3-s7"><input type="checkbox"> <strong>Controller, after the review of Tasks 1 to 3, while Task 4 goes on:</strong> make the scratch dataset. The working tree must have no uncommitted change under <code>pipeline/</code>, now and until the chain is done.
+        <pre><code data-lang="sh">mkdir -p scratch/bay-bridge &amp;&amp; cp pipeline/sources.lock.json scratch/bay-bridge/sources.lock.json
+L=scratch/bay-bridge/sources.lock.json
+npm run pipeline -- decks --lock $L     # about 2.5 minutes, 8 GB
+npm run pipeline -- ground --lock $L    # about 4
+npm run pipeline -- fronts --lock $L    # about 2
+npm run pipeline -- solids --lock $L    # about 9
+npm run pipeline -- build --lock $L     # about 7 to 11; the simulation is reused
+npm run pipeline -- upload &lt;v&gt; --lock $L --local           # &lt;v&gt; is what build printed
+npm run data:local -- &lt;last&gt; --from https://sfhousing-staging.mindlace.net --out scratch/bay-bridge/last
+npx tsx scripts/decks-diff.ts scratch/bay-bridge/last pipeline/out/&lt;v&gt;</code></pre>
+        <code>&lt;last&gt;</code> is what <code>npm run pipeline -- version</code> prints on <code>origin/main</code>. The manifest of <code>&lt;v&gt;</code> says scratch, so it cannot go out. Note <code>&lt;v&gt;</code> in the ledger as <strong>the scratch dataset</strong>; its folder is <code>pipeline/out/&lt;v&gt;</code>. Hold it to the list of Task 10, step 5; a miss goes back to Tasks 1 to 3 now, not at the end. V46 may name a bridge with no deck: today's basemap draws the lower road from X −1705 to 1438, which the new decks cover, so none is expected.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: Size table, towers, central anchorage</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/sized.ts</code>, <code>bay-bridge-west.ts</code>, <code>bay-bridge-west-sizes.ts</code>, <code>bay-bridge-west-towers.ts</code></li>
+      <li>Modify: <code>golden-gate-sizes.ts</code> and <code>golden-gate-viaducts.ts</code>, only to import what moves to <code>sized.ts</code></li>
+      <li>Test: <code>bay-bridge-west.spec.ts</code>, <code>bay-bridge-west-sizes.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>BridgeBuilder</code> (<code>parts.ts</code>); <code>volume</code>, <code>onlyParts</code>, <code>isInside</code>, <code>unmatchedEdges</code> (<code>test/surface.ts</code>).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// sized.ts
+export interface Sized { source: 'scan' | 'drawing' | 'decks' | 'fit' | 'guess'; from: string }
+export function guessesOf(sizes: Readonly&lt;Record&lt;string, Sized&gt;&gt;): string[];
+/** The height at x on a line through rows of (x, z), level past its ends. */
+export function heightOn(rows: readonly Pair[], x: number): number;
+
+// bay-bridge-west-sizes.ts
+export const SIZES: { /* a group a part, each a Sized */ };
+export type TowerName = 'W2' | 'W3' | 'W5' | 'W6';
+export function roadZ(x: number): number;      // the upper road
+export function guesses(): string[];
+// bay-bridge-west-towers.ts
+export function towers(b: BridgeBuilder): void;
+// bay-bridge-west.ts
+export function bayBridgeWest(): BridgeMesh;</code></pre>
+        Part names, which Task 8 checks by: <code>W2 legs</code>, <code>W2 bracing</code> (<code>brace</code>), <code>W2 lower bracing</code> (<code>brace</code>), <code>W2 top</code>, <code>W2 pier</code>, the same for W3, W5 and W6; <code>W4 base</code>, <code>W4 body</code>, <code>W4 walls</code>.</li>
+    </ul>
+    <p><strong>What to build</strong> (BB "Towers", "Central anchorage W4"):</p>
+    <ul>
+      <li><strong>Road:</strong> the upper road as 40 to 60 rows of (X, z) read off the scratch dataset's decks, or the locked ones, which agree there; source <code>decks</code>. It bends smoothly, so take a row where a straight line would be off by over 0.05 m.</li>
+      <li><strong>Legs:</strong> a cross of 12 corners, core and wings, lofted from the pier to the bend and from there to the platform. Two straight slopes, no steps. The legs' inner faces under the road and the wings' depth there were not seen: <code>guess</code>.</li>
+      <li><strong>Bracing:</strong> three X above the roads and two below, bars 1.8 by 2.6 m and 2.2 m deep, their ends inside the legs, and the strut above the pier. The crossings BB calls projected are <code>guess</code>. No X between the roads.</li>
+      <li><strong>Top:</strong> the strut, two saddle housings, the beacon.</li>
+      <li><strong>Pier:</strong> pedestal with cut corners; the pointed oval base of W3, W5 and W6; all down to z −11. W2 stands in the wharf, which is left out: its pedestal runs straight down.</li>
+      <li><strong>W4:</strong> base, body in the four measured steps, and a wall on each side of the upper road (X ±24, |Y| 9.1 to 11.1). The road stays clear between them. Ledges under 0.5 m go.</li>
+    </ul>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('every part is closed and faces outward', /* unmatchedEdges 0 and volume over 0, each part */);
+it('stays under 40,000 triangles');
+it('the towers stand where they were measured', /* legs' middle X -1083.7, -379.4, 379.3, 1083.6 to 0.1;
+  highest z 146, 159.5, 159.5, 146 to 0.1 */);
+it('the legs lean in on two slopes', /* W2: outer |Y| 15.2 at z 14, 13.95 at 40, 12.05 at 130; W3: 15.75 at 14, 14.1 at 48,
+  12.35 at 130; to 0.05 */);
+it('three X stand over the roads and two under, none between', /* tops at Y 0: W2 128.0, 107.0, 85.1 and 28.7, 46.4;
+  W3 141.5, 120.6, 98.7 and 33.8, 57.3; to 0.1; no brace between roadZ - 9 and roadZ */);
+it('every brace ends inside a leg', /* isInside(legs, each end) */);
+it('the way through each tower is clear over both roads', /* no triangle at |Y| under 8 from roadZ - 8 to roadZ + 5 */);
+it('piers go down to z -11');
+it('the central anchorage has its measured steps, and the road between its walls is clear', /* |X|, |Y| at z 12, 25, 45, 65, 75
+  as BB's table to 0.05; walls' top 84.5 to 85.7; nothing at X 0, |Y| under 9, over roadZ + 0.1 */);
+// sizes.spec
+it('every size says where it comes from');
+it('the road is where BB has it', /* the 11 rows of BB "Roads", to 0.1 */);
+it('names its guesses', /* the exact list, typed by hand */);</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges</code>. Expected: the new files FAIL, the Golden Gate's PASS.</li>
+      <li id="t4-s3"><input type="checkbox"> Move what is shared to <code>sized.ts</code> and build. The Golden Gate's mesh must come out byte for byte the same: compare a hash of its positions and indices before and after with a scratchpad script.</li>
+      <li id="t4-s4"><input type="checkbox"> Run it again. Expected: PASS.</li>
+      <li id="t4-s5"><input type="checkbox"> Commit: <code>git add src/lib/map/bridges</code>, <code>git commit -m "feat(map): the Bay Bridge's towers and central anchorage"</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: Cables, ropes, truss</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/bay-bridge-west-spans.ts</code></li>
+      <li>Modify: <code>bay-bridge-west.ts</code>, <code>bay-bridge-west-sizes.ts</code>, <code>bay-bridge-west.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>truss()</code>, <code>TrussNode</code> (<code>truss.ts:23</code>); <code>roadZ</code>, <code>SIZES</code>.</li>
+      <li>Produces, for Tasks 6, 8 and 9:
+        <pre><code data-lang="ts">export type Side = 1 | -1;                                  // north-west and south-east cable
+export function cableCentreZ(x: number): number;           // over the six spans
+/** From end to end; Task 6 puts the land stretch and both ends in. */
+export function cableLine(side: Side): Point[];
+export function ropeLines(): { side: Side; foot: Point; head: Point }[];
+export function spans(b: BridgeBuilder): void;</code></pre>
+        Part names: <code>north-west cable</code>, <code>south-east cable</code>, <code>north-west ropes</code>, <code>south-east ropes</code>, <code>truss</code>.</li>
+    </ul>
+    <p><strong>What to build:</strong></p>
+    <ul>
+      <li><strong>Cables</strong> at Y ±10.06, on BB's six parabolas. Those are the cable's top, so the centre is half of 0.73 m lower. They pass through the housings and end for now inside W1 and the Yerba Buena anchorage. Points as close as the Golden Gate's (<code>golden-gate-spans.ts:23</code>).</li>
+      <li><strong>Panel points</strong> by BB's formulas, a low and a high node in turn, 9.20 m apart in the two main spans on each side and 9.24 in the others; which nodes are the first and last, and the truss's ends at towers, W1, W4 and Yerba Buena, from BB Settled.</li>
+      <li><strong>Ropes:</strong> one bar a group at each panel point, 0.068 m, from the truss to the cable, the first 11.8 m from a tower's centre. A rope under 0.5 m long is left out.</li>
+      <li><strong>Truss:</strong> a post and a diagonal a panel, |Y| 9.6 to 10.55, bottom chord 9.55 to 10.5 at road −9.28 to −10.2, top chord's centre at road −0.6 (inferred: <code>guess</code>). Chord points at every fourth node and where the road bends. The upper slab reaches 11.1 and hides the top chord; the lower one stops at 9.3.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('the cables hang as the scan has them', /* cableCentreZ + 0.365 at X -1300, -1200, -900, -748, -500, -200, -36, 35, 200, 500,
+  748, 900, 1200, 1300 against BB's parabolas typed here, to 0.1 */);
+it('a cable passes through every tower top and into W4', /* the line's point nearest each tower is inside '&lt;tower&gt; top';
+  at X 0 inside 'W4 walls' */);
+it('a rope hangs at every panel point', /* X of the ropes: spacing 9.20 or 9.24 to 0.01 within a span; the first 11.8 m from a
+  tower to 0.1; the same on both sides */);
+it('every rope reaches from the truss to the cable', /* foot inside a chord or post, head on the cable's line to 0.05 */);
+it('the truss follows the road', /* middle of the bottom chord at road - 9.74 every 50 m, to 0.1 */);
+it('the diagonals meet low where they were read', /* X -1062.8, 400.3, -1418.8, -358.6, 44.35 and 1104.4, each + 2 panels */);
+it('the lower road runs inside the truss', /* no triangle of the truss at |Y| under 9.5 between road - 9.6 and road - 6.8 */);
+it('the truss stops at each tower and at W4', /* no truss vertex within the legs' X range */);
+it('stays under 40,000 triangles', /* and leaves 3,000 for Task 6 */);</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges/bay-bridge-west.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t5-s3"><input type="checkbox"> Build it. If the count is over, thin the cables' and chords' points first, never the panels.</li>
+      <li id="t5-s4"><input type="checkbox"> Run it again. Expected: PASS. Commit: <code>git commit -m "feat(map): the Bay Bridge's cables, ropes and truss"</code> with the four files added by name.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The two ends</h2>
+    <p>Sizes come from <strong>BB Settled</strong>, with BB "San Francisco end" and "Yerba Buena end" for the rest. If that section is not there yet, stop and say so. What it calls not seen is built in the simplest form that joins up, source <code>guess</code>.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/bay-bridge-west-ends.ts</code></li>
+      <li>Modify: <code>bay-bridge-west{,-sizes,-spans}.ts</code>, <code>bay-bridge-west.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>cableLine</code>, <code>roadZ</code>, <code>truss()</code>.</li>
+      <li>Produces: <code>export function ends(b: BridgeBuilder): void</code>. Part names: <code>W1</code>, <code>land truss</code> (<code>truss</code>), <code>steel tower</code>, <code>steel tower bracing</code> (<code>brace</code>), <code>San Francisco anchorage</code>, <code>Yerba Buena anchorage</code>.</li>
+    </ul>
+    <p><strong>What to build:</strong></p>
+    <ul>
+      <li><strong>W1</strong>, a solid pier, X −1446.5 to −1434.6, narrower above z 41, top 57.2; the cables bend over it.</li>
+      <li><strong>Land trusses</strong> from W1 to the anchorage: |Y| 11 to 12.1, bottom chord at road −10.4 to −11.5, panel 9.6 m.</li>
+      <li><strong>Steel tower:</strong> legs at X −1588.3 and −1559, |Y| 12, X-braced from z 22 to 38.</li>
+      <li><strong>Cables</strong> from W1 down through the roads and under the truss to X −1693, z 13.2, into the San Francisco anchorage. Where they cross the slabs they are drawn through them, as they are.</li>
+      <li><strong>San Francisco anchorage,</strong> X −1747 to −1693, as prisms: the front face leans back, the rear block's top is 48.3. The upper road passes over or between; the lower one goes in, and its extent ends out of sight at X −1720.</li>
+      <li><strong>Yerba Buena anchorage,</strong> X 1432 to 1461, |Y| 14.3 to 14.9, step at 42.5, top 55.3. The upper road (54.2 at X 1435) stays in sight. The cables go in at X 1447 to 1450, z 56, in the form BB Settled gives. The lower road ends inside at X 1438.</li>
+    </ul>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">it('every cable ends inside an anchorage', /* first point of cableLine inside 'San Francisco anchorage' near X -1693, z 13.2 to 1;
+  last inside 'Yerba Buena anchorage' near X 1447 to 1450 */);
+it('the cable bends over W1 and nowhere else on land', /* its point at W1 inside or on W1; from there to X -1693 the slope is
+  0.154 to 0.02 and the line sags, never bulges */);
+it('the land truss is deeper and wider than the main one', /* |Y| 11 to 12.1; bottom at road - 10.4 to - 11.5; panels 9.6 to 0.05 */);
+it('the lower road ends out of sight at both ends', /* (-1720, 0) and (1438, 0) at roadZ - 8.05 - 0.75 are inside the anchorages,
+  and so are the slab's corners at |Y| 9.3 */);
+it('the upper road stays in sight over both ends', /* no triangle at |Y| under 9 over roadZ + 0.05, X -1760 to -1430 and 1430 to 1470 */);
+it('no foot floats', /* every leg and wall on land ends 5 m or more under BB's ground there */);
+it('every part is closed and faces outward');   // now over all parts
+it('stays under 40,000 triangles');             // the whole bridge
+it('names its guesses');                        // the list, with this task's</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges</code>. Expected: FAIL.</li>
+      <li id="t6-s3"><input type="checkbox"> Build it, and run again. Expected: PASS.</li>
+      <li id="t6-s4"><input type="checkbox"> Commit: <code>git add src/lib/map/bridges</code>, <code>git commit -m "feat(map): the two ends of the Bay Bridge"</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Placing, one bridge at a time</h2>
+    <p>Today <code>placeStructures</code> starts every model at once (<code>src/lib/map/structures.ts:151</code>). With two, one task of the page would take about 100 ms, 500 on a slow machine.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/map/structures.ts</code></li>
+      <li>Test: <code>src/lib/map/structures.spec.ts</code> (line 72 on), <code>src/lib/map/structures.gpu.svelte.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>bayBridgeWest()</code>.</li>
+      <li>Produces: the row <code>bay-bridge-west</code>, with <code>generatedDecks: 'keep'</code> and the numbers of "The frame, once". <code>placeStructures</code> keeps its signature. Measures are named by bridge: <code>sfh-bridge-build:&lt;structure&gt;</code>, <code>sfh-bridge-programs:&lt;structure&gt;</code>, <code>sfh-bridge-place:&lt;structure&gt;</code>.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests.
+        <pre><code data-lang="ts">// structures.spec.ts
+// 'every model is of a structure the pipeline knows' now expects ['golden-gate-bridge', 'bay-bridge-west']
+it('the Bay Bridge stands at its measured places', /* each of the four points of "The frame, once" laid out with the row,
+  in the way of the Golden Gate's it.each, to 0.05 m. (0, 10.06) catches a mirrored model */);
+// structures.gpu.svelte.spec.ts
+it('builds the bridges apart, with room for the page between', /* A's load queues a setTimeout that notes 'page', B's notes 'B':
+  the order is A, page, B; both stand */);
+it('undone while one waits, that one is never built', /* undo in that same timeout: B's load is not called; structures 0 */);
+// 'one that fails leaves the others to stand' (line 146) stays, with the failing one first</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/structures</code>. Expected: FAIL.</li>
+      <li id="t7-s3"><input type="checkbox"> Implement: take the models in the table's order; before each but the first, wait for a <code>setTimeout</code> of 0 and stop if undone. A failure goes on to the next.</li>
+      <li id="t7-s4"><input type="checkbox"> Run it again with <code>src/lib/map/bridges</code>. Expected: PASS.</li>
+      <li id="t7-s5"><input type="checkbox"> Look at it: <code>npm run dev</code> with <code>PUBLIC_DATASET_VERSION</code> set to the scratch dataset in <code>.dev.vars</code> (without it yet, the version before; the block and the old lower road are then still there). Both bridges stand, no warning in the console.</li>
+      <li id="t7-s6"><input type="checkbox"> Commit: <code>git add src/lib/map/structures.ts src/lib/map/structures.spec.ts src/lib/map/structures.gpu.svelte.spec.ts</code>, <code>git commit -m "feat(map): the Bay Bridge's western span on the map"</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: Close to the scan and to the drawn roads</h2>
+    <p>The measure itself (<code>fit.ts</code>) is general already. What names the Golden Gate moves into a record a bridge.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>scripts/bridge-fit/bridge.ts</code>, <code>scripts/bridge-fit/bay-bridge-west.ts</code></li>
+      <li>Modify: <code>scripts/bridge-fit/{cli,decks,golden-gate}.ts</code>, <code>points.py</code>; where the measure says so, <code>bay-bridge-west-sizes.ts</code></li>
+      <li>Test: <code>scripts/bridge-fit/{fit,decks}.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>bayBridgeWest()</code>, <code>roadZ</code>, <code>guesses()</code>; the scan's points on the lower road, <code>docs/superpowers/design/2026-12-29-bridge-models/scripts/bay-bridge-west/lower-road.csv</code> (columns <code>x,z,count,under_upper</code>, a row about every 20 m).</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// npx tsx scripts/bridge-fit/cli.ts &lt;golden-gate|bay-bridge-west&gt; [--dataset &lt;dir&gt;] [--json]
+// bridge.ts
+export interface FittedBridge {
+  structure: string;
+  mesh: () =&gt; BridgeMesh;
+  roadZ: (u: number) =&gt; number;
+  frame: { at: Pair; turnDeg: number };
+  /** For points.py: what is read, to either side of a line. */
+  scan: { line: readonly Pair[]; reachM: number };
+  trusses: readonly string[];
+  /** The drawn roads: which decks, how many run side by side, and the line each is held to. */
+  roads: readonly { name: string; holds: (deck: Deck) =&gt; boolean; count: number; z: (u: number) =&gt; number;
+    range: Pair; offM: number; /** the least and most |v| of its edges */ edge?: Pair }[];
+  /** Points of the scan a road is held to by themselves. */
+  readings?: readonly { road: string; at: readonly Pair[]; offM: number }[];
+  checks: readonly PartCheck[]; masks: readonly Mask[]; unlooked: readonly Unlooked[];
+  builtOff: Readonly&lt;Record&lt;string, string&gt;&gt;; notChecked: Readonly&lt;Record&lt;string, string&gt;&gt;;
+}
+export const BRIDGES: Readonly&lt;Record&lt;'golden-gate' | 'bay-bridge-west', FittedBridge&gt;&gt;;
+// decks.ts: placed(deck, frame)
+// points.py &lt;request.json&gt; &lt;out&gt;, the request { at, turnDeg, line, reachM }</code></pre>
+      </li>
+    </ul>
+    <p><strong>The Bay Bridge's checks.</strong> Boxes are typed from BB, never read from the model or its table.</p>
+    <ul>
+      <li><strong>0.3 m:</strong> each cable in each of its six spans and on land; the four towers' legs, under and over the bend apart; tops; bracing over the road; piers over z 2; W4's base, body and walls; W1; both anchorages. <strong>0.5 m:</strong> ropes; the truss, each of the six spans apart; the land truss; the steel tower.</li>
+      <li><strong>Masks,</strong> by BB "Leave out" and "Cables": the platform at X 800 to 917 and the smaller ones near −1120, −450, −90, 360 and 1390; vehicles to 4.5 m over each road; the barge at W4; W2's wharf; the stray fan at X −1260 to −1080; light poles; the sign frame over W4; hand ropes 1 m over a cable; the slabs and barriers.</li>
+      <li><strong>Not checked,</strong> named every run: the top chord, the crossings BB calls projected, the legs' inner faces under the road, W6's lower bracing, and every guess.</li>
+      <li><strong>Drawn roads:</strong> upper, rule <code>measured</code>, against <code>roadZ</code> over X −1700 to 1430, 0.2 m, edges 11.05 to 11.15 from the axis; lower, rule <code>lower</code>, against <code>roadZ</code> − 8.05 over the same, 0.2 m, edges 9.25 to 9.35. The lower one is also within 0.2 m of every row of the csv; today's upper road less 8.05 is within 0.16 of all 104. No truss face nearer than 0.29 m to a slab's edge that looks the same way.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests: every case of "the checks of the Golden Gate" in <code>fit.spec.ts</code> runs for both bridges with <code>describe.each</code> (guesses named, sizes fitted to the map named, every part checked or named, parts stay in their boxes, no limit wider than 0.3 or 0.5). In <code>decks.spec.ts</code>:
+        <pre><code data-lang="ts">it('puts a deck in the frame of either bridge', /* -122.3858077, 37.7907489 is (-1083.7, 0) to 0.05 */);
+it('tells a road that is off a reading', /* a flat deck and a reading 0.25 m off: a miss with its u; at 0.15 none */);
+it("tells a slab's edge that leaves its range", /* 9.3 passes 9.25 to 9.35, 9.6 does not */);
+it('counts a road with another number of decks as an error', /* throws, naming the road */);</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:unit -- scripts/bridge-fit</code>. Expected: FAIL.</li>
+      <li id="t8-s3"><input type="checkbox"> Move the Golden Gate's part of <code>cli.ts</code> and <code>points.py</code> into its record. Prove nothing changed: <code>npx chreode run -- npx tsx scripts/bridge-fit/cli.ts golden-gate --json</code> before and after gives the same output. The scan's points it needs are in <code>scratch/bridge-fit/</code>, fetched on the first run.</li>
+      <li id="t8-s4"><input type="checkbox"> Write the Bay Bridge's record and run it. The first run fetches its points, about 50 M, read as the Golden Gate's from the shared cache.
+        <pre><code data-lang="sh">npx chreode run -- npx tsx scripts/bridge-fit/cli.ts bay-bridge-west --dataset pipeline/out/&lt;scratch dataset&gt;</code></pre>
+      </li>
+      <li id="t8-s5"><input type="checkbox"> Read the result and mend the table, not the limit. A size that is corrected keeps its source and notes the old number. Type <code>SEEN</code> from the last run, as in <code>golden-gate.ts</code>. If a part still misses after its shape has been looked at beside the points, stop and report it with a picture.</li>
+      <li id="t8-s6"><input type="checkbox"> Run the Golden Gate against the same folder: exit 0. Its decks are not among those that move.</li>
+      <li id="t8-s7"><input type="checkbox"> Run <code>npm run test:unit -- scripts/bridge-fit src/lib/map/bridges src/lib/map/structures</code>. Expected: PASS. Commit: <code>git add scripts/bridge-fit src/lib/map/bridges</code>, <code>git commit -m "feat(map): hold the Bay Bridge's model to the laser scan"</code>. The result table goes in the commit's body, for the docs of Task 10.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Steady, pictures, bench cases</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>src/lib/map/bridges/test/steady.ts</code>, <code>src/lib/map/bridges/bay-bridge-west.gpu.svelte.spec.ts</code></li>
+      <li>Modify: <code>src/lib/map/bridges/golden-gate.gpu.svelte.spec.ts</code>, <code>e2e/bench/bridge-models.bench.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: <code>STRUCTURE_MODELS</code>, <code>cableLine</code>, the measures of <code>src/lib/map/test/steadiness.ts</code>, the measure names of Task 7.</li>
+      <li>Produces:
+        <pre><code data-lang="ts">// test/steady.ts: everything of the Golden Gate's spec but the bridge itself
+export interface SteadyBridge {
+  row: StructureModel;
+  mesh: BridgeMesh;
+  cables: readonly { name: string; line: readonly Point[] }[];
+  /** The place on the axis at the canvas's middle, and its height. */
+  middle: { x: number; z: number };
+  slantBearing: number; squareBearing: number;
+}
+/** Registers the tests of a bridge: cables whole and narrow, all of it steady, zooms 11 to 16. */
+export function steadinessTests(bridge: SteadyBridge): void;</code></pre>
+      </li>
+    </ul>
+    <p>The limits stay the spec's and in one place: shimmer 18% for cables, 20% for ropes and trusses; square on 30% and 35% at zooms 11 and 12, trusses 45% there and 25% at 13. No break; at most 3 px wide, at least 1.3 on average. A kind that changes under 40 pixels is not judged. The Bay Bridge: <code>middle</code> X −380, z 70 (the tower W3, two spans in sight), bearings 345 and 310, the last square on.</p>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Move the harness out of the Golden Gate's spec, which then only calls <code>steadinessTests</code> and keeps "at true thickness the measure fails". Run <code>npm run test:unit -- src/lib/map/bridges/golden-gate.gpu.svelte.spec.ts</code>. Expected: PASS, the same 13 tests.</li>
+      <li id="t9-s2"><input type="checkbox"> Add the Bay Bridge's spec and run it. If one of the spec's limits is passed, look first at the thin parts' points (as few as every fourth node make them uneven) and at faint parts drawn twice in one place. Never widen a limit: report the figures instead.</li>
+      <li id="t9-s3"><input type="checkbox"> Bench: both bridges in every case. <code>open</code>, the pictures and the speed runs expect 2 structures. Cases go into a list a bridge, so that <code>--grep 'bay-bridge'</code> takes one.
+        <ul>
+          <li><strong>Pictures</strong> of the Bay Bridge, light and dark, desktop and phone, pitch 60: slant (345), square on (310) and along the road (40) from X −380 at zooms 11 to 18; W2 with its lot, the central anchorage, the San Francisco end (X −1590) and Yerba Buena (X 1440, bearing 200) at 15 to 18.</li>
+          <li><strong>Build time:</strong> build plus place at most 50 ms at full speed for each bridge, asserted; both printed at a sixth of the speed too; and the two bridges' measures do not lie in one task (the second starts after a task noted between them, or at least 1 ms after the first ends).</li>
+          <li><strong>Speed</strong> of the Bay Bridge: pan along it at zooms 13.5 and 15.5, turn round W3 at 16, zoom 12 to 16 over X −380; at most 1 ms more at the 95th percentile. <strong>Not run here:</strong> the controller runs them on a quiet machine, with the Golden Gate's, whose last case now has both bridges behind the camera.</li>
+        </ul>
+      </li>
+      <li id="t9-s4"><input type="checkbox"> Run the pictures and the build time on the scratch dataset.
+        <pre><code data-lang="sh">SFH_BENCH_DATASET=&lt;scratch dataset&gt; npm run bench:map -- 'bridge-models\.bench' --grep 'pictures.*bay-bridge'
+SFH_BENCH_DATASET=&lt;scratch dataset&gt; npm run bench:map -- 'bridge-models\.bench' --grep 'build time'</code></pre>
+      </li>
+      <li id="t9-s5"><input type="checkbox"> <strong>Look at every picture.</strong> What counts: it is plainly this bridge at each zoom; cables whole; no road through the truss; no flicker marks where slab and truss meet; the lower road enters both anchorages and does not climb out; the first tower is the model alone, with no block round it, and the shed beside it still stands. Mend what is wrong with its test first. Give the controller the folder and the ten pictures that show the most.</li>
+      <li id="t9-s6"><input type="checkbox"> Run <code>npm run test:unit -- src/lib/map/bridges src/lib/map/structures scripts/bridge-fit</code> and, if a size moved, the fit again. Expected: PASS and exit 0. Commit: <code>git add src/lib/map/bridges e2e/bench/bridge-models.bench.ts</code>, <code>git commit -m "test(map): both bridges steady, pictured and timed"</code>.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Docs, the one rebuild, signoff</h2>
+    <p>Steps 1 and 7 are an implementer's. The rest is the controller's: one upload, once, after the merge.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>docs/dev/decks.md</code>, <code>mesh-lots.md</code>, <code>map-perf.md</code>, <code>lot-solids.md</code>, <code>towers.md</code>, <code>pipeline.md</code>, <code>ground.md</code> (figures only), <code>CLAUDE.md</code>, <code>pipeline/sources.lock.json</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong> consumes <code>decks-diff</code> (Task 1), <code>--lock</code> (Task 3) and <code>bridge-fit</code> (Task 8). Produces dataset <code>&lt;v&gt;</code> on staging.</p>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the docs, apart from figures that only the last build gives.
+        <ul>
+          <li><code>decks.md</code>: the rule for ends, <code>twoRoads</code>, <code>closedBy</code> and <code>placed</code> in the request, <code>--lock</code>, <code>decks-diff</code>; "Made models" and "The fit" for two bridges, with the Bay Bridge's result table and what is not checked; the run-again table names both bridges. Known limits: take out the four forks and the block of the Bay Bridge's first tower, and note that without its model that tower is missing.</li>
+          <li><code>mesh-lots.md</code>: the second row, one bridge at a time, the measures' names, the steadiness table of the Bay Bridge.</li>
+          <li><code>map-perf.md</code>: the new cases, their times, the build times of both bridges.</li>
+          <li><code>lot-solids.md</code>, <code>towers.md</code>: the list in <code>bridges.ts</code>. <code>pipeline.md</code> and <code>CLAUDE.md</code>: the commands' new options and <code>scripts/decks-diff.ts</code>.</li>
+        </ul>
+        Run <code>npm run test:unit -- scripts/docs-index.spec.ts</code> and <code>npx prettier --check docs/dev CLAUDE.md</code>. Expected: PASS. Commit: <code>docs: the Bay Bridge's model and the three repairs</code>.</li>
+      <li id="t10-s2"><input type="checkbox"> <strong>Controller:</strong> merge, then the chain on the real lock. Where neither code nor inputs moved since the scratch dataset, each step prints <code>reused</code> and takes seconds, and <code>build</code> takes both groups as they are; else it is the 30 minutes again.
+        <pre><code data-lang="sh">git fetch origin &amp;&amp; git merge origin/main
+git status --short                       # nothing but package-lock.json
+npm run pipeline -- decks
+npm run pipeline -- ground
+npm run pipeline -- fronts
+npm run pipeline -- solids
+git add pipeline/sources.lock.json
+git commit -m "feat(map): the dataset with the Bay Bridge's roads and the mended ramps"
+npm run pipeline -- build</code></pre>
+      </li>
+      <li id="t10-s3"><input type="checkbox"> <strong>At the same time as that build:</strong> if the merge touched the pipeline, the fixture commands of Task 3, step 5 (they write other files), and step 7's figures as they come. <code>decks</code> to <code>build</code> cannot overlap: each reads what the last one locked.</li>
+      <li id="t10-s4"><input type="checkbox"> The checks. <code>&lt;last&gt;</code> is the version of <code>origin/main</code>.
+        <pre><code data-lang="sh">npm run pipeline -- checks &lt;v&gt;                                        # exit 0; reuses the recorded pass if this machine has one for this simulation, else 3.5 minutes
+npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;last&gt;     # exit 0: every simulation file as before
+npm run data:local -- &lt;last&gt; --from https://sfhousing-staging.mindlace.net --out scratch/bay-bridge/last
+npx tsx scripts/decks-diff.ts scratch/bay-bridge/last pipeline/out/&lt;v&gt;
+npx tsx scripts/low-zoom-gate.ts --before scratch/bay-bridge/last/buildings.pmtiles --after pipeline/out/&lt;v&gt;/buildings.pmtiles
+npx chreode run -- npx tsx scripts/bridge-fit/cli.ts bay-bridge-west --dataset pipeline/out/&lt;v&gt;
+npx chreode run -- npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset pipeline/out/&lt;v&gt;
+npm run pipeline -- upload &lt;v&gt; --local                                # for step 6</code></pre>
+      </li>
+      <li id="t10-s5"><input type="checkbox"> What must hold before anything is sent:
+        <ul>
+          <li><strong>Ramps:</strong> at each of the four places one deck runs on and ends <code>landed</code>, and nothing there ends in the air. Third Street's two road ends are <code>landed</code>.</li>
+          <li><strong>Bay Bridge:</strong> the lower road of <code>bay-bridge-west</code> goes from X −1720 to 1438, <code>square</code> at both ends, with no deck past 1438 but the upper road. The fit's lines for both roads, their edges and the csv say ok.</li>
+          <li><strong>Other decks:</strong> <code>decks-diff</code> names nothing else over 0.05 m, but within 150 m of the six places and on the Bay Bridge's own roads out to X −1850 and 1570. Another place: find out why before going on.</li>
+          <li><strong>Ground:</strong> changed samples lie only at those places. Look at any group of over 20 samples.</li>
+          <li><strong>Block:</strong> <code>solids.buildings.replaced</code> is one more than in the last report, and on lot 9900024 only it changed:
+            <pre><code data-lang="ts">// scratchpad, run with npx tsx: once with the last lock (git show origin/main:pipeline/sources.lock.json), once with this one
+const at = rawPath(sharedCache().raw, solidsEntry.files.find((f) =&gt; f.name.includes('pieces'))!, false);
+await db.all(`SELECT bid, method, replaced, triangles, md5(vertices) FROM read_parquet('${at}')
+  WHERE parcel_id = '9900024' ORDER BY bid`);
+// 4d9c931c: the same row, 92 triangles. b7712d6a: 1,048 triangles before, replaced true and 0 now</code></pre>
+          </li>
+          <li>Every invariant of the build passes; V46 has no new excused bridge.</li>
+        </ul>
+      </li>
+      <li id="t10-s6"><input type="checkbox"> Pictures on <code>&lt;v&gt;</code>: <code>bridge-models.bench --grep pictures</code> for both bridges, and <code>decks-check.bench --grep light</code> with the four forks put into <code>PLACES</code> for this run and not committed. Look at them. If the scratch dataset had the same version and Task 9's pictures are of it, only the forks are new.</li>
+      <li id="t10-s7"><input type="checkbox"> Implementer: fill in the figures from <code>report.json</code> and the prints, and commit. In <code>decks.md</code>: decks and metres by rule and paint, ends by sort, <code>decks.bin</code>'s bytes, V46's numbers and the lists' lengths. In <code>ground.md</code>: bytes, refills and V44's table where they moved. In <code>lot-solids.md</code>: the replaced count.</li>
+      <li id="t10-s8"><input type="checkbox"> <strong>Controller:</strong> send it, and finish.
+        <pre><code data-lang="sh">npm run pipeline -- upload &lt;v&gt;
+npm run pipeline -- verify &lt;v&gt; --origin https://sfhousing-staging.mindlace.net
+npm run signoff</code></pre>
+        If <code>origin/main</code> moved the version meanwhile, go back to step 2. Then, on a quiet machine: <code>SFH_BENCH_DATASET=&lt;v&gt; npm run bench:map -- 'bridge-models\.bench' --grep speed</code>, both bridges, each at most 1 ms more. That is step 3 of the spec, before production.</li>
+    </ol>
+  </section>
+
+  <section id="sec-acceptance">
+    <h2>Where the spec's checks are met</h2>
+    <table id="tbl-acceptance">
+      <caption>Each check of the spec that applies to this step</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">Number</th><th scope="col">Task</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Close to the scan, both ways; masks and parts not checked are named</th><td>0.3 m; trusses 0.5; 95%</td><td>8</td></tr>
+        <tr><th scope="row">Each part closed; triangles</th><td>0 unmatched edges; 40,000</td><td>4 to 6</td></tr>
+        <tr><th scope="row">Cable ends inside a tower or anchorage; ropes from cable to truss</th><td></td><td>5, 6</td></tr>
+        <tr><th scope="row">Truss faces clear of the slabs' edges</th><td>0.3 m, checked at 0.29</td><td>2, 8</td></tr>
+        <tr><th scope="row">Steady over water, zooms 11 to 16</th><td>the spec's limits</td><td>9</td></tr>
+        <tr><th scope="row">Placed only with its decks; a failure warns once</th><td></td><td>7, and step 1's tests</td></tr>
+        <tr><th scope="row">Four ramps reach the ground; Third Street's ends</th><td>4 and 2</td><td>1, 10</td></tr>
+        <tr><th scope="row">Lower road against the scan's own points, inside the truss, no climb</th><td>0.2 m; 9.3 m</td><td>2, 8, 10</td></tr>
+        <tr><th scope="row">Block gone, nothing else on its lot</th><td></td><td>3, 10</td></tr>
+        <tr><th scope="row">The simulation's files are the last dataset's</th><td></td><td>10</td></tr>
+        <tr><th scope="row">By eye, zooms 11 to 18, light, dark, desktop, phone</th><td></td><td>9, 10</td></tr>
+        <tr><th scope="row">Build time, each bridge; not in one task</th><td>50 ms</td><td>7, 9</td></tr>
+        <tr><th scope="row">Speed</th><td>1 ms at the 95th percentile</td><td>cases in 9; the run after 10</td></tr>
+      </tbody>
+    </table>
+  </section>
+</article>

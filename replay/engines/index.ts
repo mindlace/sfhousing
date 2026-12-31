@@ -8,9 +8,17 @@
 
 import { resolve } from 'node:path';
 import { WINDOW } from '../lib/days';
-import type { CityState, Laws, Market, ReplayedHistory } from '../lib/form';
+import {
+  noCounts,
+  noOffice,
+  type CityState,
+  type Laws,
+  type Market,
+  type ReplayedHistory
+} from '../lib/form';
 import { theRecord } from '../record/sites';
 import { averageYear } from './average-year';
+import { allFinished, evenFloors, usesExchanged } from './faults';
 import { independent } from './independent';
 import type { AskedData, ListedEngine } from './listed';
 import { shuffledYears } from './moved-years';
@@ -24,16 +32,9 @@ export const NO_START: CityState = {
   rollYear: 0,
   lots: [],
   underWay: [],
-  counts: {
-    buildingsUnderWay: 0,
-    notIssued: 0,
-    carriedBack: 0,
-    carriedBackHomes: 0,
-    fromPlanning: 0,
-    noSize: 0,
-    quiet: 0,
-    lotsNotOnRoll: 0
-  }
+  jobsUnderWay: [],
+  office: noOffice(WINDOW.from),
+  counts: noCounts()
 };
 
 export const NO_MARKET: Market = {
@@ -43,7 +44,7 @@ export const NO_MARKET: Market = {
 };
 
 export const NO_LAWS: Laws = {
-  officeLimit() {
+  officeLaw() {
     throw new Error('this engine is given no law');
   }
 };
@@ -67,6 +68,9 @@ export const ENGINES: Record<string, (data?: AskedData) => Promise<ListedEngine>
   'shuffled-years': from(shuffledYears),
   independent: from(independent),
   'average-year': from(averageYear),
+  'uses-exchanged': from(usesExchanged),
+  'even-floors': from(evenFloors),
+  'all-finished': from(allFinished),
   today: today(true),
   'today-without-cases': today(false)
 };

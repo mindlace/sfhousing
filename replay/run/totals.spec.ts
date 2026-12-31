@@ -14,7 +14,8 @@ const underWay = (id: string, building: string | null): UnderWay => ({
       .things
   },
   quiet: false,
-  sizes: building === null ? [] : [{ building, homes: null }]
+  sizes: building === null ? [] : [{ building, homes: null, floor: null }],
+  plan: null
 });
 const caseOf = (id: string) => building({ id, kind: 'planning-case', events: { filed: '2004' } });
 const start = { underWay: [underWay('permit:a', 'permit:a'), underWay('case:b', null)] };

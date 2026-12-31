@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HEAVY, LIGHT } from '../lib/command';
@@ -39,11 +41,11 @@ describe('pipeline cli', () => {
   });
 
   // A grant in the environment: no line here may ask chreode's scheduler for a turn.
-  const cli = (line: string) =>
+  const cli = (line: string, env: Record<string, string> = {}) =>
     spawnSync(
       process.execPath,
       ['--import', 'tsx', join(REPO_ROOT, 'pipeline/cli.ts'), ...line.split(' ')],
-      { encoding: 'utf8', cwd: REPO_ROOT, env: { ...process.env, CHREODE_GRANT: 'test' } }
+      { encoding: 'utf8', cwd: REPO_ROOT, env: { ...process.env, CHREODE_GRANT: 'test', ...env } }
     );
 
   it.each([
@@ -58,5 +60,24 @@ describe('pipeline cli', () => {
     const r = cli(line);
     expect(r.status).toBe(code);
     expect(r.stderr).toContain(words);
+  });
+
+  it('the steps that take a scratch lock refuse one with no path', () => {
+    // with no raw file to read, neither can start on the committed lock should this ever fail
+    const cache = mkdtempSync(join(tmpdir(), 'sfh-cli-'));
+    try {
+      const lock = join(cache, 'scratch.lock.json');
+      for (const command of ['decks', 'ground', 'fronts', 'solids']) {
+        const bare = cli(`${command} --lock`, { SFH_CACHE_DIR: cache });
+        expect([bare.status, bare.stderr]).toEqual([1, '--lock needs a path: --lock <path>\n']);
+      }
+      for (const command of ['decks', 'ground']) {
+        const gone = cli(`${command} --lock ${lock}`, { SFH_CACHE_DIR: cache });
+        expect(gone.status).toBe(1);
+        expect(gone.stderr).toContain(`no ${lock}`);
+      }
+    } finally {
+      rmSync(cache, { recursive: true, force: true });
+    }
   });
 });

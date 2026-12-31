@@ -57,8 +57,14 @@ export function yearlyFlow(line: string, years: number[], items: Item[]): Readin
   }));
 }
 
-/** The last day a thing was watched: its `seenUntil`, and never past the history's `until`. */
-export function watchedUntil({ seenUntil }: Thing, { until }: ReplayedHistory): IsoDay {
+/**
+ * The last day a thing or an approval was watched: its `seenUntil`, and never past the history's
+ * `until`.
+ */
+export function watchedUntil(
+  { seenUntil }: Pick<Thing, 'seenUntil'>,
+  { until }: Pick<ReplayedHistory, 'until'>
+): IsoDay {
   return seenUntil !== undefined && seenUntil < until ? seenUntil : until;
 }
 

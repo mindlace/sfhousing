@@ -12,6 +12,17 @@ export interface PartCheck {
   /** Its own `ON_FACE_M` and `SPACING_M`, where those are wrong for it. */
   onFaceM?: number;
   spacingM?: number;
+  /**
+   * Where the parts are one shape for several like it, as a bar is for a group of ropes: how far
+   * each of those lies from it, by u and v. The scan is held to the shape at each of them, and
+   * not to the shape itself, both ways; which faces are looked at stays with the model's own.
+   */
+  standsFor?: readonly Pair[];
+  /**
+   * Each box is to hold a piece of each of the check's parts, as `strays` goes part by part:
+   * it tells a box that holds none of one.
+   */
+  everyBox?: boolean;
   /** Fixed boxes, typed from GG and never worked out from the model: u, |v| or v, z. */
   boxes: readonly Box[];
 }
@@ -463,6 +474,31 @@ const partOf = (mesh: BridgeMesh, name: string): BridgePart => {
   return part;
 };
 
+/** A model with some parts put at each of `offsets` from where they are, in place of them. */
+function repeated(mesh: BridgeMesh, names: readonly string[], offsets: readonly Pair[]) {
+  const positions = Array.from(mesh.positions);
+  const indices: number[] = [];
+  const parts = mesh.parts.map((part): BridgePart => {
+    const own = mesh.indices.subarray(part.from, part.from + part.count);
+    const from = indices.length;
+    if (!names.includes(part.name)) for (const corner of own) indices.push(corner);
+    else
+      for (const [du, dv] of offsets)
+        for (const corner of own) {
+          const [u, v, z] = mesh.positions.subarray(corner * 3, corner * 3 + 3);
+          indices.push(positions.length / 3);
+          positions.push(u + du, v + dv, z);
+        }
+    return { ...part, from, count: indices.length - from };
+  });
+  return {
+    ...mesh,
+    positions: Float32Array.from(positions),
+    indices: Uint32Array.from(indices),
+    parts
+  };
+}
+
 const median = (values: number[]): number => values.sort((a, b) => a - b)[values.length >> 1];
 
 export function fit(
@@ -477,9 +513,19 @@ export function fit(
   const masked = new Masked(masks, roadZ);
   return checks.map((check) => {
     const { name, limitM, leastSeen, onFaceM = ON_FACE_M, spacingM = SPACING_M } = check;
+    const { standsFor = [[0, 0]] } = check;
     const parts = check.parts.map((part) => partOf(mesh, part));
+    // what the scan is held to
+    const drawn = check.standsFor ? repeated(mesh, check.parts, standsFor) : mesh;
+    const held = check.standsFor ? new Surface(drawn) : surface;
+    const heldParts = check.parts.map((part) => partOf(drawn, part));
     const cable = parts.every((part) => part.kind === 'cable');
-    const cell = (u: number, v: number, z: number, normal = [0, 0, 1]): number =>
+    const cell = (
+      u: number,
+      v: number,
+      z: number,
+      normal: readonly number[] = [0, 0, 1]
+    ): number =>
       cable
         ? keyOf(Math.floor(u / CABLE_CELL_M), v < 0 ? -1 : 1, Math.round(normal[1]))
         : cellOf(u, v, z);
@@ -489,7 +535,7 @@ export function fit(
     cloud.each(check.boxes, (u, v, z) => {
       if (masked.over(u, v, z)) return;
       const key = cell(u, v, z);
-      ofPoints.add(key, surface.distance(u, v, z));
+      ofPoints.add(key, held.distance(u, v, z));
       if (!cable) return;
       const here = across.get(key);
       if (here) here.push(v);
@@ -498,7 +544,7 @@ export function fit(
     const toModel = ofPoints.medians();
     // both sides of a cable are in one cell, so its place across is held by itself
     if (cable) {
-      const axis = middleAcross(mesh, parts);
+      const axis = middleAcross(mesh, parts, check.boxes);
       for (const [key, distance] of toModel)
         toModel.set(key, Math.max(distance, Math.abs(median(across.get(key)!) - axis)));
     }
@@ -512,55 +558,70 @@ export function fit(
       }
     );
     const ofModel = new Cells();
+    const against = (u: number, v: number, z: number, normal: readonly number[]): void => {
+      const key = cell(u, v, z, normal);
+      const { off, point } = near.offFace(u, v, z, normal, spacingM);
+      if (point && Math.abs(off) > limitM) {
+        const alike = (way: readonly number[]): number =>
+          way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
+        // the point shows the other side of what is thin: this side is hidden behind it
+        if (off < 0 && held.onFace(point, onFaceM, (_, way) => alike(way) < LOOKS_AWAY)) return;
+        // or it shows another part, or a face that looks another way, and nothing of this one
+        const another = (index: number, way: readonly number[]): boolean =>
+          alike(way) < LOOKS_ASIDE ||
+          !heldParts.some(({ from, count }) => index >= from && index < from + count);
+        if (held.onFace(point, onFaceM, another)) {
+          ofModel.add(key, Infinity);
+          return;
+        }
+      }
+      ofModel.add(key, Math.abs(off));
+    };
     for (const part of parts)
       surface.samples(part.from, part.count, (u, v, z, normal) => {
         if (normal[2] < (cable ? LOOKS_UP : LOOKS_DOWN)) return;
         if (!check.boxes.some((box) => inBox(box, u, v, z)) || masked.over(u, v, z)) return;
         if (!surface.open([u, v, z], normal)) return;
-        const { off, point } = near.offFace(u, v, z, normal, spacingM);
-        if (point && Math.abs(off) > limitM) {
-          const alike = (way: readonly number[]): number =>
-            way[0] * normal[0] + way[1] * normal[1] + way[2] * normal[2];
-          // the point shows the other side of what is thin: this side is hidden behind it
-          if (off < 0 && surface.onFace(point, onFaceM, (_, way) => alike(way) < LOOKS_AWAY))
-            return;
-          // or it shows another part, or a face that looks another way, and nothing of this one
-          const another = (index: number, way: readonly number[]): boolean =>
-            alike(way) < LOOKS_ASIDE ||
-            !parts.some(({ from, count }) => index >= from && index < from + count);
-          if (surface.onFace(point, onFaceM, another)) {
-            ofModel.add(cell(u, v, z, normal), Infinity);
-            return;
-          }
-        }
-        ofModel.add(cell(u, v, z, normal), Math.abs(off));
+        for (const [du, dv] of standsFor) against(u + du, v + dv, z, normal);
       });
 
-    const [held, all] = [[...toModel.values()], [...ofModel.medians().values()]];
+    const [medians, all] = [[...toModel.values()], [...ofModel.medians().values()]];
     const seen = all.filter((m) => m <= SEEN_M);
     return {
       name,
       limitM,
       leastSeen,
-      toModel: share(held, limitM),
+      toModel: share(medians, limitM),
       toPoints: share(seen, limitM),
       seen: all.length ? seen.length / all.length : 0,
-      cells: [held.length, all.length]
+      cells: [medians.length, all.length]
     };
   });
 }
 
-/** The middle of some parts across the bridge. */
-function middleAcross(mesh: BridgeMesh, parts: readonly BridgePart[]): number {
-  const vs = parts.flatMap(({ from, count }) =>
-    Array.from(mesh.indices.subarray(from, from + count), (i) => mesh.positions[i * 3 + 1])
-  );
+/** The middle of some parts across the bridge, as far along it as the boxes go. */
+function middleAcross(
+  mesh: BridgeMesh,
+  parts: readonly BridgePart[],
+  boxes: readonly Box[]
+): number {
+  const [low, high] = [
+    Math.min(...boxes.map(({ u }) => u[0])),
+    Math.max(...boxes.map(({ u }) => u[1]))
+  ];
+  const corners = parts.flatMap(({ from, count }) => [
+    ...mesh.indices.subarray(from, from + count)
+  ]);
+  const inside = corners.filter((i) => within([low, high], mesh.positions[i * 3]));
+  // a straight piece may have its ends outside the boxes
+  const vs = (inside.length ? inside : corners).map((i) => mesh.positions[i * 3 + 1]);
   return (Math.min(...vs) + Math.max(...vs)) / 2;
 }
 
 /**
  * The checked parts with open faces in no box of their checks, under no mask and not in `unlooked`:
- * a part built too tall or too long would else be looked at no further than its boxes.
+ * a part built too tall or too long would else be looked at no further than its boxes. And the
+ * boxes with no such face in them, where each is to hold one: 0 places, `at` its middle.
  */
 export function strays(
   mesh: BridgeMesh,
@@ -582,14 +643,22 @@ export function strays(
     if (!part) return [];
     let places = 0;
     let at: number[] = [];
+    const empty = new Set(own.flatMap((check) => (check.everyBox ? check.boxes : [])));
     surface.samples(part.from, part.count, (u, v, z, normal) => {
-      if (normal[2] < LOOKS_DOWN || boxes.some((box) => inBox(box, u, v, z))) return;
+      if (normal[2] < LOOKS_DOWN) return;
+      for (const box of empty) if (inBox(box, u, v, z)) empty.delete(box);
+      if (boxes.some((box) => inBox(box, u, v, z))) return;
       if (masked.over(u, v, z) || named.over(u, v, z)) return;
       if (!surface.open([u, v, z], normal)) return;
       places++;
       at = [u, v, z];
     });
-    return places ? [{ part: name, places, at }] : [];
+    const bare = [...empty].map(({ u, v, z }) => ({
+      part: name,
+      places: 0,
+      at: [u, v, z].map(([low, high]) => (low + high) / 2)
+    }));
+    return places ? [{ part: name, places, at }, ...bare] : bare;
   });
 }
 
