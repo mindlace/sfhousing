@@ -279,9 +279,28 @@ What is said of the outlines of the 8 changed ones is printed and not marked.
 
 ### The result
 
-<!-- The result of sets 2 and 3 under today's instructions goes here. -->
+Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today's instructions. **Set 2 passed; set 3 met three of its four marks.**
 
-**Under today's instructions: still to come.** What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
+| Set 2                                    | Bar               | Found |
+| ---------------------------------------- | ----------------- | ----- |
+| 1. `427bb0ab`                            | draw or fix       | draw  |
+| 2. sound and accepted, `worse`           | at most 0 of 19   | 0     |
+| 3. damaged, `fix` or `worse`             | at least 17 of 20 | 19    |
+| 4. sound and accepted, `fix` or `unsure` | at most 6 of 19   | 0     |
+
+| Set 3                                     | Bar               | Found         |
+| ----------------------------------------- | ----------------- | ------------- |
+| 1. outline wrong, `misses`                | at least 10 of 12 | 11            |
+| 2. outline fits, `misses` or `unsure`     | at most 2 of 12   | **3, missed** |
+| 3. changed by 2025, `fix` or `worse`      | at least 6 of 8   | 7             |
+| 4. outline fits, `fix`, `unsure`, `worse` | at most 4 of 12   | 0             |
+
+- **The mark that was missed.** The 12 that fit were picked by eye on the photo alone. Of the three that came out as `misses`, two do miss, so the key was wrong and not the reader: `48ad98fe` has a wing 3 m outside its outline, `a75d2e12` two low blocks 2.5 m outside. The third, `0b32dd3a`, can be read both ways: the wall is 2.7 m inside the outline at the ground, and the storeys above reach out to it. The marks and the key stay as they were set.
+- **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
+- **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
+- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too.
+
+What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 
 Set 1, on 29 December 2026, judged by five agents of Opus 5.6: **passed**.
 
