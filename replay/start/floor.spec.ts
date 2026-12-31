@@ -758,7 +758,7 @@ describe('the floor of the committed state', () => {
   it('gives City Hall floor', () => {
     const hall = state.lots.find((l) => l.lot === '0787001')!;
     expect(hall.floor?.from).toBe('carried-back');
-    expect(hall.floor?.value.squareFeet).toBe(768_150);
+    expect(hall.floor?.value.squareFeet).toBe(739_623);
     expect(hall.floorUse?.value).toBe('institutional');
     expect(hall.use?.value).toBe('vacant-or-parking');
   });

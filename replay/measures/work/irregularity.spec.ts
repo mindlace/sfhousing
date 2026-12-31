@@ -86,12 +86,10 @@ describe('the committed record', () => {
     got = irregularity.read(history, context);
   }, 120_000);
 
-  it('follows last year by 0.43 on authorised work space', () => {
+  it('follows last year by 0.38 on authorised work space', () => {
     const { value, low, high } = cellOf(got, 'work/irregular-all-authorised', 'follows-last')!;
-    // Case 2015-012490PRJ (645 5th Street) has no size since the outlines of 31 December 2026, by a
-    // fault in shareOut (reference/sizes/planning.ts), to be mended: about 1.04 million too little.
-    expect(Math.abs(value! - 0.43)).toBeLessThanOrEqual(0.03);
-    expect(low).toBeCloseTo(0.32, 1);
-    expect(high).toBeCloseTo(0.44, 1);
+    expect(Math.abs(value! - 0.38)).toBeLessThanOrEqual(0.03);
+    expect(low).toBeCloseTo(0.23, 1);
+    expect(high).toBeCloseTo(0.39, 1);
   });
 });
