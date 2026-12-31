@@ -9,8 +9,7 @@ import { join } from 'node:path';
 import { cacheRoot, sharedCache } from '../pipeline/lib/cache-root.js';
 import { copyFiles } from '../pipeline/lib/copy-file.js';
 import { openDuck } from '../pipeline/lib/duck.js';
-import { entryHash } from '../pipeline/lib/lidar/artifact.js';
-import { rawPath, readLock, sha256File, writeLock } from '../pipeline/lib/lock.js';
+import { entryHash, rawPath, readLock, sha256File, writeLock } from '../pipeline/lib/lock.js';
 import { toFrame, type Point2, type ShapeFile } from '../pipeline/lib/towers/shape.js';
 import { cutRing, movedPoint, type Side } from './assay-damage.js';
 

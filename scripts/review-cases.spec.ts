@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDuck } from '../pipeline/lib/duck';
-import { BOXES_RECORDED, boxesLockProblem, entryHash } from '../pipeline/lib/lidar/artifact';
-import { readLock, verifyRaw, writeLock } from '../pipeline/lib/lock';
+import { BOXES_RECORDED, boxesLockProblem } from '../pipeline/lib/lidar/artifact';
+import { entryHash, readLock, verifyRaw, writeLock } from '../pipeline/lib/lock';
 import {
   formatShapeFile,
   parseShapeFile,
