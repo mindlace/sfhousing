@@ -248,7 +248,42 @@ describe('roofFitsCodeHash', () => {
   });
 });
 
+/** The modules of sfh_lidar that a Python file imports, in any of the ways to write it. */
+function sfhImports(text: string): string[] {
+  const found = new Set<string>();
+  const joined = text
+    .replace(/#.*$/gm, '')
+    .replace(/\(([^()]*)\)/g, (_, inner: string) => ` ${inner.replace(/\s+/g, ' ')}`)
+    .replace(/\\\n/g, ' ');
+  const names = (list: string) => list.split(',').map((n) => n.trim().split(/\s+/)[0]);
+  for (const m of joined.matchAll(/^\s*from\s+(?:sfh_lidar|\.)\s+import\s+(.+)$/gm))
+    for (const n of names(m[1])) if (n) found.add(n);
+  for (const m of joined.matchAll(/^\s*from\s+(?:sfh_lidar)?\.(\w+)\s+import\b/gm)) found.add(m[1]);
+  for (const m of joined.matchAll(/^\s*import\s+(.+)$/gm))
+    for (const n of names(m[1])) if (n.startsWith('sfh_lidar.')) found.add(n.split('.')[1]);
+  return [...found].sort();
+}
+
 describe('roofPointsCodeHash', () => {
+  it('its check reads every way to import a module', () => {
+    const python = [
+      'from sfh_lidar import a, b as bee  # not c',
+      'from sfh_lidar import (',
+      '  d,',
+      '  e,',
+      ')',
+      'from sfh_lidar.f import thing',
+      'import sfh_lidar.g, os, sfh_lidar.h as aitch',
+      'from . import i',
+      'from .j import thing',
+      'def late():',
+      '  from sfh_lidar import k',
+      '  import sfh_lidar.l',
+      'import numpy'
+    ].join('\n');
+    expect(sfhImports(python)).toEqual([...'abdefghijkl']);
+  });
+
   it('covers every module the point stream imports, and not the decode', () => {
     const root = join(__dirname, '../..');
     const PY = 'pipeline/lidar-raster/sfh_lidar';
@@ -256,9 +291,7 @@ describe('roofPointsCodeHash', () => {
     const follow = (name: string): void => {
       if (reached.has(name)) return;
       reached.add(name);
-      const text = readFileSync(join(root, PY, `${name}.py`), 'utf8');
-      for (const m of text.matchAll(/^from sfh_lidar import (\w+)/gm)) follow(m[1]);
-      for (const m of text.matchAll(/^from sfh_lidar\.(\w+) import/gm)) follow(m[1]);
+      for (const m of sfhImports(readFileSync(join(root, PY, `${name}.py`), 'utf8'))) follow(m);
     };
     follow('__init__');
     follow('roofpoints');
