@@ -84,19 +84,32 @@ export function readLidarLock(path: string): Lock | null {
   return lock && { sources: lock.sources.filter((s) => s.id === LIDAR_ID) };
 }
 
-/** "tx_ty" -> raw file path of each locked tile; empty for a null lock or one without LIDAR_ID. */
+/**
+ * "tx_ty" -> raw file and sha256 of each locked tile; empty for a null lock or one without
+ * LIDAR_ID.
+ */
+export function lidarFilesOf(
+  lidarLock: Lock | null,
+  rawDir: string,
+  byName: boolean
+): Map<string, { path: string; sha256: string }> {
+  const out = new Map<string, { path: string; sha256: string }>();
+  const entry = lidarLock?.sources.find((s) => s.id === LIDAR_ID);
+  for (const f of entry?.files ?? []) {
+    const m = /^usgs-lidar-sf\/(-?\d+_-?\d+)\.sfhl$/.exec(f.name);
+    if (m) out.set(m[1], { path: rawPath(rawDir, f, byName), sha256: f.sha256 });
+  }
+  return out;
+}
+
+/** "tx_ty" -> raw file path of each locked tile, as `lidarFilesOf`. */
 export function lidarTilesOf(
   lidarLock: Lock | null,
   rawDir: string,
   byName: boolean
 ): Map<string, string> {
-  const out = new Map<string, string>();
-  const entry = lidarLock?.sources.find((s) => s.id === LIDAR_ID);
-  for (const f of entry?.files ?? []) {
-    const m = /^usgs-lidar-sf\/(-?\d+_-?\d+)\.sfhl$/.exec(f.name);
-    if (m) out.set(m[1], rawPath(rawDir, f, byName));
-  }
-  return out;
+  const files = lidarFilesOf(lidarLock, rawDir, byName);
+  return new Map([...files].map(([tile, { path }]) => [tile, path]));
 }
 
 /** tile.json as sfh_lidar.rasterize writes it (`_meta`). */

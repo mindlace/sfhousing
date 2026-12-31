@@ -540,6 +540,9 @@ describe('boxesCodeHash', () => {
   it('covers the derivation modules the boxes command runs', () => {
     expect(BOXES_CODE_PATHS).toEqual([
       'pipeline/lib/lidar',
+      'pipeline/lib/boxes',
+      'pipeline/lib/lidar-named.ts',
+      'pipeline/lib/near-index.ts',
       'pipeline/steps/boxes.ts',
       'pipeline/boxes-config.ts',
       'pipeline/project-records/union-find.ts',

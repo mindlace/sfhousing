@@ -16,9 +16,19 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { BOXES } from '../boxes-config.js';
-import { area, fromGeoJson, toGeoJson, type MultiPoly, type Ring } from '../geom.js';
+import { boxesInputs } from '../lib/boxes/inputs.js';
+import {
+  BOXES_WORK_CODE,
+  boxesWork,
+  clampH,
+  deriveBuilding,
+  type BoxesInput,
+  type BoxesResult
+} from '../lib/boxes/work.js';
+import { withKeptDay } from '../lib/derived-entry.js';
 import { openDuck, type Duck } from '../lib/duck.js';
+import { keptCodeHash } from '../lib/kept-code.js';
+import { keepEach, keeperFor, type Keeper } from '../lib/kept.js';
 import {
   BOXES_FILES,
   BOXES_HOMEPAGE,
@@ -31,27 +41,8 @@ import {
   boxesUpstreamVersion,
   outsideFootprint
 } from '../lib/lidar/artifact.js';
-import { clusterBuildings } from '../lib/lidar/clusters.js';
-import { checkParts, type PartVerdict, type PartsCheck } from '../lib/lidar/dispute.js';
-import { deriveBoxes, groundOf, type RenderBox, type RoofRecord } from '../lib/lidar/derive.js';
-import { openLidarMosaic, type LidarMosaic, type RasterWindow } from '../lib/lidar/mosaic.js';
-import {
-  countedParts,
-  partBoxes,
-  partCoverage,
-  uncoveredArea,
-  type Part
-} from '../lib/lidar/parts.js';
-import {
-  AT_SURVEY,
-  derivationBbox,
-  hasHeights,
-  registerCluster,
-  registrationBbox,
-  type Footprint,
-  type Shift
-} from '../lib/lidar/register.js';
-import { StreetIndex } from '../lib/lidar/streets.js';
+import type { PartVerdict } from '../lib/lidar/dispute.js';
+import { namedLidar, type NamedLidar } from '../lib/lidar-named.js';
 import {
   archiveKeyFor,
   canonicalJson,
@@ -68,42 +59,16 @@ import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeFile } from '../lib/raw.js';
 import { runSql } from '../lib/sql.js';
 import { boxesCodeHash } from '../lib/version.js';
-import { lidarTilesOf, readLidarLock } from '../sources/lidar.js';
+import { lidarFilesOf, readLidarLock } from '../sources/lidar.js';
 import { STEP_SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { overtureReleaseProblem } from '../sources/overture.js';
 
 /** The mini fixture's fixed retrieval date (make-fixture.ts); `boxes --fixture` stamps it (F1). */
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
 
-/**
- * Public centrelines, the street-facing test's streets: the R2s layer exclusions of
- * 55_road_lots.sql (docs/dev/pipeline.md, Road-like lots).
- */
-const PUBLIC_STREETS = `SELECT ST_AsGeoJSON(geom) AS g FROM src_streets
-  WHERE geom IS NOT NULL
-    AND coalesce(layer, '') NOT IN ('FREEWAYS', 'PRIVATE', 'PRIVATE_PARKING', 'PAPER_WATER')
-    AND coalesce(layer, '') NOT LIKE 'PARKS%'
-  ORDER BY cnn, ST_AsHEXWKB(geom)`;
-
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
-const round = (v: number, d: number): number => Math.round(v * 10 ** d) / 10 ** d + 0;
-const roundOrNull = (v: number | null | undefined, d: number): number | null =>
-  v === null || v === undefined || !Number.isFinite(v) ? null : round(v, d);
 
-// Heights are clamped to heightRangeM and rounded to 0.1; baseM to [0, heightM) (ruling F6).
-// derive.ts and parts.ts already do; this keeps the artifact's contract in one place.
-const clampH = (v: number): number =>
-  Math.min(Math.max(round(v, 1), BOXES.heightRangeM[0]), BOXES.heightRangeM[1]);
-const clampBase = (base: number, h: number): number =>
-  Math.max(0, Math.min(round(base, 1), round(h - 0.1, 1)));
-
-function linesOf(g: string): Ring[] {
-  const j = JSON.parse(g) as { type: string; coordinates: number[][] | number[][][] };
-  const ring = (c: number[][]): Ring => c.map(([x, y]): [number, number] => [x, y]);
-  if (j.type === 'LineString') return [ring(j.coordinates as number[][])];
-  if (j.type === 'MultiLineString') return (j.coordinates as number[][][]).map(ring);
-  return [];
-}
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Line-by-line NDJSON writer. */
 class Ndjson {
@@ -130,107 +95,16 @@ const ROOF_COLUMNS = `{bid: 'VARCHAR', roof: 'VARCHAR', eave_m: 'DOUBLE', ridge_
   parts_checked: 'INTEGER', parts_disputed: 'INTEGER', parts_rejected: 'BOOLEAN',
   sliced: 'BOOLEAN', step_cap: 'INTEGER'}`;
 
-interface LoadedClusters {
-  partsOf: Map<string, Part[]>;
-  streets: StreetIndex;
-  /** Cluster id to its member footprints, in bid order. */
-  clusters: Map<string, Footprint[]>;
-  /** The outlines already stand at the survey: no cluster needs a fit. */
-  atSurvey: boolean;
-}
-
-/** Whether src_outlines holds chosen outlines; runSql drops the ones of a 'mapped' run. */
-async function hasPlacedOutlines(db: Duck): Promise<boolean> {
-  const tables = await db.all("SELECT 1 FROM duckdb_tables() WHERE table_name = 'src_outlines'");
-  return tables.length > 0;
-}
-
-/** Buildings, their parts, the streets and the clusters of a db where 50_clip.sql ran. */
-async function loadClusters(db: Duck): Promise<LoadedClusters> {
-  const atSurvey = await hasPlacedOutlines(db);
-  const buildings = await db.all<{ bid: string; g: string; h: number; b: number; hs: number }>(
-    `SELECT bid, ST_AsGeoJSON(geom) AS g, height_m AS h, base_m AS b, hs FROM buildings
-     ORDER BY bid`
-  );
-  // Parts move as their Overture outline did, whichever outline the building has now.
-  const moves = atSurvey ? 'src_outlines' : '(SELECT bid, 0 AS dx, 0 AS dy FROM buildings)';
-  const partRows = await db.all<{
-    id: string;
-    building_id: string;
-    height: number | null;
-    min_height: number | null;
-    roof_shape: string | null;
-    roof_height: number | null;
-    g: string;
-  }>(`
-    SELECT id, building_id, height, min_height, roof_shape, roof_height, ST_AsGeoJSON(g) AS g
-    FROM (
-      SELECT p.*, CASE WHEN m.dx IS NULL OR m.dy IS NULL
-               THEN error('no move for the parts of ' || p.building_id)
-               ELSE ST_CollectionExtract(ST_MakeValid(ST_Affine(
-                 ST_Transform(p.geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131', always_xy := true),
-                 1, 0, 0, 1, m.dx, m.dy)), 3) END AS g
-      FROM src_overture_parts p LEFT JOIN ${moves} m ON m.bid = p.building_id
-      WHERE p.building_id IN (SELECT bid FROM buildings)
-    )
-    WHERE NOT ST_IsEmpty(g)
-    ORDER BY building_id, id`);
-  const partsOf = new Map<string, Part[]>();
-  for (const p of partRows) {
-    const list = partsOf.get(p.building_id) ?? [];
-    list.push({
-      id: p.id,
-      buildingId: p.building_id,
-      shape: fromGeoJson(p.g),
-      heightM: p.height,
-      minHeightM: p.min_height,
-      roofShape: p.roof_shape,
-      roofHeightM: p.roof_height
-    });
-    partsOf.set(p.building_id, list);
-  }
-  const streets = new StreetIndex(
-    (await db.all<{ g: string }>(PUBLIC_STREETS)).flatMap((r) => linesOf(r.g))
-  );
-
-  const fps = new Map<string, Footprint>();
-  for (const r of buildings)
-    fps.set(r.bid, { bid: r.bid, shape: fromGeoJson(r.g), heightM: r.h, baseM: r.b, hs: r.hs });
-  const clusterOf = await clusterBuildings(db);
-  const clusters = new Map<string, Footprint[]>();
-  for (const r of buildings) {
-    const cid = clusterOf.get(r.bid) ?? r.bid;
-    const list = clusters.get(cid);
-    if (list) list.push(fps.get(r.bid)!);
-    else clusters.set(cid, [fps.get(r.bid)!]);
-  }
-  return { partsOf, streets, clusters, atSurvey };
-}
-
-/**
- * A cluster's shift, and the LiDAR window its boxes are derived from. `atSurvey`: nothing is
- * fitted, and the fit's window is not read.
- */
-function readCluster(
-  lidar: LidarMosaic | null,
-  members: Footprint[],
-  atSurvey: boolean
-): { w: RasterWindow | null; shift: Shift | null } {
-  if (!lidar) return { w: null, shift: null };
-  const w = lidar.window(derivationBbox(members));
-  if (atSurvey) return { w, shift: w && hasHeights(w, members) ? AT_SURVEY : null };
-  return { w, shift: registerCluster(lidar.window(registrationBbox(members)), members) };
-}
-
 /**
  * Reads buildings, pieces, src_overture_parts, src_streets of a db where
- * runSql(db, '50_clip.sql') ran; leaves bx_boxes and bx_roofs. With chosen outlines in
- * src_outlines, nothing is fitted (AT_SURVEY) and each part moves as its Overture outline did.
+ * runSql(db, '50_clip.sql') ran on the chosen outlines (src_outlines); leaves bx_boxes and
+ * bx_roofs. The outlines stand at the survey, so nothing is fitted, and each part moves as its
+ * Overture outline did. Each building's result is taken from the keeper or made (boxesWork).
  *
  * - bx_boxes(bid, k, src, base_m, height_m, geom): geom is WKB in EPSG:7131, NULL for a base box
  *   over the whole footprint. Ordered by bid, k.
- * - bx_roofs: one row per `buildings` row (see roofRow), plus lng/lat, the EPSG:4326 point on
- *   surface of the footprint.
+ * - bx_roofs: one row per `buildings` row (see roofRow, lib/boxes/work.ts), plus lng/lat, the
+ *   EPSG:4326 point on surface of the footprint.
  *
  * Per building: with counted parts, the part boxes, then the LiDAR derivation of the area no
  * counted part covers. A fallback there drops that area (`uncovered_dropped`, m2, and the
@@ -241,40 +115,39 @@ function readCluster(
  */
 export async function deriveBuildingBoxes(a: {
   db: Duck;
-  lidar: LidarMosaic | null;
+  lidar: NamedLidar | null;
   workDir: string;
+  keeper: Keeper;
+  /** `keptCodeHash` of BOXES_WORK_CODE, taken when the command started. */
+  code: string;
 }): Promise<void> {
-  const { db, lidar } = a;
-  const { partsOf, streets, clusters, atSurvey } = await loadClusters(db);
+  const { db, lidar, keeper, code } = a;
+  const { items, clusterOf } = await boxesInputs(db, lidar);
+  const resultsOf = (of: { id: string; input: BoxesInput }[]) =>
+    keepEach<BoxesInput, BoxesResult>(keeper, {
+      ...{ step: 'boxes', code, items: of, work: boxesWork(lidar) }
+    });
+  const own = await resultsOf(items);
+  // A building with no heights takes the shift of its group, which only the others' results tell.
+  const bare = new Set(items.flatMap(({ id }) => (own.read(id).hasHeights ? [] : [id])));
+  const withHeights = new Set(items.flatMap(({ id }) => (bare.has(id) ? [] : [clusterOf.get(id)])));
+  const grouped = items
+    .filter(({ id }) => bare.has(id) && withHeights.has(clusterOf.get(id)))
+    .map(({ id, input }) => ({ id, input: { ...input, groupHasHeights: true } }));
+  const second = grouped.length > 0 ? await resultsOf(grouped) : null;
+  const inGroup = new Set(grouped.map(({ id }) => id));
 
   mkdirSync(a.workDir, { recursive: true });
   const boxOut = new Ndjson(join(a.workDir, 'bx_boxes.ndjson'));
   const roofOut = new Ndjson(join(a.workDir, 'bx_roofs.ndjson'));
   try {
-    for (const cid of [...clusters.keys()].sort()) {
-      const members = clusters.get(cid)!;
-      const { w, shift } = readCluster(lidar, members, atSurvey);
-      for (const fp of members) {
-        const { boxes, roof, nParts, coverage, dropped, check } = buildingBoxes(
-          w,
-          fp,
-          shift,
-          streets,
-          partsOf.get(fp.bid) ?? []
-        );
-        for (const b of boxes) {
-          const heightM = clampH(b.heightM);
-          boxOut.push({
-            bid: b.bid,
-            k: b.k,
-            src: b.src,
-            base_m: clampBase(b.baseM, heightM),
-            height_m: heightM,
-            g: b.src === 'base' && b.shape === fp.shape ? null : toGeoJson(b.shape)
-          });
-        }
-        roofOut.push(roofRow(roof, shift, cid, nParts, coverage, dropped, check));
-      }
+    const rows = items
+      .map(({ id }) => ({ bid: id, cluster_id: clusterOf.get(id) ?? id }))
+      .sort((x, y) => byText(x.cluster_id, y.cluster_id) || byText(x.bid, y.bid));
+    for (const { bid, cluster_id } of rows) {
+      const { boxes, roof } = (second && inGroup.has(bid) ? second : own).read(bid);
+      for (const box of boxes) boxOut.push({ bid, ...box });
+      roofOut.push({ bid, cluster_id, ...roof });
     }
   } finally {
     boxOut.close();
@@ -319,131 +192,18 @@ export async function loadBoxRows(db: Duck, path: string, table: string): Promis
     ORDER BY bid, k`);
 }
 
-/**
- * One building's boxes and roof record (see deriveBuildingBoxes). With counted parts the LiDAR
- * checks them first (`check`, null without any): a rejected building takes the plain LiDAR
- * derivation, no part boxes, and none at all when that falls back.
- */
-export function buildingBoxes(
-  w: RasterWindow | null,
-  fp: Footprint,
-  shift: Shift | null,
-  streets: StreetIndex,
-  parts: Part[]
-): {
-  boxes: RenderBox[];
-  roof: RoofRecord;
-  nParts: number;
-  coverage: number | null;
-  dropped: number;
-  check: PartsCheck | null;
-} {
-  const counted = countedParts(parts);
-  if (counted.length === 0) {
-    const d = deriveBoxes(w, { fp, shift, streets });
-    return {
-      boxes: d.roof.fallback ? [] : d.boxes,
-      roof: d.roof,
-      nParts: 0,
-      coverage: null,
-      dropped: 0,
-      check: null
-    };
-  }
-  const check = checkParts(w, fp, shift, counted);
-  if (check.rejected) {
-    const d = deriveBoxes(w, { fp, shift, streets });
-    return {
-      boxes: d.roof.fallback ? [] : d.boxes,
-      roof: d.roof,
-      nParts: counted.length,
-      coverage: partCoverage(fp.shape, counted),
-      dropped: 0,
-      check
-    };
-  }
-  const boxes = partBoxes(fp.bid, counted, 0);
-  const coverage = partCoverage(fp.shape, counted);
-  const uncovered: MultiPoly = uncoveredArea(fp.shape, counted);
-  if (!(area(uncovered) > 0)) {
-    // Parts cover the footprint: no derivation (F3), but the ground is still recorded.
-    const g = groundOf(w, fp, shift);
-    const roof: RoofRecord = {
-      bid: fp.bid,
-      roof: 'unknown',
-      eaveM: null,
-      ridgeM: null,
-      ridgeDeg: null,
-      groundM: g?.groundM ?? null,
-      groundMinM: g?.groundMinM ?? null,
-      fallback: null,
-      nFront: 0,
-      nStep: 0,
-      stepsCapped: false,
-      sliced: false,
-      stepCap: BOXES.stepCap
-    };
-    return { boxes, roof, nParts: counted.length, coverage, dropped: 0, check };
-  }
-  const d = deriveBoxes(w, { fp, shift, streets, area: uncovered, kStart: boxes.length });
-  if (d.roof.fallback)
-    return {
-      boxes,
-      roof: d.roof,
-      nParts: counted.length,
-      coverage,
-      dropped: area(uncovered),
-      check
-    };
-  return {
-    boxes: [...boxes, ...d.boxes],
-    roof: d.roof,
-    nParts: counted.length,
-    coverage,
-    dropped: 0,
-    check
-  };
-}
-
-function roofRow(
-  r: RoofRecord,
-  shift: Shift | null,
-  cid: string,
-  nParts: number,
-  coverage: number | null,
-  dropped: number,
-  check: PartsCheck | null
-): Record<string, unknown> {
-  return {
-    bid: r.bid,
-    roof: r.roof,
-    eave_m: r.eaveM,
-    ridge_m: r.ridgeM,
-    ridge_deg: r.ridgeDeg,
-    ground_m: r.groundM,
-    ground_min_m: r.groundMinM,
-    shift_dx: shift ? round(shift.dx, 3) : null,
-    shift_dy: shift ? round(shift.dy, 3) : null,
-    shift_source: shift?.source ?? null,
-    reg_score: roundOrNull(shift?.score, 4),
-    reg_ratio: roundOrNull(shift?.ratio, 4),
-    reg_sharp_x: roundOrNull(shift?.sharpX, 3),
-    reg_sharp_y: roundOrNull(shift?.sharpY, 3),
-    reg_flagged: shift ? shift.flagged : null,
-    cluster_id: cid,
-    fallback: r.fallback,
-    n_front: r.nFront,
-    n_step: r.nStep,
-    steps_capped: r.stepsCapped,
-    n_parts: nParts,
-    parts_coverage: roundOrNull(coverage, 3),
-    uncovered_dropped: round(dropped, 1),
-    parts_checked: check?.checked ?? 0,
-    parts_disputed: check?.disputed ?? 0,
-    parts_rejected: check?.rejected ?? false,
-    sliced: r.sliced,
-    step_cap: r.stepCap
-  };
+/** bx_boxes and bx_roofs as parquet. */
+export async function writeBoxFiles(db: Duck, to: { boxes: string; roofs: string }): Promise<void> {
+  // One thread and an ORDER BY: the same inputs give the same bytes.
+  await db.run('SET threads = 1');
+  await db.run(
+    `COPY (SELECT * FROM bx_boxes ORDER BY bid, k) TO ${q(to.boxes)}
+     (FORMAT parquet, COMPRESSION zstd)`
+  );
+  await db.run(
+    `COPY (SELECT * FROM bx_roofs ORDER BY bid) TO ${q(to.roofs)}
+     (FORMAT parquet, COMPRESSION zstd)`
+  );
 }
 
 export interface ProbeRow {
@@ -461,29 +221,34 @@ export interface ProbeRow {
   parts: PartVerdict[];
 }
 
-/** Derive only the clusters holding `bids` (unknown bids are skipped and named on stderr). */
+/** Derive only `bids`, with no store (unknown bids are skipped and named on stderr). */
 export async function probeBoxes(a: {
   db: Duck;
-  lidar: LidarMosaic | null;
+  lidar: NamedLidar | null;
   bids: string[];
   err?: (line: string) => void;
 }): Promise<ProbeRow[]> {
   const err = a.err ?? ((l: string) => console.error(l));
-  const { partsOf, streets, clusters, atSurvey } = await loadClusters(a.db);
-  const clusterOfBid = new Map<string, string>();
-  for (const [cid, members] of clusters) for (const m of members) clusterOfBid.set(m.bid, cid);
-  const unknown = a.bids.filter((b) => !clusterOfBid.has(b));
+  const { items, clusterOf } = await boxesInputs(a.db, a.lidar);
+  const inputs = new Map(items.map(({ id, input }) => [id, input]));
+  const unknown = a.bids.filter((b) => !inputs.has(b));
   if (unknown.length > 0) err(`unknown building ids skipped: ${unknown.join(', ')}`);
-  const rows = new Map<string, ProbeRow>();
-  const cids = new Set(a.bids.flatMap((b) => clusterOfBid.get(b) ?? []));
-  for (const cid of [...cids].sort()) {
-    const members = clusters.get(cid)!;
-    const { w, shift } = readCluster(a.lidar, members, atSurvey);
-    for (const fp of members) {
-      if (!a.bids.includes(fp.bid)) continue;
-      const r = buildingBoxes(w, fp, shift, streets, partsOf.get(fp.bid) ?? []);
-      rows.set(fp.bid, {
-        bid: fp.bid,
+  return a.bids.flatMap((bid) => {
+    const input = inputs.get(bid);
+    if (!input) return [];
+    let r = deriveBuilding(a.lidar, input);
+    const groupHasHeights = (): boolean =>
+      items.some(
+        (i) =>
+          i.id !== bid &&
+          clusterOf.get(i.id) === clusterOf.get(bid) &&
+          deriveBuilding(a.lidar, i.input).hasHeights
+      );
+    if (!r.hasHeights && groupHasHeights())
+      r = deriveBuilding(a.lidar, { ...input, groupHasHeights: true });
+    return [
+      {
+        bid,
         fallback: r.roof.fallback,
         nParts: r.nParts,
         partsChecked: r.check?.checked ?? 0,
@@ -493,10 +258,9 @@ export async function probeBoxes(a: {
         nStep: r.roof.nStep,
         topM: r.boxes.length > 0 ? Math.max(...r.boxes.map((b) => clampH(b.heightM))) : null,
         parts: r.check?.parts ?? []
-      });
-    }
-  }
-  return a.bids.flatMap((b) => rows.get(b) ?? []);
+      }
+    ];
+  });
 }
 
 /** `--probe` values: ids, or `@path` for a file of one id per line (blank lines ignored). */
@@ -518,12 +282,21 @@ export interface BoxesCommandOpts {
   /** Raw files are `<rawDir>/<name>` (the mini fixture), and the artifact is stored by name. */
   byName: boolean;
   repoRoot: string;
-  /** The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date). */
+  /**
+   * The lock entry's retrievedAt (default now; with `fixture`, the mini fixture's date), unless its
+   * products are the locked ones (`withKeptDay`).
+   */
   now?: Date;
   /** The mini fixture: its SB 79 exemption transcription (F8) and fixed retrievedAt (F1). */
   fixture?: boolean;
   /** Probe mode: derive only these buildings, print one JSON line each, write nothing. */
   probe?: string[];
+  /** Where each building's result is kept (`sharedCache().kept`); null: nothing outlives the run. */
+  keptDir: string | null;
+  /** Make every building again, and write over what was kept. */
+  force?: boolean;
+  /** `keptCodeHash` of BOXES_WORK_CODE, from a caller that reads or waits before this starts. */
+  code?: string;
   out?: (line: string) => void;
   err?: (line: string) => void;
 }
@@ -539,6 +312,7 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
   const err = o.err ?? ((l: string) => console.error(l));
   const t0 = Date.now();
+  const code = o.code ?? keptCodeHash(o.repoRoot, BOXES_WORK_CODE);
   if (!existsSync(o.lockPath)) {
     err(`no ${o.lockPath}: run npm run pipeline -- fetch first`);
     return 1;
@@ -572,19 +346,21 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
 
   const work = mkdtempSync(join(tmpdir(), 'sfh-boxes-'));
   const db = await openDuck();
+  const keeper = keeperFor({ keptDir: o.keptDir, force: o.force, out });
   try {
     const norm = join(work, 'norm');
     await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: STEP_SOURCE_IDS });
     await loadNormalised(db, norm, STEP_SOURCE_IDS);
     await loadOutlines(db, lock, o.rawDir, o.byName);
     await runSql(db, '50_clip.sql');
-    const lidar = openLidarMosaic(lidarTilesOf(lidarLock, o.rawDir, o.byName));
+    const tiles = lidarFilesOf(lidarLock, o.rawDir, o.byName);
+    const lidar = tiles.size > 0 ? namedLidar(tiles) : null;
     if (o.probe) {
       for (const r of await probeBoxes({ db, lidar, bids: probeBids(o.probe), err }))
         out(JSON.stringify(r));
       return 0;
     }
-    await deriveBuildingBoxes({ db, lidar, workDir: work });
+    await deriveBuildingBoxes({ db, lidar, workDir: work, keeper, code });
 
     const counts = await boxesCounts(db);
     for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
@@ -603,16 +379,7 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
       roofs: join(art, 'roofs.parquet'),
       inputs: join(art, 'inputs.json')
     };
-    // One thread and an ORDER BY: the same inputs give the same bytes.
-    await db.run('SET threads = 1');
-    await db.run(
-      `COPY (SELECT * FROM bx_boxes ORDER BY bid, k) TO ${q(local.boxes)}
-       (FORMAT parquet, COMPRESSION zstd)`
-    );
-    await db.run(
-      `COPY (SELECT * FROM bx_roofs ORDER BY bid) TO ${q(local.roofs)}
-       (FORMAT parquet, COMPRESSION zstd)`
-    );
+    await writeBoxFiles(db, local);
     writeFileSync(local.inputs, canonicalJson(inputs) + '\n');
     const [{ n }] = await db.all<{ n: number }>('SELECT count(*)::INTEGER AS n FROM bx_roofs');
 
@@ -646,7 +413,7 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
       label: BOXES_LABEL,
       homepage: BOXES_HOMEPAGE
     };
-    writeLock(o.lockPath, { sources: [...main.sources, entry] });
+    writeLock(o.lockPath, { sources: [...main.sources, withKeptDay(lock, entry)] });
     const bytes = files.reduce((s, f) => s + f.bytes, 0);
     out(
       `${BOXES_ID} ${bytes} B (${files.map((f) => `${f.name} ${f.bytes}`).join(', ')}), ` +
@@ -655,6 +422,7 @@ export async function boxesCommand(o: BoxesCommandOpts): Promise<number> {
     out(`wrote the ${BOXES_ID} entry of ${o.lockPath}`);
     return 0;
   } finally {
+    keeper.close();
     db.close();
     rmSync(work, { recursive: true, force: true });
   }

@@ -210,6 +210,7 @@ function mini(change: (lock: Lock) => Lock = (lock) => lock) {
       byName: true,
       repoRoot: REPO,
       fixture: true,
+      keptDir: null,
       out: () => {},
       err: (line: string) => lines.push(line)
     }

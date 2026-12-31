@@ -117,7 +117,7 @@ const steps: Record<string, Command> = {
     run: async () => reportDoctor(await doctor(), console.log)
   },
   boxes: {
-    help: 'derive the building boxes from the locked outlines, Overture parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
+    help: 'derive the building boxes from the locked outlines, Overture parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs, and else the result of each building that did not change [--force: run in full] [--lock <path>: a scratch lock] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
     refuse: ({ flags }) => {
       if (flags.probe === undefined || str(flags.probe)) return null;
       console.error('--probe needs building ids: --probe <bid,bid,…> or --probe @file');
@@ -126,13 +126,15 @@ const steps: Record<string, Command> = {
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const probe = str(args.flags.probe);
+      const lock = str(args.flags.lock);
       const cmd = {
-        lockPath: fixture ? join(MINI, 'sources.lock.json') : LOCK,
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
         lidarLockPath: fixture ? LIDAR_LOCK.fixture : LIDAR_LOCK.live,
         rawDir: fixture ? join(MINI, 'raw') : raw(),
         byName: fixture,
         repoRoot: ROOT,
-        fixture
+        fixture,
+        keptDir: fixture ? null : sharedCache().kept
       };
       // A probe writes nothing: never through the reuse path, which rewrites the lock on a hit.
       if (probe) return boxesCommand({ ...cmd, probe: probe.split(',').filter((b) => b !== '') });

@@ -106,6 +106,7 @@ function opts(s: Setup, out: string[], extra: object = {}) {
     byName: true,
     repoRoot: process.cwd(),
     fixture: true,
+    keptDir: null,
     indexDir: s.indexDir,
     out: (l: string) => out.push(l),
     err: () => {},
@@ -191,8 +192,29 @@ describe('boxesReusing', () => {
     const f = fake(s);
     await boxesReusing(opts(s, []), f.run);
     s.strip();
-    await boxesReusing(opts(s, [], { force: true }), f.run);
+    const seen: BoxesCommandOpts[] = [];
+    const run = (o: BoxesCommandOpts) => {
+      seen.push(o);
+      return f.run(o);
+    };
+    await boxesReusing(opts(s, [], { force: true }), run);
     expect(f.state.calls).toBe(2);
+    // the command passes it on to the kept results
+    expect(seen.map((o) => o.force)).toEqual([true]);
+  });
+
+  it('a hit with the products of the lock keeps its day', async () => {
+    const s = setup();
+    const f = fake(s);
+    await boxesReusing(opts(s, []), f.run);
+    const lock = readLock(s.lockPath);
+    const day = '2026-01-02T00:00:00.000Z';
+    lock.sources.find((x) => x.id === BOXES_ID)!.retrievedAt = day;
+    writeLock(s.lockPath, lock);
+    const out: string[] = [];
+    await boxesReusing(opts(s, out), f.run);
+    expect(out.some((l) => l.startsWith('boxes: reused'))).toBe(true);
+    expect(readLock(s.lockPath).sources.find((x) => x.id === BOXES_ID)!.retrievedAt).toBe(day);
   });
 
   it('no indexDir: no skip, no index', async () => {
