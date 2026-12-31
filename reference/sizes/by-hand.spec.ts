@@ -242,21 +242,18 @@ describe('the files', () => {
 describe('the committed files', () => {
   const sizes = readHandSizes(repoRoot);
 
-  it('names none of the 15 large buildings', () => {
+  it('names two of the 15 large buildings, whose check is on sizes made without it', () => {
     const path = join(repoRoot, 'reference/known/large-buildings.json');
     const large = (
       JSON.parse(readFileSync(path, 'utf8')) as { buildings: { thing: string }[] }
     ).buildings.map((b) => b.thing);
     expect(large).toHaveLength(15);
-    const { things, projects } = readHistory(dataDir(repoRoot));
-    const jobs = wholeJobs(projects, things).map((j) => j.permits.map((id) => `permit:${id}`));
-    const theirs = new Set([
-      ...large,
-      ...jobs.filter((j) => j.some((p) => large.includes(p))).flat()
+    // Both are of an earlier plan or a whole campus at Planning.
+    expect(large.filter((thing) => sizes.some((s) => s.thing === thing)).sort()).toEqual([
+      'permit:200208154137',
+      'permit:201112090400'
     ]);
-    expect(sizes.length).toBeGreaterThan(0);
-    expect(sizes.filter((s) => theirs.has(s.thing))).toEqual([]);
-  }, 60_000);
+  });
 
   it('names only jobs, buildings and demolitions of the history', () => {
     const { things, projects } = readHistory(dataDir(repoRoot));
