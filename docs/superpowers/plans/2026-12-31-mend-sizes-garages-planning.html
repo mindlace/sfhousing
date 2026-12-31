@@ -1,0 +1,86 @@
+<article>
+  <header>
+    <h1>Mend the sizes: garages and Planning cases. Implementation Plan</h1>
+    <p>A garage holds no floor that counts, and a new building is no larger than itself where an older one stays beside it.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> The committed sizes no longer tell garages as space of unknown use, nor give a new building the floor of an older one that stands beside it.</p>
+    <p><strong>Architecture:</strong> A rule in <code>reference/sizes/split.ts</code>, laid over the finished sizes of buildings and demolitions, puts a garage's floor in <code>parking</code> and makes its total 0. The Planning cases have no field that tells them, so they are entries in <code>reference/hand/sizes.json</code>, each from two readings of public documents. The made files of <code>reference/</code> and <code>replay/</code> are run again with each.</p>
+    <p><strong>Tech Stack:</strong> TypeScript run by tsx, zod, Vitest. No new source, no new question to Jev.</p>
+    <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-28-all-construction-record-design.html</code> (parking is in no total; only changes to the building count). The faults are told in <code>docs/dev/replay.md</code>, "Some sizes hold floor that they should not", first and second kind. The third, rolls with an older building, waits for the remake of changed models only.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Node 24: <code>source ~/.nvm/nvm.sh &gt;/dev/null; nvm use &gt;/dev/null;</code> before every command. Tests run by <code>npm run test:unit -- &lt;files&gt;</code>, heavy commands by <code>npx chreode run -- &lt;command&gt;</code>.</li>
+      <li>No figure of homes moves: <code>npx tsx replay/cli.ts measures</code> gives the same homes lines before and after.</li>
+      <li><code>sizes lots</code> is not run: the extract, the rolls and the shapes stay as they are.</li>
+      <li>The dataset version does not move.</li>
+      <li>No spread, bar or known answer is loosened or edited to make a check pass. A change in a committed result is explained in the report.</li>
+      <li>Plain words, no Greek names, no private person's name. Docs and comments say what is so now, not what changed.</li>
+      <li>Conventional Commits, no attribution lines. No push, no full suite: signoff runs it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A building that is a garage and something else (parking and shops, a garage with a home above) keeps its floor: Task 1, step 1.</li>
+      <li>A garage with no size at all is told as holding no floor, and does not widen a line of unknown use: Task 1, steps 1 and 4.</li>
+      <li>The shares of a cleared lot or a case among its demolitions do not move when one of them is a garage: Task 1, step 1.</li>
+      <li>A garage by the form whose floor Planning gives a use keeps that use: Task 1, step 1.</li>
+      <li>A use left out of the hand entries of a building is lost, since the entries are the whole of it: Task 2, step 2.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: A garage holds no floor that counts</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>reference/sizes/split.ts</code>, <code>reference/sizes/buildings.ts</code>, <code>reference/sizes/demolitions.ts</code>, <code>reference/sizes/form.ts</code>, <code>reference/sizes/trace.ts</code>, <code>reference/sizes/report.ts</code>, <code>reference/sizes/step.ts</code> (only if Planning hidden needs it), <code>replay/record/floor.ts</code></li>
+      <li>Test: <code>reference/sizes/split.spec.ts</code>, <code>buildings.spec.ts</code>, <code>demolitions.spec.ts</code>, <code>committed.spec.ts</code>, the trace's and the form's specs, <code>replay/record/floor.spec.ts</code></li>
+      <li>Made again: <code>reference/data/sizes/</code>, <code>replay/data/start/</code></li>
+      <li>Docs: <code>docs/dev/reference-record.md</code> (Sizes), <code>docs/dev/replay.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces in <code>split.ts</code>: <code>isGarage(o: { formUses: (string | null)[]; uses: Use[]; byUse: ByUse; homes: boolean }): boolean</code> and <code>asGarage(size: ThingSize): ThingSize</code>. <code>formUses</code> are the form's uses of the size's own side: proposed for a building, existing for a demolition. <code>uses</code> are those left once the code-only ones are out.</li>
+      <li>Produces in <code>form.ts</code>: a new source <code>form</code> in <code>SIZE_SOURCES</code>, for what the permit's form says by itself, and not a <code>MeasuredSource</code>. In <code>trace.ts</code> the id <code>form:&lt;thing&gt;</code> names a building or demolition of the history.</li>
+    </ul>
+    <p><strong>The rule.</strong> A thing is a garage when it has a stated form use on its side and every stated one starts with <code>prkng garage</code>, no use is left, no home is counted, and its sizes by use name none but <code>unknown</code>. Its size then has: <code>total</code> <code>{ squareFeet: 0, low: 0, high: 0, mark: 'stated', source: 'form', from: ['form:&lt;thing&gt;'] }</code>, no <code>byUse</code>, no <code>none</code>, no flags, and as <code>parking</code> the total it had, else the parking it had, else null. A thing with <code>sameAs</code> is left alone. The rule is laid over the finished sizes, after every share of a case, a lot or a cleared site is given out, so nothing beside a garage moves.</p>
+    <ul>
+      <li><input type="checkbox" id="t1-s1"> Before any change, keep the output of <code>npx tsx reference/cli.ts sizes report</code> and <code>npx tsx replay/cli.ts measures</code> in the workspace, and copy <code>reference/data/sizes/things/</code>, for the comparison in step 6.</li>
+      <li><input type="checkbox" id="t1-s2"> Write the failing tests. <code>isGarage</code>: true for <code>['prkng garage/public']</code> with no use, and for one that only the code S-2 made industrial; false for <code>['prkng garage/public', 'retail sales']</code>, for uses left (<code>['retail']</code>), for homes, for a <code>byUse</code> with housing from Planning's column, for no form use, and for <code>['warehouse,no frnitur']</code>. <code>asGarage</code>: a size of 252,167 on <code>unknown</code> gives total 0 and <code>parking</code> 252,167 with its own range, source and ids; one with <code>none: 'no-source'</code> gives total 0, <code>parking</code> null and no <code>none</code>. Both results pass <code>thingSizeSchema</code>. One test each through <code>sizesOfBuildings</code> and <code>sizesOfDemolitions</code>, and one of two demolitions of a cleared lot where the garage's share goes to parking and the other's is what it was.</li>
+      <li><input type="checkbox" id="t1-s3"> Run them (<code>npm run test:unit -- reference/sizes</code>); they fail. Implement; they pass.</li>
+      <li><input type="checkbox" id="t1-s4"> In <code>replay/record/floor.ts</code> a thing whose total is 0 holds no use, whatever the history lists: <code>uses</code> is <code>[]</code>, but for housing where homes are counted. Test it, and test that such a building is in no line of floor by use, sized or lacking a size, and is not in the smallest group of <code>work/buildings-by-size</code>: that line is of buildings with floor.</li>
+      <li><input type="checkbox" id="t1-s5"> Run <code>npx chreode run -- npx tsx reference/cli.ts sizes</code>, then what <code>npx tsx replay/cli.ts check</code> names as stale, until <code>sizes --check</code> and <code>replay check</code> both pass.</li>
+      <li><input type="checkbox" id="t1-s6"> Compare with step 1. Expected: 44 buildings leave <code>unknown</code>, 1,008,759 square feet, 17 of them finished in 2005 to 2025 with 457,192; 28 demolitions finished in 2005 to 2025, 265,685; <code>permit:200801243180</code> has parking 252,167 and total 0. Nothing else in <code>things/</code> moves but garages that had no size. List every other difference, in <code>jobs/</code> and <code>projects/</code> too, with its cause. The homes lines are the same.</li>
+      <li><input type="checkbox" id="t1-s7"> Bring the docs up to date: the rule, beside the paragraph on <code>code-only-use</code>; the new source in its table; the coverage, flag and "Uses" figures; and in <code>replay.md</code> take out the known weakness on garages and mend the figures it is part of. A garage counts as having a size in the coverage: say so there. Then the first line of <code>reference/sizes/read.ts</code>, which still says "what part 4 reads": say what it is.</li>
+      <li><input type="checkbox" id="t1-s8"> Commit: <code>fix(reference): a garage is parking, not floor of unknown use</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: New buildings beside an older one that stays</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>reference/hand/sizes.json</code>, <code>docs/dev/reference-record.md</code> (Sizes read by hand; Uses), <code>docs/dev/replay.md</code></li>
+      <li>Test: <code>reference/sizes/committed.spec.ts</code>, and <code>replay/</code>'s specs of committed figures if one moves</li>
+      <li>Made again: <code>reference/data/sizes/</code>, <code>replay/data/start/</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong> Consumes the settled list that the dispatch names: for each building its entries (use, square feet, low, high, measure, built, documents, page, why), made by the controller from two readings that knew neither each other nor the sizes.</p>
+    <ul>
+      <li><input type="checkbox" id="t2-s1"> Keep the outputs named in Task 1, step 1, as they are after Task 1.</li>
+      <li><input type="checkbox" id="t2-s2"> Add the entries as given, one for each use, in the file's own form. An entry is made only where the made size holds an older building's floor. The entries of a building are the whole of it: check that each use it has after the work has one, or that a <code>why</code> says it has none.</li>
+      <li><input type="checkbox" id="t2-s3"> Add to <code>committed.spec.ts</code>: <code>permit:200408111247</code> (55 Ninth Street) has the settled offices and shops, and the building of the list with the most floor finished in 2005 to 2025 has its settled total. See them fail on the old data.</li>
+      <li><input type="checkbox" id="t2-s4"> Run the sizes and what is stale after them, as in Task 1, step 5.</li>
+      <li><input type="checkbox" id="t2-s5"> Compare: only the listed buildings move in <code>things/</code>. Homes lines the same. Offices authorised in 2005 fall by what 55 Ninth loses.</li>
+      <li><input type="checkbox" id="t2-s6"> Docs: the number of hand entries and buildings, how these were read, that the list is of what was found by reading the cases and not a full count; and in <code>replay.md</code> take out the second kind of wrong size but for what stays, and mend its figures.</li>
+      <li><input type="checkbox" id="t2-s7"> Commit: <code>fix(reference): new buildings without the older one beside them</code>.</li>
+    </ul>
+  </section>
+</article>
