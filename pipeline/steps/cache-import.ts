@@ -13,6 +13,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { moveIntoPlace } from '../lib/atomic.js';
 import { boxesKey, inputsFileOf, readBoxesIndex, writeBoxesIndex } from '../lib/boxes-index.js';
 import { sharedCache, type SharedCache } from '../lib/cache-root.js';
+import { CHECKED_DIR } from '../lib/checked.js';
 import { BOXES_ID, boxesUpstreamVersion, type BoxesInputs } from '../lib/lidar/artifact.js';
 import { readLock, sha256File, verifyRaw, type LockEntry } from '../lib/lock.js';
 
@@ -66,6 +67,7 @@ function moveRaw(from: string, to: string, err: (l: string) => void) {
     if (!isDir(from)) return r;
     mkdirSync(to, { recursive: true });
     for (const e of readdirSync(from, { withFileTypes: true })) {
+      if (e.name === CHECKED_DIR) continue;
       const src = join(from, e.name);
       if (!e.isFile() || !/^[0-9a-f]{64}$/.test(e.name)) {
         r.left.push(e.name);
@@ -83,6 +85,9 @@ function moveRaw(from: string, to: string, err: (l: string) => void) {
         err(`raw/${e.name}: content does not match its name; left in place`);
       }
     }
+    // the marks say something of the files of their own folder only
+    if (readdirSync(from).join() === CHECKED_DIR)
+      rmSync(join(from, CHECKED_DIR), { recursive: true });
     rmdirIfEmpty(from);
     return r;
   })();

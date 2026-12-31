@@ -1,0 +1,2726 @@
+{
+  "readings": [
+    {
+      "id": "permit:200009090078",
+      "sized": true,
+      "total": {
+        "squareFeet": 34907,
+        "low": 34000,
+        "high": 35500
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 30455,
+          "low": 29300,
+          "high": 30900
+        },
+        {
+          "use": "retail",
+          "squareFeet": 4452,
+          "low": 4400,
+          "high": 4900
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department record 2001.0446",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2001.0446"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 1511001",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1511001"
+        }
+      ],
+      "why": "Planning's record: 44,124 sq ft with the garage, of which homes 30,455 and shops 4,452; the garage is left out. The roll of the finished building has 34,174 with its 10,180 basement apart, and the six shops' own lots add up to 4,835.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200205106336",
+      "sized": true,
+      "total": {
+        "squareFeet": 8518,
+        "low": 6986,
+        "high": 9400
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 7539,
+          "low": 6007,
+          "high": 8300
+        },
+        {
+          "use": "retail",
+          "squareFeet": 979,
+          "low": 979,
+          "high": 1500
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll of 2007 has 8,518 sq ft for the whole new building; its seven condominiums sum to 6,986, of which 979 is unit 101, the restaurant on the ground floor. Housing is the rest, with halls. The high is two upper floors of the 4,161 sq ft footprint and the shop; the ground-floor garage is left out.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200207151437",
+      "sized": true,
+      "total": {
+        "squareFeet": 3510,
+        "low": 3000,
+        "high": 3861
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 3510,
+          "low": 3000,
+          "high": 3861
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 7104054",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7104054"
+        },
+        {
+          "title": "Planning Department project records, 2003.0389",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2003.0389"
+        }
+      ],
+      "why": "The roll gives 109 Lobos, built 2005, 3,510 sq ft with 10 rooms on its own lot (7104054, split from 7104047); its twin at 111 has the same. The low allows for a garage inside the figure, which the roll does not state.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:200312031537",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 957,
+          "low": 800,
+          "high": 1275
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 1535028",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1535028"
+        },
+        {
+          "title": "Planning Commission minutes, 15 July 2004, case 2003.0735C",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=1163.html"
+        },
+        {
+          "title": "Planning Department project records, 2003.0735",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2003.0735"
+        }
+      ],
+      "why": "The roll goes from 1,275 to 2,232 sq ft after the job: one floor and a new partial third floor, as the Commission's item describes it. The high is a full third floor. The ground floor was rebuilt as a drive-through to parking and is not counted; Planning's 2,550 to 6,080 covers the house at 462 10th Avenue too.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200312232916",
+      "sized": true,
+      "total": {
+        "squareFeet": 44685,
+        "low": 40900,
+        "high": 56000
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 41429,
+          "low": 36000,
+          "high": 51100
+        },
+        {
+          "use": "retail",
+          "squareFeet": 3256,
+          "low": 3256,
+          "high": 4900
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Existing Buildings Energy Performance Ordinance Report, City open data",
+          "url": "https://data.sf.gov/d/96ck-qcfe"
+        },
+        {
+          "title": "Planning Department Records - Projects, City open data",
+          "url": "https://data.sf.gov/d/qvu5-m3a2"
+        }
+      ],
+      "why": "The roll has 44,685 sq ft and apart from it a 17,700 sq ft basement, read as the garage. The condominiums sum to 33,003 of homes and 3,256 of shops, so the 44,685 is not net of the basement. Low: Planning's 36,000 of homes and 4,900 of shops. High: the energy report's 56,000. The case's 66,000 has two levels of parking in it.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200404131161",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 410,
+          "low": 370,
+          "high": 450
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 200404131161",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200404131161"
+        }
+      ],
+      "why": "The permit's own words: 240 sq ft of infill and a 170 sq ft addition on the first floor. The 250 sq ft remodelled keeps its use and the 120 sq ft deck is not floor. One source, so a tenth either way.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:200406085877",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department record 2003.0112",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2003.0112"
+        },
+        {
+          "title": "City building footprints of 2010, lot 2488001",
+          "url": "https://data.sf.gov/resource/ynuv-fyni.json?mblr=SF2488001"
+        }
+      ],
+      "why": "One of four permits of one day with the same words and cost for buildings at the concert meadow; none gives a size, nor do the Planning records, the state's CEQA page or press. Two footprints behind the stage have about 1,430 and 1,460 sq ft, but nothing says which permit is which building.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:200411199736",
+      "sized": true,
+      "total": {
+        "squareFeet": 13629,
+        "low": 12546,
+        "high": 16000
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 12625,
+          "low": 11542,
+          "high": 15000
+        },
+        {
+          "use": "retail",
+          "squareFeet": 1004,
+          "low": 1004,
+          "high": 2000
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 3594015",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3594015"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 3594100",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3594100"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 3594101",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3594101"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 3594102",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3594102"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 3594107",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3594107"
+        },
+        {
+          "title": "Six homes at 3354 20th Street, with the size of each (SocketSite, 2007)",
+          "url": "https://socketsite.com/archives/2007/11/six_new_chic_urban_dwellings_at_3354_20th_street_in_the.html"
+        },
+        {
+          "title": "Planning Department project records, 2004.1022",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2004.1022"
+        },
+        {
+          "title": "Planning Department project records, 2007.0215",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2007.0215"
+        }
+      ],
+      "why": "The roll gives the whole building (2008, 5 stories, 8 units) 13,629 sq ft; its condominiums add to 12,546, six homes of 11,542 and two shops of 1,004, which is the low. The high allows for halls and stairs; housing is the building less the shops. Planning's early 17,632 and 4,408 are of a first design and seem to hold the parking.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200504200398",
+      "sized": true,
+      "total": {
+        "squareFeet": 1900,
+        "low": 1710,
+        "high": 2090
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1900,
+          "low": 1710,
+          "high": 2090
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 0733017",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0733017"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0733030",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0733030"
+        },
+        {
+          "title": "1336 Eddy Street, a house of the same group",
+          "url": "https://www.zillow.com/homedetails/1336-Eddy-St-San-Francisco-CA-94115/82785425_zpid"
+        }
+      ],
+      "why": "One of 30 row houses. The roll gives nearly every house of the group 1,900 sq ft, 3 stories, 3 bedrooms (one has 1,849), and sales of its neighbours say the same. No record names the lot of building 7, so this is the size of the type.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200506245985",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 50,
+          "low": 45,
+          "high": 55
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 200506245985",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200506245985"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 2645010",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=2645010"
+        }
+      ],
+      "why": "The permit states a 50 sq ft addition at the kitchen; the remodel and the new foundations add no floor. The roll's 497 sq ft of basement came in 2019, not with this job.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:200507147542",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1600,
+          "low": 1350,
+          "high": 1760
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 2711028",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=2711028"
+        },
+        {
+          "title": "Building permit 200507147542",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200507147542"
+        }
+      ],
+      "why": "The roll goes from 500 sq ft on one floor to 2,000 (2008) and then 2,100 with 200 of basement (2010) on three: 1,600 more. The low allows for a part of the old basement that was already used, and for garage in the figure; no plan was found.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200507208147",
+      "sized": true,
+      "total": {
+        "squareFeet": 2275,
+        "low": 2050,
+        "high": 2500
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 2275,
+          "low": 2050,
+          "high": 2500
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        }
+      ],
+      "why": "The roll has 2,275 sq ft for the house built in 2007, in every year since. Two floors of the 1,538 sq ft footprint are 3,076, so a garage appears to be left out of it.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200509122650",
+      "sized": true,
+      "total": {
+        "squareFeet": 5738,
+        "low": 5400,
+        "high": 6650
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 4503,
+          "low": 4418,
+          "high": 5300
+        },
+        {
+          "use": "office",
+          "squareFeet": 1235,
+          "low": 1235,
+          "high": 1350
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 4224167",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=4224167"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 4224168",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=4224168"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 4224169",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=4224169"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 4224170",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=4224170"
+        },
+        {
+          "title": "Planning Department project records, 2004.1254",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2004.1254"
+        },
+        {
+          "title": "Planning Department project records, 2007.0759",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2007.0759"
+        }
+      ],
+      "why": "The roll's four condominiums of 2008 (1071 to 1077 Mississippi): homes of 1,617, 1,498 and 1,388 and one commercial unit of 1,235 sq ft, without shared stairs. The high is the design approved in 2005 (5,300 and 1,350). The commercial unit is an office on the roll; Planning calls it production space.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200512281127",
+      "sized": true,
+      "total": {
+        "squareFeet": 11000,
+        "low": 10300,
+        "high": 14500
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 11000,
+          "low": 10300,
+          "high": 14500
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building footprints with heights, City open data",
+          "url": "https://data.sfgov.org/d/ynuv-fyni"
+        }
+      ],
+      "why": "The roll gives the six homes, 100 to 110 Diamond Cove, 1,930, 1,575, 1,655, 1,575, 1,655 and 1,930 sq ft: 10,320 inside the homes, garages out. An estimate: about 6 percent more for walls. High: the drawn footprint of 5,858 sq ft by three stories, less about 450 sq ft of garage a home.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200601051530",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "office",
+          "to": "medical",
+          "squareFeet": 2338,
+          "low": 2104,
+          "high": 2572
+        }
+      ],
+      "documents": [
+        {
+          "title": "Building permit 200601051530",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200601051530"
+        },
+        {
+          "title": "The clinic's building permit 200511218703",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200511218703"
+        }
+      ],
+      "why": "The job only changes the use from office to medical office. The clinic's own permit of six weeks before gives the space, about 2,338 sq ft of the second floor, until then an unfinished shell.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200601091718",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1304,
+          "low": 900,
+          "high": 1853
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll went from 920 to 2,773 sq ft after the job: the upper floor from 920 to 1,572 (652 more), and a lower floor of 1,201 where none was counted. The addition is on both floors, so 652 twice; the other 549 below is taken as the old first floor, remodeled. High: the whole 1,853 of the roll's change. Low: a smaller addition below than above.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200603106439",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 440,
+          "low": 375,
+          "high": 485
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 2105049",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=2105049"
+        },
+        {
+          "title": "Building permit 200603106439",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200603106439"
+        }
+      ],
+      "why": "The permit makes a bedroom, bathroom and family room in the garage level. The first roll after it has 1,615 sq ft with 440 in the basement, which leaves 1,175 above, near the same houses beside it (1,050 to 1,225). The roll before the job was not found.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200604149027",
+      "sized": true,
+      "total": {
+        "squareFeet": 31763,
+        "low": 28600,
+        "high": 34900
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 31763,
+          "low": 28600,
+          "high": 34900
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "1840 Washington Street, final mitigated negative declaration, case 2004.0220E",
+          "url": "https://archive.org/details/mitigatednegativ2005sanf"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The environmental review of the revised 26-home, eight-story building: 31,763 gross sq ft of homes, with 13,280 of parking apart and left out. The roll's 26 homes sum to 25,030 inside the homes, which fits it. Range a tenth: the figure is of the plan, not as built.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200607207084",
+      "sized": true,
+      "total": {
+        "squareFeet": 1044955,
+        "low": 830000,
+        "high": 1100000
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1033771,
+          "low": 811000,
+          "high": 1090000
+        },
+        {
+          "use": "retail",
+          "squareFeet": 11184,
+          "low": 9416,
+          "high": 19000
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Existing Buildings Energy Performance Ordinance Report, City open data",
+          "url": "https://data.sf.gov/d/96ck-qcfe"
+        },
+        {
+          "title": "Crescent Heights to Refinance NEMA Complex, Commercial Observer, 2015",
+          "url": "https://commercialobserver.com/2015/04/crescent-heights-to-refinance-nema-complex-with-390m-bank-of-china-loan"
+        },
+        {
+          "title": "DBRS Morningstar Assigns Ratings to 2019-NEMA",
+          "url": "https://dbrs.morningstar.com/research/364934/dbrs-morningstar-assigns-ratings-to-natixis-commercial-mortgage-securities-trust-2019-nema"
+        },
+        {
+          "title": "Planning Commission minutes, case 2006.0584",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=1324.html"
+        }
+      ],
+      "why": "The City's energy report has 1,044,955 sq ft and a press report one million. Neither says whether the garage (about 500 cars, two levels below ground) is in it, so the low leaves it out. Shops: 11,184 in a loan rating of 2020, 9,416 by the owner's page, 13,500 in the press, 19,000 as approved. Homes are the rest.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200607247440",
+      "sized": true,
+      "total": {
+        "squareFeet": 245618,
+        "low": 205000,
+        "high": 262000
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 235618,
+          "low": 195000,
+          "high": 252000
+        },
+        {
+          "use": "retail",
+          "squareFeet": 10000,
+          "low": 9000,
+          "high": 12000
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 8711028",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=8711028"
+        },
+        {
+          "title": "Existing Buildings Energy Performance report, 1201 4th Street",
+          "url": "https://data.sf.gov/resource/96ck-qcfe.json?parcel_number=8711/028"
+        },
+        {
+          "title": "SocketSite, 555 Mission Rock Apartments",
+          "url": "https://socketsite.com/archives/2007/04/555_mission_rock_apartments_additional_details_and_timi.html"
+        },
+        {
+          "title": "Yardi Matrix, 1201 4th Street",
+          "url": "https://www.yardimatrix.com/property-types/multifamily/sanfrancisco-peninsula/strata-at-mission-bay-1201-4th-street-ca-94158--20622"
+        }
+      ],
+      "why": "The roll has 245,618 sq ft and the energy report 250,193; the press gives 10,000 of shops and the rest is taken as homes. Neither says whether some garage is in it; the flats alone are 165,112, so most of it cannot be, and the low reaches down for a part.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200609142299",
+      "sized": true,
+      "total": {
+        "squareFeet": 4320,
+        "low": 1440,
+        "high": 4400
+      },
+      "added": [
+        {
+          "use": "medical",
+          "squareFeet": 4320,
+          "low": 1440,
+          "high": 4400
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Letter of Determination 2015-015254ZAD, 601 Duboce Avenue, with the letter of March 2006",
+          "url": "https://sfplanning.org/sites/default/files/za/601_Duboce_Avenue.pdf"
+        },
+        {
+          "title": "City building footprints of 2010, lot 3539001",
+          "url": "https://data.sf.gov/resource/ynuv-fyni.json?mblr=SF3539001"
+        }
+      ],
+      "why": "Planning's letters: two temporary clinic structures off 14th Street, 24 by 60 ft and 24 by 120 ft, 1,440 and 2,880 sq ft. This is the only permit found for either, so both are counted, but it speaks of one trailer: the low is the smaller alone. An estimate from stated outside measures.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:200610195478",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 200610195478",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200610195478"
+        },
+        {
+          "title": "Building permit 200804159704",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200804159704"
+        }
+      ],
+      "why": "A portable classroom, one of seven alike of the same day, removed in 2008. The permits, the Planning cases of the school, the Board of Supervisors' motions of 2006 and the web give no size or measures of it, and it is not in the City's footprints of 2010.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200612200272",
+      "sized": true,
+      "total": {
+        "squareFeet": 1479,
+        "low": 1400,
+        "high": 1700
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1479,
+          "low": 1400,
+          "high": 1700
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "Planning Department records (projects), City open data",
+          "url": "https://data.sfgov.org/d/qvu5-m3a2"
+        }
+      ],
+      "why": "The roll gives 60 Teddy (now lot 6204076) 1,479 sq ft, built 2009. Planning record 2006.0695 has 3,000 sq ft of homes for the pair, 1,500 each, which agrees; its text speaks of 3,400 sq ft with parking, which is left out.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200702164399",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 10600,
+          "low": 0,
+          "high": 14000
+        }
+      ],
+      "removed": [],
+      "moved": [
+        {
+          "from": "office",
+          "to": "housing",
+          "squareFeet": 28700,
+          "low": 26000,
+          "high": 40000
+        }
+      ],
+      "documents": [
+        {
+          "title": "900 Minnesota Street, draft environmental impact report, case 2004.0027E",
+          "url": "https://archive.org/details/900minnesotastre1720sanf"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building footprints with heights, City open data",
+          "url": "https://data.sfgov.org/d/ynuv-fyni"
+        }
+      ],
+      "why": "An estimate. The report's plans show the brick bottling warehouse about 44 by 216 ft with three tall floors, offices before: 3 x 9,550. The roll's 29 homes sum to 36,040, the plans' main levels to about 25,400: the other 10,600 is taken as new mezzanines. The permit counts five stories before as after, so the mezzanines may have stood already: that makes the low of 0 and the high of 40,000. The company gymnasium that was in the building is counted as office.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200702264930",
+      "sized": true,
+      "total": {
+        "squareFeet": 4230,
+        "low": 3800,
+        "high": 4700
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 4230,
+          "low": 3800,
+          "high": 4700
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "Planning Department records (projects), City open data",
+          "url": "https://data.sfgov.org/d/qvu5-m3a2"
+        }
+      ],
+      "why": "The roll since 2013 gives 4,230 sq ft (680 before the old house went), and Planning record 2007.0343 has 4,202 proposed. Three stories over a garage; the roll's 4,230 sits beside a basement figure of 880, which may be in it.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200706063167",
+      "sized": true,
+      "total": {
+        "squareFeet": 6400,
+        "low": 5760,
+        "high": 7242
+      },
+      "added": [
+        {
+          "use": "retail",
+          "squareFeet": 6400,
+          "low": 5760,
+          "high": 7242
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department record 2006.0473",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2006.0473"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0490046",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0490046"
+        }
+      ],
+      "why": "Planning's approval of March 2007 for this shop with a new partial second floor: 6,400 sq ft gross, first asked for as 7,242. The roll still has the old one-story shop of 4,817 on the whole lot, so it does not measure the new building.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:200711218735",
+      "sized": true,
+      "total": {
+        "squareFeet": 4048,
+        "low": 3640,
+        "high": 4450
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 4048,
+          "low": 3640,
+          "high": 4450
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll of 2009 has 4,048 sq ft for the new house, its 971 sq ft basement read as part of it. The roll's 4,986 from 2015 follows a later permit's addition at the fourth floor and is not this building as first built.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:200804078999",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [
+        {
+          "use": "housing",
+          "squareFeet": 125,
+          "low": 80,
+          "high": 200
+        }
+      ],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Notices of Violation issued by the Department of Building Inspection, City open data",
+          "url": "https://data.sf.gov/d/nbtm-fbw5"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "Estimate. The notice of violation 200851526 that the permit answers says the illegal addition adds about 30 inches at the rear and is two stories high: 2.5 ft by the house's width of about 25 ft, twice. Low and high are for the width and the depth. The bedrooms that become storage stay part of the home.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200804169818",
+      "sized": true,
+      "total": {
+        "squareFeet": 221,
+        "low": 120,
+        "high": 245
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 221,
+          "low": 120,
+          "high": 245
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "Estimate. The 2010 LiDAR footprints, made after the job was done, show one small structure behind the house, 11 by 20 ft and 10 ft high, read as the relocated shed. Nothing else gives its size and no document ties the two. A garden shed of a two-family house, so put under housing.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200805061387",
+      "sized": true,
+      "total": {
+        "squareFeet": 3011,
+        "low": 2700,
+        "high": 3400
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 3011,
+          "low": 2700,
+          "high": 3400
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building footprints with heights, City open data",
+          "url": "https://data.sfgov.org/d/ynuv-fyni"
+        }
+      ],
+      "why": "The roll gives 213 Los Palmos 3,011 sq ft on three stories, built 2014. The footprint of about 1,547 sq ft by three, less a garage, leaves room for a little more. No second independent figure was found.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:200807227224",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 294,
+          "low": 150,
+          "high": 600
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll goes from 2,035 to 2,329 sq ft in the year after the work: 294 for the rear extension and three bays. The permit states no size. The range is wide because the roll changed its count of stories in the same year, so part of the change may be older work caught up.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:200905077868",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 725,
+          "low": 650,
+          "high": 800
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 3588055",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3588055"
+        },
+        {
+          "title": "Building permit 200905077868",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200905077868"
+        },
+        {
+          "title": "663 Guerrero Street, sale listing",
+          "url": "https://about.mlslistings.com/property/sf426104309/663-guerrero-st-san-francisco-ca-94110"
+        }
+      ],
+      "why": "The roll goes from 1,150 to 1,875 sq ft after the job, the 725 entered as basement; a later sale gives 1,875 too. The permit puts the new bedroom, bath and laundry in storage space of the ground floor garage area, so the use before is read as parking.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201012227251",
+      "sized": true,
+      "total": {
+        "squareFeet": 3250,
+        "low": 3030,
+        "high": 3500
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 3250,
+          "low": 3030,
+          "high": 3500
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Commission packet, case 2013.1711CUA, 495 Cambridge Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.1711CUA.pdf"
+        },
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        }
+      ],
+      "why": "A stacked duplex. The plans give 2,010 sq ft to the upper home and 1,765 to the lower, 3,775 with a garage in each of about 230 to 260 as drawn, so about 3,280 without. The roll has 1,405 for 363 Yale, and 1,734 for 499 Cambridge, the home above it by the order of the lots: 3,139. A typical upper home there has 1,623, which gives the low.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201101208732",
+      "sized": true,
+      "total": {
+        "squareFeet": 2699,
+        "low": 2429,
+        "high": 2969
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 2699,
+          "low": 2429,
+          "high": 2969
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 7135048",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7135048"
+        },
+        {
+          "title": "Planning Department project records, 2015-004819PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-004819PRJ"
+        }
+      ],
+      "why": "The roll gives the new house 2,699 sq ft, 3 stories, 9 rooms. It does not say whether a garage is inside the figure; no other source with a size was found.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201103152132",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 201103152132",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201103152132"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0041010",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0041010"
+        }
+      ],
+      "why": "The job fills in a light well as a void for later work and repairs stairs. Nothing gives the light well's size: the permits of the lot do not, and the roll has 7,500 sq ft before and after.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201201242756",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 366,
+          "low": 250,
+          "high": 403
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll went from 1,250 to 1,616 sq ft after the job, all of the 366 on the ground floor: the bedroom suite, made from garage or unfinished space. The lightwell's one-story infill is floor added, but nothing gives its size; it is small and taken to be inside the 366.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201201273060",
+      "sized": true,
+      "total": {
+        "squareFeet": 2569,
+        "low": 2240,
+        "high": 2826
+      },
+      "added": [
+        {
+          "use": "industrial",
+          "squareFeet": 2569,
+          "low": 2240,
+          "high": 2826
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 5350042",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=5350042"
+        },
+        {
+          "title": "Planning Department project records, 2012.0230",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.0230"
+        }
+      ],
+      "why": "The roll gives the finished warehouse 2,569 sq ft on 2 stories; Planning's record of the design gives 2,240, the low.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201203216549",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 650,
+          "low": 350,
+          "high": 715
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll went from 1,175 to 1,825 sq ft after the job, the 650 on the lower floor: the bedroom, bathroom and stair made from part of the garage and a storage room. The low allows for a lower floor that was partly finished before; one bedroom and a bathroom are small for 650.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201206122368",
+      "sized": true,
+      "total": {
+        "squareFeet": 4659,
+        "low": 3665,
+        "high": 4806
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 4659,
+          "low": 3665,
+          "high": 4806
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Discretionary Review analysis and plans, case 2012.0527D, 1340 Natoma Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2012.0527D.pdf"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 3548065",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3548065"
+        }
+      ],
+      "why": "The plans' table: 6,173 sq ft less a garage of 1,514 leaves flats of 1,195, 1,236 and 1,236 with stairs, entry and utility. The low is the roll's 3,665, the flats alone; the high is the earlier 6,320 less the same garage.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201211284976",
+      "sized": true,
+      "total": {
+        "squareFeet": 1589,
+        "low": 1430,
+        "high": 1748
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1589,
+          "low": 1430,
+          "high": 1748
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The roll has 1,589 sq ft on three floors, the same for seven other homes on its row. Planning's case has 25,976 for all 28 homes, 928 each, which does not fit three-bedroom homes of three floors and is not used.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201302059456",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 708,
+          "low": 600,
+          "high": 1100
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 1290016",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1290016"
+        },
+        {
+          "title": "Building permit 201302059456",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201302059456"
+        }
+      ],
+      "why": "The roll goes from 2,496 to 3,204 sq ft after the job, so 708 is the net gain. Part of the rear was taken down and no source gives its size: the high allows for a larger third floor against a removal that is not listed.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201308073757",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 50,
+          "low": 28,
+          "high": 55
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        }
+      ],
+      "why": "The permit's own words: a deck made living space, plus 28 sq ft, and 22 sq ft added at the solarium, read as 50 together. Low: the 28 alone. The new terrace is not floor.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201311010935",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 760,
+          "low": 670,
+          "high": 1100
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Discretionary Review analysis and plans, case 2013.0772D, 3332 Folsom Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0772D.pdf"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 5544007",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=5544007"
+        }
+      ],
+      "why": "The roll has 2,230 sq ft after, with 333 of basement; Planning has 1,469 before (the owner's answer 1,448; the old roll 1,100 is too low by the plans). Planning's own figures give 711 and 672 more; the high is for the new basement bedroom not being in them. The new garage is left out.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201312315319",
+      "sized": true,
+      "total": {
+        "squareFeet": 2001,
+        "low": 1900,
+        "high": 2200
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 2001,
+          "low": 1900,
+          "high": 2200
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 7331089",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7331089"
+        },
+        {
+          "title": "Building permit 201312315319",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201312315319"
+        }
+      ],
+      "why": "The roll of 309 Summit Way, the lot made for this house: 2,001 sq ft, as for its row of like houses; a sale notice of one of them, no. 315, says 2,080. The garage is not said to be in it.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201405155817",
+      "sized": true,
+      "total": {
+        "squareFeet": 4400,
+        "low": 4000,
+        "high": 4900
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 4400,
+          "low": 4000,
+          "high": 4900
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The roll gives 99 Summit 2,024 and 101 Summit 2,133 sq ft: 4,157 inside the two homes. An estimate: about 6 percent more for walls. The garage is taken to be out of the roll's figures; no plan of the building was found.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201406269523",
+      "sized": true,
+      "total": {
+        "squareFeet": 101009,
+        "low": 95000,
+        "high": 104000
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 100046,
+          "low": 94000,
+          "high": 103000
+        },
+        {
+          "use": "retail",
+          "squareFeet": 963,
+          "low": 900,
+          "high": 1070
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 3703162",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3703162"
+        },
+        {
+          "title": "Existing Buildings Energy Performance report, 1036 Mission",
+          "url": "https://data.sf.gov/resource/96ck-qcfe.json?parcel_number=3703/162"
+        },
+        {
+          "title": "The architect's page, 1036 Mission",
+          "url": "https://mithun.com/project/1036-mission/"
+        },
+        {
+          "title": "Planning Department record 2014.0103",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2014.0103"
+        }
+      ],
+      "why": "The roll has 101,009 sq ft, the energy report 102,971 and the architect 95,000; there is no garage. Planning gives a shop of 963, fitted out later as 1,068; the rest is homes with their common rooms.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201407252206",
+      "sized": true,
+      "total": {
+        "squareFeet": 6400,
+        "low": 5450,
+        "high": 6600
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 6400,
+          "low": 5450,
+          "high": 6600
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Memo to the Planning Commission, 115-117 Plymouth Avenue, case 2014.1204C, revised plans of 2015",
+          "url": "https://commissions.sfplanning.org/cpcpackets/Memo%20to%20CPC_115-117%20Plymouth%20Ave_CompletePacket.pdf"
+        },
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Planning Department Records - Projects, City open data",
+          "url": "https://data.sf.gov/d/qvu5-m3a2"
+        }
+      ],
+      "why": "The roll has 7,473 sq ft, which is three floors of the drawn 70 by 35 ft and the bays, so the garage is in it: about 1,050 as drawn, 1,480 in the Planning case. Low: the four homes alone, 970, 1,120, 1,120 and 2,240. The shop of the first plans was dropped for a home.",
+      "drawn": {
+        "of": "building",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201410179270",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 961,
+          "low": 100,
+          "high": 1060
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll went from 1,612 to 2,573 sq ft after the job. The permit names as new only an office expansion on the third floor, a powder room and a stair penthouse, and the house had three stories before, so part of the 961 may be lower-floor space the roll had not counted. No source divides it: hence the low.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201501145724",
+      "sized": true,
+      "total": {
+        "squareFeet": 1545,
+        "low": 1400,
+        "high": 1700
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1545,
+          "low": 1400,
+          "high": 1700
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The roll gives 540 Hudson 1,545 sq ft on three stories, built 2019, taken to be without the garage. The range is a tenth.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201501216198",
+      "sized": true,
+      "total": {
+        "squareFeet": 3386,
+        "low": 3047,
+        "high": 3725
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 3386,
+          "low": 3047,
+          "high": 3725
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 7331171",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7331171"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 7331172",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7331172"
+        },
+        {
+          "title": "168 Summit Way, sale listing",
+          "url": "https://vanguardproperties.com/properties/168-summit-way-san-francisco-ca-94132-423728947"
+        }
+      ],
+      "why": "One building of two homes: the roll gives 166 Summit Way 1,547 and 168 Summit Way 1,839 sq ft, and a sale of 168 gives 1,839. These are the homes' own floors; the garage is apart from them.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201504284827",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "industrial",
+          "to": "retail",
+          "squareFeet": 9975,
+          "low": 9500,
+          "high": 11000
+        }
+      ],
+      "documents": [
+        {
+          "title": "Conditional Use packet and motion, case 2014.0703C, 440 Alabama Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2014.0703C.pdf"
+        },
+        {
+          "title": "SocketSite on the grocery at Harrison and 17th",
+          "url": "https://socketsite.com/?p=37800"
+        }
+      ],
+      "why": "Planning's motion: 9,975 gross sq ft of the ground floor turned from production and distribution space into a grocery, its 430 sq ft restaurant in it; the garage of 11,800 is not part. The permit names the use before as office, the motion as industrial, which is taken.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201506290145",
+      "sized": true,
+      "total": {
+        "squareFeet": 2001,
+        "low": 1800,
+        "high": 2200
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 2001,
+          "low": 1800,
+          "high": 2200
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The roll gives 271 Summit 2,001 sq ft, the same as the other houses of its type on the street, taken to be without the garage. The range is a tenth.",
+      "drawn": {
+        "of": "building",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201508285547",
+      "sized": true,
+      "total": {
+        "squareFeet": 2821,
+        "low": 2680,
+        "high": 3147
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 2228,
+          "low": 2100,
+          "high": 2900
+        },
+        {
+          "use": "retail",
+          "squareFeet": 593,
+          "low": 0,
+          "high": 610
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Discretionary Review analysis and plans, case 2015-008813DRP, 2337 Taraval Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2015-008813DRP.pdf"
+        },
+        {
+          "title": "Building permit 202009254961",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202009254961"
+        }
+      ],
+      "why": "The plans' table: floors of 881, 970 and 970 sq ft; the stated 3,147 has 326 of roof deck and stair in it. The shop is 593, the rest homes with halls. Another permit, finished the same day, turned the shop into a home, so its low is 0 and the homes' high takes it in.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201511031507",
+      "sized": true,
+      "total": {
+        "squareFeet": 3386,
+        "low": 3050,
+        "high": 3725
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 3386,
+          "low": 3050,
+          "high": 3725
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "60 Summit Way, PropertyShark",
+          "url": "https://www.propertyshark.com/mason/Property/143197097/60-Summit-Way-San-Francisco-CA-94132/"
+        }
+      ],
+      "why": "One building of two condominiums: the roll has 1,547 sq ft for 60 Summit Way and 1,839 for 62, and the same pair for the buildings beside it. These are the homes' areas; garages appear to be left out.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201511243456",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "unknown",
+          "to": "housing",
+          "squareFeet": 518,
+          "low": 300,
+          "high": 570
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The roll went from 1,171 to 1,689 sq ft after the job, the 518 on the ground floor, where the permit makes a bedroom with half bath. No record says what that floor was before (garage, storage or unfinished). The low allows for a smaller room.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201512114904",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 35,
+          "low": 30,
+          "high": 60
+        }
+      ],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 228,
+          "low": 190,
+          "high": 500
+        }
+      ],
+      "documents": [
+        {
+          "title": "Planning Department record 2016-000265PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2016-000265PRJ"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0480014",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0480014"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0480031",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0480031"
+        }
+      ],
+      "why": "Planning has 35 sq ft of infill at the rear (4,838 to 4,873). The roll's ground floor rooms go from 314 to 577, 263 more, so 228 came from garage or storage. The new home's own lot has 533: the high is for all of it but the infill having been garage level.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201512145003",
+      "sized": true,
+      "total": {
+        "squareFeet": 1527,
+        "low": 1375,
+        "high": 1680
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1527,
+          "low": 1375,
+          "high": 1680
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "594 Hudson Avenue, listing of a home of the same size",
+          "url": "https://www.rubyhome.com/idx/594-hudson-avenue-san-francisco-ca-94124/1804400395_spid/"
+        }
+      ],
+      "why": "The roll gives 532 Hudson 1,527 sq ft on three stories, built 2019; a listing of another three-bedroom home on the street has the same figure. Taken to be without the garage. The range is a tenth.",
+      "drawn": {
+        "of": "building",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201603162175",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        },
+        {
+          "title": "Planning Department records (projects), City open data",
+          "url": "https://data.sfgov.org/d/qvu5-m3a2"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "987-991 Dolores Street, discretionary review, case 2013.0588D",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0588D.pdf"
+        }
+      ],
+      "why": "A studio made in the garage story of a building of about 1,830 sq ft a floor. No source gives the studio's size: the roll stays at 5,205, Planning's record has 5,205 before and after, and the review's plans are of the cottage behind. A later permit made the unit larger.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201605056697",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 130,
+          "low": 117,
+          "high": 143
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The permit's own words: 130 sq ft of habitable area added at the basement by pushing back the retaining wall. The rest of the house's growth on the roll (1,000 to 1,976) belongs to the permit this one revises.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201605318777",
+      "sized": true,
+      "total": {
+        "squareFeet": 45000,
+        "low": 43000,
+        "high": 48109
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 43313,
+          "low": 41261,
+          "high": 46000
+        },
+        {
+          "use": "retail",
+          "squareFeet": 1687,
+          "low": 1546,
+          "high": 1996
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Commission packet, 2015-009279CUAVAR-02, 1433 Bush Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2015-009279CUAVAR-02.pdf"
+        },
+        {
+          "title": "Planning Department project records, 2015-009279PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-009279PRJ"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0670066",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0670066"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0670067",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0670067"
+        }
+      ],
+      "why": "The 2017 packet for the 8-story design gives 47,480 sq ft in all (48,109 in the motion), and its ground floor plan a garage of about 2,480, left out here; the two shops are drawn at 683 and 1,004. Housing is the rest. Planning's record has 41,261 of housing and 1,996 of retail, the low.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201608084486",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "retail",
+          "to": "medical",
+          "squareFeet": 2200,
+          "low": 1600,
+          "high": 2500
+        }
+      ],
+      "documents": [
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        },
+        {
+          "title": "San Francisco Land Use 2023, City open data",
+          "url": "https://data.sf.gov/d/fdfd-xptc"
+        }
+      ],
+      "why": "Estimate. The clinic takes the ground-floor shop of a three-story building with flats above. The main footprint is 2,242 sq ft and the lot 2,500, so the shop is at most about that, less the flats' stairs. The City's land use file has 6,823 of medical floor, about three floors of the footprint, which is not the shop's.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201609016561",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "unknown",
+          "to": "housing",
+          "squareFeet": 1164,
+          "low": 1048,
+          "high": 1400
+        }
+      ],
+      "documents": [
+        {
+          "title": "Building permit 201609016561",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201609016561"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 1238001",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1238001"
+        },
+        {
+          "title": "Planning Department project records, 2016-011957PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2016-011957PRJ"
+        }
+      ],
+      "why": "The permit states the two new homes in the basement, 511 and 653 sq ft; the roll rises by 1,163 (9,750 to 10,913). The high allows for walls and a shared passage. Nothing says what the basement held before, so that use is unknown.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201704133965",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "679 San Jose Avenue, MLSListings",
+          "url": "https://www.mlslistings.com/property/sf426095648/679-san-jose-ave-san-francisco-ca-94110"
+        }
+      ],
+      "why": "A revision that turns part of the garage into a family room. The roll went from 1,025 to 1,698 sq ft, but that 673 is this permit and permit 201604195108 together; the sale listing gives only the whole house, 1,965. Nothing gives the family room's own size.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201705186996",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 2078,
+          "low": 1470,
+          "high": 2617
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department project records, 2017-006765PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2017-006765PRJ"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 6504007",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6504007"
+        }
+      ],
+      "why": "Planning's record of the job goes from 2,296 to 4,374 sq ft. The roll goes from 1,150, which leaves out the lower floor, to 3,767: the high is the roll's own rise, the low the roll's finished size less Planning's size before. Planning's figures may hold the garage, one car before and two after.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201710131184",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department Records - Projects, City open data",
+          "url": "https://data.sf.gov/d/qvu5-m3a2"
+        },
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Building Permits, City open data",
+          "url": "https://data.sf.gov/d/i98e-djp9"
+        }
+      ],
+      "why": "The job puts a kitchen in a den that was already part of the house on its lowest floor and makes it a home of its own. The roll counted that floor, 723 sq ft, before the job was done. Housing stays housing: no floor added, removed or moved.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:201804095869",
+      "sized": true,
+      "total": {
+        "squareFeet": 4400,
+        "low": 3700,
+        "high": 6500
+      },
+      "added": [
+        {
+          "use": "institutional",
+          "squareFeet": 4400,
+          "low": 3700,
+          "high": 6500
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Margaret Hayward Playground, Civic Design Review, 17 July 2017",
+          "url": "https://recpark.sf.gov/DocumentCenter/View/20872/Margaert-Hayward_Presentation_071717"
+        },
+        {
+          "title": "Margaret S. Hayward Playground, the builder's page",
+          "url": "https://www.bothman.com/margaret-s-hayward-playground/"
+        }
+      ],
+      "why": "An estimate measured from the review's floor plans, scaled by the rooms' stated sizes: ground floor about 3,000 sq ft in two parts, basement about 3,100, of which about 1,750 is the garage and its ramp, left out. High: the whole basement counted. Drawn a year before the permit; no stated total was found.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201804136287",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 675,
+          "low": 600,
+          "high": 1020
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor Historical Secured Property Tax Rolls, City open data",
+          "url": "https://data.sf.gov/d/wv5m-vpq2"
+        },
+        {
+          "title": "Planning Department Records - Projects, City open data",
+          "url": "https://data.sf.gov/d/qvu5-m3a2"
+        },
+        {
+          "title": "Building Footprints (2010 LiDAR), City open data",
+          "url": "https://data.sf.gov/d/ynuv-fyni"
+        }
+      ],
+      "why": "The roll went from 2,150 to 2,825 sq ft after the job: 675 for the new ground-floor home, made from the garage (Planning: all parking removed). The lightwell's infill is floor added, but nothing gives its size; it is taken to be inside the 675. High: the whole ground floor, 1,019 by the footprint.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201807104092",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 727,
+          "low": 650,
+          "high": 800
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 7018047",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7018047"
+        },
+        {
+          "title": "Planning Department record 2018-009816PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2018-009816PRJ"
+        }
+      ],
+      "why": "The roll goes from 1,025 sq ft on one floor to 1,752 on two in the first roll after the job: 727 at the ground floor, taken as garage level before. The home stood there without a permit until this one made it lawful; no plan was found.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:201904188411",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [
+        {
+          "from": "parking",
+          "to": "housing",
+          "squareFeet": 1485,
+          "low": 1430,
+          "high": 1625
+        }
+      ],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 1762041",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1762041"
+        },
+        {
+          "title": "Planning Department project records, 2019-005441PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-005441PRJ"
+        }
+      ],
+      "why": "Two homes made in the garage of a 4-unit building. The roll rises by 1,485 sq ft (4,104 to 5,589); Planning's record takes away 1,430 of parking, the low, and adds 1,625 of homes, the high.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201905211306",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 1515,
+          "low": 1360,
+          "high": 1670
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department record 2019-012479PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-012479PRJ"
+        },
+        {
+          "title": "Building permit 201905211306",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201905211306"
+        }
+      ],
+      "why": "Planning's record: homes on the lot go from 1,695 to 3,210 sq ft, the garage below staying at 688: 1,515 for the new three-story house on top of it. The roll does not have the new house yet. One source, so a tenth either way.",
+      "drawn": {
+        "of": "job",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201907297193",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 750,
+          "low": 500,
+          "high": 1410
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Planning Department records (projects), City open data",
+          "url": "https://data.sfgov.org/d/qvu5-m3a2"
+        },
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        }
+      ],
+      "why": "Planning record 2019-013221PRJ: homes 1,488 to 2,764 sq ft and parking 505 to 730 for this permit and the second home's permit 201907297192 together. An estimate of this permit's part: half of the 1,501 sq ft added on two floors, the upper floor. High: the whole project's 1,406, by the 2,894 of the later record 2021-012671PRJ.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:201909121446",
+      "sized": true,
+      "total": {
+        "squareFeet": 69197,
+        "low": 62277,
+        "high": 76117
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 67212,
+          "low": 60491,
+          "high": 73933
+        },
+        {
+          "use": "institutional",
+          "squareFeet": 1985,
+          "low": 1787,
+          "high": 2184
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Hunters View Phase III(A)1, Blocks 14 and 17, loan evaluation, 17 March 2023",
+          "url": "https://media.api.sf.gov/documents/Approved_Hunters_View_HOPE_SF_Vertical_IIIA_Loan_Evaluation_-_LC_3-17-2023_.pdf"
+        },
+        {
+          "title": "Hunters View Phase 3, the architect's page",
+          "url": "https://www.dbarchitect.com/HuntersViewPhase3"
+        }
+      ],
+      "why": "The City's loan evaluation of March 2023, at the start of the work, gives Block 14 67,212 gross sq ft of housing and a learning center of 1,985, and lists the parking apart. Block 17, the other building of the project, is left out.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:201910073782",
+      "sized": true,
+      "total": {
+        "squareFeet": 375030,
+        "low": 356000,
+        "high": 395000
+      },
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 310030,
+          "low": 290000,
+          "high": 335000
+        },
+        {
+          "use": "office",
+          "squareFeet": 50000,
+          "low": 42113,
+          "high": 58000
+        },
+        {
+          "use": "retail",
+          "squareFeet": 15000,
+          "low": 8000,
+          "high": 20000
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Assessor's secured property tax roll, lot 8719B002",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=8719B002"
+        },
+        {
+          "title": "The Canyon at Mission Rock, tower register",
+          "url": "https://www.skyscrapercenter.com/building/the-canyon-at-mission-rock/36144"
+        },
+        {
+          "title": "The Canyon at Mission Rock, the engineer's page",
+          "url": "https://pae-engineers.com/projects/mission-rock-the-canyon"
+        },
+        {
+          "title": "Planning Department, office allocation statistics",
+          "url": "https://SFPlanning.org/sites/default/files/za/Office_Allocation_Stats.pdf"
+        },
+        {
+          "title": "Mission Rock Phase 1 summary, 2013.0208PHA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2013.0208PHA.pdf"
+        },
+        {
+          "title": "Offices leased in The Canyon (SF YIMBY, 2023)",
+          "url": "https://sfyimby.com/2023/09/tech-firm-lease-offices-in-mission-rock-san-francisco.html"
+        }
+      ],
+      "why": "The roll gives the finished tower 375,030 sq ft, a tower register 375,660, an engineer 375,000, the first design 390,000. Office is 50,000 or 58,000 in reports and 42,113 in the City's office count. Retail is an estimate, a quarter of the 60,000 to 70,000 planned for the four buildings of the phase; housing is the rest.",
+      "drawn": {
+        "of": "building",
+        "quarter": 4
+      }
+    },
+    {
+      "id": "permit:202002285698",
+      "sized": true,
+      "total": null,
+      "added": [
+        {
+          "use": "housing",
+          "squareFeet": 277,
+          "low": 205,
+          "high": 305
+        }
+      ],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The permit's own words: 277 sq ft of new conditioned space inside the basement, beside 503 that is only remodeled. The roll's basement goes from 573 to 780, 207 more, which makes the low. Some of it may have been garage: a revision speaks of a garage door opening, but nothing says how much.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    },
+    {
+      "id": "permit:202108106175",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "The permit names an addition at the rear with no size. The roll goes from 1,250 to 2,131 sq ft in 2024, but that takes in the ground floor rooms legalized by a permit of 2017, and nothing parts the two.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:202111152384",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 202111152384",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202111152384"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 0921030",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0921030"
+        }
+      ],
+      "why": "The permit puts a laundry room and its hookups in the apartment building's existing storage space, with no structural change: floor of the same building, refitted for the same homes. The roll's 10,600 sq ft does not change.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:202111162520",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 202111162520",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202111162520"
+        },
+        {
+          "title": "Assessor's secured property tax roll, lot 1174022",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1174022"
+        }
+      ],
+      "why": "The permit turns a home's own first floor storage into rooms joined to the floor above; no floor is built and the use stays a two-family dwelling, so it is read as a refit. No source gives the size of the storage, and the roll stays at 1,448 sq ft for the home.",
+      "drawn": {
+        "of": "job",
+        "quarter": 2
+      }
+    },
+    {
+      "id": "permit:202205254940",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        }
+      ],
+      "why": "A roof carried over an open stairwell to enclose it; no size is given. The roll shows a basement of 162 sq ft from 2023, but a half bath was added by another permit in the same months, so it cannot be laid to this job.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:202212158442",
+      "sized": false,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permits, City open data",
+          "url": "https://data.sfgov.org/d/i98e-djp9"
+        },
+        {
+          "title": "Assessor's secured property tax rolls, City open data",
+          "url": "https://data.sfgov.org/d/wv5m-vpq2"
+        },
+        {
+          "title": "730 22nd Avenue, listing",
+          "url": "https://about.mlslistings.com/property/ml81995805/730-22nd-ave-san-francisco-ca-94121/16928721"
+        }
+      ],
+      "why": "Lightwells filled on two floors and the space under the rear overhang enclosed, with no size given. The listing after the work has 2,543 sq ft and the roll still 1,425, but the roll leaves out ground floor rooms that stood before, so the difference is not this job's.",
+      "drawn": {
+        "of": "job",
+        "quarter": 1
+      }
+    },
+    {
+      "id": "permit:202304246292",
+      "sized": true,
+      "total": null,
+      "added": [],
+      "removed": [],
+      "moved": [],
+      "documents": [
+        {
+          "title": "Building permit 202304246292",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202304246292"
+        },
+        {
+          "title": "Conditional Use packet, case 2014-003153CUA, 2505 Noriega Street",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2014-003153CUA.pdf"
+        },
+        {
+          "title": "Registered business locations, 2505 Noriega Street",
+          "url": "https://data.sf.gov/resource/g8m3-pdis.json?$q=2505%20Noriega"
+        }
+      ],
+      "why": "A refit of a shop of about 2,780 sq ft: bathroom, kitchenette, finishes and lights, nothing added. The words say 'new office', but the permit has retail before and after, and the business registered there since June 2023 is a martial arts gym, which is retail too: every part is 0.",
+      "drawn": {
+        "of": "job",
+        "quarter": 3
+      }
+    }
+  ]
+}

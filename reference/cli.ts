@@ -38,11 +38,13 @@ import { nodeFetcher } from './lib/http';
 import { READERS } from './lib/registry';
 import { dataDir } from './lib/store';
 import { lotsCommand, lotsKeyCommand } from './lots/run';
+import { sizesCommand } from './sizes/cli';
+import { sizesKeyCommand } from './sizes/key';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | archive | restore' +
   ' | build [--force]' +
-  ' | lots [--force] | key [--files evidence|lots|groups|history-things|history-projects] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
+  ' | lots [--force] | key [--files evidence|lots|groups|history-things|history-projects|sizes] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
   ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
@@ -59,7 +61,9 @@ const USAGE =
   ' | history show <permit|case|building>:<id> | project:<id> | lot:<id> | history sample [--seed <text>] [--count <n>] [--kind <kind>]' +
   ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
   ' | imagery greenness <site> --role first|second|earth | imagery check [--dir <dir>]' +
-  ' | imagery take <site> --role first|second|earth';
+  ' | imagery take <site> --role first|second|earth' +
+  ' | sizes [--check] | sizes report [--markdown] | sizes known | sizes show <permit:id>' +
+  ' | sizes <command>';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
@@ -93,7 +97,7 @@ export async function main(argv: string[]): Promise<number> {
       console.error(`key takes nothing or --files <step>\n${USAGE}`);
       return 2;
     }
-    const steps = ['evidence', 'lots', 'groups', 'history-things', 'history-projects'];
+    const steps = ['evidence', 'lots', 'groups', 'history-things', 'history-projects', 'sizes'];
     if (files && (rest.length !== 2 || !steps.includes(rest[1]))) {
       console.error(`key --files takes ${steps.join(', ')}\n${USAGE}`);
       return 2;
@@ -101,6 +105,7 @@ export async function main(argv: string[]): Promise<number> {
     const at = { repoRoot, dataDir: dataDir(repoRoot) };
     if (files && rest[1] === 'lots') return lotsKeyCommand({ ...at, files, ...io });
     if (files && rest[1] === 'groups') return groupsKeyCommand({ ...at, files, ...io });
+    if (files && rest[1] === 'sizes') return sizesKeyCommand({ ...at, files, ...io });
     if (files && rest[1].startsWith('history-'))
       return historyKeyCommand({
         ...at,
@@ -109,12 +114,15 @@ export async function main(argv: string[]): Promise<number> {
       });
     const code = await keyCommand({ ...at, files, ...io });
     if (files || code !== 0) return code;
-    // The lots, groups and history lines follow the evidence's, except when only its files are asked for.
+    // The later steps' lines follow the evidence's, except when only its files are asked for.
     const lots = lotsKeyCommand({ ...at, files: false, ...io });
     if (lots !== 0) return lots;
     const groups = groupsKeyCommand({ ...at, files: false, ...io });
-    return groups === 0 ? historyKeyCommand({ ...at, step: null, ...io }) : groups;
+    if (groups !== 0) return groups;
+    const history = historyKeyCommand({ ...at, step: null, ...io });
+    return history === 0 ? sizesKeyCommand({ ...at, files: false, ...io }) : history;
   }
+  if (command === 'sizes') return sizesCommand(rest, { repoRoot, dataDir: dataDir(repoRoot) });
   if (command === 'build') {
     try {
       const built = await buildEvidence({

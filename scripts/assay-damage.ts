@@ -53,7 +53,7 @@ const axisOf = (side: Side): 0 | 1 => (side[1] === 'x' ? 0 : 1);
 const signOf = (side: Side): 1 | -1 => (side[0] === '+' ? 1 : -1);
 
 /** A ring's part that is not past `at` towards the side. */
-function cutRing(ring: Point2[], side: Side, at: number): Point2[] {
+export function cutRing(ring: Point2[], side: Side, at: number): Point2[] {
   const [axis, sign] = [axisOf(side), signOf(side)];
   const past = (p: Point2) => sign * (p[axis] - at);
   return ring.flatMap((p, i) => {
@@ -92,13 +92,23 @@ export const without =
       return [{ name: s.name, levels: end < 0 ? levels : levels.slice(0, end) }];
     });
 
+/** Along the side's axis, a place past `at` towards the side as it stands `out` metres further out. */
+const movedPast = (side: Side, at: number, out: number) => {
+  const sign = signOf(side);
+  return (v: number) => (sign * (v - at) > 0 ? v + sign * out : v);
+};
+
+export const movedPoint = (side: Side, at: number, out: number) => {
+  const [axis, to] = [axisOf(side), movedPast(side, at, out)];
+  return (p: Point2) => p.map((v, k) => (k === axis ? to(v) : v)) as Point2;
+};
+
 /** Every corner past `at` towards the side stands so much further out. */
 export const moved =
   (side: Side, at: number, out: number): Change =>
   (solids) => {
-    const [axis, sign] = [axisOf(side), signOf(side)];
-    const to = (v: number) => (sign * (v - at) > 0 ? v + sign * out : v);
-    const point = (p: Point2) => p.map((v, k) => (k === axis ? to(v) : v)) as Point2;
+    const [axis, to] = [axisOf(side), movedPast(side, at, out)];
+    const point = movedPoint(side, at, out);
     return solids.map((s) => {
       if (isBox(s))
         return { ...s, box: s.box.map((v, k) => (k % 3 === axis ? to(v) : v)) as typeof s.box };

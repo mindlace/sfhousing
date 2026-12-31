@@ -1,0 +1,3767 @@
+{
+  "readings": [
+    {
+      "id": "permit:200102142070#rooms_1",
+      "right": "none",
+      "why": "The form and the City's permits for the lot show a store building, retail and office, with no rooms.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0285 lot 005",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0285&lot=005"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200102142070#rooms_2",
+      "right": "none",
+      "why": "A seismic upgrade of the store building; the City's permits for the lot show only retail and office after it, and the hotel of the tied case is other work.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0285 lot 005",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0285&lot=005"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200106050697#rooms_1",
+      "right": "unsure",
+      "why": "A revision of the plans of a three-story shop and apartment building; permits show a one-story shop at the address until the building went up under a permit of 2002, so what stood just before is not settled.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 2473 lot 048: 1209 Vicente, a new building of family dwellings filed in 1998, built as retail and apartments under 200202269985",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=2473&lot=048"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200106050697#rooms_2",
+      "right": "homes",
+      "why": "The building as revised is the one of family dwellings over a shop: the permits of 1998 and 2002 at the address say family dwelling and apartment.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 2473 lot 048: 1209 Vicente, a new building of family dwellings filed in 1998, built as retail and apartments under 200202269985",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=2473&lot=048"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200106191922#rooms_1",
+      "right": "none",
+      "why": "New five-story building: restaurant, office, hotel and guest rooms in the permit's words. Planning 2000.1006 has 9 residential hotel rooms beside tourist rooms, a restaurant and administrative space; Motions 14876 and 14983 as quoted in the 2009.0342C packet give 24 tourist hotel rooms and 9 residential hotel units.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200106191922#rooms_2",
+      "right": "both",
+      "why": "New five-story building: restaurant, office, hotel and guest rooms in the permit's words. Planning 2000.1006 has 9 residential hotel rooms beside tourist rooms, a restaurant and administrative space; Motions 14876 and 14983 as quoted in the 2009.0342C packet give 24 tourist hotel rooms and 9 residential hotel units.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200204255037#rooms_1",
+      "right": "both",
+      "why": "The description says eight vacant tourist guest rooms and three dwelling units.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200204255037#rooms_2",
+      "right": "homes",
+      "why": "The description turns the building into a two family residence.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200207181803#rooms_1",
+      "right": "night",
+      "why": "Grove Inn, a bed and breakfast: a new third floor for the owner's apartment and the basement made a four-car garage. Planning 2002.1042: existing two-story bed and breakfast, addition to contain owner's apartment; the 2007.1486V notice calls it a 21-unit tourist hotel and the addition a private penthouse apartment. So the hotel holds a home once the work is done.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200207181803#rooms_2",
+      "right": "both",
+      "why": "Grove Inn, a bed and breakfast: a new third floor for the owner's apartment and the basement made a four-car garage. Planning 2002.1042: existing two-story bed and breakfast, addition to contain owner's apartment; the 2007.1486V notice calls it a 21-unit tourist hotel and the addition a private penthouse apartment. So the hotel holds a home once the work is done.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200208194350#rooms_1",
+      "right": "none",
+      "why": "Upper floors of an office building; the description converts them from office, and Planning calls it an office building.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2002.0951: partial conversion of office building to 10 dwelling units",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2002.0951"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200208194350#rooms_2",
+      "right": "homes",
+      "why": "Second to fourth floors and mezzanine become apartments; Planning says ten dwelling units.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2002.0951: partial conversion of office building to 10 dwelling units",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2002.0951"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200211212047#rooms_1",
+      "right": "night",
+      "why": "A fitness room of a large tourist hotel becomes guest rooms; the description speaks of guest rooms only.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200211212047#rooms_2",
+      "right": "night",
+      "why": "Four more guest rooms in the same tourist hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200302056801#rooms_1",
+      "right": "homes",
+      "why": "The community center of Britton Courts, 92 affordable rental homes at 1250 Sunnydale.",
+      "documents": [
+        {
+          "title": "Affordable Housing Hub, Britton Courts",
+          "url": "https://affordablehousinghub.org/housing/california/san-francisco-county/san-francisco/britton-courts-27175-lihtc"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200302056801#rooms_2",
+      "right": "homes",
+      "why": "The community center of Britton Courts, 92 affordable rental homes at 1250 Sunnydale. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Affordable Housing Hub, Britton Courts",
+          "url": "https://affordablehousinghub.org/housing/california/san-francisco-county/san-francisco/britton-courts-27175-lihtc"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200304021254#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot call the old building retail and SRO, which are the nine rooms on this form.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3616 lot 061",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3616&lot=061"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200304021254#rooms_2",
+      "right": "both",
+      "why": "The City's permits for the lot correct the finished building's rooms to nine SRO and 24 tourist.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3616 lot 061",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3616&lot=061"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200308051235#rooms_1",
+      "right": "none",
+      "why": "The old Chronicle building as an office building with shops; the description converts existing offices.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200308051235#rooms_2",
+      "right": "both",
+      "why": "Planning says the finished building held 57 dwelling units and 44 timeshare hotel units, the latter approved as a new hotel.",
+      "documents": [
+        {
+          "title": "Planning Commission packet, 690 Market Street, 2013.1601XV",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2013.1601XV.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200312172519#rooms_1",
+      "right": "both",
+      "why": "The City's permits for the lot count 68 tourist rooms, 23 residential rooms and one apartment; this seismic work does not say it changed the mix.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0326 lot 018",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0326&lot=018"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200312172519#rooms_2",
+      "right": "both",
+      "why": "A seismic retrofit and repair; the City's later permit for the lot counts 68 tourist rooms, 23 residential rooms and one apartment.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0326 lot 018",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0326&lot=018"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200401234693#rooms_1",
+      "right": "homes",
+      "why": "1400 Geary is The Sequoias, a retirement community whose residents live in its 300 apartments.",
+      "documents": [
+        {
+          "title": "Heller Manus Architects, The Sequoias San Francisco",
+          "url": "https://www.hellermanus.com/the-sequoias-san-francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200401234693#rooms_2",
+      "right": "homes",
+      "why": "1400 Geary is The Sequoias, a retirement community whose residents live in its 300 apartments. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Heller Manus Architects, The Sequoias San Francisco",
+          "url": "https://www.hellermanus.com/the-sequoias-san-francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200408060850#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot call it the vacant SRO Delta Hotel under renovation; the form is a residential hotel.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3703 lot 029",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3703&lot=029"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200408060850#rooms_2",
+      "right": "homes",
+      "why": "The Human Services Agency's 2009 report lists Bayanihan House at 88 6th St, 152 units, as supportive housing.",
+      "documents": [
+        {
+          "title": "Human Services Agency report on single room occupancy hotels, 2009",
+          "url": "https://default.sfplanning.org/legislative_changes/HSA_Report_on_SROs_2009.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200411139110#rooms_1",
+      "right": "night",
+      "why": "A one-story motel building of nine rooms; Planning calls the site Travelodge buildings.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200411139110#rooms_2",
+      "right": "none",
+      "why": "The motel building is demolished.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200504129782#rooms_1",
+      "right": "homes",
+      "why": "Paper change of occupancy, 13 rooms to one family, no construction. The form says tourist hotel; SocketSite: built as one house, a boarding house from the 1940s (Baker Acres), its tenants out under the Ellis Act in 2002, and permits of 1983 to 2005 call it apartments or a group residence. A home before and after.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200504129782#rooms_2",
+      "right": "homes",
+      "why": "Paper change of occupancy, 13 rooms to one family, no construction. The form says tourist hotel; SocketSite: built as one house, a boarding house from the 1940s (Baker Acres), its tenants out under the Ellis Act in 2002, and permits of 1983 to 2005 call it apartments or a group residence. A home before and after.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:200508109979#rooms_1",
+      "right": "homes",
+      "why": "The description says hotel guestrooms, but the City's complaints for the lot show residential hotel inspections and call it a boarding house before it became a single family home.",
+      "documents": [
+        {
+          "title": "DataSF building complaints, block 0537 lot 015",
+          "url": "https://data.sfgov.org/resource/gm2e-bten.json?block=0537&lot=015"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200508109979#rooms_2",
+      "right": "homes",
+      "why": "The description makes it one single family dwelling.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200508251274#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200508251274#rooms_2",
+      "right": "homes",
+      "why": "Built as three stories of 35 dwelling units.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200604189222#rooms_1",
+      "right": "night",
+      "why": "The description says the building demolished is a tourist hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200604189222#rooms_2",
+      "right": "none",
+      "why": "The building is demolished.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200612129712#rooms_1",
+      "right": "homes",
+      "why": "Three-story shop building with six congregate dwelling units on its second floor, once a convent's; Planning speaks of eliminating dwelling units.",
+      "documents": [
+        {
+          "title": "Planning Commission calendar of 2007, item 2006.1464CX, 46-54 Geary Street",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=777.html"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200612129712#rooms_2",
+      "right": "homes",
+      "why": "This permit is the shell and seismic retrofit alone, six homes before and after; the dwellings go under a separate permit, 200612129721, done once the retrofit is complete.",
+      "documents": [
+        {
+          "title": "Planning Commission calendar of 2007, item 2006.1464CX, 46-54 Geary Street",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/index.aspx-page=777.html"
+        },
+        {
+          "title": "DataSF Building Permits, 200612129721: apartments to retail, upon completion of the retrofit",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=200612129721"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200612290758#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot show apartments over the shop.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 1218 lot 001",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=1218&lot=001"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:200612290758#rooms_2",
+      "right": "homes",
+      "why": "Only the shop changes; the City's permits for the lot show the apartments above as before.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 1218 lot 001",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=1218&lot=001"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201009291867#rooms_1",
+      "right": "both",
+      "why": "Hotel Fusion: a new story between the 1st and 2nd for hotel offices, and meeting, breakfast and fitness rooms in vacant street-level space whose last use is not said. The hotel holds both kinds of room: 77 residential and 67 tourist (Planning 2002.0312); Motion 17610 of 2008 and permit 200905128256 of 2009 turned 65 residential rooms to tourist use, which leaves 12 residential beside 112 tourist rooms in 2010 (Planning memo 2016-014590CRV). Restaurant and shops below.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201009291867#rooms_2",
+      "right": "both",
+      "why": "Hotel Fusion: a new story between the 1st and 2nd for hotel offices, and meeting, breakfast and fitness rooms in vacant street-level space whose last use is not said. The hotel holds both kinds of room: 77 residential and 67 tourist (Planning 2002.0312); Motion 17610 of 2008 and permit 200905128256 of 2009 turned 65 residential rooms to tourist use, which leaves 12 residential beside 112 tourist rooms in 2010 (Planning memo 2016-014590CRV). Restaurant and shops below.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201011185254#rooms_1",
+      "right": "homes",
+      "why": "Sprinklers moved for the rebuilding of a vacant 59-room residential hotel into 52 supportive rooms. Planning 2007.1282: the City buys the vacant hotel for transitional housing; Mission Local 2012 on its opening as Casa Quezada. Homes on both sides.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201011185254#rooms_2",
+      "right": "homes",
+      "why": "Sprinklers moved for the rebuilding of a vacant 59-room residential hotel into 52 supportive rooms. Planning 2007.1282: the City buys the vacant hotel for transitional housing; Mission Local 2012 on its opening as Casa Quezada. Homes on both sides.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201011305796#rooms_1",
+      "right": "homes",
+      "why": "A residential building of 14 guest rooms; Planning's file says it was a residential care facility, then permitted as an SRO, and stood vacant at the end.",
+      "documents": [
+        {
+          "title": "Planning Department, historic review of 80 Julian Avenue, 2009.1095E",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/ftp/files/Commission/HPCPackets/2009.1095E.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201011305796#rooms_2",
+      "right": "none",
+      "why": "The building is demolished.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201106087728#rooms_1",
+      "right": "night",
+      "why": "The work is in the hotel fitness center of the Westin St. Francis, a tourist hotel at 335 Powell by its Wikipedia page.",
+      "documents": [
+        {
+          "title": "Westin St. Francis (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Westin_St._Francis"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201106087728#rooms_2",
+      "right": "night",
+      "why": "Only the fitness center of the Westin St. Francis changes; the hotel's rooms stay as they were, by its Wikipedia page a tourist hotel.",
+      "documents": [
+        {
+          "title": "Westin St. Francis (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Westin_St._Francis"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201206202986#rooms_1",
+      "right": "night",
+      "why": "55 Fifth Street is the Hotel Milano, reopened as the Hotel Zetta with 116 rooms: guest rooms of a tourist hotel, eight of them added by this work.",
+      "documents": [
+        {
+          "title": "Hotel Executive, Hotel Zetta set to open in San Francisco",
+          "url": "https://www.hotelexecutive.com/newswire/43681/hotel-zetta-set-to-open-in-san-francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201206202986#rooms_2",
+      "right": "night",
+      "why": "55 Fifth Street is the Hotel Milano, reopened as the Hotel Zetta with 116 rooms: guest rooms of a tourist hotel, eight of them added by this work. The added rooms are guest rooms too.",
+      "documents": [
+        {
+          "title": "Hotel Executive, Hotel Zetta set to open in San Francisco",
+          "url": "https://www.hotelexecutive.com/newswire/43681/hotel-zetta-set-to-open-in-san-francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201207023925#rooms_1",
+      "right": "homes",
+      "why": "Planning's notice 2012.1244V, which names this permit, calls it a group housing building of 44 bedrooms.",
+      "documents": [
+        {
+          "title": "Planning Department notice 2012.1244V",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/ftp/files/notice/2012.1244V.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201207023925#rooms_2",
+      "right": "homes",
+      "why": "Planning's notice 2012.1244V has two shared kitchens become two more residential bedrooms of the group housing.",
+      "documents": [
+        {
+          "title": "Planning Department notice 2012.1244V",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/ftp/files/notice/2012.1244V.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201211154306#rooms_1",
+      "right": "night",
+      "why": "A shop front in the building of the Powell Hotel, a tourist hotel, later the Axiom.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0330 lot 004: hotel guest rooms of the Powell Hotel at 33 Powell and 28 Cyril Magnin",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0330&lot=004"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201211154306#rooms_2",
+      "right": "night",
+      "why": "A shop front in the building of the Powell Hotel, a tourist hotel, later the Axiom. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0330 lot 004: hotel guest rooms of the Powell Hotel at 33 Powell and 28 Cyril Magnin",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0330&lot=004"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201211204640#rooms_1",
+      "right": "night",
+      "why": "The City's permits for the lot count 90 tourist rooms.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0285 lot 004",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0285&lot=004"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201211204640#rooms_2",
+      "right": "night",
+      "why": "Only windows are replaced; the City's permits for the lot count 90 tourist rooms.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0285 lot 004",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0285&lot=004"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201301238540#rooms_1",
+      "right": "night",
+      "why": "The description changes the use from hotel; Planning says the Star Motel, a tourist motel, though a university had housed students in it since 2007 with no permit.",
+      "documents": [
+        {
+          "title": "Planning Department, 2008.0586E, Academy of Art University Existing Sites Technical Memorandum, Volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201301238540#rooms_2",
+      "right": "homes",
+      "why": "Changed to group housing, for a university's students.",
+      "documents": [
+        {
+          "title": "Planning Department, 2008.0586E, Academy of Art University Existing Sites Technical Memorandum, Volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201306179736#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot revise the rooms to 154 residential bedrooms with no tourist rooms, and this permit revises that one.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0323 lot 015",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0323&lot=015"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201306179736#rooms_2",
+      "right": "homes",
+      "why": "The Arlington Hotel's page at Mercy Housing calls it supportive housing; the City's permits for the lot say no tourist rooms.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0323 lot 015",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0323&lot=015"
+        },
+        {
+          "title": "Mercy Housing: Arlington Hotel",
+          "url": "https://www.mercyhousing.org/california/arlington-hotel/"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201309096269#rooms_1",
+      "right": "homes",
+      "why": "Planning's case of 2013 expands an existing homeless shelter at this address, beside the day care on the form.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2013.0586C: conditional use to expand an existing homeless shelter",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2013.0586C"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201309096269#rooms_2",
+      "right": "homes",
+      "why": "The description adds a residential shelter on the first and second floors.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201311222691#rooms_1",
+      "right": "none",
+      "why": "Read in part 1 from public documents.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201311222691#rooms_2",
+      "right": "night",
+      "why": "Read in part 1 from public documents.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201312204722#rooms_1",
+      "right": "night",
+      "why": "The description speaks of hotel rooms and the form is a tourist hotel of more than a thousand rooms.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201312204722#rooms_2",
+      "right": "night",
+      "why": "Sprinklers for new hotel rooms in the same tourist hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201405145770#rooms_1",
+      "right": "night",
+      "why": "The restaurant and meeting rooms of 501 Geary, the Hotel Monaco, later The Marker, a tourist hotel.",
+      "documents": [
+        {
+          "title": "Hotel Executive, Kimpton's Hotel Monaco in San Francisco completes renovation",
+          "url": "https://hotelexecutive.com/newswire/44219/kimptons-201-room-hotel-monaco-in-san-francisco-completes-renovation"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201405145770#rooms_2",
+      "right": "night",
+      "why": "The restaurant and meeting rooms of 501 Geary, the Hotel Monaco, later The Marker, a tourist hotel. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Hotel Executive, Kimpton's Hotel Monaco in San Francisco completes renovation",
+          "url": "https://hotelexecutive.com/newswire/44219/kimptons-201-room-hotel-monaco-in-san-francisco-completes-renovation"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201405286921#rooms_1",
+      "right": "night",
+      "why": "The description speaks of guestrooms, meeting rooms and offices of a hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201405286921#rooms_2",
+      "right": "night",
+      "why": "Seven more guestrooms in the same hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201406107946#rooms_1",
+      "right": "homes",
+      "why": "1055 Pine is a residential hotel by Planning's account, used as student group housing; the permit legalizes the number of housing units.",
+      "documents": [
+        {
+          "title": "Planning Department, 2008.0586E, Academy of Art University Existing Sites Technical Memorandum, Volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201406107946#rooms_2",
+      "right": "homes",
+      "why": "1055 Pine is a residential hotel by Planning's account, used as student group housing; the permit legalizes the number of housing units. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Planning Department, 2008.0586E, Academy of Art University Existing Sites Technical Memorandum, Volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201407100977#rooms_1",
+      "right": "homes",
+      "why": "The Dorel: part of a ground-floor shop space becomes a lounge for the residents of the residential hotel. All 36 rooms are residential (Planning's land use file; DBI residential hotel complaints of 2017 and 2025). Shops stay on the ground floor.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201407100977#rooms_2",
+      "right": "homes",
+      "why": "The Dorel: part of a ground-floor shop space becomes a lounge for the residents of the residential hotel. All 36 rooms are residential (Planning's land use file; DBI residential hotel complaints of 2017 and 2025). Shops stay on the ground floor.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201407312671#rooms_1",
+      "right": "night",
+      "why": "The City's permits for the lot say 669 guest rooms and no dwelling units.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3706 lot 074",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3706&lot=074"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201407312671#rooms_2",
+      "right": "night",
+      "why": "Sprinkler work only; the City's permits for the lot count guest rooms and no dwelling units after it.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3706 lot 074",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3706&lot=074"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201411262650#rooms_1",
+      "right": "none",
+      "why": "A tower crane for a new building; the lot is vacant before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201411262650#rooms_2",
+      "right": "night",
+      "why": "The building of site permit 201306280783 is a hotel of guest rooms, opened as the Hotel VIA.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, 201306280783: erect 12 stories of hotel",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201306280783"
+        },
+        {
+          "title": "Hotel Online, Hotel VIA plans spring opening, March 2017",
+          "url": "https://www.hotel-online.com/news/independently-owned-and-operated-hotel-via-plans-spring-opening-in-south"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201504143560#rooms_1",
+      "right": "night",
+      "why": "The description speaks of guestrooms, meeting rooms and a fitness center of a hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201504143560#rooms_2",
+      "right": "night",
+      "why": "King guestrooms are added in the same hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201505216911#rooms_1",
+      "right": "night",
+      "why": "The facade of the Harbor Court Hotel on Steuart Street, a tourist hotel of 131 rooms.",
+      "documents": [
+        {
+          "title": "Historic Hotels of America, Harbor Court Hotel",
+          "url": "https://www.historichotels.org/us/hotels-resorts/harbor-court-hotel"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201505216911#rooms_2",
+      "right": "night",
+      "why": "The facade of the Harbor Court Hotel on Steuart Street, a tourist hotel of 131 rooms. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Historic Hotels of America, Harbor Court Hotel",
+          "url": "https://www.historichotels.org/us/hotels-resorts/harbor-court-hotel"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201505277223#rooms_1",
+      "right": "night",
+      "why": "The description speaks of a hotel's conference rooms, guestrooms and fitness room.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201505277223#rooms_2",
+      "right": "night",
+      "why": "Two conference rooms become five guestrooms of the same hotel.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201507313070#rooms_1",
+      "right": "homes",
+      "why": "The CW Hotel above a night club: City permits call it a residential hotel and SRO, and tenants live in its rooms.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 3753 lot 145: grab bars in SRO at CW Hotel, residential hotel",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3753&lot=145"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201507313070#rooms_2",
+      "right": "homes",
+      "why": "The CW Hotel above a night club: City permits call it a residential hotel and SRO, and tenants live in its rooms. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 3753 lot 145: grab bars in SRO at CW Hotel, residential hotel",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=3753&lot=145"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201508315670#rooms_1",
+      "right": "both",
+      "why": "The description names the Four Seasons hotel; its Wikipedia page puts 277 guest rooms and 142 condominiums in the one tower.",
+      "documents": [
+        {
+          "title": "Four Seasons Hotel, San Francisco (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Four_Seasons_Hotel,_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201508315670#rooms_2",
+      "right": "both",
+      "why": "Only an antenna is added; the tower keeps the hotel's rooms and the condominiums of its Wikipedia page.",
+      "documents": [
+        {
+          "title": "Four Seasons Hotel, San Francisco (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Four_Seasons_Hotel,_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201511021403#rooms_1",
+      "right": "both",
+      "why": "The Hotel des Arts: the ordinance of 2025 counts 38 residential hotel rooms among its 51, and the permit speaks of tourist guest rooms.",
+      "documents": [
+        {
+          "title": "Ordinance 44-25, 447 Bush Street, residential hotel rooms to tourist hotel rooms",
+          "url": "https://sfbos.org/sites/default/files/o0044-25.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201511021403#rooms_2",
+      "right": "both",
+      "why": "One tourist guest room is added; the 38 residential rooms stay until the ordinance of 2025.",
+      "documents": [
+        {
+          "title": "Ordinance 44-25, 447 Bush Street, residential hotel rooms to tourist hotel rooms",
+          "url": "https://sfbos.org/sites/default/files/o0044-25.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201511051802#rooms_1",
+      "right": "unsure",
+      "why": "The form says tourist hotel, other City permits for the lot say apartments, and a City complaint speaks of an apartment and not a tourist hotel room.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0326 lot 001",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0326&lot=001"
+        },
+        {
+          "title": "DataSF building complaints, block 0326 lot 001",
+          "url": "https://data.sfgov.org/resource/gm2e-bten.json?block=0326&lot=001"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201511051802#rooms_2",
+      "right": "unsure",
+      "why": "Only antennas change, so the rooms are as before: City permits and a City complaint for the lot disagree on hotel or apartments.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0326 lot 001",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0326&lot=001"
+        },
+        {
+          "title": "DataSF building complaints, block 0326 lot 001",
+          "url": "https://data.sfgov.org/resource/gm2e-bten.json?block=0326&lot=001"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201511303755#rooms_1",
+      "right": "night",
+      "why": "A tourist hotel of 225 rooms (Bisnow) with a restaurant and a bar.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201511303755#rooms_2",
+      "right": "night",
+      "why": "A tourist hotel of 225 rooms (Bisnow) with a restaurant and a bar.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201512185498#rooms_1",
+      "right": "night",
+      "why": "1100 Market is the Renoir Hotel, reopened as the Proper Hotel: guest rooms of a tourist hotel.",
+      "documents": [
+        {
+          "title": "National Park Service, tax incentive appeal, Renoir Hotel, 2020",
+          "url": "https://www.nps.gov/subjects/taxincentives/upload/appeal-2020-renoir-hotel.pdf"
+        },
+        {
+          "title": "DataSF Building Permits, block 0351 lot 001: upgrade of existing guest rooms, tourist hotel",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0351&lot=001"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201512185498#rooms_2",
+      "right": "night",
+      "why": "1100 Market is the Renoir Hotel, reopened as the Proper Hotel: guest rooms of a tourist hotel. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "National Park Service, tax incentive appeal, Renoir Hotel, 2020",
+          "url": "https://www.nps.gov/subjects/taxincentives/upload/appeal-2020-renoir-hotel.pdf"
+        },
+        {
+          "title": "DataSF Building Permits, block 0351 lot 001: upgrade of existing guest rooms, tourist hotel",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0351&lot=001"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201608114810#rooms_1",
+      "right": "homes",
+      "why": "Rectory made classrooms of Presidio Knolls School. Before is given as the last lawful use, housing, not the preschool. Never a hotel; the form says residential hotel.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201608114810#rooms_2",
+      "right": "none",
+      "why": "Rectory made classrooms of Presidio Knolls School. Before is given as the last lawful use, housing, not the preschool. Never a hotel; the form says residential hotel.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201611152731#rooms_1",
+      "right": "both",
+      "why": "The City's permits for the lot count residential rooms that remain and an SRO count, and its complaints ask for the residential hotel usage report, in a building the form calls a tourist hotel.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0330 lot 014",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0330&lot=014"
+        },
+        {
+          "title": "DataSF building complaints, block 0330 lot 014",
+          "url": "https://data.sfgov.org/resource/gm2e-bten.json?block=0330&lot=014"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201611152731#rooms_2",
+      "right": "both",
+      "why": "The City's permits for the lot say the residential rooms remain the same and the SRO count is not reduced; the other rooms are the tourist hotel's.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0330 lot 014",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0330&lot=014"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201702219754#rooms_1",
+      "right": "none",
+      "why": "A vacant office building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201702219754#rooms_2",
+      "right": "night",
+      "why": "Converted into a hotel with a bar; Planning authorized a tourist hotel of 77 rooms.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2016-005799CUA: conversion of a vacant office building into a tourist hotel",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=2016-005799CUA"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201708104423#rooms_1",
+      "right": "night",
+      "why": "Westin St. Francis: administrative offices of the hotel become 13 guest rooms, and the light well is widened to its old size by taking out filled-in floor (Planning 2017-014443). The offices served the hotel, so its floor keeps its use. Restaurants and shops by their permits.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201708104423#rooms_2",
+      "right": "night",
+      "why": "Westin St. Francis: administrative offices of the hotel become 13 guest rooms, and the light well is widened to its old size by taking out filled-in floor (Planning 2017-014443). The offices served the hotel, so its floor keeps its use. Restaurants and shops by their permits.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201801057916#rooms_1",
+      "right": "night",
+      "why": "Antennas on a motel, the Economy Inn or Knights Inn at 1 Richardson, 20 to 23 rooms (Kayak; LoopNet lists it as a motel). Nothing else is recorded in it.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201801057916#rooms_2",
+      "right": "night",
+      "why": "Antennas on a motel, the Economy Inn or Knights Inn at 1 Richardson, 20 to 23 rooms (Kayak; LoopNet lists it as a motel). Nothing else is recorded in it.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201801310073#rooms_1",
+      "right": "night",
+      "why": "The City's permits for the lot show a tourist hotel on the top floors, over offices.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0261 lot 017",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0261&lot=017"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201801310073#rooms_2",
+      "right": "night",
+      "why": "Bicycle and fitness rooms for the offices; the City's permits for the lot show the hotel's guestrooms above as before.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0261 lot 017",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0261&lot=017"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201802010118#rooms_1",
+      "right": "homes",
+      "why": "Sycamore Hotel: two accessory homes on the 1st floor. 24 residential rooms (Planning's land use file) and DBI residential hotel inspections; no tourist rooms found.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201802010118#rooms_2",
+      "right": "homes",
+      "why": "Sycamore Hotel: two accessory homes on the 1st floor. 24 residential rooms (Planning's land use file) and DBI residential hotel inspections; no tourist rooms found.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201802282440#rooms_1",
+      "right": "homes",
+      "why": "A three-story building of flats: permits to 2006 say apartments and group residence, the roll says flats and Planning counts a dwelling; only this form says hotel.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 1177 lot 021A: apartments at 1596 and 1598 Fulton",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1177&lot=021A"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 1177021A: flats and duplex",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1177021A"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201802282440#rooms_2",
+      "right": "homes",
+      "why": "A three-story building of flats: permits to 2006 say apartments and group residence, the roll says flats and Planning counts a dwelling; only this form says hotel. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 1177 lot 021A: apartments at 1596 and 1598 Fulton",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1177&lot=021A"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 1177021A: flats and duplex",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1177021A"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201806111574#rooms_1",
+      "right": "night",
+      "why": "The work is in a massage shop of the hotel at 1250 Columbus, which the assessor's roll lists as a hotel; the form's 285 rooms are the hotel's.",
+      "documents": [
+        {
+          "title": "DataSF assessor roll, parcel 0028016",
+          "url": "https://data.sfgov.org/resource/wv5m-vpq2.json?parcel_number=0028016"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201806111574#rooms_2",
+      "right": "night",
+      "why": "Only the shop changes; the assessor's roll lists the building as a hotel.",
+      "documents": [
+        {
+          "title": "DataSF assessor roll, parcel 0028016",
+          "url": "https://data.sfgov.org/resource/wv5m-vpq2.json?parcel_number=0028016"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201811307127#rooms_1",
+      "right": "night",
+      "why": "The Clift Hotel at 495 Geary, a tourist hotel by name and by Planning's record.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0316013: hotel",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0316013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201811307127#rooms_2",
+      "right": "night",
+      "why": "The Clift Hotel at 495 Geary, a tourist hotel by name and by Planning's record. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0316013: hotel",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0316013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201902082536#rooms_1",
+      "right": "night",
+      "why": "The description speaks of hotel guests, guest rooms and a hotel office.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201902082536#rooms_2",
+      "right": "night",
+      "why": "Guest rooms and the fitness room are renovated for hotel guests.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201906264455#rooms_1",
+      "right": "homes",
+      "why": "Baldwin House, which Planning calls a residential hotel of 188 rooms with tenants.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2022-002072PRJ: Baldwin House, a 188-room residential hotel, 74 6th Street",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2022-002072PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201906264455#rooms_2",
+      "right": "homes",
+      "why": "A dwelling for the manager is added to the residential hotel.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2022-002072PRJ: Baldwin House, a 188-room residential hotel, 74 6th Street",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2022-002072PRJ"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201908068079#rooms_1",
+      "right": "both",
+      "why": "The Cable Car Hotel above holds both kinds of room: the Planning 2019-001048CUA table gives 50 SRO dwelling units and 19 hotel rooms, a DBI notice of 2017-08-29 is about residential rooms let to tourists, and travel sites sell rooms by the night.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201908068079#rooms_2",
+      "right": "both",
+      "why": "The Cable Car Hotel above holds both kinds of room: the Planning 2019-001048CUA table gives 50 SRO dwelling units and 19 hotel rooms, a DBI notice of 2017-08-29 is about residential rooms let to tourists, and travel sites sell rooms by the night.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201910215015#rooms_1",
+      "right": "night",
+      "why": "The description corrects the count to 669 guest rooms and no dwelling units, the manager's unit having gone under an earlier permit.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201910215015#rooms_2",
+      "right": "night",
+      "why": "The description and the form leave guest rooms only, 681 of them, with no dwelling units.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201911147319#rooms_1",
+      "right": "none",
+      "why": "The Hearst Building, an office building with shops.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201911147319#rooms_2",
+      "right": "night",
+      "why": "Converted to a hotel of 135 guest rooms.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201912190070#rooms_1",
+      "right": "night",
+      "why": "The description says this hotel; the Wikipedia page of the InterContinental at 888 Howard gives it 550 guest rooms.",
+      "documents": [
+        {
+          "title": "InterContinental San Francisco (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/InterContinental_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201912190070#rooms_2",
+      "right": "night",
+      "why": "Only a canopy is added to the hotel, the InterContinental of the Wikipedia page.",
+      "documents": [
+        {
+          "title": "InterContinental San Francisco (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/InterContinental_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201912300951#rooms_1",
+      "right": "night",
+      "why": "A hotel's offices become exercise rooms at 50 8th Street, the Holiday Inn Civic Center, then the BEI Hotel, a tourist hotel.",
+      "documents": [
+        {
+          "title": "Oyster, Holiday Inn San Francisco Civic Center",
+          "url": "https://oyster.com/san-francisco/hotels/holiday-inn-san-francisco-civic-center"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201912300951#rooms_2",
+      "right": "night",
+      "why": "A hotel's offices become exercise rooms at 50 8th Street, the Holiday Inn Civic Center, then the BEI Hotel, a tourist hotel. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Oyster, Holiday Inn San Francisco Civic Center",
+          "url": "https://oyster.com/san-francisco/hotels/holiday-inn-san-francisco-civic-center"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:201912311069#rooms_1",
+      "right": "night",
+      "why": "Americania Hotel: 8 guest rooms changed and 12 added on floors 2 to 4 with no increase in area, by the permit. A tourist hotel, later the Soma House, with a restaurant joined to it; no residential rooms recorded.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:201912311069#rooms_2",
+      "right": "night",
+      "why": "Americania Hotel: 8 guest rooms changed and 12 added on floors 2 to 4 with no increase in area, by the permit. A tourist hotel, later the Soma House, with a restaurant joined to it; no residential rooms recorded.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202002063722#rooms_1",
+      "right": "night",
+      "why": "The description changes the building from a tourist hotel, and the Academy of Art University Existing Sites Technical Memorandum gives a tourist motel as its use before the students already there.",
+      "documents": [
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202002063722#rooms_2",
+      "right": "homes",
+      "why": "The description makes it group housing for students.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202003025933#rooms_1",
+      "right": "both",
+      "why": "The description counts 39 tourist hotel units and 50 residential hotel units, as Planning does; a university had housed students there since 2003 with no permit.",
+      "documents": [
+        {
+          "title": "Planning Department, 2008.0586E, Academy of Art University Existing Sites Technical Memorandum, Volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202003025933#rooms_2",
+      "right": "homes",
+      "why": "All become group housing for students.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202008282838#rooms_1",
+      "right": "night",
+      "why": "The description changes the building from a tourist hotel, and the Academy of Art University Existing Sites Technical Memorandum gives a tourist hotel as its use before the students already there.",
+      "documents": [
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202008282838#rooms_2",
+      "right": "homes",
+      "why": "The description makes it group housing for students; the Planning Commission packet 2019-012970PRJ says the same.",
+      "documents": [
+        {
+          "title": "Planning Commission packet 2019-012970PRJ",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2019-012970PRJ-01-pp0001-0136-ExecSummary-AttachmentsABC.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202204071751#rooms_1",
+      "right": "none",
+      "why": "Transamerica Pyramid, levels 1 to 3: a private club of restaurants, spa, exercise space and six guest rooms, by the permit. Offices above on both sides; Planning's land use file and permits show retail before. The six suites are for members and their guests, read as hotel because the form asks for a tourist hotel.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202204071751#rooms_2",
+      "right": "night",
+      "why": "Transamerica Pyramid, levels 1 to 3: a private club of restaurants, spa, exercise space and six guest rooms, by the permit. Offices above on both sides; Planning's land use file and permits show retail before. The six suites are for members and their guests, read as hotel because the form asks for a tourist hotel.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202205023348#rooms_1",
+      "right": "night",
+      "why": "BEI Hotel: 120 tourist rooms on floors 7 to 9 become group housing with no construction. Before is the lawful use: Planning 2021-005698ENF and 2024-004742 say rooms were already used as group housing without a permit.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202205023348#rooms_2",
+      "right": "both",
+      "why": "BEI Hotel: 120 tourist rooms on floors 7 to 9 become group housing with no construction. Before is the lawful use: Planning 2021-005698ENF and 2024-004742 say rooms were already used as group housing without a permit.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202208059984#rooms_1",
+      "right": "homes",
+      "why": "Group housing to residential care by the permit. A halfway house run by GEO; the form says tourist hotel, but the notice recorded in 1989 limits the building to group housing, not tourist hotel, and Zoning Administrator letters of 2005, 2015, 2020 and 2022 (in the brief for appeal 25-021) call it group housing. People live there on both sides; whether care would count as medical is not said, so the change is unsure.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202208059984#rooms_2",
+      "right": "homes",
+      "why": "Group housing to residential care by the permit. A halfway house run by GEO; the form says tourist hotel, but the notice recorded in 1989 limits the building to group housing, not tourist hotel, and Zoning Administrator letters of 2005, 2015, 2020 and 2022 (in the brief for appeal 25-021) call it group housing. People live there on both sides; whether care would count as medical is not said, so the change is unsure.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202211227047#rooms_1",
+      "right": "night",
+      "why": "Hotel Vertigo, later the Hotel Julian: lobby, fitness center, kitchen and offices, and one guest room made a lounge. A tourist hotel; its restaurant had been turned into six guest rooms by permit 201412083220. No residential rooms recorded.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202211227047#rooms_2",
+      "right": "night",
+      "why": "Hotel Vertigo, later the Hotel Julian: lobby, fitness center, kitchen and offices, and one guest room made a lounge. A tourist hotel; its restaurant had been turned into six guest rooms by permit 201412083220. No residential rooms recorded.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:202212168531#rooms_1",
+      "right": "homes",
+      "why": "The description removes one SRO unit and adds shared baths: a residential hotel over a shop.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202212168531#rooms_2",
+      "right": "homes",
+      "why": "The description removes one SRO unit and adds shared baths: a residential hotel over a shop. The work does not change how they are let.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202212289223#rooms_1",
+      "right": "both",
+      "why": "The City's permits for the lot describe 24 tourist motel guestrooms and one apartment, the one home on this form.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0940 lot 026",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0940&lot=026"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202212289223#rooms_2",
+      "right": "both",
+      "why": "Only the path to the lobby changes; the City's permits for the lot describe 24 tourist motel guestrooms and one apartment.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0940 lot 026",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0940&lot=026"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202312082204#rooms_1",
+      "right": "homes",
+      "why": "The former Hotel Diva, already converted to permanent supportive housing under permit 202011068430.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, 202011068430: change of use from tourist hotel to congregate housing",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202011068430"
+        },
+        {
+          "title": "City and County of San Francisco, opening of the Diva, 122 homes",
+          "url": "https://www.sf.gov/news--san-francisco-opens-converted-hotel-122-homes-address-homelessness"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202312082204#rooms_2",
+      "right": "homes",
+      "why": "Still supportive housing; five units go to staff use.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, 202011068430: change of use from tourist hotel to congregate housing",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202011068430"
+        },
+        {
+          "title": "City and County of San Francisco, opening of the Diva, 122 homes",
+          "url": "https://www.sf.gov/news--san-francisco-opens-converted-hotel-122-homes-address-homelessness"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202312202860#rooms_1",
+      "right": "both",
+      "why": "The City's permits for the lot, in the permit this one corrects, count 18 tourist hotel rooms and 18 residential hotel rooms.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0669 lot 013",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0669&lot=013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202312202860#rooms_2",
+      "right": "both",
+      "why": "The record is corrected to no dwelling units; the City's permits for the lot keep 18 tourist and 18 residential hotel rooms.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0669 lot 013",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0669&lot=013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202608217019#rooms_1",
+      "right": "both",
+      "why": "Planning's notice says the existing three-story building holds tourist and residential hotel units.",
+      "documents": [
+        {
+          "title": "Planning Department, variance hearing notice, 226 6th Street, 2009.0089V",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/ftp/files/notice/2009.0089V.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:202608217019#rooms_2",
+      "right": "both",
+      "why": "The revision drops the added floor of SRO rooms; the tourist and residential units of the three stories stay.",
+      "documents": [
+        {
+          "title": "Planning Department, variance hearing notice, 226 6th Street, 2009.0089V",
+          "url": "https://default.sfplanning.org/meetingarchive/planning_dept/sf-planning.org/ftp/files/notice/2009.0089V.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:7905237S#rooms_1",
+      "right": "none",
+      "why": "A new building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:7905237S#rooms_2",
+      "right": "homes",
+      "why": "The building is in Golden Gateway Commons, condominiums by its Zillow page and by the assessor's roll for the block.",
+      "documents": [
+        {
+          "title": "Golden Gateway Commons (Zillow)",
+          "url": "https://www.zillow.com/b/golden-gateway-commons-san-francisco-ca-5XrzKT"
+        },
+        {
+          "title": "DataSF assessor roll, block 0168",
+          "url": "https://data.sfgov.org/resource/wv5m-vpq2.json?block=0168&closed_roll_year=2015"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8008967S#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8008967S#rooms_2",
+      "right": "homes",
+      "why": "The roll lists 1255 California as condominiums, built in 1984.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0252026: condominium",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0252026"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8010430#rooms_1",
+      "right": "none",
+      "why": "A new building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8010430#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot show 125 apartments.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3556 lot 151",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3556&lot=151"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8108665#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8108665#rooms_2",
+      "right": "night",
+      "why": "Built as a hotel over a shop, the Globe Hotel at 1147 Folsom and 10 Hallam: Planning calls it a tourist hotel, and a case of 2004 asks to change it from hotel to SRO.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 2009.0108: manager's unit addition to tourist hotel",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2009.0108"
+        },
+        {
+          "title": "DataSF Planning Department records, 3519PRV: Globe Hotel, change of use from hotel to SRO",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=3519PRV"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8110885#rooms_1",
+      "right": "none",
+      "why": "A new building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8110885#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot show four apartments, and the assessor's roll an apartment building of 1983.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 1518 lot 007",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=1518&lot=007"
+        },
+        {
+          "title": "DataSF assessor roll, parcel 1518007",
+          "url": "https://data.sfgov.org/resource/wv5m-vpq2.json?parcel_number=1518007"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8203153#rooms_1",
+      "right": "homes",
+      "why": "A dwelling: the description says so, and the roll has a house of 1928; the hotel on the form is a slip.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 7003013: dwelling",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7003013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8203153#rooms_2",
+      "right": "homes",
+      "why": "A one-family dwelling.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 7003013: dwelling",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7003013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8207853#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot show 22 apartments; the form's 2,200 before is a slip.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0333 lot 007",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0333&lot=007"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8207853#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot show 22 apartments after it.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0333 lot 007",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0333&lot=007"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8208019#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8208019#rooms_2",
+      "right": "homes",
+      "why": "The roll lists the homes at 605 Dorado Terrace as condominiums, built in 1985.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 3283165: condominium",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3283165"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8210347#rooms_1",
+      "right": "none",
+      "why": "A new building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8210347#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot show three apartments.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0089 lot 038",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0089&lot=038"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8303010#rooms_1",
+      "right": "homes",
+      "why": "775 Post is the Warrington Apartments; permits of 1984 and 1987 say apartments, against the hotel on this form.",
+      "documents": [
+        {
+          "title": "Pacific Coast Architecture Database, Warrington Apartments",
+          "url": "https://pcad.lib.washington.edu/building/19154/"
+        },
+        {
+          "title": "DataSF Building Permits, block 0304 lot 014: apartments",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0304&lot=014"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8303010#rooms_2",
+      "right": "homes",
+      "why": "Six more units in the same apartment building.",
+      "documents": [
+        {
+          "title": "Pacific Coast Architecture Database, Warrington Apartments",
+          "url": "https://pcad.lib.washington.edu/building/19154/"
+        },
+        {
+          "title": "DataSF Building Permits, block 0304 lot 014: apartments",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0304&lot=014"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8304118#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot show apartments with kitchens.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0275 lot 006",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0275&lot=006"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8304118#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot show apartments with kitchens after it.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0275 lot 006",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0275&lot=006"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8304485S#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8304485S#rooms_2",
+      "right": "night",
+      "why": "The Portman Hotel at 500 Post, opened in 1987, later the Pan Pacific and the JW Marriott: a tourist hotel.",
+      "documents": [
+        {
+          "title": "Portman Holdings, JW Marriott San Francisco Union Square",
+          "url": "https://www.portmanholdings.com/portfolio/jw-marriott-san-francisco-union-square/"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8312401S#rooms_1",
+      "right": "none",
+      "why": "The building before is a hospital with no homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8312401S#rooms_2",
+      "right": "homes",
+      "why": "The form makes apartments of the hospital, and the assessor's roll lists condominiums.",
+      "documents": [
+        {
+          "title": "DataSF assessor roll, parcel 2607117",
+          "url": "https://data.sfgov.org/resource/wv5m-vpq2.json?parcel_number=2607117"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8405723S#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8405723S#rooms_2",
+      "right": "homes",
+      "why": "111 Chestnut is Parc Telegraph, a condominium building.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0060207: condominium at 111 Chestnut",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0060207"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8407120#rooms_1",
+      "right": "homes",
+      "why": "The permit says only: to comply with code; the form goes from 8 apartments to a 37-room tourist hotel. Planning 1987.527 legalized the building in 1988 as group housing, 36 units (also Planning 2023-009611), and 2022-008703ENF closed a tourist hotel run there without a permit. So the rooms were homes in law, and the form's tourist hotel is doubtful; the change is unsure. Shops at the street.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8407120#rooms_2",
+      "right": "homes",
+      "why": "The permit says only: to comply with code; the form goes from 8 apartments to a 37-room tourist hotel. Planning 1987.527 legalized the building in 1988 as group housing, 36 units (also Planning 2023-009611), and 2022-008703ENF closed a tourist hotel run there without a permit. So the rooms were homes in law, and the form's tourist hotel is doubtful; the change is unsure. Shops at the street.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8704551#rooms_1",
+      "right": "none",
+      "why": "The building before is a warehouse with no homes, by the form and the City's permits for the lot.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 4043 lot 012A",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=4043&lot=012A"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8704551#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot show artist live/work units and apartments; the Zillow page of Minnesota Lofts calls it a cannery made into live/work lofts.",
+      "documents": [
+        {
+          "title": "Minnesota Lofts (Zillow)",
+          "url": "https://www.zillow.com/apartments/san-francisco-ca/minnesota-lofts/9NK6xK"
+        },
+        {
+          "title": "DataSF building permits, block 4043 lot 012A",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=4043&lot=012A"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8705561#rooms_1",
+      "right": "both",
+      "why": "Monticello Inn: tourist rooms joined, 127 to 115. Planning 1987.647, filed that October and approved: convert 10 residential units to tourist units, so in 1987 the hotel still held residential rooms beside the tourist ones. A restaurant by its permits.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8705561#rooms_2",
+      "right": "both",
+      "why": "Monticello Inn: tourist rooms joined, 127 to 115. Planning 1987.647, filed that October and approved: convert 10 residential units to tourist units, so in 1987 the hotel still held residential rooms beside the tourist ones. A restaurant by its permits.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8706944#rooms_1",
+      "right": "homes",
+      "why": "Dwelling units over a clinic at 2400 Geary: three before the work, by the form, and dwellings again when it is done.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 1081 lot 008: apartments, six units, after this work",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1081&lot=008"
+        },
+        {
+          "title": "DataSF Planning Department records, 1992.329: maintain existing dwelling units and ground floor clinic",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1992.329"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8706944#rooms_2",
+      "right": "homes",
+      "why": "Six dwelling units, reconverted and made legal; later permits say apartments.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 1081 lot 008: apartments, six units, after this work",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=1081&lot=008"
+        },
+        {
+          "title": "DataSF Planning Department records, 1992.329: maintain existing dwelling units and ground floor clinic",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1992.329"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8708620#rooms_1",
+      "right": "unsure",
+      "why": "The form says residential hotel with one home, while the tied case 1990.036 lets a bed and breakfast run three rooms; nothing says how they were let just before the work.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8708620#rooms_2",
+      "right": "both",
+      "why": "The form makes it a two family dwelling, and the tied case 1990.036 lets three of its rooms run as a bed and breakfast.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8712012#rooms_1",
+      "right": "homes",
+      "why": "Three apartments by the permits; the work takes them from R-1 to B-2, though a permit of 1986 says offices were already in them.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0507 lot 025: apartments to office in 1986 and 1987; residential use restored in 2017",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0507&lot=025"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8712012#rooms_2",
+      "right": "none",
+      "why": "The building becomes offices.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0507 lot 025: apartments to office in 1986 and 1987; residential use restored in 2017",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0507&lot=025"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8717198#rooms_1",
+      "right": "homes",
+      "why": "The City's permits for the lot show apartments over the shop.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0498 lot 017",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0498&lot=017"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8717198#rooms_2",
+      "right": "homes",
+      "why": "Parking changes only; the City's permits for the lot show apartments over the shop.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0498 lot 017",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0498&lot=017"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8805640#rooms_1",
+      "right": "homes",
+      "why": "1001 California is an apartment house of 1914, listed on the roll as condominiums.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0254080: condominium",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0254080"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8805640#rooms_2",
+      "right": "homes",
+      "why": "The same apartment house, with nine homes in place of twelve.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0254080: condominium",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0254080"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8811271#rooms_1",
+      "right": "night",
+      "why": "New outer south wall and window; the form goes from 112 to 117 rooms, as does permit 8807335, which made a 9th-floor suite into six guest rooms. Whether the new wall encloses more floor is not said. Then a tourist hotel, later the Mark Twain. A penthouse home is recorded there in 2010 (Planning 2010.0113), but nothing shows whether it was there in 1988.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8811271#rooms_2",
+      "right": "night",
+      "why": "New outer south wall and window; the form goes from 112 to 117 rooms, as does permit 8807335, which made a 9th-floor suite into six guest rooms. Whether the new wall encloses more floor is not said. Then a tourist hotel, later the Mark Twain. A penthouse home is recorded there in 2010 (Planning 2010.0113), but nothing shows whether it was there in 1988.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:8901681#rooms_1",
+      "right": "none",
+      "why": "The building before is a school or hall with no homes, by the form and the City's permits for the lot.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 4277 lot 008",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=4277&lot=008"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8901681#rooms_2",
+      "right": "homes",
+      "why": "The City's permits for the lot call the eight lofts, each with kitchen and bath, artist live/work units.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 4277 lot 008",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=4277&lot=008"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8908370S#rooms_1",
+      "right": "unsure",
+      "why": "Planning calls 690 Potrero a commercial building, while the form counts one home in an office; which is right is not settled.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 1989.397: remodel commercial building for 15 live/work units",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1989.397"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8908370S#rooms_2",
+      "right": "homes",
+      "why": "Remodeled for live/work units, as Planning's case of 1989 says.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 1989.397: remodel commercial building for 15 live/work units",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1989.397"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8922779#rooms_1",
+      "right": "homes",
+      "why": "The permit makes lawful a business use already there; the form changes it from 24 apartments, and the City's complaints for the lot call it a change from R-3, dwellings, to B-2.",
+      "documents": [
+        {
+          "title": "DataSF building complaints, block 1051 lot 016",
+          "url": "https://data.sfgov.org/resource/gm2e-bten.json?block=1051&lot=016"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:8922779#rooms_2",
+      "right": "none",
+      "why": "The building is legalized as business space with no homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9011303#rooms_1",
+      "right": "homes",
+      "why": "A two-family house becomes a transient hotel of 4 rooms, by the permit. Permit 201111078463 of 2011 changes it back from transient hotel to two homes with a family day care. The form's residential hotel is wrong: transient rooms are let to visitors.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:9011303#rooms_2",
+      "right": "night",
+      "why": "A two-family house becomes a transient hotel of 4 rooms, by the permit. Permit 201111078463 of 2011 changes it back from transient hotel to two homes with a family day care. The form's residential hotel is wrong: transient rooms are let to visitors.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:9024080#rooms_1",
+      "right": "homes",
+      "why": "Rental rooms on the 1st floor become telephone, office and recreation rooms of the residential hotel, 23 rooms to 21. Planning 1988.676 turned part of the residential hotel into residential care; DBI inspected it as a residential hotel in 2000. The rooms serve the residents, so it is unsure whether any floor left housing. No tourist rooms found.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:9024080#rooms_2",
+      "right": "homes",
+      "why": "Rental rooms on the 1st floor become telephone, office and recreation rooms of the residential hotel, 23 rooms to 21. Planning 1988.676 turned part of the residential hotel into residential care; DBI inspected it as a residential hotel in 2000. The rooms serve the residents, so it is unsure whether any floor left housing. No tourist rooms found.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:9025186#rooms_1",
+      "right": "none",
+      "why": "An office building with no homes on the form.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9025186#rooms_2",
+      "right": "homes",
+      "why": "Leland House, a care residence where people with HIV or AIDS live, group residences on the form.",
+      "documents": [
+        {
+          "title": "Planning Commission packet, 141 Leland Avenue, 2021-001979CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2021-001979CUA.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9213854S#rooms_1",
+      "right": "none",
+      "why": "The building before is a store with no homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9213854S#rooms_2",
+      "right": "homes",
+      "why": "The store becomes Larkin Pine Senior Housing, by the State tax credit committee's report on it.",
+      "documents": [
+        {
+          "title": "California Tax Credit Allocation Committee staff report CA-24-737",
+          "url": "https://www.treasurer.ca.gov/ctcac/meeting/2024/1211/staff/CA-24-737.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9219228#rooms_1",
+      "right": "none",
+      "why": "Offices on the second floor over shops.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9219228#rooms_2",
+      "right": "homes",
+      "why": "The rear yard variance of 1989 that the description names is to convert the offices to dwelling units.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 1989.168V: rear yard, convert offices to two dwelling units",
+          "url": "https://data.sf.gov/resource/y673-d69b.json?record_id=1989.168V"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9301173#rooms_1",
+      "right": "night",
+      "why": "The City's permits for the lot show a tourist hotel with guest rooms, and the Academy of Art University Existing Sites Technical Memorandum gives tourist hotel as the use until 2005.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0283 lot 004A",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0283&lot=004A"
+        },
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9301173#rooms_2",
+      "right": "night",
+      "why": "The renewed work adds baths to the rooms; the City's permits for the lot and the Academy of Art University Existing Sites Technical Memorandum show a tourist hotel until 2005.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 0283 lot 004A",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=0283&lot=004A"
+        },
+        {
+          "title": "Academy of Art University Existing Sites Technical Memorandum, volume 1",
+          "url": "https://sfmea.sfplanning.org/2008.0586E_Volume%201%20Final%20AAU%20ESTM.pdf"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9301413#rooms_1",
+      "right": "none",
+      "why": "A shop building with no homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9301413#rooms_2",
+      "right": "homes",
+      "why": "Apartments are added over the shops; the roll lists apartments and a store.",
+      "documents": [
+        {
+          "title": "DataSF Assessor's secured property tax roll, 6084033: apartment and commercial store",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6084033"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9303022#rooms_1",
+      "right": "homes",
+      "why": "The form says residential hotel, and the City's permits for the lot call it a group residence to be made an apartment house.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 1734 lot 010",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=1734&lot=010"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9303022#rooms_2",
+      "right": "homes",
+      "why": "The form makes three apartments, and the City's permits for the lot show apartments after it.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 1734 lot 010",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=1734&lot=010"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9409101#rooms_1",
+      "right": "homes",
+      "why": "A shop with homes over it: permit 9217977, which this one adds to, and the roll both say apartments.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, 9217977: apartments",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=9217977"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0818021: apartments",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0818021"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9409101#rooms_2",
+      "right": "homes",
+      "why": "A shop with homes over it: permit 9217977, which this one adds to, and the roll both say apartments. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, 9217977: apartments",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=9217977"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0818021: apartments",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0818021"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9511696#rooms_1",
+      "right": "none",
+      "why": "The building before is a warehouse with no homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9511696#rooms_2",
+      "right": "homes",
+      "why": "The warehouse becomes 26 live/work homes; the City's permits for the lot show residential units.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3733 lot 058",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3733&lot=058"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9703108#rooms_1",
+      "right": "none",
+      "why": "An office building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9703108#rooms_2",
+      "right": "homes",
+      "why": "Made into 47 artist live/work units; a permit of 1999 confirms that this one approved live/work, and turns it back to offices.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, 9916250S: change prior approval as live/work",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=9916250S"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9712263S#rooms_1",
+      "right": "none",
+      "why": "The building before is an office with no homes.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9712263S#rooms_2",
+      "right": "homes",
+      "why": "The office becomes 15 live/work homes, by the form and the City's permits for the lot.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3730 lot 013",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3730&lot=013"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9725904#rooms_1",
+      "right": "none",
+      "why": "A two-story art gallery and assembly hall, by Planning's case for the same work.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 1998.138: convert existing art gallery and assembly hall to tourist hotel",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1998.138"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9725904#rooms_2",
+      "right": "night",
+      "why": "Five stories are added for hotel use; Planning says a tourist hotel.",
+      "documents": [
+        {
+          "title": "DataSF Planning Department records, 1998.138: convert existing art gallery and assembly hall to tourist hotel",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=1998.138"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9802342S#rooms_1",
+      "right": "none",
+      "why": "A new building.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9802342S#rooms_2",
+      "right": "both",
+      "why": "The description says hotel and condominiums; the Wikipedia page of the Four Seasons gives 277 guest rooms and 142 condominiums.",
+      "documents": [
+        {
+          "title": "Four Seasons Hotel, San Francisco (Wikipedia)",
+          "url": "https://en.wikipedia.org/wiki/Four_Seasons_Hotel,_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9804476#rooms_1",
+      "right": "night",
+      "why": "The Hotel Richelieu at 1050 Van Ness, a tourist hotel of 168 rooms.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0715 lot 009: tourist hotel at 1050 Van Ness",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0715&lot=009"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0715009: hotel",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0715009"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9804476#rooms_2",
+      "right": "night",
+      "why": "The Hotel Richelieu at 1050 Van Ness, a tourist hotel of 168 rooms. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "DataSF Building Permits, block 0715 lot 009: tourist hotel at 1050 Van Ness",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?block=0715&lot=009"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 0715009: hotel",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0715009"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9824088#rooms_1",
+      "right": "night",
+      "why": "The form says tourist hotel, and the City's complaints for the lot record a tourist hotel routine inspection there in June 2000.",
+      "documents": [
+        {
+          "title": "DataSF building complaints, block 3786 lot 125",
+          "url": "https://data.sfgov.org/resource/gm2e-bten.json?block=3786&lot=125"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9824088#rooms_2",
+      "right": "none",
+      "why": "The building is demolished.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9825410S#rooms_1",
+      "right": "none",
+      "why": "A new building: nothing before it.",
+      "documents": [],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9825410S#rooms_2",
+      "right": "night",
+      "why": "Opened in 2001 as the Courtyard by Marriott at 299 Second Street, a tourist hotel; the dwellings of the description are its guest rooms.",
+      "documents": [
+        {
+          "title": "Oyster, Courtyard San Francisco Downtown",
+          "url": "https://oyster.com/san-francisco/hotels/courtyard-san-francisco-downtown"
+        },
+        {
+          "title": "DataSF Assessor's secured property tax roll, 3736027: hotel",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3736027"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9825686#rooms_1",
+      "right": "night",
+      "why": "The Union Square shops page of Hotel Zelos says these floors became the Hotel Palomar in 1999, before this permit was issued; the City's permits for the lot show it as a tourist hotel on the upper floors.",
+      "documents": [
+        {
+          "title": "Union Square shops: Hotel Zelos",
+          "url": "https://unionsquareshop.com/stores/hotel-zelos.html"
+        },
+        {
+          "title": "DataSF building permits, block 3705 lot 048",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3705&lot=048"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9825686#rooms_2",
+      "right": "night",
+      "why": "The work belongs to the hotel's own permit, a tourist hotel in the City's permits for the lot.",
+      "documents": [
+        {
+          "title": "DataSF building permits, block 3705 lot 048",
+          "url": "https://data.sfgov.org/resource/i98e-djp9.json?block=3705&lot=048"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "let in as a change",
+          "of": 369,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9920498#rooms_1",
+      "right": "night",
+      "why": "The Hotel Nikko at 222 Mason: four suites become nine hotel rooms.",
+      "documents": [
+        {
+          "title": "Wikipedia, Hotel Nikko San Francisco",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Nikko_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9920498#rooms_2",
+      "right": "night",
+      "why": "The Hotel Nikko at 222 Mason: four suites become nine hotel rooms. The work does not change how they are let.",
+      "documents": [
+        {
+          "title": "Wikipedia, Hotel Nikko San Francisco",
+          "url": "https://en.wikipedia.org/wiki/Hotel_Nikko_San_Francisco"
+        }
+      ],
+      "drawn": [
+        {
+          "from": "not let in as a change",
+          "of": 921,
+          "taken": 50
+        }
+      ]
+    },
+    {
+      "id": "permit:9924194#rooms_1",
+      "right": "night",
+      "why": "Fitzgerald Hotel: a new top story with 7 guest rooms. Permit 9212774S: 50 rooms, tourist hotel; Planning 2019-013828MIS: existing, legal tourist hotel use. No residential rooms found.",
+      "documents": [],
+      "drawn": []
+    },
+    {
+      "id": "permit:9924194#rooms_2",
+      "right": "night",
+      "why": "Fitzgerald Hotel: a new top story with 7 guest rooms. Permit 9212774S: 50 rooms, tourist hotel; Planning 2019-013828MIS: existing, legal tourist hotel use. No residential rooms found.",
+      "documents": [],
+      "drawn": []
+    }
+  ]
+}

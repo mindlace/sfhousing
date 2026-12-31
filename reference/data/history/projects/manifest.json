@@ -582,7 +582,7 @@
       },
       {
         "path": "pipeline/lib/lock.ts",
-        "sha256": "7be5089465e94267cce741b72b4f3be86ec08f76eb4ad37b912d854890d5cd2a"
+        "sha256": "2fe376f248a6d3fd6cfe435946a46905156d5aa62cdb7ba56cdb9688bd92b19c"
       },
       {
         "path": "pipeline/lib/raw.ts",
@@ -890,10 +890,10 @@
       }
     ],
     "form": 1,
-    "groups": "2307e4d1d5c02a0d",
+    "groups": "eff096013746473c",
     "step": "history-projects",
-    "things": "1cca49486007bd63"
+    "things": "44bddb78b491a1e3"
   },
-  "key": "ad68ce8d2f4177cc",
+  "key": "27ac54a8091b6850",
   "quality": 5
 }

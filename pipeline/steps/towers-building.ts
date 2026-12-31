@@ -57,6 +57,7 @@ export const CITY_CODE_PATHS = [
   'pipeline/sb79-config.ts',
   'pipeline/lib/atomic.ts',
   'pipeline/lib/build-error.ts',
+  'pipeline/lib/checked.ts',
   'pipeline/lib/duck.ts',
   'pipeline/lib/file-reads.ts',
   'pipeline/lib/key-lock.ts',

@@ -13,6 +13,7 @@ import { boxesCommand } from './steps/boxes';
 import { runChecks } from './steps/checks';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
+import { cacheKept } from './steps/cache-kept';
 import { run as runProgram } from './lib/exec';
 import { ROOFER_PROBE_CWD, ensureRoofer, readRooferPin, rooferPlatform } from './lib/roofs/roofer';
 import { decksReusing } from './steps/decks-reuse';
@@ -369,16 +370,21 @@ const steps: Record<string, Command> = {
     }
   },
   cache: {
-    help: "move an old pipeline/.cache's raw, ept and lidar-work into the shared cache and index its boxes artifact <dir> [--lock <path>]",
-    run: async (args) => {
-      const dir = args.positional[1];
-      if (args.positional[0] !== 'import' || !dir) {
+    help: "import <dir> [--lock <path>]: move an old pipeline/.cache's raw, ept and lidar-work into the shared cache and index its boxes artifact | kept [--clean]: print what each step keeps of its results; --clean removes those not used for 30 days",
+    run: async ({ positional: [what, dir], flags }) => {
+      const { root } = sharedCache();
+      const { clean, ...others } = flags;
+      const known = Object.keys(others).length === 0 && (clean === undefined || clean === true);
+      if (what === 'kept' && dir === undefined && known) {
+        return cacheKept({ root, clean: clean === true, out: (line) => console.log(line) });
+      }
+      if (what !== 'import' || !dir) {
         console.error(
-          `usage: cache import <dir> [--lock <sources.lock.json>] (shared cache: ${sharedCache().root})`
+          `usage: cache import <dir> [--lock <sources.lock.json>] | cache kept [--clean] (shared cache: ${root})`
         );
         return 2;
       }
-      const lock = str(args.flags.lock);
+      const lock = str(flags.lock);
       const { code } = await cacheImport({
         from: resolve(dir),
         lockPath: lock ? resolve(lock) : undefined

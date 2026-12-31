@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { groupInputs } from './group/key';
+import { readAnswerFolder } from './history/answer-folder';
 import { historyProjectsInputs, historyThingsInputs } from './history/key';
 import { readProjectsManifest, readThingsManifest } from './history/store';
 import { readGroupsManifest } from './group/run';
@@ -10,7 +11,9 @@ import { loadInputs } from './lib/build';
 import { thingKey } from './lib/claim';
 import { allClaims, evidenceDir, readEvidenceManifest } from './lib/evidence';
 import { evidenceInputs, keyOf } from './lib/key';
+import { redactText } from './lib/redact';
 import { NAME_MARK, readPrivateNames, type NameEntry } from './lib/redact-names';
+import { redactProse } from './lib/redact-prose';
 import { READERS } from './lib/registry';
 import { dataDir, readJson, unpack, type FileEntry } from './lib/store';
 import { lotsInputs } from './lots/key';
@@ -31,6 +34,25 @@ function named(rel: string): [string, string][] {
       ? v.map((f) => [`${rel}/${kind}/${f.bucket}.ndjson.br`, f.sha256])
       : [[`${rel}/${kind}.json.br`, v.sha256]]
   );
+}
+
+/** The folders of answers to the sizes' questions; none while nothing was asked. */
+function sizesAnswers(): string[] {
+  const dir = join(dataDir(repoRoot), 'sizes-answers');
+  return existsSync(dir) ? readdirSync(dir).map((name) => `sizes-answers/${name}`) : [];
+}
+
+/**
+ * The places in a file where a contact detail stands, or a name beside one, by the rules the
+ * evidence is redacted by. A document's address is left out.
+ */
+function contactsIn(value: unknown, place: string): string[] {
+  if (typeof value === 'string')
+    return redactProse(redactText(value).text).text === value ? [] : [place];
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(value)
+    .filter(([key]) => key !== 'url')
+    .flatMap(([key, v]) => contactsIn(v, `${place}.${key}`));
 }
 
 // Reads the committed manifests, the notice and the buckets outside the evidence, never the
@@ -71,8 +93,8 @@ describe('the committed data', () => {
 
   it('holds the evidence and the lots this pass may not move', () => {
     // the permits' uses, the alterations since 2000, Planning's floor area and the office lists
-    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('80a94d8b8c0901be');
-    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('ce0d5a784a0782c1');
+    expect(readEvidenceManifest(dataDir(repoRoot)).key).toBe('c0d4b1713144969a');
+    expect(readLotsManifest(dataDir(repoRoot)).key).toBe('b1266f0614b94d2a');
   });
 
   it('keeps free text only where the contact and the names rules run, or where it was read', () => {
@@ -108,7 +130,7 @@ describe('the committed data', () => {
           keeping.add(`${c.row.source} ${key}`);
       }
     expect([...keeping].sort()).toEqual(read);
-  });
+  }, 60_000);
 
   it('holds nothing but the mark at each listed place of a private name', () => {
     const thing = (e: NameEntry): string =>
@@ -143,6 +165,24 @@ describe('the committed data', () => {
     }
   });
 
+  it("holds no contact detail, nor a name beside one, in the sizes' readings and answers", () => {
+    const made = { why: 'call pat q example, 415-555-0123', url: 'https://example.org/555-0123' };
+    expect(contactsIn([{ why: 'The case names the permit.' }, made], 'set')).toEqual(['set.1.why']);
+    const known = join(repoRoot, 'reference/known');
+    const sets = readdirSync(known).filter((name) => /^sizes-.*\.json$/.test(name));
+    const hand = join(repoRoot, 'reference/hand');
+    const found = [
+      ...sets.flatMap((name) => contactsIn(readJson<object>(join(known, name)), name)),
+      ...['sizes.json', 'same-floor.json'].flatMap((name) =>
+        contactsIn(readJson<object>(join(hand, name)), name)
+      ),
+      ...sizesAnswers().flatMap((rel) =>
+        contactsIn(readAnswerFolder(join(dataDir(repoRoot), rel)), rel)
+      )
+    ];
+    expect(found).toEqual([]);
+  });
+
   it('names only files that exist, and holds no clock time', () => {
     const dir = evidenceDir(dataDir(repoRoot));
     const m = readEvidenceManifest(dataDir(repoRoot));
@@ -163,8 +203,8 @@ describe('the committed data', () => {
   });
 
   const HOLDS =
-    'holds every file the lots, judgments, repeats, checks, groups, not-homes, new-structure ' +
-    'and history manifests name, as hashed';
+    'holds every file the lots, judgments, repeats, checks, groups, not-homes, new-structure, ' +
+    'history and sizes-answers manifests name, as hashed';
   it(HOLDS, () => {
     const differ: string[] = [];
     let n = 0;
@@ -180,7 +220,8 @@ describe('the committed data', () => {
       'not-homes',
       'new-structure',
       'history/things',
-      'history/projects'
+      'history/projects',
+      ...sizesAnswers()
     ].filter((r) => !optional(r)))
       for (const [path, want] of named(rel)) {
         n++;

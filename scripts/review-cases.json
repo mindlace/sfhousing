@@ -1165,5 +1165,63 @@
         "box": [17.2, -14.4, 0, 21.6, -14, 8.25]
       }
     }
+  ],
+  "outlineMisses": [
+    "7347e35d-99e8-4d21-adbf-ae64797f4a42",
+    "3f775a1d-a0cc-4431-b7f1-443b5a016f40",
+    "ca129160-259e-4f51-8a3b-4dfec0d9891f",
+    "db06fba4-ffc6-41af-8d4b-0329aeed14a9",
+    "c0f3d19d-080e-4dc0-a822-6ed6c692653b",
+    "0500324f-e488-467c-aa93-fec1fc71a4d4"
+  ],
+  "outlineMade": [
+    {
+      "bid": "24cdd895-4768-4ba7-95b6-3498ddd67425",
+      "change": { "what": "outline moved", "side": "+x", "out": 4 }
+    },
+    {
+      "bid": "4b722e80-000b-4f08-96bd-efb64e8a38a8",
+      "change": { "what": "outline moved", "side": "+y", "out": 4 }
+    },
+    {
+      "bid": "a73c83b1-9031-4c11-ac04-83e0c7789393",
+      "change": { "what": "outline cut", "side": "+x", "at": 77.6 }
+    },
+    {
+      "bid": "5ec08fe4-2ac5-41a5-807d-59846db010c8",
+      "change": { "what": "outline cut", "side": "-x", "at": -14.1 }
+    },
+    {
+      "bid": "9eeb96f3-72a7-4253-a620-dde2b2cf1a28",
+      "change": { "what": "outline grown", "side": "-y", "at": -5, "out": 6 }
+    },
+    {
+      "bid": "9637227b-c7fa-4152-a8d3-8513e8ed7f90",
+      "change": { "what": "outline grown", "side": "+x", "at": 10, "out": 6 }
+    }
+  ],
+  "outlineFits": [
+    "0b32dd3a-3fa6-4367-9705-9819b80a3206",
+    "df754184-9c76-406a-9668-2bc67d3b43eb",
+    "a9d1c93d-868f-404d-83c6-504266ff7d4e",
+    "48ad98fe-2955-48ad-b435-ced269d332dc",
+    "a75d2e12-4cdd-4da1-b3d3-b53c45080db5",
+    "5e65d07c-dbab-4d1e-a2bc-483e6b81fbbd",
+    "bb1bd0c6-1911-41a6-975a-fb5172164214",
+    "d19080f9-3438-40de-99c6-de1f2fb941dc",
+    "62bb3105-f4fa-43b2-b171-754722df4441",
+    "9635ea85-9719-4d9d-a0b1-a5185640668f",
+    "29c978df-fe94-4dc1-8302-9ceef2295f62",
+    "45fd9e35-0f70-4a19-a4ff-c5b37d1427a3"
+  ],
+  "changed": [
+    "baf48185-66cb-48ce-93e1-ba5bbce46f21",
+    "3eeea670-c74c-46fc-b9b5-f2eff77138f2",
+    "7a20d8d5-dc9b-4069-a436-e607cdabb64e",
+    "d1bebdcb-ea1e-4b79-9ff1-5094b8e0fd9f",
+    "ced20573-e851-4295-b002-e30fc55e0de6",
+    "58b486d9-b399-4372-b45b-6ddbb9989231",
+    "929d1e7d-621c-45da-8640-19c756ff6c43",
+    "45fa2b2f-4d6c-4ce5-bc17-c56a9a263e0e"
   ]
 }
