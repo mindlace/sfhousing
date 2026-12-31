@@ -44,6 +44,26 @@ const faceBetween = (
   return low;
 };
 
+/** The ends of a tower's crossed bars, each with the corners of the bar as it is drawn there. */
+const barEnds = (name: TowerName, place: 'over' | 'under'): { end: Point; corners: Point[] }[] => {
+  const drawn = pointsOf(`${name} ${place === 'over' ? '' : 'lower '}bracing`);
+  return braceLines(name)[place].flatMap((line) =>
+    [line, [line[1], line[0]] as const].map(([end, other]) => {
+      const length = Math.hypot(...other.map((v, i) => v - end[i]));
+      // in the plane that cuts the bar off square, no farther out than half its width and depth
+      const corners = drawn.filter((p) => {
+        const along = p.reduce(
+          (sum, v, i) => sum + ((v - end[i]) * (other[i] - end[i])) / length,
+          0
+        );
+        return Math.abs(along) < 0.005 && Math.hypot(...p.map((v, i) => v - end[i])) < 1.8;
+      });
+      const places = new Map(corners.map((p) => [p.map((v) => v.toFixed(2)).join(), p]));
+      return { end, corners: [...places.values()] };
+    })
+  );
+};
+
 describe("the Bay Bridge's western span", () => {
   it('every part is closed and faces outward', () => {
     for (const { name } of mesh.parts) {
@@ -174,8 +194,10 @@ describe('the towers', () => {
       topsAt(under, tall ? [57.3, 33.8] : [46.4, 28.7]);
       expect(braceLines(name).over).toHaveLength(6);
       expect(braceLines(name).under).toHaveLength(4);
-      // BB: the lower road's top is 8.05 under the upper one's
       expect(lowest(pointsOf(`${name} bracing`)), name).toBeGreaterThan(roadZ(x));
+      const underTops = barEnds(name, 'under').flatMap(({ corners }) => corners);
+      expect(highest(underTops), name).toBeLessThan(roadZ(x) - 9);
+      // the strut under the lower road, whose top is 8.05 under the upper one's (BB)
       expect(highest(pointsOf(`${name} lower bracing`)), name).toBeLessThan(roadZ(x) - 8.05);
     }
   });
@@ -204,18 +226,144 @@ describe('the towers', () => {
     }
   });
 
-  it('every brace ends inside a leg', () => {
+  it('every bar ends inside a leg, all four of its drawn corners', () => {
     for (const { name } of TOWERS) {
-      const legs = onlyParts(mesh, [`${name} legs`]);
-      const { over, under } = braceLines(name);
-      const loose = [...over, ...under].flat().filter((end) => !isInside(legs, end));
-      expect(loose, name).toEqual([]);
+      // the highest bars run on through the tops of the legs into the housings on them
+      const legs = onlyParts(mesh, [`${name} legs`, `${name} top`]);
+      const ends = [...barEnds(name, 'over'), ...barEnds(name, 'under')];
+      expect(ends, name).toHaveLength(20);
+      for (const { end, corners } of ends) {
+        expect(corners, `${name} ${end}`).toHaveLength(4);
+        const loose = corners.filter((corner) => !isInside(legs, corner));
+        expect(loose, `${name} ${end}`).toEqual([]);
+      }
       const drawn = onlyParts(mesh, [`${name} bracing`, `${name} lower bracing`]);
+      const { over, under } = braceLines(name);
       for (const [from, to] of [...over, ...under]) {
         const quarter = from.map((v, i) => v + (to[i] - v) / 4) as [number, number, number];
         expect(isInside(drawn, quarter), name).toBe(true);
       }
     }
+  });
+
+  it('plates join the bars at the legs, level on top where they were read', () => {
+    // BB "Bracing": the tops at the legs; then |Y| on that level, read off the points
+    const tops: Record<'low' | 'tall', [part: 'over' | 'under', z: number, ys: number[]][]> = {
+      low: [
+        ['over', 118.5, [7.9, 8.5]],
+        ['over', 97, [8.35, 8.9]],
+        ['over', 74.7, [8.8, 9.4]],
+        ['under', 38.9, [9.2, 9.5]],
+        ['under', 20.4, [9.35, 9.8]]
+      ],
+      tall: [
+        ['over', 132.1, [7.8, 8.4]],
+        ['over', 110.5, [8.3, 8.8]],
+        ['over', 88.3, [8.7, 9.3]],
+        ['under', 47.5, [9.15, 9.4]],
+        ['under', 23.4, [9.2, 9.7]]
+      ]
+    };
+    const off: string[] = [];
+    for (const { name, x, tall } of TOWERS)
+      for (const [place, z, ys] of tops[tall ? 'tall' : 'low'])
+        for (const y of ys)
+          for (const [side, dx] of [
+            [1, 1.2],
+            [-1, -1.2]
+          ]) {
+            const part = onlyParts(mesh, [`${name} ${place === 'over' ? '' : 'lower '}bracing`]);
+            const top = faceBetween(part, z - 0.5, z + 0.5, (at) => [x + dx, side * y, at]);
+            if (!(Math.abs(top - z) < 0.1)) off.push(`${name} ${z} |Y| ${y}: ${top.toFixed(2)}`);
+          }
+    expect(off).toEqual([]);
+  });
+
+  it('the plates at the legs reach in and down as far as they were read', () => {
+    // read off the points: [part, z, |Y| of the edge between the bars there], and [part, |Y|, the
+    // z of the underside there]
+    type Row = [part: 'over' | 'under', at: number, read: number];
+    const read: Record<'low' | 'tall', { edges: Row[]; undersides: Row[] }> = {
+      low: {
+        edges: [
+          ['over', 115.3, 7.25],
+          ['over', 93.9, 7.7],
+          ['under', 35.8, 8.5],
+          ['under', 18.6, 7.75]
+        ],
+        undersides: [
+          ['over', 8.5, 112.2],
+          ['over', 8.95, 90.75],
+          ['over', 9.1, 70.1],
+          ['under', 9.25, 32.85]
+        ]
+      },
+      tall: {
+        edges: [
+          ['over', 128.9, 7.22],
+          ['over', 107.4, 7.65],
+          ['under', 43.6, 8.5],
+          ['under', 20.2, 8.25]
+        ],
+        undersides: [
+          ['over', 8.4, 125.65],
+          ['over', 8.8, 104.35],
+          ['over', 8.85, 84.05],
+          ['under', 9.35, 39.6]
+        ]
+      }
+    };
+    const off: string[] = [];
+    for (const { name, x, tall } of TOWERS) {
+      const { edges, undersides } = read[tall ? 'tall' : 'low'];
+      const partOf = (place: 'over' | 'under') =>
+        onlyParts(mesh, [`${name} ${place === 'over' ? '' : 'lower '}bracing`]);
+      for (const side of [1, -1]) {
+        for (const [place, z, y] of edges) {
+          const edge = faceBetween(partOf(place), y + 0.5, y - 0.5, (at) => [x + 1, side * at, z]);
+          if (!(Math.abs(edge - y) < 0.15)) off.push(`${name} z ${z}: |Y| ${edge.toFixed(2)}`);
+        }
+        for (const [place, y, z] of undersides) {
+          const foot = faceBetween(partOf(place), z + 0.7, z - 1, (at) => [x + 1, side * y, at]);
+          if (!(Math.abs(foot - z) < 0.2)) off.push(`${name} |Y| ${y}: z ${foot.toFixed(2)}`);
+        }
+      }
+    }
+    expect(off).toEqual([]);
+  });
+
+  it('each leg stands in a shoe', () => {
+    // read off the points: z, then the core's outer |Y|, the wing's, and the wing's half X
+    const read = {
+      low: [
+        [12.15, 15.9, 14.4, 5.27],
+        [12.9, 15.57, 14.05, 4.95],
+        [13.5, 15.42, 13.87, 4.75]
+      ],
+      tall: [
+        [12.15, 16.4, 14.58, 5.44],
+        [12.9, 16.14, 14.3, 5.12],
+        [13.5, 15.92, 14.1, 4.93]
+      ]
+    };
+    const off: string[] = [];
+    for (const { name, x, tall } of TOWERS) {
+      const legs = onlyParts(mesh, [`${name} legs`]);
+      for (const [z, core, wing, half] of read[tall ? 'tall' : 'low'])
+        for (const side of [1, -1]) {
+          const faces = {
+            core: [faceBetween(legs, 13, 20, (y) => [x + 0.5, side * y, z]), core],
+            wing: [faceBetween(legs, 13, 20, (y) => [x + 3, side * y, z]), wing],
+            half: [faceBetween(legs, 0, 9, (dx) => [x + side * dx, side * 13, z]), half]
+          };
+          for (const [face, [found, at]] of Object.entries(faces))
+            if (!(Math.abs(found - at) < 0.12))
+              off.push(`${name} ${z} ${face} ${found}, not ${at}`);
+        }
+      // the leg alone over it
+      expect(isInside(legs, [x + 0.5, tall ? 15.95 : 15.4, 13.7]), name).toBe(false);
+    }
+    expect(off).toEqual([]);
   });
 
   it('a strut stands over each pier and one under the lower road, from leg to leg', () => {
@@ -355,17 +503,20 @@ describe('the central anchorage W4', () => {
     // the highest tier is the foot of the walls, open between them for the lower road
     const body = onlyParts(mesh, ['W4 body', 'W4 walls']);
     // z, then |Y| of a side in its middle and at a corner, |X| of an end at a pylon and between
-    // them: BB 8 has them at mid-height of each tier
+    // them: BB 8 has them at mid-height of each tier; last, how far off the model may be
     const read = [
-      [12, 13.5, 13.19, 29.67, 28.4],
-      [25, 13.16, 12.86, 29.17, 27.77],
-      [45, 12.35, 12.04, 28.08, 26.6],
-      [65, 12.04, 11.73, 27.55, 26.0],
-      [69, 11.87, 11.58, 24.6, 24.6],
-      [71.5, 11.38, 11.38, 24.55, NaN]
+      [12, 13.5, 13.19, 29.67, 28.4, 0.055],
+      [25, 13.16, 12.86, 29.17, 27.77, 0.055],
+      // the ledge under this tier is left out, and its faces lean out to the one below instead
+      [28.8, 12.96, 12.66, 28.77, 27.28, 0.21],
+      [45, 12.35, 12.04, 28.08, 26.6, 0.055],
+      [65, 12.04, 11.73, 27.55, 26.0, 0.055],
+      [69, 11.87, 11.58, 24.6, 24.6, 0.055],
+      // one block here, 0.06 out at the corners
+      [71.5, 11.38, 11.32, 24.55, NaN, 0.065]
     ];
     const off: string[] = [];
-    for (const [z, middle, corner, pylon, between] of read)
+    for (const [z, middle, corner, pylon, between, limit] of read)
       for (const way of [1, -1]) {
         const found = {
           middle: [faceBetween(body, 10, 20, (y) => [way * 5, way * y, z]), middle],
@@ -374,7 +525,7 @@ describe('the central anchorage W4', () => {
           between: [faceBetween(body, 20, 40, (x) => [way * x, 2, z]), between]
         };
         for (const [face, [at, bb]] of Object.entries(found))
-          if (!Number.isNaN(bb) && !(Math.abs(at - bb) < 0.055))
+          if (!Number.isNaN(bb) && !(Math.abs(at - bb) < limit))
             off.push(`z ${z} ${face} ${at.toFixed(2)}, not ${bb}`);
       }
     expect(off).toEqual([]);

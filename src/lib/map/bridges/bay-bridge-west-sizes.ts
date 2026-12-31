@@ -13,55 +13,58 @@ export type TowerKind = 'low' | 'tall';
 const towerKinds: Record<TowerName, TowerKind> = { W2: 'low', W3: 'tall', W5: 'tall', W6: 'low' };
 
 const road: readonly Pair[] = [
-  [-1804, 43.06],
+  [-1804, 43.14],
   [-1750, 44.83],
-  [-1720, 45.77],
-  [-1502, 52.32],
-  [-1440, 54.11],
-  [-1372, 56.14],
-  [-1260, 59.57],
-  [-1042, 65.97],
-  [-958, 68.58],
-  [-926, 69.48],
+  [-1720, 45.76],
+  [-1502, 52.29],
+  [-1440, 54.1],
+  [-1372, 56.11],
+  [-1260, 59.58],
+  [-1042, 66.01],
+  [-958, 68.53],
+  [-926, 69.49],
   [-892, 70.38],
-  [-818, 72.18],
-  [-774, 73.11],
-  [-704, 74.49],
-  [-668, 75.15],
-  [-612, 75.99],
-  [-562, 76.67],
-  [-536, 76.98],
-  [-456, 77.75],
-  [-422, 78.02],
+  [-818, 72.24],
+  [-774, 73.14],
+  [-704, 74.5],
+  [-668, 75.2],
+  [-612, 76],
+  [-562, 76.7],
+  [-536, 76.97],
+  [-456, 77.77],
+  [-422, 78.03],
   [-348, 78.54],
-  [-310, 78.75],
-  [-244, 78.96],
-  [-174, 79.24],
-  [-148, 79.29],
+  [-310, 78.71],
+  [-244, 78.99],
+  [-174, 79.25],
+  [-148, 79.25],
   [-60, 79.31],
-  [-6, 79.38],
-  [56, 79.32],
-  [118, 79.39],
+  [-6, 79.35],
+  [0, 79.35],
+  [56, 79.34],
+  [118, 79.36],
   [192, 79.24],
-  [236, 79.1],
-  [320, 78.72],
-  [392, 78.21],
+  [236, 79.05],
+  [320, 78.71],
+  [392, 78.22],
   [526, 77.08],
-  [566, 76.61],
-  [598, 76.16],
-  [686, 74.7],
-  [728, 73.89],
-  [822, 71.89],
-  [852, 71.19],
+  [566, 76.58],
+  [598, 76.15],
+  [686, 74.74],
+  [728, 73.9],
+  [822, 71.86],
+  [852, 71.15],
   [876, 70.59],
-  [952, 68.5],
+  [952, 68.49],
   [1078, 64.85],
-  [1408, 55.03],
-  [1444, 54.04],
-  [1464, 53.6],
-  [1484, 53.28],
-  [1512, 52.93],
-  [1568, 52.32]
+  [1260, 59.46],
+  [1280, 58.85],
+  [1408, 55],
+  [1444, 54.02],
+  [1464, 53.58],
+  [1484, 53.24],
+  [1512, 52.91],
+  [1568, 52.25]
 ];
 
 /** A leg's cross at a height: the outer |Y| of its core and its wing, the wing's half width. */
@@ -86,6 +89,82 @@ const legRows: Record<TowerKind, readonly [LegRow, LegRow, LegRow, LegRow]> = {
     { z: 78.3, core: 13.39, wing: 12.75, wingHalf: 3 },
     { z: 150.4, core: 12.01, wing: 11.2, wingHalf: 2.34 }
   ]
+};
+
+/**
+ * The plate that joins the bars to a leg: its level top, then the corners of its free side from
+ * there down, each with how far it stands in from the inner face of the leg's core and how far
+ * under the top it is.
+ */
+export interface LegPlate {
+  top: number;
+  side: readonly Pair[];
+}
+
+// over the roads, between two X and under the lowest; under them, the same for each kind
+const plateOver = (top: number): LegPlate => ({
+  top,
+  side: [
+    [0.95, 0],
+    [1.45, 2.1],
+    [1.45, 4.2],
+    [0.95, 6.3]
+  ]
+});
+const lowestPlateOver = (top: number): LegPlate => ({
+  top,
+  side: [
+    [0.95, 0],
+    [1.7, 1.9],
+    [0, 5.5]
+  ]
+});
+// the last corner of the lowest plate is inside the strut over the pier
+const legPlates: Record<TowerKind, Record<'over' | 'under', readonly LegPlate[]>> = {
+  low: {
+    over: [plateOver(118.5), plateOver(97), lowestPlateOver(74.7)],
+    under: [
+      {
+        top: 38.9,
+        side: [
+          [0.5, 0],
+          [1.1, 2.4],
+          [1.1, 3.65],
+          [0.7, 6.05]
+        ]
+      },
+      {
+        top: 20.4,
+        side: [
+          [0.8, 0],
+          [2.2, 1],
+          [2.2, 4.3]
+        ]
+      }
+    ]
+  },
+  tall: {
+    over: [plateOver(132.1), plateOver(110.5), lowestPlateOver(88.3)],
+    under: [
+      {
+        top: 47.5,
+        side: [
+          [0.5, 0],
+          [1.1, 2.5],
+          [1.1, 5.4],
+          [0.5, 7.9]
+        ]
+      },
+      {
+        top: 23.4,
+        side: [
+          [0.8, 0],
+          [1.6, 1],
+          [1.6, 6.2]
+        ]
+      }
+    ]
+  }
 };
 
 /** A pier: half sizes of its two steps, and where a corner's cut leaves a side and an end. */
@@ -207,7 +286,7 @@ const w4Tiers: readonly Tier[] = [
 export const SIZES = {
   road: {
     source: 'decks',
-    from: "the upper road's drawn deck, smoothed over 60 m each way; 0.1 off a station at most",
+    from: "the upper road's published deck, 0.05 off a point of it at most, with as little bend",
     rows: road
   },
   towers: {
@@ -233,6 +312,12 @@ export const SIZES = {
     source: 'guess',
     from: 'BB 8: thinly seen; as if it ran evenly from the foot to the road',
     core: { low: 4.56, tall: 5.06 }
+  },
+  legShoes: {
+    source: 'scan',
+    from: 'read for the model: round the foot of each leg, and how far it stands out of it',
+    top: 13.6,
+    out: { foot: 0.6, top: 0.1 }
   },
   bracing: {
     source: 'scan',
@@ -267,10 +352,15 @@ export const SIZES = {
     sideHalf: 2.1,
     sideHigh: 1
   },
+  legPlates: {
+    source: 'scan',
+    from: 'BB "Bracing": the tops at the legs; how far in and down they reach, read for the model',
+    sizes: legPlates
+  },
   bracingEnds: {
     source: 'fit',
-    from: "how far past the inner face of a leg's core a bar ends, so that its corners do too",
-    into: 1
+    from: "a bar and a plate end this share of the way into a leg's wing, their corners inside it",
+    ofWing: 0.5
   },
   pierStrut: {
     source: 'scan',
@@ -280,10 +370,11 @@ export const SIZES = {
   },
   lowerRoadStrut: {
     source: 'drawing',
-    from: 'BB 8, H382; its width, that of the one over the pier, is a guess',
+    from: 'BB 8, H382',
     middle: { low: 54.8, tall: 68.4 },
     deep: 2.45
   },
+  lowerRoadStrutHalf: { source: 'guess', from: 'as wide as the one over the pier', half: 1.25 },
   strutEnds: { source: 'fit', from: "|Y| inside the legs' cores and wings", y: 12 },
   top: {
     source: 'scan',

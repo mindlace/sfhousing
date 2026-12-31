@@ -1,6 +1,7 @@
 // The four towers with their piers, and the central anchorage W4.
 import {
   SIZES,
+  type LegPlate,
   type LegRow,
   type PierBase,
   type PierSize,
@@ -25,29 +26,66 @@ const coreDepths = (kind: TowerKind): number[] => {
   return [SIZES.legDepthAtFoot.core[kind], SIZES.legDepthAtBend.core[kind], over, over];
 };
 
-/** The 12 corners of a leg's cross. */
-function legCross(row: LegRow, depth: number, kind: TowerKind, x: number, side: number): Point[] {
-  const { coreHalf } = SIZES.legs;
-  const wingInner = row.wing - SIZES.legDepth.wing[kind];
-  const half: Pair[] = [
-    [coreHalf, row.core],
-    [coreHalf, row.wing],
-    [row.wingHalf, row.wing],
-    [row.wingHalf, wingInner],
-    [coreHalf, wingInner],
-    [coreHalf, row.core - depth]
-  ];
-  const across = [...half, ...[...half].reverse().map(([dx, y]): Pair => [-dx, y])];
-  return across.map(([dx, y]): Point => [x + dx, side * y, row.z]);
+/** A leg's cross at a height, with the inner |Y| of its core and its wing. */
+interface LegCross extends LegRow {
+  coreInner: number;
+  wingInner: number;
 }
 
-function legs(b: BridgeBuilder, x: number, kind: TowerKind): void {
+function legAt(kind: TowerKind, z: number): LegCross {
+  const rows = SIZES.legs.rows[kind];
   const depths = coreDepths(kind);
+  const at = (of: (row: LegRow, i: number) => number): number =>
+    heightOn(
+      rows.map((row, i): Pair => [row.z, of(row, i)]),
+      z
+    );
+  const wing = at((row) => row.wing);
+  return {
+    z,
+    core: at((row) => row.core),
+    wing,
+    wingHalf: at((row) => row.wingHalf),
+    coreInner: at((row, i) => row.core - depths[i]),
+    wingInner: wing - SIZES.legDepth.wing[kind]
+  };
+}
+
+/** The 12 corners of a leg's cross, or of what stands `out` of it all round. */
+function legOutline(leg: LegCross, x: number, side: number, out = 0): Point[] {
+  const coreHalf = SIZES.legs.coreHalf + out;
+  const wingHalf = leg.wingHalf + out;
+  const half: Pair[] = [
+    [coreHalf, leg.core + out],
+    [coreHalf, leg.wing + out],
+    [wingHalf, leg.wing + out],
+    [wingHalf, leg.wingInner - out],
+    [coreHalf, leg.wingInner - out],
+    [coreHalf, leg.coreInner - out]
+  ];
+  const across = [...half, ...[...half].reverse().map(([dx, y]): Pair => [-dx, y])];
+  return across.map(([dx, y]): Point => [x + dx, side * y, leg.z]);
+}
+
+/** The legs, each in its shoe. */
+function legs(b: BridgeBuilder, x: number, kind: TowerKind): void {
+  const crosses = SIZES.legs.rows[kind].map(({ z }) => legAt(kind, z));
+  const { top: shoeTop, out } = SIZES.legShoes;
   for (const side of SIDES) {
-    const rows = SIZES.legs.rows[kind].map((row, i) => legCross(row, depths[i], kind, x, side));
+    const rows = crosses.map((leg) => legOutline(leg, x, side));
     rows.slice(1).forEach((row, i) => b.loft(rows[i], row));
+    b.loft(
+      legOutline(crosses[0], x, side, out.foot),
+      legOutline(legAt(kind, shoeTop), x, side, out.top)
+    );
   }
 }
+
+/** The |Y| inside a leg's wing where what is joined to it ends. */
+const insideWing = (kind: TowerKind, z: number): number => {
+  const { wing, wingInner } = legAt(kind, z);
+  return wingInner + (wing - wingInner) * SIZES.bracingEnds.ofWing;
+};
 
 type Brace = readonly [from: Point, to: Point];
 
@@ -55,13 +93,11 @@ type Brace = readonly [from: Point, to: Point];
 export function braceLines(name: TowerName): { over: Brace[]; under: Brace[] } {
   const x = SIZES.towers.x[name];
   const kind = SIZES.towers.kind[name];
-  const depths = coreDepths(kind);
-  const inner = SIZES.legs.rows[kind].map((row, i): Pair => [row.z, row.core - depths[i]]);
   /** The end of a bar that leaves the axis at `z` and climbs by `slope`, inside the leg. */
   const endOf = (z: number, slope: number): Pair => {
     let y = 0;
-    // the leg leans, so its face is looked for where the bar was last found to meet it
-    for (let i = 0; i < 6; i++) y = heightOn(inner, z + slope * y) + SIZES.bracingEnds.into;
+    // the leg leans, so its wing is looked for where the bar was last found to meet it
+    for (let i = 0; i < 6; i++) y = insideWing(kind, z + slope * y);
     return [y, z + slope * y];
   };
   const cross = (z: number, slope: number): Brace[] => {
@@ -114,21 +150,36 @@ function plate(b: BridgeBuilder, x: number, z: number, high: number): void {
   );
 }
 
+/** The plate that joins the bars to each leg, as wide as they are. */
+function legPlate(b: BridgeBuilder, x: number, kind: TowerKind, { top, side }: LegPlate): void {
+  const face = legAt(kind, top).coreInner;
+  const free = side.map(([inward, down]): Pair => [face - inward, top - down]);
+  const foot = free[free.length - 1][1];
+  const outline = [...free, [insideWing(kind, foot), foot], [insideWing(kind, top), top]];
+  for (const way of SIDES)
+    b.extrude(
+      outline.map(([y, z]): Pair => [way * y, z]),
+      ...about(x, SIZES.bracingBars.along / 2)
+    );
+}
+
 function bracing(b: BridgeBuilder, name: TowerName, place: 'over' | 'under'): void {
   const x = SIZES.towers.x[name];
   const kind = SIZES.towers.kind[name];
   const { along, deep } = SIZES.bracingBars;
   for (const line of braceLines(name)[place]) b.bar(line, along, deep[place]);
   for (const { z, plate: high } of crossings(kind)[place]) if (high) plate(b, x, z, high);
+  for (const joint of SIZES.legPlates.sizes[kind][place]) legPlate(b, x, kind, joint);
 }
 
 /** The two struts below the roads. */
 function struts(b: BridgeBuilder, x: number, kind: TowerKind): void {
   const { half, z } = SIZES.pierStrut;
   const { middle, deep } = SIZES.lowerRoadStrut;
+  const lowerRoadHalf = SIZES.lowerRoadStrutHalf.half;
   const y = both(SIZES.strutEnds.y);
   b.box(about(x, half), y, z[kind]);
-  b.box(about(x, half), y, about(middle[kind], deep / 2));
+  b.box(about(x, lowerRoadHalf), y, about(middle[kind], deep / 2));
 }
 
 /** What stands on the legs: the girders between them, the beacon's pillar and the housings. */
