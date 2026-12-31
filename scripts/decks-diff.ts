@@ -198,10 +198,10 @@ function compared(
       while (i < line.length - 1 && alongM[i] < m) i++;
       const place = pointAt(line, alongM, m);
       const along = eastNorthM(line[i - 1], line[i]);
-      // wide enough for all that may be the same as one of theirs
+      // both wide enough that each deck here finds its own partner; sameDeck refuses the far ones
       const here = ours.at(place, deck.paint, along, 2 * SAME_M);
       const own = here.find((s) => s.deck === deck && s.first <= i && i <= s.last)!;
-      const other = sameDeck(own, here, theirs.at(place, deck.paint, along, SAME_M));
+      const other = sameDeck(own, here, theirs.at(place, deck.paint, along, 2 * SAME_M));
       if (!other) missingM += stepM;
       const { topM, sideM } = other ? moveOf(own, other, along) : { topM: 0, sideM: 0 };
       if (Math.abs(topM) <= TOP_M + HAIR_M && Math.abs(sideM) <= SIDE_M + HAIR_M) {

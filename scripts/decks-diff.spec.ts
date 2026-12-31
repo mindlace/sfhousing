@@ -203,6 +203,9 @@ describe('decksDiff', () => {
         ]);
         expect([goneM, addedM]).toEqual([0, 0]);
       }
+    // a neighbour of the same height does not take its place
+    const beside = decksDiff([...aside(0), ...aside(3)], [...aside(1.6), ...aside(3)]);
+    expect(beside).toMatchObject({ moved: [{ sideM: expect.closeTo(1.6, 1) }], goneM: 0 });
     // further than that it is another deck
     const { moved, goneM, addedM } = decksDiff(aside(0), aside(2.5));
     expect([moved, Math.round(goneM), Math.round(addedM)]).toEqual([[], 100, 100]);
