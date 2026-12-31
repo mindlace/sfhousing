@@ -34,13 +34,26 @@ export const STRUCTURE_MODELS: readonly StructureModel[] = [
     structure: 'golden-gate-bridge',
     load: async () => {
       const { goldenGate } = await import('./bridges/golden-gate');
-      return measured('sfh-bridge-build', goldenGate);
+      return measured('sfh-bridge-build:golden-gate-bridge', goldenGate);
     },
     generatedDecks: 'keep',
     // mid-span; the model's x runs north along the bridge, to 354.7053, its y to the west
     at: [-122.4785486, 37.8197541],
     baseM: 0,
     bearingDeg: 264.7053,
+    scale: 1
+  },
+  {
+    structure: 'bay-bridge-west',
+    load: async () => {
+      const { bayBridgeWest } = await import('./bridges/bay-bridge-west');
+      return measured('sfh-bridge-build:bay-bridge-west', bayBridgeWest);
+    },
+    generatedDecks: 'keep',
+    // the central anchorage; the model's x runs to Yerba Buena, to 40.3652, its y to the north-west
+    at: [-122.3778393, 37.7981885],
+    baseM: 0,
+    bearingDeg: 310.3652,
     scale: 1
   }
 ];
@@ -111,8 +124,9 @@ export function laidOut(mesh: ModelMesh, at: Place, instance: ModelInstance): Mo
 }
 
 /**
- * Loads each model the dataset has decks for and, once it is in, draws it and hides the decks it
- * replaces. One that cannot be loaded or drawn leaves its decks and warns. Returns the undo.
+ * Loads each model the dataset has decks for, one after another with room for the page between, and
+ * draws each as it is in, hiding the decks it replaces. One that cannot be loaded or drawn leaves
+ * its decks and warns. Returns the undo.
  */
 export function placeStructures(o: {
   models: readonly StructureModel[];
@@ -131,8 +145,8 @@ export function placeStructures(o: {
       const mesh = await m.load();
       if (undone) return;
       // first, so that a model whose programs fail is never registered
-      if (mesh.thin) measured('sfh-bridge-programs', () => o.layer.prepareThin());
-      measured('sfh-bridge-place', () => {
+      if (mesh.thin) measured(`sfh-bridge-programs:${m.structure}`, () => o.layer.prepareThin());
+      measured(`sfh-bridge-place:${m.structure}`, () => {
         const stand = { baseM: m.baseM, footM: m.baseM };
         const instance = placeInstance(m.at, m, MODEL_STRUCTURE_BIT, stand);
         const model = control.registerModel(laidOut(mesh, m.at, instance));
@@ -148,7 +162,17 @@ export function placeStructures(o: {
     replaced.add(m.structure);
     o.layer.replaceDecks(new Set(replaced));
   }
-  for (const m of o.models) if (o.structures.has(m.structure)) void place(m);
+
+  /** In the table's order; a bridge's build is tens of milliseconds, so each has a task of its own. */
+  async function placeAll(): Promise<void> {
+    const wanted = o.models.filter((m) => o.structures.has(m.structure));
+    for (const [i, m] of wanted.entries()) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve));
+      if (undone) return;
+      await place(m);
+    }
+  }
+  void placeAll();
 
   return () => {
     undone = true;

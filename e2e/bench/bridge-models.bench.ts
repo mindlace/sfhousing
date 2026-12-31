@@ -33,7 +33,7 @@ const load = () =>
     .map((x) => x.toFixed(2))
     .join('/');
 
-/** Opens the map as a new visitor and waits until the bridge's model is drawn. */
+/** Opens the map as a new visitor and waits until both bridges' models are drawn. */
 async function open(page: Page): Promise<void> {
   await newVisitor(page);
   await page.goto('/');
@@ -42,10 +42,10 @@ async function open(page: Page): Promise<void> {
   });
   await expect
     .poll(async () => (await meshStats(page)).structures, {
-      message: "the bridge's model is drawn",
+      message: "the bridges' models are drawn",
       timeout: 60_000
     })
-    .toBe(1);
+    .toBe(2);
 }
 
 /**
@@ -111,7 +111,7 @@ for (const { size, use } of SIZES)
         for (const { name, u, bearing, zooms } of VIEWS)
           for (const zoom of zooms) {
             await jump(page, { center: along(u), zoom, pitch: 60, bearing });
-            expect((await meshStats(page)).structures, `${name} z${zoom}`).toBe(1);
+            expect((await meshStats(page)).structures, `${name} z${zoom}`).toBe(2);
             await page.screenshot({
               path: info.outputPath(`${name}-z${zoom}-${theme}-${size}.png`),
               animations: 'disabled'
@@ -126,7 +126,7 @@ const LOADS = 5;
 const SLOWED = 6;
 /** The spec's most for building and placing at full speed. */
 const BUILD_BAR_MS = 50;
-const MEASURES = ['sfh-bridge-build', 'sfh-bridge-place', 'sfh-bridge-programs'];
+const MEASURES = ['build', 'place', 'programs'].map((of) => `sfh-bridge-${of}:golden-gate-bridge`);
 
 /** The measures of one first visit, ms, in a context of its own. */
 async function buildTimes(browser: Browser, rate: number): Promise<number[]> {
@@ -261,7 +261,7 @@ for (const { name, from, to } of CASES)
       for (const on of [...ORDER, ...ORDER]) {
         await page.evaluate((on) => (window as Win).__sfhMap!.setBridgeModels(on), on);
         await jump(page, from);
-        expect((await meshStats(page)).structures, `models ${on ? 'on' : 'off'}`).toBe(on ? 1 : 0);
+        expect((await meshStats(page)).structures, `models ${on ? 'on' : 'off'}`).toBe(on ? 2 : 0);
         runs.push({ on, frames: await move(page, { from, to, ms: RUN_MS }) });
       }
       const of = (on: boolean) => {
