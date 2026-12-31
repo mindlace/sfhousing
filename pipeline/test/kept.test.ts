@@ -11,8 +11,13 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keepEach, KEPT_SAMPLE, keeperFor, type Keeper } from '../lib/kept';
+
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof import('node:fs')>();
+  return { ...fs, utimesSync: vi.fn(fs.utimesSync) };
+});
 
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
@@ -195,6 +200,39 @@ describe('keepEach', () => {
     await run();
     expect(statSync(old).mtimeMs).toBeGreaterThan(now - 60_000);
     expect(Math.abs(statSync(recent).mtimeMs - (now - HOUR))).toBeLessThan(1000);
+  });
+
+  it('makes again a result that is removed while it is looked up', async () => {
+    const { work } = doubling();
+    const run = () => keepEach(keeper, { step: 'boxes', code: 'c', items: some(1), work });
+    await run();
+    const [file] = files();
+    const old = new Date(Date.now() - 31 * DAY);
+    utimesSync(file, old, old);
+    vi.mocked(utimesSync).mockImplementationOnce((path) => {
+      rmSync(path as string);
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    });
+    const again = await run();
+    expect(again).toMatchObject({ made: 1, kept: 0 });
+    expect(again.read('b00').twice).toBe(0);
+  });
+
+  it('refuses an id that comes twice', async () => {
+    const { work } = doubling();
+    const items = [...some(2), ...some(1, 5)];
+    await expect(keepEach(keeper, { step: 'boxes', code: 'c', items, work })).rejects.toThrow(
+      'boxes: the id b00 came twice'
+    );
+  });
+
+  it('names the building whose kept result does not parse', async () => {
+    const { work } = doubling();
+    const run = await keepEach(keeper, { step: 'boxes', code: 'c', items: some(1), work });
+    writeFileSync(files()[0], '{"twi');
+    expect(() => run.read('b00')).toThrow(
+      'boxes: the kept result of b00 does not parse: run it again with --force'
+    );
   });
 });
 

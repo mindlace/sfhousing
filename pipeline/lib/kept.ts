@@ -48,13 +48,22 @@ interface Sampled {
   text: string;
 }
 
-/** Whether `file` holds a result; one that does is marked as used, at most once a day. */
+/**
+ * Whether `file` holds a result; one that does is marked as used, at most once a day. One that
+ * `cache kept --clean` removes meanwhile is not held.
+ */
 function holds(file: string): boolean {
   const stat = statSync(file, { throwIfNoEntry: false });
   if (stat === undefined || stat.size === 0) return false;
   const now = new Date();
-  if (now.getTime() - stat.mtimeMs > DAY_MS) utimesSync(file, now, now);
-  return true;
+  if (now.getTime() - stat.mtimeMs <= DAY_MS) return true;
+  try {
+    utimesSync(file, now, now);
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+    return false;
+  }
 }
 
 /** The result of each item, from the folder where it is kept and else from `work`. */
@@ -68,6 +77,7 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
   let made = 0;
   let kept = 0;
   for await (const { id, input } of items) {
+    if (keys.has(id)) throw new Error(`${step}: the id ${id} came twice`);
     const text = canonicalJson(input);
     const key = createHash('sha256').update(canonicalJson({ step, code, input })).digest('hex');
     const file = fileOf(key);
@@ -98,7 +108,15 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
     read(id) {
       const key = keys.get(id);
       if (key === undefined) throw new Error(`${step}: no result of ${id}`);
-      return JSON.parse(readFileSync(fileOf(key), 'utf8')) as R;
+      const text = readFileSync(fileOf(key), 'utf8');
+      try {
+        return JSON.parse(text) as R;
+      } catch (cause) {
+        throw new Error(
+          `${step}: the kept result of ${id} does not parse: run it again with --force`,
+          { cause }
+        );
+      }
     }
   };
 }
