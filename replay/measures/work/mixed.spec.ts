@@ -1,0 +1,119 @@
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { amountFrom } from '../../../reference/sizes/range';
+import { readSizes } from '../../../reference/sizes/read';
+import { exactly, floorOf } from '../../lib/floor';
+import type { FloorIn, FloorSize, Thing } from '../../lib/form';
+import { building, cellOf, CONTEXT, historyOf, type Days } from '../../test/make';
+import { mixed } from './mixed';
+
+const authorised = (homes: number, floor?: FloorIn, day: Days = '2010-05-01'): Thing =>
+  building({ homes, floor, events: { authorised: day } });
+const readings = (things: Thing[], context = CONTEXT) => mixed.read(historyOf(things), context);
+const cell = (things: Thing[], line: string, homes: string) =>
+  cellOf(readings(things), `work/${line}`, homes)!;
+
+/** Homes over a shop that nobody gives a size for. */
+const shopUnsized: FloorIn = {
+  uses: ['housing', 'retail'],
+  total: null,
+  byUse: { housing: exactly(9000) },
+  known: null
+};
+
+describe('mixed buildings', () => {
+  it('calls homes over a shop mixed, with a size for the shop or without', () => {
+    const things = [
+      authorised(8, floorOf({ housing: 9000, retail: 1000 })),
+      authorised(8, shopUnsized),
+      authorised(8, floorOf({ housing: 9000 })),
+      authorised(8),
+      authorised(3, floorOf({ housing: 3000 }))
+    ];
+    expect(cell(things, 'mixed-buildings', '5-9')).toMatchObject({ value: 0.5, n: 4 });
+    expect(cell(things, 'mixed-buildings', '2-4')).toMatchObject({ value: 0, n: 1 });
+    expect(cell(things, 'mixed-buildings', '200+')).toMatchObject({ value: null, n: 0 });
+  });
+
+  it('takes space of unknown use as another use, and a use given as 0 as none', () => {
+    const none: FloorIn = { ...shopUnsized, byUse: { ...shopUnsized.byUse, retail: exactly(0) } };
+    const things = [authorised(1, floorOf({ housing: 900, unknown: 100 })), authorised(1, none)];
+    expect(cell(things, 'mixed-buildings', '1')).toMatchObject({ value: 0.5 });
+    expect(cell(things, 'mixed-floor', '1')).toMatchObject({ value: 100 / 10_000, unsized: 0 });
+  });
+
+  it('leaves a building without a size for its shop out of the share of floor, and counts it', () => {
+    const things = [
+      authorised(8, floorOf({ housing: 5000, retail: 1000 })),
+      authorised(8, floorOf({ housing: 4000 })),
+      authorised(8, shopUnsized)
+    ];
+    expect(cell(things, 'mixed-floor', '5-9')).toMatchObject({ value: 0.1, n: 3, unsized: 1 });
+  });
+
+  it('counts two permits of one tower as two buildings and its floor once', () => {
+    const tower = authorised(80, floorOf({ housing: 80_000, office: 20_000 }));
+    const second = authorised(80, {
+      ...{ uses: ['housing', 'office'], total: null, byUse: {}, known: null },
+      sameAs: tower.id
+    });
+    expect(cell([tower, second], 'mixed-buildings', '50-199')).toMatchObject({ value: 1, n: 2 });
+    const floor = cell([tower, second], 'mixed-floor', '50-199');
+    expect(floor).toMatchObject({ value: 0.2, n: 2, unsized: 0 });
+  });
+
+  it('ranges the share of floor from a small shop in large homes to the reverse', () => {
+    const span = (squareFeet: number, low: number, high: number): FloorSize => ({
+      ...{ ...exactly(squareFeet), from: ['estimate:homes'] },
+      ...{ low, high }
+    });
+    const byUse = { housing: span(8000, 6000, 9000), retail: span(2000, 1000, 4000) };
+    const things = [
+      authorised(8, { uses: ['housing', 'retail'], total: null, byUse, known: null })
+    ];
+    expect(cell(things, 'mixed-floor', '5-9')).toEqual({
+      ...{ line: 'work/mixed-floor', cell: '5-9' },
+      ...{ value: 0.2, low: 0.1, high: 0.4, n: 1, unsized: 0, estimated: 1 }
+    });
+    const alone = readings(things, { ...CONTEXT, ranges: false });
+    expect(cellOf(alone, 'work/mixed-floor', '5-9')).toMatchObject({ low: 0.2, high: 0.2 });
+  });
+
+  it('takes what the sizes of many buildings are off by as less than all of it at once', () => {
+    const { spreads } = readSizes(resolve(import.meta.dirname, '../../../reference/data'));
+    const sizeOf = (value: number) =>
+      amountFrom({ value, source: 'roll', class: 'other', spreads, from: ['lot:1'] });
+    const byUse = { housing: sizeOf(8000), retail: sizeOf(2000) };
+    const floor: FloorIn = { uses: ['housing', 'retail'], total: null, byUse, known: null };
+    const things = Array.from({ length: 50 }, () => authorised(8, floor));
+    const range = (context = CONTEXT) =>
+      cellOf(readings(things, context), 'work/mixed-floor', '5-9')!;
+    const [apart, at] = [range({ ...CONTEXT, spreads }), range()];
+    expect(apart.value).toBe(0.2);
+    expect(apart.low).toBeGreaterThan(at.low!);
+    expect(apart.low).toBeLessThan(0.2);
+    expect(apart.high).toBeLessThan(at.high!);
+    expect(apart.high).toBeGreaterThan(0.2);
+  });
+
+  it('reads those authorised in the window, ranged by the days that move one in or out', () => {
+    const shop = floorOf({ housing: 900, retail: 100 });
+    const homes = floorOf({ housing: 900 });
+    const things = [
+      authorised(1, shop),
+      authorised(1, homes, ['2005-01-01', '2004-12-31']),
+      authorised(1, homes, ['2004-12-31', '2005-01-01']),
+      authorised(1, shop, '2004-06-01')
+    ];
+    expect(cell(things, 'mixed-buildings', '1')).toMatchObject({
+      ...{ value: 0.5, low: 1 / 3, high: 1, n: 2 }
+    });
+  });
+
+  it('needs nothing but floor', () => {
+    expect(mixed.lines.map((l) => [l.id, l.needs, l.yearly, l.manyRecords])).toEqual([
+      ['work/mixed-buildings', ['floor-area'], false, true],
+      ['work/mixed-floor', ['floor-area'], false, true]
+    ]);
+  });
+});

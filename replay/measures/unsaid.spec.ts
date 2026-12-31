@@ -12,7 +12,7 @@ import {
   type ThingKind
 } from '../lib/form';
 import { building, historyOf } from '../test/make';
-import { workThings } from '../test/work';
+import { shopMadeHomes, workThings } from '../test/work';
 import { allLines, measure } from './index';
 
 const figure = (name: FigureName, value: number): Figure => ({ name, value, when: null });
@@ -77,7 +77,7 @@ const { things: withFloor, ...lists } = workThings();
 const alone = historyOf([...things, ...withFloor], lists);
 const record: ReplayedHistory = {
   ...alone,
-  projects: [...alone.projects, { id: 'pair', things: [...pair, plannedAs] }]
+  projects: [...alone.projects, shopMadeHomes(), { id: 'pair', things: [...pair, plannedAs] }]
 };
 
 type Without = (history: ReplayedHistory) => ReplayedHistory;

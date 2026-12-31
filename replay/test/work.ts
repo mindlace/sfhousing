@@ -6,6 +6,7 @@ import type {
   EarlierUse,
   FloorJob,
   OfficeApproval,
+  Project,
   ReplayedHistory,
   Thing,
   ThingKind
@@ -155,6 +156,25 @@ export function workThings(): Partial<ReplayedHistory> & { things: Thing[] } {
       approval({ when: '2007-03-01', built: '2015-03-01' }),
       approval({ when: '2007-05-01', givenBack: '2014-05-01' }),
       approval({ when: '2017-03-01' })
+    ]
+  };
+}
+
+/** A shop taken down in the project that puts up homes in its place. */
+export function shopMadeHomes(): Project {
+  return {
+    id: 'shop-made-homes',
+    things: [
+      building({
+        kind: 'demolition',
+        events: { 'permit-filed': '2017-02-01', completed: '2018-02-01' },
+        floor: floorOf({ retail: 3000 })
+      }),
+      building({
+        homes: 20,
+        events: { 'permit-filed': '2017-02-01', authorised: '2018-01-01' },
+        floor: floorOf({ housing: 18_000 })
+      })
     ]
   };
 }
