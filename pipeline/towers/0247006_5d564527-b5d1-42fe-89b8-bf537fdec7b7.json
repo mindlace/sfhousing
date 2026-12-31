@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51123.207,28624.509],"angle":9.1},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-1.9,-18.72],[14.7,-18.72],[14.7,-18.2],[21.18,-18.2],[21.18,16.42],[-1.9,16.42]]},{"z":78.75}]},
@@ -797,13 +796,44 @@
       {"name":"terrace","box":[-8.55,-19.1,0,-1.6,16.85,5.22]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab tower with its window grid, corner bays, roof tanks and lift houses, and the parking deck with its sunken drive, agree with the points and the photos. Patch 1 is a slanting cloud of scattered points over the north roof house, probably steam or a flag, where the photo shows only the flat roofs that the model has.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.5,
+        "bounds": [
+          9.24,
+          12.2,
+          13.24,
+          16.45
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "eb7ac70356a98fe0a8c0e8256289d8a12ebbb1d51861dbc79154beecdcf1ea6d",
-      "today": "18ca818c8f072c7e5f4988e71a325a57220d4a351ece5b2849b1af8c0e7a192d",
+      "shape": "c58a767ef876481305fc4805ebd3551a02f0a73961ea0d33b44222883cc360af",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "22e180fad896d77e4b43c84c9b94cf1d57066e5bd149a2abfbb0a74b05295f68"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c58a767ef876481305fc4805ebd3551a02f0a73961ea0d33b44222883cc360af",
+      "today": "18ca818c8f072c7e5f4988e71a325a57220d4a351ece5b2849b1af8c0e7a192d",
+      "points": "22e180fad896d77e4b43c84c9b94cf1d57066e5bd149a2abfbb0a74b05295f68",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 180724,
+    "points": 180730,
+    "trees": null,
     "today": {
       "wallM": 2.097,
       "roofM": 3.211,
@@ -813,9 +843,6 @@
       "wallM": 0.11,
       "roofM": 0.472,
       "triangles": 16356
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

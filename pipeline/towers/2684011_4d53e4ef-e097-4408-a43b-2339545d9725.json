@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47445.727,24457.661],"angle":-29.9},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"north classrooms","levels":[{"z":0,"outline":[[-9.1,-13.4],[3.74,-13.4],[3.47,30.4],[-9.36,30.4]]},{"z":4.09},{"z":4.67,"outline":[[3.64,-13.4],[3.74,-13.4],[3.47,30.4],[3.37,30.4]]}]},
@@ -44,25 +43,71 @@
       {"name":"east classroom","levels":[{"z":0,"outline":[[6.1,16.8],[19.7,17.9],[18.7,30.05],[6.6,30.05]]},{"z":4.2},{"z":4.73,"outline":[[6.1,16.8],[6.2,16.8],[6.7,30.05],[6.6,30.05]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long low wing with its roof step, walkway, link roof and east block all match the photo and the points. Both patches are the crowns of trees that hang over the north end, as the photo shows; the roof runs on under them.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 71.75,
+        "bounds": [
+          -9.61,
+          26,
+          4.9,
+          31.5
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 32.25,
+        "bounds": [
+          10.14,
+          26.75,
+          18.39,
+          30.75
+        ],
+        "named": {
+          "share": 0.73,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "fd6f4edc67b40d3486b377045b5d26358e9790516ae3e1e4c4112c211535b59c",
-      "today": "319e7da1e389ac4079ab715c62b0ab0943cf4ed5a900c658a6a2a731bf8844ba",
+      "shape": "81e4c23d707186ad2d987c066b3e204883044b250aa84970c19facc0401c4726",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "39d7a047c8566cf35c2012769a285fe2199a063b06ce40fcf9cfca55a7589736"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81e4c23d707186ad2d987c066b3e204883044b250aa84970c19facc0401c4726",
+      "today": "319e7da1e389ac4079ab715c62b0ab0943cf4ed5a900c658a6a2a731bf8844ba",
+      "points": "39d7a047c8566cf35c2012769a285fe2199a063b06ce40fcf9cfca55a7589736",
+      "trees": "bdb3214b8307bd5736a8e48875074a3da833f29c5d93bfe4adc0f5f7fe9f8b2c"
     },
-    "points": 167904,
+    "points": 149001,
+    "trees": {
+      "places": 1,
+      "points": 19122
+    },
     "today": {
-      "wallM": 4.088,
-      "roofM": 0.47,
+      "wallM": 3.149,
+      "roofM": 0.262,
       "triangles": 118
     },
     "model": {
-      "wallM": 4.087,
-      "roofM": 0.456,
+      "wallM": 3.148,
+      "roofM": 0.245,
       "triangles": 198
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

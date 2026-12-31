@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50202.347,25581.483],"angle":4.2},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"front block","levels":[{"z":0,"rect":[-24.9,-9.3,-16.6,8.2]},{"z":14.3},{"z":14.3,"rect":[-25.6,-9.8,-16.1,8.9]},{"z":14.6},{"z":16.6,"rect":[-20.85,-5.2,-20.75,4.3]}]},
@@ -31,13 +30,15 @@
       {"name":"garden roof east","levels":[{"z":0,"rect":[16.5,-9.3,25.5,-4.5]},{"z":4},{"z":4.6,"rect":[16.5,-4.6,25.5,-4.5]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "aaa354e5df1cfa8e9cd317377b68777d60afaa58a443519cf0cefcf24cb1d1dd",
+      "shape": "c141fb9ec83c21847edb1ccc9195d7cd60fb0be2adefe690eea630c69eb7479d",
       "today": "4b636dd6bd286abe962fe7bc5eb4a7eb48f6f2022be211413778164dfe21bce2",
-      "points": "840b812c2e8c324e2c2c680a4cbe552ca89617d4e3ae5335f15988660fc8ebe4"
+      "points": "840b812c2e8c324e2c2c680a4cbe552ca89617d4e3ae5335f15988660fc8ebe4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 82659,
+    "trees": null,
     "today": {
       "wallM": 0.462,
       "roofM": 0.073,
@@ -47,9 +48,6 @@
       "wallM": 0.124,
       "roofM": 0.066,
       "triangles": 160
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

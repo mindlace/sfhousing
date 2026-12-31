@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47140.637,29544.327],"angle":-31.2},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"hall walls","levels":[{"z":0,"outline":[[-0.5,-10.5],[12.2,-10.5],[12.2,10.5],[-0.5,10.5]]},{"z":9.6}]},
@@ -78,13 +77,15 @@
       {"name":"court porch post south","box":[-3.8,-5,0,-3.4,-4.6,4.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c1348ab472cf217f951c4b4e50ac7e1d32a733013d760080dc336fce1062e823",
+      "shape": "7d95eda9fcb268efb2a715d466de373c5ea02a0e1c3c0cb1b7b843ecf01457ca",
       "today": "a91e6e43b87241e5532fe279087d9d6eb551ae3bb1d98f572475310aa992e0c2",
-      "points": "23c393c8db6bd778448592d808d269385743fb5d010eb0d8ac697873c28fdccd"
+      "points": "23c393c8db6bd778448592d808d269385743fb5d010eb0d8ac697873c28fdccd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 154835,
+    "trees": null,
     "today": {
       "wallM": 1.016,
       "roofM": 0.83,
@@ -94,9 +95,6 @@
       "wallM": 0.138,
       "roofM": 0.108,
       "triangles": 1032
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.095,
-    "pastSilentShare": 0
+    }
   }
 }

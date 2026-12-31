@@ -38,7 +38,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52713.567,28580.525],"angle":44.9},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"shopfronts","box":[-18.48,-34.65,0,18.88,34.52,4.15]},
@@ -257,13 +256,15 @@
       {"name":"plant north 2","box":[-3.9,22.6,97.3,-2.5,24.9,100]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "7f0cd0e29a65e92fda3137ec219db2e27b73eaa99812eb5b936e51cad3caebc6",
+      "shape": "ec21a165fdac0f39aecaf32e7ff1a7c3baa8dbf7a98a8a5027293f2c1a70dc8e",
       "today": "881ba3deef81b76355ddf6d2174bca0d08f758885b11e565bc92af034808bc47",
-      "points": "7ae1d2b4deada339f3891ef809fe6b4e9a6c6ddcb59cfe0329a5e4f91507042c"
+      "points": "7ae1d2b4deada339f3891ef809fe6b4e9a6c6ddcb59cfe0329a5e4f91507042c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 450354,
+    "trees": null,
     "today": {
       "wallM": 0.403,
       "roofM": 0.604,
@@ -273,9 +274,6 @@
       "wallM": 0.182,
       "roofM": 0.152,
       "triangles": 3616
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.185,
-    "pastSilentShare": 0
+    }
   }
 }

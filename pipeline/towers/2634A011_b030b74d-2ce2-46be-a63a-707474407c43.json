@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47254.05,25325.204],"angle":-8.4},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"body A","levels":[{"z":13.2,"outline":[[-73.6,-11.35],[-72.5,-10.5],[-66.5,-7.5],[-59.4,-5.5],[-62.9,14.7],[-73,11.8],[-82,7.5],[-85.9,4.65]]},{"z":19.3,"outline":[[-76.7,-13.8],[-72.5,-10.5],[-66.5,-7.5],[-59.4,-5.5],[-62.9,14.7],[-73,11.8],[-82,7.5],[-90.2,1.6]]},{"z":24.45}]},
@@ -108,13 +107,29 @@
       {"name":"exhaust stacks","box":[54.2,-7.8,15,55.8,-4.5,19.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved stepped bar with its roof terraces, stair heads, overhanging west end, north walkways, foot bridge and lift tower fits the points and photos. The solid south foundation stands in for the hillside and the steel supports are not drawn, but the raised underside is shown, which today's solid block lacks.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b3f829a0b3e908dde2e88a7dcdab083a55f3b1fb1b215c12169b72318d17e601",
-      "today": "af83411adf2c63cc61970244cf30031f61588f5ece05ac4049dc52e621346b91",
+      "shape": "30854accddbc022c051304d2ce43d3904fa19965f9870790dbfeb5eb21148cef",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f99c1078db1c428002d77cfdabd82d3278690b11a56890be84c2f6cd23cd63c6"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "30854accddbc022c051304d2ce43d3904fa19965f9870790dbfeb5eb21148cef",
+      "today": "af83411adf2c63cc61970244cf30031f61588f5ece05ac4049dc52e621346b91",
+      "points": "f99c1078db1c428002d77cfdabd82d3278690b11a56890be84c2f6cd23cd63c6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 455325,
+    "trees": null,
     "today": {
       "wallM": 0.61,
       "roofM": 0.67,
@@ -124,9 +139,6 @@
       "wallM": 0.397,
       "roofM": 0.218,
       "triangles": 1012
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.259,
-    "pastSilentShare": 0.04
+    }
   }
 }

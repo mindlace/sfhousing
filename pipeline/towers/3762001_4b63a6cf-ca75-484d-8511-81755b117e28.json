@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52641.4,27551.37],"angle":44.9},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"south bay","levels":[{"z":0,"rect":[-20,-10.1,26.2,3.5]},{"z":4.63},{"z":6.91,"rect":[-20,-3.35,26.2,-3.25]}]},
@@ -35,13 +34,29 @@
       {"name":"plant 2","box":[-12.1,5.3,5,-9.7,8.2,8.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L plan, the two parallel gables, the raised end walls and the high wall on the neighbour's line all agree with the points and both photos. Only small roof units, skylights and a pipe are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "caa714791d844740a6866ff271a34b1d854d768d4422714a3d6c2aacccddffe4",
-      "today": "ae76e65d37ae22bc1b8953041345cb5a6cf892436406cdb1922a7c69d34f52ee",
+      "shape": "bb39806b571bf128b5507d86f223b3a24f3dc128e9072fe888899666731ea15b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "bd1380c2894ad1e284aa17fd2ed5cb10b9ea7ab39fab8bbf351ea3ef9d139d5d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bb39806b571bf128b5507d86f223b3a24f3dc128e9072fe888899666731ea15b",
+      "today": "ae76e65d37ae22bc1b8953041345cb5a6cf892436406cdb1922a7c69d34f52ee",
+      "points": "bd1380c2894ad1e284aa17fd2ed5cb10b9ea7ab39fab8bbf351ea3ef9d139d5d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 97521,
+    "trees": null,
     "today": {
       "wallM": 0.231,
       "roofM": 0.144,
@@ -51,9 +66,6 @@
       "wallM": 0.156,
       "roofM": 0.079,
       "triangles": 172
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

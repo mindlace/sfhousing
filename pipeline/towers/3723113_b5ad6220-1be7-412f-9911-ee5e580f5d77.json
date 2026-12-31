@@ -35,7 +35,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52123.96,27800.206],"angle":44.8},
-  "pastFootprintM": 1.9,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-33.7,-61.7],[-12.9,-61.7],[-12.9,-87.7],[13,-89.4],[13,56.7],[43.4,56.7],[43.4,74.7],[-28,74.7],[-33.7,69],[-33.7,38.5],[-31.2,38.5],[-30.6,23.8],[-33.7,23.8]]},{"z":20.5}]},
@@ -75,13 +74,54 @@
       {"name":"plant east","box":[-14.6,-53.6,20.5,-10,-39.2,25.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tall sloping corner box, long roof steps, sloped south roof, terrace and curved glass front all match the points and the photo. Patch 1 is a gap in the open plant court and patch 2 a small canopy among roof plant; the blue on the east side is glass the beams went through.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 8.25,
+        "bounds": [
+          -20.73,
+          -52.43,
+          -16.98,
+          -50.18
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 12.5,
+        "bounds": [
+          -6.98,
+          -68.68,
+          -3.23,
+          -65.43
+        ],
+        "named": {
+          "share": 0.53,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "84289404a77e29a493ae6e763152ff97feaf2e752d66d69cf4e07982e1cf8d26",
-      "today": "7f299252acb031e6603148d74f6379ab1fa9fa3a4a5cc75fa73a9812477278cc",
+      "shape": "031ef5f39144fd35825e90a765409cb7eecfcb80798d47a7a007b980cd8804a5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "aa6c369f4c4dffe7f4312171d1a5bde4d15718de94ea30afd378be53b777151a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "031ef5f39144fd35825e90a765409cb7eecfcb80798d47a7a007b980cd8804a5",
+      "today": "7f299252acb031e6603148d74f6379ab1fa9fa3a4a5cc75fa73a9812477278cc",
+      "points": "aa6c369f4c4dffe7f4312171d1a5bde4d15718de94ea30afd378be53b777151a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1123638,
+    "points": 1123636,
+    "trees": null,
     "today": {
       "wallM": 0.734,
       "roofM": 0.951,
@@ -91,9 +131,6 @@
       "wallM": 0.323,
       "roofM": 0.194,
       "triangles": 620
-    },
-    "pastFootprintM": 1.9,
-    "pastSupportM": 0.348,
-    "pastSilentShare": 0.53
+    }
   }
 }

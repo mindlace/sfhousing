@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51342.818,25131.658],"angle":4.2},
-  "pastFootprintM": 5.8,
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-13.3,-6.4,23.6,9.45]},{"z":8.25},{"z":8.9,"outline":[[-13.3,9.35],[23.6,9.35],[23.6,9.45],[-13.3,9.45]]}]},
@@ -24,13 +23,15 @@
       {"name":"court shed","box":[-5,-12.1,0,1.8,-6.2,4.75]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "fa73737df7c9fb4453a438451a0f18631bdba17cc10ec7dc652ca87156d04886",
+      "shape": "f56d6498efc42b368fa3e26e567e78f878cde6cfa0e42b12b5ead74d6ce1377f",
       "today": "c7a64cecbdb77bd596257848b7489cd526eb24404bb8e2abbe4c1aed38c02987",
-      "points": "a5b3f19e3477225821d7efc84fce526b727d8165e74871c1719602d1a59428cd"
+      "points": "a5b3f19e3477225821d7efc84fce526b727d8165e74871c1719602d1a59428cd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 62377,
+    "trees": null,
     "today": {
       "wallM": 0.543,
       "roofM": 0.509,
@@ -40,9 +41,6 @@
       "wallM": 0.443,
       "roofM": 0.391,
       "triangles": 80
-    },
-    "pastFootprintM": 5.8,
-    "pastSupportM": 0.291,
-    "pastSilentShare": 0
+    }
   }
 }

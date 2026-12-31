@@ -24,20 +24,63 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53169.068,24256.575],"angle":-10.9},
-  "pastFootprintM": 0.2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-27.9,-5.9],[26.9,-9.6],[27.9,5.8],[-26.9,9.5]]},{"z":2.85},{"z":3.55,"outline":[[-24.2,1.55],[24.2,-1.7],[24.2,-1.6],[-24.2,1.65]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 318.25,
+        "bounds": [
+          2.38,
+          -9.37,
+          20.88,
+          7.63
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "bridge_or_freeway"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 302.81,
+        "bounds": [
+          -28.12,
+          -7.37,
+          -11.12,
+          9.63
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "bridge_or_freeway"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "5d0315a5642278bfeed1996c1754cd421a606652935fae6ecb9d53d88486281c",
-      "today": "a42dee58a7c0292315f26a49ae11a4f44e8a603393ffc045a9d30b38ffe77693",
+      "shape": "239301db14e9fa54ba24fa4f686df91ea72585ee92852058ca9c01bb8ba6fe18",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "40639cf3db331370c9693a7afcef1ef0a03e1b12bfea2562469a5ca1eacd9a81"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "239301db14e9fa54ba24fa4f686df91ea72585ee92852058ca9c01bb8ba6fe18",
+      "today": "a42dee58a7c0292315f26a49ae11a4f44e8a603393ffc045a9d30b38ffe77693",
+      "points": "40639cf3db331370c9693a7afcef1ef0a03e1b12bfea2562469a5ca1eacd9a81",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 65401,
+    "trees": null,
     "today": {
       "wallM": 0.279,
       "roofM": 0.362,
@@ -47,9 +90,6 @@
       "wallM": 4.839,
       "roofM": 5,
       "triangles": 20
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48023.076,27261.871],"angle":9.4},
-  "pastFootprintM": 4.9,
   "shape": {
     "solids": [
       {"name":"high wing","levels":[{"z":0,"outline":[[-24.3,-43.9],[-12,-43.9],[-12,-45.2],[11.2,-45.2],[11.2,-34.8],[4.4,-34.8],[4.4,-27.4],[-7,-27.4],[-7,-9.6],[-10.3,-9.6],[-10.3,1.1],[13.9,1.1],[13.9,2.1],[18.7,2.1],[18.7,9],[15.4,9],[15.4,19.2],[-7,19.2],[-7,30.2],[4.4,30.2],[4.4,40.1],[5.5,40.1],[5.5,47.3],[-10.4,47.3],[-10.4,44.6],[-17.4,44.6],[-17.4,42.9],[-19.7,42.9],[-19.7,30.4],[-20.3,30.4],[-20.3,4.9],[-21.8,4.9],[-21.8,-12.6],[-24.4,-12.6],[-24.4,-25.1],[-26.4,-25.1],[-26.4,-40.4],[-24.3,-40.4]]},{"z":12.5}]},
@@ -44,13 +43,29 @@
       {"name":"link deck","box":[14.6,-8.4,5.8,18.7,2.4,6.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped wings with their tiled rims and sunken flat roofs, the small tower, both courts and the open link deck match the points and both photos, with no place large enough to number. The red band along the west side is the higher paving beside the wall, not a missing part.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a1681e83e0ac63a6622b2f545f19cdcf2f1edcc5689dda816368057d5bd6949a",
-      "today": "6cb0ae5c6b418ab2597c578b0a1f9270bfd1d24e65a1aa10c058dab09d65050d",
+      "shape": "ae6e6f6f496befd71e302db401c4f0d12068056c43199b7be7d8450c80fc1bfb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "eb09fc7bfb3729e9af4e8cc4a08a25f175445d5861e06fd556298dee7e00bcb3"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ae6e6f6f496befd71e302db401c4f0d12068056c43199b7be7d8450c80fc1bfb",
+      "today": "6cb0ae5c6b418ab2597c578b0a1f9270bfd1d24e65a1aa10c058dab09d65050d",
+      "points": "eb09fc7bfb3729e9af4e8cc4a08a25f175445d5861e06fd556298dee7e00bcb3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 335033,
+    "trees": null,
     "today": {
       "wallM": 0.934,
       "roofM": 0.997,
@@ -60,9 +75,6 @@
       "wallM": 0.293,
       "roofM": 0.124,
       "triangles": 1122
-    },
-    "pastFootprintM": 4.9,
-    "pastSupportM": 0.347,
-    "pastSilentShare": 0
+    }
   }
 }

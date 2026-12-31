@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52693.373,28272.703],"angle":44.9},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-26.5,-20.2],[-23.6,-20.2],[-23.6,-24.7],[19.7,-24.7],[19.7,-10.7],[31,-10.7],[29.6,2.6],[29.6,22.4],[-26.5,22.4]]},{"z":31.2},{"z":31.2,"outline":[[-26.5,-20.2],[-23.6,-20.2],[-23.6,-24.7],[19.7,-24.7],[19.7,-10.7],[31,-10.7],[29.6,2.6],[29.6,22.4],[-26.5,22.4]],"holes":[[[-26.1,-19.8],[-23.2,-19.8],[-23.2,-24.3],[19.3,-24.3],[19.3,-10.3],[30.5,-10.3],[29.2,2.5],[29.2,22],[-26.1,22]]]},{"z":32.3}]},
@@ -64,13 +63,29 @@
       {"name":"penthouse gable north east","levels":[{"z":43.7,"rect":[10.2,3.6,18,12.5]},{"z":44.3,"rect":[10.2,3.6,18,12.5]},{"z":47,"rect":[10.2,12.4,18,12.5]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The folded, overlapping roof sheets over the set-back glass top floor, the terrace, the low west annex and the raised bay on the east all agree with the points and the photo. Left out are only roof plants, the sunk cooling fans and a narrow glass canopy along the south-east wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "4a50cf6944f0495a1732210efc0c531eb95c955e7bb370dadd18a624022a05ed",
-      "today": "b03e300b9f90a4df40f4d438249d0c1f06a38255ae5ac94ebe3074087fc65f71",
+      "shape": "336a72e2cf67b52cfeb3d4e827bd5ad807793b15e891793760563811455736d7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ff270960e8f2fb014dab950da8e0ac1ce557254360cde75ecb8c7b97a7399d56"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "336a72e2cf67b52cfeb3d4e827bd5ad807793b15e891793760563811455736d7",
+      "today": "b03e300b9f90a4df40f4d438249d0c1f06a38255ae5ac94ebe3074087fc65f71",
+      "points": "ff270960e8f2fb014dab950da8e0ac1ce557254360cde75ecb8c7b97a7399d56",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 470628,
+    "trees": null,
     "today": {
       "wallM": 0.727,
       "roofM": 1.173,
@@ -80,9 +95,6 @@
       "wallM": 0.171,
       "roofM": 0.173,
       "triangles": 424
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.119,
-    "pastSilentShare": 0
+    }
   }
 }

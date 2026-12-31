@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53104.285,27699.783],"angle":44.9},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-20.5,-16.6],[1.4,-16.6],[1.4,-14.7],[5.2,-14.7],[5.2,-16.6],[20.5,-16.6],[20.5,7.6],[21.4,7.6],[21.4,18],[-20.5,18]]},{"z":19.7}]},
@@ -36,13 +35,29 @@
       {"name":"east plant","box":[14.9,0.6,19,20.4,3.6,22.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the notch in the south wall, the small step on the east side, the parapets, the stair house and the larger roof units stand where the photo and points have them. Only the open steel frame and low plant on the roof are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "0e2431f39ea8c016ea35c42631bcc0c0c336fb2aaebcc3d45022a1c37548c495",
-      "today": "c610cc7334766c659293d6d3d042a66dfcb6faea3bb7550b131e526f51d612b6",
+      "shape": "4c7ddc4bf058e8b9ba6033ac259706ced30bc0b874b29d487704393f66de82e3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "29b8692fa69484574899bc480e2aad3befc31c4dbc3291a72633fb707b657646"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "4c7ddc4bf058e8b9ba6033ac259706ced30bc0b874b29d487704393f66de82e3",
+      "today": "c610cc7334766c659293d6d3d042a66dfcb6faea3bb7550b131e526f51d612b6",
+      "points": "29b8692fa69484574899bc480e2aad3befc31c4dbc3291a72633fb707b657646",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 167804,
+    "trees": null,
     "today": {
       "wallM": 0.459,
       "roofM": 0.633,
@@ -52,9 +67,6 @@
       "wallM": 0.161,
       "roofM": 0.407,
       "triangles": 178
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.125,
-    "pastSilentShare": 0
+    }
   }
 }

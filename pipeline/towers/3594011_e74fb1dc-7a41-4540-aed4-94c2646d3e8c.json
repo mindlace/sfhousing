@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51060.049,25008.202],"angle":4.4},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"walls","box":[-37.3,-14.3,0,37.4,14.3,5.8]},
@@ -44,13 +43,15 @@
       {"name":"east roof house","box":[29.6,0.3,6,32.4,2.6,8.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "e1fc4c3c0f6845fbcaf5871541d72b730761aa82066d4e3416c5098fcde4e716",
+      "shape": "09761f44eb630c3011f8ee444f0e219ea76a29ea929948e53356294bc7fdb4f4",
       "today": "b7723f31a6a919fb1f8da1b71f279c219f9f533b19ab2943e39f72489051f78a",
-      "points": "c0f2ac13a7eef1a46ce1bf4d350b93769881eba9874a62091d10effceea79039"
+      "points": "c0f2ac13a7eef1a46ce1bf4d350b93769881eba9874a62091d10effceea79039",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 186705,
+    "trees": null,
     "today": {
       "wallM": 0.735,
       "roofM": 0.624,
@@ -60,9 +61,6 @@
       "wallM": 0.189,
       "roofM": 0.104,
       "triangles": 318
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.272,
-    "pastSilentShare": 0
+    }
   }
 }

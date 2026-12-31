@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53063.446,20381.097],"angle":-35.4},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"terrace","box":[-10.6,-17.2,0,10.4,16.5,2.1]},
@@ -41,13 +40,15 @@
       {"name":"south west balcony 2","box":[-10.6,-16,8.03,-9.1,-14,8.33]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "0527d79bb97b2577679e6fcc3aab42dd2a6e77e91302df72889f0422b760ebc1",
+      "shape": "e651967b44889d5877d358fa8a864b1da8bcbc45cc9367867269e1d5c0661bcc",
       "today": "ce36038e34ee44a54b7d0ebe4c2104044fd5d5afad65648f00cb4e65d6a7099b",
-      "points": "d5519034c32b739d6d420ef197c3ad902b87d2673e20da195ec5ab9cd9f5f011"
+      "points": "d5519034c32b739d6d420ef197c3ad902b87d2673e20da195ec5ab9cd9f5f011",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 82787,
+    "trees": null,
     "today": {
       "wallM": 0.524,
       "roofM": 0.178,
@@ -57,9 +58,6 @@
       "wallM": 0.153,
       "roofM": 0.135,
       "triangles": 334
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.046,
-    "pastSilentShare": 0
+    }
   }
 }

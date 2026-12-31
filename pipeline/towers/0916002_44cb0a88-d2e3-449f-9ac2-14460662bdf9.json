@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48134.094,29943.259],"angle":-31.5},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"south pavilion entablature","levels":[{"z":14.5,"outline":[[-2.7,-55.1],[4.1,-52.6],[2,-47.3],[-4.7,-50.1]]},{"z":16.73}]},
@@ -104,13 +103,29 @@
       {"name":"arm column 20","curved":true,"levels":[{"z":0,"outline":[[-0.73,17.22],[-1.18,17.67],[-1.82,17.67],[-2.27,17.22],[-2.27,16.58],[-1.82,16.13],[-1.18,16.13],[-0.73,16.58]]},{"z":14.6}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved open colonnade has its columns, beam, raised pavilions and round planter in the right places, where today's shape is a solid wall. The points outside it are trees and shrubs; the corner ornaments left off the roofs are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "8227a3454978c1e1e90fe9b97ac066fda10499bf824130342c7ce5a1c574b166",
-      "today": "5d179fd10206702f620326be4935cacc95cbcbd0d0ff418b6800a6b611665566",
+      "shape": "12a8535a83f5635702836dc0ca2da5a6f4a34dee0c0ba208407258ef577bc9d0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "148e75332d60fd9e33039cd1813aba2436b308befbbc0f89907eea07c7313e3b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "12a8535a83f5635702836dc0ca2da5a6f4a34dee0c0ba208407258ef577bc9d0",
+      "today": "5d179fd10206702f620326be4935cacc95cbcbd0d0ff418b6800a6b611665566",
+      "points": "148e75332d60fd9e33039cd1813aba2436b308befbbc0f89907eea07c7313e3b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 125006,
+    "points": 125007,
+    "trees": null,
     "today": {
       "wallM": 0.513,
       "roofM": 0.093,
@@ -120,9 +135,6 @@
       "wallM": 0.304,
       "roofM": 0.087,
       "triangles": 2306
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.244,
-    "pastSilentShare": 0.23
+    }
   }
 }

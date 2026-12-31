@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51971.135,26802.862],"angle":45},
-  "pastFootprintM": 3.1,
   "shape": {
     "solids": [
       {"name":"cell block with three round bays","curved":true,"levels":[{"z":0,"outline":[[43.1,-9.5],[43.1,-4],[43.7,-1],[45,3],[46,8],[45.4,12.5],[43.6,16.6],[40.8,20],[37.4,22.6],[33,24.2],[28.5,24.7],[24,24.1],[19.8,22.3],[16.2,19.6],[13.4,17.9],[10.5,17.4],[7.6,17.9],[4.5,19.8],[1.3,21.5],[-2.4,22.5],[-6.5,22.5],[-10,21.3],[-13.3,19.2],[-16.5,17.2],[-20,16.7],[-23.5,17.5],[-27.3,19.6],[-30.5,20.6],[-34,20.8],[-38,19.8],[-41.8,17.4],[-44.8,13.7],[-46.5,9.5],[-46.7,5.5],[-45.6,1.5],[-44.3,-1.7],[-43.8,-5],[-43.8,-9.5]]},{"z":16.7}]},
@@ -78,13 +77,44 @@
       {"name":"bridge to the Hall of Justice","box":[42.9,-8.9,4.8,46.3,-6.1,7.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The three-lobed front, the tall straight slab behind with its rounded end and round stair top, and the roof trellises match the points and photos. Patch 1 is a roof duct crossing under 2 m above the slab's roof, too small to matter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.63,
+        "bounds": [
+          17.71,
+          -18.57,
+          20.46,
+          -14.83
+        ],
+        "named": {
+          "share": 0.38,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "315ebf34efadd919d01d9fd45219c6b9150f10bc41b4b3955a7472f098a11bad",
-      "today": "ad787b6ad980ba11ea70118e84e5c7ee4da88ec84fbb051bb929ca60e8d26ffd",
+      "shape": "763a1d6543e3ee039f24b3053f0557368ac2f4ea8e6e92c0ff858354d4d9b18b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a4e02b5e272c31e70e8ed977932de21291dd3b9378ccb774759065416744260e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "763a1d6543e3ee039f24b3053f0557368ac2f4ea8e6e92c0ff858354d4d9b18b",
+      "today": "ad787b6ad980ba11ea70118e84e5c7ee4da88ec84fbb051bb929ca60e8d26ffd",
+      "points": "a4e02b5e272c31e70e8ed977932de21291dd3b9378ccb774759065416744260e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 300944,
+    "trees": null,
     "today": {
       "wallM": 0.513,
       "roofM": 1.254,
@@ -94,9 +124,6 @@
       "wallM": 0.221,
       "roofM": 0.441,
       "triangles": 1296
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.24,
-    "pastSilentShare": 0.49
+    }
   }
 }

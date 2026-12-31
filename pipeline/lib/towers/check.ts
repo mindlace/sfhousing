@@ -182,8 +182,8 @@ const COURT_WALL_M = 0.5;
 
 /**
  * The courts the footprint encloses that the mesh covers, both in the file's frame. `pastFootprint`
- * counts a court as inside, so its limit holds no roof there; nor do the scores, which leave out
- * points under 4 m, nor the support, which looks at walls. A person has to say whether it is open.
+ * counts a court as inside, so its limit holds no roof there, and the errors leave out points
+ * under 4 m. A person has to say whether it is open.
  */
 export function roofedCourts(mesh: LocalMesh, footprint: readonly Point2[][]): RoofedCourt[] {
   const courts = polygons(difference(region(filled(footprint)), region([...footprint])));

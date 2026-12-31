@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45396.643,20010.323],"angle":-2.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"low hall","levels":[{"z":0,"outline":[[-18.9,-1.5],[7.9,-1.5],[7.9,3.3],[12.2,3.3],[12.2,14.4],[-10,14.4],[-10,6.6],[-18.9,6.6]]},{"z":3.27}]},
@@ -36,13 +35,29 @@
       {"name":"plant","box":[-18.4,-6.7,4.6,-15.5,-4.8,6.55]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The pyramid roof with its skylight, the chamfered pavilion, the low link and the small raised roofs match the photo and points; the red bands along the walls are narrow eaves, shrubs and the fenced equipment yard.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "649341d9ca2c878765906c0497eaeb48bc06c27e3b8cae9015fae164d85ffbf3",
-      "today": "f437de519b39f6aeb1c5fb43e4da038a98a2cc0d532f140eb6c3ce7b81d6aab8",
+      "shape": "c867432a416095a13b5c53d8cbc00cc6e766a9eb96c2da846b8fdbf5dcf81399",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "807a89b1ad85088534bb60fed1c0ca36606d1b57a4d13cbfddd231e4d963f21f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c867432a416095a13b5c53d8cbc00cc6e766a9eb96c2da846b8fdbf5dcf81399",
+      "today": "f437de519b39f6aeb1c5fb43e4da038a98a2cc0d532f140eb6c3ce7b81d6aab8",
+      "points": "807a89b1ad85088534bb60fed1c0ca36606d1b57a4d13cbfddd231e4d963f21f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 151244,
+    "points": 151240,
+    "trees": null,
     "today": {
       "wallM": 0.251,
       "roofM": 0.116,
@@ -52,9 +67,6 @@
       "wallM": 0.143,
       "roofM": 0.071,
       "triangles": 398
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

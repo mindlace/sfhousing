@@ -51,7 +51,6 @@ const fileWith = (solids: ShapeSolid[], outside?: ShapeFile['outside']): ShapeFi
   sources: ['LiDAR'],
   guesses: [],
   frame: FRAME,
-  pastFootprintM: 0,
   ...(outside ? { outside } : {}),
   shape: { solids }
 });

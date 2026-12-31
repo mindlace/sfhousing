@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53361.21,21124.715],"angle":-35.6},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.5,-11.6,14.4,13.6]},{"z":4.45},{"z":5.07,"rect":[-0.4,-11.6,-0.3,13.6]}]},
@@ -29,13 +28,29 @@
       {"name":"east party wall","box":[14.4,-17.2,0,15.1,13.5,8.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low roof, its rising rear slope, the two front wings and the taller east party wall match the points and photo. The middle of the front stands about 0.6 m too far in and the party wall shares 0.5 m with the neighbour's shape, neither of which would be noticed from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "15e1816a44854f613360d79c7df9177863fe8b8bc134cdf6ef866db506316c03",
-      "today": "c0984a1129126f8795c0ebb3f787469106e635ecb2c4da32e4548e87e03d9e65",
+      "shape": "2887cc49f25fc8c6dfc9bc1af8dec47331a7818d65bd02da4329a564ad876e37",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "dbdc50c7cc4486c0bb3feb80a75f4e2bf7bf896507f8795db914eb7dd177e287"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2887cc49f25fc8c6dfc9bc1af8dec47331a7818d65bd02da4329a564ad876e37",
+      "today": "c0984a1129126f8795c0ebb3f787469106e635ecb2c4da32e4548e87e03d9e65",
+      "points": "dbdc50c7cc4486c0bb3feb80a75f4e2bf7bf896507f8795db914eb7dd177e287",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 82508,
+    "trees": null,
     "today": {
       "wallM": 0.192,
       "roofM": 0.163,
@@ -45,9 +60,6 @@
       "wallM": 0.153,
       "roofM": 0.11,
       "triangles": 90
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

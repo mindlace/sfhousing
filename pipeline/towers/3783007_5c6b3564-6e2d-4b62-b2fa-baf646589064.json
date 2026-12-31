@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52180.422,26422.238],"angle":44.9},
-  "pastFootprintM": 2,
   "shape": {
     "solids": [
       {"name":"west building, to the ledge","levels":[{"z":0,"outline":[[-41.2,43.5],[-41.2,25.2],[-40.7,25.2],[-40.7,-21.9],[-41.2,-21.9],[-41.2,-40.3],[6.9,-40.3],[6.9,43.5]],"holes":[[[-0.9,-39.6],[5,-39.6],[5,-36],[-0.9,-36]]]},{"z":15.1}]},
@@ -54,13 +53,44 @@
       {"name":"entrance canopy","box":[10.2,-37.9,3,17.3,-35.8,3.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both blocks, the vaulted hall between them, the bridge and the roof houses match the photo and the points. Patch 1 is a roof duct beside an air unit; it and the other ducts left out are small and stand behind the parapet.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.44,
+        "bounds": [
+          30.03,
+          39.27,
+          33.28,
+          42.52
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "09787bb3f419f71eb24d0783b2f78c1a00241ed3e7ef57e4f23d4748205ad5fc",
-      "today": "2e51029914c1066383da2ccf656a86cf9122d891d813f2891d28f28237151855",
+      "shape": "87d7d15b61e61a7e80d8cc0085dfb4fb6fc8aaa494a003682090b0f9cbbd14d8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ac300d499738b3d9bcaa3e810a064b319960eb2b72af53d78f0b869cd4d9a96e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87d7d15b61e61a7e80d8cc0085dfb4fb6fc8aaa494a003682090b0f9cbbd14d8",
+      "today": "2e51029914c1066383da2ccf656a86cf9122d891d813f2891d28f28237151855",
+      "points": "ac300d499738b3d9bcaa3e810a064b319960eb2b72af53d78f0b869cd4d9a96e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 643416,
+    "trees": null,
     "today": {
       "wallM": 0.731,
       "roofM": 0.533,
@@ -70,9 +100,6 @@
       "wallM": 0.196,
       "roofM": 0.142,
       "triangles": 552
-    },
-    "pastFootprintM": 2,
-    "pastSupportM": 0.122,
-    "pastSilentShare": 0
+    }
   }
 }

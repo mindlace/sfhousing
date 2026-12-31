@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50458.045,28125.85],"angle":9.1},
-  "pastFootprintM": 2.8,
   "outside": [
     {
       "part": "entrance awning",
@@ -46,13 +45,15 @@
       {"name":"roof louvre","box":[12.7,3.9,9,15.4,7.6,11.05]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "57808b311f181d35a43fd0c44fc08882d1c53ce2784ab58784f844bb3dedca1e",
+      "shape": "4755cf3143d89e8a610e4aaa798970782f3118db71eb947c1d6b4533e2aab09f",
       "today": "be0ff3be01d5449d2fb5c800cc4214d789023bf90e5897c28dce5bef6f943b02",
-      "points": "4a95f143f55461aa25cd1f71d58d7331199dd594d29b67ac22ab0a6503a8049e"
+      "points": "4a95f143f55461aa25cd1f71d58d7331199dd594d29b67ac22ab0a6503a8049e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 81240,
+    "trees": null,
     "today": {
       "wallM": 0.332,
       "roofM": 0.164,
@@ -62,9 +63,6 @@
       "wallM": 0.331,
       "roofM": 0.132,
       "triangles": 166
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

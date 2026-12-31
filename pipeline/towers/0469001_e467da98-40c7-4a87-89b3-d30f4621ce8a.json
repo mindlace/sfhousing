@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49494.814,29712.709],"angle":9.5},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"reading room","levels":[{"z":0,"rect":[-11.7,-13.55,14.9,1.7]},{"z":5.81},{"z":9.58,"rect":[-11.7,-5.93,14.9,-5.83]}]},
@@ -47,13 +46,15 @@
       {"name":"east bay roof","levels":[{"z":4.8,"outline":[[14.5,-11.8],[17,-11.8],[20.1,-8.4],[20.1,-3.2],[17,0.2],[14.5,0.2]]},{"z":4.94},{"z":7.48,"outline":[[14.5,-5.98],[14.6,-5.98],[14.724,-5.878],[14.724,-5.722],[14.6,-5.62],[14.5,-5.62]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "a5853e8facaca5c72c73e8f37a49e92e363211782275c4941243f713bca58569",
+      "shape": "291d3feed771426f3f82eb4ead340b1ed1f8ded300f920aa0ac12575dab3ac22",
       "today": "86e97b9d883730a3cbd21ec6ab1fa55459d5af33b8d3f009ef90e7c0d0ba19aa",
-      "points": "9783f4457828f02c5ec4ba7c029ee2549f34daf4aa902f0b98386a0ed63af060"
+      "points": "9783f4457828f02c5ec4ba7c029ee2549f34daf4aa902f0b98386a0ed63af060",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 94874,
+    "trees": null,
     "today": {
       "wallM": 0.502,
       "roofM": 0.122,
@@ -63,9 +64,6 @@
       "wallM": 0.381,
       "roofM": 0.093,
       "triangles": 346
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50463.327,28552.629],"angle":9.2},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-19.8,-9.2,21.4,9.4]},{"z":5.6}]},
@@ -24,25 +23,38 @@
       {"name":"rear flat","box":[17.8,-9.2,0,21.4,9.4,6.67]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low gabled roof, the flat front with its parapet and the raised rear corners are right; the high points on the south edge are the neighbour's wall. The rear wall stands about 1 m too far in along its whole width (x 21.4, points at 22.4), which is small on a building 41 m long and nearer than today's shape.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "466e1dc34dea0a74370d751c9eb5327e8147339ded65cbad05787fc07b482bf7",
-      "today": "da0fefee9c3e3c3d09b2fb3ff3da2edeb71d041ae7603c4972f0890ae9069f11",
+      "shape": "ca0c2911475c1cbc7b5bcbc0482ec82bdba5ab43183d6a6baca60f8a11aea526",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "51d5b2d6e0a7b75a384ee6847f3ac1b2a4770bb1e32fd405e008fa720d4b3dec"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ca0c2911475c1cbc7b5bcbc0482ec82bdba5ab43183d6a6baca60f8a11aea526",
+      "today": "da0fefee9c3e3c3d09b2fb3ff3da2edeb71d041ae7603c4972f0890ae9069f11",
+      "points": "51d5b2d6e0a7b75a384ee6847f3ac1b2a4770bb1e32fd405e008fa720d4b3dec",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 88980,
+    "points": 88981,
+    "trees": null,
     "today": {
       "wallM": 0.557,
-      "roofM": 0.398,
+      "roofM": 0.397,
       "triangles": 334
     },
     "model": {
       "wallM": 0.288,
       "roofM": 0.364,
       "triangles": 76
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.107,
-    "pastSilentShare": 0.08
+    }
   }
 }

@@ -57,7 +57,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52292.827,28626.207],"angle":9.1},
-  "pastFootprintM": 3,
   "outside": [
     {
       "part": "fire escape landing",
@@ -99,13 +98,50 @@
       {"name":"fire escape flight","bar":{"from":[-24.1,-6.15,8.23],"to":[-24.1,-3.95,4.35],"width":0.4}}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The survey shows one unbroken roof and penthouse to y -8, with the neighbours' roofs beginning there at other heights, so both WHOSE patches are this building and the map is off. Cornices, windows, penthouse and the west fire escape agree with the points and the photo.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 68.25,
+        "bounds": [
+          -23.71,
+          -8.04,
+          -1.92,
+          -5.29
+        ]
+      },
+      {
+        "kind": "whose",
+        "areaM2": 55.75,
+        "bounds": [
+          3.54,
+          -8.04,
+          23.29,
+          -5.54
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "074140b97e6de8974640ff6e2babe4dcebf4f0b3799945b06932373ae86bffc7",
-      "today": "e22d361af298693b16ea2e52095fb42fed4f0a6b9634c7d7730874459667dba5",
+      "shape": "9c4aa7a8f05a8c1de5edf45fb03a159497160ccb3561a0ef1f2877c09d119828",
+      "outside": "0e3d17e64294b7038262a162f221bdaea5ca24ff2b56c25752e995f0f3a52e1e",
       "points": "2d0e3a6a8b90561cf5226a6b1c90830265fa42e9c6ac9af8c418f6f32d63d54c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9c4aa7a8f05a8c1de5edf45fb03a159497160ccb3561a0ef1f2877c09d119828",
+      "today": "e22d361af298693b16ea2e52095fb42fed4f0a6b9634c7d7730874459667dba5",
+      "points": "2d0e3a6a8b90561cf5226a6b1c90830265fa42e9c6ac9af8c418f6f32d63d54c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 141501,
+    "trees": null,
     "today": {
       "wallM": 0.608,
       "roofM": 0.424,
@@ -115,9 +151,6 @@
       "wallM": 0.105,
       "roofM": 0.148,
       "triangles": 3520
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.468,
-    "pastSilentShare": 0.69
+    }
   }
 }

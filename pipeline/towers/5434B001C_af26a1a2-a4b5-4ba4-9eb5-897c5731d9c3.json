@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52450.988,21558.55],"angle":-16.2},
-  "pastFootprintM": 0,
   "shape": {
     "solids": [
       {"name":"parapet","levels":[{"z":0,"outline":[[-15.35,-19.7],[15.25,-19.7],[15.25,19.1],[-15.35,19.1]],"holes":[[[-14.95,18.6],[14.85,18.6],[14.85,-19.2],[-14.95,-19.2]]]},{"z":8.05}]},
@@ -23,13 +22,15 @@
       {"name":"roof hatch","box":[-9.4,14.1,7,-6.7,16,9.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "d3d74eb508e7cb999e3f68cd6bc37bd86fb8d8141f6d41f48fbca2777055ab86",
+      "shape": "b9f24a12d772d00c7957e8b9fc056896f9f95db07a5b731026ddccb83a2a3d5a",
       "today": "6eee7aea40e9cdf2746346eca718747cfeabaecfbddffda57f3369452604e43d",
-      "points": "8964938994d47203a165f216adf6559371f40006836d9684fcb1387feaa792f1"
+      "points": "8964938994d47203a165f216adf6559371f40006836d9684fcb1387feaa792f1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 112871,
+    "trees": null,
     "today": {
       "wallM": 0.135,
       "roofM": 0.216,
@@ -39,9 +40,6 @@
       "wallM": 0.066,
       "roofM": 0.101,
       "triangles": 60
-    },
-    "pastFootprintM": 0,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

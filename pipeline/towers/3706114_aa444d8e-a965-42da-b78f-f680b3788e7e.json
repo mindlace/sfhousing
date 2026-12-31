@@ -49,7 +49,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52156.306,28001.423],"angle":44.8},
-  "pastFootprintM": 3.8,
   "replaces": [
     {
       "bid": "44b9f6aa-216f-4d38-929c-d24dd3ce4ad7"
@@ -868,13 +867,15 @@
       {"name":"Aronson, roof house","levels":[{"z":43.2,"rect":[19.7,-11.6,38.4,0.2]},{"z":46.8,"rect":[19.7,-11.6,38.4,0.2]},{"z":47.4,"rect":[22.5,-9.9,35.6,-1.9]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "a2e31caa86f08595214a3deecf2c1df76e26b83f995061c5dd242e162b8b2622",
+      "shape": "1c48aa7dc21df6e0641325112eb8cafdaaa3b47d6b8c8b6b14d958507b7ca627",
       "today": "31a290b7485653649edfac9c0440467a34d383c33a252438fdf65b537d9a583e",
-      "points": "a39c6a04dc5eccd6c44bb9f827281b2690e656adab6952a225d1dd1c4c8e4204"
+      "points": "a39c6a04dc5eccd6c44bb9f827281b2690e656adab6952a225d1dd1c4c8e4204",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 518807,
+    "trees": null,
     "today": {
       "wallM": 0.87,
       "roofM": 0.967,
@@ -884,9 +885,6 @@
       "wallM": 0.141,
       "roofM": 0.401,
       "triangles": 12282
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.153,
-    "pastSilentShare": 0.44
+    }
   }
 }

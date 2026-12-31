@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51607.908,28106.474],"angle":9},
-  "pastFootprintM": 2.5,
   "outside": [
     {
       "part": "front cornice",
@@ -51,15 +50,42 @@
       {"name":"front bay 4","levels":[{"z":5,"outline":[[9.8,19.3],[20.3,19.3],[19.3,20.2],[10.8,20.2]]},{"z":23}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Courts, light wells, raised west roof, penthouse, street cornice and shallow front bays all stand where the points and both photos show them. Patch 1 is the dark floor of a light well the beams missed; only flagpoles and thin roof equipment are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 8.5,
+        "bounds": [
+          -9.23,
+          6.04,
+          -6.98,
+          9.54
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "b9b6bd848a8a09d75f2bbe84d1dfea967b2cef30f8522aa523fb9a7e88ef3e9f",
-      "today": "e6f656006eeadb9a482c03f75b89de7f583c4f68ec1f0b3e4d7606afaaf5ad44",
+      "shape": "f8a487dff05e1e910fdbbc56ab5e5599a204e391adc2b9e0373e66c4f0dbcf26",
+      "outside": "d07d188df87afd8ebe073c84507c9a5e7cb6dbf6fb58ab51ee7d942682512d63",
       "points": "4aed7fb8888c23b92abd4b00fd921aa446710aaa02960206860b6d40b1c590bf"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f8a487dff05e1e910fdbbc56ab5e5599a204e391adc2b9e0373e66c4f0dbcf26",
+      "today": "e6f656006eeadb9a482c03f75b89de7f583c4f68ec1f0b3e4d7606afaaf5ad44",
+      "points": "4aed7fb8888c23b92abd4b00fd921aa446710aaa02960206860b6d40b1c590bf",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 215946,
+    "points": 215944,
+    "trees": null,
     "today": {
-      "wallM": 1.808,
+      "wallM": 1.798,
       "roofM": 0.826,
       "triangles": 906
     },
@@ -67,9 +93,6 @@
       "wallM": 0.173,
       "roofM": 0.382,
       "triangles": 442
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.242,
-    "pastSilentShare": 0.19
+    }
   }
 }

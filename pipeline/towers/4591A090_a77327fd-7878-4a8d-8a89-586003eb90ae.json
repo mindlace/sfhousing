@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55664.156,21316.559],"angle":16.3},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"high hall","levels":[{"z":0,"outline":[[-9.1,1.9],[7.3,1.9],[7.3,-15.4],[22.7,-15.4],[22.7,20.9],[-9.1,20.9]]},{"z":9.76}]},
@@ -37,13 +36,29 @@
       {"name":"east door canopy","box":[22.5,1.8,3.2,25.8,6.2,3.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All the roof levels, the low wings, the notch, the two roof towers and the east door canopy match the points and photos, and no place is numbered. Only small vents and loose equipment in the yard are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "8a7d1077d5af189bb36afe53c5078c898e07f515029f9ea364b0af2aec6c0813",
-      "today": "13ae44940b608388df777690812d7a25d18ec3f1c856ed85fb11aabd4dd9a59b",
+      "shape": "37e4944e71c3cbb9fd892b153f4e9700781dccb01bbd652e82b2d942d8f9f948",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "aa3d4ab608faa99653c7d42c4ec0b36749227638e0ba0f7094ca0d186537b9d7"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "37e4944e71c3cbb9fd892b153f4e9700781dccb01bbd652e82b2d942d8f9f948",
+      "today": "13ae44940b608388df777690812d7a25d18ec3f1c856ed85fb11aabd4dd9a59b",
+      "points": "aa3d4ab608faa99653c7d42c4ec0b36749227638e0ba0f7094ca0d186537b9d7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 202735,
+    "trees": null,
     "today": {
       "wallM": 1.017,
       "roofM": 0.436,
@@ -53,9 +68,6 @@
       "wallM": 0.107,
       "roofM": 0.137,
       "triangles": 232
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

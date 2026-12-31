@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55311.867,21893.106],"angle":-35.3},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-40.6,-8],[35.7,-8],[35.7,7.4],[-40.6,7.4]]},{"z":6}]},
@@ -35,13 +34,15 @@
       {"name":"side door hood","box":[-7.2,7.2,3.2,-2.2,8.7,4.2]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c47cbea63633ca5ed06c760a63e64a7b260f8ecc9c728badcf26b21b4884c34a",
+      "shape": "374cc5b919109e4447def97eac588f6ad4d22461f21220996b17720328c885c3",
       "today": "e971eec3383d37df0cb18a42a24d7440e39ce107d56a3355a83a909b892a9807",
-      "points": "4a5ec5f70d9fd054573e9a8072319924cf5b875eccb4140c931a1ca118a0165c"
+      "points": "4a5ec5f70d9fd054573e9a8072319924cf5b875eccb4140c931a1ca118a0165c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103662,
+    "points": 103665,
+    "trees": null,
     "today": {
       "wallM": 1.286,
       "roofM": 0.181,
@@ -51,9 +52,6 @@
       "wallM": 0.086,
       "roofM": 0.028,
       "triangles": 92
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.168,
-    "pastSilentShare": 0.01
+    }
   }
 }

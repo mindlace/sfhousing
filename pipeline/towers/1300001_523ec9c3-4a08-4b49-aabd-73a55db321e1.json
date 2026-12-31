@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45760.812,29950.57],"angle":0.2},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-8.3,-23.8,0,8.3,23.8,7.6]},
@@ -46,13 +45,29 @@
       {"name":"north balcony at 8.5","box":[-9.5,17.3,8.2,-8.2,20.7,8.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long hipped-in ridge roof, the two gabled end wings with raised gable walls, six dormers, the chimney and the west balconies are all there and in place, much cleaner than today's shape. What is red outside the east wall is bushes.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "ab5e8f619714e84efd3d7e016be6b2a69ff1ccd8439ac0d031cd1237a5f94146",
-      "today": "fb19c2e94d9e03f6695b783a504825b09ff8571f94d6c16a6025891b4252df51",
+      "shape": "fd17d1bc7611a015dd6260ba8eea6d3e40c7926481b865849a5fbd3c1888ec0d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8b2a77a1cc04b4f8abde42ac4208fb5e7413dfd5368c719f0a1156f5dedf3c3b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fd17d1bc7611a015dd6260ba8eea6d3e40c7926481b865849a5fbd3c1888ec0d",
+      "today": "fb19c2e94d9e03f6695b783a504825b09ff8571f94d6c16a6025891b4252df51",
+      "points": "8b2a77a1cc04b4f8abde42ac4208fb5e7413dfd5368c719f0a1156f5dedf3c3b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 81699,
+    "trees": null,
     "today": {
       "wallM": 0.144,
       "roofM": 0.073,
@@ -62,9 +77,6 @@
       "wallM": 0.111,
       "roofM": 0.047,
       "triangles": 488
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.107,
-    "pastSilentShare": 0
+    }
   }
 }

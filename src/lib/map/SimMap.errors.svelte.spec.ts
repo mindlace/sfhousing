@@ -12,6 +12,7 @@ import { bridgesBack } from './decks/bridges';
 import type { DeckMesh } from './decks/build';
 import { TOKENS } from './palette';
 import { MESH_LAYER_ID, type MeshLotsLayer } from './mesh/layer';
+import { loadGlb } from './mesh/glb';
 import type { LotRuntime, ModelId } from './mesh/lot-control';
 import { syntheticModel } from './mesh/test/synthetic-model';
 import twoBoxesUrl from './mesh/fixtures/two-boxes.glb?url';
@@ -45,6 +46,8 @@ const flags = vi.hoisted(() => ({
   reply: null as ((m: FromWorker) => void) | null,
   /** The last decks the mesh worker sent. */
   decks: null as FromWorker | null,
+  /** The bridge the first of the worker's decks is of; null leaves them as the dataset has them. */
+  deckStructure: null as string | null,
   /** The mesh worker is given no decks file: what becomes of it is for `reply` to say. */
   decksWithheld: false,
   /** The mesh worker's script is not there. */
@@ -115,7 +118,10 @@ vi.mock('./mesh/layer', async (importOriginal) => {
           const w = new Worker(new URL('./mesh/worker.ts', import.meta.url), { type: 'module' });
           flags.reply = (data) => w.onmessage?.({ data } as MessageEvent<FromWorker>);
           w.addEventListener('message', ({ data }: MessageEvent<FromWorker>) => {
-            if (data.type === 'decks') flags.decks = data;
+            if (data.type !== 'decks') return;
+            // before the layer's own listener reads the same message
+            if (flags.deckStructure) data.mesh.paintRanges[0].structure = flags.deckStructure;
+            flags.decks = data;
           });
           let good: Extract<ToWorker, { type: 'init' }> | null = null;
           const post = w.postMessage.bind(w) as (m: ToWorker) => void;
@@ -164,6 +170,7 @@ afterEach(() => {
   flags.runtime = null;
   flags.reply = null;
   flags.decks = null;
+  flags.deckStructure = null;
   flags.decksWithheld = false;
   flags.workerMissing = false;
   flags.structures.length = 0;
@@ -792,10 +799,11 @@ describe('SimMap goes flat when the ground fails', () => {
     const FAILED = { type: 'decksFailed', message: 'decks: HTTP 503' } as const;
     const held = () => [...flags.runtime!.models.models()].length;
     /** A map with a made model in its table; `answer` gives its file, and is done once it is read. */
-    async function withModel() {
+    async function withModel(deckStructure: string | null = 'test-bridge') {
+      flags.deckStructure = deckStructure;
       flags.structures.push({
         structure: 'test-bridge',
-        glb: twoBoxesUrl,
+        load: () => loadGlb(twoBoxesUrl),
         generatedDecks: 'keep',
         at: ON_OVERPASS,
         baseM: 30,
@@ -879,12 +887,32 @@ describe('SimMap goes flat when the ground fails', () => {
       flags.decksWithheld = true;
       const { handle, map, asked } = await withModel();
       (handle.ground as MapGroundOwner).fail('gone');
-      flags.reply!({ type: 'decks', mesh: {} as DeckMesh });
+      const mesh: DeckMesh = {
+        vertices: new ArrayBuffer(0),
+        body: new Uint32Array(),
+        paint: new Uint32Array(),
+        bodyRanges: [],
+        paintRanges: [{ structure: 'test-bridge', from: 0, count: 0 }]
+      };
+      flags.reply!({ type: 'decks', mesh });
       await new Promise<void>((r) => {
         map.once('idle', () => r());
         map.triggerRepaint();
       });
       expect(asked).not.toHaveBeenCalled();
+    });
+
+    it('none is asked for when no deck is of its structure', async () => {
+      const warn = warnings();
+      const { map, asked } = await withModel(null);
+      await expect.poll(() => flags.decks).not.toBeNull();
+      await new Promise<void>((r) => {
+        map.once('idle', () => r());
+        map.triggerRepaint();
+      });
+      expect(asked).not.toHaveBeenCalled();
+      expect(held()).toBe(0);
+      expect(warn.mock.calls.filter((c) => /structures/.test(String(c[0])))).toEqual([]);
     });
   });
 

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51236.07,26610.275],"angle":44.9},
-  "pastFootprintM": 0.6,
   "shape": {
     "solids": [
       {"name":"south bay","levels":[{"z":0,"outline":[[-15.7,-14.8],[-10,-14.8],[8.6,-14.8],[14.6,-14.8],[14.6,0.5],[8.6,0.5],[-10,0.5],[-15.7,0.5]]},{"z":7.2},{"z":8.05,"outline":[[-15.7,-7.05],[-10,-12.2],[8.6,-12.2],[14.6,-7.05],[14.6,-6.95],[8.6,-1.7999999999999998],[-10,-1.7999999999999998],[-15.7,-6.95]]},{"z":10,"outline":[[-10,-7.05],[-9.8,-7.05],[8.4,-7.05],[8.6,-7.05],[8.6,-6.95],[8.4,-6.95],[-9.8,-6.95],[-10,-6.95]]}]},
@@ -24,13 +23,29 @@
       {"name":"rear fire wall north","box":[14.5,8.3,0,15.2,15.1,10.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two hipped ridges with the valley between, the street parapet and the higher stepped wall on +x match the points and the photo. The high points on -y are the neighbour's wall, and the 0.3 m shared with the neighbour on +x is a party wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "57261c8fc4b4a63cc68dc83881fdb4d11743def487adb70964485eb05b3e41b6",
-      "today": "df579ea72ae5299942579cc5b6671b92957461303d55383b1b05302f400871fe",
+      "shape": "dcaf493043168929319cf8d19401c954d018a887d759e76e8c037d321ef7ad4c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "45def55ff46be4df50615cf834c0c915ee4596d813c043313cc21642c9a41cdb"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dcaf493043168929319cf8d19401c954d018a887d759e76e8c037d321ef7ad4c",
+      "today": "df579ea72ae5299942579cc5b6671b92957461303d55383b1b05302f400871fe",
+      "points": "45def55ff46be4df50615cf834c0c915ee4596d813c043313cc21642c9a41cdb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 89378,
+    "trees": null,
     "today": {
       "wallM": 0.389,
       "roofM": 0.839,
@@ -40,9 +55,6 @@
       "wallM": 0.175,
       "roofM": 0.177,
       "triangles": 140
-    },
-    "pastFootprintM": 0.6,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

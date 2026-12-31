@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51618.382,26823.91],"angle":-44.9},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-25.1,-9.7,25.4,9.4]},{"z":5.4},{"z":6.55,"rect":[-3.05,-9.7,-2.95,9.4]}]},
@@ -28,13 +27,29 @@
       {"name":"side wall","levels":[{"z":0,"rect":[-8,-10.3,25.4,-9.7]},{"z":6.4},{"z":7.3,"rect":[-8,-10.3,3,-9.7]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low hall with a gently bent roof, raised end parapets and a south parapet, as in the points and the photo. Only skylights and two ducts are left out, and the end walls are about 0.3 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "bd8b1b3c386b2a4f2b273fe9b43b50fcfee2de1824325872e39a799944228bd0",
-      "today": "8c33f87b0a85dfa938b5a7b094ed04087b7754e3e59b727fae78ba057d5e0e10",
+      "shape": "675990a73dfda66c4ea3c7345599974b948bd5380c3ba14e3afb146ae472c896",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "ff8d3a733509b67c4e0b76d035665f941b020ab3067983dff32bab565b024efb"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "675990a73dfda66c4ea3c7345599974b948bd5380c3ba14e3afb146ae472c896",
+      "today": "8c33f87b0a85dfa938b5a7b094ed04087b7754e3e59b727fae78ba057d5e0e10",
+      "points": "ff8d3a733509b67c4e0b76d035665f941b020ab3067983dff32bab565b024efb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 93124,
+    "trees": null,
     "today": {
       "wallM": 0.793,
       "roofM": 0.264,
@@ -44,9 +59,6 @@
       "wallM": 0.307,
       "roofM": 0.192,
       "triangles": 54
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.132,
-    "pastSilentShare": 0
+    }
   }
 }

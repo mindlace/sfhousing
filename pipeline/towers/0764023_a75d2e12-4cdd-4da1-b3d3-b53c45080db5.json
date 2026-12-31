@@ -53,7 +53,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50811.181,27546.345],"angle":9.1},
-  "pastFootprintM": 3,
   "replaces": [
     {
       "bid": "ab68c262-82eb-43f8-9ca4-acdc98635b90"
@@ -170,13 +169,44 @@
       {"name":"roof fan northeast","box":[43.8,3.4,88.5,45.2,8.1,92.4]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab, its grid of piers and sills, the roof screen with the cooling towers, the entrance canopy and the low north parts all match the points and photos. Patch 1 is a small vent box on the roof, and the tall column of points above the roof is not in either photo and is no part of the building.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 11.38,
+        "bounds": [
+          -50.15,
+          4.91,
+          -46.9,
+          8.16
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "09aa185d013ef8d9903089f54d5d7f291d9a1214b13d0100215e66a4cd2212e3",
-      "today": "44313c37271bdd49aa491cdab2b4f2121bc6744a6d714d55bf4a5b262b563bdd",
+      "shape": "054c0c09123f0856b3784818577b4b403d513ad49bead293e82d0b7bc2ed4f34",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8e576c216aa33e42bd803d56d8ddc6cedfb42192a30b4613adde47b01030523f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "054c0c09123f0856b3784818577b4b403d513ad49bead293e82d0b7bc2ed4f34",
+      "today": "44313c37271bdd49aa491cdab2b4f2121bc6744a6d714d55bf4a5b262b563bdd",
+      "points": "8e576c216aa33e42bd803d56d8ddc6cedfb42192a30b4613adde47b01030523f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 581005,
+    "trees": null,
     "today": {
       "wallM": 0.841,
       "roofM": 0.576,
@@ -186,9 +216,6 @@
       "wallM": 0.092,
       "roofM": 0.236,
       "triangles": 15252
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.128,
-    "pastSilentShare": 0.26
+    }
   }
 }

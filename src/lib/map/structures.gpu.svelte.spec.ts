@@ -2,6 +2,7 @@
 // to 0, z 0 to 1, on the mesh layer's map with two decks, one of them the structure's.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { afterTest, AT, lit, mountDecks, UP, type DeckMap, type Rgb } from './decks/test/deck-map';
+import { BridgeBuilder } from './bridges/parts';
 import { groundAtPixel } from './ground/pixel';
 import { loadGlb } from './mesh/glb';
 import type { ModelMesh } from './mesh/lot-control';
@@ -10,7 +11,7 @@ import twoBoxesUrl from './mesh/fixtures/two-boxes.glb?url';
 import type { Building } from './mesh/test/core-worker';
 import { loseContext } from './mesh/test/gpu-map';
 import type { TokenName } from './palette';
-import { placeStructures, STRUCTURE_MODELS, type StructureModel } from './structures';
+import { placeStructures, type StructureModel } from './structures';
 import { deckThrough } from './test/decks';
 import { hillGrid, offset, square } from './test/hill-grid';
 import type { CameraFrame, Theme } from './types';
@@ -36,7 +37,7 @@ const DECKS = [eastward(0, 'test-bridge'), eastward(40, null)];
 /** Two boxes of 10 m south of the structure's deck, 100 m apart, their roofs 15 m up. */
 const bridge = (o: Partial<StructureModel> = {}): StructureModel => ({
   structure: 'test-bridge',
-  glb: twoBoxesUrl,
+  load: () => loadGlb(twoBoxesUrl),
   generatedDecks: 'replace',
   at: place(-55, -20),
   baseM: 5,
@@ -66,17 +67,24 @@ const deckAt = (m: DeckMap, northM = 0) => m.pixelAt(place(20, northM + 7), 20);
 const DECK = lit('deck', UP);
 
 /** The models on the map, as the page places them; every load settled before it is done. */
-async function stand(m: DeckMap, models: StructureModel[], load = loadGlb): Promise<() => void> {
+async function stand(
+  m: DeckMap,
+  models: StructureModel[],
+  structures: ReadonlySet<string> = new Set(['test-bridge'])
+): Promise<() => void> {
   const loads: Promise<unknown>[] = [];
   const undo = placeStructures({
-    models,
+    models: models.map((model) => ({
+      ...model,
+      load: () => {
+        const mesh = model.load();
+        loads.push(mesh.catch(() => null));
+        return mesh;
+      }
+    })),
+    structures,
     runtime: m.runtime,
-    layer: m.layer!,
-    load: (url) => {
-      const mesh = load(url);
-      loads.push(mesh.catch(() => null));
-      return mesh;
-    }
+    layer: m.layer!
   });
   afterTest(undo);
   await Promise.all(loads);
@@ -116,7 +124,7 @@ describe('made bridge models', () => {
       const m = await mountDecks({ decks: DECKS, camera: TOP });
       let give!: (mesh: ModelMesh) => void;
       const coming = new Promise<ModelMesh>((resolve) => (give = resolve));
-      const placed = stand(m, [bridge({ generatedDecks })], () => coming);
+      const placed = stand(m, [bridge({ generatedDecks, load: () => coming })]);
       await m.settle();
       expectNoRoofs(m, 'on its way');
       expect(m.layer!.stats().decks).toBe(2);
@@ -127,9 +135,8 @@ describe('made bridge models', () => {
       expect(warn).not.toHaveBeenCalled();
 
       const failing = await mountDecks({ decks: DECKS, camera: TOP });
-      await stand(failing, [bridge({ generatedDecks, glb: '/no-such-bridge.glb' })], async () => {
-        throw new Error('HTTP 404');
-      });
+      const load = () => Promise.reject(new Error('HTTP 404'));
+      await stand(failing, [bridge({ generatedDecks, load })]);
       expectNoRoofs(failing, 'failed');
       expect(failing.layer!.stats().decks).toBe(2);
       expect(warn.mock.calls).toEqual([['map structures: test-bridge: HTTP 404; its decks stay']]);
@@ -140,10 +147,9 @@ describe('made bridge models', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const decks = [eastward(0, 'test-bridge'), eastward(40, 'other-bridge')];
     const m = await mountDecks({ decks, camera: TOP });
-    const broken = bridge({ structure: 'other-bridge', glb: 'broken' });
-    await stand(m, [broken, bridge()], (url) =>
-      url === 'broken' ? Promise.reject(new Error('no')) : loadGlb(url)
-    );
+    const load = () => Promise.reject(new Error('no'));
+    const broken = bridge({ structure: 'other-bridge', load });
+    await stand(m, [broken, bridge()], new Set(['test-bridge', 'other-bridge']));
     expectRoofs(m);
     expect(m.layer!.stats().decks).toBe(1);
     expectNear(deckAt(m, 40), DECK, 'the broken one’s');
@@ -162,10 +168,10 @@ describe('made bridge models', () => {
     for (const end of ['give', 'fail'] as const) {
       const coming = new Promise<ModelMesh>((give, fail) => (settle = { give, fail }));
       placeStructures({
-        models: [bridge()],
+        models: [bridge({ load: () => coming })],
+        structures: new Set(['test-bridge']),
         runtime: m.runtime,
-        layer: m.layer!,
-        load: () => coming
+        layer: m.layer!
       })();
       if (end === 'give') settle.give(await loadGlb(twoBoxesUrl));
       else settle.fail(new Error('late'));
@@ -374,7 +380,42 @@ describe('made bridge models', () => {
     expect(m.layer!.stats().decks).toBe(0);
   });
 
-  it('ships an empty table', () => {
-    expect(STRUCTURE_MODELS).toEqual([]);
+  it('asks for no model the dataset has no deck of', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const m = await mountDecks({ decks: DECKS, camera: TOP });
+    const load = vi.fn(() => loadGlb(twoBoxesUrl));
+    await stand(m, [bridge({ load })], new Set(['another']));
+    expect(load).not.toHaveBeenCalled();
+    expect([m.layer!.stats().decks, count(m)]).toEqual([2, 0]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a model whose programs fail leaves its decks and warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const m = await mountDecks({ decks: DECKS, camera: TOP });
+    vi.spyOn(m.layer!, 'prepareThin').mockImplementation(() => {
+      throw new Error('link');
+    });
+    const b = new BridgeBuilder();
+    b.part('cable', 'cable').tube(
+      [
+        [0, 0, 10],
+        [100, 0, 10]
+      ],
+      0.462
+    );
+    const thin = b.finish();
+    expect(thin.thin.axis.some((x) => x !== 0)).toBe(true);
+    await stand(m, [bridge({ load: async () => thin })]);
+    expect(warn.mock.calls).toEqual([['map structures: test-bridge: link; its decks stay']]);
+    expect([m.layer!.stats().decks, count(m)]).toEqual([2, 0]);
+  });
+
+  it('a builder that throws leaves its decks and warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const m = await mountDecks({ decks: DECKS, camera: TOP });
+    await stand(m, [bridge({ load: () => Promise.reject(new Error('no size')) })]);
+    expect(warn.mock.calls).toEqual([['map structures: test-bridge: no size; its decks stay']]);
+    expect([m.layer!.stats().decks, count(m)]).toEqual([2, 0]);
   });
 });

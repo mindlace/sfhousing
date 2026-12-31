@@ -47,7 +47,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53092.62,28005.513],"angle":44.8},
-  "pastFootprintM": 4.4,
   "outside": [
     {
       "part": "north lobby canopy",
@@ -273,25 +272,175 @@
       {"name":"north lobby canopy","box":[14.2,33,13.65,32.6,37.65,14.15]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both towers with curved fronts, setbacks and oval crowns, and the podium with its row of houses, match points and photos. Patches 1 and 2 are the pool and a dark water court, 3 to 7 clipped hedges or trees on the deck, 9 planting, and 8 and 10 the window-cleaning cranes on the roofs.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 23.31,
+        "bounds": [
+          1.5,
+          14.09,
+          8,
+          17.59
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.81,
+        "bounds": [
+          9,
+          14.34,
+          16.5,
+          17.59
+        ],
+        "named": {
+          "share": 0.8,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.31,
+        "bounds": [
+          -13.89,
+          14.09,
+          -7.61,
+          17.84
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.38,
+        "bounds": [
+          -21.25,
+          14.34,
+          -15,
+          17.84
+        ],
+        "named": {
+          "share": 0.97,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11,
+        "bounds": [
+          -24.75,
+          -47.16,
+          -21.25,
+          -43.91
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 72.81,
+        "bounds": [
+          -27.25,
+          1.84,
+          -11.5,
+          6.34
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 58.44,
+        "bounds": [
+          -5,
+          4.09,
+          2.83,
+          11.34
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.25,
+        "bounds": [
+          -6.25,
+          14.09,
+          0.48,
+          17.59
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.06,
+        "bounds": [
+          34.75,
+          11.39,
+          36.5,
+          19.54
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.75,
+        "bounds": [
+          -24.5,
+          -30.66,
+          -21.5,
+          -27.16
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "854489365763cdfbb3e05945805589c0f1f30e7bb5d80542293842bf67f62652",
-      "today": "2dda69e98545ce7264c018691dc2989b5d608ca3f0780253c377ec0065c589aa",
+      "shape": "202b27564704bcd640aa6c8a4086b18a6f3d28f7a7182d49cf4d278b2916043b",
+      "outside": "4663f1b59dd02af09092c6edaa15c5fbd8f5dd4a51a7e986064bc6d843b864c3",
       "points": "77386dbf3ca311a691ef18e5a5922f30b15d0483b63d2fc224f77126d64c184e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "202b27564704bcd640aa6c8a4086b18a6f3d28f7a7182d49cf4d278b2916043b",
+      "today": "2dda69e98545ce7264c018691dc2989b5d608ca3f0780253c377ec0065c589aa",
+      "points": "77386dbf3ca311a691ef18e5a5922f30b15d0483b63d2fc224f77126d64c184e",
+      "trees": "0f4f11a26d589876127c309c89fda53d34c1052601d2bd2e645347b10e072f7e"
     },
-    "points": 872073,
+    "points": 859306,
+    "trees": {
+      "places": 5,
+      "points": 12701
+    },
     "today": {
-      "wallM": 0.766,
-      "roofM": 1.983,
+      "wallM": 0.765,
+      "roofM": 1.933,
       "triangles": 2572
     },
     "model": {
-      "wallM": 0.182,
-      "roofM": 0.464,
+      "wallM": 0.177,
+      "roofM": 0.393,
       "triangles": 22618
-    },
-    "pastFootprintM": 4.4,
-    "pastSupportM": 0.145,
-    "pastSilentShare": 0.26
+    }
   }
 }

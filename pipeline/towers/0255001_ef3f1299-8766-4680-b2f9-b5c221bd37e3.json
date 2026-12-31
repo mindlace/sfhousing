@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51565.276,28605.079],"angle":9.1},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"hotel","levels":[{"z":0,"rect":[-26.7,-23.8,24.6,41.1],"holes":[[[-15,-12.4],[12.8,-12.4],[12.8,29.6],[-15,29.6]]]},{"z":33.6}]},
@@ -75,25 +74,67 @@
       {"name":"court dome","curved":true,"levels":[{"z":9,"outline":[[2.2,-3.6],[1.77,-2],[0.6,-0.83],[-1,-0.4],[-2.6,-0.83],[-3.77,-2],[-4.2,-3.6],[-3.77,-5.2],[-2.6,-6.37],[-1,-6.8],[0.6,-6.37],[1.77,-5.2]]},{"z":9.8,"outline":[[2.2,-3.6],[1.77,-2],[0.6,-0.83],[-1,-0.4],[-2.6,-0.83],[-3.77,-2],[-4.2,-3.6],[-3.77,-5.2],[-2.6,-6.37],[-1,-6.8],[0.6,-6.37],[1.77,-5.2]]},{"z":11.1,"outline":[[1.4,-3.6],[1.08,-2.4],[0.2,-1.52],[-1,-1.2],[-2.2,-1.52],[-3.08,-2.4],[-3.4,-3.6],[-3.08,-4.8],[-2.2,-5.68],[-1,-6],[0.2,-5.68],[1.08,-4.8]]},{"z":11.9,"outline":[[0.3,-3.6],[0.13,-2.95],[-0.35,-2.47],[-1,-2.3],[-1.65,-2.47],[-2.13,-2.95],[-2.3,-3.6],[-2.13,-4.25],[-1.65,-4.73],[-1,-4.9],[-0.35,-4.73],[0.13,-4.25]]},{"z":12.2,"outline":[[-0.7,-3.6],[-0.74,-3.45],[-0.85,-3.34],[-1,-3.3],[-1.15,-3.34],[-1.26,-3.45],[-1.3,-3.6],[-1.26,-3.75],[-1.15,-3.86],[-1,-3.9],[-0.85,-3.86],[-0.74,-3.75]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courtyard block with its wide eaves, roof houses, low south wing and court deck is right, where today's shape is one full-height block over the low wing too. Patch 1 is a gap in the survey: the photo shows the court's deck there; patch 2 is a street tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          28.15,
+          33.97,
+          30.25,
+          37.72
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 53.13,
+        "bounds": [
+          -4.25,
+          1.47,
+          -1,
+          16.47
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "d87fa0fa7894c29940d8cf5dde9c1b34bf73e23a5c47b33aaafbbd5afc5030fb",
-      "today": "308263eebfcf10f7f0a430c5832d02588832a47f79baeba3dad4d10a47918fbf",
+      "shape": "5a3423edacb965ebccbb4abb956b518ce8d30a3bd2119a7d28215d03fbfbd57e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "32d83f8dd615255b65f002ec251d10da590594268b91e3fc64a9eb0ff9cc0b77"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5a3423edacb965ebccbb4abb956b518ce8d30a3bd2119a7d28215d03fbfbd57e",
+      "today": "308263eebfcf10f7f0a430c5832d02588832a47f79baeba3dad4d10a47918fbf",
+      "points": "32d83f8dd615255b65f002ec251d10da590594268b91e3fc64a9eb0ff9cc0b77",
+      "trees": "1fd2c4cee0ffa29214193d62324601c7dac21f47f09b62b1627c038210cbb233"
     },
-    "points": 604595,
+    "points": 603520,
+    "trees": {
+      "places": 1,
+      "points": 1061
+    },
     "today": {
-      "wallM": 1.405,
-      "roofM": 1.605,
+      "wallM": 1.414,
+      "roofM": 1.597,
       "triangles": 338
     },
     "model": {
-      "wallM": 0.249,
-      "roofM": 0.248,
+      "wallM": 0.248,
+      "roofM": 0.235,
       "triangles": 1080
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": 0.227,
-    "pastSilentShare": 0.1
+    }
   }
 }

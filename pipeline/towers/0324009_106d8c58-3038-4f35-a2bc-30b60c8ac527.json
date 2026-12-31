@@ -37,7 +37,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51334.931,27909.247],"angle":9.2},
-  "pastFootprintM": 2.7,
   "shape": {
     "solids": [
       {"name":"tower","box":[-10.7,-12.38,0,11.87,5.34,41.35]},
@@ -246,13 +245,15 @@
       {"name":"rear wing parapet north","box":[6.8,11.6,3.2,11.87,11.95,4.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "310286ea634158ad6faff4375de72c159676c9aba7d6313db2a2466446cd3962",
+      "shape": "9233468f7e075abd56a5bc0a70a187005c2c1cc339bf911b5b8a8d1dfa2d00b7",
       "today": "41a602aa65dc08094c9817d44164303ea6b7494d4c04e4ee431639967df51b54",
-      "points": "c78b4a0d022d69f427d9fd80d85fad86105557f508580797d29be30aa607ee53"
+      "points": "c78b4a0d022d69f427d9fd80d85fad86105557f508580797d29be30aa607ee53",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 53734,
+    "trees": null,
     "today": {
       "wallM": 0.215,
       "roofM": 0.633,
@@ -262,9 +263,6 @@
       "wallM": 0.084,
       "roofM": 0.176,
       "triangles": 3020
-    },
-    "pastFootprintM": 2.7,
-    "pastSupportM": 0.137,
-    "pastSilentShare": 0
+    }
   }
 }

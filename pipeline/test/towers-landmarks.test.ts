@@ -59,7 +59,7 @@ describe('Sutro Tower', () => {
     expect(file).toMatchObject({
       lots: ['2724003'],
       frame: { crs: 'EPSG:7131', origin: [47750.75, 24581.105], angle: 0 },
-      accepted: 'owner, 2026-12-22',
+      review: { verdict: 'draw', by: 'owner', date: '2026-12-22' },
       join: false
     });
   });

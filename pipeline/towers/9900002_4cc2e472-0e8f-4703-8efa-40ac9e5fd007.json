@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53093.295,28900.35],"angle":36.2},
-  "pastFootprintM": 3.6,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-20.2,-27.1,-4.3,23.8]},{"z":9},{"z":9,"outline":[[-21,-28],[-3.6,-28],[-3.6,24.6],[-21,24.6]]},{"z":9.25},{"z":12.6,"outline":[[-12.35,-19.4],[-12.25,-19.4],[-12.25,16.2],[-12.35,16.2]]}]},
@@ -22,13 +21,15 @@
       {"name":"rear hall","levels":[{"z":0,"rect":[-6,-18,18.2,23.6]},{"z":6.4}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "8cce87a401bc90c831cdaaf227684c1b632d9d6744c2e78456034ae048d72e08",
+      "shape": "54bb0ca05aee3e860580327e360513d186e8c4e326b91bf596d6ff5b00b7be76",
       "today": "0acabab5332f436a99e4d48888c6051870b3447d3056c0881008ac723b39fd3f",
-      "points": "78682984a9c9dad52de15379d20febe7551467c996239027c54fdfc07597fc1b"
+      "points": "78682984a9c9dad52de15379d20febe7551467c996239027c54fdfc07597fc1b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 395793,
+    "trees": null,
     "today": {
       "wallM": 0.943,
       "roofM": 0.59,
@@ -38,9 +39,6 @@
       "wallM": 0.17,
       "roofM": 0.159,
       "triangles": 92
-    },
-    "pastFootprintM": 3.6,
-    "pastSupportM": 0.264,
-    "pastSilentShare": 0.05
+    }
   }
 }

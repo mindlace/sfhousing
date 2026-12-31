@@ -25,7 +25,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44356.751,27093.821],"angle":3.3},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"classroom wings","levels":[{"z":0,"outline":[[-49.7,-61.6],[-28.7,-61.6],[-28.7,-19.4],[0.8,-19.4],[0.8,-61.6],[13.2,-61.6],[13.2,-6.1],[-28.7,-6.1],[-28.7,85.2],[-49.7,85.2]]},{"z":14.8}]},
@@ -80,25 +79,38 @@
       {"name":"terrace at the west wing","levels":[{"z":0,"outline":[[-52.3,-63.5],[-36.8,-63.5],[-36.8,-61],[-49,-61],[-49,-22.3],[-52.3,-22.3]]},{"z":0.9}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The school's long wing, link and north block, the cross wing, the auditorium with columns at both ends, the curved low front and the gym with its skylights all match the points and the photo. The walls that are off are so by under 1 m on short runs, and the round step on the east side is only about 1 m high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b95a552811e0b8a227abccd5be076d711759ad97a89af228892cbd8059a22315",
-      "today": "d0758b1ca1754d2302f7f2987c25a005194e25a350d246a20b209e4a072fb270",
+      "shape": "1c7bc83502b65b1697cf72bf8c686793788ede2f0cd65a48df4076fe0fd8ac9e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9d4258b114f1cbcb7e10dff8a92e11c3ba843c0b2decd5d194014ce89609af5b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1c7bc83502b65b1697cf72bf8c686793788ede2f0cd65a48df4076fe0fd8ac9e",
+      "today": "d0758b1ca1754d2302f7f2987c25a005194e25a350d246a20b209e4a072fb270",
+      "points": "9d4258b114f1cbcb7e10dff8a92e11c3ba843c0b2decd5d194014ce89609af5b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1258388,
+    "points": 1258383,
+    "trees": null,
     "today": {
-      "wallM": 0.62,
-      "roofM": 0.837,
+      "wallM": 0.617,
+      "roofM": 0.833,
       "triangles": 1066
     },
     "model": {
-      "wallM": 0.197,
-      "roofM": 0.125,
+      "wallM": 0.199,
+      "roofM": 0.126,
       "triangles": 1234
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.066,
-    "pastSilentShare": 0.03
+    }
   }
 }

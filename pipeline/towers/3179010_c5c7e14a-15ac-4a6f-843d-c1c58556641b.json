@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48036.067,21099.343],"angle":23.2},
-  "pastFootprintM": 3.8,
   "shape": {
     "solids": [
       {"name":"north bay","levels":[{"z":0,"outline":[[4.19,42.26],[60.23,19.61],[63.4,27.45],[7.35,50.09]]},{"z":15.5}]},
@@ -33,13 +32,29 @@
       {"name":"duct east","levels":[{"z":0,"outline":[[50.1,31.1],[53.25,29.82],[55.24,34.74],[52.08,36.01]]},{"z":16.8}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "All the blocks, the two raised roof bands, the two ducts on the north wall and the low side parts stand where the points and photos have them. The red bands along the west walls are higher ground outside, and the walls marked off are only 0.4 m out under the roof edges.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "cc0221a14c496f220f3932a31e19c40df1a4aa1626b53cbcbdac5d54e7af9638",
-      "today": "b763ccd09550ec60a956e4aeb4b137452d278166f3eba6a8479287ca8a7371ba",
+      "shape": "a3a9cf9d4ea2dc959b478d1a211b1277257b6f352230e77ce28f7c0df6a995e9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d3b64550d0081ef41bb69890df8a19ba09fc81f624d3f1e9b2a4c0684f4201cd"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a3a9cf9d4ea2dc959b478d1a211b1277257b6f352230e77ce28f7c0df6a995e9",
+      "today": "b763ccd09550ec60a956e4aeb4b137452d278166f3eba6a8479287ca8a7371ba",
+      "points": "d3b64550d0081ef41bb69890df8a19ba09fc81f624d3f1e9b2a4c0684f4201cd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 742264,
+    "trees": null,
     "today": {
       "wallM": 0.543,
       "roofM": 0.669,
@@ -49,9 +64,6 @@
       "wallM": 0.265,
       "roofM": 0.137,
       "triangles": 286
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.242,
-    "pastSilentShare": 0.12
+    }
   }
 }

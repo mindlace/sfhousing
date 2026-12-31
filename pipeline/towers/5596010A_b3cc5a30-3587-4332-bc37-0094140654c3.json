@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51836.909,23112.599],"angle":-30},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"walls","box":[-14.8,-22.9,0,14.6,23.35,5.6]},
@@ -30,13 +29,15 @@
       {"name":"sign post","box":[11,-24.7,0,11.6,-24.1,8.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "124695771fc3f3cb079a7335f99fade9cc8940b26c8f8a5f65c53284a254f38a",
+      "shape": "3694a5a04535827d53a174e49607e1264903233c4d828e9923428598d9b951dc",
       "today": "3c7cc04444648c57d8693b2172afb343946c659557f7d50fa5d0f93693ef40b3",
-      "points": "7cd62eb16c172a049fbbfd238478aa56efdc4eebb3e6c9b58f0fa6f685188686"
+      "points": "7cd62eb16c172a049fbbfd238478aa56efdc4eebb3e6c9b58f0fa6f685188686",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 131920,
+    "trees": null,
     "today": {
       "wallM": 2.397,
       "roofM": 0.23,
@@ -46,9 +47,6 @@
       "wallM": 2.332,
       "roofM": 0.223,
       "triangles": 96
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

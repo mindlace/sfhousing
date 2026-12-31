@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50414.081,25054.778],"angle":4.2},
-  "pastFootprintM": 2.1,
   "shape": {
     "solids": [
       {"name":"west wing","box":[-16.2,-19.1,0,-12.2,14.2,3.6]},
@@ -35,13 +34,15 @@
       {"name":"north cross gable","levels":[{"z":3,"outline":[[-9.6,17.7],[-1.4,17.7],[-1.4,21.8],[-9.6,21.8]]},{"z":6.45},{"z":8,"outline":[[-5.55,17.7],[-5.45,17.7],[-5.45,21.8],[-5.55,21.8]]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c4874ebe539361db941675eaeebadeeadbe3c1c2318df89aa2ddd9fb301a30d4",
+      "shape": "df1b6107286c5bd9672e9fe3eff4fff81a1cf60c8fbc23698cc5685fe7876fb3",
       "today": "92ff77486fc37e1f07826dad078135f323b8686f60e22608fef7af751cb80961",
-      "points": "8a624bbec4d09842e4911b6a86bb224fff021d4370ac74a120dd4b8246769ed5"
+      "points": "8a624bbec4d09842e4911b6a86bb224fff021d4370ac74a120dd4b8246769ed5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 98029,
+    "trees": null,
     "today": {
       "wallM": 3.248,
       "roofM": 1.339,
@@ -51,9 +52,6 @@
       "wallM": 2.972,
       "roofM": 0.932,
       "triangles": 208
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.205,
-    "pastSilentShare": 0.01
+    }
   }
 }

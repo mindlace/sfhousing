@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52405.852,22957.76],"angle":-35.4},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"rect":[-12.1,-33.7,11.9,12.4]},{"z":8.5},{"z":9,"rect":[-12.1,-33.7,-12,12.4]}]},
@@ -23,13 +22,15 @@
       {"name":"north parapet","levels":[{"z":7.5,"rect":[-11.8,12.3,11.9,32.9],"holes":[[[-11.4,12.700000000000001],[-11.4,32.5],[11.5,32.5],[11.5,12.700000000000001]]]},{"z":9.5}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c2bbd6de5e4c773b77cf27e8052bf51f491d7b6287dbd0281b2133084321560c",
+      "shape": "b53e4c639b287a8ab3628ca1934fe060a2039510654a6af458a4fe66ac63681a",
       "today": "c20fb1ed49f999fcad3f89a4a93842991cda9c54068869aa10b11e97e6d8694c",
-      "points": "5dbd02c77f1f0601f6065cccb6df5133cadc6c7761b06177e4e2aa4fe2c7957d"
+      "points": "5dbd02c77f1f0601f6065cccb6df5133cadc6c7761b06177e4e2aa4fe2c7957d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 107436,
+    "trees": null,
     "today": {
       "wallM": 0.308,
       "roofM": 0.365,
@@ -39,9 +40,6 @@
       "wallM": 0.073,
       "roofM": 0.124,
       "triangles": 60
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45129.258,21097.492],"angle":-15.9},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"hall","box":[-14.6,-4.9,0,16.3,8,15.2]},
@@ -48,13 +47,29 @@
       {"name":"beam 6","box":[12.7,-8.7,9.4,13.5,-4.8,9.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The block, the gabled roof house, the stair box, the free-standing gabled front wall, the terrace and its beams all match the points and the photo, far better than today's shape. The points outside the front wall are street trees; the terrace's ramp drawn as steps is a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "e8325c12aa8cdbda3793855dcaa75499569e20874fffce75150d915eae7bbd92",
-      "today": "017404ab6bab18c09ada1b81734e6a226d608be9a507f8ac20db4e1b4a797426",
+      "shape": "82026438b06f68be8c28fc499ca0d96dd568649dec8a7a3a1760ef0ddd96627b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c6f6e69304a588721824fe5a46fd3a9159ced6cc3b13546fe39f6e8c0901b661"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "82026438b06f68be8c28fc499ca0d96dd568649dec8a7a3a1760ef0ddd96627b",
+      "today": "017404ab6bab18c09ada1b81734e6a226d608be9a507f8ac20db4e1b4a797426",
+      "points": "c6f6e69304a588721824fe5a46fd3a9159ced6cc3b13546fe39f6e8c0901b661",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 78899,
+    "trees": null,
     "today": {
       "wallM": 0.723,
       "roofM": 0.43,
@@ -64,9 +79,6 @@
       "wallM": 0.112,
       "roofM": 0.118,
       "triangles": 326
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.151,
-    "pastSilentShare": 0.06
+    }
   }
 }

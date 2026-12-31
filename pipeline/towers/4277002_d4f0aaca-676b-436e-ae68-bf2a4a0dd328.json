@@ -34,8 +34,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51987.802,24180.398],"angle":4.6},
-  "pastFootprintM": 2.1,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"walls","box":[-28.6,-11,0,32.3,13.1,9]},
@@ -52,13 +50,29 @@
       {"name":"south porch","box":[-14.3,-12.8,2.5,-11.4,-10,2.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "51fca3f99a8502b4e8a070dbdafcd37b7a0df231c3252f2345e305b87123248b",
-      "today": "7a2aba44933b32cb7259c6b8478cd389e2125fa60832caf7564dd4171613f30b",
+      "shape": "7ac2015ca163b5b94b22bb580d62202dcb3927e9fa657e088e6baae62a038d7c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a76e979ff45567f2c238b37d01bb21753b8eb60290a4db41497ca78d116d67fc"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7ac2015ca163b5b94b22bb580d62202dcb3927e9fa657e088e6baae62a038d7c",
+      "today": "7a2aba44933b32cb7259c6b8478cd389e2125fa60832caf7564dd4171613f30b",
+      "points": "a76e979ff45567f2c238b37d01bb21753b8eb60290a4db41497ca78d116d67fc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 170436,
+    "trees": null,
     "today": {
       "wallM": 0.941,
       "roofM": 0.276,
@@ -68,9 +82,6 @@
       "wallM": 0.949,
       "roofM": 0.139,
       "triangles": 164
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.153,
-    "pastSilentShare": 0
+    }
   }
 }

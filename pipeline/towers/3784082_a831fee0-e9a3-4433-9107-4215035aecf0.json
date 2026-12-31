@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52370.451,26609.525],"angle":45},
-  "pastFootprintM": 2.8,
   "shape": {
     "solids": [
       {"name":"front block","box":[-30.7,-37.5,0,26.7,4.8,20.5]},
@@ -59,25 +58,95 @@
       {"name":"planter north","box":[9,39.8,19.5,21.4,42.3,20.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The sloping roof with its eaves, the plant yard, the corner stair tower and the lower garden roof with its pavilion are right. Patch 1 is a glass skylight in the planting that returned no points, and patches 2 to 4 are trees on the roof.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 13.69,
+        "bounds": [
+          -17.7,
+          11.89,
+          -13.95,
+          15.89
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.19,
+        "bounds": [
+          -17.7,
+          20.14,
+          -13.95,
+          23.89
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.5,
+        "bounds": [
+          11.05,
+          11.14,
+          14.05,
+          14.64
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 26.5,
+        "bounds": [
+          -5.45,
+          7.89,
+          1.55,
+          11.77
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "434c78bfec67928b36082cce7e5d7c320d5a708e06df58e21e9b8f083b3b7de5",
-      "today": "ebc579c2cf4dd78aa07db3c817bdad730995caa4f2b05f8233fd62b05a77b649",
+      "shape": "a6c3004db0cab59db875dbeaec6fbb9e73b990fc9c95e0e065d09f36b7a81369",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a6b605d1aaa87f7c835287fe6a206e4194e4cf174a0a0c0fc440a3317b34a311"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a6c3004db0cab59db875dbeaec6fbb9e73b990fc9c95e0e065d09f36b7a81369",
+      "today": "ebc579c2cf4dd78aa07db3c817bdad730995caa4f2b05f8233fd62b05a77b649",
+      "points": "a6b605d1aaa87f7c835287fe6a206e4194e4cf174a0a0c0fc440a3317b34a311",
+      "trees": "510cd33e52a6ec37c3f407ab8f4a4c67d9d2271e6b2ff180a4c787e9cb5d9fc8"
     },
-    "points": 320228,
+    "points": 315598,
+    "trees": {
+      "places": 3,
+      "points": 4538
+    },
     "today": {
-      "wallM": 0.682,
-      "roofM": 0.906,
+      "wallM": 0.529,
+      "roofM": 0.859,
       "triangles": 2466
     },
     "model": {
-      "wallM": 0.32,
-      "roofM": 0.241,
+      "wallM": 0.163,
+      "roofM": 0.193,
       "triangles": 554
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.192,
-    "pastSilentShare": 0.41
+    }
   }
 }

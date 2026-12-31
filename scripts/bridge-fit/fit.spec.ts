@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest';
+import { goldenGate } from '../../src/lib/map/bridges/golden-gate';
+import { guesses, roadZ, SIZES } from '../../src/lib/map/bridges/golden-gate-sizes';
+import { BridgeBuilder, type Pair } from '../../src/lib/map/bridges/parts';
+import { fit, passes, strays, takenOut, type Mask, type PartCheck } from './fit';
+import { BUILT_OFF, CHECKS, MASKS, NOT_CHECKED, UNLOOKED } from './golden-gate';
+
+const level = (): number => 0;
+const SIDE: Pair = [0, 20];
+
+/** Numbers in -1 to 1 from a fixed seed. */
+function noise(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return (state / 2 ** 32) * 2 - 1;
+  };
+}
+
+/** Points every 0.25 m on the box's faces but the one below, up to 0.05 m off them. */
+function boxPoints(): Float32Array {
+  const next = noise(7);
+  const points: number[] = [];
+  for (let a = 0.125; a < 20; a += 0.25)
+    for (let b = 0.125; b < 20; b += 0.25)
+      for (const face of SIDE)
+        for (const axis of [0, 1, 2]) {
+          if (axis === 2 && face === 0) continue;
+          const point = [a, b];
+          point.splice(axis, 0, face + 0.05 * next());
+          points.push(...point);
+        }
+  return Float32Array.from(points);
+}
+
+function built(...boxes: { name: string; u?: Pair; z?: Pair }[]) {
+  const b = new BridgeBuilder();
+  for (const { name, u = SIDE, z = SIDE } of boxes) b.part(name, 'solid').box(u, SIDE, z);
+  return b.finish();
+}
+
+const check = (name: string, u: Pair = [-2, 22]): PartCheck => ({
+  name,
+  parts: [name],
+  limitM: 0.3,
+  leastSeen: 0.98,
+  boxes: [{ u, v: [-2, 22], z: [-2, 22] }]
+});
+const points = boxPoints();
+const only = (mesh: ReturnType<typeof built>, masks: readonly Mask[] = [], scan = points) =>
+  fit(mesh, scan, [check('box')], masks, level)[0];
+
+describe('the measure of a bridge model against the scan', () => {
+  it('a model on its points passes', () => {
+    const result = only(built({ name: 'box' }));
+    expect(result).toMatchObject({ name: 'box', limitM: 0.3, toModel: 1, toPoints: 1, seen: 1 });
+    expect(Math.min(...result.cells)).toBeGreaterThan(1900);
+    expect(passes(result)).toBe(true);
+  });
+
+  it('a face 0.5 m off fails at 0.3 m', () => {
+    const result = only(built({ name: 'box', z: [0, 20.5] }));
+    expect(result.toModel).toBeLessThan(0.95);
+    expect(result.toPoints).toBeLessThan(0.95);
+    expect(passes(result)).toBe(false);
+  });
+
+  it('a missing part shows in the points', () => {
+    const result = only(built({ name: 'box', z: [0, 10] }));
+    expect(result.toModel).toBeLessThan(0.7);
+    expect(passes(result)).toBe(false);
+  });
+
+  it('an invented part shows as not seen', () => {
+    const mesh = built({ name: 'box' }, { name: 'invented', u: [40, 60] });
+    const [real, invented] = fit(
+      mesh,
+      points,
+      [check('box'), check('invented', [38, 62])],
+      [],
+      level
+    );
+    expect(passes(real)).toBe(true);
+    expect(invented.seen).toBeLessThan(0.5);
+    expect(passes(invented)).toBe(false);
+  });
+
+  it('a part with less to be seen than it had fails, though what is seen fits', () => {
+    const open = points.filter((_, i) => points[i - (i % 3)] < 19.9);
+    const look = { ...check('box', [-2, 62]), leastSeen: 0.3 };
+    const [longer] = fit(built({ name: 'box', u: [0, 60] }), open, [look], [], level);
+    expect(longer).toMatchObject({ toModel: 1, toPoints: 1 });
+    expect(passes(longer)).toBe(true);
+    expect(passes({ ...longer, leastSeen: 0.5 })).toBe(false);
+  });
+
+  it('a part that runs out of its boxes is told of', () => {
+    const tall = built({ name: 'box', z: [0, 30] });
+    expect(strays(built({ name: 'box' }), [check('box')], [], [], level)).toEqual([]);
+    const [stray, ...rest] = strays(tall, [check('box')], [], [], level);
+    expect(stray.part).toBe('box');
+    expect(stray.at[2]).toBeGreaterThan(22);
+    expect(rest).toEqual([]);
+    const named = { why: 'the mast', parts: ['box'], u: SIDE, v: SIDE, z: [22, 30] as Pair };
+    expect(strays(tall, [check('box')], [], [named], level)).toEqual([]);
+    expect(strays(tall, [check('box')], [], [{ ...named, parts: ['other'] }], level)).toHaveLength(
+      1
+    );
+    // one with no check at all is for the list of what is not checked
+    expect(strays(tall, [check('other')], [], [], level)).toEqual([]);
+  });
+
+  it('a masked point does not count', () => {
+    const next = noise(11);
+    const cloud = Array.from({ length: 9000 }, (_, i) => (i % 3 === 0 ? 21.5 : 10) + 0.4 * next());
+    const scan = Float32Array.from([...points, ...cloud]);
+    const mesh = built({ name: 'box' });
+    const mask: Mask = { why: 'cloud', u: [21, 22], v: [9, 11], z: [9, 11] };
+    expect(only(mesh, [], scan).toModel).toBeLessThan(1);
+    expect(only(mesh, [mask], scan).toModel).toBe(1);
+    const taken = takenOut(scan, [check('box')], [mask, { ...mask, why: 'again' }], level);
+    expect(taken).toMatchObject([
+      { why: 'cloud', points: 3000 },
+      { why: 'again', points: 0 }
+    ]);
+  });
+
+  it('a mask over the road, and on both sides, takes only its own band', () => {
+    const scan = Float32Array.from([
+      ...points,
+      ...[10, -10, 0].flatMap((v) => Array.from({ length: 30 }, () => [10, v, 27]).flat())
+    ]);
+    const mask: Mask = { why: 'cars', u: [0, 20], v: [9, 11], overRoad: [1, 3], eachSide: true };
+    const boxes = [{ u: [-2, 22] as Pair, v: [-22, 22] as Pair, z: [-2, 30] as Pair }];
+    const wide = [{ ...check('box'), boxes }];
+    expect(takenOut(scan, wide, [mask], () => 25)[0].points).toBe(60);
+    expect(takenOut(scan, wide, [mask], () => 27)[0].points).toBe(0);
+  });
+
+  it('the far side of a thin bar is not looked for, but one laid on a wall is', () => {
+    const near = points.filter((_, i) => points[i - (i % 3)] < 0.1);
+    const bar = only(built({ name: 'box', u: [0, 0.8] }), [], near);
+    expect(bar).toMatchObject({ toModel: 1, toPoints: 1 });
+    expect(bar.seen).toBeGreaterThan(0.9);
+    const laid = built({ name: 'wall', u: [0, 5] }, { name: 'box', u: [-0.8, 0] });
+    expect(only(laid, [], near).toPoints).toBeLessThan(0.2);
+  });
+
+  it('a cable and a chord out of place are found, though their points are near their sides', () => {
+    const next = noise(5);
+    const cable: number[] = [];
+    const chord: number[] = [];
+    for (let i = 0; i < 6000; i++) {
+      const u = 10 + 10 * next();
+      // the half of it that a scan from above shows
+      const turn = (Math.PI / 2) * (1 + next());
+      const far = 0.5 + 0.05 * next();
+      cable.push(u, 5 + far * Math.cos(turn), 10 + far * Math.sin(turn));
+      // the top, 0.9 wide, and one side, 1.2 deep
+      if (i % 2) chord.push(u, 0.45 * next(), 10.6 + 0.05 * next());
+      else chord.push(u, 0.45 + 0.05 * next(), 10 + 0.6 * next());
+    }
+    const at = (part: 'cable' | 'chord', z: number, v = 5) => {
+      const b = new BridgeBuilder();
+      if (part === 'chord') b.part('box', 'truss').box([0, 20], [-0.45, 0.45], [z - 0.6, z + 0.6]);
+      else {
+        b.part('box', 'cable').tube(
+          [
+            [0, v, z],
+            [20, v, z]
+          ],
+          0.5
+        );
+      }
+      const scan = Float32Array.from(part === 'cable' ? cable : chord);
+      const limitM = part === 'cable' ? 0.3 : 0.5;
+      const looked = { ...check('box'), limitM, leastSeen: 0.5 };
+      return passes(fit(b.finish(), scan, [looked], [], level)[0]);
+    };
+    expect([at('cable', 10), at('cable', 10.5), at('cable', 9.5)]).toEqual([true, false, false]);
+    expect([at('cable', 10, 5.2), at('cable', 10, 5.35)]).toEqual([true, false]);
+    expect([at('chord', 10), at('chord', 10.6), at('chord', 9.4)]).toEqual([true, false, false]);
+  });
+
+  it('what lies inside another part is not looked for', () => {
+    const b = new BridgeBuilder();
+    b.part('box', 'solid').box(SIDE, SIDE, SIDE);
+    // half of it buried in the box, the rest far from any point
+    b.part('beam', 'solid').box([5, 35], [9, 11], [9, 11]);
+    const beam = { ...check('beam', [0, 40]) };
+    const [result] = fit(b.finish(), points, [beam], [], level);
+    // 15 m of the beam stands out of the box; its sides and top are 6 m round, by cells of a metre
+    expect(result.cells[1]).toBeGreaterThan(80);
+    expect(result.cells[1]).toBeLessThan(110);
+  });
+});
+
+describe('the checks of the Golden Gate', () => {
+  it('every guess is named as not checked', () => {
+    for (const name of [
+      ...guesses(),
+      'south tower bracing',
+      'north tower bracing',
+      'third south leg'
+    ])
+      expect(Object.keys(NOT_CHECKED)).toContain(name);
+  });
+
+  it('every size fitted to the drawn map is named', () => {
+    const fits = Object.entries(SIZES).filter(([, group]) => group.source === 'fit');
+    expect(Object.keys(BUILT_OFF).sort()).toEqual(fits.map(([name]) => name).sort());
+  });
+
+  it('every part is checked or named as not', () => {
+    const checked = new Set(CHECKS.flatMap((c) => c.parts));
+    const names = goldenGate().parts.map((p) => p.name);
+    expect(names.filter((name) => !checked.has(name) && !(name in NOT_CHECKED))).toEqual([]);
+    expect([...checked].filter((name) => !names.includes(name))).toEqual([]);
+  });
+
+  it('every checked part stays in the boxes of its checks and those named beside them', () => {
+    expect(strays(goldenGate(), CHECKS, MASKS, UNLOOKED, roadZ)).toEqual([]);
+  });
+
+  it('no limit is wider than the plan has it', () => {
+    for (const { name, limitM } of CHECKS) expect([0.3, 0.5], name).toContain(limitM);
+  });
+});

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52607.351,28098.254],"angle":44.8},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-4.7,-13,4.4,13]},{"z":20.5},{"z":21.35,"rect":[-4.7,12.9,4.4,13]}]},
@@ -25,13 +24,15 @@
       {"name":"roof stair","levels":[{"z":19,"rect":[-4.4,1.2,-1.7,4.4]},{"z":22.1},{"z":22.9,"rect":[-3.2,1.2,-3.1,4.4]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3650090d2b549e559fa7577c943cf2e2bfc7d1b4bf560b231e3c8ecb8a3b576e",
+      "shape": "1d9fdcc41c243d9fdc269bbb3fc9a23fb623feb47a164b14c15c1eeb1d8ae2f9",
       "today": "0dc025a6ab9ebd80467ce67fbfe34894c0078e71666cd15a7a2c1093bedea5d7",
-      "points": "73c66926393d407f09750cb0f75e75728af8cb5cf2b007171056e53553c1bdcb"
+      "points": "73c66926393d407f09750cb0f75e75728af8cb5cf2b007171056e53553c1bdcb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 44587,
+    "trees": null,
     "today": {
       "wallM": 0.243,
       "roofM": 0.359,
@@ -41,9 +42,6 @@
       "wallM": 0.102,
       "roofM": 0.284,
       "triangles": 76
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

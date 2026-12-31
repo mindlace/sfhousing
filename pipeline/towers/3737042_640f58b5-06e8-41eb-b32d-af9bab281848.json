@@ -27,7 +27,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52888.188,28193.349],"angle":44.9},
-  "pastFootprintM": 3.8,
   "shape": {
     "solids": [
       {"name":"tier 1","levels":[{"z":20.7,"outline":[[-20.57,-17.59],[12.6,-17.59],[12.6,12.08],[8.97,12.08],[8.97,14.76],[5.27,14.76],[5.27,17.44],[1.58,17.44],[1.58,20.12],[-20.57,20.12]]},{"z":38.75}]},
@@ -127,25 +126,85 @@
       {"name":"planter on the podium","levels":[{"z":20.65,"outline":[[13.9,-11.3],[20.8,-11.3],[25.2,-17.3],[30,-17.3],[30.5,-15],[24.6,-6.1],[13.9,-6.1]]},{"z":21.45}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its sawtooth steps on the front, the slanted rear face, the open braced crown and the wedge-shaped podium match the photo and the points. Patches 1 and 3 are planting on the podium's terrace (3 lies in shadow in the 2023 photo, but its points are as rough as the tree's beside it), and 2 is the window-washing rig and its housing.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 48.38,
+        "bounds": [
+          20.88,
+          -17.25,
+          29.01,
+          -7.37
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.88,
+        "bounds": [
+          -3.62,
+          -0.12,
+          0.38,
+          3.88
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.69,
+        "bounds": [
+          16.21,
+          -11.37,
+          20.13,
+          -6.2
+        ],
+        "named": {
+          "share": 0.43,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "363d11f6afff4a83aed265b00a8e81c45f158d8acdbf28b7b00aa2f694678dde",
-      "today": "0e50a03a0e4ee2a5ee27cffd15091de0515add5d21b8986d75f0b6acbc0e5f88",
+      "shape": "9138da5efb22e84e73fba9c3c1745ab42b77d96d94143ad2feeeaf0bedb67a81",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "1fc2b4a2b42267f3d3e44631fd70a830716cab72d408bebbdae148b771149511"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9138da5efb22e84e73fba9c3c1745ab42b77d96d94143ad2feeeaf0bedb67a81",
+      "today": "0e50a03a0e4ee2a5ee27cffd15091de0515add5d21b8986d75f0b6acbc0e5f88",
+      "points": "1fc2b4a2b42267f3d3e44631fd70a830716cab72d408bebbdae148b771149511",
+      "trees": "b96d015795f6cfe4504c688e19a6b95db9b1417069f6d7743d257e19a918ebbf"
     },
-    "points": 444140,
+    "points": 435364,
+    "trees": {
+      "places": 1,
+      "points": 8742
+    },
     "today": {
-      "wallM": 2.168,
-      "roofM": 3.024,
+      "wallM": 2.193,
+      "roofM": 3.03,
       "triangles": 558
     },
     "model": {
-      "wallM": 0.257,
-      "roofM": 0.505,
+      "wallM": 0.253,
+      "roofM": 0.44,
       "triangles": 2658
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.132,
-    "pastSilentShare": 0.25
+    }
   }
 }

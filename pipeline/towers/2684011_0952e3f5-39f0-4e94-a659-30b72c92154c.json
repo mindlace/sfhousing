@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47457.684,24409.137],"angle":-29.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-14,-6.4,10.8,11.6]},{"z":5.6},{"z":5.6,"rect":[-15.2,-7.65,11.9,12.7]},{"z":5.97}]},
@@ -43,13 +42,15 @@
       {"name":"round rooflight 11","curved":true,"levels":[{"z":3.3,"outline":[[9.65,-23.99],[9.23,-23.27],[8.51,-22.85],[7.69,-22.85],[6.97,-23.27],[6.55,-23.99],[6.55,-24.81],[6.97,-25.53],[7.69,-25.95],[8.51,-25.95],[9.23,-25.53],[9.65,-24.81]]},{"z":4.35}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3df56fb9f42e82ca647916b69b9ebcfd0e6fd5e7ec8bbb7d72c7c968eb206c69",
+      "shape": "d0a738ac8dd570efbae9ef45cc9877e61b86ca890d62510c6b41fe7ba340e4b4",
       "today": "5846e290e74b0e5818c0770004fb80f2031780543f475892e1a90bae504f09ae",
-      "points": "398a34b108c1f9270488d1a607267a7127e4aa0c8424eb24ae7a36ac2c82f271"
+      "points": "398a34b108c1f9270488d1a607267a7127e4aa0c8424eb24ae7a36ac2c82f271",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 104585,
+    "trees": null,
     "today": {
       "wallM": 0.211,
       "roofM": 0.06,
@@ -59,9 +60,6 @@
       "wallM": 0.098,
       "roofM": 0.046,
       "triangles": 644
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

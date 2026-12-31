@@ -24,33 +24,76 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48886.518,23301.591],"angle":-3.3},
-  "pastFootprintM": 0.4,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"hall and pyramid roof","levels":[{"z":0,"outline":[[-15.35,-15.1],[14.05,-15.7],[14.65,15.45],[-14.75,16]]},{"z":5.1},{"z":7.25,"outline":[[-7.37,-7.04],[6.44,-7.33],[6.73,7.31],[-7.09,7.57]]},{"z":8.97,"outline":[[-0.36,0.04],[-0.24,0.04],[-0.24,0.16],[-0.36,0.16]]}]},
       {"name":"canopy round the hall","levels":[{"z":3.4,"outline":[[-17.3,-17.4],[16.25,-17.95],[16.85,17.6],[-16.7,18.15]]},{"z":3.75}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 74.13,
+        "bounds": [
+          -17.76,
+          4.03,
+          -11.76,
+          18.53
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 38.81,
+        "bounds": [
+          -15.51,
+          -18.62,
+          -3.11,
+          -15.47
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "7ec8355655ce401ce019c3c2c5010ffaf1d8197aa7366989e6377a756e0212ab",
-      "today": "b75b52263174d8bb99528e2f6a65f0dcb5a621f520964616e470d9e97bac3689",
+      "shape": "b9b70f341da14dc83b175153e97373a47c8ffd84419cbc6f1b0bdec72e93695d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "f6782fbed5315d1e25725a26ea1f8d2cf3fa7bfd1603102b72480f19fa726b0b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b9b70f341da14dc83b175153e97373a47c8ffd84419cbc6f1b0bdec72e93695d",
+      "today": "b75b52263174d8bb99528e2f6a65f0dcb5a621f520964616e470d9e97bac3689",
+      "points": "f6782fbed5315d1e25725a26ea1f8d2cf3fa7bfd1603102b72480f19fa726b0b",
+      "trees": "3c23135be9ab89bd726e6281316d22c731fb895dbaac82287354de70a5b5e53f"
     },
-    "points": 109084,
+    "points": 91752,
+    "trees": {
+      "places": 2,
+      "points": 17325
+    },
     "today": {
-      "wallM": 3.227,
-      "roofM": 0.49,
+      "wallM": 0.738,
+      "roofM": 0.157,
       "triangles": 318
     },
     "model": {
-      "wallM": 3.873,
-      "roofM": 0.619,
+      "wallM": 0.94,
+      "roofM": 0.163,
       "triangles": 60
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

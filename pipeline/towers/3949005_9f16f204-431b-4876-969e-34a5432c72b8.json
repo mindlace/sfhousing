@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52773.06,25745.222],"angle":4.4},
-  "pastFootprintM": 1.7,
   "shape": {
     "solids": [
       {"name":"west wing, gable","levels":[{"z":0,"rect":[-47.9,-45.9,-24.3,74.9]},{"z":10.04},{"z":10.32,"rect":[-47.9,-45.9,-28.4,74.9]},{"z":10.88,"rect":[-36.85,-45.9,-36.75,74.9]}]},
@@ -38,13 +37,44 @@
       {"name":"plant","box":[-13.2,4.5,9,-9.1,7.2,12.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped hall with its raised ribs, end hoods and the gabled strip on the east street matches the points and both photos. Patch 1 is rooftop machinery with ducts, and the walls said to be off are under 0.5 m.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 14.88,
+        "bounds": [
+          30.82,
+          -14.93,
+          35.82,
+          -11.93
+        ],
+        "named": {
+          "share": 0.57,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "b8bfe3aa0b128c071127d392d2c94ede87ee46fa1ad14a71c19a9cc158ff9001",
-      "today": "009fd75f78aac4212228c382ad0489b6a3132df6b6fcb4d0dba479957f6f0772",
+      "shape": "293347581eac7af0aa58a7e889ca7415d657ecaf0b66d5dadee01e634c69c99b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "23db68a603074bc387943d2264058a169ea8b599d23ca6ef5dcb6ada7f47bee0"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "293347581eac7af0aa58a7e889ca7415d657ecaf0b66d5dadee01e634c69c99b",
+      "today": "009fd75f78aac4212228c382ad0489b6a3132df6b6fcb4d0dba479957f6f0772",
+      "points": "23db68a603074bc387943d2264058a169ea8b599d23ca6ef5dcb6ada7f47bee0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 711531,
+    "trees": null,
     "today": {
       "wallM": 0.519,
       "roofM": 0.659,
@@ -54,9 +84,6 @@
       "wallM": 0.239,
       "roofM": 0.11,
       "triangles": 326
-    },
-    "pastFootprintM": 1.7,
-    "pastSupportM": 0.144,
-    "pastSilentShare": 0.15
+    }
   }
 }

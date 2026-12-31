@@ -37,7 +37,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50861.28,26801.755],"angle":44.9},
-  "pastFootprintM": 2.1,
   "outside": [
     {
       "part": "canopy",
@@ -678,13 +677,60 @@
       {"name":"roof frame post","box":[-12.5,-1.4,28.5,-11.9,-0.8,35.6]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The octagonal tower with its glass skirts, the podium, the sloped roof block and the open frame are all as in the points and photos. The three patches without points lie on the sloping glass at the tower's side, which the photos show in shadow and the points show in bands at the same slope.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 17.75,
+        "bounds": [
+          25.35,
+          16.47,
+          31.18,
+          19.22
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 15,
+        "bounds": [
+          25.6,
+          58.72,
+          31.1,
+          61.22
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 12.06,
+        "bounds": [
+          25.31,
+          20.22,
+          29.6,
+          22.97
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "7d2c47da0a732a5f16a87e9c79a355315078bb109d34c15c3a45b5bb72f86aff",
-      "today": "881ea99f8f3614e96ee899a863e02f7d32cf9343bbf4d6e989ec0a79c01769c3",
+      "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",
+      "outside": "52eea856ea143878ec304da27e85865feefd87ac3ed8f635aa0f309b71db29a5",
       "points": "dda06346e5b2847445f02fb2f5cacef38748fae1be29eb269831851c333a1dc2"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "22fe23c71709bdf379892e3a5d280671df2ea4c70814bc7c85ae13efa6102355",
+      "today": "881ea99f8f3614e96ee899a863e02f7d32cf9343bbf4d6e989ec0a79c01769c3",
+      "points": "dda06346e5b2847445f02fb2f5cacef38748fae1be29eb269831851c333a1dc2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1119141,
+    "trees": null,
     "today": {
       "wallM": 0.671,
       "roofM": 1.264,
@@ -694,9 +740,6 @@
       "wallM": 0.087,
       "roofM": 0.147,
       "triangles": 6990
-    },
-    "pastFootprintM": 2.1,
-    "pastSupportM": 0.152,
-    "pastSilentShare": 0
+    }
   }
 }

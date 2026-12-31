@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52399.645,23283.708],"angle":-35.4},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"north bay","levels":[{"z":0,"rect":[-49.4,-15.4,-19,14.8]},{"z":6.6},{"z":7.1,"rect":[-48.4,-6,-25,14.7]},{"z":7.65,"rect":[-38,6,-31,11]}]},
@@ -26,13 +25,15 @@
       {"name":"fire wall 2","box":[-6.8,-13,0,-6.3,15,8.05]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "665584555088eb5c42d8319293f2548823fdfac62d29060144125da7d575737b",
+      "shape": "84e70015d3ebeada900f75b22629fb6c3f4f1a655e70d3869d9834b4194450a0",
       "today": "c70b1ff1918297dff934ab72e681da1c61de356b531ddd8848f5ec7d5ceac0af",
-      "points": "2851fa97c498a5947ba73966db9c4d3eef918b6ab859591536d3a591cef72896"
+      "points": "2851fa97c498a5947ba73966db9c4d3eef918b6ab859591536d3a591cef72896",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 218766,
+    "trees": null,
     "today": {
       "wallM": 0.135,
       "roofM": 0.313,
@@ -42,9 +43,6 @@
       "wallM": 0.103,
       "roofM": 0.191,
       "triangles": 100
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

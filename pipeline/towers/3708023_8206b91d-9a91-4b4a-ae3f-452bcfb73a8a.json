@@ -41,7 +41,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52457.497,28408.632],"angle":44.9},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"glass A","levels":[{"z":54.55,"outline":[[-17.65,-9.1],[18.55,-9.1],[18.55,-2.95],[15.5,-2.95],[15.5,0.05],[12.5,0.05],[12.5,3.05],[9.5,3.05],[9.5,6.08],[6.5,6.08],[6.5,9.08],[3.5,9.08],[3.5,12.12],[-17.65,12.12]]},{"z":58.45}]},
@@ -177,13 +176,44 @@
       {"name":"duct","box":[5.4,-7.4,60.75,12.2,-6,61.25]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped north-east corner, the column grid, the blank south wall and the roof plant match the points and the photo. Patch 1 is a low strip at about 14 m in the gap to the west, by its height the neighbour's roof, and hidden from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15,
+        "bounds": [
+          -20.88,
+          1.78,
+          -18.63,
+          8.78
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "30c8330ec6a5238ebecf94b08bf0ef60491604d1d84ea372c4f852160387d91e",
-      "today": "7e9f2d348cc3c2f491c1cecf2b5d134702111696e0784d41d01524ef896ef8c8",
+      "shape": "51706f907b2d88c671f456efd18e3dd1a14a0be48a3657503a16940fb8ccb89b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a1c1cc95bfbf2d2f3b2528b92b352700eee34e5f39c206904303dbb110f1f3df"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "51706f907b2d88c671f456efd18e3dd1a14a0be48a3657503a16940fb8ccb89b",
+      "today": "7e9f2d348cc3c2f491c1cecf2b5d134702111696e0784d41d01524ef896ef8c8",
+      "points": "a1c1cc95bfbf2d2f3b2528b92b352700eee34e5f39c206904303dbb110f1f3df",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 203251,
+    "points": 203245,
+    "trees": null,
     "today": {
       "wallM": 0.388,
       "roofM": 0.487,
@@ -193,9 +223,6 @@
       "wallM": 0.118,
       "roofM": 0.206,
       "triangles": 15502
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.134,
-    "pastSilentShare": 0.02
+    }
   }
 }

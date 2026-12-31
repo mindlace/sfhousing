@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51802.343,29777.317],"angle":9.2},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-22.9,-11.3,-5,15.2]},{"z":6}]},
@@ -49,13 +48,15 @@
       {"name":"south-east bay","levels":[{"z":9,"rect":[17.2,-17.9,19.3,-12.5]},{"z":13.55}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ab73c10f516156dfe231d9ae180af3f9e48e03e90d81b0df5fae92d4a6f5b96f",
+      "shape": "f4852be6560b49fe9ae35a87cdf26bf0e95a9034cf81d1bfc3ac83bb1e301dac",
       "today": "6d4f3b1d0371d9f11518d67a50e006d807444723840df6d2cede663ee46160fa",
-      "points": "0726a52a0c02ea12e1d6e55dfc9c611f4783e58f5375c5abcb24a4f556ff909a"
+      "points": "0726a52a0c02ea12e1d6e55dfc9c611f4783e58f5375c5abcb24a4f556ff909a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 165145,
+    "trees": null,
     "today": {
       "wallM": 0.879,
       "roofM": 0.935,
@@ -65,9 +66,6 @@
       "wallM": 0.247,
       "roofM": 0.279,
       "triangles": 222
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.232,
-    "pastSilentShare": 0.33
+    }
   }
 }

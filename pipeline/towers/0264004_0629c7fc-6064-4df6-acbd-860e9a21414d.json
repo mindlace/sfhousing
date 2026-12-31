@@ -32,7 +32,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52652.311,28799.869],"angle":9.1},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"lobby glass","levels":[{"z":0,"outline":[[16.2,-18.63],[18.1,-16.73],[18.1,16.07],[16.2,17.97],[-16.2,17.97],[-18.1,16.07],[-18.1,-16.73],[-16.2,-18.63]]},{"z":6}]},
@@ -103,13 +102,29 @@
       {"name":"roof plant","box":[-3.8,-17.2,132,4.6,-15.6,133.95]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with cut corners, its piers down to the open ground floor, the plain top band, the parapet and the roof plant with the cooling pit all agree with points and photos. What is left red on the roof is the window-cleaning rig and small equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "7fdb293f9ef3cd889544957ba373e4954b8105a37a9e3f7a691b8063dfb7f96a",
-      "today": "0c54ce3cf4bf6fb73df9aa3e5d207b3789b3c2f38f9691237b0609ce0000ab24",
+      "shape": "72a3c56d49d7714673d145b1e3219fbb19282b21940e10b84b0590718f70d8f8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "466ae794a9e7be84a84ca05c5fa957d76c6fa78b7ba65204705002c42a299c04"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "72a3c56d49d7714673d145b1e3219fbb19282b21940e10b84b0590718f70d8f8",
+      "today": "0c54ce3cf4bf6fb73df9aa3e5d207b3789b3c2f38f9691237b0609ce0000ab24",
+      "points": "466ae794a9e7be84a84ca05c5fa957d76c6fa78b7ba65204705002c42a299c04",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 440786,
+    "trees": null,
     "today": {
       "wallM": 0.696,
       "roofM": 0.359,
@@ -119,9 +134,6 @@
       "wallM": 0.088,
       "roofM": 0.186,
       "triangles": 2370
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

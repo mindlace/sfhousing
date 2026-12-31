@@ -3,6 +3,9 @@ use std::path::PathBuf;
 use serde::Serialize;
 use sfh_measure::{Draft, Frame, Measured};
 
+use crate::commands::words::{Reviewer, Said};
+use crate::review::Packet;
+
 /// What a Node worker is asked: `Ask` in pipeline/assayer/asks.ts, field by field, which also has
 /// what it answers. `name` is a shape file's name and `text` what is in it; `towers_dir` holds the
 /// others.
@@ -44,6 +47,7 @@ pub enum Ask {
         name: String,
         text: String,
         measured: Measured,
+        trees: Option<LeftOut>,
         dry_run: bool,
     },
     Fold {
@@ -62,6 +66,17 @@ pub enum Ask {
         name: String,
         text: String,
         names: Vec<String>,
+    },
+    /// `text` is of the file that the packet is held to, and `date` the day of who asks.
+    VerdictWrite {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+        packet: Packet,
+        verdict: Said,
+        by: Reviewer,
+        why: String,
+        date: String,
     },
     New {
         towers_dir: PathBuf,
@@ -83,15 +98,23 @@ impl Ask {
             Ask::Site { .. } => "the reading of a building's site",
             Ask::Check { .. } => "the mesh check",
             Ask::Meshes { .. } => "the making of the meshes",
-            Ask::ScoreHold { .. } => "the check of a file's scores",
-            Ask::ScoreWrite { .. } => "the writing of the scores",
+            Ask::ScoreHold { .. } => "the reading of what a score is held to",
+            Ask::ScoreWrite { .. } => "the writing of a score",
             Ask::Fold { .. } => "the folding of a shape file",
             Ask::ReviewHold { .. } => "the reading of what a review is held to",
             Ask::ReviewBeside { .. } => "the making of the neighbours' meshes",
+            Ask::VerdictWrite { .. } => "the writing of a verdict",
             Ask::New { .. } => "the making of a shape file",
             Ask::List { .. } => "the list of buildings",
         }
     }
+}
+
+/// What was left out of the points as trees: how many places, and of the building's own points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct LeftOut {
+    pub places: usize,
+    pub points: usize,
 }
 
 /// A shape: what is drawn today, or the file's.
@@ -207,6 +230,39 @@ mod tests {
         assert_eq!(
             to_value(hold).unwrap(),
             json!({ "kind": "review-hold", "towersDir": "/t", "name": "a.json", "text": "{}" })
+        );
+        // what `review` writes, of which the worker gets no more than a verdict takes
+        let packet = json!({
+            "bid": "b1", "evidence": "lidar",
+            "hashes": { "shape": "aa", "outside": "bb", "points": "cc" },
+            "patches": [{ "kind": "missing", "narrow": false, "areaM2": 9.5, "surveyTopM": 8.0,
+                "modelTopM": 0.0, "bounds": [0.0, 1.0, 2.0, 3.0], "asked": true, "excused": true,
+                "named": { "what": "tree", "share": 0.9 } }],
+            "walls_off": [], "shared": []
+        });
+        let verdict = Ask::VerdictWrite {
+            towers_dir: "/t".into(),
+            name: "a.json".into(),
+            text: "{}".into(),
+            packet: serde_json::from_value(packet).unwrap(),
+            verdict: Said::Fix,
+            by: Reviewer::Agent,
+            why: "a part is gone".into(),
+            date: "2026-12-29".into(),
+        };
+        assert_eq!(
+            to_value(verdict).unwrap(),
+            json!({
+                "kind": "verdict-write", "towersDir": "/t", "name": "a.json", "text": "{}",
+                "packet": {
+                    "bid": "b1", "evidence": "lidar",
+                    "hashes": { "shape": "aa", "outside": "bb", "points": "cc" },
+                    "patches": [{ "kind": "missing", "areaM2": 9.5, "bounds": [0.0, 1.0, 2.0, 3.0],
+                        "asked": true, "excused": true, "named": { "what": "tree", "share": 0.9 } }],
+                    "standIn": false
+                },
+                "verdict": "fix", "by": "agent", "why": "a part is gone", "date": "2026-12-29"
+            })
         );
     }
 }

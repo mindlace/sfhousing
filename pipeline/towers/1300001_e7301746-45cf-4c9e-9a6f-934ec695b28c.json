@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46554.677,29674.929],"angle":-1.3},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-27.8,-10,28.6,11.3]},{"z":3.4},{"z":6.1,"rect":[-27.8,-2.4,28.6,4]}]},
@@ -26,25 +25,56 @@
       {"name":"south annex","levels":[{"z":0,"rect":[-11.6,-16.1,1.1,-9.6]},{"z":2.83},{"z":3.04,"rect":[-11.6,-16.1,1.1,-16]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The long shed with its raised ridge roof and the low south annex are all there at the right heights and places. The only differences are trees over the north-east corner and the south eave.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 10.63,
+        "bounds": [
+          26.3,
+          9.59,
+          30.05,
+          12.59
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "e24d2a640cf2fd1c0e1370a780f7588ff8f1c3e64aed2eb44e5d18bdfe99c86e",
-      "today": "c16f768a5eefce960f43fb7101cdebe7741297b96ad68859dc36d28425443eff",
+      "shape": "19bf4b39c1197d920cfd607436b8506914062eab55d90cde3502033493d92ad6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "34c9d5efe734966ae6de8aa58c96c17b5ae7b7b6bf912b0afc6ce206662b8d1f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "19bf4b39c1197d920cfd607436b8506914062eab55d90cde3502033493d92ad6",
+      "today": "c16f768a5eefce960f43fb7101cdebe7741297b96ad68859dc36d28425443eff",
+      "points": "34c9d5efe734966ae6de8aa58c96c17b5ae7b7b6bf912b0afc6ce206662b8d1f",
+      "trees": "a545a86ebb2f4f2105fb7335991dc2d7fec5d464ef05b221b8f8f97b0db5f2de"
     },
-    "points": 165877,
+    "points": 164655,
+    "trees": {
+      "places": 1,
+      "points": 1240
+    },
     "today": {
-      "wallM": 0.395,
-      "roofM": 0.09,
+      "wallM": 0.389,
+      "roofM": 0.061,
       "triangles": 74
     },
     "model": {
-      "wallM": 0.284,
-      "roofM": 0.089,
+      "wallM": 0.278,
+      "roofM": 0.061,
       "triangles": 152
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

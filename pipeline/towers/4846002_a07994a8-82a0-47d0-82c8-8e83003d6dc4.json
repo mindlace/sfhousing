@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53536.748,21106.629],"angle":-35.5},
-  "pastFootprintM": 7.9,
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"rect":[-21.8,-2.1,-6.2,22.6]},{"z":6.25},{"z":8.85,"rect":[-14.05,-2.1,-13.95,22.6]}]},
@@ -38,13 +37,44 @@
       {"name":"east annex","levels":[{"z":0,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-14.9],[18,-14.9]]},{"z":2.15},{"z":2.5,"outline":[[18,-19.2],[26.9,-19.2],[26.9,-19.099999999999998],[18,-19.099999999999998]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Both gabled halls, the sloping roofs to the south, the canopy, the yard roof between the halls and the low east annex match the points and photo. Patch 1 is a red container or stored goods in the yard, not part of the building, and today's shape wrongly draws that clutter.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13,
+        "bounds": [
+          9.45,
+          -26.43,
+          11.66,
+          -20.68
+        ],
+        "named": {
+          "share": 0.6,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "5527775688b82ba27b8aee94b58abbfc4b636a2003fc5efed1c86dea3d4d3aae",
-      "today": "cda951d865af0ad5d61bd7f9d6fc95854a835b0d854ea3d7e3d6718bfadf213d",
+      "shape": "af099c5aa2689fb8ee6910c03494a119129c3749dbdd077726c8e626570679d4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "0e98d61743d778992643ffa7ed2d24690e0988df2d3027a2569c479967b364a3"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af099c5aa2689fb8ee6910c03494a119129c3749dbdd077726c8e626570679d4",
+      "today": "cda951d865af0ad5d61bd7f9d6fc95854a835b0d854ea3d7e3d6718bfadf213d",
+      "points": "0e98d61743d778992643ffa7ed2d24690e0988df2d3027a2569c479967b364a3",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 128238,
+    "trees": null,
     "today": {
       "wallM": 0.396,
       "roofM": 0.168,
@@ -54,9 +84,6 @@
       "wallM": 0.163,
       "roofM": 0.091,
       "triangles": 152
-    },
-    "pastFootprintM": 7.9,
-    "pastSupportM": 0.311,
-    "pastSilentShare": 0.03
+    }
   }
 }

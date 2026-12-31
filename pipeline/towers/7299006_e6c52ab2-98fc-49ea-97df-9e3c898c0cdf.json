@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45654.352,21003.598],"angle":-30.4},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"north block, west range","levels":[{"z":0,"outline":[[-32.66,-0.38],[-16.32,-12.25],[1.79,12.67],[-14.55,24.54]]},{"z":8.6},{"z":8.6,"outline":[[-34.03,0.62],[-15.1,-13.13],[4,13.16],[-14.93,26.92]]},{"z":8.95},{"z":10.85,"outline":[[-24.61,-6.22],[-24.53,-6.28],[-12.3,10.54],[-12.38,10.6]]}]},
@@ -33,25 +32,24 @@
       {"name":"southwest wing head","levels":[{"z":0,"outline":[[-32.67,-2.1],[-27.93,-8.51],[-24.76,-4.14],[-30.91,0.33]]},{"z":11.6}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "9562572a5b19776e63c69058a091423906a38e760220d6b4acc9907fa8e96d0e",
+      "shape": "0877b37f753ee3a7c9d35db69419cdd4dfb617f378d0a4cfb9e8e1b3e9698be1",
       "today": "26e097da7073ca9da5be3ce5b32b2925a93a0b3bebde2973024a8b5a5590a772",
-      "points": "ae16447011c92f73bc3f467722cc26944dd7eaea7506337ea260bbc869291d35"
+      "points": "ae16447011c92f73bc3f467722cc26944dd7eaea7506337ea260bbc869291d35",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 281669,
+    "points": 281687,
+    "trees": null,
     "today": {
-      "wallM": 1.261,
+      "wallM": 1.263,
       "roofM": 0.843,
       "triangles": 224
     },
     "model": {
-      "wallM": 1.211,
+      "wallM": 1.213,
       "roofM": 0.439,
       "triangles": 320
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

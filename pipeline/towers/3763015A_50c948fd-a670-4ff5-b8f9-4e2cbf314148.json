@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52839.449,27599.814],"angle":44.9},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"hall","box":[-7.7,-23.6,0,6.5,23.5,8.42]},
@@ -35,13 +34,15 @@
       {"name":"parapet pier","box":[6.4,-23.7,8,7,-20.9,10.45]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "675e14ee3043eb38f3abeab51bca12fe426f81a1b49717bb954256f5e1c3d8d6",
+      "shape": "53300737d92bb388a7056493a1c151717b4159ec62674d187d74306c468d1138",
       "today": "aa1b326b22367df0756cc223b8969a0fc8e04d7648ec86ec36d8851af5b86d59",
-      "points": "9993b8cec9342381ab7f0a975e8e323eda1ac7ff9096aeccbacb764c88853f7a"
+      "points": "9993b8cec9342381ab7f0a975e8e323eda1ac7ff9096aeccbacb764c88853f7a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 96621,
+    "trees": null,
     "today": {
       "wallM": 0.259,
       "roofM": 0.165,
@@ -51,9 +52,6 @@
       "wallM": 0.185,
       "roofM": 0.158,
       "triangles": 194
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

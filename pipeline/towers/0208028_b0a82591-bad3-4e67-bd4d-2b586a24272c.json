@@ -37,7 +37,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52085.399,29021.488],"angle":9.1},
-  "pastFootprintM": 3.2,
   "shape": {
     "solids": [
       {"name":"office floor","levels":[{"z":10.55,"outline":[[-19.2,-20.77],[-18.45,-20.77],[-18.45,-19.75],[-19.2,-19.75]]},{"z":13.4}]},
@@ -202,13 +201,29 @@
       {"name":"round glass roof, east, lower","levels":[{"z":82.1,"outline":[[18.1,-2.45],[19.72,-2.45],[19.72,3.45],[18.1,3.45]]},{"z":83.8,"outline":[[18.1,-2.45],[19.72,-2.45],[19.72,3.45],[18.1,3.45]]},{"z":84.097,"outline":[[18.1,-2.45],[19.689,-2.45],[19.689,3.45],[18.1,3.45]]},{"z":84.382,"outline":[[18.1,-2.45],[19.597,-2.45],[19.597,3.45],[18.1,3.45]]},{"z":84.644,"outline":[[18.1,-2.45],[19.447,-2.45],[19.447,3.45],[18.1,3.45]]},{"z":84.875,"outline":[[18.1,-2.45],[19.246,-2.45],[19.246,3.45],[18.1,3.45]]},{"z":85.064,"outline":[[18.1,-2.45],[19,-2.45],[19,3.45],[18.1,3.45]]},{"z":85.204,"outline":[[18.1,-2.45],[18.72,-2.45],[18.72,3.45],[18.1,3.45]]},{"z":85.291,"outline":[[18.1,-2.45],[18.416,-2.45],[18.416,3.45],[18.1,3.45]]},{"z":85.32,"outline":[[18.1,-2.45],[18.181,-2.45],[18.181,3.45],[18.1,3.45]]}],"curved":[[1,2]]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped north-east corner, the south-west terrace, the open corner balconies, the arcade and the stepped top match the points and both photos, where today's shape is a plain box. The remaining differences are narrow strips at the glass bays and roof equipment.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "600bb09d12931faaca1157bb092401c1697763309d412fbeabc759e1364d0b84",
-      "today": "6af19d72c5966656ebf95887ff6a4b6186004860b75ec1a3b499da0ff3f546b1",
+      "shape": "a1d368d86041e5924c83647bc9940232ea9fa3552ea403e11e4bd5630f422913",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "1ff2f278855fb3b62135f39797c6619190691a706e2575c8a8d2b247fde04cdd"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a1d368d86041e5924c83647bc9940232ea9fa3552ea403e11e4bd5630f422913",
+      "today": "6af19d72c5966656ebf95887ff6a4b6186004860b75ec1a3b499da0ff3f546b1",
+      "points": "1ff2f278855fb3b62135f39797c6619190691a706e2575c8a8d2b247fde04cdd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 237772,
+    "trees": null,
     "today": {
       "wallM": 1.24,
       "roofM": 0.915,
@@ -218,9 +233,6 @@
       "wallM": 0.139,
       "roofM": 0.326,
       "triangles": 3828
-    },
-    "pastFootprintM": 3.2,
-    "pastSupportM": 0.145,
-    "pastSilentShare": 0.65
+    }
   }
 }

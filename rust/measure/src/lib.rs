@@ -12,6 +12,7 @@ mod errors;
 mod frame;
 mod grid;
 mod ground;
+mod left_out;
 mod mesh;
 mod nearest;
 mod outline;
@@ -46,6 +47,7 @@ pub use errors::{
 pub use frame::Frame;
 pub use grid::{CELL_M, EMPTY, GRID_MARGIN_M, Grid, HOLE_M, Mask};
 pub use ground::Ground;
+pub use left_out::without_places;
 pub use mesh::{
     MESH_REACH_M, MeshFault, SECTION_NUDGE_M, Triangle, cut_to, height_map, plan_outline,
     read_mesh, section, section_mask,

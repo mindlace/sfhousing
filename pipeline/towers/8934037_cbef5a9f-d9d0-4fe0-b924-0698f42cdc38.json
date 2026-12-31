@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55406.359,31706.981],"angle":28},
-  "pastFootprintM": 1.5,
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-67.7,-42.6],[54.3,-42.6],[54.3,-41.1],[68.7,-41.1],[68.7,48.5],[46.6,48.5],[46.6,50],[-2.5,50],[-2.5,47.75],[-5.27,47.75],[-6.59,45.68],[-8.44,44.07],[-10.67,43.05],[-13.1,42.7],[-15.53,43.05],[-17.76,44.07],[-19.61,45.68],[-20.93,47.75],[-23.7,47.75],[-23.7,50],[-67.7,50]]},{"z":8.1}]},
@@ -49,13 +48,44 @@
       {"name":"roof plant","box":[54.3,29.8,0,58.7,36.2,10.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The arched hall roof with its end ribs, four corner towers, low wings, rear annex and curved entrance match the points and photo, where today's shape has a flat top. Patch 1 is a piece of rooftop ducting and plant on the low north wing.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.5,
+        "bounds": [
+          15.47,
+          37.85,
+          18.47,
+          40.6
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "823ca3f8fb137a0b25786cbbe9fa6efb179b100d5791abfd219641b121016595",
-      "today": "1ec7a1ba26525657f590ed1bd246d4ec90da4ca7d31cb80f4459b4cb8b6a998e",
+      "shape": "8a930f9033473e951a46812b4282e95bc817c777580cdf1d97c4c36a6fa48902",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "faaf3ece5607182fe7d269d46518709ea898520b77332d5e489a5b16aa2a5952"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a930f9033473e951a46812b4282e95bc817c777580cdf1d97c4c36a6fa48902",
+      "today": "1ec7a1ba26525657f590ed1bd246d4ec90da4ca7d31cb80f4459b4cb8b6a998e",
+      "points": "faaf3ece5607182fe7d269d46518709ea898520b77332d5e489a5b16aa2a5952",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 922132,
+    "trees": null,
     "today": {
       "wallM": 0.331,
       "roofM": 1.04,
@@ -65,9 +95,6 @@
       "wallM": 0.194,
       "roofM": 0.158,
       "triangles": 614
-    },
-    "pastFootprintM": 1.5,
-    "pastSupportM": 0.375,
-    "pastSilentShare": 0.01
+    }
   }
 }

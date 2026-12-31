@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49748.659,26757.837],"angle":9.3},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-10.6,-9.9],[12.4,-9.9],[12.4,8.9],[-10.6,8.9]]},{"z":13.7},{"z":13.7,"outline":[[-10.6,-9.9],[12.4,-9.9],[12.4,8.9],[-10.6,8.9]],"holes":[[[-10.1,8.4],[12,8.4],[12,-9.4],[-10.1,-9.4]]]},{"z":14.6}]},
@@ -22,13 +21,44 @@
       {"name":"stair head","levels":[{"z":13,"rect":[0.7,-7.2,2.6,-2.3]},{"z":13.7},{"z":16.6,"outline":[[0.7,-2.4],[2.6,-2.4],[2.6,-2.3],[0.7,-2.3]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain block with a parapet, a street cornice and a sloped stair house, as in the photo. Patch 1 is the brown gabled roof of the neighbour to the west, which overhangs this footprint only because the map is about 1 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15.38,
+        "bounds": [
+          -11.41,
+          -8.7,
+          -10.14,
+          1.3
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "b143ae5bae5a728ef58f69fc4d59417cce4af35abb197603df1f75ef6a65d38f",
-      "today": "cc3fb2f784e7c7b47b03bb95abfba8dfcd8a0d52fb12de2c00a98c82c977f6ff",
+      "shape": "580ec7ad6b12cd3c03b71ea54ed00d8897ac7235e380680f8bd4777ed5b1fd50",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "60b3ec995839bd431aa9c8db5af52a58580eb515d4bfcaa1d66e532e459bb274"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "580ec7ad6b12cd3c03b71ea54ed00d8897ac7235e380680f8bd4777ed5b1fd50",
+      "today": "cc3fb2f784e7c7b47b03bb95abfba8dfcd8a0d52fb12de2c00a98c82c977f6ff",
+      "points": "60b3ec995839bd431aa9c8db5af52a58580eb515d4bfcaa1d66e532e459bb274",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 48204,
+    "trees": null,
     "today": {
       "wallM": 0.769,
       "roofM": 0.622,
@@ -38,9 +68,6 @@
       "wallM": 0.207,
       "roofM": 0.332,
       "triangles": 52
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.067,
-    "pastSilentShare": 0.16
+    }
   }
 }

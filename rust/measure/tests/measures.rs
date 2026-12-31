@@ -10,14 +10,14 @@ use scenes::{
 };
 use sfh_measure::{
     Cloud, Errors, Measured, Patch, PatchKind, PatchLimits, Points, REVIEW_LIMITS, Support,
-    TRY_LIMITS, Triangle, Tried, WallsAndRoofs, differences, past_support, patches, plan_outline,
-    score_report, try_report,
+    TRY_LIMITS, Triangle, Tried, Version, WallsAndRoofs, differences, past_support, patches,
+    plan_outline, score_report, try_report, without_places,
 };
 
 /// How far a pinned number may be from the Python's.
 const OF_THE_PYTHON: f64 = 0.02;
 const RAISE_THE_RULES: &str =
-    "a measure changed: raise SCORE_RULES in pipeline/lib/towers/scores.ts";
+    "a measure changed: raise REVIEW_RULES in pipeline/lib/towers/review.ts";
 
 fn close(a: f64, b: f64, within: f64) -> bool {
     (a - b).abs() <= within
@@ -214,6 +214,62 @@ fn scored(points: &Arc<Points>, today: Solid, model: Solid, beside: &[[f64; 4]])
     let (site, model) = (site(beside), triangles(model));
     let cloud = Cloud::of(points.clone(), &site, &[plan_outline(&model)]);
     score_report(&cloud, points, &site, &triangles(today), Some(&model)).1
+}
+
+/// A house 10 m high with a tree over one corner, whose top is at 25 m, and what may be drawn there:
+/// the house, and the plain shape, which has the tree for a tower.
+#[test]
+fn a_plain_shape_that_draws_the_tree_wins_with_the_tree_and_loses_without() {
+    let house: Solid = [-10.0, -10.0, 0.0, 10.0, 10.0, 10.0];
+    let crown: Solid = [0.0, 0.0, 14.0, 9.0, 9.0, 25.0];
+    // close together, so that no cell sees the roof through the crown
+    let crown = [[0.0, 0.0], [0.15, 0.0], [0.0, 0.15], [0.15, 0.15]].map(|[dx, dy]| {
+        let points = points_on(crown).into_iter();
+        points
+            .map(|[x, y, z]| [x + dx, y + dy, z])
+            .collect::<Vec<_>>()
+    });
+    let points = surveyed([points_on(house), crown.concat()].concat());
+    let model = triangles(house);
+    // a little too wide and too high, and the tree on it
+    let today = [
+        triangles(grown([-10.0, -10.0, 0.0, 10.0, 10.0, 10.5], 0.2)),
+        triangles([0.0, 0.0, 10.0, 9.0, 9.0, 25.0]),
+    ]
+    .concat();
+    let site = site(&[]);
+    let outline = [plan_outline(&model)];
+    let cloud = Cloud::of(points.clone(), &site, &outline);
+    let errors = |cloud: &Cloud, points: &Points| {
+        let versions = score_report(cloud, points, &site, &today, Some(&model))
+            .1
+            .versions;
+        let of = |version: &Version| [version.wall_m.unwrap(), version.roof_m.unwrap()];
+        (of(&versions.today), of(&versions.model.unwrap()))
+    };
+    let (today_all, model_all) = errors(&cloud, &points);
+    assert!(today_all[0] < model_all[0] && today_all[1] < model_all[1]);
+
+    let found = patches(&cloud, &site, &model, REVIEW_LIMITS);
+    let [tree] = &found[..] else {
+        panic!("{found:?}");
+    };
+    assert_eq!(tree.kind, PatchKind::Missing);
+    let (left, own) = without_places(&points, &cloud, &[tree]);
+    // each point is in one of the two, and there was no stray
+    assert_eq!(left.xyz.len() + own, points.xyz.len());
+    let left = Arc::new(left);
+    let cloud = Cloud::of(left.clone(), &site, &outline);
+    let (today_left, model_left) = errors(&cloud, &left);
+    assert!(model_left[0] < today_left[0] && model_left[1] < today_left[1]);
+    // but for the crown's corners, which the place rounds off
+    assert!(model_left[0] < 0.1 && model_left[1] < 0.1, "{model_left:?}");
+
+    // no place, no point
+    assert_eq!(
+        without_places(&points, &cloud, &[]),
+        (Points::clone(&points), 0)
+    );
 }
 
 #[test]
@@ -429,7 +485,7 @@ fn held(measured: &[f64], python: &[f64], own: &[f64], within: f64) {
 }
 
 #[test]
-fn the_measure_is_the_one_score_rules_names() {
+fn the_measure_is_the_one_review_rules_names() {
     // a shed past the footprint seen from 8 m up, a crown, strays and a neighbour; a rough model
     let shed = [10.0, -4.0, 0.0, 14.0, 4.0, 12.0];
     let mut seen = points_on(shed);
@@ -465,7 +521,7 @@ const KEPT: usize = 56414;
 const PYTHONS: [f64; 4] = [0.6511, 2.0121, 0.3323, 0.4484];
 const PYTHONS_STRIPS: [f64; 2] = [0.0177, 0.0297];
 
-/// This code's own numbers, at SCORE_RULES 4.
+/// This code's own numbers, at REVIEW_RULES 4.
 const PINNED: [f64; 4] = [0.6511, 2.0121, 0.3323, 0.4484];
 const PINNED_STRIPS: [f64; 2] = [0.0177, 0.0297];
 
@@ -478,7 +534,7 @@ fn leaning(x: f64, up: f64) -> Vec<Triangle> {
 }
 
 #[test]
-fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_score_rules_names() {
+fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_review_rules_names() {
     let (wall, roof) = (leaning(12.0, 0.68), leaning(30.0, 0.72));
     let mut chance = uniform();
     let mut points = Vec::new();
@@ -501,7 +557,7 @@ fn a_surface_up_to_45_degrees_off_upright_is_a_wall_as_score_rules_names() {
 }
 
 #[test]
-fn a_point_is_held_to_the_triangles_score_rules_names() {
+fn a_point_is_held_to_the_triangles_review_rules_names() {
     // A shape cut into upright strips of 5 cm. The strip a point stands on often has its samples
     // further off than its neighbours' are, so the error rests on how many triangles are tried.
     let solid = [-2.0, -2.0, 0.0, 2.0, 2.0, 12.0];

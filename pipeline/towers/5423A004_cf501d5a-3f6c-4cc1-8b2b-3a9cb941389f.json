@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52397.997,21686.176],"angle":-14.5},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-13.9,-15.2],[13.65,-15.7],[13.65,15.6],[-13.9,15.6]]},{"z":4.3},{"z":6.25,"outline":[[-11.5,-11.5],[11.5,-11.5],[11.5,15.6],[-11.5,15.6]]},{"z":6.8,"outline":[[-0.05,-10.6],[0.05,-10.6],[0.05,15.6],[-0.05,15.6]]}]},
@@ -23,13 +22,29 @@
       {"name":"canopy","levels":[{"z":3,"outline":[[1.5,-16.2],[13.9,-16.4],[13.9,-15.4],[1.5,-15.4]]},{"z":3.3}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low hall with its roof sloping down on three sides, the front parapet, the rear parapet and the thin canopy over the south front agree with the points and the photo. Only skylights and vents are left out; the high points along the west edge are the neighbour's.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "21c2ab983716cbaddec364e4f0eda9d7ad5e761d35cf155a655d05651619a9e7",
-      "today": "ab8b69bfff11e0609a8355daf35403da3c19a7df8a2010d329902b2f199c8934",
+      "shape": "d54b3293feba50efdb918e186324d58a8a4198e59037cc2498f1c0810f911668",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "dc44a0859926daf8079fa290806abcb2b69dd16175858288070b0e0482378958"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d54b3293feba50efdb918e186324d58a8a4198e59037cc2498f1c0810f911668",
+      "today": "ab8b69bfff11e0609a8355daf35403da3c19a7df8a2010d329902b2f199c8934",
+      "points": "dc44a0859926daf8079fa290806abcb2b69dd16175858288070b0e0482378958",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 72975,
+    "trees": null,
     "today": {
       "wallM": 0.187,
       "roofM": 0.163,
@@ -39,9 +54,6 @@
       "wallM": 0.178,
       "roofM": 0.13,
       "triangles": 98
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

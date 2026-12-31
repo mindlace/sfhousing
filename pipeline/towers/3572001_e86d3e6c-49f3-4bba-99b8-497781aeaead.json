@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51180.047,25673.297],"angle":4.3},
-  "pastFootprintM": 6.2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-12,-8.99],[-6.96,-8.85],[-6.49,-25.44],[6.35,-25.08],[4.94,25.45],[-12.95,24.95]]},{"z":10.85}]},
@@ -41,13 +39,44 @@
       {"name":"terrace parapet 11","levels":[{"z":10,"outline":[[4.34,-23.76],[4.69,-23.75],[4.41,-13.81],[4.06,-13.82]]},{"z":12}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 170.38,
+        "bounds": [
+          5.25,
+          -23.96,
+          9,
+          23.04
+        ],
+        "named": {
+          "share": 0.63,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "8875f025013a31cd92a462433e86ed42c8a0077d9311bbb705559cf3503cd1ea",
-      "today": "06ad89911804495cbfa86c838d6d3092f6cdb1c627a03ea912e5b48dab7baeee",
+      "shape": "60b97842b71f7e8c008478893b6c2320a8f8fb0ccb0b397173f48ccc540bf11c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b2f7afaa6600035c3131fbd162cadf04f22b39e11a3edbb62e7bae529c6454f7"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "60b97842b71f7e8c008478893b6c2320a8f8fb0ccb0b397173f48ccc540bf11c",
+      "today": "06ad89911804495cbfa86c838d6d3092f6cdb1c627a03ea912e5b48dab7baeee",
+      "points": "b2f7afaa6600035c3131fbd162cadf04f22b39e11a3edbb62e7bae529c6454f7",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 81308,
+    "trees": null,
     "today": {
       "wallM": 1.228,
       "roofM": 0.752,
@@ -57,9 +86,6 @@
       "wallM": 0.969,
       "roofM": 1.059,
       "triangles": 248
-    },
-    "pastFootprintM": 6.2,
-    "pastSupportM": 0.197,
-    "pastSilentShare": 0.03
+    }
   }
 }

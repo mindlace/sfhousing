@@ -21,7 +21,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51399.517,28687.082],"angle":-32.9},
-  "pastFootprintM": 2.5,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-0.25,-25.8],[8.92,-17.53],[10.93,-19.76],[16.8,-14.48],[14.79,-12.25],[23.97,-3.98],[17.75,2.93],[16.75,2.03],[7.71,12.06],[8.72,12.96],[-2.29,25.19],[-26.52,3.37],[-15.51,-8.85],[-14.51,-7.95],[-5.47,-17.98],[-6.48,-18.88]],"holes":[[[-5.31,-2.77],[1.6,3.46],[7.69,-3.31],[0.78,-9.53]]]},{"z":18.2}]},
@@ -58,13 +57,15 @@
       {"name":"vent house, court","levels":[{"z":18,"outline":[[3.1,-12.41],[5.33,-10.4],[3.32,-8.18],[1.09,-10.18]]},{"z":20.2}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "23b108df29798a48187cc51703747d5a2077545981b33f50c687bb26ffe1c27d",
+      "shape": "4c9cae13ac3ab567c7d6953f77b185f9a5e063089609d88d5976b0f1b28ed9c4",
       "today": "f69b1833d978ba2d5dee21be21f78fbf15617e996307d6c8923a47b9a6b03405",
-      "points": "f674f81f116aea19c1d05249e4a76ae76018c31b0d5fe132bde8a43aa6a42334"
+      "points": "f674f81f116aea19c1d05249e4a76ae76018c31b0d5fe132bde8a43aa6a42334",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 257897,
+    "trees": null,
     "today": {
       "wallM": 0.623,
       "roofM": 0.686,
@@ -74,9 +75,6 @@
       "wallM": 0.189,
       "roofM": 0.177,
       "triangles": 958
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.154,
-    "pastSilentShare": 0.03
+    }
   }
 }

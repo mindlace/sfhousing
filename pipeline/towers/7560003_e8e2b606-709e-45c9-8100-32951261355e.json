@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[48061.316,23402.59],"angle":18.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"gymnasium","levels":[{"z":0,"rect":[-19.8,-10.8,20,19.5]},{"z":13.8},{"z":14.35,"rect":[-4.5,4.3,4.7,4.4]}]},
@@ -38,25 +37,71 @@
       {"name":"bay east","levels":[{"z":4,"rect":[4.8,19.4,9.9,21.1]},{"z":8.9}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The big hall, the lower front block with its stepped side wings and the rear terrace with its two small houses match the points and photos. Patch 1 is the overhanging roof edge of the building to the north, which today's shape wrongly draws as a wall, and patch 2 is a tree with that same edge.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "whose",
+        "areaM2": 15.56,
+        "bounds": [
+          -11.73,
+          25.13,
+          -7.23,
+          29.38
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 28.88,
+        "bounds": [
+          -6.48,
+          27.88,
+          9.77,
+          29.38
+        ],
+        "named": {
+          "share": 0.81,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "f1d175c860233e0925c28544a3087e8588d26b8b79a44f62f485ce8fda7f58c2",
-      "today": "1eddfa20577ed5ab69740bbafac8256ce9b1b690426bb13b94fd8de6be79f133",
+      "shape": "407a0d8264cf325c719b7917e62e9a0452dddf2ecfbadb1a52b03e3325389d85",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "56e4f9b5ad6bbbea58f0ac878671eccd5cbf69e91e6ea91f7ee695d7e8205ae5"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "407a0d8264cf325c719b7917e62e9a0452dddf2ecfbadb1a52b03e3325389d85",
+      "today": "1eddfa20577ed5ab69740bbafac8256ce9b1b690426bb13b94fd8de6be79f133",
+      "points": "56e4f9b5ad6bbbea58f0ac878671eccd5cbf69e91e6ea91f7ee695d7e8205ae5",
+      "trees": "dc961238e23ea21feb3f963a96cf92380786df8ed8ba8fcafc3b258e0768f1b9"
     },
-    "points": 231001,
+    "points": 228661,
+    "trees": {
+      "places": 1,
+      "points": 2325
+    },
     "today": {
-      "wallM": 0.654,
-      "roofM": 0.518,
+      "wallM": 0.66,
+      "roofM": 0.521,
       "triangles": 526
     },
     "model": {
-      "wallM": 0.413,
-      "roofM": 0.318,
+      "wallM": 0.326,
+      "roofM": 0.286,
       "triangles": 310
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

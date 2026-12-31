@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50585.201,23677.036],"angle":4.4},
-  "pastFootprintM": 7.9,
   "shape": {
     "solids": [
       {"name":"main range, court side","levels":[{"z":0,"outline":[[-2,-16.6],[2.9,-16.6],[2.9,14.5],[-2,14.5]]},{"z":9},{"z":13.35,"outline":[[-2,-16.6],[-0.9,-16.6],[-0.9,14.5],[-2,14.5]]}]},
@@ -46,13 +45,29 @@
       {"name":"south link","box":[-8.8,-25.6,0,-2.3,-20,11.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The flat main roof, the two hipped wings, the dormers and the north link match the points and the photo. The south link shared with the neighbour is borne out by roof and wall points, and the red bands along the walls are narrow eaves and garden trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "5d52f053e348155ebeb920d9b9f8772aaa182cf3aa4e4821832d4a33982ea293",
-      "today": "b62bfd8a9e48b7e6471ceccc001da4e0e947cbaf86987a589f8d0624e47a7b72",
+      "shape": "af95a0290147f40f698e746f3d579c6091b85337de9def1ff5c1216b3d78ef8d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "4e05e908bdd1ff5ce7773da52978f35caaffab918fb5fd1c8e50138cc8d56b5b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "af95a0290147f40f698e746f3d579c6091b85337de9def1ff5c1216b3d78ef8d",
+      "today": "b62bfd8a9e48b7e6471ceccc001da4e0e947cbaf86987a589f8d0624e47a7b72",
+      "points": "4e05e908bdd1ff5ce7773da52978f35caaffab918fb5fd1c8e50138cc8d56b5b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 69379,
+    "trees": null,
     "today": {
       "wallM": 0.903,
       "roofM": 0.552,
@@ -62,9 +77,6 @@
       "wallM": 0.198,
       "roofM": 0.225,
       "triangles": 378
-    },
-    "pastFootprintM": 7.9,
-    "pastSupportM": 0.234,
-    "pastSilentShare": 0.15
+    }
   }
 }

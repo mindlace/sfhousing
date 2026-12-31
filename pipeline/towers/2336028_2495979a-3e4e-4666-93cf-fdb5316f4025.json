@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46263.173,23448.106],"angle":3.2},
-  "pastFootprintM": 3.8,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-14.75,-12],[16.5,-12],[16.5,13.4],[-14.75,13.4]]},{"z":12.05}]},
@@ -34,13 +33,29 @@
       {"name":"terrace stair","levels":[{"z":0,"outline":[[-13,-15.7],[-6.6,-15.7],[-6.6,-14.4],[-13,-14.4]]},{"z":1.4},{"z":1.4,"outline":[[-13,-15.7],[-9,-15.7],[-9,-14.4],[-13,-14.4]]},{"z":4.1,"outline":[[-13,-15.7],[-12.9,-15.7],[-12.9,-14.4],[-13,-14.4]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main hall, the lower north and east roofs, the west terrace with its stair, the chimney block and the skylights stand where the points and the photo have them, much nearer than today's skewed shape. The outer wall of the south stair is left out or about 0.5 m in, and the red on the east is trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "137842cf031bc98fcd0f514463677fecbd651747779f346956dc02d2cac65352",
-      "today": "3fc2cf62765614fc0b87ba83b150493cf90f7790acf1e7ea8bcabe510f23c56b",
+      "shape": "3efd3fa1911357a0e5e117f8d28969ba537ab467807ccfd8a48b1680727b611a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "6f1ae0f2f3472d6a9b092523cfcf3ecd803e967dadef8b95850b0967defcb363"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3efd3fa1911357a0e5e117f8d28969ba537ab467807ccfd8a48b1680727b611a",
+      "today": "3fc2cf62765614fc0b87ba83b150493cf90f7790acf1e7ea8bcabe510f23c56b",
+      "points": "6f1ae0f2f3472d6a9b092523cfcf3ecd803e967dadef8b95850b0967defcb363",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 110423,
+    "trees": null,
     "today": {
       "wallM": 0.949,
       "roofM": 0.37,
@@ -50,9 +65,6 @@
       "wallM": 0.162,
       "roofM": 0.095,
       "triangles": 242
-    },
-    "pastFootprintM": 3.8,
-    "pastSupportM": 0.152,
-    "pastSilentShare": 0.1
+    }
   }
 }

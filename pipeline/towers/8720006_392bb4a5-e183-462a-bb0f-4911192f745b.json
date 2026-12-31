@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53531.726,26266.045],"angle":4.5},
-  "pastFootprintM": 2.3,
   "shape": {
     "solids": [
       {"name":"south wing","levels":[{"z":0,"outline":[[-35.4,-45.2],[4.5,-45.2],[4.5,-44.4],[11.6,-44.4],[11.6,-45.2],[21,-45.2],[23.4,-19.5],[20.7,-13.2],[16.4,-13.2],[16.4,-11.2],[-34.3,-11.2],[-34.3,-16],[-35.4,-16]]},{"z":22.1}]},
@@ -51,13 +50,72 @@
       {"name":"west entrance canopy","box":[-36.4,-6.3,4.4,-31.5,1.3,4.9]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Patches 1 and 3 are bent air ducts on the south roof, hidden behind its parapet, and patch 2 is a white shade sail on the terrace. The three blocks, the link, the low north wing and the slanted east side are right; only the glass canopy at the link's east door (about x 13 to 19, y -6 to 2) is left out, a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 53.38,
+        "bounds": [
+          -16.15,
+          -24.68,
+          -2.9,
+          -16.93
+        ],
+        "named": {
+          "share": 0.55,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.5,
+        "bounds": [
+          3.35,
+          -15.93,
+          9.35,
+          -12.18
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.19,
+        "bounds": [
+          -4.9,
+          -33.43,
+          -3.15,
+          -28.91
+        ],
+        "named": {
+          "share": 0.69,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "63b41c7374d53440de9742f8c0520c536b3760de205fe325ff2bb81d1b91f802",
-      "today": "75f814e155717a8af77f0e4ff5b46f460e0515e8e9902dceee376d498ec801fe",
+      "shape": "8a2f7133ff7c42b2e0c2c48742120ce67c0d3c6d70e1ec709c63cd203fa6dead",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "57d16f0288e1fd83cc64e3c18748f5bf8a2a239d3cac3a514e6448d711f21511"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a2f7133ff7c42b2e0c2c48742120ce67c0d3c6d70e1ec709c63cd203fa6dead",
+      "today": "75f814e155717a8af77f0e4ff5b46f460e0515e8e9902dceee376d498ec801fe",
+      "points": "57d16f0288e1fd83cc64e3c18748f5bf8a2a239d3cac3a514e6448d711f21511",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 642079,
+    "trees": null,
     "today": {
       "wallM": 0.77,
       "roofM": 1.084,
@@ -67,9 +125,6 @@
       "wallM": 0.192,
       "roofM": 0.296,
       "triangles": 464
-    },
-    "pastFootprintM": 2.3,
-    "pastSupportM": 0.171,
-    "pastSilentShare": 0.39
+    }
   }
 }

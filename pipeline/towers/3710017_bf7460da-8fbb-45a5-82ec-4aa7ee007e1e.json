@@ -49,7 +49,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52692.973,28537.868],"angle":44.9},
-  "pastFootprintM": 5.4,
   "shape": {
     "solids": [
       {"name":"ground floor","box":[-16,-19.2,0,19.61,15.6,6]},
@@ -181,13 +180,50 @@
       {"name":"penthouse plant 7","box":[12.6,1.6,124.07,14.8,4.4,126.3]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "unsure",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tower, its open crown and the piers at its foot are right, but the pictures do not settle the width of the 14 m high annex on the +x side. At patch 1 (x 21.3 to 23.6, y 8 to 13) and along the outer 1 m of its length the survey has points at the ground where the model has a solid block, patch 2 has no points, and in both photos the tower's lean or shade hides the place. A photo along the passage from Mission Street, or a slice of the points at about 7 m, would settle it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 12.19,
+        "bounds": [
+          21.29,
+          7.92,
+          23.57,
+          12.92
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 11.31,
+        "bounds": [
+          21.32,
+          1.92,
+          23.57,
+          6.92
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "e32b3468ee9d657f17c8ff57a45e6e932f542483c1175b03407da92a96e46ec5",
-      "today": "45ee7c6ef3436ada83a502a43a266df04b600dc15cb1a20ab6e9c61bf7a54951",
+      "shape": "52f18fb0fcb655a45d0bb63ac18d80b224df543527a0a82f6829d141685c5cec",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "86cdeeb0a8a2afd308b08ab42fa0c50dad746c54f718faa24e89dcda34aa7aeb"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "52f18fb0fcb655a45d0bb63ac18d80b224df543527a0a82f6829d141685c5cec",
+      "today": "45ee7c6ef3436ada83a502a43a266df04b600dc15cb1a20ab6e9c61bf7a54951",
+      "points": "86cdeeb0a8a2afd308b08ab42fa0c50dad746c54f718faa24e89dcda34aa7aeb",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 309897,
+    "trees": null,
     "today": {
       "wallM": 0.766,
       "roofM": 1.183,
@@ -197,9 +233,6 @@
       "wallM": 0.231,
       "roofM": 0.515,
       "triangles": 3670
-    },
-    "pastFootprintM": 5.4,
-    "pastSupportM": 0.179,
-    "pastSilentShare": 0.8
+    }
   }
 }

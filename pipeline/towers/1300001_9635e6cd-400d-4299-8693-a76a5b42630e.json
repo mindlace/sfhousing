@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47233.253,29701.854],"angle":-31.1},
-  "pastFootprintM": 0.8,
   "shape": {
     "solids": [
       {"name":"brick walls","levels":[{"z":0,"outline":[[-18.9,-21],[-9.1,-21],[-9.1,-19.8],[1,-19.8],[1,-22.9],[15.6,-22.9],[15.6,-10],[14.6,-10],[14.6,10],[15.6,10],[15.6,22.9],[1,22.9],[1,19.8],[-9.1,19.8],[-9.1,21],[-18.9,21],[-18.9,10],[1.8,10],[1.8,-10],[-18.9,-10]]},{"z":10.2}]},
@@ -86,13 +85,15 @@
       {"name":"courtyard dormer","levels":[{"z":10.5,"rect":[1.7,2.5,7,7.7]},{"z":12.7},{"z":14.5,"rect":[1.7,5.05,7,5.15]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "062c9cb1047bf350603c756d43348ac3633f6c5e0deb3171ba7a8e962cd447ae",
+      "shape": "26f8631e2d1895aedb859883d5960fe6c0bf33ea167b2d37222f37a3df1b9cb4",
       "today": "46056d6b46336250ef2ea14a912add51581ed2232ee2c113272a06f5bdd5e1b8",
-      "points": "1cc429c9f14aaa5b8bad48ee25a3a299fe81cb7b9b7e864864723a7a8e46ac70"
+      "points": "1cc429c9f14aaa5b8bad48ee25a3a299fe81cb7b9b7e864864723a7a8e46ac70",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 181005,
+    "trees": null,
     "today": {
       "wallM": 0.729,
       "roofM": 0.673,
@@ -102,9 +103,6 @@
       "wallM": 0.186,
       "roofM": 0.145,
       "triangles": 1092
-    },
-    "pastFootprintM": 0.8,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

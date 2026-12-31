@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52283.123,28031.432],"angle":44.7},
-  "pastFootprintM": 3.7,
   "outside": [
     {
       "part": "street canopy",
@@ -325,15 +324,17 @@
       {"name":"shaft behind the windows, foot","levels":[{"z":12.55,"outline":[[-9.18,-14.1],[-6.45,-14.1],[-6.45,-16.35],[-3.05,-16.35],[-3.05,-23.73],[21.28,-23.73],[21.28,13.4],[19.35,13.4],[19.35,17.1],[17.1,17.1],[17.1,20.63],[-9.18,20.63]]},{"z":75}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "a8816605d8ef8d5cb13a96e28f6ed8d0855228f8dd199e0c4547c66cff7d85bf",
+      "shape": "fea58f0bfdb953c1e26ff0a3ed89d803f9fb76ee6b04d9b29ed45810252a4c05",
       "today": "4e6a32cfd7fc526ed23942221a13298a3350ea54ab921740a92f1ccf837713e8",
-      "points": "e29ed3b6bcc2869699523f5d5fb4b4f96a7c3432bb714db65eb916297ac47ade"
+      "points": "e29ed3b6bcc2869699523f5d5fb4b4f96a7c3432bb714db65eb916297ac47ade",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 615024,
+    "points": 615025,
+    "trees": null,
     "today": {
-      "wallM": 2.181,
+      "wallM": 2.183,
       "roofM": 3.053,
       "triangles": 96
     },
@@ -341,9 +342,6 @@
       "wallM": 0.139,
       "roofM": 0.242,
       "triangles": 24836
-    },
-    "pastFootprintM": 3.7,
-    "pastSupportM": 0.161,
-    "pastSilentShare": 0.2
+    }
   }
 }

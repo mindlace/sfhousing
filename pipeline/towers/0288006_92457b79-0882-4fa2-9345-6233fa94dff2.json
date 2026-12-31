@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52184.76,28481.267],"angle":9.1},
-  "pastFootprintM": 2.8,
   "outside": [
     {
       "part": "cornice",
@@ -161,13 +160,15 @@
       {"name":"east canopy","box":[8.1,-22.7,5.3,9,-18.3,5.85]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "8c71e3dae3bf117155631ff4cb1dd4eb18628b554e3c1c24d837788c794c62d6",
+      "shape": "873faf6301f78b11908f88e49ec4668386ca705f2f8fa1c07f71722406414f76",
       "today": "bc191ad096080c094d2c1399bbf6d4a36ca90a24e7a46466c071ce8f3ba8effd",
-      "points": "44232ae6c97935a5717ccdea891457a5ca561a2ea4c478d3a460ccf52c27375c"
+      "points": "44232ae6c97935a5717ccdea891457a5ca561a2ea4c478d3a460ccf52c27375c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 294749,
+    "trees": null,
     "today": {
       "wallM": 0.774,
       "roofM": 1.035,
@@ -177,9 +178,6 @@
       "wallM": 0.101,
       "roofM": 0.149,
       "triangles": 9010
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.105,
-    "pastSilentShare": 0.26
+    }
   }
 }

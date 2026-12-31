@@ -56,7 +56,7 @@ describe('groupKey', () => {
     [`pipeline/towers/${anyShape}`, false, false],
     // the tools that make the shapes: only drawn.ts, which the tiles read, is the map's
     ['pipeline/lib/towers/check.ts', false, false],
-    ['pipeline/lib/towers/scores.ts', false, false],
+    ['pipeline/lib/towers/review.ts', false, false],
     ['pipeline/lib/towers/shape.ts', false, false],
     ['pipeline/lib/towers/drawn.ts', false, true],
     // it reaches the map through the lock's building-fronts entry

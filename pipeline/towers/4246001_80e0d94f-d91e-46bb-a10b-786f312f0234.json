@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53439.427,24404.916],"angle":4.3},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"west hall, shed roof","levels":[{"z":0,"outline":[[-31.8,-10],[5.2,-10],[5.2,0.9],[-31.8,0.9]]},{"z":4.83},{"z":5.27,"outline":[[-31.8,0.8],[5.2,0.8],[5.2,0.9],[-31.8,0.9]]}]},
@@ -28,13 +27,29 @@
       {"name":"yard shed","levels":[{"z":0,"outline":[[-13.1,10.4],[-1.5,10.4],[-1.5,20.1],[-13.1,20.1]]},{"z":4.42},{"z":6.03,"outline":[[-13.1,15.2],[-1.5,15.2],[-1.5,15.3],[-13.1,15.3]]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The gabled hall with its raised monitor, the low two-roof wing, the lean-to and the small gabled shed all stand as in the photos and the points. Only the low strip along the east side ends about 0.6 m short of the wall at the pavement, which nobody would notice.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "b3c797da207b354208d4c962aa272f6413c7bd1c64b3bc22af03892bc1d58b87",
-      "today": "569482fb4ee3d59e2038f22a86a00a6509337898d2bef8a434492fc630309f48",
+      "shape": "87026409ab927b285c90ea5400990fa2a9b7a22dca57b894b796eeae2789eeb3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "566d6d11f89b4ad74007d29f59910c0aae6f21fa306f7c16cc3247f963d96716"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "87026409ab927b285c90ea5400990fa2a9b7a22dca57b894b796eeae2789eeb3",
+      "today": "569482fb4ee3d59e2038f22a86a00a6509337898d2bef8a434492fc630309f48",
+      "points": "566d6d11f89b4ad74007d29f59910c0aae6f21fa306f7c16cc3247f963d96716",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 176970,
+    "trees": null,
     "today": {
       "wallM": 0.293,
       "roofM": 0.629,
@@ -44,9 +59,6 @@
       "wallM": 0.188,
       "roofM": 0.071,
       "triangles": 158
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

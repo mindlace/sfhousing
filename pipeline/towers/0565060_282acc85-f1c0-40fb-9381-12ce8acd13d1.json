@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49532.797,29033.542],"angle":9},
-  "pastFootprintM": 1.3,
   "shape": {
     "solids": [
       {"name":"hall under the courts","levels":[{"z":0,"outline":[[-19.1,-11.6],[18.95,-11.6],[18.95,10.4],[-19.1,10.4]]},{"z":11.45},{"z":11.7,"outline":[[-19.1,-11.6],[18.95,-11.6],[18.95,-11.5],[-19.1,-11.5]]}]},
@@ -30,13 +29,15 @@
       {"name":"south band east","box":[4.4,-11.6,11,18.95,-10.5,13]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f948757a0cbb2e99cc29e9c1de904ec4581dd84aa335203f1ee237d0b446327e",
+      "shape": "14aaddba80ce6a1fc411006a583ad1830e2fbf84fb66956445cf5161b411c4e2",
       "today": "d90fdc78b912bc7f25f25d73a12be3a489d6c4278db226e4a11062804b6d6af1",
-      "points": "0d1579052f4803b4ae12212dad6cafb58bb03fcd1cdc2f149172abd5801029f0"
+      "points": "0d1579052f4803b4ae12212dad6cafb58bb03fcd1cdc2f149172abd5801029f0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 101680,
+    "trees": null,
     "today": {
       "wallM": 0.419,
       "roofM": 0.389,
@@ -46,9 +47,6 @@
       "wallM": 0.159,
       "roofM": 0.273,
       "triangles": 86
-    },
-    "pastFootprintM": 1.3,
-    "pastSupportM": 0.733,
-    "pastSilentShare": 0.72
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51306.911,25355.84],"angle":4.1},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-18.1,-8.3,17.9,8.3]},{"z":8.1}]},
@@ -35,13 +34,15 @@
       {"name":"east stair house","levels":[{"z":8,"rect":[14,2.2,17.5,6.9]},{"z":9.9},{"z":10.3,"rect":[15.6,2.2,15.7,6.9]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ea977f60a2b56ca8f1137f695fecc3c068f99cd1938ac95844850af62a085eb9",
+      "shape": "7cd2f60abdc216432449fb611ded4b1dddd10bad363e075cf1583471a8bb5af8",
       "today": "a65824a13df466104acd679bf65610104c987c71f1cd725182b50e58ff2e246f",
-      "points": "3e996689f9bb3e95853e6dcb16848c57ee60c63bdb46c5b53a9b2313c0779273"
+      "points": "3e996689f9bb3e95853e6dcb16848c57ee60c63bdb46c5b53a9b2313c0779273",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 47520,
+    "trees": null,
     "today": {
       "wallM": 0.266,
       "roofM": 0.379,
@@ -51,9 +52,6 @@
       "wallM": 0.176,
       "roofM": 0.196,
       "triangles": 116
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

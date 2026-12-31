@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49386.571,27864.874],"angle":9.2},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-29.4,-11.9],[-7.2,-11.9],[-7.2,-9.1],[6.1,-9.1],[6.1,-11.9],[28.2,-11.9],[28.2,8.3],[25.6,8.3],[25.6,11.1],[2.6,11.1],[2.6,8.6],[-3.6,8.6],[-3.6,11.1],[-26.3,11.1],[-26.3,8.3],[-29.4,8.3]]},{"z":8.9}]},
@@ -53,13 +52,29 @@
       {"name":"east corner","box":[25.5,8.2,0,28.2,11,7.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The large gable with its dormers, the middle gable, the L-shaped gable, the corner spire and both recesses stand where the photo and points show them. The two corner trellises drawn solid and the missing roof units are small, and today's shape is plainly more broken.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "ce137b30f1e0e45ab61bcc75aa6e712ef1b145a9b4fac2361258001a3dcd910a",
-      "today": "4d6145aa76f82d30ab4f559b9daac7f72bb603833e8fadd185b171174e701b66",
+      "shape": "ac37c0d14ac78ce1d176e4247d4e633475b6f660149f3eefd9d592ca931a2036",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "3d4493cb7af727807ff26f2c75e82a19e232c48905490d4f60f55ef7bdf6892b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ac37c0d14ac78ce1d176e4247d4e633475b6f660149f3eefd9d592ca931a2036",
+      "today": "4d6145aa76f82d30ab4f559b9daac7f72bb603833e8fadd185b171174e701b66",
+      "points": "3d4493cb7af727807ff26f2c75e82a19e232c48905490d4f60f55ef7bdf6892b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 157052,
+    "trees": null,
     "today": {
       "wallM": 0.443,
       "roofM": 0.207,
@@ -69,9 +84,6 @@
       "wallM": 0.342,
       "roofM": 0.183,
       "triangles": 638
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.168,
-    "pastSilentShare": 0.01
+    }
   }
 }

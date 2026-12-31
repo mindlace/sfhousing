@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50968.344,26916.421],"angle":44.9},
-  "pastFootprintM": 7.9,
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-41.7,-19.8],[-16.4,-19.8],[-16.4,-19.4],[-9.9,-19.4],[-9.9,-19.8],[14.2,-19.8],[14.2,-19.4],[20.4,-19.4],[20.4,-19.8],[45.7,-19.8],[45.7,-3],[45.3,-3],[45.3,2.4],[45.7,2.4],[45.7,18.8],[20.4,18.8],[20.4,18.4],[14.2,18.4],[14.2,18.8],[-9.9,18.8],[-9.9,18.4],[-16.4,18.4],[-16.4,18.8],[-41.7,18.8],[-41.7,2.4],[-41.3,2.4],[-41.3,-3],[-41.7,-3]]},{"z":37.8},{"z":37.8,"outline":[[-41.7,-19.8],[-16.4,-19.8],[-16.4,-19.4],[-9.9,-19.4],[-9.9,-19.8],[14.2,-19.8],[14.2,-19.4],[20.4,-19.4],[20.4,-19.8],[45.7,-19.8],[45.7,-3],[45.3,-3],[45.3,2.4],[45.7,2.4],[45.7,18.8],[20.4,18.8],[20.4,18.4],[14.2,18.4],[14.2,18.8],[-9.9,18.8],[-9.9,18.4],[-16.4,18.4],[-16.4,18.8],[-41.7,18.8],[-41.7,2.4],[-41.3,2.4],[-41.3,-3],[-41.7,-3]],"holes":[[[-41,18.1],[44.9,18.1],[44.9,-19],[-41,-19]]]},{"z":39.1}]},
@@ -45,13 +44,58 @@
       {"name":"bridge","levels":[{"z":30.7,"outline":[[4.1,18],[7.6,18],[8.2,27],[3.5,27]]},{"z":37.2}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The glass block, its recessed bays, roof houses and the high bridge over the court agree with the points and photo. Patches 1 and 2 are the street trees along the south-west end; the bridge stopping about 1 m short of the next building is a small fault.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.69,
+        "bounds": [
+          -44.94,
+          -6.57,
+          -42.94,
+          -2.57
+        ],
+        "named": {
+          "share": 0.42,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8,
+        "bounds": [
+          -44.94,
+          -13.82,
+          -42.94,
+          -10.07
+        ],
+        "named": {
+          "share": 0.38,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "087c1004fe91be29d668585310bbe4dbca57a5ca3b3b07fc30fb96efc156c400",
-      "today": "da4a088155af783e3ec64d4aa17a375ec20c3e179e0b09c4db14a60495025f48",
+      "shape": "3acecbacefafe35b4cd3f13c13224074e446e0890887c0b4c2191d0cea2da286",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "12b0fc1c3151db40c608226ce41182d4d960a0680008b08dbf7f4e0326653a3d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "3acecbacefafe35b4cd3f13c13224074e446e0890887c0b4c2191d0cea2da286",
+      "today": "da4a088155af783e3ec64d4aa17a375ec20c3e179e0b09c4db14a60495025f48",
+      "points": "12b0fc1c3151db40c608226ce41182d4d960a0680008b08dbf7f4e0326653a3d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 305359,
+    "trees": null,
     "today": {
       "wallM": 0.781,
       "roofM": 0.682,
@@ -61,9 +105,6 @@
       "wallM": 0.251,
       "roofM": 0.237,
       "triangles": 450
-    },
-    "pastFootprintM": 7.9,
-    "pastSupportM": 0.2,
-    "pastSilentShare": 0.41
+    }
   }
 }

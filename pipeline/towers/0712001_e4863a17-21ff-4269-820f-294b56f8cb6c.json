@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50006.119,27803.688],"angle":9.2},
-  "pastFootprintM": 4,
   "shape": {
     "solids": [
       {"name":"body at the glass","levels":[{"z":0,"outline":[[-28.55,-7.42],[-8.42,-7.42],[-8.42,-8.05],[-8.12,-8.05],[-8.12,-9.52],[2.32,-9.52],[2.32,-8.05],[2.62,-8.05],[2.62,-7.42],[22.72,-7.42],[22.72,-8.05],[23.02,-8.05],[23.02,-9.52],[33.45,-9.52],[33.45,-8.05],[33.75,-8.05],[33.75,-7.42],[53.82,-7.42],[53.82,-5.95],[54.12,-5.95],[54.12,-1.8],[53.67,-1.8],[53.67,1.05],[54.12,1.05],[54.12,8.15],[33.75,8.15],[33.75,8.78],[33.45,8.78],[33.45,10.25],[23.02,10.25],[23.02,9.05],[22.72,9.05],[22.72,8.75],[2.62,8.75],[2.62,9.05],[2.32,9.05],[2.32,10.25],[-8.12,10.25],[-8.12,8.78],[-8.42,8.78],[-8.42,8.15],[-28.85,8.15],[-28.85,1.2],[-28.4,1.2],[-28.4,-1.55],[-28.85,-1.55],[-28.85,-5.95],[-28.55,-5.95]]},{"z":41.47}]},
@@ -397,25 +396,99 @@
       {"name":"patio wall","box":[53.82,-12,0,54.12,-7.5,4.45]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slab with its bays, end balconies, roof houses, podium and canopies matches the points and the photo. Patches 1 to 3 are trees; patch 4 is rough, uneven growth about 7 m high beside the podium, in the building's shadow on the photo, and no part of the building.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 29.31,
+        "bounds": [
+          -43.09,
+          12.3,
+          -37.93,
+          18.3
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 25.38,
+        "bounds": [
+          -39.09,
+          -2.2,
+          -35.09,
+          4.05
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.06,
+        "bounds": [
+          -38.84,
+          -20.45,
+          -34.09,
+          -16.95
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.38,
+        "bounds": [
+          12.66,
+          10.29,
+          17.16,
+          12.3
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "2c20eeceac993d41a58cd4c076564e92fd170de678cc3dfc27929c39a9f3c189",
-      "today": "2767ee78de5e954d4392faace9916247669a19cc1ff46ac7ca21921cd2814445",
+      "shape": "97821c2960d9ee1120098a471c9c804358e042386ed8def13a8a90a04eeb62fd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9535a75e24511838ea2c74f93dae385211a9786dd0202a6fb98a78466dabc436"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "97821c2960d9ee1120098a471c9c804358e042386ed8def13a8a90a04eeb62fd",
+      "today": "2767ee78de5e954d4392faace9916247669a19cc1ff46ac7ca21921cd2814445",
+      "points": "9535a75e24511838ea2c74f93dae385211a9786dd0202a6fb98a78466dabc436",
+      "trees": "25f4eb80eaf790d9fcb86708cf6d52bb20a97eb339418ebae07112618099f56c"
     },
-    "points": 296567,
+    "points": 287647,
+    "trees": {
+      "places": 3,
+      "points": 8875
+    },
     "today": {
-      "wallM": 0.571,
-      "roofM": 1.024,
+      "wallM": 0.433,
+      "roofM": 0.871,
       "triangles": 1140
     },
     "model": {
-      "wallM": 0.304,
-      "roofM": 0.459,
+      "wallM": 0.134,
+      "roofM": 0.275,
       "triangles": 15188
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": 0.133,
-    "pastSilentShare": 0
+    }
   }
 }

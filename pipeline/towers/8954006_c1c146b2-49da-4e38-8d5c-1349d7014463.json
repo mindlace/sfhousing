@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55446.372,30763.426],"angle":-40.5},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"house 1","levels":[{"z":0,"rect":[-10.6,-22.7,7.1,-16]},{"z":12.6}]},
@@ -53,13 +52,58 @@
       {"name":"south canopy","box":[-10.1,-15.8,11.85,-8.8,-12.2,12.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The seven stepped row houses, their set-backs, parapets and roof room match both photos. Patches 1 and 2 and the red band round the walls are the builders' scaffold, on ground that is open yard in the photos and with no building there in 2025.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 42.19,
+        "bounds": [
+          6.85,
+          -9.48,
+          9.1,
+          7.27
+        ],
+        "named": {
+          "share": 0.68,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          6.85,
+          14.77,
+          9.15,
+          19.52
+        ],
+        "named": {
+          "share": 0.7,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "8a72564788cb3c8d3afa8dbcecc0cd74e3e1275e24392d090840b4458799f282",
-      "today": "a2e40b9e56fc0cd358849b3084bd83417bd37829bc38bf46445755b5a9297f43",
+      "shape": "7b5def8fc1a6fa3d06c7081b22c77af2249871927b07efebbd346e2074b39690",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "11e2fe8ddb3c86afe33c4ac4c0f92f76cb0be2fe2a6ca11e0d63264b375a570f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7b5def8fc1a6fa3d06c7081b22c77af2249871927b07efebbd346e2074b39690",
+      "today": "a2e40b9e56fc0cd358849b3084bd83417bd37829bc38bf46445755b5a9297f43",
+      "points": "11e2fe8ddb3c86afe33c4ac4c0f92f76cb0be2fe2a6ca11e0d63264b375a570f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 130717,
+    "trees": null,
     "today": {
       "wallM": 0.928,
       "roofM": 1.143,
@@ -69,9 +113,6 @@
       "wallM": 0.559,
       "roofM": 0.347,
       "triangles": 302
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.442,
-    "pastSilentShare": 0.05
+    }
   }
 }

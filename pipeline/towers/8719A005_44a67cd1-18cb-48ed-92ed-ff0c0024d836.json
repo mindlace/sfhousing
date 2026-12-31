@@ -29,7 +29,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53401.928,26861.9],"angle":4.6},
-  "pastFootprintM": 3.5,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-23.98,-28.29],[-12.55,-27.5],[-12.55,-28.25],[-2.25,-27.54],[-2.25,-28.28],[8.1,-27.56],[8.1,-28.32],[18.4,-27.62],[18.4,-28.38],[31.55,-27.46],[30.66,-14.55],[31.56,-14.55],[30.7,-2.4],[31.6,-2.4],[30.76,9.8],[31.62,9.8],[30.95,20.05],[19.05,21.68],[19.05,22.59],[8.8,23.97],[8.8,24.93],[-1.5,26.28],[-1.5,27.19],[-12.15,28.68],[-23.81,30.35],[-23.13,20.65],[-24.57,20.65],[-23.82,10.68],[-24.87,10.68],[-24.03,-1.48],[-24.93,-1.48],[-24.12,-13.67],[-24.99,-13.67]]},{"z":4.8999999999999995}]},
@@ -1190,25 +1189,67 @@
       {"name":"plant east","box":[6,-8.8,62,10.3,-0.9,63.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Stepped base, tower, terraces, open corner frame and slanted piers match the points and photos. Patches 1 and 2 are machinery in the roof well and a long duct or rail (perhaps the window-washing rig) on the penthouse, hardly visible from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 53.06,
+        "bounds": [
+          -4.71,
+          -18.24,
+          7.79,
+          -10.74
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.13,
+        "bounds": [
+          2.79,
+          -8.24,
+          5.29,
+          1.33
+        ],
+        "named": {
+          "share": 0.79,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "9b6ae96212b16fffe18238476271b7d39beb2139e555e6b893e1e34bc569f2f9",
-      "today": "06f6900fdf01c4c6e70b7e0aef4a681886f10ef7a70ea9ae92bbbc350c9609bf",
+      "shape": "9fe9e82862ea4fa6d2df9d47d535f8d503db378012b81526c104f3d4ededd914",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "759eaebd2142d4b4adc7b486bbc1edfa80882fa8179eec56a34467f16cfdb830"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9fe9e82862ea4fa6d2df9d47d535f8d503db378012b81526c104f3d4ededd914",
+      "today": "06f6900fdf01c4c6e70b7e0aef4a681886f10ef7a70ea9ae92bbbc350c9609bf",
+      "points": "759eaebd2142d4b4adc7b486bbc1edfa80882fa8179eec56a34467f16cfdb830",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 432501,
+    "points": 432489,
+    "trees": null,
     "today": {
-      "wallM": 0.666,
+      "wallM": 0.669,
       "roofM": 1.19,
       "triangles": 6096
     },
     "model": {
-      "wallM": 0.131,
+      "wallM": 0.13,
       "roofM": 0.511,
       "triangles": 23724
-    },
-    "pastFootprintM": 3.5,
-    "pastSupportM": 0.112,
-    "pastSilentShare": 0.03
+    }
   }
 }

@@ -39,7 +39,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47781.082,26832.82],"angle":9.1},
-  "pastFootprintM": 1.4,
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-24.1,-30.4],[-19.7,-30.4],[-19.7,-38.1],[19.2,-38.1],[19.2,-30],[22.4,-30],[22.4,25],[21.2,25],[21.2,36.9],[9.6,36.9],[9.6,41.2],[-9.9,41.2],[-9.9,36.9],[-21.9,36.9],[-21.9,28.3],[-23,28.3],[-23,21.5],[-21.8,21.5],[-21.8,19],[-24.1,19]]},{"z":0.8}]},
@@ -110,25 +109,71 @@
       {"name":"west porch","box":[-24.9,22.4,0,-22.5,27.9,2.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The twin towers, dome, nave, aisles, porch and separate square tower are plainly this church, where today's shape has only blocks. Patch 1 is a tree; patch 2 is scaffolding beside the dome, gone in the photo of 2025, as is that round the foot of the east front tower.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 43.19,
+        "bounds": [
+          -10.68,
+          39.15,
+          1.07,
+          42.65
+        ],
+        "named": {
+          "share": 0.89,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 27.31,
+        "bounds": [
+          -14.93,
+          19.4,
+          -9.93,
+          24.9
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "e01a7a40f6706d031f2513cf6938e352f48103378b9da9f8d8b1bd142394dc2e",
-      "today": "2d72a2cf97df0886efb76d0ac6bdab649aa0424f6263272e78c93e84d2d9beed",
+      "shape": "394af4583aa70355db8f563cba9f01562b378b8313cdfb096c6eb5614dabfda7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "08dc14f276a34fca49392cd245fb9372dbc56171020d85a3721ff3fd0348d6f4"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "394af4583aa70355db8f563cba9f01562b378b8313cdfb096c6eb5614dabfda7",
+      "today": "2d72a2cf97df0886efb76d0ac6bdab649aa0424f6263272e78c93e84d2d9beed",
+      "points": "08dc14f276a34fca49392cd245fb9372dbc56171020d85a3721ff3fd0348d6f4",
+      "trees": "2f2e8f277d32f2f4de978eb9b9520cc4c1277983cccd5e4be4d62bb772130ed6"
     },
-    "points": 489489,
+    "points": 481766,
+    "trees": {
+      "places": 1,
+      "points": 7687
+    },
     "today": {
-      "wallM": 1.402,
-      "roofM": 1.028,
+      "wallM": 1.337,
+      "roofM": 0.984,
       "triangles": 1122
     },
     "model": {
-      "wallM": 0.452,
-      "roofM": 0.288,
+      "wallM": 0.383,
+      "roofM": 0.234,
       "triangles": 3570
-    },
-    "pastFootprintM": 1.4,
-    "pastSupportM": 0.285,
-    "pastSilentShare": 0.1
+    }
   }
 }

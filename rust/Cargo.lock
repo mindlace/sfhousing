@@ -46,6 +46,7 @@ name = "assay"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "chrono",
  "las",
  "png",
  "rustix",

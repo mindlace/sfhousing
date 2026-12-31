@@ -41,7 +41,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53094.883,28485.143],"angle":44.8},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"tower behind the glass","levels":[{"z":0,"outline":[[-8.6,-18.48],[32.28,-18.48],[32.28,-12.57],[36.98,-12.57],[36.98,18.15],[32.28,18.15],[32.28,24.08],[-8.6,24.08],[-8.6,18.15],[-13.45,18.15],[-13.45,-12.57],[-8.6,-12.57]]},{"z":65.75}]},
@@ -127,13 +126,15 @@
       {"name":"cooling unit","box":[21.7,-15.7,65.5,23.8,-10.2,69.4]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f5595f7a26facc86e1afbdf8124bf8ad7d2b768b6393e502003ec71e0f260bf5",
+      "shape": "721ede932e026acd6e963a1c2f0c6160bf0c982414a79163e6b1c176fbb170e5",
       "today": "644a1bc925aba09ca3e6606bbf37fdfc480ebeba37c31379afabc782ce3be47e",
-      "points": "02f9e82faa4fa68da17348d28002fb598c50c3501c1e71a1afa935e4059c7294"
+      "points": "02f9e82faa4fa68da17348d28002fb598c50c3501c1e71a1afa935e4059c7294",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 683952,
+    "trees": null,
     "today": {
       "wallM": 0.358,
       "roofM": 0.99,
@@ -143,9 +144,6 @@
       "wallM": 0.072,
       "roofM": 0.137,
       "triangles": 8368
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

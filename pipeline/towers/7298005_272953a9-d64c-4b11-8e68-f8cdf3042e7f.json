@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[44823.954,21792.188],"angle":-21.3},
-  "pastFootprintM": 0.4,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"north block walls","levels":[{"z":0,"outline":[[-13.83,19.6],[7.07,14.55],[12.7,37.82],[-8.2,42.88]]},{"z":8.95}]},
@@ -47,25 +45,70 @@
       {"name":"south stair","levels":[{"z":0,"outline":[[7.55,-14.94],[11.48,-15.9],[12.51,-11.67],[8.57,-10.72]]},{"z":8.55}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 25.38,
+        "bounds": [
+          -9.57,
+          40.33,
+          -1.82,
+          43.83
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.75,
+        "bounds": [
+          -10.32,
+          -19.94,
+          -5.82,
+          -13.92
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      }
+    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "3f3dc7fb28b5faf18d2f380d49ebe448def8394fed0f350f5400fa087bab31bd",
-      "today": "df6ef13a5e8c31a83452f608536ccfc78730ea25189bdd5a6ed477578be245ca",
+      "shape": "a40c1cef08f64a5a89d0db34bc83b73ae452f11a1df8cf3c11d661dc50d7c313",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8b1a5de854fbc3a174ebdbead233ed0eea348f3183615445f7ffe89650b1b5a4"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a40c1cef08f64a5a89d0db34bc83b73ae452f11a1df8cf3c11d661dc50d7c313",
+      "today": "df6ef13a5e8c31a83452f608536ccfc78730ea25189bdd5a6ed477578be245ca",
+      "points": "8b1a5de854fbc3a174ebdbead233ed0eea348f3183615445f7ffe89650b1b5a4",
+      "trees": "4118353b29cb4562ad73c3dc7646a8372dc8bcdb8822572014432c07045669de"
     },
-    "points": 214037,
+    "points": 206617,
+    "trees": {
+      "places": 2,
+      "points": 7482
+    },
     "today": {
-      "wallM": 0.921,
-      "roofM": 0.682,
+      "wallM": 0.425,
+      "roofM": 0.618,
       "triangles": 404
     },
     "model": {
-      "wallM": 1.029,
-      "roofM": 0.196,
+      "wallM": 0.301,
+      "roofM": 0.107,
       "triangles": 458
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

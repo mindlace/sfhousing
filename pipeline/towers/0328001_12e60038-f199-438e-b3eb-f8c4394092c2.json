@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51917.373,28049.623],"angle":9.2},
-  "pastFootprintM": 4,
   "outside": [
     {
       "part": "Market Street cornice and parapet, round the corner",
@@ -59,25 +58,53 @@
       {"name":"lift house stair","box":[16.3,10.4,48,17.9,13.8,53.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The triangular block with its rounded corner, cornices, three-sided court with the wavy west wall and roof houses fits the points and the photo. Patch 1 is a low glass or flat roof 2 m higher on the floor of the court, not seen from the street; the open steel frames beside the penthouse are small.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 13.13,
+        "bounds": [
+          2.6,
+          0.9,
+          7.1,
+          4.4
+        ],
+        "named": {
+          "share": 0.69,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "e83a32039caf753b6d31f3d7f30d1365a9df88ca7d6f79bbe1bba0beda2b46bd",
-      "today": "4904520719b0e411707aac79206b64bf9d3855ecfac6e59d0c3a426e87d68e0c",
+      "shape": "81475a1ba8bc51a7f0657959be9dbce70481cd246cfbfa92a7c142c7bd11dc66",
+      "outside": "715c69c0e30b2afaa30bf6e7749521830f10d1aedb99797caa2485655ecab884",
       "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "81475a1ba8bc51a7f0657959be9dbce70481cd246cfbfa92a7c142c7bd11dc66",
+      "today": "4904520719b0e411707aac79206b64bf9d3855ecfac6e59d0c3a426e87d68e0c",
+      "points": "d238f446a5e350ea290625059023a86ac434cfef02d1ee8ffd08a7162673d2ac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 745705,
+    "points": 745706,
+    "trees": null,
     "today": {
-      "wallM": 1.325,
-      "roofM": 1.014,
+      "wallM": 1.334,
+      "roofM": 1.017,
       "triangles": 474
     },
     "model": {
-      "wallM": 0.191,
-      "roofM": 0.288,
+      "wallM": 0.192,
+      "roofM": 0.289,
       "triangles": 536
-    },
-    "pastFootprintM": 4,
-    "pastSupportM": 0.212,
-    "pastSilentShare": 0.06
+    }
   }
 }

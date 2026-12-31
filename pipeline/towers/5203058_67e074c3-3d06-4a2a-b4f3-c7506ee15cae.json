@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53758.23,23096.338],"angle":-35.6},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-34.1,-31.3],[14.5,-31.3],[14.5,-30.6],[24.7,-30.6],[24.7,-23.9],[37.3,-23.9],[37.3,-10],[37.8,-10],[37.8,12.7],[33.2,12.7],[33.2,29.5],[-34.1,29.5]]},{"z":7.8}]},
@@ -42,13 +41,44 @@
       {"name":"loading shed","box":[-23,29.4,0,-17.3,35,2.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The outline, wall heights, taller parapets, roof screen and low loading shed match the points, and the shed is better than today's tall block. Patch 1 is a rooftop air unit, one of many left out; the small curved entrance canopy at the south-east is also missing but is minor on a building this size.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          -10.06,
+          -21.78,
+          -7.47,
+          -18.53
+        ],
+        "named": {
+          "share": 0.84,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "eded59bb2f88f276ba09bd74af8b49d4e753026a5c8055f273e7acda73b074d6",
-      "today": "4012ada1775526ff42736fe1b81c15a1e0c6d2fa28e623bb89a06710a2d3cd00",
+      "shape": "2a4bb813e01edfcc0e27bdfa92e7c6a5893fa768fb40c32170fd5d6509da7720",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2a4bb813e01edfcc0e27bdfa92e7c6a5893fa768fb40c32170fd5d6509da7720",
+      "today": "4012ada1775526ff42736fe1b81c15a1e0c6d2fa28e623bb89a06710a2d3cd00",
+      "points": "d9ad29b968c7343f47e4671354f16d6c9a3738ffeeb5b51b5b5b6354e6ec84ad",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 307913,
+    "trees": null,
     "today": {
       "wallM": 0.433,
       "roofM": 0.445,
@@ -58,9 +88,6 @@
       "wallM": 0.169,
       "roofM": 0.276,
       "triangles": 206
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52758.893,24002.163],"angle":4.2},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.3,-15.3,15.3,15.2]},{"z":6.45},{"z":6.75,"rect":[-8,-15.3,8,15.2]},{"z":6.9,"rect":[-2.5,-15.3,2.5,15.2]}]},
@@ -31,13 +30,15 @@
       {"name":"door canopy","box":[-2.3,-16.2,2.8,2.4,-15.2,3.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f62bb3090247e9003ab4911454448897eb59c95d83ec2bfa245eb1d11c34d590",
+      "shape": "1b36d304fb343f205584f932d9f52224447f7d528b3ea82e51f38f07353de594",
       "today": "f90007547ab9dd42b4538eb84ff1a03c1252eca3a43f61c80dece820bb7d5aa0",
-      "points": "7a11d3f63739bf9c28869e042af7eae3a60ae019282b9ad9684752bc70c4c25c"
+      "points": "7a11d3f63739bf9c28869e042af7eae3a60ae019282b9ad9684752bc70c4c25c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 62499,
+    "trees": null,
     "today": {
       "wallM": 0.094,
       "roofM": 0.227,
@@ -47,9 +48,6 @@
       "wallM": 0.089,
       "roofM": 0.102,
       "triangles": 76
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

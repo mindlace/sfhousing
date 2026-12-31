@@ -20,7 +20,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53468.276,25119.387],"angle":4.3},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-9.5,-53.9],[24.4,-53.9],[24.4,41.2],[-36.3,41.2],[-36.3,4.8],[-2.2,4.8],[-2.2,-41.3],[-9.5,-41.3]]},{"z":20.8}]},
@@ -34,25 +33,24 @@
       {"name":"south stair tower parapet","levels":[{"z":24.5,"outline":[[-13.3,-53.9],[-1.2,-53.9],[-1.2,-48.2],[-9.3,-48.2],[-9.3,-46.4],[-13.3,-46.4]],"holes":[[[-12.6,-53.2],[-1.9,-53.2],[-1.9,-48.9],[-10,-48.9],[-10,-47.1],[-12.6,-47.1]]]},{"z":25.6}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "8772ee6dbfc722c4f671cbf052e7080c11e11f2e3ffe565bcd5c1f729d22ac5d",
+      "shape": "15f17aaea5a9d602712e2cedc3eea0d202c2f2803d2f54eca48b5617d9081b02",
       "today": "6bfa524bf54b60f3178928afd7c087b3bfa8da051ced31a169c73f5e38caeaa6",
-      "points": "0eca635e3c9ce8b8b2e68191f12162a8d982c7be291d07c4fec1d533313340b5"
+      "points": "0eca635e3c9ce8b8b2e68191f12162a8d982c7be291d07c4fec1d533313340b5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 343289,
+    "trees": null,
     "today": {
       "wallM": 1.066,
-      "roofM": 0.342,
+      "roofM": 0.337,
       "triangles": 242
     },
     "model": {
       "wallM": 0.267,
-      "roofM": 0.12,
+      "roofM": 0.119,
       "triangles": 212
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

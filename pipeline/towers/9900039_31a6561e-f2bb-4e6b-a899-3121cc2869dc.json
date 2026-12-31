@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51489.026,30775.966],"angle":26.7},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"northwest wing","levels":[{"z":0,"outline":[[-22.5,10.3],[-16,10.3],[-16,11.5],[-7.7,11.5],[-7.7,28],[-15.6,28],[-26.2,18.3],[-26.2,14.3]]},{"z":7.3},{"z":8.75,"outline":[[-22.4,10.3],[-16,10.3],[-16,11.5],[-7.7,11.5],[-7.7,24.05],[-14.4,24.05],[-22.5,16.65],[-22.5,10.4]]},{"z":11.2,"outline":[[-16.3,10.3],[-16,10.3],[-16,11.5],[-7.7,11.5],[-7.7,17.4],[-12.4,17.4],[-16.4,13.9],[-16.4,10.4]]}]},
@@ -44,13 +43,15 @@
       {"name":"party wall","box":[0.9,-26.6,8,1.4,-18.9,11.2]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4871d795395dfc93b535befc31ab36a88b321be9844500015a4e202cc1c21cdd",
+      "shape": "b6b7ac4dc0c94b618cb115509418775ba4f29399912d95e632ae526fb8574528",
       "today": "09d1b43b0184beebeacfcaf9f51a0a022a5dfc2af922de1f378fbedb0df16091",
-      "points": "22ea5bb1c3231ae1174404b80bf1eb4fbfcb6e43865f67429cb91738db71409a"
+      "points": "22ea5bb1c3231ae1174404b80bf1eb4fbfcb6e43865f67429cb91738db71409a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 217579,
+    "trees": null,
     "today": {
       "wallM": 0.509,
       "roofM": 0.84,
@@ -60,9 +61,6 @@
       "wallM": 0.283,
       "roofM": 0.198,
       "triangles": 424
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50000.137,25303.883],"angle":4.3},
-  "pastFootprintM": 0.5,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-84.3,-15.9],[-65.3,-15.9],[-65.3,14.7],[-31.8,12.6],[-31.8,11.6],[0.3,11.6],[0.3,30.73],[-84.3,36.1]]},{"z":14.55}]},
@@ -70,13 +69,29 @@
       {"name":"tower lantern","levels":[{"z":41,"outline":[[36.62,-15.6],[36.05,-15.03],[35.25,-15.03],[34.68,-15.6],[34.68,-16.4],[35.25,-16.97],[36.05,-16.97],[36.62,-16.4]]},{"z":42.8}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The domed tower, the small cupola, the gabled hall, both courts, the tiled front wings and the sunken roof in the east match the photo and the points. Only the thin mast on the dome (about 9 m) is left out, and the red band along the north wall is the higher ground beside it.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f5395ff240faee9112d9e6862adf56becbd278fabe608a95e181249f10e84331",
-      "today": "9f8a94eecc0cd83170f57e29de9bd44998e80d001123fc5e1f2074577084b2d0",
+      "shape": "77381f7e67b03af2c2839f465b4552d9f36556e0d370187614cea3434f09f994",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2f663ee44b22c1522907d887751832fb811c62d6ae9efaf072044cb935759d9d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "77381f7e67b03af2c2839f465b4552d9f36556e0d370187614cea3434f09f994",
+      "today": "9f8a94eecc0cd83170f57e29de9bd44998e80d001123fc5e1f2074577084b2d0",
+      "points": "2f663ee44b22c1522907d887751832fb811c62d6ae9efaf072044cb935759d9d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 933998,
+    "trees": null,
     "today": {
       "wallM": 0.632,
       "roofM": 1.24,
@@ -86,9 +101,6 @@
       "wallM": 0.325,
       "roofM": 0.19,
       "triangles": 1146
-    },
-    "pastFootprintM": 0.5,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

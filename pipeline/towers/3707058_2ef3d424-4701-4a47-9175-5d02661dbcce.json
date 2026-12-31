@@ -39,7 +39,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52191.094,28127.942],"angle":44.9},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"rect":[-35.75,-22.1,36.55,20.05],"holes":[[[3.6,-5.9],[8.7,-11.8],[19.5,-11.8],[25.1,-9.4],[25.1,6.6],[20,7.9],[8.8,7.9],[8.8,3.3],[3.6,3.3]]]},{"z":5.3}]},
@@ -161,13 +160,15 @@
       {"name":"sign at the corner","box":[-37.6,19.3,11,-35.75,20.05,24.3]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "4048e4dc08c6fff3fdeea83e8458fec4c2a61b3a5290ffb2b7e794ba293f9266",
+      "shape": "0e281d4782ad7750b41377d7ed15014e6ef285da07e73e6799a874061875cc01",
       "today": "0a53368e68e15272d8aeed4051482540165abc0229076f023f1d8fa2d72c1beb",
-      "points": "22eeb2819aa7bb120dc83dc80baf0ea9c922f23a40d210a67e6075789d845332"
+      "points": "22eeb2819aa7bb120dc83dc80baf0ea9c922f23a40d210a67e6075789d845332",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 530038,
+    "trees": null,
     "today": {
       "wallM": 0.927,
       "roofM": 0.606,
@@ -177,9 +178,6 @@
       "wallM": 0.195,
       "roofM": 0.162,
       "triangles": 1890
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": 0.415,
-    "pastSilentShare": 0.08
+    }
   }
 }

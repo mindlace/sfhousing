@@ -8,18 +8,32 @@
   ],
   "guesses": [
     {
-      "what": "galleries and stairs",
-      "value": "solid",
-      "why": "they are open decks and flights; the points show each deck and its rails"
+      "what": "thickness of the galleries, landings and flights, and the steps of the flights",
+      "value": "0.3 m, each flight one even slope",
+      "why": "the points show the tops, not the undersides nor single steps"
+    },
+    {
+      "what": "corner posts of the galleries and stairs",
+      "value": "0.3 m square, eight",
+      "why": "scattered points stand one over another at the outer corners of the west side and at one of the east; trees hide the other east corners, drawn alike, and none shows a width"
+    },
+    {
+      "what": "south end of the upper east gallery",
+      "value": "a deck at 7.6 m",
+      "why": "an awning hides it; its counterpart on the west side stands so"
     },
     {
       "what": "stacks",
       "value": "solid round shafts",
       "why": "the points show rings from 1.5 m to 13.3 m"
+    },
+    {
+      "what": "space under the two flues that rise to the stacks",
+      "value": "solid to the ground",
+      "why": "the points show their tops and their sides down to about 2 m; trees and the walls beside them hide what is lower"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55334.673,32612.744],"angle":28.2},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"rect":[-6.7,-10.5,5.5,8.1]},{"z":14.5}]},
@@ -27,35 +41,98 @@
       {"name":"north bay head","levels":[{"z":12.9,"rect":[-5,8.6,4,10.2]},{"z":14.6},{"z":16.9,"rect":[-3,8.6,1.9,10.2]}]},
       {"name":"roof house, north","box":[-3,7,14.3,1.9,10.2,16.9]},
       {"name":"roof house, south","box":[-3,2.9,14.3,1.9,7.1,16.6]},
-      {"name":"west gallery","box":[-7.9,-9.5,0,-6.5,8.1,6.9]},
-      {"name":"east gallery","box":[5.3,-9.5,0,6.7,8.1,6.9]},
-      {"name":"west stair","levels":[{"z":0,"rect":[-10.7,1.7,-6.5,8.1]},{"z":8.9},{"z":10.8,"rect":[-10.7,1.7,-6.5,3.4]}]},
-      {"name":"east stair","levels":[{"z":0,"rect":[5.3,-9.5,9.6,-3.2]},{"z":8.9},{"z":10.8,"rect":[5.3,-4.9,9.6,-3.2]}]},
+      {"name":"west gallery 1","box":[-7.9,-5.8,1.5,-6.6,4,1.8]},
+      {"name":"west gallery 1, steps south","levels":[{"z":1.5,"rect":[-7.9,-5.8,-6.6,-5.332]},{"z":2.57,"rect":[-7.9,-7.468,-6.6,-7]}]},
+      {"name":"west gallery 1, south end","box":[-7.9,-9.6,2.27,-6.6,-7,2.57]},
+      {"name":"west gallery 1, steps north","levels":[{"z":1.5,"rect":[-7.9,3.532,-6.6,4]},{"z":2.57,"rect":[-7.9,5.2,-6.6,5.668]}]},
+      {"name":"west gallery 1, north end","box":[-7.9,5.2,2.27,-6.6,8.1,2.57]},
+      {"name":"west gallery 2","box":[-7.9,-5.2,6.55,-6.6,3.9,6.85]},
+      {"name":"west gallery 2, steps south","levels":[{"z":6.55,"rect":[-7.9,-5.2,-6.6,-4.671]},{"z":7.87,"rect":[-7.9,-7.529,-6.6,-7]}]},
+      {"name":"west gallery 2, south end","box":[-7.9,-9.6,7.57,-6.6,-7,7.87]},
+      {"name":"west gallery 2, steps north","levels":[{"z":6.55,"rect":[-7.9,3.38,-6.6,3.9]},{"z":7.6,"rect":[-7.9,5.2,-6.6,5.72]}]},
+      {"name":"west gallery 2, north end","box":[-7.9,5.2,7.3,-6.6,8.1,7.6]},
+      {"name":"west stair, landing 1","box":[-9.25,-0.9,1.5,-7.8,0.8,1.8]},
+      {"name":"west stair, landing 2","box":[-10.7,5.95,4.9,-6.6,8.1,5.2]},
+      {"name":"west stair, landing 3","box":[-10.7,1.6,6.55,-7.8,3.4,6.85]},
+      {"name":"west stair, landing 4","box":[-10.7,6.6,8.55,-7.8,8.1,8.85]},
+      {"name":"west stair, landing 5","box":[-10.7,1.6,10.5,-6.6,3.4,10.8]},
+      {"name":"west stair, top platform","box":[-7.9,-1.8,10.5,-6.6,0.75,10.8]},
+      {"name":"west stair, flight 1","levels":[{"z":0,"rect":[-9.25,-3.3,-8,-2.9]},{"z":1.8,"rect":[-9.25,-0.9,-8,-0.5]}]},
+      {"name":"west stair, flight 2","levels":[{"z":1.5,"rect":[-9.25,0.346,-8,0.8]},{"z":5.2,"rect":[-9.25,5.95,-8,6.404]}]},
+      {"name":"west stair, flight 3","levels":[{"z":4.9,"rect":[-10.7,5.95,-9.35,6.414]},{"z":6.85,"rect":[-10.7,2.936,-9.35,3.4]}]},
+      {"name":"west stair, flight 4","levels":[{"z":6.55,"rect":[-9.25,2.92,-8,3.4]},{"z":8.85,"rect":[-9.25,6.6,-8,7.08]}]},
+      {"name":"west stair, flight 5","levels":[{"z":8.55,"rect":[-10.7,6.6,-9.35,7.092]},{"z":10.8,"rect":[-10.7,2.908,-9.35,3.4]}]},
+      {"name":"east gallery 1","box":[5.4,-5.4,1.5,6.75,4,1.8]},
+      {"name":"east gallery 1, steps south","levels":[{"z":1.5,"rect":[5.4,-5.4,6.75,-4.894]},{"z":2.57,"rect":[5.4,-7.206,6.75,-6.7]}]},
+      {"name":"east gallery 1, south end","box":[5.4,-9.5,2.27,6.75,-6.7,2.57]},
+      {"name":"east gallery 1, steps north","levels":[{"z":1.5,"rect":[5.4,3.55,6.75,4]},{"z":2.6,"rect":[5.4,5.2,6.75,5.65]}]},
+      {"name":"east gallery 1, north end","box":[5.4,5.2,2.3,6.75,8.1,2.6]},
+      {"name":"east gallery 2","box":[5.4,-5.2,6.55,6.75,3.9,6.85]},
+      {"name":"east gallery 2, steps south","levels":[{"z":6.55,"rect":[5.4,-5.2,6.75,-4.72]},{"z":7.6,"rect":[5.4,-6.88,6.75,-6.4]}]},
+      {"name":"east gallery 2, south end","box":[5.4,-9.5,7.3,6.75,-6.4,7.6]},
+      {"name":"east gallery 2, steps north","levels":[{"z":6.55,"rect":[5.4,3.432,6.75,3.9]},{"z":7.62,"rect":[5.4,5.1,6.75,5.568]}]},
+      {"name":"east gallery 2, north end","box":[5.4,5.1,7.32,6.75,8.1,7.62]},
+      {"name":"east stair, landing 1","box":[6.65,-2.2,1.5,8.1,-0.55,1.8]},
+      {"name":"east stair, landing 2","box":[5.4,-9.5,4.9,9.65,-7.4,5.2]},
+      {"name":"east stair, landing 3","box":[6.65,-4.9,6.55,9.65,-3.2,6.85]},
+      {"name":"east stair, landing 4","box":[6.65,-9.5,8.55,9.65,-8.05,8.85]},
+      {"name":"east stair, landing 5","box":[5.4,-4.9,10.5,9.65,-3.2,10.8]},
+      {"name":"east stair, top platform","box":[5.4,-2.1,10.5,6.75,0.75,10.8]},
+      {"name":"east stair, flight 1","levels":[{"z":0,"rect":[6.85,1.533,8.1,1.95]},{"z":1.8,"rect":[6.85,-0.967,8.1,-0.55]}]},
+      {"name":"east stair, flight 2","levels":[{"z":1.5,"rect":[6.85,-2.2,8.1,-1.741]},{"z":5.2,"rect":[6.85,-7.859,8.1,-7.4]}]},
+      {"name":"east stair, flight 3","levels":[{"z":4.9,"rect":[8.2,-7.855,9.65,-7.4]},{"z":6.85,"rect":[8.2,-4.9,9.65,-4.445]}]},
+      {"name":"east stair, flight 4","levels":[{"z":6.55,"rect":[6.85,-4.9,8.1,-4.428]},{"z":8.85,"rect":[6.85,-8.523,8.1,-8.05]}]},
+      {"name":"east stair, flight 5","levels":[{"z":8.55,"rect":[8.2,-8.535,9.65,-8.05]},{"z":10.8,"rect":[8.2,-4.9,9.65,-4.415]}]},
+      {"name":"west post 1","box":[-10.7,1.6,0,-10.4,1.9,10.7]},
+      {"name":"west post 2","box":[-10.7,7.8,0,-10.4,8.1,8.75]},
+      {"name":"west post 3","box":[-7.9,7.8,0,-7.6,8.1,8.75]},
+      {"name":"west post 4","box":[-7.9,-9.6,0,-7.6,-9.3,7.77]},
+      {"name":"east post 1","box":[9.35,-3.5,0,9.65,-3.2,10.7]},
+      {"name":"east post 2","box":[9.35,-9.5,0,9.65,-9.2,8.75]},
+      {"name":"east post 3","box":[6.45,-9.5,0,6.75,-9.2,8.75]},
+      {"name":"east post 4","box":[6.45,7.8,0,6.75,8.1,7.52]},
       {"name":"south west head","box":[-5.4,-11.3,13.6,-3.3,-7.2,15.8]},
       {"name":"south east head","box":[2.5,-11.3,13.6,4.7,-7.2,15.8]},
       {"name":"west stack","curved":true,"levels":[{"z":0,"outline":[[-7.05,12],[-7.21,12.5],[-7.64,12.81],[-8.16,12.81],[-8.59,12.5],[-8.75,12],[-8.59,11.5],[-8.16,11.19],[-7.64,11.19],[-7.21,11.5]]},{"z":13.3}]},
-      {"name":"east stack","curved":true,"levels":[{"z":0,"outline":[[7.65,12],[7.49,12.5],[7.06,12.81],[6.54,12.81],[6.11,12.5],[5.95,12],[6.11,11.5],[6.54,11.19],[7.06,11.19],[7.49,11.5]]},{"z":13.3}]}
+      {"name":"east stack","curved":true,"levels":[{"z":0,"outline":[[7.65,12],[7.49,12.5],[7.06,12.81],[6.54,12.81],[6.11,12.5],[5.95,12],[6.11,11.5],[6.54,11.19],[7.06,11.19],[7.49,11.5]]},{"z":13.3}]},
+      {"name":"west flue house","levels":[{"z":0,"rect":[-5.25,10.1,-3,12.95]},{"z":2.75},{"z":3.6,"rect":[-5.25,12.85,-3,12.95]}]},
+      {"name":"west flue","levels":[{"z":0,"rect":[-7.6,11.3,-5.15,12.7]},{"z":2.95},{"z":4.35,"rect":[-7.6,11.3,-6.7,12.7]}]},
+      {"name":"east flue house","levels":[{"z":0,"rect":[1.95,10.1,4.15,12.95]},{"z":2.75},{"z":3.6,"rect":[1.95,12.85,4.15,12.95]}]},
+      {"name":"east flue","levels":[{"z":0,"rect":[4.05,11.3,6.5,12.7]},{"z":2.95},{"z":4.35,"rect":[5.6,11.3,6.5,12.7]}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The block, the raised trapezoid frame at the north, both open stairs with their galleries and the two free-standing stacks with their flues stand where the points and the 2023 photo show them; today's shape makes solid blocks of the stairs. The red at the edges is mostly the trees and palms, and only railings and small roof units are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "6067f3d6d0962d51e7a596d2995aa7da6ab2eee5804bd1c2621f5f2170e544f9",
-      "today": "a981e5a00d3a1b776c046969ee57f4bce96ec4f004421ae83143afab6f36b710",
+      "shape": "1730e21e4d2cc4e543956d154819dd45a50b32e3e0c9747e98d6dfd0fef9d247",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b840a93f87b298c6d1d78b1381fc8d95afea8be7f4eee80d05e6ae62bb9467f5"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "1730e21e4d2cc4e543956d154819dd45a50b32e3e0c9747e98d6dfd0fef9d247",
+      "today": "a981e5a00d3a1b776c046969ee57f4bce96ec4f004421ae83143afab6f36b710",
+      "points": "b840a93f87b298c6d1d78b1381fc8d95afea8be7f4eee80d05e6ae62bb9467f5",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 43410,
+    "points": 44376,
+    "trees": null,
     "today": {
-      "wallM": 0.569,
-      "roofM": 0.65,
+      "wallM": 0.57,
+      "roofM": 0.651,
       "triangles": 216
     },
     "model": {
-      "wallM": 0.304,
-      "roofM": 0.408,
-      "triangles": 260
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+      "wallM": 0.241,
+      "roofM": 0.406,
+      "triangles": 1114
+    }
   }
 }

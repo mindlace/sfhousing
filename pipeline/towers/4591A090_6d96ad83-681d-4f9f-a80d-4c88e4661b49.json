@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55201.418,20650.41],"angle":34.6},
-  "pastFootprintM": 1.1,
   "shape": {
     "solids": [
       {"name":"low walls","levels":[{"z":0,"outline":[[-27.4,-22.9],[-25.5,-22.9],[-25.5,-32.1],[-20.2,-32.1],[-20.2,-33.7],[21.4,-33.7],[21.4,-27.6],[27.7,-27.6],[27.7,-3.1],[21.4,1.9],[21.4,23.5],[15.4,23.5],[13.7,38.1],[10.3,38.1],[10.3,41.5],[-0.8,41.5],[-0.8,35.2],[4.9,35.2],[4.9,-3.2],[-27.4,-3.2]]},{"z":3}]},
@@ -41,13 +40,29 @@
       {"name":"court shed south","levels":[{"z":0,"outline":[[-5.1,5.4],[4.9,5.4],[4.9,11.8],[-5.1,11.8]]},{"z":2.8}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The low U-shaped building with its two raised, slightly pitched halls, the step at the end of the higher one and the court sheds follows the points everywhere. Only holes in the decayed roof and small vents are not drawn.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "034b5b20ee1a72ff041d78caaa6f179f33d77d8eeeaf5906289dc19a997c4e01",
-      "today": "2d63fad0808a0859cd2ee6e98676157655ca500d6b8645a3be2d3c42b821ea85",
+      "shape": "201a6a518e04e130ea6c580b95c672aeac9c631cb599aecbe382e08d28db19ee",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "db0cdc1eefda50071424ce1104e6a6d07679549c0e2b1ea0ee5ad848451d689f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "201a6a518e04e130ea6c580b95c672aeac9c631cb599aecbe382e08d28db19ee",
+      "today": "2d63fad0808a0859cd2ee6e98676157655ca500d6b8645a3be2d3c42b821ea85",
+      "points": "db0cdc1eefda50071424ce1104e6a6d07679549c0e2b1ea0ee5ad848451d689f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 339717,
+    "trees": null,
     "today": {
       "wallM": 0.534,
       "roofM": 0.536,
@@ -57,9 +72,6 @@
       "wallM": 0.131,
       "roofM": 0.085,
       "triangles": 302
-    },
-    "pastFootprintM": 1.1,
-    "pastSupportM": 0.053,
-    "pastSilentShare": 0
+    }
   }
 }

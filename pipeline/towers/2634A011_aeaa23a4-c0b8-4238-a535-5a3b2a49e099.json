@@ -72,7 +72,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47325.769,25364.836],"angle":19.7},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"floors","box":[-18.4,-17.12,0,15.7,17.05,59.95]},
@@ -155,13 +154,44 @@
       {"name":"deck plant","box":[4.7,-1.85,61,6.3,0.05,63.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "Patch 1 and the band round the south and east edges are temporary white sheeting on scaffolding, plain in the 2023 photo and gone in 2025, so it is right to leave it out. The ledges on every floor, the taller east shaft and the roof plant and ducts agree with the points and the 2025 photo.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 43.56,
+        "bounds": [
+          13.17,
+          -15.77,
+          16.67,
+          -3.27
+        ],
+        "named": {
+          "share": 0.7,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "252a907dab4e616243b27401f2ef7f25f221b59ba1041fe3193719bf5354f630",
-      "today": "a76c071df8374bfa3c1ba2fb878ff61afe6338355a8d7f6f5d1250df0199b1f8",
+      "shape": "92bf5dd2923b8ffaa6807c7dac8ce12ae64bd690d6a0736779df65369d5b6728",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8a64ffb12ab3c31633d33935917fdedc6a3f882eb87dfb5605a45c9ecd542837"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "92bf5dd2923b8ffaa6807c7dac8ce12ae64bd690d6a0736779df65369d5b6728",
+      "today": "a76c071df8374bfa3c1ba2fb878ff61afe6338355a8d7f6f5d1250df0199b1f8",
+      "points": "8a64ffb12ab3c31633d33935917fdedc6a3f882eb87dfb5605a45c9ecd542837",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 207885,
+    "trees": null,
     "today": {
       "wallM": 0.554,
       "roofM": 0.861,
@@ -171,9 +201,6 @@
       "wallM": 0.263,
       "roofM": 0.282,
       "triangles": 2422
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

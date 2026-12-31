@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52801.609,25789.769],"angle":4.4},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"deck","levels":[{"z":0,"outline":[[-36.3,-32.4],[36,-32.4],[36,-5],[28.3,-5],[28.3,21],[27.1,24],[24.5,25.2],[-10.2,25.2],[-10.2,33.4],[-36.3,33.4]]},{"z":7.1}]},
@@ -46,13 +45,40 @@
       {"name":"stair house","box":[-36.3,17,6,-32.8,23,10]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parking deck, the ramp round its north-east corner, the parapets and the stair opening match the points and photos, where today's shape is a plain block. Patch 1 is a stair house that was an open frame in 2023 and stands roofed in the 2025 photo; the high points over the ramp's edge and at the south-west are building-site objects.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 19,
+        "bounds": [
+          -36.3,
+          17.16,
+          -33.05,
+          22.41
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "f8dcb6c2c4ebbbe2653ca54c1cc69374b0b7d0c036cfa497f62d591f6752a58e",
-      "today": "3a3c941b7b0d06a4a624f1445620ceacae9b6609103f00bbfec4935a77c699e8",
+      "shape": "8a43a9a1f60f8c266fccf0b04db93a85a2fbf0a3ea4aca9970dc714d769ed40f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "655b7bb01ac4e6be35015dd6cc9d54e06dd9c3a9aa88fe35a7784b66bb2448a4"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "8a43a9a1f60f8c266fccf0b04db93a85a2fbf0a3ea4aca9970dc714d769ed40f",
+      "today": "3a3c941b7b0d06a4a624f1445620ceacae9b6609103f00bbfec4935a77c699e8",
+      "points": "655b7bb01ac4e6be35015dd6cc9d54e06dd9c3a9aa88fe35a7784b66bb2448a4",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 331763,
+    "trees": null,
     "today": {
       "wallM": 1.008,
       "roofM": 0.309,
@@ -62,9 +88,6 @@
       "wallM": 0.478,
       "roofM": 0.177,
       "triangles": 218
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

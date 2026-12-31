@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51464.024,28302.241],"angle":9},
-  "pastFootprintM": 0.9,
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-11,-10.6],[10,-10.6],[10,12.4],[-10.3,12.4],[-10.3,-0.2],[-11,-0.2]]},{"z":21.1}]},
@@ -30,13 +29,44 @@
       {"name":"penthouse","box":[-5.9,-4.3,20.9,-2.3,0.8,24.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block, stair house, sloped front roof, curved front parapet and low rear part match the points and photo. The high points are the walls of the tall neighbours; patch 1 is low clutter or a small structure under 3 m in the rear yard, and the rear band is thin and looks like a fire stair.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          4.44,
+          -13.96,
+          6.94,
+          -10.86
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "c0ef7bcc5c66225d887c0d0ffaeaaf0e2538bbf045f1a98246b97aa2c8352096",
-      "today": "c067fddb849bdf1f647b949980dd8c45fe7a42cba9b54ccadd95a3cc9b34e2b3",
+      "shape": "9e219687b523ae619071aa2f42a73f612f0823ec873147a72b909e7ab0f89ad5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "34139728941eba8da7aa80822854133a23554e01bac3d40d9f99557facc6f67e"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9e219687b523ae619071aa2f42a73f612f0823ec873147a72b909e7ab0f89ad5",
+      "today": "c067fddb849bdf1f647b949980dd8c45fe7a42cba9b54ccadd95a3cc9b34e2b3",
+      "points": "34139728941eba8da7aa80822854133a23554e01bac3d40d9f99557facc6f67e",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 55675,
+    "trees": null,
     "today": {
       "wallM": 0.489,
       "roofM": 0.807,
@@ -46,9 +76,6 @@
       "wallM": 0.27,
       "roofM": 0.639,
       "triangles": 132
-    },
-    "pastFootprintM": 0.9,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

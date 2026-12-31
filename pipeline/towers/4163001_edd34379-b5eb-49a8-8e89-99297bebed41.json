@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52652.908,24686.005],"angle":4.4},
-  "pastFootprintM": 1.6,
   "shape": {
     "solids": [
       {"name":"vaulted hall","levels":[{"z":0,"rect":[-31,-14,8.5,14]},{"z":2.8,"rect":[-31,-13.25,8.5,13.25]},{"z":5.3,"rect":[-31,-12.05,8.5,12.05]},{"z":8,"rect":[-31,-9.85,8.5,9.85]},{"z":10,"rect":[-31,-7.2,8.5,7.2]},{"z":11.2,"rect":[-31,-4.5,8.5,4.5]},{"z":11.85,"rect":[-31,-1.7,8.5,1.7]}]},
@@ -39,13 +38,15 @@
       {"name":"entrance box","levels":[{"z":0,"outline":[[33,5.6],[36.4,4.7],[37,6.2],[33.4,7.1]]},{"z":6.2}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "6953e7cff895478621b1165cee834763fcf1fbe0c8a72aded2c3a7257ce2bc27",
+      "shape": "49d9aab2434d0ebe00ef2d462d129515b4df4477c329c3b5001d11504a4c1db8",
       "today": "2953f76536900f3ddce275a1333e85970f48555df68be0a0013e3236f360ec20",
-      "points": "ed8e0bd07e49b8ed1a299a030a47f866791c63012a41447a91c94fd633de16d1"
+      "points": "ed8e0bd07e49b8ed1a299a030a47f866791c63012a41447a91c94fd633de16d1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 150221,
+    "trees": null,
     "today": {
       "wallM": 0.531,
       "roofM": 0.88,
@@ -55,9 +56,6 @@
       "wallM": 0.287,
       "roofM": 0.081,
       "triangles": 314
-    },
-    "pastFootprintM": 1.6,
-    "pastSupportM": 0.153,
-    "pastSilentShare": 0.06
+    }
   }
 }

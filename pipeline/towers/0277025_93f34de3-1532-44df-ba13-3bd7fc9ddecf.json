@@ -36,7 +36,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50944.085,28398.758],"angle":9.2},
-  "pastFootprintM": 8,
   "outside": [
     {
       "part": "podium N",
@@ -776,13 +775,15 @@
       {"name":"E shaft NE","box":[40.6,-1.5,0,43.1,4.2,21.7]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "9080f7958cf5b6ffc99f90f355ef2db6044ae8d46793db412046d1a1a803bead",
+      "shape": "f97517da5b2ad80b98ad8c880d31243ab722a5c2d5612ca3b88dd1c2b4f61c77",
       "today": "3e47edf4df97723757870a9a4f9c5b0e1cb786a479ad4318e5feb19b8394335d",
-      "points": "d0fcda43c196960c88aa5b424e2ae129e2c77d7e624e1c282225b6bbf1805dd6"
+      "points": "d0fcda43c196960c88aa5b424e2ae129e2c77d7e624e1c282225b6bbf1805dd6",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 699900,
+    "trees": null,
     "today": {
       "wallM": 0.624,
       "roofM": 0.768,
@@ -792,9 +793,6 @@
       "wallM": 0.112,
       "roofM": 0.186,
       "triangles": 10450
-    },
-    "pastFootprintM": 8,
-    "pastSupportM": 0.165,
-    "pastSilentShare": 0.08
+    }
   }
 }

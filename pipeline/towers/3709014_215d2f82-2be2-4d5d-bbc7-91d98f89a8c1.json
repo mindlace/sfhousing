@@ -48,7 +48,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52566.763,28574.574],"angle":44.9},
-  "pastFootprintM": 3,
   "shape": {
     "solids": [
       {"name":"ground floor","box":[-20.7,-28.6,0,17.95,30.9,5.3]},
@@ -183,13 +182,15 @@
       {"name":"cooling towers","box":[-4.45,-9.25,148.7,1.75,5.4,154.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "0cf39cf35cb696dff4f1d4593e316129290c7613b8f47a295045d79c34ea190a",
+      "shape": "94557eccbc3c0abde661d9d02f210feb5af63b7038a640414e30dce3b0a270cd",
       "today": "607b2fa241645a5d798bac750ae455a880316006c86b9cd3c4fae494feef1726",
-      "points": "d529b0c036e5e3eb0bade8927c74534a845a9557099fd5404366350867b7e535"
+      "points": "d529b0c036e5e3eb0bade8927c74534a845a9557099fd5404366350867b7e535",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 585364,
+    "trees": null,
     "today": {
       "wallM": 1.251,
       "roofM": 0.439,
@@ -199,9 +200,6 @@
       "wallM": 0.062,
       "roofM": 0.165,
       "triangles": 20654
-    },
-    "pastFootprintM": 3,
-    "pastSupportM": 0.134,
-    "pastSilentShare": 0.29
+    }
   }
 }

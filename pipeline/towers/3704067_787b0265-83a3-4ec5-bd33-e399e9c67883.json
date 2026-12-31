@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51545.288,27562.243],"angle":44.9},
-  "pastFootprintM": 4.1,
   "shape": {
     "solids": [
       {"name":"tower, street floor","levels":[{"z":0,"outline":[[-10,1.45],[1.45,1.45],[1.45,15.3],[6.25,15.3],[6.25,28.85],[-10,28.85]]},{"z":5.6}]},
@@ -68,13 +67,15 @@
       {"name":"stair passage","box":[3.5,1.2,11,6.25,2.2,15.95]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "3cab806332a81e86240754918e0752a059c060971691bf76ec900af2bb9fd53a",
+      "shape": "f28ce78ff953b99475d2d7643daacfb3dc9a6a93061dc74ad581bf7ce089a414",
       "today": "374a3d7bc2d2660432aeef3d8a697e6c0421cba61c006fff17017389c1a4820e",
-      "points": "cc4a7b67ee1d8a44ae1a2aa06d0151e40fd88d0b71b06ff1565109412df24b73"
+      "points": "cc4a7b67ee1d8a44ae1a2aa06d0151e40fd88d0b71b06ff1565109412df24b73",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 141704,
+    "trees": null,
     "today": {
       "wallM": 0.382,
       "roofM": 1.028,
@@ -84,9 +85,6 @@
       "wallM": 0.102,
       "roofM": 0.289,
       "triangles": 4886
-    },
-    "pastFootprintM": 4.1,
-    "pastSupportM": 0.228,
-    "pastSilentShare": 0.08
+    }
   }
 }

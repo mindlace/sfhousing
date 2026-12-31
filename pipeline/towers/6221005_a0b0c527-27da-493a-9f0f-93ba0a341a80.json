@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51326.283,20187.874],"angle":-18.8},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"rect":[-34.1,-30.5,13.8,30.6]},{"z":7.3},{"z":7.3,"rect":[-34.1,-30.5,13.8,30.6],"holes":[[[-22,-8.8],[1.8,-8.8],[1.8,-2.5],[-22,-2.5]]]},{"z":11.6}]},
@@ -40,13 +39,29 @@
       {"name":"plant","box":[10.5,3,11.6,14.5,5.4,13.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courtyard, the sloped roof monitor, the link and the gym with its roof beams all stand where the photo and the points show them. Only rooftop equipment and a small roof well near x 9, y 11 are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "a09422a7fdeaa1d5118793a162a565beaf2cb9eaf8cf68ded436c03bad25e892",
-      "today": "d0470557b4022d558900ce184aa77cf405c937c8cb50bdd4b0c017e75e45d3a5",
+      "shape": "07a34eab8d8241c7ffa577e2da0d92f2fb15d9b37b22e8edb2ba436ad0d3f1de",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "857414094d42d5d83d54303e409d6b0fa23bbfd823404da2aad93ad9c2357492"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "07a34eab8d8241c7ffa577e2da0d92f2fb15d9b37b22e8edb2ba436ad0d3f1de",
+      "today": "d0470557b4022d558900ce184aa77cf405c937c8cb50bdd4b0c017e75e45d3a5",
+      "points": "857414094d42d5d83d54303e409d6b0fa23bbfd823404da2aad93ad9c2357492",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 432759,
+    "trees": null,
     "today": {
       "wallM": 0.517,
       "roofM": 0.399,
@@ -56,9 +71,6 @@
       "wallM": 0.135,
       "roofM": 0.178,
       "triangles": 442
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -26,7 +26,6 @@ const written = (solids: unknown, over: object = {}, format = 'sfh-shape/3') => 
   sources: ['LiDAR'],
   guesses: [],
   frame: { crs: 'EPSG:7131', origin: [52815.284, 28415.071], angle: 44.9 },
-  pastFootprintM: 0,
   shape: { solids, ...over }
 });
 const read = (...solids: unknown[]): ShapeFile =>

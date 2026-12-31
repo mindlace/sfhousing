@@ -26,7 +26,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52541.886,28530.19],"angle":44.9},
-  "pastFootprintM": 5.2,
   "shape": {
     "solids": [
       {"name":"glass, middle 1","levels":[{"z":0,"rect":[-14.3,-17.63,19.93,1.48]},{"z":28.05,"rect":[-14.3,-17.63,19.93,1.48]},{"z":29.5,"rect":[-14.3,-17.63,18.53,1.48]},{"z":32.05,"rect":[-14.3,-17.63,18.53,1.48]},{"z":33.5,"rect":[-14.3,-17.63,17.13,1.48]},{"z":36,"rect":[-14.3,-17.63,17.13,1.48]},{"z":37.6,"rect":[-14.3,-17.63,15.73,1.48]},{"z":79.55,"rect":[-14.3,-17.63,15.73,1.48]},{"z":81,"rect":[-12.9,-17.63,14.33,1.48]},{"z":87.55,"rect":[-12.9,-17.63,14.33,1.48]},{"z":90.05,"rect":[-10.5,-17.63,11.9,1.48]},{"z":94.4,"rect":[-10.5,-17.63,11.9,1.48]}]},
@@ -1033,13 +1032,50 @@
       {"name":"south strip 1","box":[-13.7,-38.1,0,21.9,-36,5.75]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The stepped tower and its lower wing have the right heights, setbacks and window grid; today's shape is far too tall. Patches 1 and 2 are the stepped, glazed bays on the shaded +x side, which the photo shows and the beams missed; the thin red bands on the roofs are window-washing cranes and the one at -y is the neighbour's edge.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 31,
+        "bounds": [
+          14.75,
+          -8.81,
+          20.53,
+          1.44
+        ]
+      },
+      {
+        "kind": "no-points",
+        "areaM2": 10.94,
+        "bounds": [
+          13.03,
+          -2.56,
+          17.66,
+          0.69
+        ]
+      }
+    ],
     "hashes": {
-      "shape": "3ff59d2823edd97dadff3841d59dd91fc0d3f49caadf0f1c8db1d7f628baee62",
-      "today": "11d0d80c3f8560ead483d1782e6310d280c16e990c1c5951c2f7e03cbe787e53",
+      "shape": "0a417cbc0a3f01c073ae4bdb96bb458d7d40ec653a5b1444d2976f63171a8edb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "59ac2c15a3c9f3f4c7c68df8e3c37ab744f172aaf452914bd71769dea76ad608"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0a417cbc0a3f01c073ae4bdb96bb458d7d40ec653a5b1444d2976f63171a8edb",
+      "today": "11d0d80c3f8560ead483d1782e6310d280c16e990c1c5951c2f7e03cbe787e53",
+      "points": "59ac2c15a3c9f3f4c7c68df8e3c37ab744f172aaf452914bd71769dea76ad608",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 431953,
+    "trees": null,
     "today": {
       "wallM": 1.522,
       "roofM": 2.315,
@@ -1049,9 +1085,6 @@
       "wallM": 0.12,
       "roofM": 0.224,
       "triangles": 21758
-    },
-    "pastFootprintM": 5.2,
-    "pastSupportM": 0.425,
-    "pastSilentShare": 0.48
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51782.176,25812.091],"angle":4.4},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-20.9,-20.6],[-4,-20.6],[-4,-6.6],[-20.9,-6.6]]},{"z":6.6866666666666665},{"z":9.236666666666666,"outline":[[-20.9,-13.75],[-4,-13.75],[-4,-13.649999999999999],[-20.9,-13.649999999999999]]}]},
@@ -47,13 +46,29 @@
       {"name":"stair head","box":[-20.9,-3.5,0,-17.4,0,10]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The taller west front, flat hall and gabled south hall match the photo and the points, and today's shape has no gable. The north hall's east wall stands about 0.9 m too far in over 26 m and one row of low skylights is left out, neither of which would be noticed from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "ab4be89e4dd6bf308327496e53c82913a84717a3d2f98e188a3fa1cac5cede65",
-      "today": "403d9fa594e3d07ca1f3d7112d6dabe1f83d60b21cfcc76a6fa2be9e5660c889",
+      "shape": "fdd4b0f688dd3c7e87a17227e15d8c4435839ce9df9b15d775be1d4947d420ad",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b783fcc7b2288521d767f5646291bbd3360150eb1746d2eb9fa20fc0986ba40c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fdd4b0f688dd3c7e87a17227e15d8c4435839ce9df9b15d775be1d4947d420ad",
+      "today": "403d9fa594e3d07ca1f3d7112d6dabe1f83d60b21cfcc76a6fa2be9e5660c889",
+      "points": "b783fcc7b2288521d767f5646291bbd3360150eb1746d2eb9fa20fc0986ba40c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 227047,
+    "trees": null,
     "today": {
       "wallM": 0.342,
       "roofM": 0.543,
@@ -63,9 +78,6 @@
       "wallM": 0.271,
       "roofM": 0.128,
       "triangles": 376
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

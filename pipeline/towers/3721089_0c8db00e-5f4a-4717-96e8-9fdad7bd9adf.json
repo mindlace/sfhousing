@@ -38,7 +38,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52471.194,28222.845],"angle":44.8},
-  "pastFootprintM": 2.5,
   "outside": [
     {
       "part": "canopy",
@@ -127,13 +126,29 @@
       {"name":"rear wing, parapet","box":[0.3,-28.55,27.1,8.8,-27.9,27.5]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The slim curved tower, its 47 m and 20 m steps, the lower Minna Street front and the ledges match the points and the photo, much better than today's ribbed walls. The overlap with the purple neighbour is about 0.6 m along a shared wall, and the high points at +x are that neighbour's crown.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "f28a6c5edbf6c485383aeb9b112a7987128d29760accf797c9afd77381bf11de",
-      "today": "ec0ebf28804df4985e6f2acefe611973790fc071bf5a1c10dc2275bb3bb19ba6",
+      "shape": "5056723ec642d3faa2fece49b9813880c2ef174e434e23955bb9a881e89ca840",
+      "outside": "bd056d1e28a082b3c81635d2bbbf8fdbd7b95fdc4e732e35ba56ddc742731e2d",
       "points": "eadc92aafa4ca00ea275eb9610e0dcbe22254ccb3ed5315e69bbe9a4d317cbe8"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5056723ec642d3faa2fece49b9813880c2ef174e434e23955bb9a881e89ca840",
+      "today": "ec0ebf28804df4985e6f2acefe611973790fc071bf5a1c10dc2275bb3bb19ba6",
+      "points": "eadc92aafa4ca00ea275eb9610e0dcbe22254ccb3ed5315e69bbe9a4d317cbe8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 171671,
+    "trees": null,
     "today": {
       "wallM": 0.524,
       "roofM": 0.515,
@@ -143,9 +158,6 @@
       "wallM": 0.161,
       "roofM": 0.278,
       "triangles": 1960
-    },
-    "pastFootprintM": 2.5,
-    "pastSupportM": 0.172,
-    "pastSilentShare": 0.1
+    }
   }
 }

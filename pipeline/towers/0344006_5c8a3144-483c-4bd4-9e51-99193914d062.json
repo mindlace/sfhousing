@@ -19,8 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51193.869,27601.017],"angle":9.1},
-  "pastFootprintM": 1.2,
-  "accepted": "owner, 2026-12-25",
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"rect":[-11.2,-7.45,12.55,7.5]},{"z":11}]},
@@ -34,13 +32,72 @@
       {"name":"rear lean-to","box":[12.4,-7.45,0,13.8,-3,7.25]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 11.31,
+        "bounds": [
+          9.21,
+          4.52,
+          13.21,
+          7.27
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.06,
+        "bounds": [
+          -9.54,
+          -1.23,
+          -5.79,
+          2.52
+        ],
+        "named": {
+          "share": 0.92,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "whose",
+        "areaM2": 9.81,
+        "bounds": [
+          9.21,
+          0.02,
+          12.96,
+          2.52
+        ],
+        "named": {
+          "share": 0.9,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "5f78d78f25321462e5d3ef7a8cf199c7bcc229ccc16a0d36b1ad737f398a389c",
-      "today": "db31828a1eef7f9c6d4816a86f0c9a46e155de0ae8881a2a3a4dae530c18190a",
+      "shape": "add57408b0e77274594c00651066fbbec5946361db01b9e370019eb207bfd36b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "4eabbd46ee186daa5eefef054a1c823d9e2f8d902c5f5200dc33bbc2fcffbab1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "add57408b0e77274594c00651066fbbec5946361db01b9e370019eb207bfd36b",
+      "today": "db31828a1eef7f9c6d4816a86f0c9a46e155de0ae8881a2a3a4dae530c18190a",
+      "points": "4eabbd46ee186daa5eefef054a1c823d9e2f8d902c5f5200dc33bbc2fcffbab1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 37781,
+    "trees": null,
     "today": {
       "wallM": 0.445,
       "roofM": 0.284,
@@ -50,9 +107,6 @@
       "wallM": 0.411,
       "roofM": 0.698,
       "triangles": 156
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.191,
-    "pastSilentShare": 0
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49341.696,27092.33],"angle":9.2},
-  "pastFootprintM": 3.1,
   "outside": [
     {
       "part": "south link",
@@ -29,13 +28,15 @@
       {"name":"south link","box":[-8.4,-23.2,0,1.6,-20,4.85]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "466d32bfc952e7f3cb51e06f7c233b41d2d12558337242e7f2fc35ab10afa13e",
+      "shape": "3710349c8eccd2847ab2fda8a29de9e1ce8a19cdefbb6d4d2a6a47cb89690146",
       "today": "c8799ebde009778c1389509b422fef060f11d5e9d5a88d402da775598471b1bb",
-      "points": "d2670a9d8839ea28fe9bc26a27322893e719f67b5777dc58fe95d36a7f4d4623"
+      "points": "d2670a9d8839ea28fe9bc26a27322893e719f67b5777dc58fe95d36a7f4d4623",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 80363,
+    "trees": null,
     "today": {
       "wallM": 0.216,
       "roofM": 0.217,
@@ -45,9 +46,6 @@
       "wallM": 0.12,
       "roofM": 0.113,
       "triangles": 72
-    },
-    "pastFootprintM": 3.1,
-    "pastSupportM": 0.286,
-    "pastSilentShare": 0
+    }
   }
 }

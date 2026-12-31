@@ -8,19 +8,20 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[53413.465,24352.25],"angle":4.3},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-7.4,-30.45,7.9,30.3]},{"z":7.43},{"z":7.77,"rect":[-7.4,-30.45,-7.300000000000001,30.3]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "d4033c0ab998ee6db9281d4c02dc3b75b3eb95a4be2d1ea4fd169c89e96c3048",
+      "shape": "3159e3cb794f52d43d396b5cc7caaeda5c087c7f70043f897171556ddbd1be15",
       "today": "83cc95d402cee82e1195ec1c08be5c9c2f7eb3f7cbc6e6963b050029975a1bf1",
-      "points": "619d255cee2c168519213c50c76d7d46d423db13390b4af6448b8f3b16d335f2"
+      "points": "619d255cee2c168519213c50c76d7d46d423db13390b4af6448b8f3b16d335f2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 103420,
+    "trees": null,
     "today": {
       "wallM": 0.282,
       "roofM": 0.054,
@@ -30,9 +31,6 @@
       "wallM": 0.08,
       "roofM": 0.042,
       "triangles": 16
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

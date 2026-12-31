@@ -30,7 +30,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51766.971,27633.463],"angle":44.9},
-  "pastFootprintM": 5,
   "shape": {
     "solids": [
       {"name":"basement","levels":[{"z":0,"outline":[[-25,-33.9],[-13.7,-33.9],[-13.7,-30.1],[13,-30.1],[13,-33.9],[24.4,-33.9],[24.4,-22.6],[20.6,-22.6],[20.6,-9.6],[27.8,-9.6],[27.8,8.5],[20.6,8.5],[20.6,21.3],[24.4,21.3],[24.4,32.8],[13,32.8],[13,29.1],[-13.9,29.1],[-13.9,32.8],[-25,32.8],[-25,8.5],[-28.6,8.5],[-28.6,-9.6],[-25,-9.6]],"holes":[[[-13.7,-16.3],[-0.9,-16.3],[-0.9,15.2],[-13.7,15.2]]]},{"z":3.65}]},
@@ -66,13 +65,29 @@
       {"name":"north chimney cap","box":[-21.8,3.4,29.9,-17.2,7.8,31.7]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courtyard, both tall chimneys, the pitched centre roofs, the cornice and the columned portico with its steps all agree with the points and photos. Today's shape has no court and one chimney; the red band on the south side is planting.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "cb0961fcf81ad5da8fd10a86841d342fbb972356721704e4ba2f1d2612003b1f",
-      "today": "f3f41461f4fcea0b60e60dbc25eac67bdaf1995adb535d9f6c02888755f150b4",
+      "shape": "2ba1d43e14bf8428ab0054e88613bd965e13d38f2ac5a332e0b6458ecfd76660",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "b226b6d681ca731ea4ff28f639b7234bc6398def49f7c365c2fdbbd62da9520f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "2ba1d43e14bf8428ab0054e88613bd965e13d38f2ac5a332e0b6458ecfd76660",
+      "today": "f3f41461f4fcea0b60e60dbc25eac67bdaf1995adb535d9f6c02888755f150b4",
+      "points": "b226b6d681ca731ea4ff28f639b7234bc6398def49f7c365c2fdbbd62da9520f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 390531,
+    "trees": null,
     "today": {
       "wallM": 2.103,
       "roofM": 0.631,
@@ -82,9 +97,6 @@
       "wallM": 0.159,
       "roofM": 0.147,
       "triangles": 1066
-    },
-    "pastFootprintM": 5,
-    "pastSupportM": 0.368,
-    "pastSilentShare": 0.31
+    }
   }
 }

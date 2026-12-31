@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50417.798,28128.534],"angle":9.1},
-  "pastFootprintM": 0.1,
   "shape": {
     "solids": [
       {"name":"infill","box":[-3.2,-18.4,0,3.2,18.4,7.65]},
@@ -30,13 +29,15 @@
       {"name":"tall edge parapet","box":[-2.2,-18.4,0,-1.8,18.4,23.3]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "86694702a93c56f0c83a0c5f6061cc59ed92b783f8a74bebb5dfbbbccd281d5f",
+      "shape": "69af972eec9395fb3ef3d0a701d04ec9a14a11822c8f7b0d091d65f1c784515c",
       "today": "7f7d9a480a9812c57a91fe1913bb1344c41e9f4e3551917bd35d41ebab665fde",
-      "points": "4df57774688844dc956ac43e2d4ff784bf7278e5be3594b1ef1c6ae709e00037"
+      "points": "4df57774688844dc956ac43e2d4ff784bf7278e5be3594b1ef1c6ae709e00037",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 19174,
+    "trees": null,
     "today": {
       "wallM": 1.135,
       "roofM": 1.065,
@@ -46,9 +47,6 @@
       "wallM": 0.287,
       "roofM": 0.104,
       "triangles": 68
-    },
-    "pastFootprintM": 0.1,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -42,7 +42,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53328.392,26864.05],"angle":4.1},
-  "pastFootprintM": 1,
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-26.21,41.37],[-26.18,24],[-26.51,20],[-26.43,-10],[-26.36,-22],[-26.05,-28.7],[-26,-28.7],[-25.99,-30],[-25.7,-36.26],[28.65,-36.09],[28.65,-14.05],[17.2,-14.05],[17.2,-9.75],[28.65,-9.75],[28.65,8],[27.9,17],[27.38,21],[27.38,28.2],[-0.4,34.7],[-0.4,35.69],[-0.42,35.69],[-0.42,23.7],[-7,23.7],[-7,37.14]]},{"z":5.3}]},
@@ -182,25 +181,38 @@
       {"name":"north-east penthouse head","box":[15.4,12.8,23,19.25,20.5,25.75]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The tower with its leaning stepped side, the canyon, the three terraced blocks and the pergolas match the points and the photo, where today's shape has a plain slab over the canyon. The remaining red is between pergola slats and small roof plant.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "6bb8735a769b8c2274678c0d9b7fc689e294c0e59e54686c02b32ca9ce0ea84f",
-      "today": "58a9fc5cfef1c5d3dbe4f6193248e15bc91eb378b0f4c1270c2062fa466d861d",
+      "shape": "defcd62dee87f4b2d3886da28924a169086a0b85f3663a3a5cbb7a4d669fcd36",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9cf4b7b5ab4d2649e037538e4ff93316854439773e0307530e677ddea72cc104"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "defcd62dee87f4b2d3886da28924a169086a0b85f3663a3a5cbb7a4d669fcd36",
+      "today": "58a9fc5cfef1c5d3dbe4f6193248e15bc91eb378b0f4c1270c2062fa466d861d",
+      "points": "9cf4b7b5ab4d2649e037538e4ff93316854439773e0307530e677ddea72cc104",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 370379,
+    "points": 370377,
+    "trees": null,
     "today": {
-      "wallM": 1.515,
+      "wallM": 1.52,
       "roofM": 1.863,
       "triangles": 412
     },
     "model": {
       "wallM": 0.131,
-      "roofM": 0.243,
+      "roofM": 0.241,
       "triangles": 23806
-    },
-    "pastFootprintM": 1,
-    "pastSupportM": 0.081,
-    "pastSilentShare": 0
+    }
   }
 }

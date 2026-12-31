@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[55258.934,32294.339],"angle":28.2},
-  "pastFootprintM": 3.6,
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-55.4,-32.2],[42.4,-32.2],[42.4,30.4],[-55.4,30.4]]},{"z":4.55,"outline":[[-55.4,-32.2],[42.4,-32.2],[42.4,30.4],[-55.4,30.4]]},{"z":5.25,"outline":[[-55.4,-0.95],[42.4,-0.95],[42.4,-0.85],[-55.4,-0.85]]}]},
@@ -33,13 +32,15 @@
       {"name":"west, south part canopy","box":[-59,-20.9,4.4,-55,-11.6,4.8]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "0ef9a6983453fe991a49258eca2178c08dce2907ddce391fff99190cb2659c15",
+      "shape": "5aa346094b7dc266089dfbaa060fba1682ffe5c01b8d5a09fcc5fb226b1b72a7",
       "today": "3f95677752a78b561b2ce12ebc103fc14fc65e70e3d6bd5951c775b00dd85223",
-      "points": "f85f60ccd2aa103d013478412919a4c7f26b46e2774835899f87177582385bde"
+      "points": "f85f60ccd2aa103d013478412919a4c7f26b46e2774835899f87177582385bde",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 614358,
+    "trees": null,
     "today": {
       "wallM": 0.416,
       "roofM": 0.217,
@@ -49,9 +50,6 @@
       "wallM": 0.349,
       "roofM": 0.049,
       "triangles": 160
-    },
-    "pastFootprintM": 3.6,
-    "pastSupportM": 0.117,
-    "pastSilentShare": 0
+    }
   }
 }

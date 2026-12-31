@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[45638.442,24222.247],"angle":3.1},
-  "pastFootprintM": 1.2,
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-38.7,-7.6,-29,21.6]},{"z":3.4},{"z":3.4,"rect":[-39.3,-7.6,-28.4,21.6]},{"z":7.65,"rect":[-34.05,-7.6,-33.95,21.6]}]},
@@ -58,13 +57,15 @@
       {"name":"gym","levels":[{"z":0,"rect":[1.4,-30.9,29.2,-11.5]},{"z":6.8},{"z":6.8,"rect":[1.2,-30.9,29.8,-11.5]},{"z":7.3,"rect":[1.3,-30.9,29.1,-11.5]},{"z":10.05,"rect":[4.9,-30.9,25.3,-11.5]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "712c19785293852fe9029113b45f393795011d02a8842220e84cad5070b17868",
+      "shape": "a3dd81245f06f7a646e48b62a749d111355934aa1123279111c01134b86dc2e5",
       "today": "33c0957b54df11dd178198367cd5b9ab11b511392a6b35c76ac6eb9c93ce147d",
-      "points": "aa04a51c0dc4f75a1b2fe8de7f0e5089286faa62e8dd7afef3aa96266be0e05a"
+      "points": "aa04a51c0dc4f75a1b2fe8de7f0e5089286faa62e8dd7afef3aa96266be0e05a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 222843,
+    "trees": null,
     "today": {
       "wallM": 0.782,
       "roofM": 0.764,
@@ -74,9 +75,6 @@
       "wallM": 0.192,
       "roofM": 0.147,
       "triangles": 908
-    },
-    "pastFootprintM": 1.2,
-    "pastSupportM": 0.269,
-    "pastSilentShare": 0
+    }
   }
 }

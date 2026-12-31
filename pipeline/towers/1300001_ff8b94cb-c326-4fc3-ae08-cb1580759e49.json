@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[47132.462,28502.773],"angle":25.6},
-  "pastFootprintM": 4.1,
   "shape": {
     "solids": [
       {"name":"south wing","levels":[{"z":0,"outline":[[-4.9,-22.7],[7.3,-22.7],[7.3,-15.9],[-4.9,-15.9]]},{"z":2.32,"outline":[[-4.9,-22.7],[7.3,-22.7],[7.3,-15.9],[-4.9,-15.9]]},{"z":2.97,"outline":[[-4.9,-22.7],[5.35,-22.7],[5.35,-15.9],[-4.9,-15.9]]},{"z":4.72,"outline":[[0.15,-22.7],[0.25,-22.7],[0.25,-15.9],[0.15,-15.9]]}]},
@@ -35,13 +34,15 @@
       {"name":"chimney","box":[-7,5.2,0,-6,6.2,9]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "c98d2be6a141bcd60abaaf47d5bc2bc61e5d273a88e969e97797b0d456ae02ea",
+      "shape": "76d26ce91c7cb81946706528716f516d656d673fb43a092d812548f050457e89",
       "today": "6a928850e605b86aa1c240cbf1778e92e0f3ace12b5d9632a799ff2af4d7fe61",
-      "points": "c72db8ba7d4b628d3174dd123266616747b68cb7b96edaa48b1fa01bc8156235"
+      "points": "c72db8ba7d4b628d3174dd123266616747b68cb7b96edaa48b1fa01bc8156235",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 113890,
+    "trees": null,
     "today": {
       "wallM": 0.579,
       "roofM": 0.539,
@@ -51,9 +52,6 @@
       "wallM": 0.151,
       "roofM": 0.057,
       "triangles": 304
-    },
-    "pastFootprintM": 4.1,
-    "pastSupportM": 0.474,
-    "pastSilentShare": 0.23
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52644.774,23324.613],"angle":-35.5},
-  "pastFootprintM": 2.8,
   "outside": [
     {
       "part": "rear canopy",
@@ -34,13 +33,15 @@
       {"name":"side lean-to","box":[63.5,-8.2,0,66.8,7.5,2.9]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "697df54ad04bb57e5f4a34e13b747d068c9aff12b50cf34bb1943edc93d951e3",
+      "shape": "f0ae4a6f8cb3259b511710c59f6916253e8c8eb238af6027265bf041b85c3491",
       "today": "98902984b06e70943c0bd0691c120139e59c61508755a8bb4953c08ffb2365c9",
-      "points": "44f62cf711e97282d9dfb7c6b769384e3d0243712257013ef746c0c97fdb040a"
+      "points": "44f62cf711e97282d9dfb7c6b769384e3d0243712257013ef746c0c97fdb040a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 406909,
+    "trees": null,
     "today": {
       "wallM": 0.288,
       "roofM": 0.609,
@@ -50,9 +51,6 @@
       "wallM": 0.109,
       "roofM": 0.056,
       "triangles": 64
-    },
-    "pastFootprintM": 2.8,
-    "pastSupportM": 0.386,
-    "pastSilentShare": 0
+    }
   }
 }

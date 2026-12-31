@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53243.752,28300.539],"angle":44.8},
-  "pastFootprintM": 4.5,
   "outside": [
     {
       "part": "west canopy",
@@ -52,13 +51,29 @@
       {"name":"west canopy","box":[-26.4,-9.5,4.9,-21.8,22,5.2]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved, pointed roof over the set-back top storey, the raised middle strip, the end terraces, the west bay and the glass street canopy all match the points and photos. The red band on +y and the spots by the canopy are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "33c61daa0f93bdbcb27889df7a75d4bdaa5bb1b7b5feb565c0aaa1483e5b41bf",
-      "today": "747ee6ee35eb13ac29072a774d1f4dac20f64b4d8ec898c96b49427bb67199f2",
+      "shape": "0ddcced001c18baf243d6a6797ff2b201ff5629ebfa78af49bef1df5791f3e9a",
+      "outside": "9edfc4ef44da7416b41633ac72359306367eda3dbfe699260c3a3c3b4ba4d9a6",
       "points": "e6bf2415585b5c5b9054264f470135196af0b54c8a5f2e8b5b2366b75b73916c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "0ddcced001c18baf243d6a6797ff2b201ff5629ebfa78af49bef1df5791f3e9a",
+      "today": "747ee6ee35eb13ac29072a774d1f4dac20f64b4d8ec898c96b49427bb67199f2",
+      "points": "e6bf2415585b5c5b9054264f470135196af0b54c8a5f2e8b5b2366b75b73916c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 808439,
+    "trees": null,
     "today": {
       "wallM": 0.76,
       "roofM": 0.941,
@@ -68,9 +83,6 @@
       "wallM": 0.217,
       "roofM": 0.152,
       "triangles": 520
-    },
-    "pastFootprintM": 4.5,
-    "pastSupportM": 0.268,
-    "pastSilentShare": 0.12
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52590.054,21071.268],"angle":-14.4},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-38,-60],[42.7,-63.3],[42.7,26.9],[-38,22.8]]},{"z":17.2}]},
@@ -78,25 +77,67 @@
       {"name":"west plant 12","box":[-29.1,3.5,17,-24.6,6.2,20.1]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The two blocks, the raised middle roof, the screen walls and the stair tower stand where the points have them. Patches 1 and 2 are two chillers among dozens on the north roof; these, some others and a thin rail or pipe rack along the plant's edge are left out, which changes little from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          20.43,
+          56.19,
+          22.53,
+          59.69
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "roof"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          20.58,
+          51.09,
+          22.93,
+          54.44
+        ],
+        "named": {
+          "share": 1,
+          "what": "roof"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "b54a7142766888d0d03efc7f9e929fb4ea53ccdd2e3da04f1d5a7ebdac8fa2c1",
-      "today": "2f400cf1c242ae25daaada767d86f7e68170ffa7c7aebfc3105ac435b2f0b463",
+      "shape": "7c65caea50855d7ec5909bfe5999380c64dacbddd08d819dac3572e92f009034",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "2b986ab30fb6171afcecc1f467c64b8858134af60258e891fa4773e9072f5033"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "7c65caea50855d7ec5909bfe5999380c64dacbddd08d819dac3572e92f009034",
+      "today": "2f400cf1c242ae25daaada767d86f7e68170ffa7c7aebfc3105ac435b2f0b463",
+      "points": "2b986ab30fb6171afcecc1f467c64b8858134af60258e891fa4773e9072f5033",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 802098,
+    "trees": null,
     "today": {
-      "wallM": 1.737,
-      "roofM": 1.393,
+      "wallM": 1.74,
+      "roofM": 1.391,
       "triangles": 1622
     },
     "model": {
       "wallM": 0.345,
-      "roofM": 0.378,
+      "roofM": 0.377,
       "triangles": 1022
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -14,7 +14,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50733.581,28179.276],"angle":9.1},
-  "pastFootprintM": 0.7,
   "shape": {
     "solids": [
       {"name":"west bay floor to gutter","box":[-13.9,-18,0,-1.5,18.9,6.3]},
@@ -36,13 +35,15 @@
       {"name":"stair head","box":[0,7.4,0,3.4,10.7,9.1]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "ef170f310d7353395feba6afccb3e96e6516e41e0f5278ea5e75369a03ca1260",
+      "shape": "1a56f9e7bcb5b3b018d41d09beba17c04965a8f80a53e1e66cf0c4de4ea70dc6",
       "today": "31fb418ecb2d0abbea3ed830f13da28fdca3444540dceea020f65c1a7535ef8f",
-      "points": "33f838b6751ea915a2886a0765ef7e0247ed0cdaa1c7f98777f79489dc66acc0"
+      "points": "33f838b6751ea915a2886a0765ef7e0247ed0cdaa1c7f98777f79489dc66acc0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 82206,
+    "trees": null,
     "today": {
       "wallM": 0.313,
       "roofM": 0.419,
@@ -52,9 +53,6 @@
       "wallM": 0.197,
       "roofM": 0.358,
       "triangles": 182
-    },
-    "pastFootprintM": 0.7,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[49000.962,20729.335],"angle":-25.2},
-  "pastFootprintM": 5.2,
   "shape": {
     "solids": [
       {"name":"east wing","levels":[{"z":0,"outline":[[-2.1,-30.7],[30.7,-30.7],[30.7,-28.9],[36.5,-28.9],[36.3,-20],[35.8,-20],[36.9,-13.8],[37.7,-13.8],[37,-8.5],[37.6,-3],[38.7,-3],[38.1,4.3],[39.5,4.3],[39,14.5],[40.8,14.5],[40.1,25.3],[41.7,25.3],[41.3,34.2],[31,34.2],[31,29.5],[1,29.5],[1,28.4],[-2,28.4],[-2,18.8],[1.1,18.8],[1.1,10],[15.8,10],[15.8,13.2],[20.5,13.2],[20.5,6.8],[19.9,6.8],[18.1,-12.1],[14,-12.1],[14,-11.2],[-2.1,-11.2]]},{"z":17.7}]},
@@ -34,13 +33,29 @@
       {"name":"plant screen","levels":[{"z":17.5,"outline":[[23.3,14.9],[33.9,14.9],[33.9,23.1],[23.3,23.1]],"holes":[[[23.8,22.6],[33.4,22.6],[33.4,15.4],[23.8,15.4]]]},{"z":19.7}]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The courtyard block, its two roof heights, the lower west strip, the corner blocks, the saw-tooth east front and the low north part match the points and both photos, much better than today's plain ring. Only parapets about 1 m high, solar panels and a thin roof edge on the south side are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "bf9f4e8fd4192723f3eb324aee9bcf1343f2420a85712c5468186ab7b0167e7b",
-      "today": "d7a76cb004c9d16ed28cc51a18054348afc33d795f21481e40c8d2be266aff23",
+      "shape": "a4d8189f05224b9dd57d7a99b70055b87ef8bd3c7ec2bcd91ff70d859cf23b77",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9221ac2c41f17960a9fbc8a0e18d7518be7d0463a5c019efbefe089b1d118774"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "a4d8189f05224b9dd57d7a99b70055b87ef8bd3c7ec2bcd91ff70d859cf23b77",
+      "today": "d7a76cb004c9d16ed28cc51a18054348afc33d795f21481e40c8d2be266aff23",
+      "points": "9221ac2c41f17960a9fbc8a0e18d7518be7d0463a5c019efbefe089b1d118774",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 462225,
+    "trees": null,
     "today": {
       "wallM": 0.757,
       "roofM": 0.757,
@@ -50,9 +65,6 @@
       "wallM": 0.17,
       "roofM": 0.459,
       "triangles": 398
-    },
-    "pastFootprintM": 5.2,
-    "pastSupportM": 0.214,
-    "pastSilentShare": 0.01
+    }
   }
 }

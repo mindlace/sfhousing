@@ -24,7 +24,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51623.392,25531.504],"angle":4.3},
-  "pastFootprintM": 0.3,
   "shape": {
     "solids": [
       {"name":"base and parking deck","levels":[{"z":0,"outline":[[-30.6,-58.1],[30.35,-58.1],[30.35,59],[-30.6,58.2]]},{"z":5.75}]},
@@ -50,25 +49,253 @@
       {"name":"skylight 6","box":[14.2,-46.4,10,20,-43.8,11.05]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The parking deck, the south building, the taller block on the east with its two rows of solar panels, and the north wall with its gap for the drive match the points and the photo. Patches 1, 3 to 10 and 12 to 14 are buses parked on the deck (others stand in the same lanes in both photos), 2 and 11 are street trees and 15 is a parked vehicle; the low kerb left out on the west edge is slight.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 33.63,
+        "bounds": [
+          11.24,
+          54.99,
+          18.99,
+          59.49
+        ],
+        "named": {
+          "share": 1,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 68,
+        "bounds": [
+          -29.51,
+          -14.82,
+          -23.69,
+          -3.01
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 69.25,
+        "bounds": [
+          -29.76,
+          11.49,
+          -23.51,
+          23.74
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 35.63,
+        "bounds": [
+          -29.76,
+          -2.01,
+          -26.76,
+          9.49
+        ],
+        "named": {
+          "share": 0.82,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.19,
+        "bounds": [
+          -26.01,
+          -0.76,
+          -23.26,
+          10.49
+        ],
+        "named": {
+          "share": 0.91,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.88,
+        "bounds": [
+          -13.51,
+          56.99,
+          -8.76,
+          59.24
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "tree"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.31,
+        "bounds": [
+          -6.26,
+          30.99,
+          -2.01,
+          33.24
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "crane_ship_or_vehicle"
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 115.81,
+        "bounds": [
+          -22.26,
+          -10.01,
+          -16.01,
+          16.49
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 69.19,
+        "bounds": [
+          -29.76,
+          24.74,
+          -23.51,
+          36.74
+        ],
+        "named": {
+          "share": 0.52,
+          "what": "crane_ship_or_vehicle"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.38,
+        "bounds": [
+          -22.51,
+          11.99,
+          -19.76,
+          23.49
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.44,
+        "bounds": [
+          -22.51,
+          -14.76,
+          -19.76,
+          -3.26
+        ],
+        "named": {
+          "share": 0.88,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 33.69,
+        "bounds": [
+          -22.51,
+          25.24,
+          -19.76,
+          36.49
+        ],
+        "named": {
+          "share": 0.99,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.13,
+        "bounds": [
+          -19.01,
+          -19.76,
+          -16.26,
+          -12.01
+        ],
+        "named": {
+          "share": 0.94,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.81,
+        "bounds": [
+          -18.51,
+          22.74,
+          -16.51,
+          27.74
+        ],
+        "named": {
+          "share": 0.98,
+          "what": "open_ground"
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.06,
+        "bounds": [
+          -18.51,
+          17.99,
+          -16.26,
+          22.24
+        ],
+        "named": {
+          "share": 0.96,
+          "what": "open_ground"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "eb6294836e98648e9afe95b072a5f2a5a0c6ba1fab121de70b8a77ef04b6cc8f",
-      "today": "f3755aae845f79c1c80124576319dbce238dce429c572c856ad556d7368b6970",
+      "shape": "f86c1d6a06f688c4ca9e097077825660dc710e063d6935902abf26bceb4846cf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "35c451f512508946a5f377dd16bac91e63cf62f06aa56963cda6926d891c239f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "f86c1d6a06f688c4ca9e097077825660dc710e063d6935902abf26bceb4846cf",
+      "today": "f3755aae845f79c1c80124576319dbce238dce429c572c856ad556d7368b6970",
+      "points": "35c451f512508946a5f377dd16bac91e63cf62f06aa56963cda6926d891c239f",
+      "trees": "250136970f4651d7227a9cf019b33d92e56f05741961f7dd06156c4d38154e3f"
     },
-    "points": 592932,
+    "points": 586462,
+    "trees": {
+      "places": 2,
+      "points": 6441
+    },
     "today": {
-      "wallM": 0.636,
-      "roofM": 0.875,
+      "wallM": 0.462,
+      "roofM": 0.854,
       "triangles": 878
     },
     "model": {
-      "wallM": 0.542,
-      "roofM": 0.772,
+      "wallM": 0.396,
+      "roofM": 0.758,
       "triangles": 284
-    },
-    "pastFootprintM": 0.3,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

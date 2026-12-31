@@ -46,7 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52810.38,26026.018],"angle":45},
-  "pastFootprintM": 6.7,
   "shape": {
     "solids": [
       {"name":"podium","box":[-32.33,-18.25,0,37.5,14.8,24]},
@@ -291,13 +290,44 @@
       {"name":"loading canopy","box":[-20.6,15.2,4.3,-12.6,25.6,4.8]}
     ]
   },
-  "scores": {
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The curved upper block, the lower wing, the sloped louvred front, the hanging stair and the roof plant are all there and in place, far nearer than today's extruded shape. Patch 1 is a low thing 2.7 m high in the shaded yard behind, by the wall there, not a part of the tower.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 9.5,
+        "bounds": [
+          -10.42,
+          18.04,
+          -6.92,
+          20.54
+        ],
+        "named": {
+          "share": 0.36,
+          "what": "tree"
+        }
+      }
+    ],
     "hashes": {
-      "shape": "230955fd0c27c79b5233ac5466042c9ac2a9b2865a233ffb948ce17ee56ea20b",
-      "today": "c9fe5e54ecfc759d9e9cc634dd64f146d350db73d26c8120b236a072705ec12b",
+      "shape": "bcdf17abaf87b4f2ff649cfba5e1a2428a10ba2894029c8915749c585b5a586a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "c14f6e5740091720cf276b7ac96530fdcb5fe14522f18feaeaaf83ae6d264ccd"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "bcdf17abaf87b4f2ff649cfba5e1a2428a10ba2894029c8915749c585b5a586a",
+      "today": "c9fe5e54ecfc759d9e9cc634dd64f146d350db73d26c8120b236a072705ec12b",
+      "points": "c14f6e5740091720cf276b7ac96530fdcb5fe14522f18feaeaaf83ae6d264ccd",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 297852,
+    "trees": null,
     "today": {
       "wallM": 0.631,
       "roofM": 0.652,
@@ -307,9 +337,6 @@
       "wallM": 0.178,
       "roofM": 0.212,
       "triangles": 5200
-    },
-    "pastFootprintM": 6.7,
-    "pastSupportM": 0.227,
-    "pastSilentShare": 0.63
+    }
   }
 }

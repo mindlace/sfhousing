@@ -8,19 +8,20 @@
   ],
   "guesses": [],
   "frame": {"crs":"EPSG:7131","origin":[52373.903,23203.74],"angle":-35.5},
-  "pastFootprintM": 0.2,
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-24.2,-44.7,24.2,44.7]},{"z":7.05},{"z":7.5,"rect":[-16.5,-40.7,16.5,40.7]},{"z":7.9,"rect":[-1,-38.5,-0.9,38.5]}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "7a7ce1a8ba0e0ffbf16e752bbe85026721c74c833fb5e25aa06819f81e908170",
+      "shape": "bf72f64e0a7a3eeff82c07641c6e8efb28c8ca70e2428773ae21abea7862ab19",
       "today": "400346542fdb5010f7f8f3d07fb40b21ddb203c3714ad8108fa77018605cc8db",
-      "points": "4d45b3c0396f9e6319981362df1672ca658e345fc57ef3b6c551dda9c45732dc"
+      "points": "4d45b3c0396f9e6319981362df1672ca658e345fc57ef3b6c551dda9c45732dc",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 283515,
+    "trees": null,
     "today": {
       "wallM": 0.15,
       "roofM": 0.207,
@@ -30,9 +31,6 @@
       "wallM": 0.073,
       "roofM": 0.065,
       "triangles": 28
-    },
-    "pastFootprintM": 0.2,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }

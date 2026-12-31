@@ -19,7 +19,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53506.628,21450.975],"angle":-32.3},
-  "pastFootprintM": 0.4,
   "shape": {
     "solids": [
       {"name":"walls and parapet","levels":[{"z":0,"outline":[[-15.7,-13.4],[14.7,-14.7],[16.4,12.65],[-14.2,14.22]]},{"z":5},{"z":5,"outline":[[-15.7,-13.4],[14.7,-14.7],[16.4,12.65],[-14.2,14.22]],"holes":[[[-15.2,-13],[14.3,-14.2],[15.9,12.05],[-13.7,13.55]]]},{"z":6.35}]},
@@ -28,13 +27,15 @@
       {"name":"rear dock block","levels":[{"z":0,"outline":[[-15.8,-15.8],[-3.4,-16.3],[-3.3,-13.5],[-15.65,-13]]},{"z":4.85}]}
     ]
   },
-  "scores": {
+  "comparison": {
     "hashes": {
-      "shape": "f34ff766534e329d821f1cba16a82743cf0cd42137a48d9be0c202b70bf9aaa9",
+      "shape": "b962224e839bfd7e6694ffaca450979fb085886d3fc91a72df6d6e425f18113a",
       "today": "1999266a716c4c278dadf068592be5cd15e2ac5abf3cf49e349bb9d48c9b6725",
-      "points": "e65e3b5c68af6a234e1c0b6ba6b05b934fce83211f4ceef8e980c575be864928"
+      "points": "e65e3b5c68af6a234e1c0b6ba6b05b934fce83211f4ceef8e980c575be864928",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 66731,
+    "trees": null,
     "today": {
       "wallM": 0.106,
       "roofM": 0.137,
@@ -44,9 +45,6 @@
       "wallM": 0.093,
       "roofM": 0.065,
       "triangles": 76
-    },
-    "pastFootprintM": 0.4,
-    "pastSupportM": null,
-    "pastSilentShare": null
+    }
   }
 }
