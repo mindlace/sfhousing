@@ -118,7 +118,7 @@ A tower with a shape file in `pipeline/towers/` ([its README](../../pipeline/tow
 - When its review or its comparison keeps the model off, or it fails a check of `modelBuilding`, today's shape stays on every lot of the building, and the buildings it would replace are drawn as today. `model_reason` is `worse`, `score` or the check, or `failed: <message>` for a file that threw; it is null when the model is drawn, whose `method` is then `modelled`.
 - `model_past_m` is the furthest the drawn shape passes the footprint and `model_overlaps` the neighbours it stands in (`bid`, `area_m2`), both to 0.01 and null when the model is not drawn.
 
-**A bridge's model** stands for the buildings of `BRIDGE_BUILDINGS` (`pipeline/lib/towers/bridges.ts`; [decks.md](decks.md), "Made models"): their pieces are `replaced` too. No shape file is involved.
+**A bridge's model** stands for the buildings of `BRIDGE_BUILDINGS` (`pipeline/lib/towers/bridges.ts`; [decks.md](decks.md), "Made models"): their pieces are `replaced` too. No shape file is involved. On `2026-12-31-7af643d4` that is one building, and `solids.buildings.replaced` counts 57 in all.
 
 **Before anything is meshed** `towerProblems` checks every file and prints everything wrong at once: a building the data lacks, lots that are not the data's, a replaced building that is gone, has a file of its own, is replaced twice or stands on a lot the file does not name, and a comparison that is not there or was made before a change, with the `scripts/assay score` command to run. Any of them stops the command. It then prints how many files are not reviewed as they are now, and names each whose old review says `worse` ([towers.md](towers.md#which-shape-is-drawn)): neither stops it.
 

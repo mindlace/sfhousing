@@ -593,7 +593,7 @@ SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep 'speed.
 | Golden Gate | 128      | south-east (bearing 300), square on (265), along (355) | the south tower's arch, the north end                                 |
 | Bay Bridge  | 160      | slanted (345), square on (310), along (40)             | the first tower, the central anchorage, both ends of the western span |
 
-**Build time.** The time to build and to place each model at a first visit, 5 loads at full CPU speed and 5 slowed 6 times. The test asserts, for each bridge, a median of build plus place of at most 50 ms at full speed, and at least 1 ms between the two bridges' work, so that they are not one task. The two measures leave out the loading of the builder's code and the first upload to the graphics card. The programs for thin parts are timed apart. Apple M5 Pro, 2026-12-31, dataset `2026-12-31-7adf3598`, load 5.4 (not a quiet machine), median / worst in ms:
+**Build time.** The time to build and to place each model at a first visit, 5 loads at full CPU speed and 5 slowed 6 times. The test asserts, for each bridge, a median of build plus place of at most 50 ms at full speed, and at least 1 ms between the two bridges' work, so that they are not one task. The two measures leave out the loading of the builder's code and the first upload to the graphics card. The programs for thin parts are timed apart. Apple M5 Pro, 2026-12-31, dataset `2026-12-31-7af643d4`, load 5.4 (not a quiet machine), median / worst in ms:
 
 | Bridge      | CPU       | Build       | Place       | Sum           |
 | ----------- | --------- | ----------- | ----------- | ------------- |

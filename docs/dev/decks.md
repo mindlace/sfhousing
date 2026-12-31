@@ -2,13 +2,13 @@
 
 Every bridge of the map area is drawn as a slab at its own height, with its road, path or rails painted on it, over the ground of [ground.md](ground.md). `npm run pipeline -- decks` finds the bridges and reads their heights and widths from the LiDAR, and locks them as the `bridge-decks` artifact. `build` lands their ends on the ground and writes `decks.bin`. The map takes the bridges off the ground and draws the decks (`src/lib/map/decks/`).
 
-One rule makes them all; no deck is drawn by hand. A great bridge with two roads takes their place from [a row typed by hand](#structures). A hand-made model may join a bridge's decks or stand in for them ([Made models](#made-models)). The counts here are of the live build `2026-12-25-c3e69fd0`.
+One rule makes them all; no deck is drawn by hand. A great bridge with two roads takes their place from [a row typed by hand](#structures). A hand-made model may join a bridge's decks or stand in for them ([Made models](#made-models)). The counts here are of the live build `2026-12-31-7af643d4`.
 
 ## Which bridges
 
 `pipeline/lib/decks/`. The bridges come from Overture's roads (`overture-roads`: OpenStreetMap and TomTom), and from the basemap's own bridges where Overture has none within `matchM`: it has no busways. Pieces are chained into runs, one road going straight on. `level` never splits a run: it only orders the decks that lie over each other. Bridges under construction are left out. Each run gets its road past both ends (`approachM`), which may come down to the ground later than the mapped bridge does.
 
-A stretch with no bridge flag between two bridges of a line (a **gap**) is offered up to `gapM`, or at any length where `joinedGaps` lists it. It is joined where the list has it, or where both ends stand over 3 m up and the cloud has bridge points on over half of it. 51 were offered and 8 joined.
+A stretch with no bridge flag between two bridges of a line (a **gap**) is offered up to `gapM`, or at any length where `joinedGaps` lists it. It is joined where the list has it, or where both ends stand over 3 m up and the cloud has bridge points on over half of it. 52 were offered and 9 joined.
 
 ### Structures
 
@@ -49,15 +49,15 @@ A line's `rule` is the one most of its stations follow:
 
 | Rule         | Decks | Metres |
 | ------------ | ----- | ------ |
-| `measured`   | 398   | 73,277 |
+| `measured`   | 398   | 73,327 |
 | `recovered`  | 89    | 4,615  |
-| `lower`      | 4     | 4,441  |
+| `lower`      | 4     | 4,365  |
 | `worked-out` | 67    | 6,387  |
 | `carried`    | 93    | 12,434 |
 
 `measured` takes in the ground reading too: 127 of its decks (2,064 m) stay within 1 m of the ground and have no slab.
 
-So of 651 decks and 101,154 m, 6% of the length is in decks whose height is mostly worked out. `DECK_RULES` and `DECK_PAINTS` are in `src/lib/data/decks-codec.ts`.
+So of 651 decks and 101,128 m, 6% of the length is in decks whose height is mostly worked out. `DECK_RULES` and `DECK_PAINTS` are in `src/lib/data/decks-codec.ts`.
 
 ## `DECKS` (`pipeline/decks-config.ts`)
 
@@ -102,10 +102,10 @@ The lock entry `bridge-decks`, licensed ODbL as its roads are:
 
 `pipeline/steps/deck-files.ts`, with `landDecks` (`pipeline/lib/decks/land.ts`). It needs the ground surface too; the locked lines do not move when the ground does, only their landings.
 
-1. **Straight sides** (`straightSides`, `sides.ts`). The measured widths jump where the cloud's points run on past the deck: at a crossing, a sign, a neighbour. Each side takes the median over 80 m, loses a flare or a notch shorter than 40 m, and moves by at most 1 m in 5. The taper comes out of the wide part, so a widening of 60 m keeps about half of its width. Decks that touched still touch, unless one would hide a road just under the other: a side stops before that, over the whole stretch between two stations. Footbridges and lines with no slab stay as measured. The numbers are `SIDES`, beside the code and not in `DECKS`: a change there needs a build, never a `decks` run. Of 503 jumps of 2 m or more within 6 m, 5 are left, none on an edge that shows.
-2. **Ends.** An end over the ground follows its approach to the first station within `landedM` of it (`landed`). With the approach used up it ends in a solid face (`solid`), or `square` where the map's edge cuts the road. An end that is [met](#which-ends-are-met), lies on another's deck, lies inside an anchorage or closes a loop is `square`, as is a footbridge's that does not land (it leads into a building). Of the ends 740 are landed, 553 square and 9 solid.
+1. **Straight sides** (`straightSides`, `sides.ts`). The measured widths jump where the cloud's points run on past the deck: at a crossing, a sign, a neighbour. Each side takes the median over 80 m, loses a flare or a notch shorter than 40 m, and moves by at most 1 m in 5. The taper comes out of the wide part, so a widening of 60 m keeps about half of its width. Decks that touched still touch, unless one would hide a road just under the other: a side stops before that, over the whole stretch between two stations. Footbridges and lines with no slab stay as measured. The numbers are `SIDES`, beside the code and not in `DECKS`: a change there needs a build, never a `decks` run.
+2. **Ends.** An end over the ground follows its approach to the first station within `landedM` of it (`landed`). With the approach used up it ends in a solid face (`solid`), or `square` where the map's edge cuts the road. An end that is [met](#which-ends-are-met), lies on another's deck, lies inside an anchorage or closes a loop is `square`, as is a footbridge's that does not land (it leads into a building). Of the ends 745 are landed, 548 square and 9 solid.
 
-`decks.bin` (49,931 B; `src/lib/data/decks-codec.ts`: `SFHD`, a version, a JSON table, then the stations in columns, raw-deflated) is named in the manifest as `decks: { file, bounds }`. The bounds are the ground grid's.
+`decks.bin` (48,269 B; `src/lib/data/decks-codec.ts`: `SFHD`, a version, a JSON table, then the stations in columns, raw-deflated) is named in the manifest as `decks: { file, bounds }`. The bounds are the ground grid's.
 
 ## On the map
 
@@ -172,7 +172,7 @@ With `--dataset` (a folder from `npm run data:local -- <version> --out <dir>`) i
 
 Every check, the masks and the sizes are in [golden-gate.md](../superpowers/design/2026-12-29-bridge-models/golden-gate.md), section 7.
 
-**Bay Bridge, western span**, 58 checks, all pass (on `2026-12-31-7adf3598`):
+**Bay Bridge, western span**, 58 checks, all pass (on `2026-12-31-7af643d4`):
 
 | Parts                      | Checks | Limit, m | Points to model, % | Model to points, % |
 | -------------------------- | ------ | -------- | ------------------ | ------------------ |
@@ -213,14 +213,14 @@ The scan has four ropes in each group, so the model's bar is held to the points 
 - **They are at the measured height.** In each group at most 5% of the length in `measured.json` is over 0.5 m off, 0.75 m for paths.
 - **No single deck is off.** One off by more than that on over half of its own measured places is named and fails. It needs 5 places.
 
-On this build 95,323 m of bridges are looked at; 12 of 58,336 m of road, 10 of 14,164 m of path and no rail are off. **320 decks (18,395 m) are not judged one by one**: they have under 5 measured places of their own, being lower decks, slabs the LiDAR does not mark, or short. 26 decks (408 m) could be missing with no fault raised, since another stands within 2 m; none is a bridge anyone would look for.
+On this build 95,323 m of bridges are looked at; 12 of 58,334 m of road, 10 of 14,164 m of path and no rail are off. **320 decks (18,323 m) are not judged one by one**: they have under 5 measured places of their own, being lower decks, slabs the LiDAR does not mark, or short. 26 decks (408 m) could be missing with no fault raised, since another stands within 2 m; none is a bridge anyone would look for.
 
 The report lists what no check can judge (`report.json`, `decks`), to look at by hand:
 
 | List               | Holds                                                                                                                                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workedOutLongest` | The ten longest decks whose height is mostly worked out (rule `worked-out`). First three tracks at Daly City BART (886, 872 and 853 m), then a street south of the city (286 m at -122.39919, 37.68767) |
-| `notSeen`          | 43 stretches of slab over 2 m up where the cloud shows nothing, 216 m in all. Another 4,638 m lie under a deck and 3,314 m where there is no point                                                      |
+| `notSeen`          | 43 stretches of slab over 2 m up where the cloud shows nothing, 216 m in all. Another 4,634 m lie under a deck and 3,314 m where there is no point                                                      |
 | `lowCrossings`     | Bridges under 2 m over a road they cross. Two: 18th Street at (-122.39299, 37.76279), 0.07 m over, and the path beside it, 0.64 m                                                                       |
 
 ## What to run again
