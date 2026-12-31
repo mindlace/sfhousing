@@ -82,6 +82,12 @@ import {
 import { BATCH_BUILDINGS, todayOf } from '../lib/solids/today-inputs.js';
 import { runSql } from '../lib/sql.js';
 import {
+  BRIDGE_BUILDINGS,
+  bridgeBuildingProblems,
+  bridgeFrontsProblem,
+  type BridgeBuilding
+} from '../lib/towers/bridges.js';
+import {
   modelInputs,
   reviewNotes,
   towerProblems,
@@ -147,6 +153,8 @@ export interface SolidsCommandOpts {
    * folder that is not there holds none.
    */
   shapesDir?: string;
+  /** Buildings a bridge's model stands for (default the committed list, none with `fixture`). */
+  bridgeBuildings?: readonly BridgeBuilding[];
   /** The lock that names the survey (default the live one; the mini's with `byName`). */
   lidarLockPath?: string;
   /**
@@ -553,9 +561,10 @@ async function cityOf(
  * A building with a shape file (`shapesDir`) is drawn from it where `towersOf` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
  * printed; how many of them are not reviewed is a line. They hold their comparison with today's
- * shape, so the LiDAR is not read for them. It is read for the houses
- * with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles the
- * committed lock gets no artifact; from another lock every body is today's, as the step says.
+ * shape, so the LiDAR is not read for them. A building of `bridgeBuildings` draws nothing, and its
+ * piece says replaced; any fault of that list stops the command too. The LiDAR is read for the
+ * houses with a front, whose body is today's shape or a clean one (`contestOf`). Without its tiles
+ * the committed lock gets no artifact; from another lock every body is today's, as the step says.
  * Returns the exit code.
  */
 export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
@@ -616,6 +625,12 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     );
     return 1;
   }
+  const bridgeBuildings = o.bridgeBuildings ?? (o.fixture ? [] : BRIDGE_BUILDINGS);
+  const bridgeFronts = fronts && bridgeFrontsProblem(bridgeBuildings, fronts.records);
+  if (bridgeFronts) {
+    err(bridgeFronts);
+    return 1;
+  }
   const lidar = fronts && (await surveyOf(o));
   if (lidar?.faults.length && isCommittedLock(o.lockPath, o.repoRoot)) {
     err(
@@ -642,6 +657,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     );
     let towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
     let reviews: string[] = [];
+    const bridgeProblems = await bridgeBuildingProblems(db, bridgeBuildings, shapes);
+    for (const problem of bridgeProblems) err(problem);
+    if (!shapes.size && bridgeProblems.length) return 1;
     if (shapes.size) {
       // the buildings that the files name first, so that a file out of order stops the run early
       const named = [...shapes].flatMap(([bid, file]) => [bid, ...replacedBy(file)]);
@@ -649,10 +667,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       const problems = await towerProblems(db, o, shapes, sites, (bid) =>
         unpackPieces(theirs.read(bid))
       );
-      if (problems.length) {
+      if (problems.length)
         err(`the hand-made towers are not in order:\n  ${problems.join('\n  ')}`);
-        return 1;
-      }
+      if (problems.length || bridgeProblems.length) return 1;
       reviews = reviewNotes(o, shapes, sites);
       const models = await modelsOf(db, shapes, sites, keeper, {
         code: workCode.models,
@@ -663,6 +680,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       const failed = [...shapes].filter(([bid]) => hasFailed(models.read(bid)));
       if (failed.length) o.onFailedModels?.(failed.map(([, file]) => shapeFileName(file)));
     }
+    for (const { bid } of bridgeBuildings) towers.replaced.add(bid);
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
     const today = await plain();
     const city = fronts && lidar && (await cityOf(db, fronts, lidar, out));

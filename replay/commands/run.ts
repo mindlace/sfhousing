@@ -14,6 +14,7 @@ import {
   keptGuesses,
   makeGuesses,
   paceTerms,
+  workTerms,
   type GuessId
 } from '../guesses/readings';
 import { paceModelGuess } from '../guesses/pace-model';
@@ -124,6 +125,8 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
     seeds: count,
     months: MONTHS,
     start: start.counts,
+    jobsUnderWay: start.jobsUnderWay.length,
+    office: start.office,
     startYear: yearOf(start.day),
     recordKey: key,
     cannotSay: runs.cannotSay,
@@ -135,7 +138,8 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
     totals: windowTotals({ truth, runs, record: originsOf(history), engine: origins }),
     startGap: check.gap,
     startCauses: check.causes,
-    paceModel: paceTerms(REPO_ROOT, history, context)
+    paceModel: paceTerms(REPO_ROOT, truth, context),
+    workModel: workTerms(REPO_ROOT, truth, context)
   };
 }
 

@@ -1,6 +1,13 @@
 /** How close an engine's runs come to the record, line by line and cell by cell. */
 
-import type { CannotSay, Line, MeasureContext, Reading, ReplayedHistory } from '../lib/form';
+import type {
+  CannotSay,
+  Family,
+  Line,
+  MeasureContext,
+  Reading,
+  ReplayedHistory
+} from '../lib/form';
 import { pick, seeded } from '../lib/random';
 import { allLines, measure } from '../measures';
 import { crps, quantile } from './crps';
@@ -144,10 +151,31 @@ function noiseOf(records: Reading[], runs: Runs, guess: Runs): number {
   return Math.sqrt(squares / Math.max(1, differences.length - 1));
 }
 
+/** The ends of the record's range, where a finding has to hold too; the value where it has none. */
+const ENDS: ((record: Reading) => number)[] = [
+  ({ value, low }) => low ?? value!,
+  ({ value, high }) => high ?? value!
+];
+
+const meanScore = (records: Reading[], runs: Runs): number =>
+  mean(records.map((record) => crps(valuesOf(runs, record), record.value!)));
+
+/** The verdict with these values for the record: a finding is over twice the noise there. */
+function verdictOf(records: Reading[], runs: Runs, guess: Runs): Verdict {
+  const apart = meanScore(records, runs) - meanScore(records, guess);
+  if (apart === 0 || Math.abs(apart) <= 2 * noiseOf(records, runs, guess)) return 'no finding';
+  return apart < 0 ? 'better' : 'worse';
+}
+
 /**
- * The guess's mean score over the cells both score, and whether the engine's differs from it. A
- * finding needs a difference at least half as wide as the record's ranges, and more than twice
- * what drawing the runs again moves it by.
+ * The guess's mean score over the cells both score, and whether the engine's differs from it.
+ *
+ * The record's doubt does not fall between the two: wherever it truly stands, both are scored
+ * against that same figure. So how wide its range is says nothing of whether one is nearer. What
+ * could undo a finding is that the other is nearer elsewhere in the range. Three places are tried:
+ * all cells at their value, all at their low and all at their high. The verdict has to be the same
+ * at each, by more than twice what drawing the runs again moves the difference by there. A record
+ * with some cells low and others high is not tried, and a finding may turn there.
  */
 function compare(
   cells: CellScore[],
@@ -155,33 +183,30 @@ function compare(
   guess: Runs
 ): Pick<Compared, 'meanCrps' | 'ownCrps' | 'verdict' | 'cells'> {
   const count = runsIn(guess);
-  const shared = cells.flatMap((cell) => {
-    const values = valuesOf(guess, cell.record);
-    if (cell.crps === null || !enough(values, count)) return [];
-    const { value, low, high } = cell.record;
-    const width = (high ?? value!) - (low ?? value!);
-    return [{ record: cell.record, own: cell.crps, other: crps(values, value!), width }];
+  const shared = cells.flatMap(({ record, crps: own }) => {
+    const values = valuesOf(guess, record);
+    if (own === null || !enough(values, count)) return [];
+    return [{ record, own, other: crps(values, record.value!) }];
   });
   if (shared.length === 0) {
     return { meanCrps: null, ownCrps: null, verdict: 'not compared', cells: 0 };
   }
-  const other = mean(shared.map((s) => s.other));
-  const own = mean(shared.map((s) => s.own));
-  const both = { meanCrps: other, ownCrps: own, cells: shared.length };
+  const both = {
+    meanCrps: mean(shared.map((s) => s.other)),
+    ownCrps: mean(shared.map((s) => s.own)),
+    cells: shared.length
+  };
   if (tooFew(runs) || tooFew(guess)) return { ...both, verdict: 'too few runs' };
-  const apart = own - other;
-  const size = Math.abs(apart);
-  const finding =
-    size > 0 &&
-    size >= mean(shared.map((s) => s.width)) / 2 &&
-    size >
-      2 *
-        noiseOf(
-          shared.map((s) => s.record),
-          runs,
-          guess
-        );
-  return { ...both, verdict: !finding ? 'no finding' : apart < 0 ? 'better' : 'worse' };
+  const records = shared.map(({ record }) => record);
+  const verdict = verdictOf(records, runs, guess);
+  const holds = (end: (record: Reading) => number) =>
+    verdictOf(
+      records.map((record) => ({ ...record, value: end(record) })),
+      runs,
+      guess
+    ) === verdict;
+  const stands = verdict !== 'no finding' && ENDS.every(holds);
+  return { ...both, verdict: stands ? verdict : 'no finding' };
 }
 
 export function scoreRuns(record: Reading[], runs: Runs, guesses: Runs[]): LineScore[] {
@@ -240,18 +265,22 @@ function differsAt(one: Reading[], other: Reading[]): string | null {
 /**
  * Measures each history. One that is the same object as an earlier one is not measured again, and
  * none is kept once measured. With `sameEveryRun`, a history measuring unlike the first throws.
+ * `families`: those measured, all of them when not given.
  */
 export function runsOf(
   id: string,
   histories: Iterable<ReplayedHistory>,
   context: MeasureContext,
-  sameEveryRun?: boolean
+  sameEveryRun?: boolean,
+  families?: readonly Family[]
 ): Runs {
   const measured = new WeakMap<ReplayedHistory, Reading[]>();
+  // Only the values of a run are read, and a sum's range takes time.
+  const valuesOnly: MeasureContext = { ...context, ranges: false };
   const runs: Reading[][] = [];
   const cannotSay = new Set<CannotSay>();
   for (const history of histories) {
-    const readings = measured.get(history) ?? measure(history, context);
+    const readings = measured.get(history) ?? measure(history, valuesOnly, families);
     measured.set(history, readings);
     const differs = sameEveryRun && runs.length > 0 ? differsAt(runs[0], readings) : null;
     if (differs !== null) {

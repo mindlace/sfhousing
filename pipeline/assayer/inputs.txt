@@ -108,6 +108,7 @@ pipeline/lib/solids/today-inputs.ts
 pipeline/lib/solids/today.ts
 pipeline/lib/sql.ts
 pipeline/lib/towers/boundary.ts
+pipeline/lib/towers/bridges.ts
 pipeline/lib/towers/check.ts
 pipeline/lib/towers/comparison.ts
 pipeline/lib/towers/draw.ts

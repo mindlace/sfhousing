@@ -26,7 +26,7 @@ import {
   type Claim
 } from './ranges';
 
-const USES: readonly EarlierUse[] = [
+export const EARLIER_USES: readonly EarlierUse[] = [
   'vacant-or-parking',
   'housing',
   'commercial',
@@ -137,7 +137,7 @@ function combined(projects: Thing[][]): Reading[] {
 
 function earlierUse(buildings: Thing[]): Reading[] {
   const uses = buildings.flatMap((b) => b.site?.earlierUse ?? []);
-  return USES.map((use) =>
+  return EARLIER_USES.map((use) =>
     share('earlier-use', use, uses.filter((u) => u === use).length, uses.length, uses.length)
   );
 }

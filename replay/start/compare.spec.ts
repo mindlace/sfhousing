@@ -15,6 +15,7 @@ const rollRow = (lot: string, homes: number, over: Partial<RollRow> = {}): RollR
   lot,
   homes,
   use: 'housing',
+  code: '',
   stories: null,
   floorAreaSqft: null,
   yearBuilt: null,
@@ -45,6 +46,8 @@ const stateOf = (homes: [string, number | null][]): CityState => ({
       }) as StartLot
   ),
   underWay: [],
+  jobsUnderWay: [],
+  office: {} as CityState['office'],
   counts: {} as CityState['counts']
 });
 let made = 0;

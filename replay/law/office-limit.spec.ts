@@ -140,8 +140,8 @@ describe("one run's count", () => {
     const limit = officeLimit({
       ...opening,
       approved: [
-        { id: 'held-small', netSqft: 30_000, part: 'small' },
-        { id: 'held-large', netSqft: 80_000, part: 'large' }
+        { id: 'held-small', netSqft: 30_000, part: 'small', project: null },
+        { id: 'held-large', netSqft: 80_000, part: 'large', project: 'case:held' }
       ]
     });
     step(limit, '2005-01', '2005-01');
@@ -154,7 +154,7 @@ describe("one run's count", () => {
   });
 
   it('refuses an opening that gives one project twice', () => {
-    const held = { id: 'held', netSqft: 30_000, part: 'small' as const };
+    const held = { id: 'held', netSqft: 30_000, part: 'small' as const, project: null };
     const approved = [held, { ...held, netSqft: 80_000, part: 'large' as const }];
     expect(() => officeLimit({ ...opening, approved })).toThrow('held is approved already');
   });

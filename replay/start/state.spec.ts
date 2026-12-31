@@ -1,11 +1,15 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { IsoDay, Project, StartLot, Thing } from '../lib/form';
+import { dataDir, readJson } from '../../reference/lib/store';
+import type { Spreads } from '../../reference/sizes/form';
+import { noOffice, type IsoDay, type Project, type StartLot, type Thing } from '../lib/form';
 import type { LotChange, LotRow, RollRow } from '../lots/facts';
 import { building, historyOf } from '../test/make';
 import { buildStart, readStart } from './state';
 
 const DAY: IsoDay = '2005-01-01';
+const REPO = resolve(import.meta.dirname, '../..');
+const spreads = readJson<Spreads>(join(dataDir(REPO), 'sizes', 'spreads.json'))!;
 
 const lot = (id: string, over: Partial<LotRow> = {}): LotRow => ({
   lot: id,
@@ -22,6 +26,7 @@ const rollRow = (id: string, over: Partial<RollRow> = {}): RollRow => ({
   lot: id,
   homes: 1,
   use: 'housing',
+  code: 'SRES',
   stories: 2,
   floorAreaSqft: 1500 * Math.max(1, over.homes ?? 1),
   yearBuilt: 1920,
@@ -80,7 +85,16 @@ const start = (o: Made = {}) =>
     lots: o.lots ?? [lot('0001001')],
     changes: o.changes ?? [],
     roll: o.roll ?? [rollRow('0001001')],
-    lastSales: o.lastSales ?? new Map()
+    laterRoll: [],
+    lastSales: o.lastSales ?? new Map(),
+    standing: [],
+    floor: {
+      plans: new Map(),
+      works: [],
+      shapes: new Map(),
+      spreads
+    },
+    office: () => noOffice(DAY)
   });
 const lotOf = (o: Made, id = '0001001'): StartLot => start(o).lots.find((l) => l.lot === id)!;
 const undone = <T>(value: T) => ({ value, from: 'undone' });
@@ -578,13 +592,17 @@ describe('the projects under way', () => {
   it("takes a permit's own size by the day first", () => {
     const things = [permit('permit:1', 44, '2004-06-01'), planning('case:1', 40)];
     expect(sizesOf(things)).toEqual([
-      { building: 'permit:1', homes: { value: 44, from: 'recorded' } }
+      { building: 'permit:1', homes: { value: 44, from: 'recorded' }, floor: null }
     ]);
   });
 
   it("takes Planning's size before a later permit's", () => {
     const [size] = sizesOf([permit('permit:1', 44), planning('case:1', 40)]);
-    expect(size).toEqual({ building: 'permit:1', homes: { value: 40, from: 'recorded' } });
+    expect(size).toEqual({
+      building: 'permit:1',
+      homes: { value: 40, from: 'recorded' },
+      floor: null
+    });
   });
 
   it("splits Planning's size over the unsized buildings, the remainder to the first", () => {
@@ -605,7 +623,7 @@ describe('the projects under way', () => {
   it('carries a later size back and marks it', () => {
     const state = start({ things: [permit('permit:1', 44)] });
     expect(state.underWay[0].sizes).toEqual([
-      { building: 'permit:1', homes: { value: 44, from: 'carried-back' } }
+      { building: 'permit:1', homes: { value: 44, from: 'carried-back' }, floor: null }
     ]);
     expect(state.counts).toMatchObject({ carriedBack: 1, carriedBackHomes: 44, fromPlanning: 0 });
   });
@@ -617,7 +635,7 @@ describe('the projects under way', () => {
 
   it('leaves a permit that never shows a size without one', () => {
     const state = start({ things: [permit('permit:1', null)] });
-    expect(state.underWay[0].sizes).toEqual([{ building: 'permit:1', homes: null }]);
+    expect(state.underWay[0].sizes).toEqual([{ building: 'permit:1', homes: null, floor: null }]);
     expect(state.counts).toMatchObject({ noSize: 1, carriedBack: 0 });
   });
 
@@ -722,7 +740,7 @@ describe('the projects under way', () => {
 });
 
 describe('the committed state of 2005', () => {
-  const state = readStart(resolve(import.meta.dirname, '../..'), 2005);
+  const state = readStart(REPO, 2005);
 
   it('holds nothing dated after the day but what is marked', () => {
     expect(state.day).toBe(DAY);
@@ -781,6 +799,7 @@ describe('the committed state of 2005', () => {
     const inOrder = (ids: string[]) => ids.every((id, i) => i === 0 || ids[i - 1] < id);
     expect(inOrder(state.lots.map((l) => l.lot))).toBe(true);
     expect(inOrder(state.underWay.map((u) => u.project.id))).toBe(true);
+    expect(inOrder(state.jobsUnderWay.map(({ job }) => job.id))).toBe(true);
   });
 
   it('holds no sale on or after the start', () => {

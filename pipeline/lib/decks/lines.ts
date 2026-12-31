@@ -6,6 +6,7 @@
 import { DECK_RULES, type DeckRule } from '../../../src/lib/data/decks-codec';
 import { DECKS } from '../../decks-config';
 import type { DeckLine, LngLat } from './artifact';
+import { closersOf, isClosed } from './ends';
 import { inOrder, isJoinedGap } from './pieces';
 import { alongOf, chainsOf, metresApart, pointAt, VERTEX_M, type End, type Step } from './polyline';
 import { cutRun, isFromLesserEnd, numberDecks, turnDegrees, type BridgeRun } from './runs';
@@ -82,13 +83,15 @@ const measuredLine = (line: readonly LngLat[]): [number, number, number][] => {
 /** The runs as heights.py takes them; its docstring names the fields. */
 export function requestRuns(runs: readonly BridgeRun[]): object[] {
   const next = neighboursOf(runs);
+  const closedBy = closersOf(runs);
   return runs.map(
-    ({ id, paint, kind, flagged, levels, connectors, crosses, atEdge, ...run }, k) => ({
-      ...{ id, paint, kind, flagged, levels, connectors, crosses, atEdge },
+    ({ id, paint, kind, flagged, levels, connectors, crosses, atEdge, placed, ...run }, k) => ({
+      ...{ id, paint, kind, flagged, levels, connectors, crosses, atEdge, placed },
       joined: !flagged && isJoinedGap(run.line),
       line: measuredLine(run.line),
       approaches: run.approaches.map(measuredLine),
-      continues: flagged ? null : next[k]
+      continues: flagged ? null : next[k],
+      closedBy: closedBy[k]
     })
   );
 }
@@ -97,10 +100,12 @@ export function requestRuns(runs: readonly BridgeRun[]): object[] {
 interface Part {
   run: BridgeRun;
   heights: RunHeights;
+  /** Whether another deck goes on from each end. */
+  isMet: [boolean, boolean];
 }
 
 /** A part the other way round. */
-function turned({ run, heights }: Part): Part {
+function turned({ run, heights, isMet }: Part): Part {
   const lengthM = lengthOf(run.line);
   const back = <T extends { alongM: number }>(list: readonly T[]): T[] =>
     list.map((x) => ({ ...x, alongM: lengthM - x.alongM })).reverse();
@@ -119,13 +124,15 @@ function turned({ run, heights }: Part): Part {
       crosses: back(run.crosses),
       approaches: swap(run.approaches),
       atEdge: swap(run.atEdge),
-      approachAtEdge: swap(run.approachAtEdge)
+      approachAtEdge: swap(run.approachAtEdge),
+      endsInside: swap(run.endsInside)
     },
     heights: {
       ...heights,
       stations: back(heights.stations).map((s) => ({ ...s, leftM: s.rightM, rightM: s.leftM })),
       approachTopM: swap(heights.approachTopM)
-    }
+    },
+    isMet: swap(isMet)
   };
 }
 
@@ -155,14 +162,16 @@ function joined(a: Part, b: Part): Part {
       crosses: [...a.run.crosses, ...past(b.run.crosses)],
       approaches: [a.run.approaches[0], b.run.approaches[1]],
       atEdge: [a.run.atEdge[0], b.run.atEdge[1]],
-      approachAtEdge: [a.run.approachAtEdge[0], b.run.approachAtEdge[1]]
+      approachAtEdge: [a.run.approachAtEdge[0], b.run.approachAtEdge[1]],
+      endsInside: [a.run.endsInside[0], b.run.endsInside[1]]
     },
     heights: {
       ...a.heights,
       stations: [...a.heights.stations, ...past(b.heights.stations).slice(1)],
       onGround: a.heights.onGround && b.heights.onGround,
       approachTopM: [a.heights.approachTopM[0], b.heights.approachTopM[1]]
-    }
+    },
+    isMet: [a.isMet[0], b.isMet[1]]
   };
 }
 
@@ -273,26 +282,32 @@ function approachOf(road: readonly LngLat[], topM: readonly number[]): DeckLine[
 export function deckLines(runs: readonly BridgeRun[], heights: readonly RunHeights[]): DeckLine[] {
   if (runs.length !== heights.length || runs.some((run, i) => run.id !== heights[i].id))
     throw new Error('decks: the heights are not those of the runs');
+  const closers = closersOf(runs);
+  const stands = (k: number) => heights[k].isBridge;
   const parts = mergeGaps(
-    runs.map((run, i) => ({ run, heights: heights[i] })).filter((p) => p.heights.isBridge)
+    runs
+      .map((run, i): Part => {
+        const [start, end] = closers[i];
+        return {
+          run,
+          heights: heights[i],
+          isMet: [isClosed(start, stands), isClosed(end, stands)]
+        };
+      })
+      .filter((p) => p.heights.isBridge)
   );
-  const runsAt = new Map<string, Set<BridgeRun>>();
-  for (const { run } of parts)
-    for (const { id } of run.connectors) runsAt.set(id, (runsAt.get(id) ?? new Set()).add(run));
 
   const lines = parts.flatMap((part): DeckLine[] => {
     const { run } = part;
     const { cutsM, isCarried } = stepsOf(part.heights);
     const last = part.heights.stations.at(-1)!;
     const ends = [run.connectors[0].id, run.connectors.at(-1)!.id];
-    /** Another deck goes on from it; a road runs on past a footbridge that ends there. */
     const isSquare = (end: End): boolean =>
       ends[0] === ends[1] ||
       part.heights.stations.at(end === 0 ? 0 : -1)!.on !== null ||
       run.atEdge[end] ||
-      [...runsAt.get(ends[end])!].some(
-        (other) => other !== run && (other.kind !== 'path' || run.kind === 'path')
-      );
+      run.endsInside[end] ||
+      part.isMet[end];
     let fromM = 0;
     return cutRun(run, cutsM).map((cut, i, all): DeckLine => {
       const toM = i + 1 < all.length ? cutsM[i] : last.alongM;

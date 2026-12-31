@@ -24,7 +24,10 @@ function siteIn(sites: Sites, bid: string): TowerSite {
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 
 /** The lots each of the buildings has a render piece on, sorted; a building with none is absent. */
-async function lotsInData(db: Duck, bids: readonly string[]): Promise<Map<string, string[]>> {
+export async function lotsInData(
+  db: Duck,
+  bids: readonly string[]
+): Promise<Map<string, string[]>> {
   if (!bids.length) return new Map();
   const rows = await db.all<{ bid: string; lots: string[] | null }>(`
     SELECT bid, list_sort(list_distinct(list(parcel_id) FILTER (parcel_id IS NOT NULL))) AS lots
@@ -117,7 +120,7 @@ export interface Towers {
   drawn: Map<string, ModelledBuilding>;
   /** Every building with a file, as buildings.parquet has it. */
   audits: Map<string, BuildingModel>;
-  /** The buildings the drawn models stand in for. */
+  /** The buildings the drawn models stand in for, and those a bridge's model does. */
   replaced: Set<string>;
   /** What a person should know: a shape that is not drawn, a part left out. */
   notes: string[];

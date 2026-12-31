@@ -577,26 +577,36 @@ The views are light at pitch 60 (zooms 12.2, 13, 14, 15.5 and 17), light at 70 (
 
 ## Bridge models
 
-`e2e/bench/bridge-models.bench.ts` measures the Golden Gate's made model ([mesh-lots.md](mesh-lots.md), "Made bridge models"). It needs a live dataset in local R2, and skips without one.
+`e2e/bench/bridge-models.bench.ts` measures the made models of the Golden Gate and the Bay Bridge's western span ([mesh-lots.md](mesh-lots.md), "Made bridge models"). It needs a live dataset in local R2, and skips without one.
 
 ```sh
-SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep pictures        # about 2 minutes
-SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep 'build time'    # about 40 seconds
-SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep speed           # about 5.5 minutes
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep pictures
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep 'build time'
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep speed
+SFH_BENCH_DATASET=<v> npm run bench:map -- 'bridge-models\.bench' --grep 'speed.*bay-bridge'   # one bridge's
 ```
 
-**Pictures**, for a person to look at: 128 of them, light and dark, desktop (1280 by 800, DPR 2) and phone (390 by 844, DPR 3), pitch 60. South-east (bearing 300), square on (265) and along the road (355) at zooms 11 to 18; the south tower's arch and the north end at zooms 15 to 18. The test asserts only that the model is drawn. The map's bounds hold the camera in: far out, zoom 11 and 12 give nearly the same view.
+**Pictures**, for a person to look at, light and dark, desktop (1280 by 800, DPR 2) and phone (390 by 844, DPR 3), pitch 60. The tests assert only that both models are drawn. The map's bounds hold the camera in: far out, zoom 11 and 12 give nearly the same view.
 
-**Build time.** The time to build and to place the model at a first visit, 5 loads at full CPU speed and 5 slowed 6 times. The test asserts a median of build plus place of at most 50 ms at full speed. The two measures leave out the loading of the builder's code and the first upload to the graphics card. The programs for thin parts are timed apart. Apple M5 Pro, 2026-12-29, dataset `2026-12-26-aa5f38e3`, median / worst in ms:
+| Bridge      | Pictures | Zooms 11 to 18                                         | Zooms 15 to 18                                                        |
+| ----------- | -------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| Golden Gate | 128      | south-east (bearing 300), square on (265), along (355) | the south tower's arch, the north end                                 |
+| Bay Bridge  | 160      | slanted (345), square on (310), along (40)             | the first tower, the central anchorage, both ends of the western span |
 
-| CPU       | Build         | Place       | Sum           | Programs    | Sum with programs | Load (1/5/15 min) |
-| --------- | ------------- | ----------- | ------------- | ----------- | ----------------- | ----------------- |
-| full      | 23.3 / 24.6   | 13.7 / 14.4 | 37.6 / 38.3   | 10.3 / 12.6 | 47.6 / 48.6       | 5.55/6.47/5.56    |
-| slowed 6x | 153.0 / 154.6 | 76.9 / 80.6 | 229.7 / 233.3 | 15.7 / 17.0 | 246.4 / 247.5     | 6.25/6.58/5.62    |
+**Build time.** The time to build and to place each model at a first visit, 5 loads at full CPU speed and 5 slowed 6 times. The test asserts, for each bridge, a median of build plus place of at most 50 ms at full speed, and at least 1 ms between the two bridges' work, so that they are not one task. The two measures leave out the loading of the builder's code and the first upload to the graphics card. The programs for thin parts are timed apart. Apple M5 Pro, 2026-12-31, dataset `2026-12-31-7af643d4`, load 5.4 (not a quiet machine), median / worst in ms:
 
-**Speed.** Frames as fast as they come (`--disable-gpu-vsync --disable-frame-rate-limit`), with the model and without it, in turn: 8 runs of 6 s. Five cases: four at the bridge, and a pan over downtown (Market and Montgomery) looking south, with the bridge out of view, for what a model costs where it does not show. The bar is that the model adds at most 1 ms to the 95th percentile frame. A miss prints `FAIL` and fails the test.
+| Bridge      | CPU       | Build       | Place       | Sum           |
+| ----------- | --------- | ----------- | ----------- | ------------- |
+| Golden Gate | full      | 24.9 / 25.9 | 15.2 / 15.8 | 40.2 / 41.2   |
+| Bay Bridge  | full      | 23.2 / 26.7 | 11.7 / 12.4 | 34.9 / 37.6   |
+| Golden Gate | slowed 6x |             |             | 235.3 / 241.3 |
+| Bay Bridge  | slowed 6x |             |             | 192.3 / 197.6 |
 
-Not measured yet on a quiet machine. One trial at a load of 5 to 9, which is not the verdict, p50 / p95 in ms:
+Between the two bridges' work: 13.6 to 56.4 ms at full speed, 748 to 1,057 ms slowed. The Golden Gate, built first, also compiles the programs: 10.6 / 14.0 ms more (median / worst) at full speed.
+
+**Speed.** Frames as fast as they come (`--disable-gpu-vsync --disable-frame-rate-limit`), with both models and without them, in turn: 8 runs of 6 s. Nine cases: for each bridge a pan along it at zooms 13.5 and 15.5, a turn round a tower and a zoom in; and a pan over downtown looking south, with neither model in the picture, for what they cost where they do not show. The bar is that the models add at most 1 ms to the 95th percentile frame. A miss prints `FAIL` and fails the test.
+
+Not yet measured, with both bridges or on a quiet machine. One trial of the Golden Gate alone, at a load of 5 to 9, which is not the verdict, p50 / p95 in ms:
 
 | Case                                        | With the model | Without     | p95 more |
 | ------------------------------------------- | -------------- | ----------- | -------- |
@@ -605,6 +615,8 @@ Not measured yet on a quiet machine. One trial at a load of 5 to 9, which is not
 | turn round the south tower, zoom 16         | 1.70 / 3.50    | 1.60 / 3.50 | 0.00     |
 | zoom 12 to 16 over mid-span                 | 1.60 / 3.40    | 1.50 / 3.30 | 0.10     |
 | pan over downtown, looking south, zoom 15.5 | 4.40 / 6.40    | 4.30 / 6.30 | 0.10     |
+
+This row's downtown pan is at Market and Montgomery. The case is now west of there, with the end of the Bay Bridge out of the picture, so its times do not compare with it.
 
 "Bridge decks: speed", below, is owed in the same run.
 

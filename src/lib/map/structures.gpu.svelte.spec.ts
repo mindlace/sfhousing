@@ -73,6 +73,7 @@ async function stand(
   structures: ReadonlySet<string> = new Set(['test-bridge'])
 ): Promise<() => void> {
   const loads: Promise<unknown>[] = [];
+  const asked = models.filter((model) => structures.has(model.structure)).length;
   const undo = placeStructures({
     models: models.map((model) => ({
       ...model,
@@ -87,6 +88,8 @@ async function stand(
     layer: m.layer!
   });
   afterTest(undo);
+  // one is asked for after another
+  await vi.waitFor(() => expect(loads).toHaveLength(asked));
   await Promise.all(loads);
   await m.settle();
   return undo;
@@ -153,6 +156,79 @@ describe('made bridge models', () => {
     expectRoofs(m);
     expect(m.layer!.stats().decks).toBe(1);
     expectNear(deckAt(m, 40), DECK, 'the broken one’s');
+  });
+
+  /** Two bridges, the second north of the first's deck, and what has happened, in order. */
+  async function two(onPage: (undo: () => void, standing: number) => void) {
+    const m = await mountDecks({ decks: DECKS, camera: TOP });
+    // in before the start: only the placing's own wait lets the page's task in between
+    const mesh = await loadGlb(twoBoxesUrl);
+    const order: string[] = [];
+    const second = vi.fn(() => {
+      order.push('B');
+      return Promise.resolve(mesh);
+    });
+    let paged!: () => void;
+    const page = new Promise<void>((resolve) => (paged = resolve));
+    const first = () => {
+      order.push('A');
+      // a task of the page's own, waiting while the first is built
+      setTimeout(() => {
+        order.push('page');
+        onPage(undo, count(m));
+        paged();
+      });
+      return Promise.resolve(mesh);
+    };
+    const undo: () => void = placeStructures({
+      models: [bridge({ load: first }), bridge({ structure: 'other-bridge', load: second })],
+      structures: new Set(['test-bridge', 'other-bridge']),
+      runtime: m.runtime,
+      layer: m.layer!
+    });
+    afterTest(undo);
+    await page;
+    return { m, order, second };
+  }
+
+  /** Settles once the wait that `placeAll` queues is over and it has gone on. */
+  function waitOver(): Promise<void> {
+    const queue = window.setTimeout.bind(window);
+    return new Promise((over) => {
+      const spy = (run: () => void, ms?: number) => {
+        // the placing's own timer, not the page's or the map's
+        if (!new Error().stack!.includes('placeAll')) return queue(run, ms);
+        return queue(() => {
+          run();
+          over();
+        }, ms);
+      };
+      vi.spyOn(window, 'setTimeout').mockImplementation(spy as typeof window.setTimeout);
+    });
+  }
+
+  it('builds the bridges apart, with room for the page between', async () => {
+    const { m, order } = await two(() => {});
+    await vi.waitFor(() => expect(count(m)).toBe(2));
+    await m.settle();
+    expect(order).toEqual(['A', 'page', 'B']);
+    expect(m.layer!.stats().structures).toBe(2);
+  });
+
+  it('undone while one waits, that one is never built', async () => {
+    const over = waitOver();
+    let stood = 0;
+    const { m, order, second } = await two((undo, standing) => {
+      stood = standing;
+      undo();
+    });
+    // the first stood: the second is the one that waited
+    expect(stood).toBe(1);
+    await over;
+    await m.settle();
+    expect(second).not.toHaveBeenCalled();
+    expect(order).toEqual(['A', 'page']);
+    expect([m.layer!.stats().structures, count(m)]).toEqual([0, 0]);
   });
 
   it('undone, the model goes and the decks are back; one still on its way never comes', async () => {

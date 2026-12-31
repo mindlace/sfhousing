@@ -2,17 +2,31 @@ import { isWholeDay, monthsBetween } from '../lib/days';
 import {
   endingOf,
   eventOf,
+  finishedOf,
   hasHomes,
   type CannotSay,
   type EventName,
+  type Family,
   type FamilyModule,
-  type Line,
   type MeasureContext,
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
 import { firstOutcome, shareReached, type Spell } from './incidence';
 import { claimedEnd, claimedStart, ranged, reading, watchedUntil, type Claim } from './ranges';
+
+/** The buildings a family of lines is about, and how it names them. */
+export interface Whose {
+  /** What its ids begin with. */
+  prefix: string;
+  family: Family;
+  /** In a title: 'buildings'. */
+  of: string;
+  /** Whether a building is one of them. */
+  counts: (thing: Thing) => boolean;
+  /** What its lines need beside what each step does. */
+  needs: CannotSay[];
+}
 
 const MONTHS = [6, 12, 24, 36, 60];
 /** The steps of a building, in the order it takes them. */
@@ -28,38 +42,44 @@ const ORDER: EventName[] = [
 interface Wait {
   id: string;
   from: EventName;
-  to: EventName;
-  title: string;
+  /** 'finished': the certificate, else the permit's completion. */
+  to: EventName | 'finished';
+  /** The title after the words that say whose waits they are. */
+  says: string;
   /** The first year a wait may start in. */
   since?: number;
-  needs?: CannotSay[];
+  needs: CannotSay[];
 }
 
-const WAITS: Wait[] = [
+/** The step the last wait ends at. */
+type LastStep = 'certificate' | 'finished';
+
+const FIRST_WAITS: Wait[] = [
   {
-    id: 'time/filed-to-issued',
+    id: 'filed-to-issued',
     from: 'permit-filed',
     to: 'issued',
-    title: 'Share of buildings filed for a permit that had it issued, by months since',
+    says: 'filed for a permit that had it issued, by months since',
     needs: ['event:permit-filed', 'event:issued']
   },
   {
-    id: 'time/authorised-to-work-began',
+    id: 'authorised-to-work-began',
     from: 'authorised',
     to: 'work-began',
-    title: 'Share of buildings authorised that had begun work, by months since',
-    since: 2015,
-    needs: ['event:work-began']
-  },
-  {
-    id: 'time/work-began-to-certificate',
-    from: 'work-began',
-    to: 'certificate',
-    title: 'Share of buildings with work begun that had a certificate, by months since',
+    says: 'authorised that had begun work, by months since',
     since: 2015,
     needs: ['event:work-began']
   }
 ];
+
+const lastWait = (to: LastStep): Wait => ({
+  id: `work-began-to-${to}`,
+  from: 'work-began',
+  to,
+  says: `with work begun that ${to === 'finished' ? 'were finished' : 'had a certificate'}, by months since`,
+  since: 2015,
+  needs: ['event:work-began']
+});
 
 /**
  * A building's wait, read with each of the claimed days. Null when it cannot be measured: a day
@@ -76,8 +96,9 @@ function spellsOf(
   if (start.when < context.from || start.when > context.until) return null;
   if (wait.since && start.when < `${wait.since}-01-01`) return null;
 
-  const reached = eventOf(thing, wait.to);
-  const later = ORDER.slice(ORDER.indexOf(wait.to) + 1);
+  const { to } = wait;
+  const reached = to === 'finished' ? finishedOf(thing) : eventOf(thing, to);
+  const later = to === 'finished' ? [] : ORDER.slice(ORDER.indexOf(to) + 1);
   if (!reached && later.some((name) => eventOf(thing, name))) return null;
 
   const ended = endingOf(thing);
@@ -97,11 +118,11 @@ function spellsOf(
   return { recorded: read('recorded'), longest: read('longest'), shortest: read('shortest') };
 }
 
-function readWait(history: ReplayedHistory, wait: Wait, context: MeasureContext) {
+function readWait(whose: Whose, history: ReplayedHistory, wait: Wait, context: MeasureContext) {
   const spells = history.projects
     .flatMap((p) => p.things)
     .flatMap((thing) => {
-      if (thing.kind !== 'building' || !hasHomes(thing)) return [];
+      if (thing.kind !== 'building' || !whose.counts(thing)) return [];
       return spellsOf(thing, wait, context, watchedUntil(thing, history)) ?? [];
     });
   const read = (claim: Claim) => {
@@ -109,24 +130,36 @@ function readWait(history: ReplayedHistory, wait: Wait, context: MeasureContext)
       spells.map((s) => s[claim]),
       MONTHS
     );
-    return MONTHS.map((month, i) => reading(wait.id, String(month), shares[i], spells.length));
+    return MONTHS.map((month, i) =>
+      reading(whose.prefix + wait.id, String(month), shares[i], spells.length)
+    );
   };
   return ranged(read('recorded'), [read('longest'), read('shortest')]);
 }
 
-const lines: Line[] = WAITS.map(({ id, title, needs = [] }) => ({
-  id,
-  family: 'time',
-  title,
-  yearly: false,
-  manyRecords: true,
-  needs: [...needs, 'building-lives']
-}));
+/** How long these buildings take from one step to the next, the last of them `last`. */
+export function timeFamily(whose: Whose, last: LastStep = 'certificate'): FamilyModule {
+  const waits = [...FIRST_WAITS, lastWait(last)];
+  return {
+    lines: waits.map(({ id, says, needs }) => ({
+      id: whose.prefix + id,
+      family: whose.family,
+      title: `Share of ${whose.of} ${says}`,
+      yearly: false,
+      manyRecords: true,
+      needs: [...whose.needs, ...needs, 'building-lives']
+    })),
+    read(history, context) {
+      return waits.flatMap((wait) => readWait(whose, history, wait, context));
+    }
+  };
+}
 
 /** How long buildings with homes take from one step to the next. */
-export const time: FamilyModule = {
-  lines,
-  read(history, context) {
-    return WAITS.flatMap((wait) => readWait(history, wait, context));
-  }
-};
+export const time: FamilyModule = timeFamily({
+  prefix: 'time/',
+  family: 'time',
+  of: 'buildings',
+  counts: hasHomes,
+  needs: []
+});

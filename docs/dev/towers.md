@@ -199,4 +199,4 @@ In dataset `2026-12-31-33121df4` 2,343 of the 2,369 files are drawn. The other 2
 
 The owner also accepted Sutro Tower and Salesforce Tower, which lost while the points were moved to the mapped footprint, the Transamerica Pyramid, One Maritime Plaza, which lost by the trees on its podium, and 350 Bush Street (`d0ab9cb6`), whose mapped ground takes in walls of the Russ Building. All five are closer than today's shape by now.
 
-All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names.
+All 280 towers are drawn. Every building of 60 m or more has a file, but for one tower of the Bay Bridge (`b7712d6a`, lot 9900024), which `scripts/assay list` still names. It needs none: the bridge's own model stands for it (`BRIDGE_BUILDINGS` in `pipeline/lib/towers/bridges.ts`; [decks.md](decks.md), "Made models").

@@ -10,7 +10,8 @@ import {
   type ReplayedHistory,
   type Sourced,
   type StartLot,
-  type Thing
+  type Thing,
+  type When
 } from '../lib/form';
 import { cmp } from '../lib/order';
 import { lotsOn, lotsOnRoll, type LotChange, type LotRow, type RollRow } from '../lots/facts';
@@ -62,6 +63,8 @@ interface Draft {
   row: LotRow;
   onRoll: boolean;
   use: EarlierUse | null;
+  /** The roll's code, which names the finer use. */
+  code: string | null;
   homes: number | null;
   stories: number | null;
   floorAreaSqft: number | null;
@@ -82,6 +85,7 @@ function draftOf(row: LotRow, roll: RollRow | undefined): Draft {
     row,
     onRoll: !!roll,
     use: roll?.use ?? null,
+    code: roll?.code ?? null,
     homes: !roll || uncounted(roll.use, roll.homes) ? null : homesOnRow(roll),
     stories: stories !== null && stories > MOST_STORIES ? null : stories,
     floorAreaSqft: floor === 0 && roll!.use !== 'vacant-or-parking' ? null : floor,
@@ -92,6 +96,7 @@ function draftOf(row: LotRow, roll: RollRow | undefined): Draft {
 
 function forgetBuilding(draft: Draft): void {
   draft.use = null;
+  draft.code = null;
   draft.stories = null;
   draft.floorAreaSqft = null;
   draft.yearBuilt = null;
@@ -204,6 +209,12 @@ export interface Undoing {
   lastSales: Map<string, IsoDay>;
 }
 
+/** The day a thing was finished, when that was after `day`; a year is after it until all is past. */
+export function finishedSince(thing: Pick<Thing, 'events'>, day: IsoDay): When | null {
+  const byDay = thing.events.filter((e) => lastDayOf(e.when) <= day);
+  return finishedOf({ events: byDay }) ? null : (finishedOf(thing)?.when ?? null);
+}
+
 /** The work to undo: demolitions after the rest, the last first; on one day, by kind. */
 function workToUndo(o: Undoing): { thing: Thing; finished: string }[] {
   const rollDay = `${o.rollYear}-01-01`;
@@ -211,9 +222,7 @@ function workToUndo(o: Undoing): { thing: Thing; finished: string }[] {
     .flatMap((p) => p.things)
     .flatMap((thing) => {
       if (!(thing.kind in RANK)) return [];
-      const byDay = thing.events.filter((e) => lastDayOf(e.when) <= o.day);
-      if (finishedOf({ ...thing, events: byDay })) return [];
-      const finished = finishedOf(thing)?.when;
+      const finished = finishedSince(thing, o.day);
       return finished && firstDayOf(finished) < rollDay ? [{ thing, finished }] : [];
     })
     .sort(
@@ -225,7 +234,11 @@ function workToUndo(o: Undoing): { thing: Thing; finished: string }[] {
     );
 }
 
-export function startLots(o: Undoing): StartLot[] {
+/**
+ * The lots, their floor by use still to come (floor.ts), and the roll's code of each whose building
+ * was there on the day.
+ */
+export function startLots(o: Undoing): { lots: StartLot[]; codes: Map<string, string> } {
   const rollDay = `${o.rollYear}-01-01`;
   const rows = new Map(o.lots.map((l) => [l.lot, l]));
   const roll = new Map(o.roll.map((r) => [r.lot, r]));
@@ -269,7 +282,10 @@ export function startLots(o: Undoing): StartLot[] {
   }
 
   const rollFrom: From = rollDay <= o.day ? 'recorded' : 'undone';
-  return [...drafts.values()]
+  const codes = new Map(
+    [...drafts].flatMap(([lot, { code }]) => (code === null ? [] : [[lot, code] as const]))
+  );
+  const lots = [...drafts.values()]
     .sort((a, b) => cmp(a.row.lot, b.row.lot))
     .map((d) => {
       const read = <T>(value: T | null): Sourced<T> | null =>
@@ -285,6 +301,8 @@ export function startLots(o: Undoing): StartLot[] {
         homes: read(d.homes),
         stories: read(d.stories),
         floorAreaSqft: read(d.floorAreaSqft),
+        floorUse: null,
+        floor: null,
         yearBuilt: read(d.yearBuilt),
         lotAreaSqft: read(d.lotAreaSqft),
         heightLimitFt: today(d.row.heightLimitTodayFt),
@@ -292,4 +310,5 @@ export function startLots(o: Undoing): StartLot[] {
         lastSale: o.lastSales.get(d.row.lot) ?? null
       };
     });
+  return { lots, codes };
 }

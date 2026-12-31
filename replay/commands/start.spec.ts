@@ -1,11 +1,22 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { NO_START } from '../engines';
 import { writeData } from '../lib/files';
-import type { CityState, Thing, UnderWay } from '../lib/form';
+import { noOffice, type CityState, type Thing, type UnderWay } from '../lib/form';
+import { readStart } from '../start/state';
 import { building, historyOf } from '../test/make';
-import { run, startProblems, startRows, underWayLines } from './start';
+import {
+  floorLines,
+  officeLines,
+  rangeLine,
+  run,
+  startInputs,
+  startProblems,
+  startRows,
+  underWayLines
+} from './start';
 
 const state = (homes: number): CityState => ({
   day: '2005-01-01',
@@ -20,6 +31,8 @@ const state = (homes: number): CityState => ({
       homes: { value: homes, from: 'undone' },
       stories: null,
       floorAreaSqft: null,
+      floorUse: null,
+      floor: null,
       yearBuilt: null,
       lotAreaSqft: null,
       heightLimitFt: null,
@@ -28,16 +41,9 @@ const state = (homes: number): CityState => ({
     }
   ],
   underWay: [],
-  counts: {
-    buildingsUnderWay: 0,
-    notIssued: 0,
-    carriedBack: 0,
-    carriedBackHomes: 0,
-    fromPlanning: 0,
-    noSize: 0,
-    quiet: 0,
-    lotsNotOnRoll: 0
-  }
+  jobsUnderWay: [],
+  office: NO_START.office,
+  counts: NO_START.counts
 });
 
 const differs = ['replay/data/start: differs from its inputs; run npx tsx replay/cli.ts start'];
@@ -68,6 +74,43 @@ describe("the start state's check", () => {
     expect(startProblems(root, build)).toEqual(differs);
   });
 
+  it('writes all of the state, and reads it back', () => {
+    const whole: CityState = {
+      ...state(1),
+      jobsUnderWay: [
+        {
+          job: {
+            ...{ id: 'permit:1', project: null, lots: ['0001001'], events: [], uses: ['office'] },
+            ...{ adds: true, changes: false, moved: [] },
+            added: { office: { squareFeet: 900, low: 800, high: 1000 } }
+          },
+          floor: 'recorded'
+        }
+      ],
+      office: { ...noOffice('2005-01-01'), largeSqft: 385_861 }
+    };
+    writeData(join(root, 'replay/data/start'), startRows(whole), {});
+    expect(readStart(root, 2005)).toEqual(whole);
+  });
+
+  it('is made from the later roll and what stood by hand', () => {
+    const { lots, standing } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
+    expect(lots.map(({ path }) => path)).toContain('replay/data/lots/roll-2015.ndjson.br');
+    expect(standing.map(({ path }) => path)).toEqual(['replay/hand/standing-2005.json']);
+  });
+
+  it('is made from the floor and the office files too', () => {
+    const { floor, office } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
+    expect(floor).toMatch(/^[0-9a-f]{16}$/);
+    expect(office.map(({ path }) => path).sort()).toEqual([
+      'reference/hand/office-allocations.json',
+      'reference/hand/offices-lost.json',
+      'replay/hand/office-approvals-2005.json',
+      'replay/record/office.ts',
+      'replay/start/office.ts'
+    ]);
+  });
+
   it('says when nothing is written', () => {
     expect(startProblems(root, build)).toEqual([
       'replay/data/start: nothing written; run npx tsx replay/cli.ts start'
@@ -84,13 +127,44 @@ describe("the start state's check", () => {
   });
 });
 
+it('says how much floor is given and how much is held back', () => {
+  const { floor } = NO_START.counts;
+  const lines = floorLines({ ...floor, recorded: 3, heldBack: 4, none: 5, jobsHeldBack: 6 });
+  expect(lines.slice(0, 1)).toEqual([
+    'buildings under way with their floor 3, known only later and held back 4, not known 5'
+  ]);
+  expect(floorLines({ ...floor, lotsByShape: 7, lotsEstimated: 8 }).at(-1)).toBe(
+    'lots with the floor of a shape 7, with an estimate 8'
+  );
+  expect(lines[2]).toBe('jobs under way with a size 0, known only later and held back 6');
+});
+
+it('says how much of the floor that is carried back its range holds, and what it would be', () => {
+  const off = (ratio: number, weight: number) => ({ ratio, weight });
+  const of = { shape: [off(1, 6)], demolition: [off(1, 1), off(9, 1)], estimate: [off(0.1, 2)] };
+  expect(rangeLine(of)).toBe(
+    'floor carried back is 0.6188 to 1.867 of what is known for 70.0% of it (shapes 100.0%, ' +
+      'demolitions 50.0%, estimates 0.0%); its 10th and 90th centiles are now 0.1 and 1'
+  );
+});
+
+it('says what the office balance is', () => {
+  const approved = [{ id: 'office:1', netSqft: 60_000, part: 'large' as const, project: null }];
+  const office = { ...noOffice('2005-01-01'), smallSqft: 3, largeSqft: 4, lostSqft: 5, approved };
+  expect(officeLines(office)).toEqual([
+    'office balance small 3, large 4, lost and not yet back 5',
+    'office approvals held and not built 1, of 60000 square feet'
+  ]);
+});
+
 describe('what became of the projects under way', () => {
   const planned = (id: string, homes: number | null): Thing =>
     building({ id, homes, kind: 'planning-case', events: { filed: '2004-01-01' } });
   const caseOnly = (id: string, homes: number | null, quiet: boolean): UnderWay => ({
     project: { id, things: [planned(id, homes)] },
     quiet,
-    sizes: []
+    sizes: [],
+    plan: null
   });
   const built = (id: string, homes: number) =>
     building({ id, homes, events: { authorised: '2006-01-01' } });
@@ -110,9 +184,10 @@ describe('what became of the projects under way', () => {
         project: { id: 'p', things: [placed, unplaced] },
         quiet: false,
         sizes: [
-          { building: 'permit:a', homes: { value: 4, from: 'recorded' } },
-          { building: 'permit:b', homes: { value: 7, from: 'recorded' } }
-        ]
+          { building: 'permit:a', homes: { value: 4, from: 'recorded' }, floor: null },
+          { building: 'permit:b', homes: { value: 7, from: 'recorded' }, floor: null }
+        ],
+        plan: null
       }
     ];
     const history = historyOf([], {

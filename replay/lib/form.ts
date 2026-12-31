@@ -4,6 +4,8 @@
  */
 
 import type { FloorUse } from '../../reference/lib/uses';
+import type { Amount, Spreads } from '../../reference/sizes/form';
+import type { OfficeOpening } from '../law/office-limit';
 import type { OfficeLaw } from '../law/office-rules';
 import type { JobGroup } from '../market/space';
 import { isEarlier, lastDayOf } from './days';
@@ -32,8 +34,7 @@ export type FigureName =
   | 'homes-after'
   | 'homes-removed'
   // Homes an alteration adds or takes away, counted once however many permits restate the change.
-  | 'net-homes'
-  | `floor-area:${FloorUse}`;
+  | 'net-homes';
 /** `also`: other days a source claims for the same event. The record gives none for work-began. */
 export interface DatedEvent {
   name: EventName;
@@ -53,6 +54,76 @@ export interface Site {
   earlierUse: EarlierUse | null;
   lotAreaSqft: number | null;
 }
+
+/** Gross square feet without parking, with the low and high it may be off by. */
+export type FloorSize = Amount;
+export type FloorByUse = Partial<Record<FloorUse, FloorSize>>;
+/**
+ * A building's floor after its work, a demolished one's before it, or a Planning case's plan. An
+ * engine writes it by floorOf (floor.ts).
+ */
+export interface FloorIn {
+  /** The uses it is known to hold, with a size or without; [] when nobody could tell. */
+  uses: FloorUse[];
+  total: FloorSize | null;
+  byUse: FloorByUse;
+  /** The latest day of the figures its size rests on; null for the roll, a shape or a hand reading. */
+  known: When | null;
+  /** The thing that holds this same floor: it has no size here, and is not counted as lacking one. */
+  sameAs?: string;
+}
+export interface FloorMove {
+  from: FloorUse | 'parking';
+  to: FloorUse | 'parking';
+  size: FloorSize | null;
+}
+/** Work on a standing building that adds floor or changes its use. */
+export interface FloorJob {
+  id: string;
+  project: string | null;
+  lots: string[];
+  events: DatedEvent[]; // as a thing's
+  adds: boolean;
+  /**
+   * It changes a use, garages and storage made into homes apart. A job of the record may do so and
+   * name no move: nobody could tell from which use to which. It may also have a move and no
+   * `chance.changes`: its sizes alone tell of the change, and it counts whole.
+   */
+  changes: boolean;
+  /** The uses its building or part holds after the work; [] when nobody could tell. */
+  uses: FloorUse[];
+  added: FloorByUse;
+  moved: FloorMove[];
+  /** The record's chance that it does what it is counted for; an engine leaves it out. */
+  chance?: { adds?: number; changes?: number; fromParking?: number };
+}
+/** A permit the record could not judge: it is in no list, and widens the range of `what`. */
+export interface UnsureWork {
+  what: 'adds' | 'changes' | 'fromParking';
+  year: number;
+  chance: number;
+}
+/** Office space approved under the yearly limit (law/office-rules.ts). */
+export interface OfficeApproval {
+  id: string;
+  project: string | null;
+  when: DatedEvent;
+  netSqft: number;
+  part: 'small' | 'large';
+  /** The day it was finished; of several buildings, the first. */
+  built: When | null;
+  /**
+   * Of several buildings, the day the last was finished, null while one is not: after a cut before
+   * the first was, beside a `built` that is null too. Left out for all other approvals.
+   */
+  builtLast?: When | null;
+  givenBack: When | null;
+  /** Its site was given to homes instead. */
+  becameHomes: boolean;
+  /** The last day it was watched, when before the history's `until`. The record gives none. */
+  seenUntil?: IsoDay;
+}
+
 export interface Thing {
   id: string;
   kind: ThingKind;
@@ -60,6 +131,7 @@ export interface Thing {
   events: DatedEvent[]; // at most one of each name, in time order
   figures: Figure[];
   site: Site | null;
+  floor?: FloorIn;
   /** The last day this thing was watched, when before the history's `until`. */
   seenUntil?: IsoDay;
 }
@@ -85,11 +157,18 @@ export type CannotSay =
   | 'site:combined'
   | 'site:earlier-use'
   | 'site:lot-area'
-  | 'floor-area';
+  | 'floor-area'
+  | 'floor-jobs' // what adds floor to a standing building or changes its use
+  | 'office-approvals';
 export interface ReplayedHistory {
   from: IsoDay;
   until: IsoDay;
   projects: Project[];
+  /** Beside the projects, not among their things: no line about homes reads one. */
+  jobs?: FloorJob[];
+  /** The record's alone. */
+  unsure?: UnsureWork[];
+  officeApprovals?: OfficeApproval[];
   /** All it leaves out. What it leaves out and does not name here is read as none. */
   cannotSay: CannotSay[];
 }
@@ -119,7 +198,7 @@ export interface Engine {
   notes?: { concessions: string[]; setToMatchPace: string[]; eventsGiven: string[] };
 }
 export type Family =
-  'pace' | 'irregularity' | 'kinds' | 'size' | 'time' | 'endings' | 'sites' | 'affordable';
+  'pace' | 'irregularity' | 'kinds' | 'size' | 'time' | 'endings' | 'sites' | 'affordable' | 'work';
 export interface Line {
   id: string; // 'pace/homes-authorised'
   family: Family;
@@ -128,7 +207,10 @@ export interface Line {
   manyRecords: boolean; // false for pace and irregularity
   needs: CannotSay[];
 }
-/** `low` and `high`: the record's range. `n`: the records behind the value. */
+/**
+ * `low` and `high`: the record's range. `n`: the records behind the value. Of a line of floor,
+ * `unsized`: those of them with no size, and `estimated`: those whose size is an estimate.
+ */
 export interface Reading {
   line: string;
   cell: string;
@@ -136,11 +218,17 @@ export interface Reading {
   low: number | null;
   high: number | null;
   n: number;
+  unsized?: number;
+  estimated?: number;
 }
 export interface MeasureContext {
   from: IsoDay;
   until: IsoDay;
   blocks: number;
+  /** How far off each source of a size is; the record's lines of floor take their range from it. */
+  spreads?: Spreads;
+  /** Set for an engine's runs, of which only the values are read. */
+  ranges?: false;
 }
 export interface FamilyModule {
   lines: Line[];
@@ -191,13 +279,43 @@ export interface Market {
 }
 /** The law month by month. Refuses a month the market has not been asked for yet. */
 export interface Laws {
-  officeLimit(at: Month): OfficeLaw;
+  officeLaw(at: Month): OfficeLaw;
 }
 
 export type From = 'recorded' | 'undone' | 'carried-back';
 export interface Sourced<T> {
   value: T;
   from: From;
+}
+/** Square feet with its range alone: a source would tell an engine how it came to be known. */
+export interface FloorSpan {
+  squareFeet: number;
+  low: number;
+  high: number;
+}
+export type SpanByUse = Partial<Record<FloorUse, FloorSpan>>;
+export interface StartFloor {
+  uses: FloorUse[];
+  byUse: SpanByUse;
+}
+/**
+ * A job as it stood on the day: what its permits filed by then tell, with no event after it. Its
+ * project is one under way, else null. Jobs given up since are among them, told by the same rule:
+ * the record's own `FloorJob` of the same id may have other sizes, moves and flags, and has none of
+ * those given up.
+ */
+export interface StartJob extends Omit<FloorJob, 'added' | 'moved' | 'chance'> {
+  added: SpanByUse;
+  moved: { from: FloorMove['from']; to: FloorMove['to']; size: FloorSpan | null }[];
+}
+/**
+ * `floor`: 'recorded' when the permits' words had stated a size by the day; null when they had not.
+ * A null says nothing of how large the job was, or of how it ended: later sources size some of
+ * those finished, and that is not said here.
+ */
+export interface JobUnderWay {
+  job: StartJob;
+  floor: From | null;
 }
 /**
  * A value that is null is not known. That is no fact about the lot: many are null because the lot
@@ -208,10 +326,34 @@ export interface StartLot {
   centre: [lng: number, lat: number] | null;
   outline: boolean; // false for a lot retired since
   onRoll: boolean; // false: most were redrawn before the first roll; the others are exempt land
+  /**
+   * The roll's. It calls a public or other untaxed building 'vacant-or-parking', with a
+   * `floorAreaSqft` of 0: City Hall is one. So go by `floor` and `floorUse`, never by these two
+   * alone. A vacant lot where both of those are null is not known to be empty.
+   */
   use: Sourced<EarlierUse> | null;
   homes: Sourced<number> | null;
   stories: Sourced<number> | null;
-  floorAreaSqft: Sourced<number> | null;
+  floorAreaSqft: Sourced<number> | null; // the roll's, 0 on public buildings: see `use`
+  /**
+   * Finer than `use`, by the roll's code, also on a lot with homes; 'unknown' for a mixed lot. Every
+   * lot in use has one. Null only where the roll says nothing of a building: on a lot with no use,
+   * and on a vacant one with no `floor`.
+   */
+  floorUse: Sourced<FloorUse> | null;
+  /**
+   * The roll's floor, or one 'carried-back': what a later demolition took down, the shape of what
+   * stood there in 2023, on four large lots what a source states, or the usual floor of a lot of its
+   * use, stories and ground. The row does not say which, and they have one range, since the first
+   * tells that the building was taken down and the second that it stood until 2023, and the last is
+   * there mostly because the lot was built on: no engine may look for that. The range holds four in
+   * five of them all: nine in ten of the shapes, but only half of the usual floors.
+   *
+   * Every lot in use has a floor, and every vacant one with a year built. Null is for the lots of
+   * which the roll says nothing of a building, with no use, or vacant with no year: not that nothing
+   * stood there. Of these, 15 have a floor all the same, being large and known to have stood.
+   */
+  floor: Sourced<FloorSpan> | null;
   yearBuilt: Sourced<number> | null;
   lotAreaSqft: Sourced<number> | null;
   heightLimitFt: Sourced<number> | null; // always 'carried-back': today's map
@@ -230,7 +372,15 @@ export interface StartLot {
 export interface UnderWay {
   project: Project; // only events and figures dated on or before the day
   quiet: boolean; // no event in the five years before the day
-  sizes: { building: string; homes: Sourced<number> | null }[];
+  /**
+   * `homes` may be 'carried-back' from a later permit, and that tells something of what came after:
+   * of the 422 buildings with such a figure 218 were finished. `floor` is only what Planning or the
+   * permit's words had stated by the day. Null says that they had not, whether or not the building
+   * was finished and sized since; how many were is in the counts alone.
+   */
+  sizes: { building: string; homes: Sourced<number> | null; floor: Sourced<StartFloor> | null }[];
+  /** The floor planned by a project with only a Planning case, by its figures of the day. */
+  plan: Sourced<StartFloor> | null;
 }
 export interface StartCounts {
   buildingsUnderWay: number;
@@ -241,24 +391,67 @@ export interface StartCounts {
   noSize: number;
   quiet: number;
   lotsNotOnRoll: number;
+  /**
+   * Buildings under way with a floor, those whose floor is known only from later, and those with
+   * none; projects with a plan; jobs with a size, and those with one known only from later; lots
+   * whose floor is that of a shape, and those with an estimate. What is held back, and which floor
+   * is an estimate, is told here alone, of no one building or lot, and to no engine.
+   */
+  floor: {
+    recorded: number;
+    heldBack: number;
+    none: number;
+    plans: number;
+    jobs: number;
+    jobsHeldBack: number;
+    lotsByShape: number;
+    lotsEstimated: number;
+  };
 }
 export interface CityState {
   day: IsoDay;
   rollYear: number;
   lots: StartLot[];
   underWay: UnderWay[];
+  jobsUnderWay: JobUnderWay[];
+  office: OfficeOpening;
   counts: StartCounts;
 }
 
+/** The counts of a state with nothing in it. */
+export const noCounts = (): StartCounts => ({
+  buildingsUnderWay: 0,
+  notIssued: 0,
+  carriedBack: 0,
+  carriedBackHomes: 0,
+  fromPlanning: 0,
+  noSize: 0,
+  quiet: 0,
+  lotsNotOnRoll: 0,
+  floor: {
+    ...{ recorded: 0, heldBack: 0, none: 0 },
+    ...{ plans: 0, jobs: 0, jobsHeldBack: 0, lotsByShape: 0, lotsEstimated: 0 }
+  }
+});
+/** The office balance where none is known. */
+export const noOffice = (day: IsoDay): OfficeOpening => ({
+  day,
+  smallSqft: 0,
+  largeSqft: 0,
+  lostSqft: 0,
+  approved: []
+});
+
 /** A lot as an engine gets it: without what tells which lots are retired later. */
 export type EngineLot = Omit<StartLot, 'outline' | 'onRoll'>;
-export type EngineState = Omit<CityState, 'lots'> & { lots: EngineLot[] };
+/** Without the counts, which say how much is known only from later. */
+export type EngineState = Omit<CityState, 'lots' | 'counts'> & { lots: EngineLot[] };
 
 /** The block of a lot id; '' for the few ids that name none. */
 export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';
 
-export function eventOf(thing: Thing, name: EventName): DatedEvent | null {
-  return thing.events.find((e) => e.name === name) ?? null;
+export function eventOf({ events }: Pick<Thing, 'events'>, name: EventName): DatedEvent | null {
+  return events.find((e) => e.name === name) ?? null;
 }
 
 export function figureOf(thing: Thing, name: FigureName): number | null {
@@ -274,13 +467,13 @@ export function hasHomes(thing: Thing): boolean {
   return (homesOf(thing) ?? 0) > 0;
 }
 
-/** First certificate, else the permit's completion. */
-export function finishedOf(thing: Thing): DatedEvent | null {
-  return eventOf(thing, 'certificate') ?? eventOf(thing, 'completed');
+/** First certificate, else the permit's completion; of a thing or a job. */
+export function finishedOf(work: Pick<Thing, 'events'>): DatedEvent | null {
+  return eventOf(work, 'certificate') ?? eventOf(work, 'completed');
 }
 
 /** 'withdrawn' or 'ended', the earlier. */
-export function endingOf(thing: Thing): DatedEvent | null {
+export function endingOf(thing: Pick<Thing, 'events'>): DatedEvent | null {
   let first: DatedEvent | null = null;
   for (const e of thing.events) {
     if (e.name !== 'withdrawn' && e.name !== 'ended') continue;
@@ -290,17 +483,39 @@ export function endingOf(thing: Thing): DatedEvent | null {
 }
 
 /**
- * Drops events after `until`; a thing left with no event goes, and so does an empty project. A year
- * is past `until` unless the whole of it is within. A kept thing keeps its figures, and a kept
- * event its `also` days, even those dated after `until`.
+ * Drops events after `until`; a thing or a job left with no event goes, and so does an empty
+ * project. A year is past `until` unless the whole of it is within. A kept thing keeps its figures
+ * and floor, a kept job its sizes, and a kept event its `also` days, even those dated after `until`.
+ * An approval after `until` goes, and a kept one says nothing of what became of it later: that its
+ * site went to homes has no day but that of being given back, and goes with it.
  */
 export function cut(history: ReplayedHistory, until: IsoDay): ReplayedHistory {
+  const within = (when: When): boolean => lastDayOf(when) <= until;
+  const withEvents = <T extends { events: DatedEvent[] }>(held: T): T[] => {
+    const events = held.events.filter((e) => within(e.when));
+    return events.length > 0 ? [{ ...held, events }] : [];
+  };
   const projects = history.projects.flatMap((project) => {
-    const things = project.things.flatMap((thing) => {
-      const events = thing.events.filter((e) => lastDayOf(e.when) <= until);
-      return events.length > 0 ? [{ ...thing, events }] : [];
-    });
+    const things = project.things.flatMap(withEvents);
     return things.length > 0 ? [{ ...project, things }] : [];
   });
-  return { ...history, until: until < history.until ? until : history.until, projects };
+  const { jobs, unsure, officeApprovals } = history;
+  return {
+    ...history,
+    until: until < history.until ? until : history.until,
+    projects,
+    ...(jobs && { jobs: jobs.flatMap(withEvents) }),
+    ...(unsure && { unsure: unsure.filter((u) => within(String(u.year))) }),
+    ...(officeApprovals && {
+      officeApprovals: officeApprovals
+        .filter((a) => within(a.when.when))
+        .map((a) => {
+          const byThen = (when: When | null) => (when !== null && within(when) ? when : null);
+          const givenBack = byThen(a.givenBack);
+          const becameHomes = a.becameHomes && givenBack !== null;
+          const last = a.builtLast === undefined ? {} : { builtLast: byThen(a.builtLast) };
+          return { ...a, built: byThen(a.built), ...last, givenBack, becameHomes };
+        })
+    })
+  };
 }
