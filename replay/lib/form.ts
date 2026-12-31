@@ -326,11 +326,20 @@ export interface StartLot {
   centre: [lng: number, lat: number] | null;
   outline: boolean; // false for a lot retired since
   onRoll: boolean; // false: most were redrawn before the first roll; the others are exempt land
+  /**
+   * The roll's. It calls a public or other untaxed building 'vacant-or-parking', with a
+   * `floorAreaSqft` of 0: City Hall is one. So go by `floor` and `floorUse`, never by these two
+   * alone. A vacant lot where both of those are null is not known to be empty.
+   */
   use: Sourced<EarlierUse> | null;
   homes: Sourced<number> | null;
   stories: Sourced<number> | null;
-  floorAreaSqft: Sourced<number> | null;
-  /** Finer than `use`, by the roll's code, also on a lot with homes; 'unknown' for a mixed lot. */
+  floorAreaSqft: Sourced<number> | null; // the roll's, 0 on public buildings: see `use`
+  /**
+   * Finer than `use`, by the roll's code, also on a lot with homes; 'unknown' for a mixed lot. Every
+   * lot in use has one. Null only where the roll says nothing of a building: on a lot with no use,
+   * and on a vacant one with no `floor`.
+   */
   floorUse: Sourced<FloorUse> | null;
   /**
    * The roll's floor, or one 'carried-back': what a later demolition took down, the shape of what

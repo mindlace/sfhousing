@@ -206,7 +206,10 @@ export function foundFloor(o: LotFloorSources): {
 
   const useOf = (lot: StartLot): FloorUse | null => {
     const code = o.codes.get(lot.lot);
-    return code === undefined ? null : useOfCode(code);
+    if (code !== undefined) return useOfCode(code);
+    // The homes that a demolition gives back are the lot's use (undo.ts). With no finer use, it
+    // would be known for one whose house was taken down.
+    return lot.use?.value === 'housing' ? 'housing' : null;
   };
   const demolished = (lot: StartLot): number | null => {
     const work = since.get(lot.lot) ?? [];

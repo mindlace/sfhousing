@@ -14,7 +14,7 @@ import {
   type Thing
 } from '../../lib/form';
 import { ranged, yearsOf } from '../ranges';
-import { endsOf, floorItems, gainOf, isEstimate, type Counted, type Place } from './counted';
+import { endsOf, floorItems, gainOf, hasEstimate, type Counted, type Place } from './counted';
 
 /** Which of its three numbers a size is read by. */
 export type End = 'squareFeet' | 'low' | 'high';
@@ -69,7 +69,7 @@ export const holding = (things: Thing[], uses: readonly FloorUse[]): Counted[] =
 export const behind = (items: Counted[]): Pick<Reading, 'n' | 'unsized' | 'estimated'> => ({
   n: items.length,
   unsized: items.filter((i) => i.unsized).length,
-  estimated: items.filter(isEstimate).length
+  estimated: items.filter(hasEstimate).length
 });
 
 export const sizeAt = ({ sizes }: Counted, end: End): number => sum(sizes.map((s) => s[end]));

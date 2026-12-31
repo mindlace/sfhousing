@@ -34,7 +34,7 @@ import { theRecord } from '../record/sites';
 import { HELD_PATH, LOST_PATH, officeOpening } from '../start/office';
 import { readStanding, STANDING_PATH } from '../start/standing';
 import { CARRIED_BACK } from '../start/floor';
-import { carriedBackOff, heldBy, type Kind, type OffBy } from '../start/range';
+import { carriedBackOff, centileOf, heldBy, type Kind, type OffBy } from '../start/range';
 import { buildStart, lotFloorSources, START_FOLDER, type StartSources } from '../start/state';
 
 const LOTS = 'replay/data/lots';
@@ -113,9 +113,10 @@ export function committedSources(repoRoot: string): StartSources {
   );
 }
 
-function committed(repoRoot: string): { state: CityState; inputs: unknown } {
-  const state = buildStart(committedSources(repoRoot));
-  return { state, inputs: startInputs(repoRoot, state) };
+function committed(repoRoot: string) {
+  const sources = committedSources(repoRoot);
+  const state = buildStart(sources);
+  return { state, inputs: startInputs(repoRoot, state), sources };
 }
 
 /** The files of replay/data/start/. */
@@ -127,7 +128,10 @@ export function startRows({ lots, underWay, jobsUnderWay, ...head }: CityState) 
  * [] when the committed state is what its inputs give: every input is committed, so it is built
  * again and compared, file by file.
  */
-export function startProblems(repoRoot: string, build = committed): string[] {
+export function startProblems(
+  repoRoot: string,
+  build: (repoRoot: string) => { state: CityState; inputs: unknown } = committed
+): string[] {
   const dir = join(repoRoot, START_FOLDER);
   const again = 'run npx tsx replay/cli.ts start';
   if (!existsSync(join(dir, 'manifest.json'))) {
@@ -222,13 +226,19 @@ export function floorLines(floor: StartCounts['floor']): string[] {
   ];
 }
 
-/** How much of the floor that is carried back its one range holds, where it can be measured. */
+/**
+ * How much of the floor that is carried back its one range holds, where it can be measured, and the
+ * ends the range would have if it were set again.
+ */
 export function rangeLine(off: Record<Kind, OffBy[]>): string {
+  const all = Object.values(off).flat();
   const held = (of: OffBy[]) => `${(100 * heldBy(of, CARRIED_BACK)).toFixed(1)}%`;
+  const end = (share: number) => Number(centileOf(all, share).toPrecision(4));
   return (
     `floor carried back is ${CARRIED_BACK.low} to ${CARRIED_BACK.high} of what is known for ` +
-    `${held(Object.values(off).flat())} of it (shapes ${held(off.shape)}, demolitions ` +
-    `${held(off.demolition)}, estimates ${held(off.estimate)})`
+    `${held(all)} of it (shapes ${held(off.shape)}, demolitions ` +
+    `${held(off.demolition)}, estimates ${held(off.estimate)}); its 10th and 90th centiles ` +
+    `are now ${end(0.1)} and ${end(0.9)}`
   );
 }
 
@@ -241,10 +251,12 @@ export async function run(args: string[], io: Io): Promise<number> {
   }
   const repoRoot = resolve(import.meta.dirname, '../..');
   let state: CityState;
+  let range: string | null = null;
   if (year === COMMITTED) {
     const built = committed(repoRoot);
     state = built.state;
     writeData(join(repoRoot, START_FOLDER), startRows(state), built.inputs);
+    range = rangeLine(carriedBackOff(lotFloorSources(built.sources)));
   } else {
     const { roll, sales } = rollOf(repoRoot, Math.max(year, FIRST_ROLL), `${year}-01-01`);
     state = stateOf(repoRoot, year, roll, sales);
@@ -259,8 +271,8 @@ export async function run(args: string[], io: Io): Promise<number> {
   for (const [name, value] of Object.entries(counts)) io.out(`${name} ${value}`);
   for (const line of floorLines(floor)) io.out(line);
   io.out(`jobs under way ${state.jobsUnderWay.length}`);
-  if (year === COMMITTED) {
-    io.out(rangeLine(carriedBackOff(lotFloorSources(committedSources(repoRoot)))));
+  if (range !== null) {
+    io.out(range);
     for (const line of officeLines(state.office)) io.out(line);
   }
   for (const line of underWayLines(state, theRecord(repoRoot).history)) io.out(line);

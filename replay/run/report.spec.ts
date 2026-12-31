@@ -467,7 +467,7 @@ describe('work space in the report', () => {
 
   it('says how far to trust the family', () => {
     expect(got).toMatch(
-      /\n {2}work +[^\n]+\n {4}sizes are known to within a third, and few buildings make most of the floor\n/
+      /\n {2}work +[^\n]+\n {4}a year may be as much again, for floor with no size, and few buildings make most of it\n/
     );
   });
 

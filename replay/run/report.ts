@@ -177,7 +177,7 @@ type LineData = ReturnType<typeof lineData>;
 
 const CAUTION: Partial<Record<Family, string>> = {
   pace: 'too few independent years to judge',
-  work: 'sizes are known to within a third, and few buildings make most of the floor'
+  work: 'a year may be as much again, for floor with no size, and few buildings make most of it'
 };
 
 /**

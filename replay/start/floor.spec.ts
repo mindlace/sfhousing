@@ -194,7 +194,8 @@ describe('the finer use of a lot', () => {
     expect(lotOf({ roll, shapes: [shape(LOT)] })).toMatchObject({
       ...{ use: null, floorUse: null, floor: null }
     });
-    // The homes a demolition gives back make the lot housing. The code is the new building's.
+    // The code is the new building's. The homes a demolition gives back make the lot housing, and
+    // no finer use would tell that a house was taken down.
     const things = [
       demolition(2000, {
         events: { 'permit-filed': '2004-02-01', completed: '2005-06-01' },
@@ -203,7 +204,7 @@ describe('the finer use of a lot', () => {
     ];
     expect(lotOf({ roll, things })).toMatchObject({
       use: { value: 'housing' },
-      floorUse: null,
+      floorUse: { value: 'housing', from: 'undone' },
       floor: { value: { squareFeet: 2000 }, from: 'carried-back' }
     });
   });
@@ -760,6 +761,12 @@ describe('the floor of the committed state', () => {
     expect(hall.floor?.value.squareFeet).toBe(768_150);
     expect(hall.floorUse?.value).toBe('institutional');
     expect(hall.use?.value).toBe('vacant-or-parking');
+  });
+
+  it('gives every lot in use a finer use, since one without would be known for a lost house', () => {
+    const inUse = state.lots.filter((l) => l.use && l.use.value !== 'vacant-or-parking');
+    expect(inUse.length).toBeGreaterThan(140_000);
+    expect(inUse.filter((l) => l.floorUse === null).map((l) => l.lot)).toEqual([]);
   });
 
   it('keeps use, homes and floorAreaSqft of every lot as they were', () => {

@@ -25,6 +25,7 @@ import {
   type UnsureWork,
   type When
 } from '../../lib/form';
+import { isEstimate } from '../../record/estimates';
 import { yearsOf } from '../ranges';
 
 export type FloorStep = 'authorised' | 'completed' | 'added' | 'demolished';
@@ -198,8 +199,7 @@ export function moveItems(history: ReplayedHistory, move: { from?: Place; to?: P
 const squareFeetOf = ({ sizes }: Counted): number => sum(sizes.map((s) => s.squareFeet));
 
 /** Whether a size of it is an estimate. */
-export const isEstimate = ({ sizes }: Counted): boolean =>
-  sizes.some((s) => s.from.some((id) => id.startsWith('estimate:')));
+export const hasEstimate = ({ sizes }: Counted): boolean => sizes.some(isEstimate);
 
 /** The middle of the sizes; 0 of none. */
 function middleOf(sizes: number[]): number {
@@ -342,7 +342,7 @@ export function flowReadings(o: {
       high: high / length,
       n: own.length,
       unsized: own.filter((i) => i.unsized).length,
-      estimated: own.filter(isEstimate).length
+      estimated: own.filter(hasEstimate).length
     };
   });
 }
