@@ -19,15 +19,8 @@ const write = (file: string, text: string): void => {
   mkdirSync(dirname(join(dir, file)), { recursive: true });
   writeFileSync(join(dir, file), text);
 };
-const writePackages = (versions: Record<string, string>): void =>
-  write(
-    'package-lock.json',
-    JSON.stringify({
-      packages: Object.fromEntries(
-        Object.entries(versions).map(([name, version]) => [`node_modules/${name}`, { version }])
-      )
-    })
-  );
+const install = (name: string, version: string, under = ''): void =>
+  write(`${under}node_modules/${name}/package.json`, JSON.stringify({ name, version }));
 const hash = (): string => keptCodeHash(dir, [ENTRY]);
 
 beforeEach(() => {
@@ -36,7 +29,8 @@ beforeEach(() => {
   write('pipeline/half.ts', 'export const half = (n: number) => n / 2;\n');
   write('pipeline/work-config.ts', 'export const LIMITS = { most: 5 };\n');
   write('pipeline/rules.json', '{"a":1}\n');
-  writePackages({ 'polyclip-ts': '1.0.0', earcut: '3.0.0' });
+  install('polyclip-ts', '1.0.0');
+  install('earcut', '3.0.0');
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -53,7 +47,7 @@ describe('keptCodeHash', () => {
       '/** Half of it. */\nexport const half = (n: number): number => n / 2; // half\n'
     );
     expect(hash()).toBe(before);
-    writePackages({ 'polyclip-ts': '1.0.0', earcut: '3.0.1' });
+    install('earcut', '3.0.1');
     expect(hash()).toBe(before);
   });
 
@@ -80,11 +74,24 @@ describe('keptCodeHash', () => {
     expect(hash()).not.toBe(settings);
   });
 
-  it('changes with the locked version of a package that is imported, and of no other', () => {
+  it('changes with the installed version of a package that is imported, and of no other', () => {
     const before = hash();
-    writePackages({ 'polyclip-ts': '1.0.0', earcut: '3.0.1' });
+    install('earcut', '3.0.1');
+    write('package-lock.json', '{"packages":{"node_modules/polyclip-ts":{"version":"1.0.1"}}}');
     expect(hash()).toBe(before);
-    writePackages({ 'polyclip-ts': '1.0.1', earcut: '3.0.1' });
+    install('polyclip-ts', '1.0.1');
     expect(hash()).not.toBe(before);
+  });
+
+  it('takes the version that the importing file gets', () => {
+    install('polyclip-ts', '2.0.0', 'src/');
+    const before = hash();
+    install('polyclip-ts', '2.0.0', 'pipeline/');
+    expect(hash()).not.toBe(before);
+  });
+
+  it('stops on a package that is not installed', () => {
+    rmSync(join(dir, 'node_modules/polyclip-ts'), { recursive: true });
+    expect(hash).toThrow('polyclip-ts, which pipeline/work.ts imports, is not installed');
   });
 });

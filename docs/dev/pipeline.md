@@ -145,7 +145,7 @@ The large downloads live once per machine, in the cache root: `SFH_CACHE_DIR` wh
 
 ## Kept results
 
-A step that works on one building at a time keeps each building's result, so that a later run makes only those whose inputs changed. The results are in the cache root, one small JSON file each, at `kept/<step>/<first 2 digits>/<key>` (`keepEach`, `pipeline/lib/kept.ts`). The key is the sha256 of the step's name, the hash of its code and the input. The code's hash (`keptCodeHash`, `pipeline/lib/kept-code.ts`) follows the imports of the work's module: every module as it runs, so that a comment or a type changes nothing, the locked version of each package, and Node's major version.
+A step that works on one building at a time keeps each building's result, so that a later run makes only those whose inputs changed. The results are in the cache root, one small JSON file each, at `kept/<step>/<first 2 digits>/<key>` (`keepEach`, `pipeline/lib/kept.ts`). The key is the sha256 of the step's name, the hash of its code and the input. The code's hash (`keptCodeHash`, `pipeline/lib/kept-code.ts`) follows the imports of the work's module: every module as it runs, so that a comment or a type changes nothing, the installed version of each package (one that is not installed stops the run), and Node's major version.
 
 - **One object.** The work on one building is one function given one object, and it reads nothing else: no table of the city and no file. The object is plain JSON, and the work gets it as it reads back from the text that was hashed, so what it was given is what the key says. A file that the work's code opens by its path is not in the code's hash: what it says goes into the object.
 - **One way to read.** A result is always read back from its file, whether it was made or kept, so a step's output is the same either way.
@@ -153,6 +153,7 @@ A step that works on one building at a time keeps each building's result, so tha
 - **`--force`** of a step makes every result again and writes over what was kept.
 - Every run prints `<step>: <n> kept, <m> made, <s> checked again`. A run that was stopped goes on from the results it wrote.
 - **`npm run pipeline -- cache kept`** prints what each step keeps, its size and how many results no run has used for 30 days, then the size of `roofs-work/`, which it never clears. `cache kept --clean` removes those results (`KEEP_DAYS`) and temporary files over a day old. A result that is used is marked so at most once a day, by its file's time.
+- A step skipped through its index (`<step>: reused <key>`) does not mark its results, so after 30 days of that `--clean` removes them and the next change makes every one again.
 
 ## The build's parts
 
