@@ -608,6 +608,38 @@ describe('what a job moves', () => {
     expect(moves(of([]))).toEqual([['parking', 'housing', 'part-of-building-not-said']]);
   });
 
+  it('takes the growth between the rolls for a garage of no stated size', () => {
+    const of = (values = {}, o: Options = {}, words: Words = [], others: Members = []) =>
+      jobsOf([work({ words }, { ...garage, ...values }), ...others], {
+        rolls: [run(LOT, 2_000, { last: 2010 }), run(LOT, 2_840, { first: 2013 })],
+        ...o
+      })[A];
+    // By what garages have been off by, and not additions: the middle is 1.05.
+    expect(of().moved).toEqual([
+      {
+        ...{ from: 'parking', to: 'housing' },
+        amount: {
+          ...{ squareFeet: 800, low: 336, high: 2_100, mark: 'estimated', source: 'roll-change' },
+          from: [`lot:${LOT}`]
+        }
+      }
+    ]);
+    expect(of()).toMatchObject({ added: {} });
+    const unsaid = [['parking', 'housing', 'part-of-building-not-said']];
+    // The words' own figure goes first, and a job that may add floor too says no part of either.
+    expect(moves(of({}, {}, [['converted', 'housing', 600]]))).toEqual([
+      ['parking', 'housing', 600]
+    ]);
+    expect(moves(of({ addsFloorArea: 'yes' }))).toEqual(unsaid);
+    // Nor by a roll that other work or a cost speaks against.
+    const second = work({ id: B, words: [added('housing', 100)] });
+    expect(moves(of({}, {}, [], [second]))).toEqual(unsaid);
+    expect(moves(of({}, { costs: { [`permit:${A}`]: 9_000 } }))).toEqual(unsaid);
+    expect(moves(of({}, { costs: { [`permit:${A}`]: 90_000 } }))).toEqual([
+      ['parking', 'housing', 800]
+    ]);
+  });
+
   it('parts a garage made into a home from what the same job adds', () => {
     const of = (words: Words, before = {}, after = {}) =>
       jobsOf(

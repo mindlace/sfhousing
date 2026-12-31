@@ -45,18 +45,20 @@ function spreadsOf(source: SizeSource, s: Spreads): Partial<Record<SizeClass, Sp
 
 /**
  * What a source gives, in square feet that compare with Planning's. A `value` is in square feet but
- * for a shape, which is a volume in cubic metres; of a ground floor it is the footprint.
+ * for a shape, which is a volume in cubic metres; of a ground floor it is the footprint. `by` is
+ * the spread of a source that is read of something else than what `spreadsOf` has.
  */
 export function squareFeetOf(
   value: number,
   source: MeasuredSource,
   of: SizeClass,
-  spreads: Spreads
+  spreads: Spreads,
+  by: Spread | undefined = spreadsOf(source, spreads)[of]
 ): number {
   if (source === 'shape') return (value * SQUARE_FEET) / spreads.heightPerFloor[of];
   if (source === 'ground-floor') return value * spreads.groundFloor.middle;
   if (source === 'footprint' || source === 'stories' || source === 'roll-change')
-    return value / spreadsOf(source, spreads)[of]!.middle;
+    return value / by!.middle;
   return value;
 }
 
@@ -65,13 +67,14 @@ function endsOf(
   value: number,
   source: MeasuredSource,
   of: SizeClass,
-  spreads: Spreads
+  spreads: Spreads,
+  by: Spread | undefined = spreadsOf(source, spreads)[of]
 ): [low: number, high: number] {
   if (source === 'planning') {
     const times = Math.exp(REACH * spreads.planning[of].ownError);
     return [value / times, value * times];
   }
-  const { low, high } = spreadsOf(source, spreads)[of]!;
+  const { low, high } = by!;
   // The one spread that is of the size over what is measured, and not the other way round.
   if (source === 'ground-floor') return [value * low, value * high];
   const measured = source === 'shape' ? squareFeetOf(value, source, of, spreads) : value;
@@ -90,16 +93,17 @@ export function amountFrom(o: {
   class: SizeClass;
   spreads: Spreads;
   from: string[];
+  by?: Spread;
 }): Amount {
   const { value, source, spreads, from } = o;
   if (!(value >= 0) || value === Infinity)
     throw new Error(`${from.join(', ')}: ${value} is no size`);
   const mark = STATED.includes(source) ? 'stated' : 'estimated';
   if (value === 0) return { squareFeet: 0, low: 0, high: 0, mark, source, from };
-  const found = squareFeetOf(value, source, o.class, spreads);
+  const found = squareFeetOf(value, source, o.class, spreads, o.by);
   const asGiven = mark === 'stated' || SHARES.includes(source);
   const squareFeet = asGiven ? value : Math.max(1, Math.round(found));
-  const [low, high] = endsOf(value, source, o.class, spreads);
+  const [low, high] = endsOf(value, source, o.class, spreads, o.by);
   return {
     squareFeet,
     low: Math.min(Math.round(low), Math.ceil(squareFeet) - 1),

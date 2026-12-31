@@ -680,6 +680,42 @@ describe('comparisonsOf', () => {
       expect(compared([alteration({ id: ID, words })], [9_000, 8_000]).rollChange).toEqual([]);
     });
 
+    it('holds a garage made into homes to its own floor, apart from what is added', () => {
+      const HOMES = { usesBefore: 'housing', usesAfter: 'housing', homesFromGarage: 'yes' };
+      const of = (values = {}, o: Pick<MadeThing, 'words'> = {}) =>
+        compared([
+          alteration(
+            { words: [['converted', 'housing', 2_500]], ...o, id: ID },
+            { ...HOMES, addsFloorArea: 'no', ...values }
+          )
+        ]);
+      expect(of()).toMatchObject({ garage: [{ source: 5_000, truth: 2_500 }], rollChange: [] });
+      expect(of({ addsFloorArea: 'yes' }).garage).toEqual([]);
+      expect(of({ homesFromGarage: 'no' }).garage).toEqual([]);
+      expect(of({ changesUse: 'yes' }).garage).toEqual([]);
+      expect(of({}, { words: [] }).garage).toEqual([]);
+      // With no words, by what Planning's homes grow, where the case is of this work alone.
+      const planned = (...others: [MadeThing, string][]) =>
+        compare(
+          sources(
+            [
+              alteration({ id: ID }, { ...HOMES, addsFloorArea: 'no' }),
+              planning({ 'floorAreaBefore:housing': 2_000, 'floorAreaAfter:housing': 2_800 }),
+              ...others
+            ],
+            {
+              cases: {
+                [`permit:${ID}`]: ['case:2012.0001'],
+                [`permit:${OTHER}`]: ['case:2012.0001']
+              },
+              rolls: [run(LOT, 9_000, { last: 2012 }), run(LOT, 10_000, { first: 2013 })]
+            }
+          )
+        ).garage;
+      expect(planned()).toEqual([{ source: 1_000, truth: 800 }]);
+      expect(planned(alteration({ id: OTHER, lots: '0003001' }))).toEqual([]);
+    });
+
     it('takes no work with another finished there from the one roll to the other', () => {
       const beside = (year: number) =>
         compared([alteration({ id: ID, words }), finishedIn(year)]).rollChange.length;
@@ -732,6 +768,7 @@ const more: Comparisons = {
   words: held(0.5, 2),
   stories: held(1, 9),
   rollChange: held(1, 4),
+  garage: held(0.8, 1.25),
   allocation: held(0.8, 1.25),
   energy: held(1, 1.44)
 };
@@ -845,6 +882,17 @@ describe('measureSpreads', () => {
     const own = Math.sqrt((toRoll ** 2 + ofShape ** 2 - between ** 2) / 2);
     expect(own).toBeGreaterThan(Math.min(toRoll, ofShape, between) / Math.SQRT2);
     expect(s.planning.other.ownError).toBeCloseTo(own, 4);
+  });
+
+  it('measures the growth of the rolls by a garage apart from that by an addition', () => {
+    const s = measureSpreads(apart, { ...more, garage: held(0.4, 2.5) });
+    expect(s.moved.rollChange).toMatchObject({
+      n: 21,
+      middle: expect.closeTo(1, 3),
+      low: expect.closeTo(0.4 * 6.25 ** 0.1, 3)
+    });
+    expect(s.added.rollChange.middle).toBeCloseTo(2, 3);
+    expect(linesOf(s).join()).toContain('change between rolls by a garage made into homes: n 21');
   });
 
   it('gives the truth over the sizes, both added up, as the sizes are used', () => {

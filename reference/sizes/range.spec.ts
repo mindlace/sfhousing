@@ -67,6 +67,10 @@ describe('amountFrom', () => {
       low: 143,
       high: 1_735
     });
+    // Read of something else, it goes by the spread that was measured of that.
+    const of = { value: 1_050, source: 'roll-change', class: 'other', spreads } as const;
+    const own = amountFrom({ ...of, from: ['lot:1'], by: spreads.moved.rollChange });
+    expect(own).toMatchObject({ squareFeet: 1_000, low: 420, high: 2_625 });
   });
 
   it('gives shops the middle share of the footprint, with its low and high', () => {

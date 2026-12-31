@@ -87,6 +87,8 @@ export interface Comparisons {
   stories: Held[];
   /** The change between two rolls where the floor grew, against the words. */
   rollChange: Held[];
+  /** That change by a garage or storage made into homes, against the words or Planning's homes. */
+  garage: Held[];
   /** The City's office entry against Planning's offices. */
   allocation: Held[];
   /** An energy report against Planning. */
@@ -646,10 +648,48 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
   return out;
 }
 
+/**
+ * The change between rolls that a garage or storage made into homes brings, over the jobs of one
+ * permit that do nothing else to the floor: against its words, else what Planning's homes grew.
+ */
+function ofGarages(from: SizeSources): Held[] {
+  const { things, projects } = from.history;
+  const { byCase } = holdersOf(from);
+  const finished = finishedByLot(things);
+  return wholeJobs(projects, things).flatMap(({ permits }): Held[] => {
+    const key = `permit:${permits[0]}`;
+    const s = things.get(key)!;
+    const { homesFromGarage, addsFloorArea, changesUse } = s.thing.values;
+    if (permits.length > 1 || homesFromGarage !== 'yes') return [];
+    if (addsFloorArea === 'yes' || changesUse === 'yes') return [];
+    const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
+    if (!isDelivered(s) || filed === null || completed === null) return [];
+    const work = { keys: [key], lots: lotsOf(s) };
+    const growth = rollGrowth(
+      { rolls: from.rolls, finished },
+      { ...work, filed: yearIn(filed), completed: yearIn(completed) }
+    );
+    if (growth === null) return [];
+    const figures = statedFigures(s).map((f) => ({ ...f, side: from.role(f).side }));
+    // No floor is added, so that a figure called so is the garage.
+    const made = figures.filter((f) => f.side === 'added' || f.side === 'converted');
+    const words = sum(onceEach(made, from.relation).map((f) => f.squareFeet));
+    if (words > 0) return [{ source: growth, truth: words }];
+    const name = from.cases.get(key)?.[0];
+    if (name === undefined || byCase.get(name)!.length > 1) return [];
+    const [before = 0, after = 0] = (['before', 'after'] as const).map(
+      (side) => columnsOf(things.get(name)!, side).housing
+    );
+    if (before < LEAST_COLUMN || after <= before) return [];
+    return [{ source: growth, truth: after - before }];
+  });
+}
+
 export const comparisonsOf = (from: SizeSources, clean: Clean[]): Comparisons => ({
   shared: sharedProjects(from, clean),
   ...ofBuildings(from, clean),
-  ...ofAdditions(from)
+  ...ofAdditions(from),
+  garage: ofGarages(from)
 });
 
 /** The value under which a share of the values lie, between two of them where it falls so. */
@@ -908,6 +948,9 @@ export function measureSpreads(clean: Clean[], more: Comparisons): Spreads {
       stories: spreadOf('added stories', more.stories, DIVIDED),
       rollChange: spreadOf('the change between rolls', more.rollChange, DIVIDED)
     },
+    moved: {
+      rollChange: spreadOf('the change between rolls by a garage', more.garage, DIVIDED)
+    },
     allocation: spreadOf('the office allocation', more.allocation, AS_GIVEN),
     energy: spreadOf('the energy reports', more.energy, AS_GIVEN)
   };
@@ -948,6 +991,7 @@ export function linesOf(s: Spreads): string[] {
     line('words of added floor', s.added.words),
     line('added stories times footprint', s.added.stories),
     line('change between rolls', s.added.rollChange),
+    line('change between rolls by a garage made into homes', s.moved.rollChange),
     line('office allocation', s.allocation),
     line('energy reports', s.energy)
   ];

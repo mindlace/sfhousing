@@ -206,6 +206,7 @@ describe('the other rows', () => {
       costPerFoot: { decades: { '2010': dollars }, all: dollars },
       groundFloor: spread,
       added: { words: spread, stories: spread, rollChange: spread },
+      moved: { rollChange: spread },
       allocation: spread,
       energy: spread
     };

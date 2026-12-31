@@ -193,6 +193,46 @@ function byStories(w: Work, by: Reader, moved: Moved[]): ReadOff {
 /** A smaller share of the rolls' growth than this is no floor beside what was moved. */
 const LEAST_LEFT = 0.02;
 
+/** What the rolls show more after the work than before; `why` where they do not or cannot. */
+function growthOf(w: Work, by: Reader): { growth: number } | { why: Why } {
+  const daysOf = (day: (s: ThingSummary) => string | null): number[] =>
+    w.members.flatMap((s) => day(s) ?? []).map(yearIn);
+  const filed = daysOf((s) => filedOn(s, 'permit-filed'));
+  const completed = daysOf(completedOn);
+  if (!w.isDelivered || filed.length === 0 || completed.length === 0)
+    return { why: 'job-not-finished' };
+  const growth = rollGrowth(
+    { rolls: by.from.rolls, finished: by.finished },
+    {
+      ...{ keys: w.keys, lots: w.lots },
+      ...{ filed: Math.min(...filed), completed: Math.max(...completed) }
+    }
+  );
+  return growth === null ? { why: 'no-growth' } : { growth };
+}
+
+/**
+ * A garage or storage made into homes, of no stated size, by what the rolls grew: they hold no
+ * garage, so all of the growth is the floor that was moved. Not for a job that may add floor too.
+ */
+function garageByRolls(w: Work, by: Reader): { amount: Amount | null; looked: Looked } {
+  const read = growthOf(w, by);
+  if ('why' in read)
+    return { amount: null, looked: { source: 'roll-change', gives: null, why: read.why } };
+  const amount = amountFrom({
+    ...{ value: read.growth, source: 'roll-change', class: w.class },
+    ...{ spreads: by.spreads, from: idsOfLots(w.lots), by: by.spreads.moved.rollChange }
+  });
+  const isShort = isCostShort(costOf(w, by.from), amount.squareFeet, by.spreads);
+  return {
+    amount: isShort ? null : amount,
+    looked: {
+      ...{ source: 'roll-change', gives: { squareFeet: amount.squareFeet } },
+      why: isShort ? 'cost-too-low' : 'used'
+    }
+  };
+}
+
 /**
  * What the rolls show more after the work than before, where nothing else was done there. They grow
  * by a garage made into homes too, which is moved and not added.
@@ -201,21 +241,9 @@ function byRolls(w: Work, by: Reader, moved: Moved[]): ReadOff {
   const nothing = (why: Why, squareFeet: number | null = null): ReadOff => ({
     ...{ source: 'roll-change', of: {}, squareFeet, why }
   });
-  const daysOf = (day: (s: ThingSummary) => string | null): number[] =>
-    w.members.flatMap((s) => day(s) ?? []).map(yearIn);
-  const filed = daysOf((s) => filedOn(s, 'permit-filed'));
-  const completed = daysOf(completedOn);
-  if (!w.isDelivered || filed.length === 0 || completed.length === 0)
-    return nothing('job-not-finished');
-  const growth = rollGrowth(
-    { rolls: by.from.rolls, finished: by.finished },
-    {
-      ...{ keys: w.keys, lots: w.lots },
-      ...{ filed: Math.min(...filed), completed: Math.max(...completed) }
-    }
-  );
-  if (growth === null) return nothing('no-growth');
-  const all = amountOf(w, by, growth, 'roll-change', idsOfLots(w.lots));
+  const read = growthOf(w, by);
+  if ('why' in read) return nothing(read.why);
+  const all = amountOf(w, by, read.growth, 'roll-change', idsOfLots(w.lots));
   // Floor of no known use was none of the roll's, but where the job changes a use.
   const isNew = w.garage || !w.changes;
   const newOnRoll = moved.filter(
@@ -406,7 +434,15 @@ export function readJobs(from: JobSources, spreads: Spreads): JobRead[] {
       ofWhole = why;
     } else if (w.changes) ofWhole = isToldAsAdded ? 'told-as-added' : 'figure-gives-it';
     const isGarageSized = moved.some((m) => m.before === 'parking');
-    if (w.garage && !isGarageSized) size.moved.push(notSaid('parking', 'housing'));
+    if (w.garage && !isGarageSized) {
+      const isAlone = !w.adds && words.added.size === 0;
+      const read = isAlone ? garageByRolls(w, by) : null;
+      if (read) onLots = onLots.map((l) => (l.source === 'roll-change' ? read.looked : l));
+      const { amount } = read ?? { amount: null };
+      size.moved.push(
+        amount ? { from: 'parking', to: 'housing', amount } : notSaid('parking', 'housing')
+      );
+    }
 
     const own = { planning: planning?.added ?? new Map(), words: words.added, moved };
     if (w.adds || words.added.size > 0) {

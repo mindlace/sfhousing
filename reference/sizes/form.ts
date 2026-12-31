@@ -196,6 +196,8 @@ export interface Spreads {
   costPerFoot: { decades: Partial<Record<string, Band>>; all: Band };
   groundFloor: Spread;
   added: { words: Spread; stories: Spread; rollChange: Spread };
+  /** Of a garage made into homes: the rolls take it in as it is, and an addition with more. */
+  moved: { rollChange: Spread };
   allocation: Spread;
   energy: Spread;
 }
@@ -370,6 +372,7 @@ export const spreadsSchema: z.ZodType<Spreads> = z.strictObject({
   costPerFoot: z.strictObject({ decades: z.record(z.string().regex(/^\d{3}0$/), band), all: band }),
   groundFloor: spread,
   added: z.strictObject({ words: spread, stories: spread, rollChange: spread }),
+  moved: z.strictObject({ rollChange: spread }),
   allocation: spread,
   energy: spread
 });

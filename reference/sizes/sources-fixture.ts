@@ -224,6 +224,7 @@ export const spreads: Spreads = {
     stories: spread(1, 2.25, 12),
     rollChange: spread(0.98, 1.7, 11.9)
   },
+  moved: { rollChange: spread(0.4, 1.05, 2.5) },
   allocation: spread(0.8, 1, 1.25),
   energy: spread(0.8, 1.17, 1.6)
 };

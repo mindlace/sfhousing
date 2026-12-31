@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { claim, kase, linkClaim, lot, permit } from '../group/fixture';
-import { holds, useRow, type MadeSpace } from '../history/space-fixture';
+import { holds, useRow, type MadeNumber, type MadeSpace } from '../history/space-fixture';
 import type { Claim } from '../lib/claim';
 import { writeJson } from '../lib/store';
 import type { Use } from '../lib/uses';
@@ -19,7 +19,8 @@ import { writeRows } from './store';
 
 /**
  * The real makers on a small data folder: a dozen buildings of homes, of homes over shops and of
- * offices, and a dozen additions, which is as few as the spreads are measured on.
+ * offices, a dozen additions and a dozen garages made into homes, which is as few as the spreads
+ * are measured on.
  */
 const DOZEN = Array.from({ length: 12 }, (_, i) => i);
 const PLANNING = 'datasf-planning-projects';
@@ -28,7 +29,7 @@ const measure = 'planning-cases' as const;
 
 const claims: Claim[] = [];
 const space: Record<string, MadeSpace> = {};
-const words: Record<string, Record<string, { side: 'added'; use: 'office' }>> = {};
+const words: Record<string, Record<string, MadeNumber>> = {};
 const rolls: RollRun[] = [];
 const shapes: ShapePiece[] = [];
 const energy: Record<string, object[]> = {};
@@ -104,6 +105,22 @@ function addition(i: number): void {
   shapes.push(piece(on, { volume: 1_200, footprint: 120 + i }));
 }
 
+/** A garage made into homes, told in words; the rolls take its floor in. */
+function garage(i: number): void {
+  const [id, on, made] = [`20110101002${10 + i}`, `0510${100 + i}`, 400 + 10 * i];
+  const row = { lot: on, filed: '2011-01-01', issued: '2011-03-01', completed: '2012-06-01' };
+  const description = `CONVERT ${made} SF OF GARAGE TO A UNIT`;
+  claims.push(...useRow(id, { ...row, status: 'complete', description }));
+  const housing = holds('housing');
+  space[`permit:${id}`] = { homes_from_garage: 0.95, before: housing, after: housing };
+  words[`permit:${id}`] = { [`${made} SF`]: { side: 'converted', use: 'housing' } };
+  const old = { built: 1950, builtFirst: 1950 };
+  rolls.push(
+    run(on, 1_500, { ...old, last: 2012 }),
+    run(on, 1_500 + made * (0.9 + 0.02 * i), { ...old, first: 2013 })
+  );
+}
+
 const root = mkdtempSync(join(tmpdir(), 'sizes-made-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 let at: { repoRoot: string; dataDir: string };
@@ -113,6 +130,7 @@ beforeAll(() => {
     newBuilding(2, i, { housing: 0.8, retail: 0.2 });
     newBuilding(3, i, { office: 1 });
     addition(i);
+    garage(i);
   }
   at = { repoRoot: root, dataDir: floorRepo(root, claims, { space, words }) };
   for (const path of [
@@ -145,9 +163,18 @@ describe('the sizes of a small data folder', () => {
     // The band of housing a home leaves out the ends of what it is measured on.
     expect(things.filter((t) => t.total?.source === 'planning').length).toBe(34);
     expect(things.filter((t) => t.total?.source === 'roll').length).toBe(2);
-    expect(sizes.jobs).toHaveLength(12);
-    for (const { added } of sizes.jobs) expect(added.office?.source).toBe('planning');
+    const [additions, garages] = [true, false].map((adds) =>
+      sizes.jobs.filter((j) => (j.added.office !== undefined) === adds)
+    );
+    expect(additions).toHaveLength(12);
+    for (const { added } of additions) expect(added.office!.source).toBe('planning');
+    expect(garages).toHaveLength(12);
+    for (const { moved } of garages)
+      expect(moved).toMatchObject([
+        { from: 'parking', to: 'housing', amount: { source: 'words' } }
+      ]);
     expect(sizes.spreads.added.stories.n).toBe(12);
+    expect(sizes.spreads.moved.rollChange.n).toBe(12);
     expect([sizes.projects.size, sizes.lots.size]).toEqual([0, 48]);
     expect(traceSizes(sizes, at)).toEqual([]);
 

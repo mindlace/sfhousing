@@ -98,6 +98,7 @@ describe('readSizes', () => {
     costPerFoot: { decades: {}, all: { n: 100, holds: 0.98, low: 50, high: 500 } },
     groundFloor: spread,
     added: { words: spread, stories: spread, rollChange: spread },
+    moved: { rollChange: spread },
     allocation: spread,
     energy: spread
   };
