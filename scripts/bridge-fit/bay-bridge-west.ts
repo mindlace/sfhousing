@@ -225,10 +225,18 @@ const ROPE_XS = SPANS.flatMap(({ first, panel, last }) =>
 );
 const cableTop = (x: number): number =>
   CABLES.find((cable) => x >= cable.x[0] && x <= cable.x[1])!.top(x);
+/** BB "Suspenders": four ropes a group, 0.54 apart along X and 0.92 across; the model has a bar. */
+const FOUR_ROPES: readonly Pair[] = [
+  [-0.27, -0.46],
+  [-0.27, 0.46],
+  [0.27, -0.46],
+  [0.27, 0.46]
+];
 const ropeChecks = SIDES.map(({ name, side }): Look => ({
   name: `${name} ropes`,
   parts: [`${name} ropes`],
   limitM: STEELWORK_M,
+  standsFor: FOUR_ROPES,
   // from over the vehicles to under the cable's bands
   boxes: ROPE_XS.map((x) => ({
     u: about(x, 0.9),
@@ -450,8 +458,8 @@ const SEEN: Readonly<Record<string, number>> = {
   'south-east cable, W4 to W5': 100.0,
   'south-east cable, W5 to W6': 100.0,
   'south-east cable, W6 to Yerba Buena': 100.0,
-  'north-west ropes': 82.5,
-  'south-east ropes': 80.2,
+  'north-west ropes': 67.1,
+  'south-east ropes': 69.4,
   'truss, W1 to W2': 88.8,
   'truss, W2 to W3': 89.6,
   'truss, W3 to W4': 83.3,
@@ -1003,6 +1011,7 @@ const UNLOOKED: readonly Unlooked[] = [
 ];
 const NOT_CHECKED: Readonly<Record<string, string>> = {
   ...Object.fromEntries(guesses().map((name) => [name, 'a guess'])),
+  'how many ropes a group has, and how thick': 'one bar stands for the four of the scan',
   "truss's top chord": 'hidden by the slab',
   'crossings under the lower road': 'worked out from the bars under them, not seen',
   "legs' inner faces under the road": 'thinly seen',

@@ -196,6 +196,96 @@ describe('the measure of a bridge model against the scan', () => {
   });
 });
 
+/** The four ropes of a group, from its middle. */
+const FOUR: readonly Pair[] = [
+  [-0.27, -0.46],
+  [-0.27, 0.46],
+  [0.27, -0.46],
+  [0.27, 0.46]
+];
+/** The middles of three groups, 9 m apart. */
+const GROUPS: readonly Pair[] = [2.5, 11.5, 20.5].map((u): Pair => [u, 10.05]);
+
+/** Points every 0.2 m up each rope, up to 0.03 m off its middle. */
+function ropePoints(ropes = FOUR, groups = GROUPS): Float32Array {
+  const next = noise(11);
+  const cloud: number[] = [];
+  for (const [u, v] of groups)
+    for (const [du, dv] of ropes)
+      for (let z = 0.1; z < 20; z += 0.2)
+        cloud.push(u + du + 0.03 * next(), v + dv + 0.03 * next(), z);
+  return Float32Array.from(cloud);
+}
+
+/** A bar a group, `off` from the middle, against ropes; without `standsFor` as it is itself. */
+function ropesHeld({ off = [0, 0] as Pair, scan = ropePoints(), standsFor = true }) {
+  const b = new BridgeBuilder();
+  b.part('ropes', 'solid');
+  for (const [u, v] of GROUPS) {
+    const about = (middle: number): Pair => [middle - 0.03, middle + 0.03];
+    b.box(about(u + off[0]), about(v + off[1]), [0, 20]);
+  }
+  const held: PartCheck = {
+    name: 'ropes',
+    parts: ['ropes'],
+    limitM: 0.5,
+    leastSeen: 0.98,
+    boxes: GROUPS.map(([u]) => ({ u: [u - 1.5, u + 1.5], v: [8.5, 11.8], z: [0, 20] })),
+    ...(standsFor && { standsFor: FOUR })
+  };
+  return fit(b.finish(), scan, [held], [], level)[0];
+}
+
+describe('a bar that stands for a group of ropes', () => {
+  it('passes in the middle of the four, and only as what it stands for', () => {
+    const four = ropesHeld({});
+    expect(four).toMatchObject({ toModel: 1, toPoints: 1, seen: 1 });
+    expect(passes(four)).toBe(true);
+    const alone = ropesHeld({ standsFor: false });
+    expect(alone.toModel).toBeLessThan(0.95);
+    expect(passes(alone)).toBe(false);
+  });
+
+  it.each<[string, Pair]>([
+    ['along', [0.6, 0]],
+    ['back along', [-0.6, 0]],
+    ['across', [0, 0.6]],
+    ['back across', [0, -0.6]]
+  ])('misses when it is 0.6 m off %s', (_, off) => {
+    const moved = ropesHeld({ off });
+    // the points tell it: a rope beside another is near one of the four again
+    expect(moved.toModel).toBeLessThan(0.7);
+    expect(passes(moved)).toBe(false);
+  });
+
+  it('misses where the scan has no ropes, or half of them', () => {
+    // a group that is not there is not seen, as with any part
+    const gone = ropesHeld({ scan: ropePoints(FOUR, GROUPS.slice(1)) });
+    expect(gone.seen).toBeLessThan(0.7);
+    expect(passes(gone)).toBe(false);
+    const row = ropesHeld({ scan: ropePoints(FOUR.filter(([, dv]) => dv > 0)) });
+    expect(passes(row)).toBe(false);
+  });
+
+  it('misses where the model has no bar', () => {
+    const more = ropesHeld({ scan: ropePoints(FOUR, [...GROUPS, [3.6, 10.05]]) });
+    expect(more.toModel).toBeLessThan(0.95);
+  });
+
+  it('leaves the other checks as they are', () => {
+    const mesh = built({ name: 'box' });
+    const [box, held] = fit(
+      mesh,
+      points,
+      [check('box'), { ...check('box'), name: 'held', standsFor: [[0, 0]] }],
+      [],
+      level
+    );
+    expect(held).toEqual({ ...box, name: 'held' });
+    expect(box).toEqual(only(mesh));
+  });
+});
+
 const TABLES = {
   'golden-gate': {
     ...goldenGateSizes,
