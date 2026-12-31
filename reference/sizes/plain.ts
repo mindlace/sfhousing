@@ -90,6 +90,7 @@ export const whyText: Record<Why, string> = {
   'part-of-cleared': 'used: its part of what several took off them',
   'counted-with-building': 'the floor is counted with a building',
   'adds-no-floor': 'the work adds no floor',
+  'may-add-floor': 'the work may add floor too, and nothing says how much',
   'no-stories': 'no stories are added',
   'newer-building': 'a building put up since is what the shape shows',
   'no-footprint': 'no footprint there',

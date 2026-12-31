@@ -39,6 +39,8 @@ export interface Work {
   counted: ThingSummary;
   lots: string[];
   adds: boolean;
+  /** Whether each of its permits surely adds no floor. */
+  addsNone: boolean;
   removes: boolean;
   changes: boolean;
   /** Whether it makes homes from a garage or storage. */
@@ -81,6 +83,7 @@ export function workOf(ids: string[], from: JobSources): Work {
     counted,
     lots: each(members.flatMap(lotsOf)),
     adds: makes('addsFloorArea'),
+    addsNone: members.every((s) => s.thing.values.addsFloorArea === 'no'),
     removes: makes('removesFloorArea'),
     changes: makes('changesUse'),
     garage: makes('homesFromGarage'),

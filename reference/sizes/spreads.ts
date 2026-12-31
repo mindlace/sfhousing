@@ -732,7 +732,8 @@ function ofAdditions(from: SizeSources): Pick<Comparisons, 'words' | 'stories' |
 
 /**
  * The change between rolls that a garage or storage made into homes brings, over the jobs of one
- * permit that do nothing else to the floor: against its words, else what Planning's homes grew.
+ * permit that surely do nothing else to the floor: against its words, else what Planning's homes
+ * grew.
  */
 function ofGarages(from: SizeSources): Held[] {
   const { things, projects } = from.history;
@@ -743,7 +744,7 @@ function ofGarages(from: SizeSources): Held[] {
     const s = things.get(key)!;
     const { homesFromGarage, addsFloorArea, changesUse } = s.thing.values;
     if (permits.length > 1 || homesFromGarage !== 'yes') return [];
-    if (addsFloorArea === 'yes' || changesUse === 'yes') return [];
+    if (addsFloorArea !== 'no' || changesUse === 'yes') return [];
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
     if (!isDelivered(s) || filed === null || completed === null) return [];
     const work = { keys: [key], lots: lotsOf(s) };

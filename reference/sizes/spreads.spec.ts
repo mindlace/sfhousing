@@ -728,6 +728,7 @@ describe('comparisonsOf', () => {
         ]);
       expect(of()).toMatchObject({ garage: [{ source: 5_000, truth: 2_500 }], rollChange: [] });
       expect(of({ addsFloorArea: 'yes' }).garage).toEqual([]);
+      expect(of({ addsFloorArea: 'unsure' }).garage).toEqual([]);
       expect(of({ homesFromGarage: 'no' }).garage).toEqual([]);
       expect(of({ changesUse: 'yes' }).garage).toEqual([]);
       expect(of({}, { words: [] }).garage).toEqual([]);

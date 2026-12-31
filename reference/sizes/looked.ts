@@ -53,6 +53,7 @@ export type Why =
   // a job
   | 'counted-with-building'
   | 'adds-no-floor'
+  | 'may-add-floor'
   | 'no-stories'
   | 'newer-building'
   | 'no-footprint'

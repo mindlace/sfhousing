@@ -664,6 +664,7 @@ describe('what a job moves', () => {
       ['parking', 'housing', 600]
     ]);
     expect(moves(of({ addsFloorArea: 'yes' }))).toEqual(unsaid);
+    expect(moves(of({ addsFloorArea: 'unsure' }))).toEqual(unsaid);
     // Nor by a roll that other work or a cost speaks against.
     const second = work({ id: B, words: [added('housing', 100)] });
     expect(moves(of({}, {}, [], [second]))).toEqual(unsaid);
@@ -671,6 +672,37 @@ describe('what a job moves', () => {
     expect(moves(of({}, { costs: { [`permit:${A}`]: 90_000 } }))).toEqual([
       ['parking', 'housing', 800]
     ]);
+  });
+
+  it('takes no growth for a garage where any permit of the job may add floor', () => {
+    const second = { id: B, days: { 'permit-filed': '2010-02-01' } };
+    const of = (addsFloorArea: string) =>
+      readsOf(oneJob(work({}, garage), work(second, { ...garage, addsFloorArea })), {
+        rolls: [run(LOT, 2_000, { last: 2010 }), run(LOT, 2_840, { first: 2013 })],
+        same: { [`${A} ${B}`]: 'yes' }
+      });
+    const [none] = Object.values(of('no'));
+    expect(moves(none.size)).toEqual([['parking', 'housing', 800]]);
+    const [unsure] = Object.values(of('unsure'));
+    expect(moves(unsure.size)).toEqual([['parking', 'housing', 'part-of-building-not-said']]);
+    expect(unsure.looked).toContainEqual({
+      ...{ source: 'roll-change', gives: null, why: 'may-add-floor' }
+    });
+  });
+
+  it('counts one floor once where the job has another move of it', () => {
+    // As 201409247183: a studio of 416 made of a garage and storage; the roll grew by 407 more.
+    const job = readsOf([work({ words: [['converted', 'housing', 416]] }, garage)], {
+      rolls: [run(LOT, 2_000, { last: 2010 }), run(LOT, 2_427, { first: 2013 })],
+      roles: { 416: { side: 'converted', before: 'industrial' } }
+    })[A];
+    expect(moves(job.size)).toEqual([
+      ['industrial', 'housing', 416],
+      ['parking', 'housing', 'part-of-building-not-said']
+    ]);
+    expect(job.looked).toContainEqual({
+      ...{ source: 'roll-change', gives: null, why: 'told-as-moved' }
+    });
   });
 
   it('parts a garage made into a home from what the same job adds', () => {

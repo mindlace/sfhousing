@@ -213,12 +213,21 @@ function growthOf(w: Work, by: Reader): { growth: number } | { why: Why } {
 
 /**
  * A garage or storage made into homes, of no stated size, by what the rolls grew: they hold no
- * garage, so all of the growth is the floor that was moved. Not for a job that may add floor too.
+ * garage, so all of the growth is the floor that was moved. Not for a job that may add floor too,
+ * nor beside a move that has a size: the growth is of that floor as well, or of that alone.
  */
-function garageByRolls(w: Work, by: Reader): { amount: Amount | null; looked: Looked } {
+function garageByRolls(
+  w: Work,
+  by: Reader,
+  others: Move[]
+): { amount: Amount | null; looked: Looked } {
+  const nothing = (why: Why): { amount: null; looked: Looked } => ({
+    ...{ amount: null, looked: { source: 'roll-change', gives: null, why } }
+  });
+  if (!w.addsNone) return nothing('may-add-floor');
+  if (others.some((m) => m.amount)) return nothing('told-as-moved');
   const read = growthOf(w, by);
-  if ('why' in read)
-    return { amount: null, looked: { source: 'roll-change', gives: null, why: read.why } };
+  if ('why' in read) return nothing(read.why);
   const amount = amountFrom({
     ...{ value: read.growth, source: 'roll-change', class: w.class },
     ...{ spreads: by.spreads, from: idsOfLots(w.lots), by: by.spreads.moved.rollChange }
@@ -446,7 +455,7 @@ export function readJobs(from: JobSources, spreads: Spreads): JobRead[] {
     const isGarageSized = moved.some((m) => m.before === 'parking');
     if (w.garage && !isGarageSized) {
       const isAlone = !w.adds && words.added.size === 0;
-      const read = isAlone ? garageByRolls(w, by) : null;
+      const read = isAlone ? garageByRolls(w, by, size.moved) : null;
       if (read) onLots = onLots.map((l) => (l.source === 'roll-change' ? read.looked : l));
       const { amount } = read ?? { amount: null };
       size.moved.push(
