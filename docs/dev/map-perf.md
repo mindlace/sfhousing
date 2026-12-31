@@ -616,7 +616,7 @@ Not yet measured, with both bridges or on a quiet machine. One trial of the Gold
 | zoom 12 to 16 over mid-span                 | 1.60 / 3.40    | 1.50 / 3.30 | 0.10     |
 | pan over downtown, looking south, zoom 15.5 | 4.40 / 6.40    | 4.30 / 6.30 | 0.10     |
 
-The downtown case's place has since moved west, from Market and Montgomery, so that the end of the Bay Bridge is out of the picture: its times there are not comparable with this row.
+This row's downtown pan is at Market and Montgomery. The case is now west of there, with the end of the Bay Bridge out of the picture, so its times do not compare with it.
 
 "Bridge decks: speed", below, is owed in the same run.
 
