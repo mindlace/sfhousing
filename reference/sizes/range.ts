@@ -3,9 +3,10 @@ import type { Amount, SizeClass, SizeSource, Spread, Spreads } from './form';
 
 /**
  * The sources with a measured spread. A use that is the whole building, or a building that moves
- * whole, takes that building's total (`wholeFrom`), and a size read by hand gives its own range.
+ * whole, takes that building's total (`wholeFrom`), a size read by hand gives its own range, and a
+ * form says only that there is no floor.
  */
-export type MeasuredSource = Exclude<SizeSource, 'one-use' | 'whole-building' | 'by-hand'>;
+export type MeasuredSource = Exclude<SizeSource, 'form' | 'one-use' | 'whole-building' | 'by-hand'>;
 
 export const SQUARE_FEET = 10.7639;
 /** How many standard errors the middle 80% reaches either way. */

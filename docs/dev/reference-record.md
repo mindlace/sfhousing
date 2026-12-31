@@ -1833,17 +1833,19 @@ The unit is gross square feet without parking. Parking is kept apart and is in n
 | `lots`     | What stood on a lot in spring 2023, by its shapes: `squareFeet`, `low` and `high` alone                                                                              | 149,476 |
 | `spreads`  | How far off each source is ("How far off" below)                                                                                                                     |         |
 
-A size (`Amount`) is `squareFeet`, `low`, `high`, `mark` (`stated` where a source gives the figure as it stands, a tax roll too, else `estimated`), `source`, and `from`, the ids of the figures or lots it rests on. A use or a move that takes a building's whole total has the source `one-use` or `whole-building`, and `basis` names what gave that total. The uses are the history's seven and `unknown`, and add up to the total. No size has a width of 0. A lot is no `Amount`: it has no source, and `rangeOfSum` does not take it.
+A size (`Amount`) is `squareFeet`, `low`, `high`, `mark` (`stated` where a source gives the figure as it stands, a tax roll too, else `estimated`), `source`, and `from`, the ids of the figures or lots it rests on, or `form:<thing>` for what the thing's own permit form says. A use or a move that takes a building's whole total has the source `one-use` or `whole-building`, and `basis` names what gave that total. The uses are the history's seven and `unknown`, and add up to the total. No size has a width of 0. A lot is no `Amount`: it has no source, and `rangeOfSum` does not take it.
 
 Finished in 2005 to 2025, with a size:
 
 | What                 | Rows with a size | Square feet |
 | -------------------- | ---------------: | ----------: |
-| Built                |            2,071 |  73,146,040 |
+| Built                |            2,082 |  72,688,848 |
 | Added to buildings   |                - |   8,497,216 |
 | Moved to another use |                - |   5,620,003 |
 | Taken out by jobs    |                - |     813,091 |
-| Demolished           |              662 |   6,822,590 |
+| Demolished           |              721 |   6,556,910 |
+
+28 of the buildings and 86 of the demolitions are garages, with a total of 0 ("By use" below).
 
 These sums leave out all that has no size ("Coverage" below), so they are too low by an amount that is not known. `sizes report` prints them by year and use, with a low and a high; `sizes show permit:<number>` prints one with every source it was held to.
 
@@ -1882,6 +1884,10 @@ The whole building is moved only by a job that every use leaves, that has no fig
 
 **By use.** Planning's columns, in proportion. Without them: what the City's office approval and the words give, with the rest to the one use left; one use alone; for homes over shops, shops at 0.397 of the footprint (0.136 to 0.987, on 127 buildings) and homes the rest; else `unknown`. The hotel and housing of a hotel go by how its rooms are let ("The five questions" below). A use that only an occupancy code names gets no floor (`code-only-use`): S-2 is the garage as well as the warehouse.
 
+**A garage holds no floor that counts.** A building or a demolished one is a garage when every use its form states for it, after the work or before it, starts with `prkng garage`, and nothing else is known of it: no use but those that only a code names, no home, and no size of a known use. Its total is then 0, source `form`, with no use and no flag, and the size it would have had is its `parking`: 252,167 square feet at 1670 Owens Street (`permit:200801243180`). The rule goes over the finished sizes, so what shares a case or a lot with a garage keeps its own part. There are 281 such buildings, 44 of them with a size for their parking (1,008,759 square feet), and 347 demolitions, 59 with one (341,610). A garage that Planning gives housing or shops is a building like any other.
+
+For a demolition the codes of the form are not read, so no use of one is taken for a code's alone. 33 demolished garages are held to be industrial, offices or shops for that reason. 4 of them have a size, 106,406 square feet in all, and none of the 4 is finished.
+
 ### How far off
 
 Each source is measured against another figure of the same floor ("held to" below). Where that is Planning's, it is on clean buildings: finished, alone on their lots and in their case, with a column for each use. A share of a case can only be held to the roll, and what is read of added floor to the words of jobs of one permit, so those rows say how far two weaker figures are apart. `sizes spreads` prints the table. Low and high are the 10th and 90th centile of source over truth, so a size's range is its value over the high to its value over the low.
@@ -1902,11 +1908,12 @@ Each source is measured against another figure of the same floor ("held to" belo
 | Added stories times footprint                    | the words, over jobs                        | 199 |  2.277 | 0.889 | 14.08 |                    0.939 |
 | Growth of the rolls, of added floor              | the words, over jobs                        | 309 |  1.602 | 0.942 | 10.81 |                    0.841 |
 | Growth of the rolls, of a garage made into homes | the words, else Planning's homes, over jobs | 109 |  1.010 | 0.671 | 2.279 |                    0.844 |
+| The permit's form, of a garage                   | nothing: it says that there is no floor     |   - |      - |     - |     - |                        - |
 
 - Planning's own error, from how the roll, the shape and Planning differ among themselves, is 0.223 for homes only and 0.174 for others on a log scale. Its range is 1.28 of those either way: about a quarter down and a third up, or a fifth and a quarter.
 - A source with a middle that is not 1 is divided by it where it is a measure (shape, footprint, stories, growth). The roll and the parts of a shape stay as read.
 - **Few buildings stand behind some.** The two shares rest on 11, the office approvals on 14 and the parts of a shape on 18. On fewer than 30, a share or a part is given a range no narrower than the shape's.
-- **A part of a shape on a lot of several reads low**: the middle one is 0.78 of Planning's figure, and where it was measured the truth added up to 1.35 times the sizes. 758 finished buildings have such a size, 44 of them a part of a footprint, 15.5 million square feet; `rangeOfSum` gives 14.9 to 27.8 million for them. The size stays as read, and the range has the lean.
+- **A part of a shape on a lot of several reads low**: the middle one is 0.78 of Planning's figure, and where it was measured the truth added up to 1.35 times the sizes. 752 finished buildings have such a size, 43 of them a part of a footprint, 15.3 million square feet; `rangeOfSum` gives 14.7 to 27.4 million for them. The size stays as read, and the range has the lean.
 
 The City's energy reports are a check and never a source: a finished building alone on its lots has the flag `energy-far` (11) where every report there, and their sum, is over three times its size or under a third, once divided by 1.184, what such reports are over Planning's figure. So the line is at about 3.6 times and 0.4.
 
@@ -2005,18 +2012,18 @@ The uses are right, no more and no fewer than the documents name, on 5 of the 15
 
 ### Coverage
 
-Finished in 2005 to 2025, with a total, against the share that was asked for. No rule was loosened to reach a bar.
+Finished in 2005 to 2025, with a total, against the share that was asked for. No rule was loosened to reach a bar. A garage counts as having a size, its total of 0: it is 4 of the buildings of other uses, 24 of those with no use found and 86 of the demolitions with none found.
 
 | What                              | Number | With a size | Share | Bar | Share of cost | Bar |
 | --------------------------------- | -----: | ----------: | ----: | --: | ------------: | --: |
 | Buildings, homes only             |  1,564 |       1,450 | 92.7% | 95% |         87.9% |   - |
 | Buildings, homes and other uses   |    427 |         406 | 95.1% | 95% |         92.6% | 95% |
-| Buildings, other uses only        |    246 |         187 | 76.0% | 95% |         96.8% | 95% |
-| Buildings, no use found           |     52 |          28 | 53.8% |   - |         30.9% |   - |
+| Buildings, other uses only        |    246 |         191 | 77.6% | 95% |         98.0% | 95% |
+| Buildings, no use found           |     52 |          35 | 67.3% |   - |         86.8% |   - |
 | Demolitions, homes only           |    524 |         252 | 48.1% |   - |         39.5% |   - |
 | Demolitions, homes and other uses |     34 |          20 | 58.8% |   - |         43.3% |   - |
 | Demolitions, other uses only      |    610 |         323 | 53.0% | 65% |         57.4% |   - |
-| Demolitions, no use found         |    171 |          67 | 39.2% |   - |         70.1% |   - |
+| Demolitions, no use found         |    171 |         126 | 73.7% |   - |         73.6% |   - |
 
 Of the finished jobs of all years that count, 7,552 of 16,354 (46.2%) have a size, with 72.2% of the cost. Of the open ones it is 2,431 of 5,351.
 
@@ -2025,10 +2032,10 @@ Why the buildings have none:
 | Cause                                                                                             | Homes only | Homes and other uses | Other uses |
 | ------------------------------------------------------------------------------------------------- | ---------: | -------------------: | ---------: |
 | Finished in 2023 or later: after the flight, and no roll shows it yet                             |         49 |                   14 |         12 |
-| Several on the lot, and the cost speaks against its part of the shape (sheds, garages, pavilions) |         37 |                    1 |         22 |
-| Several on the lot, and no shape that fits                                                        |         15 |                    2 |          7 |
-| Alone, and the cost speaks against the shape                                                      |          1 |                    1 |         12 |
-| On no lot of today                                                                                |          8 |                    1 |          3 |
+| Several on the lot, and the cost speaks against its part of the shape (sheds, garages, pavilions) |         37 |                    1 |         21 |
+| Several on the lot, and no shape that fits                                                        |         15 |                    2 |          6 |
+| Alone, and the cost speaks against the shape                                                      |          1 |                    1 |         11 |
+| On no lot of today                                                                                |          8 |                    1 |          2 |
 | No shape, or too low for its stories                                                              |          4 |                    2 |          3 |
 
 Of the 287 demolitions of other uses with none, 218 stood on a lot with something else, so the roll is not theirs alone; 50 came down before a roll showed them; for 10 the roll shows only what came after; 9 are on no lot of today.
@@ -2046,11 +2053,11 @@ Leave out things with `sameAs`, jobs with `notCounted`, and whatever the history
 
 | Flag                                                                                                                  | On                                         | What it means for a sum                                                                                               |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `lot-shared`                                                                                                          | 758 buildings, 2,034 demolitions, 158 jobs | A building's part of a lot's shape: reads low. A demolition or a job: the lot is not its alone, and most have no size |
+| `lot-shared`                                                                                                          | 752 buildings, 1,906 demolitions, 158 jobs | A building's part of a lot's shape: reads low. A demolition or a job: the lot is not its alone, and most have no size |
 | `use-without-column`                                                                                                  | 202 buildings, 1 demolition                | A use of it has no floor of its own, so a sum by use leaves that out, and the total may be short                      |
-| `code-only-use`                                                                                                       | 342 buildings                              | A use that the history lists has no floor, on purpose                                                                 |
+| `code-only-use`                                                                                                       | 326 buildings                              | A use that the history lists has no floor, on purpose                                                                 |
 | `disagree`                                                                                                            | 172 buildings, 44 demolitions, 420 jobs    | Nothing to do: the range reaches the other source                                                                     |
-| `cost-apart`                                                                                                          | 26 buildings, 9 jobs                       | The figure may be of more than the permit; a job's low is 0                                                           |
+| `cost-apart`                                                                                                          | 25 buildings, 9 jobs                       | The figure may be of more than the permit; a job's low is 0                                                           |
 | `cost-too-low`                                                                                                        | 48 jobs                                    | Floor is missing from the sum                                                                                         |
 | `told-as-moved`                                                                                                       | 20 jobs                                    | Nothing is missing                                                                                                    |
 | `planning-over-band`, `planning-more-homes`, `over-lot-shape`                                                         | 8, 3 and 1 buildings                       | May be too large                                                                                                      |
@@ -2061,11 +2068,11 @@ Leave out things with `sameAs`, jobs with `notCounted`, and whatever the history
 ### What stays unknown
 
 - **As approved, not as built.** Planning's columns and the City's office approvals are what was proposed or allowed. Nothing says how far the building differs, but where the roll or the shape is far off.
-- **Open and given-up buildings.** 726 of 1,356 open buildings have a size, as proposed but for the 99 that go by a roll. A planned building or a garage made into homes with no figure has no estimate: 4,039 jobs with such a garage have no size for it.
+- **Open and given-up buildings.** 748 of 1,356 open buildings have a size, as proposed but for the 99 that go by a roll and the 22 garages. A planned building or a garage made into homes with no figure has no estimate: 4,039 jobs with such a garage have no size for it.
 - **300 Toni Stone** (`permit:201910073785`) stands and is in use, but no source gives a completion, so it is open here and in no yearly total. Only the roll of 2025 gives its size: 319,119 (263,953 to 491,103), uses `unknown`.
-- **Uses.** 298 buildings hold 17.4 million square feet of `unknown`, 83 of them finished in 2005 to 2025 with 7.2 million. Nothing splits them.
+- **Uses.** 254 buildings hold 16.4 million square feet of `unknown`, 66 of them finished in 2005 to 2025 with 6.7 million. Nothing splits them.
 - **Part of a building.** 6,396 jobs change a use or a garage by an amount that nothing states.
-- **Lots redrawn.** 869 buildings and 525 demolitions are on no lot of today, nearly all finished before 2005 or still open.
+- **Lots redrawn.** 843 buildings and 507 demolitions have no size because they are on no lot of today, nearly all finished before 2005 or still open.
 - **Demolished buildings** that were gone before the first roll of 2007.
 - **Garage areas** beside a building whose total is not Planning's.
 - **Two towers told as one.** The history's repeats have 1655 Third Street (`permit:201606149952`) as the same building as 1725 Third Street (`permit:201606149954`), so it can hold no size. The entry by hand of the second holds both, 639,966. Nobody has looked for others.

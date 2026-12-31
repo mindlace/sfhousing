@@ -47,12 +47,12 @@ describe('the committed sizes', () => {
     const today: typeof covered = {
       'buildings, homes only': [1_564, 92.7, 87.9],
       'buildings, homes and other uses': [427, 95.1, 92.6],
-      'buildings, other uses only': [246, 76.0, 96.8],
-      'buildings, no use found': [52, 53.8, 30.9],
+      'buildings, other uses only': [246, 77.6, 98.0],
+      'buildings, no use found': [52, 67.3, 86.8],
       'demolitions, homes only': [524, 48.1, 39.5],
       'demolitions, homes and other uses': [34, 58.8, 43.3],
       'demolitions, other uses only': [610, 53.0, 57.4],
-      'demolitions, no use found': [171, 39.2, 70.1]
+      'demolitions, no use found': [171, 73.7, 73.6]
     };
     expect(Object.keys(covered)).toEqual(Object.keys(today));
     for (const [name, [number, sized, ofCost]] of Object.entries(today)) {
@@ -82,6 +82,28 @@ describe('the committed sizes', () => {
       ),
       'removed'
     ).toBeLessThan(0.02);
+  });
+
+  it('hold a garage to be parking: 1670 Owens Street, and no other with floor of a use', () => {
+    expect(sizes.things.get(keyOf('200801243180'))).toMatchObject({
+      total: { squareFeet: 0, source: 'form', from: [`form:${keyOf('200801243180')}`] },
+      byUse: {},
+      parking: { squareFeet: 252_167, source: 'roll' },
+      flags: []
+    });
+    const garages = [...sizes.things.values()].filter((t) => t.total?.source === 'form');
+    const of = (side: 'after' | 'before') => {
+      const own = garages.filter((t) => t.side === side);
+      return [own.length, own.filter((t) => t.parking).length];
+    };
+    // On 31 December 2026: 44 of the buildings with 1,008,759, 59 of the demolitions with 341,610.
+    expect({ built: of('after'), demolished: of('before') }).toEqual({
+      built: [281, 44],
+      demolished: [347, 59]
+    });
+    expect(garages.filter((t) => t.total!.squareFeet > 0 || Object.keys(t.byUse).length)).toEqual(
+      []
+    );
   });
 
   it('have each job that was read by hand or by its records as it was read', () => {

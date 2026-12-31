@@ -12,6 +12,7 @@ export const sourceText: Record<SizeSource, string> = {
   'shape-share': 'a part of the shape on a lot of several',
   footprint: 'footprint times stories',
   'footprint-share': 'a part of the footprint on a lot of several, times stories',
+  form: "what the permit's form says",
   'office-allocation': "the City's office approval",
   words: 'words of the record',
   'ground-floor': 'shops on the ground floor, by the footprint',

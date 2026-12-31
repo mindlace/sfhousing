@@ -104,10 +104,11 @@ export function readEnergy(data: string): Map<string, EnergyFloor[]> {
 /**
  * Whether the reports are far from a size: outside a third to three times it, once the measured
  * lean (the reports' floor over Planning's) is taken off. A lot may report one building or several,
- * so it is far only when no one report and not their sum is within that. No report is not far.
+ * so it is far only when no one report and not their sum is within that. No report is not far, and nor
+ * is any from no floor: a garage may report its own.
  */
 export function energyFar(size: Amount, floors: EnergyFloor[], lean: number): boolean {
-  if (floors.length === 0) return false;
+  if (floors.length === 0 || size.squareFeet === 0) return false;
   const sum = floors.reduce((n, f) => n + f.squareFeet, 0);
   return [...floors.map((f) => f.squareFeet), sum].every((reported) => {
     const times = reported / lean / size.squareFeet;

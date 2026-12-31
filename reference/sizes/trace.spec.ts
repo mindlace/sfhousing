@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Amount } from './form';
 import type { Sizes } from './read';
-import { ADDITION, allSources, BARE, BUILDING, CASE, madeCity } from './step-fixture';
+import { ADDITION, allSources, BARE, BUILDING, CASE, DEMOLITION, madeCity } from './step-fixture';
 import { building, OFFICES, planning, spreads } from './sources-fixture';
 import type { ProjectSize } from './form';
 import { sizesFrom } from './step';
@@ -37,6 +37,13 @@ describe('traceSizes', () => {
     total(sizes).from = [`hand:${BUILDING}`];
     expect(faultsOf(sizes, city, [`hand:${BUILDING}`])).toEqual([]);
     expect(faultsOf(sizes)).toHaveLength(1);
+  });
+
+  it('takes the form of a building or a demolition for a source, and of nothing else', () => {
+    const of = (id: string): string[] => after((s) => (total(s).from = [`form:${id}`]));
+    for (const id of [BUILDING, DEMOLITION]) expect(of(id), id).toEqual([]);
+    for (const id of [CASE, `permit:${ADDITION}`, 'permit:none'])
+      expect(of(id), id).toEqual([`${BUILDING}: is from form:${id}, which no input holds`]);
   });
 
   it('fails uses that do not add up', () => {
