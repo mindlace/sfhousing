@@ -896,7 +896,9 @@ describe('hand-made towers', () => {
           ...was,
           ...{ replaced: true, triangles: 0, open_edges: 0, outside_vertices: 0 },
           ...{ fallback: null, fit_fallback: null },
-          ...{ vertices: expect.anything(), indices: expect.anything() }
+          ...{ vertices: expect.anything(), indices: expect.anything() },
+          // of no bytes
+          mesh: createHash('sha256').digest('hex')
         }
       ]);
       const [row] = own(rows, 'b13');
