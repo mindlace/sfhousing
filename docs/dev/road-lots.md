@@ -335,6 +335,35 @@ least one live lot.
 | RELINQUISHMENT    |    1 |         0 |
 | CHAVEZ ST CIRCLE  |    1 |        40 |
 
+## Lots that changed with the City's outlines (2026-12-31)
+
+A lot's building cover is part of the rule, so other outlines flag other lots. The first build on the
+City's outlines (`2026-12-31-a090259d`) flagged 592 lots by the raw rule where main's
+(`2026-12-30-6c2c4397`) flagged 582: 11 are new and one is gone. No `keep` row went stale. The lots
+themselves are the same; the neighbours' outlines cover less of them. With the new `keep` row, 500
+are road-like (`2026-12-31-a10fdff8`), 491 before. Each was looked at on the
+City's aerial photo of 2023 with the lot, both sets of outlines and the survey's heights.
+
+| Lot      | Rule | Land name                     | Cover, main's to new | Net homes | Verdict  | Row  | What was seen                                                                                                                             |
+| -------- | ---- | ----------------------------- | -------------------- | --------: | -------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 4339006  | r7   | CESAR CHAVEZ ST CIRCLE        | 0.31 to 0.15         |        33 | not road | keep | One striped row of a large car park beside a warehouse; no roadway or curb                                                                |
+| 9900501  | r1n  | PORT LANDS                    | 0.06 to 0.02         |        19 | unclear  | none | Beside Pier 39: the edge of its west walkway, a strip of the pier to the west, the sea lions' floats and two boat berths; cannot be built |
+| 5897039  | r2s  | PUBLIC WORKS LANDS            | 0.05 to 0.03         |         4 | road     | none | Both lanes of Cambridge St beside I-280, its parked cars and sidewalk                                                                     |
+| 2619001A | r1n  | STAIRWAY (ORD COURT)          | 0.52 to 0.04         |         0 | road     | none | The public stairway from Ord Court, 1.8 m wide                                                                                            |
+| 2660032  | r7   | SEWER RIGHT-OF-WAY (5' STRIP) | 0.32 to 0.19         |         0 | road     | none | A gap 2 m wide between houses and behind one                                                                                              |
+| 4591C177 | r2s  | OCII Parcels - Block 4591C    | 0.08 to 0.02         |         0 | road     | none | The roadway, parking and sidewalk of a street with new houses, and a strip of its sidewalk                                                |
+| 5384C015 | r7   | SEWER RIGHT-OF-WAY AT QUINT   | 0.28 to 0.14         |         0 | road     | none | A strip 3 m wide through the block, a hedge between yards, houses over both ends                                                          |
+| 6396042  | r1n  | -                             | 0.31 to 0.00         |         0 | road     | none | A 1.5 m gap between houses on Geneva Ave and the edge of a yard                                                                           |
+| 6396043  | r1n  | -                             | 0.44 to 0.01         |         0 | road     | none | A 1.8 m planted gap between houses on the street behind, under a tree                                                                     |
+| 8702002  | r7   | Townsend/4th/King ROW Section | 0.32 to 0.21         |         0 | road     | none | The sidewalk round the block between Townsend, 4th and King                                                                               |
+| 8725003  | r7   | Mission Bay ROW Parcels       | 0.64 to 0.19         |         0 | road     | none | The sidewalk along 3rd St and round its corner, beside a garage                                                                           |
+
+`4591C180` is no longer flagged and is road all the same: a street's lanes and sidewalks. Its cover
+went from 0.02 to 0.06, past the 0.05 that r2s allows, because the outline of the building
+`b768d39e` runs 12 m² into it, past the roof. The dataset gives it no
+stories to build to, so nothing can be built there; it has no `road` row, which would stop the build
+once that outline is right.
+
 ## Lots beside freed sites
 
 Six lots touch the sites that freeway removal frees. Reason code and net homes are from the
