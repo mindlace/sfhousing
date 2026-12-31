@@ -132,6 +132,9 @@ it('says how much floor is given and how much is held back', () => {
   expect(lines.slice(0, 1)).toEqual([
     'buildings under way with their floor 3, known only later and held back 4, not known 5'
   ]);
+  expect(floorLines({ ...floor, lotsByShape: 7, lotsEstimated: 8 }).at(-1)).toBe(
+    'lots with the floor of a shape 7, with an estimate 8'
+  );
   expect(lines[2]).toBe('jobs under way with a size 0, known only later and held back 6');
 });
 

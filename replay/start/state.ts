@@ -40,10 +40,10 @@ export function buildStart(o: StartSources): CityState {
   const lotsThen = (lot: string): string[] =>
     lotsOn(lot, day, rows, o.changes).filter((then) => standing.has(then));
   const { shapes, spreads } = dated;
-  const { roll, laterRoll, standing: byHand } = o;
+  const { laterRoll, standing: byHand } = o;
   const floor = startFloor({
     ...{ day, lots, record, shapes, codes, lotsThen, spreads },
-    ...{ roll, laterRoll, standing: byHand }
+    ...{ laterRoll, standing: byHand }
   });
   const { underWay, counts } = projectsUnderWay(day, record, lotsThen, dated);
   const projects = underWay.map((u) => u.project);
@@ -62,7 +62,8 @@ export function buildStart(o: StartSources): CityState {
         ...counts.floor,
         jobs: jobs.filter((j) => j.floor !== null).length,
         jobsHeldBack: heldBack,
-        lotsByShape: floor.byShape
+        lotsByShape: floor.byShape,
+        lotsEstimated: floor.estimated
       }
     }
   };

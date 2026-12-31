@@ -6,8 +6,8 @@
     "squareFeet": 394000,
     "squareFeetSource": "https://sfport.com/maritime/cargo-shipping",
     "stood": true,
-    "why": "the City's energy reports date the pier's buildings to 1967; the Port gives its two sheds 224,000 and 170,000 square feet",
-    "source": "reference/data/sizes/energy.json"
+    "why": "Planning's case of 1997 has a warehouse there, of over 120,500 square feet, and the energy reports date three other buildings of the pier to 1967; no page read dates the two sheds, to which the Port gives 224,000 and 170,000 square feet",
+    "sources": ["datasf-planning-projects, case 1997.086", "reference/data/sizes/energy.json"]
   },
   {
     "lot": "3794028",
@@ -16,32 +16,38 @@
     "squareFeet": 800000,
     "squareFeetSource": "https://www.thorntontomasetti.com/projects/att_park",
     "stood": true,
-    "why": "the ballpark opened in April 2000; its engineers give an area of 800,000 square feet, and the City's energy reports 1,230,000 with a wrong year",
-    "source": "https://en.wikipedia.org/wiki/Oracle_Park"
+    "why": "the ballpark opened on 31 March 2000; its engineers give an area of 800,000 square feet, and the energy reports 1,230,000 with a wrong year",
+    "sources": ["https://en.wikipedia.org/wiki/Oracle_Park", "reference/data/sizes/energy.json"]
   },
   {
     "lot": "8722003",
     "name": "UCSF Mission Bay, 600 16th St and 1700 4th St",
     "byShape": 849344,
     "stood": null,
-    "why": "Genentech Hall is of 2002, but Byers Hall opened in 2005 and the community centre is of about then: only some of it stood",
-    "source": "https://realestate.ucsf.edu/buildings-campus-site-july-2026"
+    "why": "UCSF's list has Genentech Hall of 2002, Rutter Center of 2003 and Byers Hall of 2005: only some of it stood",
+    "sources": ["https://realestate.ucsf.edu/buildings-campus-site-july-2026"]
   },
   {
     "lot": "3759042",
     "name": "Hall of Justice, 850 Bryant, and the jail at 425 7th St",
     "byShape": 822300,
     "stood": true,
-    "why": "the hall was built from 1958 to 1960 and the jail beside it opened in 1994",
-    "source": "https://en.wikipedia.org/wiki/Hall_of_Justice_(San_Francisco)"
+    "why": "the hall was built from 1958 to 1960, and the jail on Seventh Street beside it opened in 1994",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Hall_of_Justice_(San_Francisco)",
+      "https://en.wikipedia.org/wiki/San_Francisco_County_Jails"
+    ]
   },
   {
     "lot": "3711019",
     "name": "PG&E, 245 Market, and Matson, 215 Market",
     "byShape": 677898,
     "stood": true,
-    "why": "both were built from 1922 to 1925 and enlarged by 1945",
-    "source": "https://en.wikipedia.org/wiki/PG%26E_General_Office_Building_and_Annex"
+    "why": "the first was built from 1923 to 1925, with an annex of 1945, and the second from 1922 to 1924",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pacific_Gas_and_Electric_Company_General_Office_Building_and_Annex",
+      "https://en.wikipedia.org/wiki/Matson_Building"
+    ]
   },
   {
     "lot": "3930A002",
@@ -50,40 +56,43 @@
     "squareFeet": 231687,
     "squareFeetSource": "reference/data/sizes/rolls",
     "stood": true,
-    "why": "later tax rolls date the lot's buildings to 1968 and 1997; tall shops, whose floor the tax roll of 2007 gives",
-    "source": "reference/data/sizes/rolls"
+    "why": "the tax rolls of 2007 to 2014 date the lot's buildings from 1968 to 1997 and give the floor; tall shops",
+    "sources": ["reference/data/sizes/rolls"]
   },
   {
     "lot": "3721006",
     "name": "Salesforce Transit Center",
     "byShape": 439751,
     "stood": false,
-    "why": "the old terminal was taken down in 2010 and 2011, and the new one opened in August 2018",
-    "source": "https://en.wikipedia.org/wiki/Transbay_Terminal"
+    "why": "the old terminal was taken down from December 2010 to September 2011, and the new one opened in August 2018",
+    "sources": ["https://en.wikipedia.org/wiki/Transbay_Terminal"]
   },
   {
     "lot": "1275A030",
     "name": "374 Parnassus Ave",
     "byShape": 410293,
     "stood": null,
-    "why": "UCSF's list has a medical building of 1972 on the avenue, and the lot's address does not say that it is that one",
-    "source": "https://realestate.ucsf.edu/buildings-campus-site-july-2026"
+    "why": "no page read names or dates the building at this address",
+    "sources": []
   },
   {
     "lot": "0270039",
     "name": "Telephone exchange on Pine St",
     "byShape": 405279,
     "stood": true,
-    "why": "the AT&T switch building was finished in 1967; as a search quotes the page, which could not be opened",
-    "source": "https://structurae.net/en/structures/att-switch-building"
+    "why": "a permit finished in May 2001 has an office building of 17 stories at 555 Pine St, on this lot, and one filed in June 2002 calls it the Pacific Bell central office",
+    "sources": [
+      "datasf-permits-use, permit 200011095320",
+      "datasf-permits-use, permit 200206058302"
+    ]
   },
   {
     "lot": "3702055",
     "name": "Federal Building, 90 7th St",
     "byShape": 402403,
     "stood": false,
-    "why": "it was built from 2003 to 2007",
-    "source": "https://en.wikipedia.org/wiki/San_Francisco_Federal_Building"
+    "why": "it was begun in 2003 and opened in 2007",
+    "sources": ["https://en.wikipedia.org/wiki/San_Francisco_Federal_Building"]
   },
   {
     "lot": "0810001",
@@ -92,64 +101,73 @@
     "squareFeet": 252000,
     "squareFeetSource": "https://www.som.com/projects/davies-symphony-hall-san-francisco-war-memorial-and-performing-arts-center/",
     "stood": true,
-    "why": "the hall opened in 1980; its architects give its gross floor",
-    "source": "https://en.wikipedia.org/wiki/Louise_M._Davies_Symphony_Hall"
+    "why": "the hall was completed in 1980; its architects give its gross floor",
+    "sources": ["https://en.wikipedia.org/wiki/Louise_M._Davies_Symphony_Hall"]
   },
   {
     "lot": "3722080",
     "name": "140 New Montgomery",
     "byShape": 360597,
     "stood": true,
-    "why": "the City's energy reports date it to 1925",
-    "source": "reference/data/sizes/energy.json"
+    "why": "the energy reports date it to 1925",
+    "sources": ["reference/data/sizes/energy.json"]
   },
   {
     "lot": "6958A001",
     "name": "Balboa High School, 1000 Cayuga Ave",
     "byShape": 342154,
     "stood": true,
-    "why": "the school's building is of 1931",
-    "source": "https://en.wikipedia.org/wiki/Balboa_High_School_(California)"
+    "why": "one page dates its campus to 1931 and another to 1934",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Balboa_High_School_(California)",
+      "https://noehill.com/SF/LANDMARKS/sf205.asp"
+    ]
   },
   {
     "lot": "4591A009",
     "name": "50 Crisp Rd, Hunters Point",
     "byShape": 339626,
     "stood": null,
-    "why": "its form is that of the Navy's laboratory of 1955 (Building 815), but no source gives that building this address",
-    "source": null
+    "why": "no page read dates the building at this address",
+    "sources": []
   },
   {
     "lot": "3723115",
-    "name": "720 to 750 Howard St: Yerba Buena Gardens and part of the convention centre",
+    "name": "720 to 750 Howard St: Yerba Buena Gardens and more",
     "byShape": 309070,
     "stood": null,
-    "why": "the convention centre was enlarged to January 2019, and nothing says how much of the shape is of that",
-    "source": null
+    "why": "the gardens and their cafes were finished in 1994, by their permits, and nothing read dates the rest of the shape",
+    "sources": ["datasf-permits-use, permit 9121049"]
   },
   {
     "lot": "3565001",
     "name": "Everett Middle School, 450 Church St, and Sanchez Elementary, 325 Sanchez St",
     "byShape": 306333,
     "stood": true,
-    "why": "Everett is of 1927 and is most of it; no year was found for Sanchez, an old school",
-    "source": "https://noehill.com/architects/reid.aspx"
+    "why": "Everett was built in 1927 and Sanchez in 1926",
+    "sources": [
+      "https://noehill.com/architects/reid.aspx",
+      "https://sfplanninggis.org/docs/DPRForms/3565001.pdf"
+    ]
   },
   {
     "lot": "7560003",
     "name": "School at 555 Portola Dr, once McAteer High",
     "byShape": 299414,
     "stood": true,
-    "why": "the campus was McAteer High School from 1973 to 2002",
-    "source": "https://en.wikipedia.org/wiki/Academy_of_Arts_%26_Sciences_(San_Francisco)"
+    "why": "McAteer High School was there from 1973 to 2002",
+    "sources": ["https://en.wikipedia.org/wiki/Academy_of_Arts_%26_Sciences_(San_Francisco)"]
   },
   {
     "lot": "3750087",
     "name": "AT&T, 611 Folsom St",
     "byShape": 298720,
     "stood": true,
-    "why": "a room of the telephone building was at work from 2003",
-    "source": "https://en.wikipedia.org/wiki/Room_641A"
+    "why": "a permit finished in February 2002 has a telephone exchange of 9 stories there, and a room of it was at work from 2003",
+    "sources": [
+      "datasf-permits-use, permit 200110171050",
+      "https://en.wikipedia.org/wiki/Room_641A"
+    ]
   },
   {
     "lot": "6949015",
@@ -157,48 +175,50 @@
     "byShape": 285783,
     "squareFeet": null,
     "stood": true,
-    "why": "the shop building was finished in May 1977; one tall storey of shops for trains, and no source found states its floor",
-    "source": "https://www.sfmta.com/blog/elkton-shops-part-2-green-division-and-start-muni-metro"
+    "why": "the shop building was finished by 27 May 1977; one tall storey, and no source found states its floor",
+    "sources": [
+      "https://www.sfmta.com/blog/elkton-shops-part-2-green-division-and-start-muni-metro"
+    ]
   },
   {
     "lot": "3719003",
     "name": "Salesforce Transit Center",
     "byShape": 271286,
     "stood": false,
-    "why": "the old terminal was taken down in 2010 and 2011, and the new one opened in August 2018",
-    "source": "https://en.wikipedia.org/wiki/Transbay_Terminal"
+    "why": "the old terminal was taken down from December 2010 to September 2011, and the new one opened in August 2018",
+    "sources": ["https://en.wikipedia.org/wiki/Transbay_Terminal"]
   },
   {
     "lot": "5280001",
     "name": "Southeast Treatment Plant, 1701 Jerrold Ave",
     "byShape": 261470,
     "stood": null,
-    "why": "the plant is of 1952, 1982 and 1996, and much of it was built again from 2019",
-    "source": null
+    "why": "permits from 1983 on are of parts of the plant, and nothing read says which parts of the shape stood",
+    "sources": ["datasf-permits-use, permit 8313340S"]
   },
   {
     "lot": "3751411",
     "name": "788 Harrison St",
     "byShape": 231727,
     "stood": true,
-    "why": "the City's energy reports date it to 2000",
-    "source": "reference/data/sizes/energy.json"
+    "why": "the energy reports date it to 2000",
+    "sources": ["reference/data/sizes/energy.json"]
   },
   {
     "lot": "9900274",
     "name": "Ferry Building",
     "byShape": 212879,
     "stood": true,
-    "why": "it opened in 1898 and was restored by 2003",
-    "source": "https://en.wikipedia.org/wiki/San_Francisco_Ferry_Building"
+    "why": "it opened in 1898, and again in 2003 after its restoration",
+    "sources": ["https://en.wikipedia.org/wiki/San_Francisco_Ferry_Building"]
   },
   {
     "lot": "5589A003",
     "name": "801 Toland St",
     "byShape": 208838,
     "stood": null,
-    "why": "one large shed, and nothing found that dates it",
-    "source": null
+    "why": "no page read dates the large shed there",
+    "sources": []
   },
   {
     "lot": "0452002",
@@ -206,6 +226,6 @@
     "byShape": 207986,
     "stood": true,
     "why": "later tax rolls date the lot's buildings to 1900 and 1912",
-    "source": "reference/data/sizes/rolls"
+    "sources": ["reference/data/sizes/rolls"]
   }
 ]

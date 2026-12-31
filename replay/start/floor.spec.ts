@@ -21,7 +21,8 @@ import {
   type StartLot,
   type Thing
 } from '../lib/form';
-import type { LotChange, LotRow, RollRow } from '../lots/facts';
+import { readData } from '../lib/files';
+import { lotsOn, type LotChange, type LotRow, type RollRow } from '../lots/facts';
 import {
   datedFloor,
   type DatedFloor,
@@ -36,6 +37,7 @@ import { floorKnownBy, useOfCode } from './floor';
 import { officeOpening } from './office';
 import { STANDING_PATH, readStanding, type Standing } from './standing';
 import { buildStart, readStart } from './state';
+import { finishedSince } from './undo';
 
 const REPO = resolve(import.meta.dirname, '../..');
 const DAY: IsoDay = '2005-01-01';
@@ -307,6 +309,79 @@ describe('the floor of a lot', () => {
     // The other rules hold for it all the same.
     const things = [building({ lots: [LOT], events: authorised })];
     expect(taken({ ...stated, things })).toBeNull();
+  });
+
+  it('takes no demolition where the roll says nothing of the lot', () => {
+    const things = [demolition(4000), built('2014-01-01')];
+    const unread = rollRow(LOT, { ...vacant, yearBuilt: null });
+    for (const roll of [[unread], [], [rollRow(LOT, { yearBuilt: 2014 })]])
+      expect(lotOf({ roll, things })).toMatchObject({ floor: null, floorUse: null });
+    // By hand it is of what stood, and that went.
+    expect(lotOf({ roll: [], things, standing: { [LOT]: true } }).floor).toBeNull();
+    expect(lotOf({ roll: [rollRow(LOT, vacant)], things }).floor?.value.squareFeet).toBe(4000);
+  });
+
+  describe('estimated', () => {
+    const block = (count: number, over: (i: number) => Partial<RollRow>) =>
+      Array.from({ length: count }, (_, i) =>
+        rollRow(`0002${String(i + 1).padStart(3, '0')}`, over(i))
+      );
+    /** Lots of offices of 2 stories on 1,000, 2,000 ... square feet, each with that and 7 of floor. */
+    const offices = block(40, (i) => ({
+      lotAreaSqft: 1000 * (i + 1),
+      floorAreaSqft: 1007 + 1000 * i
+    }));
+    const ofLot = (over: Partial<RollRow>, others: RollRow[], more: Made = {}) => {
+      const roll = [rollRow(LOT, { stories: 2, ...over }), ...others];
+      return start({ roll, lots: roll.map((row) => lotRow(row.lot)), ...more });
+    };
+    const floorOf = (...of: Parameters<typeof ofLot>) =>
+      ofLot(...of).lots.find((l) => l.lot === LOT)!.floor;
+
+    it('is the middle floor of the lots nearest in ground, of its use and stories', () => {
+      // The 21 nearest to 20,000 square feet by their ratio to it are those of 13,000 to 33,000.
+      const state = ofLot({ lotAreaSqft: 20_000 }, offices);
+      expect(state.lots[0].floor).toEqual({ value: laterSpan(23_007), from: 'carried-back' });
+      expect(state.counts.floor).toMatchObject({ lotsEstimated: 1, lotsByShape: 0 });
+      // Other uses and other stories are not asked, nor a lot whose floor is a shape's.
+      const others = block(60, (i) => ({
+        ...(i % 2 === 0 ? { stories: 9 } : { code: 'IND', use: 'industrial' as const }),
+        ...{ lotAreaSqft: 20_000, floorAreaSqft: 1 }
+      })).map((row) => ({ ...row, lot: row.lot.replace(/^0002/, '0003') }));
+      expect(floorOf({ lotAreaSqft: 20_000 }, [...offices, ...others])).toEqual(
+        state.lots[0].floor
+      );
+    });
+
+    it('asks the use alone where a group is small, and the whole of it with no ground', () => {
+      expect(floorOf({ stories: 5, lotAreaSqft: 20_000 }, offices)!.value).toEqual(
+        laterSpan(23_007)
+      );
+      expect(floorOf({ lotAreaSqft: null }, offices.slice(0, 21))!.value.squareFeet).toBe(11_007);
+      expect(floorOf({ lotAreaSqft: 20_000 }, [])).toBeNull();
+    });
+
+    it('stands wherever a shape or a demolition is taken away or has no size', () => {
+      const [given, ...others] = [
+        ...[{ jobs: [], shapes: [] }, { laterRoll: [rollRow(LOT, { yearBuilt: 2014 })] }],
+        { things: [building({ lots: [LOT], events: authorised })] },
+        { things: [built('2014-01-01')] },
+        { things: [demolition(null)] },
+        { standing: { [LOT]: false } }
+      ].map((more: Made) => floorOf({}, offices, { shapes: [shape(LOT, 1)], ...more }));
+      expect(given).not.toBeNull();
+      for (const floor of others) expect(floor).toEqual(given);
+    });
+
+    it('stands on a vacant lot with a year, from the shapes of others, and on none without', () => {
+      const lots = block(30, (i) => ({ ...vacant, lotAreaSqft: 1000 * (i + 1) }));
+      const shapes = lots.map((row, i) => shape(row.lot, 507 + 1000 * i));
+      const state = ofLot({ ...vacant, stories: 7, lotAreaSqft: 15_000 }, lots, { shapes });
+      expect(state.lots[0].floor!.value.squareFeet % 1000).toBe(507);
+      expect(state.lots[0].floorUse?.value).toBe('institutional');
+      const none = { ...vacant, yearBuilt: null, lotAreaSqft: 15_000 };
+      expect(floorOf(none, lots, { shapes })).toBeNull();
+    });
   });
 
   it('shares what one demolition took down over its lots, so that no floor is there twice', () => {
@@ -766,6 +841,52 @@ describe('the floor of the committed state', () => {
     });
   });
 
+  it('gives floor to lots that were built on about as often as those of their kind with none', () => {
+    const { projects, jobs } = theRecord(REPO).history;
+    const dir = join(REPO, 'replay/data/lots');
+    const rows = new Map(readData<LotRow>(dir, 'lots').map((row) => [row.lot, row]));
+    const changes = readData<LotChange>(dir, 'changes');
+    const work = [
+      ...projects.flatMap((p) => p.things).filter((t) => t.kind === 'building'),
+      ...jobs!.filter((j) => j.adds)
+    ].filter((w) => finishedSince(w, DAY) !== null);
+    const builtOn = new Set(
+      work.flatMap((w) => w.lots).flatMap((lot) => lotsOn(lot, DAY, rows, changes))
+    );
+    const share = (lots: StartLot[]) => lots.filter((l) => builtOn.has(l.lot)).length / lots.length;
+    const byHand = new Set(readStanding(REPO).map((row) => row.lot));
+
+    const isVacant = (l: StartLot) => l.use?.value === 'vacant-or-parking';
+    const kinds = Map.groupBy(
+      state.lots.filter((l) => !byHand.has(l.lot)),
+      (l) =>
+        [
+          l.use === null ? 'none' : isVacant(l) ? 'vacant' : 'in use',
+          l.yearBuilt === null ? 'no year' : 'year',
+          (l.floorAreaSqft?.value ?? 0) > 0 ? 'sized' : 'not sized'
+        ].join()
+    );
+    const seen = [...kinds].map(([kind, lots]) => {
+      const some = lots.filter((l) => l.floor !== null);
+      const none = lots.filter((l) => l.floor === null);
+      // Nothing to compare is what hides it best: all lots of a kind have a floor, or none has.
+      if (some.length > 0 && none.length > 0)
+        expect([kind, Math.abs(share(some) - share(none)) < 0.05]).toEqual([kind, true]);
+      return [kind, some.length > 0, none.length > 0].join();
+    });
+    expect(seen.sort()).toEqual([
+      'in use,no year,not sized,true,false',
+      'in use,no year,sized,true,false',
+      'in use,year,not sized,true,false',
+      'in use,year,sized,true,false',
+      'none,no year,not sized,false,true',
+      'vacant,no year,not sized,false,true',
+      'vacant,no year,sized,true,false',
+      'vacant,year,not sized,true,false',
+      'vacant,year,sized,true,false'
+    ]);
+  }, 60_000);
+
   it('gives all floor that is carried back one range', () => {
     const ratios = state.lots
       .filter((l) => l.floor?.from === 'carried-back' && l.floor.value.squareFeet > 10_000)
@@ -775,10 +896,12 @@ describe('the floor of the committed state', () => {
 
   it('has the floor of lots that the hand file says stood, and none of those that did not', () => {
     const rows = readStanding(REPO);
+    // The roll has this one in use, so that it has the estimate that every such lot has.
+    const IN_USE: Record<string, unknown> = { '3721006': expect.any(Number) };
     const floorOn = new Map(state.lots.map((l) => [l.lot, l.floor]));
     for (const { lot, stood, byShape, squareFeet = byShape } of rows)
       expect([lot, floorOn.get(lot)?.value.squareFeet ?? null]).toEqual([
-        ...[lot, stood ? squareFeet : null]
+        ...[lot, stood ? squareFeet : (IN_USE[lot] ?? null)]
       ]);
     for (const lot of ['3702055', '3719003', '3721006'])
       expect(rows.find((r) => r.lot === lot)?.stood).toBe(false);

@@ -333,12 +333,16 @@ export interface StartLot {
   /** Finer than `use`, by the roll's code, also on a lot with homes; 'unknown' for a mixed lot. */
   floorUse: Sourced<FloorUse> | null;
   /**
-   * The roll's floor, else what a later demolition took down, else the shape of what stood there in
-   * 2023, or on four large lots the floor a source states. All but the roll's are 'carried-back',
-   * have one range so that none says which it is, and tell of the time after the day: that the
-   * building was taken down, or stood until 2023. No engine may read that from it. Null tells no more: neither that the lot is empty nor that it was built on
-   * since. It is so of public and untaxed land for the most part, and of the lots whose shape may
-   * be of a later building.
+   * The roll's floor, or one 'carried-back': what a later demolition took down, the shape of what
+   * stood there in 2023, on four large lots what a source states, or the usual floor of a lot of its
+   * use, stories and ground. The row does not say which, and they have one range, since the first
+   * tells that the building was taken down and the second that it stood until 2023, and the last is
+   * there mostly because the lot was built on: no engine may look for that. The range is that of a
+   * shape; the usual floor is further off than it says.
+   *
+   * Every lot in use has a floor, and every vacant one with a year built. Null is for the lots of
+   * which the roll says nothing of a building, with no use, or vacant with no year: not that nothing
+   * stood there. Of these, 15 have a floor all the same, being large and known to have stood.
    */
   floor: Sourced<FloorSpan> | null;
   yearBuilt: Sourced<number> | null;
@@ -381,7 +385,8 @@ export interface StartCounts {
   /**
    * Buildings under way with a floor, those whose floor is known only from later, and those with
    * none; projects with a plan; jobs with a size, and those with one known only from later; lots
-   * whose floor is that of a shape. What is held back is told here alone, and of no one building.
+   * whose floor is that of a shape, and those with an estimate. What is held back, and which floor
+   * is an estimate, is told here alone, of no one building or lot, and to no engine.
    */
   floor: {
     recorded: number;
@@ -391,6 +396,7 @@ export interface StartCounts {
     jobs: number;
     jobsHeldBack: number;
     lotsByShape: number;
+    lotsEstimated: number;
   };
 }
 export interface CityState {
@@ -415,7 +421,7 @@ export const noCounts = (): StartCounts => ({
   lotsNotOnRoll: 0,
   floor: {
     ...{ recorded: 0, heldBack: 0, none: 0 },
-    ...{ plans: 0, jobs: 0, jobsHeldBack: 0, lotsByShape: 0 }
+    ...{ plans: 0, jobs: 0, jobsHeldBack: 0, lotsByShape: 0, lotsEstimated: 0 }
   }
 });
 /** The office balance where none is known. */
@@ -429,7 +435,8 @@ export const noOffice = (day: IsoDay): OfficeOpening => ({
 
 /** A lot as an engine gets it: without what tells which lots are retired later. */
 export type EngineLot = Omit<StartLot, 'outline' | 'onRoll'>;
-export type EngineState = Omit<CityState, 'lots'> & { lots: EngineLot[] };
+/** Without the counts, which say how much is known only from later. */
+export type EngineState = Omit<CityState, 'lots' | 'counts'> & { lots: EngineLot[] };
 
 /** The block of a lot id; '' for the few ids that name none. */
 export const blockOf = (lot: string): string => /^\d{4}[A-Z]?/.exec(lot)?.[0] ?? '';

@@ -104,6 +104,10 @@ describe('running an engine', () => {
     // @ts-expect-error: nor this one
     expect(given.onRoll).toBeUndefined();
     expect(given.homes).toEqual({ value: 3, from: 'recorded' });
+    // The counts say how much is known only from later, which an engine is not to know.
+    expect(Object.keys(seen!)).not.toContain('counts');
+    // @ts-expect-error: nor has the type
+    expect(seen!.counts).toBeUndefined();
     expect(start.lots[0]).toMatchObject({ outline: false, onRoll: true });
   });
 

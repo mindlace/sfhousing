@@ -67,7 +67,7 @@ const input: ReportInput = {
     lotsNotOnRoll: 2,
     floor: {
       ...{ recorded: 148, heldBack: 532, none: 415 },
-      ...{ plans: 1757, jobs: 61, jobsHeldBack: 402, lotsByShape: 0 }
+      ...{ plans: 1757, jobs: 61, jobsHeldBack: 402, lotsByShape: 0, lotsEstimated: 0 }
     }
   },
   jobsUnderWay: 1478,

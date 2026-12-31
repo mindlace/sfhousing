@@ -25,9 +25,13 @@ export interface Standing {
   squareFeetSource?: string;
   /** Null: not known, or only some of it stood. */
   stood: boolean | null;
+  /** What the sources say, and no more. */
   why: string;
-  /** An address, or a file of the repository; null when nothing was found. */
-  source: string | null;
+  /**
+   * Each was read: an address, a file of the repository, or a source of the raw cache with the id of
+   * its row. None when nothing was found.
+   */
+  sources: string[];
 }
 
 const schema: z.ZodType<Standing[]> = z.array(
@@ -40,9 +44,9 @@ const schema: z.ZodType<Standing[]> = z.array(
       squareFeetSource: z.string().min(1).optional(),
       stood: z.boolean().nullable(),
       why: z.string().min(1),
-      source: z.string().min(1).nullable()
+      sources: z.array(z.string().min(1))
     })
-    .refine((row) => row.stood === null || row.source !== null, 'an answer needs a source')
+    .refine((row) => row.stood === null || row.sources.length > 0, 'an answer needs a source')
     .refine(
       (row) => (typeof row.squareFeet === 'number') === (row.squareFeetSource !== undefined),
       'a stated floor needs its source'

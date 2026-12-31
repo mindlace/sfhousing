@@ -208,7 +208,7 @@ export function floorLines(floor: StartCounts['floor']): string[] {
       `${floor.heldBack}, not known ${floor.none}`,
     `plans with their floor ${floor.plans}`,
     `jobs under way with a size ${floor.jobs}, known only later and held back ${floor.jobsHeldBack}`,
-    `lots with the floor of a shape ${floor.lotsByShape}`
+    `lots with the floor of a shape ${floor.lotsByShape}, with an estimate ${floor.lotsEstimated}`
   ];
 }
 

@@ -88,8 +88,9 @@ interface Since {
 }
 
 /**
- * The finer use and the floor of each lot, and how many have the floor of a shape. `codes` leaves
- * out a lot whose building was not there on the day (undo.ts). A lot's floor is, in this order:
+ * The finer use and the floor of each lot, and how many have the floor of a shape and an estimate.
+ * `codes` leaves out a lot whose building was not there on the day (undo.ts). A lot's floor is, in
+ * this order:
  * - The roll's, above 0.
  * - What the demolitions finished on it since the day took down, each shared evenly over its lots,
  *   so that no floor is there twice; nothing when one of them has no size. One whose permit was
@@ -97,7 +98,13 @@ interface Since {
  * - The shape of what stood there in 2023, when that is what stood on the day (`isOfTheDay`), or
  *   the floor stated by hand of what a shape reads wrong.
  *
- * The last two have one range, that of a shape, so that neither says which it is.
+ * - The usual floor of such a lot (`usualFloor`).
+ *
+ * All but the roll's have one mark and one range, that of a shape, so that none says which it is.
+ * Every lot in use has one of them, and every vacant one with a year built: only later work takes a
+ * shape away, so that a lot with none would be known for one that was built on. Of a lot the roll
+ * says nothing of, with no use, or vacant with no year, neither a demolition nor a shape gives the
+ * floor, and none has any, but for what is known by hand to have stood.
  */
 export function startFloor(o: {
   day: IsoDay;
@@ -107,11 +114,10 @@ export function startFloor(o: {
   codes: Map<string, string>;
   lotsThen: LotsThen;
   spreads: Spreads;
-  /** The roll that the lots are read from, and a later one. */
-  roll: RollRow[];
+  /** A roll later than that of the lots. */
   laterRoll: RollRow[];
   standing: StoodByHand[];
-}): { lots: Pick<StartLot, 'lot' | 'floorUse' | 'floor'>[]; byShape: number } {
+}): { lots: Pick<StartLot, 'lot' | 'floorUse' | 'floor'>[]; byShape: number; estimated: number } {
   const since = new Map<string, Since[]>();
   for (const thing of o.record.projects.flatMap((p) => p.things)) {
     if (thing.kind !== 'building' && thing.kind !== 'demolition') continue;
@@ -155,28 +161,94 @@ export function startFloor(o: {
     return carriedBack(known.reduce((sum, size) => sum + size, 0));
   };
 
-  let byShape = 0;
-  const lots = o.lots.map((lot): Pick<StartLot, 'lot' | 'floorUse' | 'floor'> => {
+  const useOf = (lot: StartLot): FloorUse | null => {
     const code = o.codes.get(lot.lot);
-    const use = code === undefined ? null : useOfCode(code);
+    return code === undefined ? null : useOfCode(code);
+  };
+  const byShape = new Set<string>();
+  const known = o.lots.map((lot): Sourced<FloorSpan> | null => {
+    if (lot.floorAreaSqft && lot.floorAreaSqft.value > 0)
+      return ofRoll(lot.floorAreaSqft, useOf(lot));
     const work = since.get(lot.lot) ?? [];
-    let floor: Sourced<FloorSpan> | null;
-    if (lot.floorAreaSqft && lot.floorAreaSqft.value > 0) floor = ofRoll(lot.floorAreaSqft, use);
-    else if (work.length > 0) floor = takenDown(work);
-    else {
-      const isLater = lot.onRoll && lot.use === null;
-      const shape = isLater || !isOfTheDay(lot) ? undefined : o.shapes.get(lot.lot);
-      const stated = statedByHand.get(lot.lot);
-      const squareFeet = stated === undefined ? shape?.squareFeet : stated;
-      floor = shape && squareFeet ? carriedBack(squareFeet) : null;
-      if (floor && stated === undefined) byShape += 1;
+    if (work.length > 0) return isUnread(lot) ? null : takenDown(work);
+    const shape = isOfTheDay(lot) ? o.shapes.get(lot.lot) : undefined;
+    const stated = statedByHand.get(lot.lot);
+    const squareFeet = stated === undefined ? shape?.squareFeet : stated;
+    if (!shape || !squareFeet) return null;
+    if (stated === undefined) byShape.add(lot.lot);
+    return carriedBack(squareFeet);
+  });
+
+  const usual = usualFloor(
+    o.lots.flatMap((lot, i): Sized[] => {
+      const floor = known[i];
+      const isRead = floor?.from !== 'carried-back' || (isVacant(lot) && byShape.has(lot.lot));
+      if (!floor || !isRead || isUnread(lot)) return [];
+      return [{ lot, use: groupOf(lot, useOf(lot)), squareFeet: floor.value.squareFeet }];
+    })
+  );
+  let estimated = 0;
+  const lots = o.lots.map((lot, i): Pick<StartLot, 'lot' | 'floorUse' | 'floor'> => {
+    const use = useOf(lot);
+    let floor = known[i];
+    if (!floor && !isUnread(lot)) {
+      const squareFeet = usual(lot, groupOf(lot, use));
+      floor = squareFeet === null ? null : carriedBack(squareFeet);
+      if (floor) estimated += 1;
     }
-    // A shape on a vacant lot that was built on since is not read, nor said to be there.
-    const isEmpty = lot.use === null || (lot.use.value === 'vacant-or-parking' && floor === null);
+    const isEmpty = lot.use === null || (isVacant(lot) && floor === null);
     const floorUse = isEmpty || use === null ? null : { value: use, from: lot.use!.from };
     return { lot: lot.lot, floorUse, floor };
   });
-  return { lots, byShape };
+  return { lots, byShape: byShape.size, estimated };
+}
+
+const isVacant = ({ use }: StartLot): boolean => use?.value === 'vacant-or-parking';
+/** The roll says nothing of a building on the lot: no use, or vacant with no year built. */
+const isUnread = (lot: StartLot): boolean =>
+  lot.use === null || (isVacant(lot) && lot.yearBuilt === null);
+/** The use by which a lot is held to others: the finer one, but for a vacant lot. */
+const groupOf = (lot: StartLot, use: FloorUse | null): string =>
+  isVacant(lot) || use === null ? (lot.use?.value ?? '') : use;
+
+/** A lot with its floor, for what is usual. */
+interface Sized {
+  lot: StartLot;
+  use: string;
+  squareFeet: number;
+}
+/** The fewest lots of a use and a count of stories that are asked by themselves. */
+const FEWEST_ALIKE = 20;
+/** How many lots, the nearest in ground, the middle is taken of, with all as near as the last. */
+const NEAREST = 21;
+
+/**
+ * The usual floor of a lot of a use: the middle one of the 21 lots nearest in ground, by the ratio of
+ * the two, among those of the same use and stories, or of the use alone where these are under 20. Of a
+ * lot whose ground is not known, the middle of them all. Not a share of the ground: a park of 70
+ * acres has no more floor than one of five.
+ *
+ * `sized` are the lots that the roll gives a floor, and of the vacant ones, of which it gives 19 a
+ * floor, those with a shape too. Null where there is no lot of the use.
+ */
+function usualFloor(sized: Sized[]): (lot: StartLot, use: string) => number | null {
+  const byUse = Map.groupBy(sized, ({ use }) => use);
+  const alikeOf = (use: string, lot: StartLot) => `${use}/${lot.stories?.value ?? ''}`;
+  const byStories = Map.groupBy(sized, ({ use, lot }) => alikeOf(use, lot));
+  const groundOf = ({ lotAreaSqft }: StartLot): number => Math.log(lotAreaSqft?.value ?? 0);
+  return (lot, use) => {
+    const alike = byStories.get(alikeOf(use, lot)) ?? [];
+    let asked = alike.length < FEWEST_ALIKE ? (byUse.get(use) ?? []) : alike;
+    const ground = groundOf(lot);
+    if (Number.isFinite(ground)) {
+      const apart = asked.map((other) => Math.abs(groundOf(other.lot) - ground));
+      const sorted = Float64Array.from(apart).sort();
+      const furthest = sorted[Math.min(NEAREST, sorted.length) - 1];
+      asked = asked.filter((_, i) => Number.isFinite(apart[i]) && apart[i] <= furthest);
+    }
+    const floors = asked.map(({ squareFeet }) => squareFeet).sort((a, b) => a - b);
+    return floors[Math.floor(floors.length / 2)] ?? null;
+  };
 }
 
 /**
@@ -184,12 +256,12 @@ export function startFloor(o: {
  * - a building is authorised and has neither finished nor ended, for it may stand all the same;
  * - the later roll has a building of the day's year or after;
  * - a job that adds floor was finished since the day;
- * - the lots' own roll calls the lot vacant with no year built, or does not hold it: it says
- *   nothing of a building there, unless one was found by hand to have stood;
+ * - the lots' own roll says nothing of a building there (`isUnread`), unless one was found by hand to
+ *   have stood;
  * - it was found by hand not to have stood.
  */
 function shapesOfTheDay(
-  o: Pick<Parameters<typeof startFloor>[0], 'day' | 'record' | 'lotsThen' | 'roll'> &
+  o: Pick<Parameters<typeof startFloor>[0], 'day' | 'record' | 'lotsThen'> &
     Pick<Parameters<typeof startFloor>[0], 'laterRoll' | 'standing'>
 ): (lot: StartLot) => boolean {
   const lotsOf = (works: { lots: string[] }[]): string[] =>
@@ -206,16 +278,11 @@ function shapesOfTheDay(
       .flatMap((row) => o.lotsThen(row.lot)),
     ...lotsOf((o.record.jobs ?? []).filter((job) => job.adds && finishedSince(job, o.day)))
   ]);
-  const unread = new Set(
-    o.roll
-      .filter((row) => row.use === 'vacant-or-parking' && row.yearBuilt === null)
-      .map((row) => row.lot)
-  );
   const byHand = new Map(o.standing.map(({ lot, stood }) => [lot, stood]));
-  return ({ lot, onRoll }) => {
-    const stood = byHand.get(lot);
-    if (changed.has(lot) || stood === false) return false;
-    return (onRoll && !unread.has(lot)) || stood === true;
+  return (lot) => {
+    const stood = byHand.get(lot.lot);
+    if (changed.has(lot.lot) || stood === false) return false;
+    return !isUnread(lot) || stood === true;
   };
 }
 

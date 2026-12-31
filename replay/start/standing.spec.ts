@@ -6,13 +6,13 @@ import { readStanding, standingRows, type Standing } from './standing';
 const REPO = resolve(import.meta.dirname, '../..');
 const row: Standing = {
   ...{ lot: '0001001', name: 'A hall', byShape: 300_000, stood: true },
-  ...{ why: 'opened in 1980', source: 'https://example.org' }
+  ...{ why: 'opened in 1980', sources: ['https://example.org'] }
 };
 
 describe('the large lots that stood on the day, by hand', () => {
   it('refuses an answer with no source, and takes one that is not known', () => {
-    expect(() => standingRows([{ ...row, source: null }])).toThrow('an answer needs a source');
-    const unknown = { ...row, stood: null, source: null };
+    expect(() => standingRows([{ ...row, sources: [] }])).toThrow('an answer needs a source');
+    const unknown = { ...row, stood: null, sources: [] };
     expect(standingRows([unknown])).toEqual([unknown]);
   });
 
