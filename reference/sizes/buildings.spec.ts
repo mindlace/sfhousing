@@ -66,6 +66,22 @@ describe("a finished building's total", () => {
     expect(of({ lots: '' })).toMatchObject({ total: null, none: 'no-lot' });
   });
 
+  it('takes words for the whole of it where nothing else gives a size', () => {
+    const words = { uses: 'office', words: [['after', 'office', 12_000]] } as MadeBuilding;
+    const none = { rolls: [], shapes: [] };
+    expect(sizeOf(words, null, none)).toMatchObject({
+      total: { squareFeet: 12_000, source: 'words' },
+      byUse: { office: { squareFeet: 12_000 } }
+    });
+    // A finished building is more often something else than what its form said.
+    expect(sizeOf(words, null).total).toMatchObject({ squareFeet: 11_000, source: 'roll' });
+    // The shops alone are not the building.
+    expect(sizeOf({ ...words, uses: 'office,retail' }, null, none).total).toBeNull();
+    const from = buildingSources([building(words)], { cases: {}, ...none });
+    const b = buildingInputs(from, spreads, new Map()).get(A)!;
+    expect(totalOf(b, spreads).looked.find((l) => l.source === 'words')!.why).toBe('used');
+  });
+
   it('does not size apartments over shops by a case that gives the shops alone', () => {
     const size = sizeOf(
       { uses: 'housing,retail' },

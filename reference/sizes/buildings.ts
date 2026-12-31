@@ -247,7 +247,7 @@ interface ReadFor extends Pick<Looked, 'source' | 'gives'> {
 /**
  * The building's total from the first source that gives one, its range moved to any other that
  * disagrees. Of a finished one: Planning or its share, the roll, the shape, footprint times
- * stories. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
+ * stories, and with none of them its words. Of an open one: Planning, its words, the roll that shows it standing. Of an ended one:
  * Planning, its words. A share by the homes or stories that are stated comes after the roll and the
  * shape: it is no source for a building that has either. A size read off the lot that the permit's
  * cost speaks against is of something else there, and no source; another source is only flagged. A
@@ -277,7 +277,8 @@ export function totalOf(
   const isStated = planned?.source === 'planning-share-stated';
   const ownShape = shape?.source === 'shape' ? shape : null;
   const roll = b.roll === null ? null : amount(b.roll, 'roll', idsOfLots(b));
-  const words = isFinished ? null : wordsTotal(b, spreads);
+  const inForm = wordsTotal(b, spreads);
+  const words = isFinished ? null : inForm;
   const inWords = sum(b.words.map((f) => f.squareFeet));
   const ofPlanning: ReadFor = {
     ...{ source: 'planning', amount: planned, why: planning.why },
@@ -324,7 +325,8 @@ export function totalOf(
   const held = ranked.filter((a) => isCertain || !(OFF_THE_LOT.has(a.source) && isApart(a)));
   const givesWay =
     roll && ownShape && held.includes(ownShape) && isOutside(roll) && !isOutside(ownShape);
-  const [first, ...others] = held.filter((a) => !(givesWay && a === roll));
+  // Words of a finished building say what was meant to stand, so they come after all the others.
+  const [first = inForm, ...others] = held.filter((a) => !(givesWay && a === roll));
   const whyOf = (a: Amount): Why =>
     a === first
       ? 'used'
@@ -334,10 +336,10 @@ export function totalOf(
           ? 'after'
           : 'outside-band';
   const looked = read.map(({ source, gives, amount: a, why }): Looked => {
-    const own = why ?? whyOf(a!);
-    return { source, gives, why: own, ...(own === 'after' && { after: first.source }) };
+    const own = source === 'words' && first && first === inForm ? 'used' : (why ?? whyOf(a!));
+    return { source, gives, why: own, ...(own === 'after' && { after: first!.source }) };
   });
-  if (ranked[0] !== first) flags.push('lot-set-aside');
+  if (ranked.length > 0 && ranked[0] !== first) flags.push('lot-set-aside');
   if (!first) {
     if (noFootprint) flags.push('footprint-set-aside');
     const none = reasonFor({ isMissing, isUnshared, b });
