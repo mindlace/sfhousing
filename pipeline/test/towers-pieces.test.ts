@@ -262,9 +262,19 @@ describe('lotRegions', () => {
     expect(sum - ops.area(ops.union(...both))).toBeLessThan(0.1);
   });
 
-  it('joins what a lot grows over to its own ground, past a skew line too', () => {
-    const plan = skewRect(...PAST_SKEW);
-    const regions = lotRegions(SKEW_LOTS, plan, step);
+  it.each<[string, ReadonlyMap<string, Ring[]>, Box]>([
+    ['two lots', SKEW_LOTS, PAST_SKEW],
+    [
+      'three in a row',
+      new Map([...SKEW_LOTS, ['far', skewRect(6, 0, 30, 20)]]),
+      [-39, 1, 29, 20.7]
+    ],
+    // a lane of 2 m that no lot holds runs between the third and the other two
+    ['three in a T', new Map([...SKEW_LOTS, ['top', skewRect(-40, 22, 6, 40)]]), [-39, 1, 5, 39]]
+  ])('joins what a lot grows over to its own ground, past a skew line too: %s', (_, lots, box) => {
+    const plan = skewRect(...box);
+    const regions = lotRegions(lots, plan, step);
+    expect(regions.size).toBe(lots.size);
     for (const [lot, rings] of regions) expect(ops.polygons(rings), lot).toHaveLength(1);
     // no more than clipper's rounding along the lines, and nothing left out
     const both = [...regions.values()];
