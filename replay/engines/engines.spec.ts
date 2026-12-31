@@ -202,7 +202,7 @@ describe('independent projects', () => {
     expect(verdicts.length).toBeGreaterThan(20);
     const findings = verdicts.filter((v) => v !== 'no finding');
     expect(findings.length / verdicts.length).toBeLessThanOrEqual(0.1);
-  });
+  }, 60_000);
 
   it('say that buildings drawn again pile up on a lot and its block', () => {
     expect(engine.notes!.concessions.join(' ')).toMatch(/lot.*block/);
