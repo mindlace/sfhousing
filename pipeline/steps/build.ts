@@ -58,6 +58,7 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../lib/solids/artifact';
+import { shapesHashNow } from '../lib/towers/shapes-hash';
 import {
   boxesCodeHash,
   datasetVersion as versionOf,
@@ -149,7 +150,7 @@ export async function staleWarnings(
     ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot)),
     ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
     ...frontsStaleWarnings(lock, await frontsCodeHash(repoRoot)),
-    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot))
+    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot), shapesHashNow(fixture))
   ];
 }
 

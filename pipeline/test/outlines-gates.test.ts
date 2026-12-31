@@ -104,7 +104,7 @@ function lockOfNow(): Lock {
   const run = { code: CODE, roofer: '', sample: false };
   add(ROOF_FITS_ID, roofFitsUpstreamVersion(roofFitsInputsOf(lock, survey, run)));
   add(FRONTS_ID, frontsUpstreamVersion(frontsInputsOf(lock, CODE)));
-  add(SOLIDS_ID, solidsUpstreamVersion(solidsInputsOf(lock, survey, CODE)));
+  add(SOLIDS_ID, solidsUpstreamVersion(solidsInputsOf(lock, survey, CODE, CODE)));
   return lock;
 }
 

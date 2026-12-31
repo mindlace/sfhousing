@@ -67,29 +67,41 @@ function ringsOf(geojson: string): Ring[] {
 
 const toMillimetre = (m: number): number => Math.round(m * 1000) / 1000;
 
+/** Metres to spare where only the boxes round two shapes are compared. */
+const TO_SPARE_M = 1;
+
 /**
- * The building's ground, footprint, neighbours and lots; throws when the boxes gave it no ground.
- * The ground of the buildings in `replaced`, which the model stands in for, is part of the
- * footprint, and none of them is a neighbour.
+ * Each building's ground, footprint, neighbours and lots, in the order asked, or why there are none:
+ * the data has no building of that id, or the boxes gave it no ground. `wanted` holds the buildings
+ * that each one's model stands in for: their ground is part of the footprint, and none of them is a
+ * neighbour.
  */
-export async function siteOf(
+export async function sitesOf(
   db: Duck,
-  bid: string,
-  replaced: readonly string[] = []
-): Promise<TowerSite> {
-  const own = `bid IN (${[bid, ...replaced].map(q).join()})`;
-  const known = new Set(
-    (await db.all<{ bid: string }>(`SELECT bid FROM buildings WHERE ${own}`)).map((r) => r.bid)
+  wanted: ReadonlyMap<string, readonly string[]>
+): Promise<Map<string, TowerSite | { problem: string }>> {
+  const pairs = [...wanted].flatMap(([bid, replaced]) =>
+    [bid, ...replaced].map((part) => ({ bid, part }))
   );
-  const missing = replaced.filter((r) => !known.has(r));
-  if (missing.length)
-    throw new Error(
-      `${bid} replaces ${missing.join(', ')}, and the data has no building of that id`
-    );
-  const ground = replaced.length
-    ? `(SELECT ST_Union_Agg(geom ORDER BY bid) FROM buildings WHERE ${own})`
-    : `(SELECT geom FROM buildings WHERE ${own})`;
-  const [building] = await db.all<{
+  // one literal: the parser keeps 16 KB for each
+  const own = `own AS MATERIALIZED (
+    SELECT p.bid, p.part FROM (
+      SELECT unnest(from_json(${q(JSON.stringify(pairs))}, '[{"bid":"VARCHAR","part":"VARCHAR"}]')) AS p
+    ))`;
+  // a footprint alone is read as it is: a union would lay its corners out anew
+  const ground = `ground AS MATERIALIZED (
+    SELECT own.bid, CASE WHEN count(*) = 1 THEN any_value(b.geom)
+                         ELSE ST_Union_Agg(b.geom ORDER BY b.bid) END AS g
+    FROM own JOIN buildings b ON b.bid = own.part GROUP BY own.bid)`;
+  const known = new Set(
+    (
+      await db.all<{ bid: string }>(
+        `WITH ${own} SELECT bid FROM buildings WHERE bid IN (SELECT part FROM own)`
+      )
+    ).map((r) => r.bid)
+  );
+  const buildings = await db.all<{
+    bid: string;
     g: string;
     x: number;
     y: number;
@@ -98,34 +110,89 @@ export async function siteOf(
     shift_dy: number | null;
     is_guess: boolean | null;
   }>(`
-    SELECT ST_AsGeoJSON(${ground}) AS g,
+    WITH ${own}, ${ground}
+    SELECT bid, ST_AsGeoJSON(ground.g) AS g,
            ST_X(ST_Centroid(geom)) AS x, ST_Y(ST_Centroid(geom)) AS y,
            ground_m, shift_dx, shift_dy,
            (SELECT o.source = 'overture' AND o.shift_source = 'guess'
             FROM src_outlines o WHERE o.bid = buildings.bid) AS is_guess
-    FROM buildings LEFT JOIN bx_roofs USING (bid) WHERE bid = ${q(bid)}`);
-  if (building.ground_m === null || building.shift_dx === null || building.shift_dy === null)
-    throw new Error(`${bid}: the building boxes have no ground height or LiDAR shift for it`);
-  const near = await db.all<{ bid: string; g: string; top_m: number }>(`
-    SELECT b.bid, ST_AsGeoJSON(b.geom) AS g, t.top_m
-    FROM buildings b
+    FROM ground JOIN buildings USING (bid) LEFT JOIN bx_roofs USING (bid)`);
+  const near = await db.all<{ of: string; bid: string; g: string; top_m: number }>(`
+    WITH ${own}, ${ground},
+    around AS MATERIALIZED (
+      SELECT bid, g, ST_XMin(g) - ${NEIGHBOUR_M + TO_SPARE_M} AS x0,
+             ST_XMax(g) + ${NEIGHBOUR_M + TO_SPARE_M} AS x1,
+             ST_YMin(g) - ${NEIGHBOUR_M + TO_SPARE_M} AS y0,
+             ST_YMax(g) + ${NEIGHBOUR_M + TO_SPARE_M} AS y1
+      FROM ground),
+    boxed AS MATERIALIZED (
+      SELECT bid, geom, ST_XMin(geom) AS x0, ST_XMax(geom) AS x1,
+             ST_YMin(geom) AS y0, ST_YMax(geom) AS y1
+      FROM buildings),
+    beside AS MATERIALIZED (
+      SELECT a.bid AS of, b.bid, a.g, b.geom
+      FROM around a JOIN boxed b
+        ON b.x0 <= a.x1 AND b.x1 >= a.x0 AND b.y0 <= a.y1 AND b.y1 >= a.y0)
+    SELECT n.of, n.bid, ST_AsGeoJSON(n.geom) AS g, t.top_m
+    FROM beside n
     JOIN (SELECT bid, max(height_m)::DOUBLE AS top_m FROM render_pieces GROUP BY bid) t USING (bid)
-    WHERE NOT b.${own} AND ST_DWithin(b.geom, ${ground}, ${NEIGHBOUR_M})
-    ORDER BY b.bid`);
-  const lots = await db.all<{ id: string; g: string }>(`
-    SELECT id, ST_AsGeoJSON(geom) AS g FROM parcels
-    WHERE id IN (SELECT parcel_id FROM render_pieces WHERE bid = ${q(bid)})
-    ORDER BY id`);
-  return {
-    bid,
-    groundM: building.ground_m,
-    shift: [building.shift_dx, building.shift_dy],
-    shiftDoubted: building.is_guess === true,
-    origin: [toMillimetre(building.x), toMillimetre(building.y)],
-    footprint: ringsOf(building.g),
-    neighbours: near.map((n) => ({ bid: n.bid, rings: ringsOf(n.g), topM: n.top_m })),
-    lots: lots.map((lot) => ({ id: lot.id, rings: ringsOf(lot.g) }))
+    WHERE ST_DWithin(n.geom, n.g, ${NEIGHBOUR_M})
+      AND NOT EXISTS (FROM own WHERE own.bid = n.of AND own.part = n.bid)
+    ORDER BY n.of, n.bid`);
+  const lots = await db.all<{ bid: string; id: string; g: string }>(`
+    WITH ${own}
+    SELECT r.bid, p.id, ST_AsGeoJSON(p.geom) AS g
+    FROM (SELECT DISTINCT bid, parcel_id FROM render_pieces WHERE bid IN (SELECT bid FROM own)) r
+    JOIN parcels p ON p.id = r.parcel_id
+    ORDER BY r.bid, p.id`);
+  const buildingOf = new Map(buildings.map((b) => [b.bid, b]));
+  const nearTo = Map.groupBy(near, (n) => n.of);
+  const lotsUnder = Map.groupBy(lots, (lot) => lot.bid);
+  const siteFor = (bid: string, replaced: readonly string[]): TowerSite => {
+    const missing = replaced.filter((r) => !known.has(r));
+    if (missing.length)
+      throw new Error(
+        `${bid} replaces ${missing.join(', ')}, and the data has no building of that id`
+      );
+    const building = buildingOf.get(bid);
+    if (!building) throw new Error(`${bid}: the data has no building of that id`);
+    if (building.ground_m === null || building.shift_dx === null || building.shift_dy === null)
+      throw new Error(`${bid}: the building boxes have no ground height or LiDAR shift for it`);
+    return {
+      bid,
+      groundM: building.ground_m,
+      shift: [building.shift_dx, building.shift_dy],
+      shiftDoubted: building.is_guess === true,
+      origin: [toMillimetre(building.x), toMillimetre(building.y)],
+      footprint: ringsOf(building.g),
+      neighbours: (nearTo.get(bid) ?? []).map((n) => ({
+        bid: n.bid,
+        rings: ringsOf(n.g),
+        topM: n.top_m
+      })),
+      lots: (lotsUnder.get(bid) ?? []).map((lot) => ({ id: lot.id, rings: ringsOf(lot.g) }))
+    };
   };
+  return new Map(
+    [...wanted].map(([bid, replaced]): [string, TowerSite | { problem: string }] => {
+      try {
+        return [bid, siteFor(bid, replaced)];
+      } catch (error) {
+        return [bid, { problem: (error as Error).message }];
+      }
+    })
+  );
+}
+
+/** `sitesOf` for one building; throws what is wrong with it. */
+export async function siteOf(
+  db: Duck,
+  bid: string,
+  replaced: readonly string[] = []
+): Promise<TowerSite> {
+  const site = (await sitesOf(db, new Map([[bid, replaced]]))).get(bid)!;
+  if ('problem' in site) throw new Error(site.problem);
+  return site;
 }
 
 /** The pieces `solids` makes of the buildings today, no shape file read, in the order given. */

@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { treeReader, type ReadFile } from '../lib/import-closure';
 import { readLock, type Lock } from '../lib/lock';
+import { readShapeFiles, type ShapeFile } from '../lib/towers/shape';
+import { shapesHash } from '../lib/towers/shapes-hash';
 import {
   BOXES_CODE_PATHS,
   DECKS_CODE_PATHS,
@@ -91,7 +93,6 @@ describe('solidsCodeHash', () => {
       'pipeline/steps/solids.ts',
       'pipeline/lib/solids',
       'pipeline/lib/towers',
-      'pipeline/towers',
       'pipeline/solids-config.ts',
       'pipeline/lib/front-kit',
       'pipeline/front-kit-config.ts',
@@ -143,6 +144,8 @@ describe('solidsCodeHash', () => {
       'pipeline/lib/derived-entry.ts',
       'pipeline/lib/duck.ts',
       'pipeline/lib/fronts/artifact.ts',
+      'pipeline/lib/kept-code.ts',
+      'pipeline/lib/kept.ts',
       'pipeline/lib/lidar/artifact.ts',
       'pipeline/lib/lock.ts',
       'pipeline/lib/outlines/artifact.ts',
@@ -156,29 +159,43 @@ describe('solidsCodeHash', () => {
     ]);
   });
 
-  it("covers the towers' shapes but not their README", async () => {
+  it("leaves the towers' files to shapesHash, which reads what they say", async () => {
     const { dir, git } = tempRepo();
     mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
-    const readme = join(dir, 'pipeline/towers/README.md');
-    writeFileSync(readme, 'one\n');
-    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{}\n');
-    git('add', '.');
-    git('commit', '-q', '-m', 'towers');
+    git('commit', '-q', '--allow-empty', '-m', 'towers');
     const solids = await solidsCodeHash(dir);
-    writeFileSync(readme, 'two\n');
+    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{}\n');
+    writeFileSync(join(dir, 'pipeline/towers/README.md'), 'one\n');
     expect(await solidsCodeHash(dir)).toBe(solids);
-    git('commit', '-qam', 'readme');
-    expect(await solidsCodeHash(dir)).toBe(solids);
-    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{"a":1}\n');
-    expect(await solidsCodeHash(dir)).not.toBe(solids);
+
+    const [file] = readShapeFiles(join(REPO_ROOT, 'pipeline/test/fixtures/mini/towers')).values();
+    const other: ShapeFile = { ...file, bid: 'a' };
+    const of = (...files: ShapeFile[]) => shapesHash(new Map(files.map((f) => [f.bid, f])));
+    const review = (verdict: 'draw' | 'worse', why: string): ShapeFile => {
+      const hash = '0'.repeat(64);
+      const hashes = { shape: hash, outside: hash, points: hash };
+      const said = { by: 'agent', date: '2026-12-26', evidence: 'lidar', hashes } as const;
+      return { ...file, review: { verdict, why, ...said } };
+    };
+    // the order of the files, a review that changes nothing and its words
+    expect(of(file, other)).toBe(of(other, file));
+    expect(of(review('draw', 'one'))).toBe(of(file));
+    expect(of(review('worse', 'one'))).toBe(of(review('worse', 'two')));
+    // the shape, which shape is drawn, a file more
+    const angled = { ...file, frame: { ...file.frame, angle: 1 } };
+    const closer = file.comparison!;
+    const lost = { ...file, comparison: { ...closer, model: closer.today } };
+    const { comparison: _, ...unscored } = file;
+    const all = [file, angled, lost, review('worse', 'one'), unscored].map((f) => of(f));
+    expect(new Set([...all, of(file, other), of()]).size).toBe(all.length + 2);
   });
 
   // many commands hash the tree while a person commits in it
   it("never writes git's index, which a commit running beside it locks", async () => {
     const { dir, git } = tempRepo();
-    mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
-    const shape = join(dir, 'pipeline/towers/1_a.json');
-    writeFileSync(shape, '{}\n');
+    mkdirSync(join(dir, 'pipeline/lib/towers'), { recursive: true });
+    const shape = join(dir, 'pipeline/lib/towers/a.ts');
+    writeFileSync(shape, 'export {};\n');
     git('add', '.');
     git('commit', '-q', '-m', 'towers');
     // the same bytes at another time: git status would note the time in the index

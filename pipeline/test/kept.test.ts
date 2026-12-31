@@ -218,6 +218,33 @@ describe('keepEach', () => {
     expect(again.read('b00').twice).toBe(0);
   });
 
+  it('keeps no result that another run is to make again, and reads it in this one', async () => {
+    let fails = true;
+    const run = (over: Partial<Keeper> = {}) =>
+      keepEach(
+        { ...keeper, ...over },
+        {
+          step: 'boxes',
+          code: 'c',
+          items: some(2),
+          work: ({ n }) => (fails && n === 1 ? { failed: 'this time' } : { n }),
+          keeps: (result) => !('failed' in result)
+        }
+      );
+    const first = await run();
+    expect(first).toMatchObject({ made: 2, kept: 0 });
+    expect(first.read('b01')).toEqual({ failed: 'this time' });
+    expect(files()).toHaveLength(1);
+    fails = false;
+    const second = await run();
+    expect(second).toMatchObject({ made: 1, kept: 1 });
+    expect(second.read('b01')).toEqual({ n: 1 });
+    // made again by force, and failing: the older result is not there to be found
+    fails = true;
+    await run({ force: true });
+    expect(files()).toHaveLength(1);
+  });
+
   it('refuses an id that comes twice', async () => {
     const { work } = doubling();
     const items = [...some(2), ...some(1, 5)];

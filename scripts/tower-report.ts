@@ -30,6 +30,7 @@ import {
   type ShapeFile,
   type ShapeReview
 } from '../pipeline/lib/towers/shape';
+import { shapesHash } from '../pipeline/lib/towers/shapes-hash';
 import { solidsCodeHash } from '../pipeline/lib/version';
 import { TOWERS } from '../pipeline/solids-config';
 import { LIDAR_LOCK, readLidarLock } from '../pipeline/sources/lidar';
@@ -165,11 +166,17 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   // an edited file beside what the older one drew: say so
+  const files = readShapeFiles(TOWERS_DIR);
   const code = await solidsCodeHash(resolve(import.meta.dirname, '..'));
-  for (const line of solidsStaleWarnings(lock, readLidarLock(LIDAR_LOCK.live), code))
+  for (const line of solidsStaleWarnings(
+    lock,
+    readLidarLock(LIDAR_LOCK.live),
+    code,
+    shapesHash(files)
+  ))
     console.error(line);
   const rows = await towerReport({
-    files: readShapeFiles(TOWERS_DIR),
+    files,
     buildings: solids.buildings
   });
   console.log(argv.includes('--json') ? JSON.stringify(rows) : formatTowerReport(rows));

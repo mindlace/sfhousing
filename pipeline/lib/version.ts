@@ -65,8 +65,9 @@ export const BOXES_CODE_PATHS = [
 
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
- * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
- * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the house fronts' kit and its join
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the code of the hand-made
+ * towers (`pipeline/lib/towers`; their files are hashed apart, by what they say: `shapesHash`,
+ * lib/solids/artifact.ts), the house fronts' kit and its join
  * (`pipeline/lib/front-kit`, the places, the index of outlines and the face codec they import), the
  * roof error and the LiDAR reader that choose a house's body, the thresholds, the load and SQL that
  * render the boxes (render-boxes.ts `loadRenderBoxes`, 76) with that SQL's variables, the z15 grid
@@ -78,7 +79,6 @@ export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
   'pipeline/lib/solids',
   'pipeline/lib/towers',
-  'pipeline/towers',
   'pipeline/solids-config.ts',
   'pipeline/lib/front-kit',
   'pipeline/front-kit-config.ts',
@@ -334,11 +334,11 @@ export async function boxesCodeHash(repoRoot: string): Promise<string> {
 }
 
 /**
- * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS less the
- * towers' README, uncommitted changes included. Recorded in the building-solids artifact.
+ * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-solids artifact.
  */
 export async function solidsCodeHash(repoRoot: string): Promise<string> {
-  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, ['pipeline/towers/README.md']));
+  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
 }
 
 /**

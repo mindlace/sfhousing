@@ -42,12 +42,28 @@ interface RenderRow {
   g: string;
 }
 
-/** The render pieces of the buildings in [first, last], as the assembly reads them. */
-export async function renderRows(db: Duck, first: string, last: string): Promise<RenderPieceRow[]> {
+/** Several texts as a table of one column. In one literal: the parser keeps 16 KB for each. */
+const textsOf = (texts: readonly string[]): string =>
+  `(SELECT unnest(from_json(${q(JSON.stringify(texts))}, '["VARCHAR"]')))`;
+
+/** The buildings in [first, last], or only those of them in `among`. */
+const isWithin = (first: string, last: string, among?: readonly string[]): string =>
+  `bid BETWEEN ${q(first)} AND ${q(last)}${among ? ` AND bid IN ${textsOf(among)}` : ''}`;
+
+/**
+ * The render pieces of the buildings in [first, last], or of those of them in `among`, as the
+ * assembly reads them.
+ */
+export async function renderRows(
+  db: Duck,
+  first: string,
+  last: string,
+  among?: readonly string[]
+): Promise<RenderPieceRow[]> {
   const rows = await db.all<RenderRow>(`
     SELECT bid, k, src, parcel_id, base_m, height_m, hs, ground_m, ground_min_m,
            ${LNG_LAT('geom')} AS g
-    FROM render_pieces WHERE bid BETWEEN ${q(first)} AND ${q(last)}
+    FROM render_pieces WHERE ${isWithin(first, last, among)}
     ORDER BY bid, k, parcel_id NULLS LAST`);
   return rows.map((r) => ({
     bid: r.bid,
@@ -69,11 +85,12 @@ export async function renderRows(db: Duck, first: string, last: string): Promise
 export async function lotsOf(
   db: Duck,
   first: string,
-  last: string
+  last: string,
+  among?: readonly string[]
 ): Promise<Map<string, Pt[][][]>> {
   const rows = await db.all<{ id: string; g: string }>(`
     SELECT id, ${LNG_LAT('geom')} AS g FROM parcels
-    WHERE id IN (SELECT parcel_id FROM render_pieces WHERE bid BETWEEN ${q(first)} AND ${q(last)})
+    WHERE id IN (SELECT parcel_id FROM render_pieces WHERE ${isWithin(first, last, among)})
     ORDER BY id`);
   const toGrid = (polygons: Pt[][][]): Pt[][][] =>
     polygons.map((polygon) =>
@@ -93,18 +110,19 @@ interface FitParquetRow {
 }
 
 /**
- * The roof-fit rows of the buildings in [first, last] from fits.parquet: the accepted fits by bid
- * and the reasons the others were refused.
+ * The roof-fit rows of the buildings in [first, last], or of those of them in `among`, from
+ * fits.parquet: the accepted fits by bid and the reasons the others were refused.
  */
 export async function fitsOf(
   db: Duck,
   fitsParquet: string,
   first: string,
-  last: string
+  last: string,
+  among?: readonly string[]
 ): Promise<{ fits: Map<string, FitRow>; reasons: Map<string, RoofFitReason> }> {
   const rows = await db.all<FitParquetRow>(`
     SELECT bid, status, reason, lng_lat, z_m, indices, surfaces
-    FROM read_parquet(${q(fitsParquet)}) WHERE bid BETWEEN ${q(first)} AND ${q(last)}
+    FROM read_parquet(${q(fitsParquet)}) WHERE ${isWithin(first, last, among)}
     ORDER BY bid`);
   const fits = new Map<string, FitRow>();
   const reasons = new Map<string, RoofFitReason>();
