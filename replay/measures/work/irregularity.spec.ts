@@ -86,10 +86,10 @@ describe('the committed record', () => {
     got = irregularity.read(history, context);
   }, 120_000);
 
-  it('follows last year by 0.37 on authorised work space', () => {
+  it('follows last year by 0.33 on authorised work space', () => {
     const { value, low, high } = cellOf(got, 'work/irregular-all-authorised', 'follows-last')!;
-    expect(Math.abs(value! - 0.37)).toBeLessThanOrEqual(0.03);
+    expect(Math.abs(value! - 0.33)).toBeLessThanOrEqual(0.03);
     expect(low).toBeCloseTo(0.21, 1);
-    expect(high).toBeCloseTo(0.39, 1);
+    expect(high).toBeCloseTo(0.35, 1);
   });
 });

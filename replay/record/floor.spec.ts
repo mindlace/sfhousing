@@ -657,13 +657,13 @@ describe('the floor of the committed record', () => {
       spreads
     ).value / 1e6;
 
-  it('holds 72.69 million square feet of buildings finished from 2005 to 2025', () => {
+  it('holds 72.61 million square feet of buildings finished from 2005 to 2025', () => {
     const totals = history.projects
       .flatMap((p) => p.things)
       .filter((t) => t.kind === 'building' && finishedInWindow(t))
       .map((t) => t.floor!.total)
       .filter((total) => !total?.from.includes('estimate:homes'));
-    expect(Math.abs(million(totals) - 72.69)).toBeLessThan(0.1);
+    expect(Math.abs(million(totals) - 72.61)).toBeLessThan(0.1);
   });
 
   it('holds 8.50 million added and 4.81 million moved between uses, parking apart', () => {

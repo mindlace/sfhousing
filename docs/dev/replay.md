@@ -90,7 +90,7 @@ them 59 and 56.5).
 record has, a year in 2021 to 2025: 224 alterations that add homes and 5 that remove them, 6 new
 buildings without homes and 6 whose homes are not known, 32 demolitions with a building after and 17
 without, 5 buildings on combined lots, and 5 projects that came to hold several buildings. And it
-gives nothing for the 936 cells of `work`: the record has 22.9 million square feet of work space
+gives nothing for the 936 cells of `work`: the record has 22.4 million square feet of work space
 authorised over the 21 years, beside 54.0 million of housing.
 
 What it does well: how much of the housing goes to few blocks. There it beats `record-years`.
@@ -150,9 +150,9 @@ The report prints all of it under "Concessions". The ones that matter most:
   finding.
 - **On work space "no finding" says little.** The rule can seldom show a better engine there, not
   even a perfect one. An engine that gives the record's own values is better than `record-years` on
-  55 of 55 lines of homes, but on 36 of 81 of work space, and `work/completed-all` is among the
-  rest. Read an engine there by its own score beside the guess's as well
-  ([why](#what-a-good-score-does-not-show)).
+  55 of 55 lines of homes, but on 37 of 81 of work space, and `work/added-all` and
+  `work/demolished-all` are among the rest. Read an engine there by its own score beside the guess's
+  as well ([why](#what-a-good-score-does-not-show)).
 - **Missing.** What an engine cannot say is missing and says why. It is never 0. A cell that under
   half the runs have is not scored.
 - **`n`, `with no size`, `estimated`.** How many buildings, jobs or approvals are behind the
@@ -214,11 +214,11 @@ What the record has, 2005 to 2025, in million square feet:
 
 | Use           | Authorised | Completed | Added | Demolished |
 | ------------- | ---------- | --------- | ----- | ---------- |
-| Housing       | 54.0       | 49.6      | 4.9   | 0.7        |
-| All work      | 22.9       | 19.5      | 1.4   | 5.0        |
-| Offices       | 12.3       | 10.5      | 0.5   | 1.1        |
-| Institutional | 3.5        | 3.1       | 0.6   | 1.1        |
-| Shops         | 3.3        | 2.9       | 0.2   | 1.1        |
+| Housing       | 54.0       | 49.7      | 4.9   | 0.7        |
+| All work      | 22.4       | 19.4      | 1.4   | 5.0        |
+| Offices       | 11.9       | 10.4      | 0.5   | 1.1        |
+| Institutional | 3.4        | 3.1       | 0.6   | 1.1        |
+| Shops         | 3.1        | 2.8       | 0.2   | 1.1        |
 | Hotels        | 1.6        | 1.2       | 0.03  | 0.05       |
 | Industrial    | 1.5        | 1.1       | 0.1   | 1.7        |
 | Medical       | 0.8        | 0.7       | 0.01  | 0.01       |
@@ -243,15 +243,15 @@ These leave out what has no size, so they are low. What counts and how a range i
 - **That it has the floor of a year right.** The record's range for one year is, in the middle year,
   0.35 of the figure for housing authorised, 0.75 for all work space and more than the figure itself
   for offices. Most of it lies above, for buildings with no size. An engine may be far off and still
-  be inside. Offices authorised in 2016 are 632,000 square feet, with a range from 496,000 to
-  1,988,000, since floor of unknown use may be offices in each building that names them. Such a year
+  be inside. Offices authorised in 2016 are 638,000 square feet, with a range from 504,000 to
+  1,991,000, since floor of unknown use may be offices in each building that names them. Such a year
   tells little of an engine.
 - **That it knows how irregular work space is.** Independent buildings of the record's sizes give a
-  variance ratio of 0.63 to 1.40 for all work space authorised, where the record has 1.36, and of
-  0.62 to 1.40 completed, where it has 1.64 but may have 1.20 to 3.06. So neither ratio can tell a
-  good rule from chance.
+  variance ratio of 0.63 to 1.37 for all work space authorised, where the record has 1.41 but may
+  have 1.09 to 3.09, and of 0.63 to 1.39 completed, where it has 1.63 but may have 1.19 to 3.05. So
+  neither ratio can tell a good rule from chance.
 - **That an engine with no finding on work space is no better.** The record is tried with all its
-  cells high at once and all low at once, the furthest off it can be. On 45 of the 81 lines that
+  cells high at once and all low at once, the furthest off it can be. On 44 of the 81 lines that
   hides even an engine that is right. The other way round, a finding can fail at a mix of high and
   low cells: none on homes does. On work space 20 of 105 can, and 3 of them do in more than 5% of
   random draws: `into-retail` and `into-medical` of `shuffled-years`, and `completed-institutional`
@@ -387,7 +387,7 @@ Every report compares the engine with both. Each gives a spread, not one number.
 | Buildings demolished             | 10.4    | 9.6           | 7.9            | 8.1          |
 | Irregularity of homes authorised | 1.02    | 1.10          | 0.38           | 0.055 [3]    |
 | Irregularity of homes completed  | 0.91    | 1.00          | 0.42           | 0.090 [3]    |
-| Work space authorised, sq ft     | missing | missing       | 466,000        | 352,000      |
+| Work space authorised, sq ft     | missing | missing       | 473,000        | 350,000      |
 
 [3] Over 2 of the 3 figures, since the pace model gives no variance ratio. On those 2, `today` has
 0.35 for homes authorised and 0.44 for homes completed: still worse, by less than the table shows.
@@ -398,9 +398,9 @@ begun, completed, demolished and added. It changes sign for homes filed, begun, 
 demolished and added: for those, do not build on it. The report prints each term with its range.
 
 For work space it is the share of offices that stand empty as the year begins. The square root of a
-year's square feet is 1,456, less 34.1 for each point of vacancy, less 0.018 of last year's root
-(R² 0.39). With about five years left out in turn the vacancy term stays between -34.3 and -40.4.
-Last year's term changes sign (-0.242 to 0.107) and says nothing: once vacancy is in, a busy year
+year's square feet is 1,553, less 36.5 for each point of vacancy, less 0.090 of last year's root
+(R² 0.39). With about five years left out in turn the vacancy term stays between -34.7 and -51.2.
+Last year's term changes sign (-0.375 to 0.002) and says nothing: once vacancy is in, a busy year
 does not foretell another. The guess covers all work space authorised and its irregularity, and no
 other line of work space.
 
@@ -494,12 +494,12 @@ The roll gives the floor of 142,687 lots. Where it gives none, the floor is **ca
   nothing stood there.
 
 **An engine may not look for which floors are estimates.** They are not marked, but they can be
-found. A classifier given all fields of a lot tells an estimate from a shape with a score of 0.892
+found. A classifier given all fields of a lot tells an estimate from a shape with a score of 0.891
 (0.5 is chance, 1 certain), and with 0.806 when the floors are hidden from it. An engine that
-repeated the estimate's own rule could pick out over nine in ten of the 579 on lots in use. 53% of
-those lots were built on or added to since, against 3.4% of the other lots in use with floor carried
-back. The floors also tell something of later work on the lots with floor carried back: a score of
-0.809 with them and 0.725 without. Over all lots they tell nothing (0.733 and 0.731).
+repeated the estimate's own rule could pick out 529 of the 579 on lots in use. 54% of those lots
+were built on or added to since, against 3.4% of the other lots in use with floor carried back. The
+floors also tell something of later work on the lots with floor carried back: a score of 0.798 with
+them and 0.725 without. Over all lots they tell nothing (0.733 and 0.731).
 
 ### Floor under way
 
@@ -508,7 +508,7 @@ stated it by the day**. All others have none, alike.
 
 | Under way                                   | All    | With a floor | Held back: known only from later |
 | ------------------------------------------- | ------ | ------------ | -------------------------------- |
-| Buildings                                   | 1,095  | 100          | 575                              |
+| Buildings                                   | 1,095  | 99           | 576                              |
 | Jobs on standing buildings (`jobsUnderWay`) | 2,507  | 98           | 410                              |
 | Projects with only a Planning case (`plan`) | 22,644 | 1,757        | not counted                      |
 
@@ -786,15 +786,15 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
   whole floor of those lots, which is more than theirs). They are open here for ever, 300 Toni Stone
   (319,119) among them, and in no line of floor completed. None is filled in. They are listed by
   `npx tsx reference/cli.ts history area missing`.
-- **Much has no size.** Of 815 buildings authorised that hold work space, 365 lack the size of some
+- **Much has no size.** Of 812 buildings authorised that hold work space, 364 lack the size of some
   use, and so do 393 of the 671 demolitions. 29 buildings with homes and a known total, 2.95 million
   square feet, have no part of it told as housing: they stay out of its line.
 - **Sizes are of what was approved more than of what was built.** Of the buildings finished in 2005
-  to 2025, 644 have Planning's figure whole, 33.5 of 72.7 million square feet. For 243 of the
+  to 2025, 630 have Planning's figure whole, 33.0 of 72.6 million square feet. For 241 of the
   buildings that Planning's figure sizes, whole or as a share, about 3 million, no roll or shape
   bears it out and nobody has read them: it may be of a campus or an older plan.
 - **Shapes read low.** 393 of the buildings finished in 2005 to 2025 are sized by a shape, whole or
-  in part: 13.0 of 72.7 million square feet. Homes read by shape are about 14% low. The most
+  in part: 13.0 of 72.6 million square feet. Homes read by shape are about 14% low. The most
   doubtful is 2455 Golden Gate Avenue (`permit:201008068321`), a school building of 2014: 719,170,
   somewhere between 451,000 and 1,705,000.
 - **Whole buildings that may not have moved.** Of the 61 that jobs of 2005 to 2025 may have turned
@@ -803,12 +803,12 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
 - **Two buildings told as one.** `permit:201606149952` repeats `permit:201606149954`, whose size
   holds both Mission Bay towers. They count as two buildings and one floor, so the lines of size see
   one very large one.
-- **Some sizes hold floor that they should not.** Offices authorised in 2005 are too high most of
-  all. Two kinds are known:
-  - **A case's figure for the whole building where part of it stood before.** The largest is 55
-    Ninth Street (`permit:200408111247`): 568,160 square feet of offices, of which 300,000 stood;
-    the City approved 268,000. It was given up in 2007 and never built, so only the lines of floor
-    authorised hold it. In 17 finished buildings it comes to about 125,000 too much.
+- **Some sizes hold floor that they should not.** Two kinds are known:
+  - **A case's figure for a whole site where an older building stays.** The 23 that were found by
+    reading cases are given by hand
+    ([reference-record.md](reference-record.md#sizes-read-by-hand)). That is no full count: no field
+    tells such a case, so others may be left. 1727 Wallace Avenue (`permit:202408289673`) may be
+    one: nobody can tell what 3,850 of its 9,100 square feet are.
   - **A roll that sums an older building on the lot.** 63 sizes, 2.0 million square feet, of which
     about 0.7 million is the older floor; 15 of them were finished in 2005 to 2025, about 133,000 of
     303,000. 720 Mission Street (`permit:200308202605`) has 167,176: the roll adds an older building

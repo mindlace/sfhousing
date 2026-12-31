@@ -118,7 +118,7 @@
       },
       {
         "path": "reference/hand/sizes.json",
-        "sha256": "385f8a1986303eeb1a387fbd341b08408be8d6e3649c8a96014e1b7383dac79d"
+        "sha256": "567087312cd92ebbadd8baaa1d73fd2abce330dc470000cd582bbd048e3d5a61"
       },
       {
         "path": "reference/history/answer-folder.ts",
@@ -759,7 +759,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "65ad54a96670bb7a",
+  "key": "084e662f5e9c22f1",
   "lots": [
     {
       "bucket": "0",
@@ -1069,7 +1069,7 @@
     {
       "bucket": "2004",
       "items": 369,
-      "sha256": "a36136067f7e19f7b628c45ca602d9061bcd2b1d2a878ef64f59dc3b43dcbd06"
+      "sha256": "d612618f323858aa5fb023d7b6e494baae7f419345ad725441c81afa1833f2e3"
     },
     {
       "bucket": "2005",
@@ -1089,32 +1089,32 @@
     {
       "bucket": "2008",
       "items": 208,
-      "sha256": "6b1a4c883239e78f751bb42f1f2bb26972350e2c51fce7d6e423c3e4e0e5fef8"
+      "sha256": "e24bd6d8b2d1d0429031b1902f545ee15e6ee5f248082e72195f029f5f5a485d"
     },
     {
       "bucket": "2009",
       "items": 139,
-      "sha256": "9d4b5b8c69109fa0963b309372783fbecb9b79152be03ae32eb615974976bf47"
+      "sha256": "a31f8b491de991a251438148854673426283f7c1e8e726777308e213d10be944"
     },
     {
       "bucket": "2010",
       "items": 181,
-      "sha256": "cd11771debadffc7c74aafbe140b1d78b76dbdfe009395d35d3a8a59820e3324"
+      "sha256": "b5fb1cfc48d93b63c807b085cbb9410c6900966c9ea679399629c8390898e768"
     },
     {
       "bucket": "2011",
       "items": 105,
-      "sha256": "4229ea7f57c7d6ce27b8bbb456f2d0a106cab193e86b252b20ac8ce0138443a1"
+      "sha256": "22227c996b2073864a977bc1cc37aa58ede72baa2d2d52c8afa62b3d57d730d4"
     },
     {
       "bucket": "2012",
       "items": 245,
-      "sha256": "187b5be644b796626284dc0bd21f2d7be6ed3e7e0a04a792e41e6853f6b99c89"
+      "sha256": "3de1da5efaac7ce78c1ea5491e19577d60b788f32b7ffccbb388af446a6748b4"
     },
     {
       "bucket": "2013",
       "items": 271,
-      "sha256": "65c32963ae75b5826ff73a78e6aaf5754b9284254901be3021d2225128f7f107"
+      "sha256": "10f81a1577ba46b132f6e451fdd9e4b49609a0013146a9f16427a3255fa737dc"
     },
     {
       "bucket": "2014",
@@ -1124,12 +1124,12 @@
     {
       "bucket": "2015",
       "items": 403,
-      "sha256": "8279e1c4176bb7b461f5ff68cbd2930b2cc63b6c6ba1d923840fe53783d28c19"
+      "sha256": "f6ff637b1cbdf4803e43207498cb6651c16f8b8aaec5f061ba818d28963e00d7"
     },
     {
       "bucket": "2016",
       "items": 316,
-      "sha256": "19b072ee4e43c14bc1c04fd4043175e40673620b82b275992d2c80e8010d26ee"
+      "sha256": "63709576913738eaae085d14ef4c2a8d0866431f50ee0c268e50d00b6a7f3983"
     },
     {
       "bucket": "2017",
@@ -1139,12 +1139,12 @@
     {
       "bucket": "2018",
       "items": 296,
-      "sha256": "b4e60df47a9b8ff5f5b741be8306f3c9a4eb584de48f4982977f2a454c99e0b6"
+      "sha256": "ed5367b9695c70466072b33a44d4e6f6eed3c2490a9613c393da65ef2b6205ad"
     },
     {
       "bucket": "2019",
       "items": 417,
-      "sha256": "bf4485a316274600c3d52dae9edab9ae0536bde3d59576d42a7909a4391a756e"
+      "sha256": "c700c0ea5a7bb43e0e5c0f86f3f5a6f3ab208738fd0089a49db967e9653d823e"
     },
     {
       "bucket": "2020",
@@ -1154,7 +1154,7 @@
     {
       "bucket": "2021",
       "items": 251,
-      "sha256": "098976c0c4a2fd521cf9be4b617fb90e17937e45701afd50876f1f7af642dd47"
+      "sha256": "95cf2e0b68ad13a9c6ec6654f25f0e88e5c472b2d7aebd2d1fd92e6c5e5d9224"
     },
     {
       "bucket": "2022",
@@ -1169,7 +1169,7 @@
     {
       "bucket": "2024",
       "items": 71,
-      "sha256": "dc68cdd69fc0409c3fce2e29092fa54e94f6cfa0796f2a15073909c4314e5e17"
+      "sha256": "ca008790d37b8e3627282258527bf8bb9ac82f0bf281eba471ec9f050649837c"
     },
     {
       "bucket": "2025",
@@ -1184,7 +1184,7 @@
     {
       "bucket": "other",
       "items": 11189,
-      "sha256": "f6491a75715a518e34c8730704ca2426d98864cadaff3eb35422e2d936dec1a7"
+      "sha256": "a6fc09c14a358301efc711038849683438350bafa4b9c2d3922e6d4ec692bdea"
     }
   ]
 }

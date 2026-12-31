@@ -146,6 +146,31 @@ describe('the committed sizes', () => {
       expect(sizes.things.get(keyOf(id)), id).toMatchObject({ total: null });
   });
 
+  it('give a new building none of the older one that stays beside it', () => {
+    const of = (id: string) => {
+      const { total, byUse } = sizes.things.get(keyOf(id))!;
+      const uses = Object.entries(byUse).map(([use, a]) => [use, a.squareFeet]);
+      return { total: [total!.squareFeet, total!.low, total!.high], uses, source: total!.source };
+    };
+    // 55 Ninth Street without 1275 Market Street, and 2558 Mission Street without its theater.
+    expect(of('200408111247')).toEqual({
+      total: [268_860, 241_974, 295_746],
+      uses: [
+        ['office', 268_160],
+        ['retail', 700]
+      ],
+      source: 'by-hand'
+    });
+    expect(of('201301168124')).toEqual({
+      total: [139_910, 107_600, 153_901],
+      uses: [
+        ['housing', 125_160],
+        ['retail', 14_750]
+      ],
+      source: 'by-hand'
+    });
+  });
+
   it('add no floor by the revisions of 1345 Turk and 98 Pennsylvania', () => {
     const revisions = ['200911131168', '202305087336'];
     expect(sizes.jobs.filter((j) => j.permits.some((id) => revisions.includes(id)))).toEqual([]);
