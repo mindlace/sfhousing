@@ -178,7 +178,7 @@ function artifactProblem(lock: Lock, isShipped: boolean, byName: boolean): strin
     missing(GROUND_ID, 'ground') ??
     groundLockProblem(lock) ??
     // Fronts made for other footprints, lots, boxes or ground would not stand on their walls. A
-    // dataset that ships may have none, but not some made with readings hidden.
+    // dataset that ships has none, as the credit of their photos is gone.
     (isShipped ? frontsLiveProblem(lock) : null) ??
     frontsLockProblem(lock) ??
     // Solids derived from other footprints, parcels or boxes would draw the wrong buildings. Those

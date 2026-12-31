@@ -122,14 +122,18 @@ describe('building-fronts artifact', () => {
     ]);
   });
 
-  it('has a live build want fronts made with every reading, or none', () => {
-    expect(frontsLiveProblem(withFronts(main()))).toBeNull();
+  it('has a live build refuse any fronts, whose credit is gone, and take a lock with none', () => {
     expect(frontsLiveProblem(main())).toBeNull();
+    const problem =
+      'building-fronts in the lock: house fronts are not in the live dataset, and the credit of ' +
+      'the street photos went with them: take the entry out of the lock and run npm run ' +
+      'pipeline -- solids, or bring the credit back first (docs/dev/house-fronts.md)';
+    expect(frontsLiveProblem(withFronts(main()))).toBe(problem);
     expect(frontsLiveProblem(withFronts(main(), frontsInputsOf(main(), CODE, ['3512'])))).toBe(
-      'building-fronts were made with readings hidden: build them only from a scratch lock (--lock <path>)'
+      problem
     );
-    // another format is frontsLockProblem's to say
-    expect(frontsLiveProblem({ sources: [...main().sources, entry(FRONTS_ID)] })).toBeNull();
+    // one of another format too: to make it anew would be the wrong advice
+    expect(frontsLiveProblem({ sources: [...main().sources, entry(FRONTS_ID)] })).toBe(problem);
   });
 
   it('says nothing without an entry, and stops on one in another format', () => {

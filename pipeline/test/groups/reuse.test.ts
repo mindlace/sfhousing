@@ -36,6 +36,7 @@ import {
   site,
   tmp
 } from '../helpers/fake-groups';
+import { MINI } from '../helpers';
 
 vi.mock('../../groups/shared', async () => {
   const { runShared } = await import('../helpers/fake-groups');
@@ -104,12 +105,18 @@ async function first(over: Parameters<typeof liveBuild>[0] = {}): Promise<string
 }
 const kept = (group: 'simulation' | 'map') => join(cache, 'products', group, keptKey(cache, group));
 
-/** A live build whose lock has gone through `edit`. */
-const edited = (edit: (sources: LockEntry[]) => LockEntry[], over: Partial<BuildOpts> = {}) => {
+type Edit = (sources: LockEntry[]) => LockEntry[];
+const builtFrom = (sources: LockEntry[], over: Partial<BuildOpts>) => {
   const lockPath = liveLock();
-  writeLock(lockPath, { sources: edit(readLock(lockPath).sources) });
+  writeLock(lockPath, { sources });
   return liveBuild({ lockPath, ...over });
 };
+/** A live build whose lock has gone through `edit`. */
+const edited = (edit: Edit, over: Partial<BuildOpts> = {}) =>
+  builtFrom(edit(readLock(liveLock()).sources), over);
+/** As `edited`, of the mini's own lock, which has house fronts. */
+const editedMini = (edit: Edit, over: Partial<BuildOpts> = {}) =>
+  builtFrom(edit(readLock(join(MINI, 'sources.lock.json')).sources), over);
 const without = (...ids: string[]) => {
   return (sources: LockEntry[]) => sources.filter((s) => !ids.includes(s.id));
 };
@@ -149,9 +156,8 @@ describe('the order in which a live build asks for its artifacts', () => {
     [OUTLINES_ID, BOXES_ID, 'boxes'],
     ['protomaps-basemap', DECKS_ID, 'decks'],
     [DECKS_ID, GROUND_ID, 'ground'],
-    [BOXES_ID, FRONTS_ID, 'fronts'],
-    [GROUND_ID, FRONTS_ID, 'fronts'],
-    [FRONTS_ID, SOLIDS_ID, 'solids']
+    [BOXES_ID, SOLIDS_ID, 'solids'],
+    [GROUND_ID, SOLIDS_ID, 'solids']
   ])('after a new %s names %s first', async (id, artifact, command) => {
     await expect(build(edited(madeFromAnother(id)))).rejects.toThrow(
       new RegExp(`^${artifact} (was|were) derived from .*: run npm run pipeline -- ${command}$`)
@@ -159,8 +165,19 @@ describe('the order in which a live build asks for its artifacts', () => {
     expect(fake.ran).toEqual([]);
   });
 
+  it.each([
+    [BOXES_ID, FRONTS_ID, 'fronts'],
+    [GROUND_ID, FRONTS_ID, 'fronts'],
+    [FRONTS_ID, SOLIDS_ID, 'solids']
+  ])('with house fronts, after a new %s names %s first', async (id, artifact, command) => {
+    await expect(build(editedMini(madeFromAnother(id), { scratch: true }))).rejects.toThrow(
+      new RegExp(`^${artifact} were derived from .*: run npm run pipeline -- ${command}$`)
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
   it('warns in the same order', async () => {
-    const lock = readLock(liveLock());
+    const lock = readLock(join(MINI, 'sources.lock.json'));
     const sources = madeFromAnother('config')(madeFromAnother('code')(lock.sources));
     const warnings = await staleWarnings({ sources }, LIDAR_LOCK.fixture, process.cwd(), true);
     const named = warnings.map((w) => w.split(' ')[0]);
@@ -183,36 +200,15 @@ describe('the LiDAR behind the solids of a live build', () => {
       return s.id === SOLIDS_ID ? { ...s, upstreamVersion } : s;
     });
 
-  it('stops on solids whose houses were made without it, naming both commands', async () => {
-    await expect(build(edited(blind))).rejects.toThrow(
-      /^building-solids were made without the LiDAR.*: run npm run pipeline -- fetch --restore --lidar, then npm run pipeline -- solids$/
-    );
-    expect(fake.ran).toEqual([]);
-  });
-
   it('is not asked of a scratch or a fixture build', async () => {
     for (const over of [{ scratch: true }, { datasetVersion: 'fixture-0' }])
-      await expect(build(edited(blind, over))).resolves.toBeDefined();
+      await expect(build(editedMini(blind, over))).resolves.toBeDefined();
   });
 });
 
 describe('the house fronts of a live build', () => {
-  const hidden = (sources: LockEntry[]) =>
-    sources.map((s) => {
-      const upstreamVersion = s.upstreamVersion.replace('hide=none', `hide=${'a'.repeat(12)}`);
-      return s.id === FRONTS_ID ? { ...s, upstreamVersion } : s;
-    });
-
-  it('may be left out: it builds from solids made without them, and says nothing of it', async () => {
-    const plain = (sources: LockEntry[]) =>
-      without(FRONTS_ID)(sources).map((s) => {
-        const upstreamVersion = s.upstreamVersion.replace(
-          / building-fronts=\w{12}/,
-          ' building-fronts=-'
-        );
-        return s.id === SOLIDS_ID ? { ...s, upstreamVersion } : s;
-      });
-    const opts = edited(plain);
+  it('are none: it builds from solids made without them, and says nothing of it', async () => {
+    const opts = liveBuild();
     const { outDir } = await build(opts);
     expect(fake.ran).toEqual(['shared', 'simulation', 'map']);
     const { warnings } = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')) as {
@@ -221,23 +217,29 @@ describe('the house fronts of a live build', () => {
     expect([...opts.lines, ...warnings].filter((l) => l.includes(FRONTS_ID))).toEqual([]);
   });
 
+  it('are refused, as the credit of their photos is gone', async () => {
+    await expect(build(editedMini((sources) => sources))).rejects.toThrow(
+      /^building-fronts in the lock: house fronts are not in the live dataset, .* take the entry out/
+    );
+    expect(fake.ran).toEqual([]);
+  });
+
   it('left out of the lock alone, stops on the solids that have them', async () => {
-    await expect(build(edited(without(FRONTS_ID)))).rejects.toThrow(
+    await expect(build(editedMini(without(FRONTS_ID)))).rejects.toThrow(
       /^building-solids were derived from building-fronts \w{12}, the lock has -: run npm run pipeline -- solids$/
     );
     expect(fake.ran).toEqual([]);
   });
 
-  it('stops on fronts made with readings hidden', async () => {
-    await expect(build(edited(hidden))).rejects.toThrow(
-      'building-fronts were made with readings hidden: build them only from a scratch lock'
-    );
-    expect(fake.ran).toEqual([]);
-  });
-
-  it('may have readings hidden in a scratch or a fixture build', async () => {
+  it('may be in a scratch or a fixture build, with readings hidden too', async () => {
+    const hidden = (sources: LockEntry[]) =>
+      sources.map((s) => {
+        const upstreamVersion = s.upstreamVersion.replace('hide=none', `hide=${'a'.repeat(12)}`);
+        return s.id === FRONTS_ID ? { ...s, upstreamVersion } : s;
+      });
     for (const over of [{ scratch: true }, { datasetVersion: 'fixture-0' }])
-      await expect(build(edited(hidden, over))).resolves.toBeDefined();
+      for (const edit of [(sources: LockEntry[]) => sources, hidden])
+        await expect(build(editedMini(edit, over))).resolves.toBeDefined();
   });
 
   it('says on the console what is stale or missing, as the report does', async () => {

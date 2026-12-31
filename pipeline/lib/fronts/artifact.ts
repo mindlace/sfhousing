@@ -124,21 +124,15 @@ export function frontsLockProblem(lock: Lock): string | null {
 }
 
 /**
- * Why a live build that is not scratch cannot be made of the lock's fronts, or null: they were made
- * with readings hidden, which only compares guesses with photos. A lock with none builds. A
- * malformed entry is frontsLockProblem's to report.
+ * Why a live build that is not scratch cannot be made of the lock, or null: it has fronts, in
+ * whatever format, and About no longer credits the photos they were read from.
  */
 export function frontsLiveProblem(lock: Lock): string | null {
-  const entry = entryOf(lock);
-  if (!entry) return null;
-  try {
-    if (recordedOf(entry.upstreamVersion)('hide') === 'none') return null;
-  } catch {
-    return null;
-  }
+  if (!entryOf(lock)) return null;
   return (
-    `${FRONTS_ID} were made with readings hidden: ` +
-    'build them only from a scratch lock (--lock <path>)'
+    `${FRONTS_ID} in the lock: house fronts are not in the live dataset, and the credit of the ` +
+    'street photos went with them: take the entry out of the lock and run npm run pipeline -- ' +
+    'solids, or bring the credit back first (docs/dev/house-fronts.md)'
   );
 }
 

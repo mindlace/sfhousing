@@ -63,7 +63,8 @@ its line, and Data and licences lists `IMAGERY_CREDITS` (`src/lib/attribution.ts
 the National Agriculture Imagery Program's aerial photos (USDA Farm Service Agency, public domain)
 and "Contains modified Copernicus Sentinel data", each with the years the image readings use
 (`reference/hand/imagery/`; a new reading in another year changes them). The street photos behind the
-house fronts have no notice, as the live dataset has no fronts ([house-fronts.md](house-fronts.md)).
+house fronts have no notice, as the live dataset has no fronts; a
+live build refuses a lock with some ([house-fronts.md](house-fronts.md)).
 
 ## The assumptions
 
