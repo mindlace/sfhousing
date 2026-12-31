@@ -82,7 +82,7 @@ When `origin` + shift does change, the bounds are wrong by that change, turned i
 - **The outline has another form or place against the points.** Then other points count, and a tree may not be found although the origin is right: three of six with an outline 0.9 m off. The script carries the verdict over all the same and names the file under `footprints`: look at it, and review it again when what was judged is no longer what stands there. Do not edit the bounds to make it fit. `score` looks for the trees alone, so with no tree in the review nothing else tells of it.
 - **The solids moved in place of the origin, or the frame was turned.** Review it again.
 - **The survey is another one.** Then a verdict was given on other points: carry none over, review them again. The script does not look for this.
-- **The ground height moved.** The script moves the heights the other way, and the review carries over. Look at those it lists under `ground` with `left`: they stand too high or too low by `movedM`.
+- **The ground height moved.** The script moves the heights the other way, and the review carries over. When it leaves the heights (`left` under `ground`), the model stands too high or too low by `movedM` and not where it was judged: its review lapses, stands under `reviewAgain` with why, and the record says `lapsed`. Mend such a file by hand and judge it again.
 - **The three landmarks** stand where the survey has them and not on the outline, and `towers-landmarks.test.ts` holds them there: do not move their origin. Then the points move under them by the shift's change, and a review lapses when they move by over 2 mm. The Transamerica Pyramid's does: it names two trees, which were not found in the trial, with the bounds as they were or moved, so it stands under `reviewAgain`. Make a new packet and ask the owner. Sutro Tower and Salesforce Tower are excepted by name in the script: their reviews name no tree, and the new shift of 0 brings the points to where they stand. They carry over, and `landmarks` says how far the points moved under each.
 
 ### When the ground is higher or lower
@@ -93,10 +93,12 @@ So `move` adds the opposite to every height (`scripts/raise-shape.ts`), in both 
 
 - **What stands on the ground keeps its foot**, a foot at 0 or below: a wall goes on down to the ground or is cut off by it. A slope or a leaning bar that began at the ground is cut where the ground is now, and one over ground that sank gets a straight foot, or goes on down along the bar. All that is over the ground is the same mesh, moved.
 - **An item of version 3** is moved by its own numbers, a sum by an addition to it, or as a whole by its `move` or its place on a wall. `floors` stay as they are written. What the file comes to is then held to what the same rule makes of its solids.
-- **Left as it is, and named with why**: a file with a part that would be wholly under the ground or lose its size, such as a low step; copies of one item on the ground and over it; and what the check above does not find right. Mend it by hand.
+- **Left as it is, and named with why**: a file with a part that would be wholly under the ground or lose its size, such as a low step; a bar that lies flat on the ground, or leans so little that its foot would move over 3 m to reach it; copies of one item on the ground and over it; and what the check above does not find right. Mend it by hand.
 - **Texts are not read.** A height in a part's name, a guess or a `why` stays what it was.
 
-A file that was moved before the script did this gets it in the next run, and its review carries over. One that was edited or judged since is left, as its maker may have taken the new ground already: compare its heights with those before, and tell the script with `--heights`, an object from ids to `true` (move them) or `false` (never).
+A file that was moved before the script did this gets it in the next run, and its review carries over when it is the one that `list` saw; a list from before 30 December 2026 does not say which it saw, and then the review lapses. One that was edited or judged since is left, as its maker may have taken the new ground already: compare its heights with those before, and tell the script with `--heights`, an object from ids to `true` (move them) or `false` (never). With `true` a verdict given since the move lapses: it was given on the heights of then.
+
+Where old solids stand beside new ones that were made on the new ground, move the old ones by hand and give the file's entry in the record `inPart` (`movedM`, `solids`, `of`): then no run moves them a second time, whatever `--heights` says.
 
 ## The first full run
 

@@ -20,8 +20,20 @@ import {
 /** The shape has a part that no rule moves; the file is for a person. */
 export class NotRaised extends Error {}
 
+/** One solid that no rule moves, and why. */
+class PartNotRaised extends NotRaised {
+  constructor(
+    readonly part: string,
+    readonly why: string
+  ) {
+    super(`${part} ${why}`);
+  }
+}
 const goneUnder = (name: string): NotRaised =>
-  new NotRaised(`${name} would stand wholly under the ground or lose its size`);
+  new PartNotRaised(name, 'would stand wholly under the ground or lose its size');
+
+/** The foot of a leaning bar goes no farther along it, in plan, to reach the ground. */
+const BAR_FOOT_M = 3;
 
 type Rings = Pick<ShapeLevel, 'outline' | 'rect' | 'holes'>;
 const ringsOf = ({ z: _z, ...rings }: ShapeLevel): Rings => rings;
@@ -78,11 +90,15 @@ function levelsRaised(levels: readonly ShapeLevel[], by: number, name: string): 
 }
 
 /** The bar, moved; an end on the ground goes along the bar to where the ground is now. */
-function barEnds(from: Point3, to: Point3, by: number): [Point3, Point3] {
+function barEnds(from: Point3, to: Point3, by: number, name: string): [Point3, Point3] {
   const up = ([x, y, z]: Point3): Point3 => [x, y, toMillionth(z + by)];
   const [low, high] = from[2] <= to[2] ? [from, to] : [to, from];
-  if (low[2] > 0 || low[2] === high[2]) return [up(from), up(to)];
+  if (low[2] > 0) return [up(from), up(to)];
+  if (low[2] === high[2]) throw new PartNotRaised(name, 'lies flat on the ground');
   const share = -by / (high[2] - low[2]);
+  const alongM = Math.abs(share) * Math.hypot(high[0] - low[0], high[1] - low[1]);
+  if (alongM > BAR_FOOT_M)
+    throw new PartNotRaised(name, `leans so little that its foot would move over ${BAR_FOOT_M} m`);
   const foot: Point3 = [between(low[0], high[0], share), between(low[1], high[1], share), low[2]];
   return low === from ? [foot, up(to)] : [up(from), foot];
 }
@@ -108,7 +124,7 @@ export function solidRaised(solid: ShapeSolid, by: number): ShapeSolid {
   if ('bar' in solid) {
     const top = Math.max(solid.bar.from[2], solid.bar.to[2]);
     seen(top);
-    const [from, to] = barEnds(solid.bar.from, solid.bar.to, by);
+    const [from, to] = barEnds(solid.bar.from, solid.bar.to, by, name);
     if (Math.min(solid.bar.from[2], solid.bar.to[2]) <= 0 && from[2] === to[2] && top > 0)
       throw goneUnder(name);
     return { ...solid, bar: { ...solid.bar, from, to } };
@@ -161,7 +177,9 @@ function numbersRaised(item: Item, by: number, foot: boolean): Item {
   if ('bar' in item) {
     const { from, to } = item.bar;
     const isPlain = foot && isNumeric([from, to]);
-    const [a, b] = isPlain ? barEnds(from as Point3, to as Point3, by) : [up(from), up(to)];
+    const [a, b] = isPlain
+      ? barEnds(from as Point3, to as Point3, by, item.name)
+      : [up(from), up(to)];
     return { ...item, bar: { ...item.bar, from: a, to: b } } as Item;
   }
   if ('levels' in item) {
@@ -238,17 +256,21 @@ const numbersOf = (shape: Shape): object[] =>
  * would not be there any more, or with what no rule moves.
  */
 export function raiseShape(file: ShapeFile, by: number): ShapeFile {
-  const gone: string[] = [];
+  /** The parts that no rule moves, by why. */
+  const left = new Map<string, Set<string>>();
   const wanted = withEachSolid(file.shape, (solid) => {
     try {
       return solidRaised(solid, by);
     } catch (e) {
-      if (!(e instanceof NotRaised)) throw e;
-      gone.push(solid.name);
+      if (!(e instanceof PartNotRaised)) throw e;
+      left.set(e.why, (left.get(e.why) ?? new Set()).add(e.part));
       return solid;
     }
   });
-  if (gone.length) throw goneUnder([...new Set(gone)].join(', '));
+  if (left.size)
+    throw new NotRaised(
+      [...left].map(([why, parts]) => `${[...parts].join(', ')} ${why}`).join('; ')
+    );
   const { described } = file;
   const solids = described && everySolid(file.shape);
   const raised: ShapeFile = described

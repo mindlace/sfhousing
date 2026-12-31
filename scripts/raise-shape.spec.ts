@@ -127,6 +127,18 @@ describe('raiseShape on a version 2 file', () => {
     ]);
   });
 
+  it('refuses a bar whose foot would move along it by more than some metres', () => {
+    const rail = { name: 'rail', bar: { from: [0, 0, 0], to: [10, 0, 0.2], width: 0.3 } };
+    const post = { name: 'post', bar: { from: [0, 0, 0], to: [0, 0, 5], width: 0.3 } };
+    expect(() => raiseShape(fileOf([rail, post]), 3.5)).toThrow(/^rail leans so little/);
+    expect(solidsOf(raiseShape(fileOf([post]), 3.5))).toMatchObject([{ bar: { to: [0, 0, 8.5] } }]);
+  });
+
+  it.each([1, -1])('refuses a bar that lies flat on the ground, moved by %d', (by) => {
+    const kerb = { name: 'kerb', bar: { from: [0, 0, 0], to: [10, 0, 0], width: 0.3 } };
+    expect(() => raiseShape(fileOf([kerb]), by)).toThrow(/^kerb lies flat on the ground/);
+  });
+
   it('names every part that would be under the ground or have no size', () => {
     const file = fileOf([
       { name: 'hall', box: [0, 0, 0, 9, 9, 6] },
