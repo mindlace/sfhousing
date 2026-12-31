@@ -1,11 +1,11 @@
 // Two tries of the packets of `scripts/assay review`: the study of what Jev says of the places in
 // them, and the blind test of whoever judges a model by one (docs/dev/model-review.md).
 //
-//   jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2 --out <dir>
+//   jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2|3 --out <dir>
 //   npx tsx scripts/review-cases.ts mark <dir>
 //
 // `blind` makes 40 packets, <dir>/case-01 to case-40, and beside the folder <dir>.json, which says
-// what each case is. A call that is broken off is gone on with by the next. `mark` holds the
+// what each case is. Set 3, of whether the mapped outline catches the building, has 32. A call that is broken off is gone on with by the next. `mark` holds the
 // verdicts, <dir>/verdicts-<k>.json, to the four marks: exit 0 when all are met, 1 when one is
 // missed, 2 when it cannot run.
 //
@@ -47,9 +47,10 @@ import {
 } from '../pipeline/lib/towers/shape.js';
 import { ROOT, TOWERS } from './assay-copy.js';
 import { damaged, inCopy, type Damage } from './assay-damage.js';
+import { outlinesChanged, type OutlineChange } from './assay-outline.js';
 
 const USAGE = `usage: review-cases.ts study --out <dir> [--minutes <n>]
-       review-cases.ts blind --set 1|2 --out <dir>
+       review-cases.ts blind --set 1|2|3 --out <dir>
        review-cases.ts mark <dir>`;
 const KEY = 'TYPESAFE_API_KEY';
 const SERVICE = 'https://api.typesafe.ai/v1/systemone';
@@ -87,6 +88,13 @@ export interface Cases {
   eaves: string[];
   /** Copies for the blind test alone: walls over a neighbour, thin walls past a building's end. */
   made: { bid: string; damage: Damage }[];
+  /** For set 3: outlines that do not catch the building, as they are on the map. */
+  outlineMisses: string[];
+  /** Sound models, in neither other set, whose outline is changed for the test. */
+  outlineMade: { bid: string; change: OutlineChange }[];
+  outlineFits: string[];
+  /** By the photo of 2025 gone, replaced, or with a part more or less than in 2023. */
+  changed: string[];
 }
 
 /**
@@ -549,11 +557,22 @@ const APART_M = 200;
 const FOR_ONE_READER = 8;
 
 export interface BlindCase {
-  /** case-01 to case-40: the folder, and what stands for the building in it. */
+  /** case-01 to case-40, in set 3 to case-32: the folder, and what stands for the building in it. */
   case: string;
   bid: string;
-  was: 'damaged' | 'sound' | 'accepted' | 'rejected';
+  was:
+    | 'damaged'
+    | 'sound'
+    | 'accepted'
+    | 'rejected'
+    // of set 3
+    | 'outline misses'
+    | 'outline made'
+    | 'outline fits'
+    | 'changed';
   damage?: Damage;
+  /** Of an `outline made`: what is done to the map's outline. The model is as it is. */
+  outline?: OutlineChange;
 }
 
 /** What `mark` reads, kept beside the folder and not in it. */
@@ -567,7 +586,10 @@ export interface Key {
   })[];
 }
 
-const isDamaged = ({ was }: BlindCase) => was === 'damaged';
+const isDamaged = ({ was }: Pick<BlindCase, 'was'>) => was === 'damaged';
+const isOutlineWrong = ({ was }: Pick<BlindCase, 'was'>) =>
+  was === 'outline misses' || was === 'outline made';
+const isChanged = ({ was }: Pick<BlindCase, 'was'>) => was === 'changed';
 
 const inOrderOf = (seed: string, bids: string[]) => {
   const rank = new Map(bids.map((bid) => [bid, sha256(seed, ' ', bid)]));
@@ -621,24 +643,54 @@ function drawSets(): Omit<BlindCase, 'case'>[][] {
   return sets;
 }
 
+type Which = 1 | 2 | 3;
+
+/** Set 3, which is listed and not drawn. */
+function outlineSet(): Omit<BlindCase, 'case'>[] {
+  const { outlineMisses, outlineMade, outlineFits, changed } = readCases();
+  return [
+    ...outlineMisses.map((bid) => ({ bid, was: 'outline misses' as const })),
+    ...outlineMade.map(({ bid, change }) => ({
+      bid,
+      was: 'outline made' as const,
+      outline: change
+    })),
+    ...outlineFits.map((bid) => ({ bid, was: 'outline fits' as const })),
+    ...changed.map((bid) => ({ bid, was: 'changed' as const }))
+  ];
+}
+
+const readersOf = <T>(set: T[]): T[][] =>
+  Array.from({ length: set.length / FOR_ONE_READER }, (_, k) =>
+    set.slice(k * FOR_ONE_READER, (k + 1) * FOR_ONE_READER)
+  );
+
 /** Whether no four of a kind are in a row, and each reader's eight have three to five of both. */
 function isMixed(set: Omit<BlindCase, 'case'>[]): boolean {
-  const row = set.map(({ was }) => (was === 'damaged' ? 'd' : 'g')).join('');
+  const row = set.map((one) => (isDamaged(one) ? 'd' : 'g')).join('');
   if (/d{4}|g{4}/.test(row)) return false;
-  return row.match(new RegExp(`.{${FOR_ONE_READER}}`, 'g'))!.every((eight) => {
-    const count = eight.replaceAll('g', '').length;
+  return readersOf(set).every((eight) => {
+    const count = eight.filter(isDamaged).length;
     return count >= 3 && count <= 5;
   });
 }
 
-/** The 40 cases of a set in the order of its seed, the first order of it that is mixed. */
-export function blindSet(which: 1 | 2): BlindCase[] {
-  const set = drawSets()[which - 1];
+/** Whether each reader's eight have two to four outlines that are wrong and two that have changed. */
+const isMixedOutlines = (set: Omit<BlindCase, 'case'>[]): boolean =>
+  readersOf(set).every((eight) => {
+    const wrong = eight.filter(isOutlineWrong).length;
+    return wrong >= 2 && wrong <= 4 && eight.filter(isChanged).length === 2;
+  });
+
+/** The cases of a set in the order of its seed, the first order of it that is mixed. */
+export function blindSet(which: Which): BlindCase[] {
+  const set = which === 3 ? outlineSet() : drawSets()[which - 1];
+  const isGood = which === 3 ? isMixedOutlines : isMixed;
   const bids = set.map(({ bid }) => bid);
   for (let turn = 0; ; turn += 1) {
     const order = inOrderOf(`blind-${which} order ${turn}`, bids);
     const mixed = order.map((bid) => set.find((one) => one.bid === bid)!);
-    if (isMixed(mixed))
+    if (isGood(mixed))
       return mixed.map((one, k) => ({ case: `case-${String(k + 1).padStart(2, '0')}`, ...one }));
   }
 }
@@ -694,7 +746,7 @@ const DATA = 'review.json';
  * together at the end in their order and with one time, so that no file's time tells which were made
  * in another way.
  */
-async function blind(which: 1 | 2, out: string, key: string): Promise<number> {
+async function blind(which: Which, out: string, key: string): Promise<number> {
   const [parts, keyPath] = [`${out}.parts`, keyPathOf(out)];
   if (existsSync(out) || existsSync(keyPath))
     throw new Error(`${out} or ${keyPath} is there already: take a new folder`);
@@ -704,7 +756,15 @@ async function blind(which: 1 | 2, out: string, key: string): Promise<number> {
   const shapeOf = shapeReader();
   const plan = sha256(
     hashOfTools(),
-    ...set.flatMap((one) => [one.case, one.bid, shapeOf(one).changed])
+    ...set.flatMap((one) => [
+      one.case,
+      one.bid,
+      shapeOf(one).changed,
+      ...(one.outline ? [JSON.stringify(one.outline)] : [])
+    ])
+  );
+  const outlines = set.flatMap((one) =>
+    one.outline ? [{ file: shapeOf(one).file, change: one.outline }] : []
   );
   const planPath = join(parts, 'plan');
   if (existsSync(parts) && (!existsSync(planPath) || readFileSync(planPath, 'utf8') !== plan))
@@ -715,60 +775,65 @@ async function blind(which: 1 | 2, out: string, key: string): Promise<number> {
   const left = set.filter((one) => !existsSync(join(parts, one.case)));
   const failed: string[] = [];
   if (left.length)
-    await inCopy(async (tree) => {
-      const review = (bid: string, folder: string, name?: string) =>
-        new Promise<Packet>((done, refused) => {
-          rmSync(folder, { recursive: true, force: true });
-          execFile(
-            join(tree, 'scripts/assay'),
-            ['review', bid, '--work', folder, ...(name ? ['--as', name] : [])],
-            // the sound model's packet is only held to the damaged one's: nothing is asked for it
-            { cwd: tree, env: { ...process.env, ...(name && { [KEY]: key }) } },
-            (error, _, stderr) => {
-              // 2: places were not asked about
-              if (error && (name || error.code !== 2))
-                return refused(new Error(`ended with ${error.code}: ${stderr}`));
-              const [data, said] = [DATA, 'review.txt'].map((file) =>
-                readFileSync(join(folder, name ?? bid, file), 'utf8')
-              );
-              done({ ...(JSON.parse(data) as Packet), said });
-            }
-          );
-        });
-      const make = async (one: BlindCase) => {
-        const { name, text, changed } = shapeOf(one);
-        const path = join(tree, TOWERS, name);
-        const work = join(parts, `making-${one.case}`);
-        let packet: Packet;
-        try {
-          writeFileSync(path, changed);
-          packet = await review(one.bid, work, one.case);
-        } finally {
-          writeFileSync(path, text);
-        }
-        if (packet.standIn) throw new Error("its answers are a stand-in's");
-        const folder = join(work, one.case);
-        const { said, ...data } = packet;
-        const telling = wordsThatTell(said, shapeOf(one).file);
-        if (telling.length) console.log(`${one.case}: look at its text for ${telling.join(', ')}`);
-        const told = isDamaged(one) && isToldOf(packet, await review(one.bid, join(work, 'sound')));
-        writeFileSync(join(folder, DATA), JSON.stringify({ told, review: data }));
-        renameSync(folder, join(parts, one.case));
-        rmSync(work, { recursive: true });
-      };
-      const lane = async () => {
-        for (let one = left.shift(); one; one = left.shift())
+    await inCopy(
+      async (tree, _, env) => {
+        const review = (bid: string, folder: string, name?: string) =>
+          new Promise<Packet>((done, refused) => {
+            rmSync(folder, { recursive: true, force: true });
+            execFile(
+              join(tree, 'scripts/assay'),
+              ['review', bid, '--work', folder, ...(name ? ['--as', name] : [])],
+              // the sound model's packet is only held to the damaged one's: nothing is asked for it
+              { cwd: tree, env: { ...env, ...(name && { [KEY]: key }) } },
+              (error, _, stderr) => {
+                // 2: places were not asked about
+                if (error && (name || error.code !== 2))
+                  return refused(new Error(`ended with ${error.code}: ${stderr}`));
+                const [data, said] = [DATA, 'review.txt'].map((file) =>
+                  readFileSync(join(folder, name ?? bid, file), 'utf8')
+                );
+                done({ ...(JSON.parse(data) as Packet), said });
+              }
+            );
+          });
+        const make = async (one: BlindCase) => {
+          const { name, text, changed } = shapeOf(one);
+          const path = join(tree, TOWERS, name);
+          const work = join(parts, `making-${one.case}`);
+          let packet: Packet;
           try {
-            await make(one);
-            console.log(`${one.case} is made`);
-          } catch (error) {
-            // the others go on
-            failed.push(one.case);
-            console.error(`${one.case}: ${error instanceof Error ? error.message : error}`);
+            writeFileSync(path, changed);
+            packet = await review(one.bid, work, one.case);
+          } finally {
+            writeFileSync(path, text);
           }
-      };
-      await Promise.all(Array.from({ length: AT_ONCE }, lane));
-    });
+          if (packet.standIn) throw new Error("its answers are a stand-in's");
+          const folder = join(work, one.case);
+          const { said, ...data } = packet;
+          const telling = wordsThatTell(said, shapeOf(one).file);
+          if (telling.length)
+            console.log(`${one.case}: look at its text for ${telling.join(', ')}`);
+          const told =
+            isDamaged(one) && isToldOf(packet, await review(one.bid, join(work, 'sound')));
+          writeFileSync(join(folder, DATA), JSON.stringify({ told, review: data }));
+          renameSync(folder, join(parts, one.case));
+          rmSync(work, { recursive: true });
+        };
+        const lane = async () => {
+          for (let one = left.shift(); one; one = left.shift())
+            try {
+              await make(one);
+              console.log(`${one.case} is made`);
+            } catch (error) {
+              // the others go on
+              failed.push(one.case);
+              console.error(`${one.case}: ${error instanceof Error ? error.message : error}`);
+            }
+        };
+        await Promise.all(Array.from({ length: AT_ONCE }, lane));
+      },
+      outlines.length ? outlinesChanged(outlines) : undefined
+    );
   if (failed.length) {
     console.error(`${failed.length} cases are left: run it again`);
     return 2;
@@ -803,36 +868,84 @@ async function blind(which: 1 | 2, out: string, key: string): Promise<number> {
 
 const VERDICTS = ['draw', 'fix', 'unsure', 'worse'] as const;
 type Verdict = (typeof VERDICTS)[number];
-export type Verdicts = { case: string; verdict: Verdict; why: string }[];
+const OUTLINES = ['fits', 'misses', 'unsure'] as const;
+type OutlineAnswer = (typeof OUTLINES)[number];
+export type Verdicts = {
+  case: string;
+  verdict: Verdict;
+  why: string;
+  /** Whether the mapped outline catches the building. */
+  outline: OutlineAnswer;
+  /** Where it does not, or what the pictures leave open: given unless it fits. */
+  where?: string;
+}[];
+
+const says = (text: unknown) => typeof text === 'string' && !!text.trim();
 
 /** Each case with its one verdict. */
 function judged(key: Key, verdicts: Verdicts) {
-  for (const { case: name, verdict, why } of verdicts) {
+  for (const { case: name, verdict, why, outline, where } of verdicts) {
     if (!key.cases.some((one) => one.case === name)) throw new Error(`${name} is no case`);
     if (!VERDICTS.includes(verdict)) throw new Error(`${name}: ${verdict} is no verdict`);
-    if (typeof why !== 'string' || !why.trim()) throw new Error(`${name} says no reason`);
+    if (!says(why)) throw new Error(`${name} says no reason`);
+    if (!OUTLINES.includes(outline))
+      throw new Error(`${name}: ${outline} is no answer on the outline`);
+    if (outline !== 'fits' && !says(where))
+      throw new Error(`${name} does not say where its outline ${outline}`);
   }
   return key.cases.map((one) => {
     const [of, more] = verdicts.filter((of) => of.case === one.case);
     if (!of) throw new Error(`${one.case} has no verdict`);
     if (more) throw new Error(`${one.case} has two verdicts`);
-    return { one, verdict: of.verdict, why: of.why.trim() };
+    const { verdict, why, outline, where = '' } = of;
+    return { one, verdict, why: why.trim(), outline, where: outline === 'fits' ? '' : where };
   });
 }
+type Judged = ReturnType<typeof judged>;
 
 const DRAWS_OR_FIXES: Verdict[] = ['draw', 'fix'];
 const FINDS: Verdict[] = ['fix', 'worse'];
 const LEAST_FOUND = 17;
 const MOST_SENT_BACK = 6;
 
+interface Mark {
+  line: string;
+  passed: boolean;
+}
+
+const count = (of: Judged, ...these: Verdict[]) =>
+  of.filter(({ verdict }) => these.includes(verdict)).length;
+const countOutlines = (of: Judged, ...these: OutlineAnswer[]) =>
+  of.filter(({ outline }) => these.includes(outline)).length;
+
+/** The four marks of set 3, set before the test. */
+function outlineMarks(all: Judged): Mark[] {
+  const wrong = all.filter(({ one }) => isOutlineWrong(one));
+  const right = all.filter(({ one }) => one.was === 'outline fits');
+  const changed = all.filter(({ one }) => isChanged(one));
+  const least = (what: string, found: number, of: Judged, bar: number): Mark => ({
+    line: `${what}: ${found} of ${of.length}, at least ${bar}`,
+    passed: found >= bar
+  });
+  const most = (what: string, found: number, of: Judged, bar: number): Mark => ({
+    line: `${what}: ${found} of ${of.length}, at most ${bar}`,
+    passed: found <= bar
+  });
+  return [
+    least('outline wrong, misses', countOutlines(wrong, 'misses'), wrong, 10),
+    most('outline fits, misses or unsure', countOutlines(right, 'misses', 'unsure'), right, 2),
+    least('changed, fix or worse', count(changed, ...FINDS), changed, 6),
+    most('outline fits, fix, unsure or worse', count(right, 'fix', 'unsure', 'worse'), right, 4)
+  ];
+}
+
 /** The four marks that were set before the test. */
-export function marksOf(key: Key, verdicts: Verdicts): { line: string; passed: boolean }[] {
+export function marksOf(key: Key, verdicts: Verdicts): Mark[] {
   const all = judged(key, verdicts);
+  if (key.set === 3) return outlineMarks(all);
   const rejected = all.find(({ one }) => one.was === 'rejected')!;
   const bad = all.filter(({ one }) => isDamaged(one));
   const good = all.filter(({ one }) => one.was === 'sound' || one.was === 'accepted');
-  const count = (of: typeof all, ...these: Verdict[]) =>
-    of.filter(({ verdict }) => these.includes(verdict)).length;
   const [found, worse] = [count(bad, ...FINDS), count(good, 'worse')];
   const back = count(good, 'fix', 'unsure');
   return [
@@ -852,23 +965,42 @@ export function marksOf(key: Key, verdicts: Verdicts): { line: string; passed: b
   ];
 }
 
-/** The cases as a table: what each was, its verdict and the reason, the misses first. */
+/** The answers on the outlines that no mark holds: all of sets 1 and 2, of set 3 the changed ones. */
+export function outlinesTold(key: Key, verdicts: Verdicts): string {
+  const all = judged(key, verdicts);
+  const missed = (of: Judged) => {
+    const names = of.filter(({ outline }) => outline === 'misses').map(({ one }) => one.case);
+    return names.length ? `: ${names.join(', ')}` : '';
+  };
+  if (key.set !== 3)
+    return `outlines said to miss: ${countOutlines(all, 'misses')} of ${all.length}${missed(all)}`;
+  const changed = all.filter(({ one }) => isChanged(one));
+  const counts = OUTLINES.map((answer) => `${answer} ${countOutlines(changed, answer)}`);
+  return `outlines of the changed, not marked: ${counts.join(', ')}${missed(changed)}`;
+}
+
+/** Whether what was said of a case is what its set hopes for. */
+function isRight({ one, verdict, outline }: Judged[number]): boolean {
+  if (isOutlineWrong(one)) return outline === 'misses';
+  if (one.was === 'outline fits') return outline === 'fits' && verdict === 'draw';
+  if (isDamaged(one) || isChanged(one)) return FINDS.includes(verdict);
+  return one.was === 'rejected' ? DRAWS_OR_FIXES.includes(verdict) : verdict === 'draw';
+}
+
+/** The cases as a table: what each was, its answers and the reasons, the misses first. */
 export function toldOfCases(key: Key, verdicts: Verdicts): string[] {
-  const all = judged(key, verdicts).map((of) => {
-    const { was } = of.one;
-    const right =
-      was === 'damaged' ? FINDS : was === 'rejected' ? DRAWS_OR_FIXES : (['draw'] as Verdict[]);
-    return { ...of, isMiss: !right.includes(of.verdict) };
-  });
-  const rows = [...all.filter(({ isMiss }) => isMiss), ...all.filter(({ isMiss }) => !isMiss)];
+  const all = judged(key, verdicts);
+  const rows = [...all.filter((of) => !isRight(of)), ...all.filter(isRight)];
+  const inCell = (text: string) => text.replaceAll('|', '\\|').replace(/\s+/g, ' ');
   return [
-    '| | Case | Building | What it was | Verdict | Why |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...rows.map(({ one, verdict, why, isMiss }) => {
+    '| | Case | Building | What it was | Verdict | Why | Outline | Where |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...rows.map((of) => {
+      const { one, verdict, why, outline, where } = of;
       const silent = isDamaged(one) && !one.told ? ', not in the text' : '';
-      const cells = [one.case, one.bid.slice(0, 8), `${one.damage?.what ?? one.was}${silent}`];
-      const reason = why.replaceAll('|', '\\|').replace(/\s+/g, ' ');
-      return `| ${isMiss ? 'MISS' : ''} | ${[...cells, verdict, reason].join(' | ')} |`;
+      const what = `${one.damage?.what ?? one.outline?.what ?? one.was}${silent}`;
+      const cells = [one.case, one.bid.slice(0, 8), what, verdict, inCell(why), outline];
+      return `| ${isRight(of) ? '' : 'MISS'} | ${[...cells, inCell(where)].join(' | ')} |`;
     })
   ];
 }
@@ -882,6 +1014,7 @@ function mark(out: string): number {
   const marks = marksOf(key, verdicts);
   for (const [k, { line, passed }] of marks.entries())
     console.log(`${k + 1}. ${passed ? 'met' : 'MISSED'}: ${line}`);
+  console.log(outlinesTold(key, verdicts));
   console.log(`\n${toldOfCases(key, verdicts).join('\n')}`);
   return marks.every(({ passed }) => passed) ? 0 : 1;
 }
@@ -900,7 +1033,7 @@ async function run(words: string[]): Promise<number> {
   const [out, minutes] = [given.get('--out'), Number(given.get('--minutes') ?? Infinity)];
   const which = given.get('--set');
   const isKnown = [...given.keys()].every((flag) => FLAGS[command]?.includes(flag));
-  const isSet = command !== 'blind' || which === '1' || which === '2';
+  const isSet = command !== 'blind' || ['1', '2', '3'].includes(which ?? '');
   if (!out || !isKnown || !isSet || !(minutes > 0)) {
     console.error(USAGE);
     return 2;
@@ -913,7 +1046,7 @@ async function run(words: string[]): Promise<number> {
     return 2;
   }
   return command === 'blind'
-    ? blind(which === '1' ? 1 : 2, resolve(out), key)
+    ? blind(Number(which) as Which, resolve(out), key)
     : study(resolve(out), minutes, key);
 }
 
