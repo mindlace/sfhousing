@@ -1839,7 +1839,7 @@ Finished in 2005 to 2025, with a size:
 
 | What                 | Rows with a size | Square feet |
 | -------------------- | ---------------: | ----------: |
-| Built                |            2,071 |  73,157,960 |
+| Built                |            2,071 |  73,146,040 |
 | Added to buildings   |                - |   8,497,216 |
 | Moved to another use |                - |   5,620,003 |
 | Taken out by jobs    |                - |     813,091 |
@@ -1874,7 +1874,7 @@ The first source that applies is used. The others are held to it: where the rang
 
 In Planning's columns, where one use falls and another grows, the smaller of the two is moved and only the rest is added or removed.
 
-The whole building is moved only by a job that every use leaves, that has no figure, and that Jev does not find to be of a part. Its size is what the job's words or Planning's figure for it alone give of the whole, else the last roll before the work or the shape. It gets none:
+The whole building is moved only by a job that every use leaves, that has no figure of the floor it moves, and that Jev does not find to be of a part. Its size is what the job's words or Planning's figure for it alone give of the whole, else the last roll before the work or the shape. It gets none:
 
 - where no source sizes the building, or the lot holds more than one;
 - where another work of the same job of the history moves the building already;
@@ -1970,7 +1970,7 @@ What a bar lets in wrongly and leaves out wrongly, by the readings, each weighed
 
 ### Sizes read by hand
 
-`reference/hand/sizes.json` holds 88 entries, source `by-hand`, each with the documents it was read in: 53 for 31 jobs, those of the 200 largest whose size no source of their own project gave, and 35 for 25 buildings, whose made size was of more or less than the building, of another plan or of another use ("How they were tested" below). **The entries of a job or a building are the whole of it**: they replace every made size of it and its flags, so each real use and side needs an entry, or a `why`. The range is the lowest and highest that the documents give, or 10% either way. A building's figure is the middle of two readings, and its range goes from the lower low to the higher high, never under 10% either way. An entry of a job that is `notCounted`, or of a permit with no size to replace, stops the step. `sizes spreads` and `sizes known` read none of them, so nothing is tested against itself. `reference/hand/same-floor.json` holds one pair of permits of one floor (130 Turk Street) that the question does not see.
+`reference/hand/sizes.json` holds 88 entries, source `by-hand`, each with the documents it was read in: 53 for 31 jobs, those of the 200 largest whose size no source of their own project gave, and 35 for 25 buildings, whose made size was of more or less than the building, of another plan or of another use ("How they were tested" below). **The entries of a job or a building are the whole of it**: they replace every made size of it and its flags, so each real use and side needs an entry, or a `why`. The range is the lowest and highest that the documents give, or 10% either way. A building's figure is the middle of two readings, unless its `why` says another, and its range goes from the lower low to the higher high, never under 10% either way. An entry of a job that is `notCounted`, or of a permit with no size to replace, stops the step. `sizes spreads` and `sizes known` read none of them, so nothing is tested against itself. `reference/hand/same-floor.json` holds one pair of permits of one floor (130 Turk Street) that the question does not see.
 
 2130 Fulton Street (`permit:200608149365`) is known to be low: the builder's 7,000 square feet leave out a floor put into its theater, and the form has no way to say so but the high.
 
@@ -1985,7 +1985,7 @@ What a bar lets in wrongly and leaves out wrongly, by the readings, each weighed
 - 1100 Van Ness (`permit:201112090400`): 1,019,848 (299,333 to 1,274,107), documents 250,000. Its case is of the whole hospital campus. By hand it is 248,035.
 - The art museum's expansion (`permit:201211093897`): 101,710 added and moved (81,412 to 127,067), documents 230,000. Planning counts its own Code's floor, the documents all that is new.
 
-888 Howard (`permit:200208154137`) is inside only because its range is wide: 771,407 (410,607 to 963,727), documents 430,000 to 487,900. Its case has a hotel of 433,000 and offices of 337,407, one or the other, and the offices were never built. By hand it is 564,614, two levels below ground in it.
+888 Howard (`permit:200208154137`) is inside only because its range is wide: 771,407 (410,607 to 963,727), documents 430,000 to 487,900. Its case has a hotel of 433,000 and offices of 337,407, and nothing shows the offices to be of this permit. By hand it is 564,614, two levels below ground in it.
 
 The uses are right, no more and no fewer than the documents name, on 5 of the 15. Planning has no column for a hall, and often gives no shops beside the main use; and 4 are sized by a roll, which does not split them. So trust a total before its split.
 
@@ -1996,7 +1996,7 @@ The uses are right, no more and no fewer than the documents name, on 5 of the 15
 - Both readings are in the low and high for 25, neither for 14, and one of the two for 2.
 - 24 of the 41 were then given by hand: the 16 that missed; 5 whose size was over a quarter from both readings, though its range held them; 2 whose use was wrong; and one that has to hold two towers. So was the twin of one, a school's second classroom. These corrections are no test, and `sizes known` leaves them out.
 - 255 7th Street (`permit:200509233708`) stays as made and is doubtful: 127,370, where the readers have 97,000 and 78,000, and no document settles it.
-- **A figure of Planning's that no other source agrees with is often of more than the building**: a campus, all the buildings of a case, a plan that was given up, the garage. The 244 smaller ones are 3.07 million square feet, about 4% of the floor built: 75 have no other source (0.93 million), and 169 have one over 1.5 times off (2.13 million), with Planning's the larger in 92. One of them was among the four; the others stay unread.
+- **A figure of Planning's that no other source agrees with is often of more than the building**: a campus, all the buildings of a case, a plan that was given up, the garage. 243 smaller ones stay unread, 2.95 million square feet, about 4% of the floor built: 75 have no other source (0.93 million), and 168 have one over 1.5 times off (2.02 million), with Planning's the larger in 91. The 244th was among the four.
 - A source within 1.5 times is no proof either: the other three of the four had one, and were wrong.
 
 **The 200 largest jobs** (`reference/known/large-jobs.json`): of 144 with a number to hold to, 83 are within a tenth and 104 in the low and high, by whichever of added, removed, moved, or added with moved is nearest.
@@ -2075,7 +2075,7 @@ Leave out things with `sameAs`, jobs with `notCounted`, and whatever the history
 
 | Path                                                           | Holds                                                                                                                   | Files |     Bytes |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ----: | --------: |
-| `reference/data/sizes/things/`, `jobs/`, `projects/`, `lots/`  | The rows of "What is given"                                                                                             |   116 | 2,378,872 |
+| `reference/data/sizes/things/`, `jobs/`, `projects/`, `lots/`  | The rows of "What is given"                                                                                             |   116 | 2,378,399 |
 | `reference/data/sizes/rolls/`                                  | The rolls of 2007 to 2025, as runs of the same floor, for the 36,385 lots the history's permits name and the rolls list |     9 |   737,458 |
 | `reference/data/sizes/shapes/`                                 | 316,597 pieces of buildings on 151,196 lots: volume, footprint, highest point                                           |    11 | 7,412,531 |
 | `spreads.json`, `extract.json`, `energy.json`, `manifest.json` | The spreads; what `rolls/` and `shapes/` were made from; the energy reports of 2,485 buildings; the key and every file  |     4 |   372,961 |
