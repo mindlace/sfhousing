@@ -1,5 +1,7 @@
 # House fronts
 
+The live dataset has no house fronts since 30 December 2026: the owner dropped them for now, and a new approach is to replace them. A lock with no `building-fronts` entry builds, and About this model no longer credits the street photos. The code that makes and draws fronts stays, tested on the mini, which keeps its own; the rest of this page describes it.
+
 Every house gets one small record of its street front: the type, the floors, the roof edge, the bay, the door, the garage. A record is read from street photos or guessed. `npm run pipeline -- fronts` makes the records and locks them as the `building-fronts` artifact. Every number is in `pipeline/fronts-config.ts`; the design is [the house fronts spec](../superpowers/specs/2026-12-24-house-fronts-design.html).
 
 ## Readings
@@ -86,7 +88,7 @@ Buildings that a tower file draws or replaces (`pipeline/towers/`) have no side 
 
 `readFronts` (`artifact.ts`) loads them all. Columns have the names of the TypeScript fields.
 
-A live build stops on a lock with no `building-fronts` entry, naming `fronts` and then `solids`, and on an entry made with `--hide`; a build from a scratch lock takes both and only warns, and a fixture build says nothing. `build` also stops on a report without its two numbers. It also stops when the lock's `building-outlines`, `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
+A lock with no `building-fronts` entry builds, with no front on any house and no warning; solids made with fronts are then refused, naming `solids`. A live build stops on an entry made with `--hide`; a build from a scratch lock takes it and only warns, and a fixture build says nothing. `build` also stops on a report without its two numbers. It also stops when the lock's `building-outlines`, `building-boxes`, `overture-buildings`, `datasf-parcels` or `ground-surface` is not the one recorded. Another streets, assessor, land-use, parcel or address file, code or config only warns, on live builds. Each message names `fronts`. The code hash covers `FRONTS_CODE_PATHS` (`pipeline/lib/version.ts`), the readings, the model and the tower files included. Commit a change to those before the run.
 
 ## Carving
 

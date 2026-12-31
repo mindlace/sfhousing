@@ -122,11 +122,9 @@ describe('building-fronts artifact', () => {
     ]);
   });
 
-  it('has a live build want fronts made with every reading', () => {
+  it('has a live build want fronts made with every reading, or none', () => {
     expect(frontsLiveProblem(withFronts(main()))).toBeNull();
-    expect(frontsLiveProblem(main())).toBe(
-      'no building-fronts in the lock: run npm run pipeline -- fronts, then npm run pipeline -- solids'
-    );
+    expect(frontsLiveProblem(main())).toBeNull();
     expect(frontsLiveProblem(withFronts(main(), frontsInputsOf(main(), CODE, ['3512'])))).toBe(
       'building-fronts were made with readings hidden: build them only from a scratch lock (--lock <path>)'
     );
@@ -206,11 +204,10 @@ describe('build and the building-fronts lock entry', () => {
     expect(await warnings(moved)).toEqual([expect.stringContaining('datasf-addresses')]);
   });
 
-  it('warns on a lock with none, naming the commands', async () => {
+  it('says nothing of a lock with none', async () => {
     const none = { sources: mini().sources.filter((s) => s.id !== FRONTS_ID) };
-    expect(await staleWarnings(none, LIDAR_LOCK.fixture, REPO)).toContain(
-      `no ${FRONTS_ID} artifact: no house has a front (run npm run pipeline -- fronts, then solids)`
-    );
+    const warnings = await staleWarnings(none, LIDAR_LOCK.fixture, REPO);
+    expect(warnings.filter((w) => w.includes(FRONTS_ID))).toEqual([]);
   });
 
   it.each(FRONTS_GATED)('stops before writing anything when %s moved', async (id) => {

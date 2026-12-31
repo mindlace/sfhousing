@@ -124,13 +124,13 @@ export function frontsLockProblem(lock: Lock): string | null {
 }
 
 /**
- * Why a live build that is not scratch cannot be made of the lock's fronts, or null: it has none,
- * and every house would go without one, or they were made with readings hidden, which only compares
- * guesses with photos. A malformed entry is frontsLockProblem's to report.
+ * Why a live build that is not scratch cannot be made of the lock's fronts, or null: they were made
+ * with readings hidden, which only compares guesses with photos. A lock with none builds. A
+ * malformed entry is frontsLockProblem's to report.
  */
 export function frontsLiveProblem(lock: Lock): string | null {
   const entry = entryOf(lock);
-  if (!entry) return `no ${FRONTS_ID} in the lock: ${HINT}, then npm run pipeline -- solids`;
+  if (!entry) return null;
   try {
     if (recordedOf(entry.upstreamVersion)('hide') === 'none') return null;
   } catch {

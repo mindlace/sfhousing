@@ -216,17 +216,14 @@ describe('opening', () => {
     expect(byId(ABOUT_ID.assumptions).querySelector('details')).toBeNull();
   });
 
-  it('credits the photos the house fronts were read from, and says most are estimated', async () => {
-    await setup();
+  it('says nothing of house fronts for a dataset with none', async () => {
+    const sources = manifest.sources.filter((s) => s.id !== 'building-fronts');
+    await setup({ manifest: { ...manifest, sources } });
     await openIt();
-    expect(byId(ABOUT_ID.data).textContent?.replace(/\s+/g, ' ')).toContain(
-      'House fronts are typical of their kind: some are read from photos, most are estimated.'
-    );
-    const credit = linkNamed(
-      'House fronts read from street photos by Mapillary contributors, CC BY-SA 4.0'
-    );
-    expect(credit.href).toBe('https://www.mapillary.com/');
-    expect(byId(ABOUT_ID.data).contains(credit)).toBe(true);
+    const data = byId(ABOUT_ID.data);
+    expect(data.textContent).toContain('Building outlines from');
+    expect(data.textContent).not.toMatch(/house fronts|mapillary/i);
+    expect(data.querySelector('a[href*="mapillary"]')).toBeNull();
   });
 
   it('traps Tab, closes on Escape and returns focus to the opener', async () => {

@@ -29,12 +29,7 @@ import { DECKS_ID, decksLockProblem, decksStaleWarnings } from '../lib/decks/art
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
-import {
-  FRONTS_ID,
-  frontsLiveProblem,
-  frontsLockProblem,
-  frontsStaleWarnings
-} from '../lib/fronts/artifact';
+import { frontsLiveProblem, frontsLockProblem, frontsStaleWarnings } from '../lib/fronts/artifact';
 import {
   GROUND_ID,
   groundFileOf,
@@ -153,12 +148,7 @@ export async function staleWarnings(
     }),
     ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot)),
     ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
-    ...(lock.sources.some((s) => s.id === FRONTS_ID)
-      ? frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
-      : [
-          `no ${FRONTS_ID} artifact: no house has a front ` +
-            '(run npm run pipeline -- fronts, then solids)'
-        ]),
+    ...frontsStaleWarnings(lock, await frontsCodeHash(repoRoot)),
     ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot))
   ];
 }
@@ -187,8 +177,8 @@ function artifactProblem(lock: Lock, isShipped: boolean, byName: boolean): strin
     // other decks its streets.
     missing(GROUND_ID, 'ground') ??
     groundLockProblem(lock) ??
-    // Fronts made for other footprints, lots, boxes or ground would not stand on their walls. Those
-    // that ship were made with every reading.
+    // Fronts made for other footprints, lots, boxes or ground would not stand on their walls. A
+    // dataset that ships may have none, but not some made with readings hidden.
     (isShipped ? frontsLiveProblem(lock) : null) ??
     frontsLockProblem(lock) ??
     // Solids derived from other footprints, parcels or boxes would draw the wrong buildings. Those
