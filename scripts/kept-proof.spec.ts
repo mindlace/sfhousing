@@ -146,6 +146,7 @@ describe('the runs', () => {
     expect(await run(o, 'boxes', 'base')).toBe(0);
     expect(await run(o, 'boxes', 'changed')).toBe(0);
     expect(await run(o, 'boxes', 'changed', { kept: own })).toBe(0);
+    expect(await run(o, 'boxes', 'changed', { kept: own })).toBe(0);
     expect(await run(o, 'solids', 'base')).toBe(0);
     expect(await run(o, 'solids', 'changed')).toBe(0);
     expect(await run(o, 'solids', 'changed', { code: ROOT })).toBe(0);
@@ -153,7 +154,7 @@ describe('the runs', () => {
 
   it('make only what changed, and all of it with a folder or code of their own', () => {
     expect(kept('boxes-changed')).toEqual(['boxes: 9 kept, 2 made']);
-    expect(kept('boxes-changed-own-store')).toEqual(['boxes: 0 kept, 11 made']);
+    expect(kept('boxes-changed-empty-store')).toEqual(['boxes: 0 kept, 11 made']);
     // b04 with its corner moved, and b10; then b01 and besri
     expect(kept('solids-changed')).toContain('solids-models: 0 kept, 2 made');
     expect(kept('solids-changed').at(-1)).toMatch(/^solids: 9 kept, 2 made$/);
@@ -163,6 +164,11 @@ describe('the runs', () => {
       'solids-models: 0 kept, 2 made',
       'solids: 4 kept, 7 made'
     ]);
+  });
+
+  it('are named by what the folder of their own held, and the second leaves the first', () => {
+    expect(kept('boxes-changed-empty-store')).toEqual(['boxes: 0 kept, 11 made']);
+    expect(kept('boxes-changed-filled-store')).toEqual(['boxes: 11 kept, 0 made']);
   });
 
   it('give the lock of the next step what it is held to', () => {
@@ -176,7 +182,7 @@ describe('the runs', () => {
   it('are equal, and compare exits 0', async () => {
     lines.splice(0);
     for (const [a, b] of [
-      ['boxes-changed', 'boxes-changed-own-store'],
+      ['boxes-changed', 'boxes-changed-empty-store'],
       ['solids-changed', 'solids-changed-other-code']
     ])
       expect(await main(['compare', runDir(a), runDir(b)], say)).toBe(0);
@@ -237,6 +243,58 @@ describe('the runs', () => {
     const args = ['compare', runDir('solids-changed'), other, '--without', 'mesh'];
     expect(await main(args, say)).toBe(0);
     expect(lines.join('\n')).toMatch(/every row the same, without mesh/);
+  });
+
+  it('with a column of another type exit 1 and name both types, also without mesh', async () => {
+    const as = (type: string, rest = '') =>
+      `SELECT * ${rest} REPLACE (round(ground_m)::${type} AS ground_m) FROM PIECES ${ORDER}`;
+    const whole = await altered('whole', as('INTEGER'));
+    const type = /ground_m is INTEGER in the first and DOUBLE in the second/;
+    for (const [name, rest, args] of [
+      ['double', '', []],
+      ['double-no-mesh', 'EXCLUDE (mesh)', ['--without', 'mesh']]
+    ] as const) {
+      const other = await altered(name, as('DOUBLE', rest));
+      lines.splice(0);
+      expect(await main(['compare', whole, other, ...args], say)).toBe(1);
+      expect(lines.join('\n')).toMatch(type);
+    }
+  });
+
+  it('with a type whose values cannot be held to the other exit 1 too', async () => {
+    const other = await altered(
+      'words',
+      `SELECT * REPLACE ('x' || ground_m AS ground_m) FROM PIECES ${ORDER}`
+    );
+    lines.splice(0);
+    expect(await main(['compare', runDir('solids-changed'), other], say)).toBe(1);
+    expect(lines.join('\n')).toMatch(/ground_m is \w+ in the first and VARCHAR in the second/);
+  });
+
+  it('with the columns in another order exit 1 and name the first, also without mesh', async () => {
+    const other = await altered(
+      'columns',
+      `SELECT ground_m, * EXCLUDE (mesh, ground_m) FROM PIECES ${ORDER}`
+    );
+    lines.splice(0);
+    const args = ['compare', runDir('solids-changed'), other, '--without', 'mesh'];
+    expect(await main(args, say)).toBe(1);
+    expect(lines.join('\n')).toMatch(/columns in another order, from \w+ \| ground_m on/);
+  });
+
+  it('with other files than each other are not compared, and the files are named', async () => {
+    const less = await altered('less', `SELECT * FROM PIECES ${ORDER}`);
+    const path = join(less, 'run.json');
+    const record = JSON.parse(readFileSync(path, 'utf8')) as RunRecord;
+    delete record.files[SOLIDS_FILES.fronts];
+    writeFileSync(path, JSON.stringify(record));
+    const named = `${SOLIDS_FILES.fronts} only in the`;
+    await expect(main(['compare', runDir('solids-changed'), less], say)).rejects.toThrow(
+      `${named} first`
+    );
+    await expect(main(['compare', less, runDir('solids-changed')], say)).rejects.toThrow(
+      `${named} second`
+    );
   });
 
   it('with the same rows in another order exit 1', async () => {

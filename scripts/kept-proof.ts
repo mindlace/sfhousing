@@ -13,13 +13,16 @@
 // `--kept` with another folder of kept results, and leaves <dir>/runs/<name>/ with its lock, its
 // files and what it said; `changed` needs `run boxes changed` before `run solids changed`.
 // `compare` holds two runs' files to each other by sha256 and then row by row; exit 1 on a
-// difference, each told by building, column and both values. Exit 2: it cannot run.
+// difference, each told by building, column and both values, and on columns of another type or in
+// another order, with `--without` too. Exit 2: it cannot run, also when the names of the runs' files
+// differ.
 // Neither pipeline/towers nor the live lock is ever written to.
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync
@@ -318,6 +321,15 @@ async function commandOf(step: Step, root: string): Promise<Command> {
   return ((await import(url)) as Record<string, Command>)[`${step}Command`];
 }
 
+/** What a folder of kept results is for a step: a run is a full one only on an empty one. */
+function storeName(kept: string, step: Step): string {
+  const own = (name: string) => name === step || name.startsWith(`${step}-`);
+  const filled =
+    existsSync(kept) &&
+    readdirSync(kept).some((name) => own(name) && readdirSync(join(kept, name)).length > 0);
+  return filled ? 'filled-store' : 'empty-store';
+}
+
 /** Runs one step on one of the locks; the step's exit code. */
 export async function run(
   o: ProofOpts,
@@ -325,7 +337,12 @@ export async function run(
   which: Which,
   { code, kept }: { code?: string; kept?: string } = {}
 ): Promise<number> {
-  const name = [step, which, ...(kept ? ['own-store'] : []), ...(code ? ['other-code'] : [])];
+  const name = [
+    step,
+    which,
+    ...(kept ? [storeName(resolve(kept), step)] : []),
+    ...(code ? ['other-code'] : [])
+  ];
   const dir = join(o.out, 'runs', name.join('-'));
   if (!existsSync(lockOf(o, which))) throw new Error(`no ${lockOf(o, which)}: run prepare first`);
   rmSync(dir, { recursive: true, force: true });
@@ -385,6 +402,10 @@ export interface FileComparison {
   rows: [number, number];
   /** The columns that only one of the two has. */
   onlyIn: [string[], string[]];
+  /** The columns of both whose types differ; their values are not held to each other. */
+  types: { name: string; a: string; b: string }[];
+  /** The first place where the columns of both stand in another order, or null. */
+  order: { a: string; b: string } | null;
   /** Of each row that differs, or that one of them lacks. */
   differing: {
     bid: string;
@@ -406,7 +427,10 @@ async function compareFiles(db: Duck, name: string, a: string, b: string): Promi
   const count = async (path: string) =>
     (await db.all<{ n: number }>(`SELECT count(*) AS n FROM ${from(path)}`))[0].n;
   const rows: [number, number] = [await count(a), await count(b)];
-  const same: FileComparison = { name, sha256, rows, onlyIn: [[], []], differing: [], moved: 0 };
+  const same: FileComparison = {
+    ...{ name, sha256, rows, onlyIn: [[], []], types: [], order: null },
+    ...{ differing: [], moved: 0 }
+  };
   if (sha256[0] === sha256[1]) return same;
 
   const typesOf = async (path: string) =>
@@ -424,7 +448,14 @@ async function compareFiles(db: Duck, name: string, a: string, b: string): Promi
   ];
   const keys = KEYS[name];
   if (!keys) throw new Error(`${name}: no key known for its rows`);
-  const both = [...ofA.keys()].filter((c) => ofB.has(c) && !keys.includes(c));
+  const shared = [...ofA.keys()].filter((c) => ofB.has(c));
+  const types = shared
+    .map((c) => ({ name: c, a: ofA.get(c)!, b: ofB.get(c)! }))
+    .filter((c) => c.a !== c.b);
+  const sharedB = [...ofB.keys()].filter((c) => ofA.has(c));
+  const at = shared.findIndex((c, i) => c !== sharedB[i]);
+  const order = at < 0 ? null : { a: shared[at], b: sharedB[at] };
+  const both = shared.filter((c) => !keys.includes(c) && ofA.get(c) === ofB.get(c));
   const table = async (as: string, path: string, types: Map<string, string>) => {
     const row = keys.map((k) => `coalesce(${k}::VARCHAR, 'none')`).join(" || ' ' || ");
     const columns = both.map((c) =>
@@ -461,7 +492,7 @@ async function compareFiles(db: Duck, name: string, a: string, b: string): Promi
         `SELECT count(*) AS moved FROM rows_a a JOIN rows_b b USING (key_of_row)
          WHERE a.at_row <> b.at_row`
       );
-  return { ...same, onlyIn, differing, moved };
+  return { ...same, onlyIn, types, order, differing, moved };
 }
 
 /** Each file that the two runs have, held to the other's. */
@@ -470,8 +501,13 @@ export async function compareRuns(a: string, b: string): Promise<FileComparison[
     (dir) => (JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as RunRecord).files
   );
   const names = Object.keys(ofA).sort();
-  if (names.join() !== Object.keys(ofB).sort().join())
-    throw new Error(`${a} and ${b} are not runs of the same step`);
+  const apart = [
+    ...names.filter((n) => !(n in ofB)).map((n) => `${n} only in the first`),
+    ...Object.keys(ofB)
+      .filter((n) => !(n in ofA))
+      .map((n) => `${n} only in the second`)
+  ];
+  if (apart.length) throw new Error(`${a} and ${b} hold other files: ${apart.join(', ')}`);
   const work = mkdtempSync(join(tmpdir(), 'sfh-kept-proof-'));
   const db = await openDuck();
   try {
@@ -501,6 +537,9 @@ function tell(f: FileComparison, without: string[], say: (line: string) => void)
     columns.map((name) => ({ name, of: i ? 'second' : 'first' }))
   );
   for (const { name, of } of missing) say(`  the column ${name} is only in the ${of}`);
+  for (const t of f.types)
+    say(`  the column ${t.name} is ${t.a} in the first and ${t.b} in the second, not compared`);
+  if (f.order) say(`  the columns in another order, from ${f.order.a} | ${f.order.b} on`);
   const lines = f.differing.flatMap(({ row, only, columns }) =>
     only
       ? [`  ${row}: only in the ${only}`]
@@ -520,6 +559,7 @@ function tell(f: FileComparison, without: string[], say: (line: string) => void)
     say(`  every row is there in both, ${f.moved} of them in another order`);
     return false;
   }
+  if (f.types.length || f.order) return false;
   if (!missing.length) {
     say('  every row the same, and the bytes are not');
     return false;

@@ -20,7 +20,7 @@
         <g class="node missing" id="n-outlines"><rect x="210" y="60" width="140" height="50"/><text x="280" y="85">outlines</text></g>
         <g class="node" id="n-boxes"><rect x="400" y="20" width="140" height="50"/><text x="470" y="45">boxes</text></g>
         <g class="node" id="n-build"><rect x="400" y="100" width="140" height="50"/><text x="470" y="125">build, simulation</text></g>
-        <g class="node" id="n-later"><rect x="590" y="20" width="160" height="50"/><text x="670" y="45">roofs, fronts, solids</text></g>
+        <g class="node" id="n-later"><rect x="590" y="20" width="160" height="50"/><text x="670" y="45">roofs, solids</text></g>
         <g class="edge" data-from="n-sources" data-to="n-outlines"><path d="M160 45L208 75"/></g>
         <g class="edge" data-from="n-answers" data-to="n-outlines"><path d="M160 125L208 95"/></g>
         <g class="edge" data-from="n-outlines" data-to="n-boxes"><path d="M350 75L398 45"/></g>
@@ -936,7 +936,6 @@ it('stops on a building that has no lot or is gone, naming the file', () =&gt; {
         <tr><th scope="row"><code>boxes</code></th><td><code>outlines</code></td><td><code>move-shapes place</code></td><td>54 minutes on a busy machine, with the fit</td></tr>
         <tr><th scope="row"><code>roofs</code></th><td><code>boxes</code></td><td>lots, faults and mending of shapes</td><td>hours</td></tr>
         <tr><th scope="row"><code>scripts/assay score</code></th><td><code>roofs</code>, mended shapes</td><td>nothing heavy</td><td>not measured for all; time 50 first</td></tr>
-        <tr><th scope="row"><code>fronts</code></th><td><code>boxes</code>, final shapes</td><td>nothing heavy</td><td>a few minutes</td></tr>
         <tr><th scope="row"><code>solids</code></th><td>all above</td><td>nothing heavy</td><td>not written down</td></tr>
         <tr><th scope="row"><code>build</code></th><td><code>solids</code></td><td>nothing</td><td>about 13 minutes</td></tr>
         <tr><th scope="row"><code>checks</code></th><td><code>build</code></td><td>pictures</td><td>about 4 minutes</td></tr>
@@ -994,15 +993,15 @@ it('stops on a building that has no lot or is gone, naming the file', () =&gt; {
   </section>
 
   <section id="sec-task-14">
-    <h2>Task 14: Fronts, solids, the build and the road lots</h2>
+    <h2>Task 14: Solids, the build and the road lots</h2>
     <p><strong>Files:</strong> Modify <code>pipeline/sources.lock.json</code>, <code>pipeline/enrichment/road-lots.json</code>, <code>docs/dev/road-lots.md</code>.</p>
     <ol>
-      <li id="t14-s1"><input type="checkbox"> Run <code>npm run pipeline -- fronts</code>. When the guesses miss a bar, run it with <code>--refit</code>, as <code>docs/dev/house-fronts.md</code> says. Compare its report with the locked one: houses with a front, and readings that no longer find their wall. Over 1% fewer readings used is a fault to find.</li>
+      <li id="t14-s1"><input type="checkbox"> Do not run <code>fronts</code>: <code>build</code> refuses a live lock that has <code>building-fronts</code>. Check that <code>pipeline/sources.lock.json</code> has no such entry, and take it out if it has.</li>
       <li id="t14-s2"><input type="checkbox"> Run <code>npm run pipeline -- solids</code>, then <code>npm run pipeline -- build</code>. Expected: the build stops at <code>road lots: …</code> if a <code>keep</code> row no longer fits.</li>
       <li id="t14-s3"><input type="checkbox"> Take out only the rows it names. After a build that passes, compare its <code>road-lots.csv</code> (<code>pipeline/.cache/derived/&lt;v&gt;/</code>) with that of main's version. Look at every lot that became road-like (about 11) on the 2023 photo and give each a verdict as in <code>docs/dev/road-lots.md</code>; one that is not a road gets a <code>keep</code> row. Build again.</li>
       <li id="t14-s4"><input type="checkbox"> Every invariant must pass, V48 included. For a quality rule or a pinned share that fails (V5, V11, V37, V43, V44 and the thresholds of <code>pipeline/lib/quality-rules/</code>), write down the old value, the new one and the cause. Move a limit only when the cause is a better outline, in a commit of its own that says so.</li>
       <li id="t14-s5"><input type="checkbox"> Run <code>npx tsx scripts/tower-report.ts pipeline/sources.lock.json</code>. Expected: only <code>score</code> and <code>support</code> among the reasons that a file is not drawn.</li>
-      <li id="t14-s6"><input type="checkbox"> Commit: <code>git commit -m "data(pipeline): fronts, solids and road lots on the new outlines"</code></li>
+      <li id="t14-s6"><input type="checkbox"> Commit: <code>git commit -m "data(pipeline): solids and road lots on the new outlines"</code></li>
     </ol>
   </section>
 

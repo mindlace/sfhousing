@@ -179,7 +179,7 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 
 | Changed                                                    | Run                                                                                                                                          |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `fronts`, `solids`, commit the lock, `build`                                                                              |
+| The roads (`fetch --only overture-roads --release <ov>`)   | `decks`, `ground`, `solids`, commit the lock, `build`                                                                                        |
 | The basemap or the USGS elevation                          | the same                                                                                                                                     |
 | The LiDAR lock                                             | `boxes`, `roofs`, `scripts/assay score --stale`, then the same                                                                               |
 | `DECKS`, `GROUND.grid`, or code in `DECKS_CODE_PATHS`      | the same, and for the fixture `decks --fixture`, `ground --fixture`, `fronts --fixture`, `solids --fixture`, `fixture --update-golden`       |
@@ -188,7 +188,7 @@ The report lists what no check can judge (`report.json`, `decks`), to look at by
 | `decks` gave new heights or edges                          | `npx tsx scripts/bridge-fit/cli.ts golden-gate --dataset <dir>`; the road line and the west chord in `golden-gate-sizes.ts` follow the decks |
 | `src/lib/map/bridges/`                                     | the same, and the pictures of `bridge-models.bench` ([map-perf.md](map-perf.md), "Bridge models")                                            |
 
-`ground` is needed only when `decks.json` moved; it is reused when not. `fronts` and then `solids` follow a new ground, whose pavements they read ([house-fronts.md](house-fronts.md)); `build` names them when they are due. After a `decks` run compare the ground grids: 1.6% of the length that goes into the ground's fill is a guess inside a measured line, and one that moves can move the ground (at (-122.42595, 37.78413), 1 m of deck moved it by 3 m).
+`ground` is needed only when `decks.json` moved; it is reused when not. `solids` follows a new ground; `build` names it when it is due. `build` refuses a live lock that has `building-fronts`, so `fronts` is not run there; in the fixture it reads its pavements from the ground and comes before `solids` ([house-fronts.md](house-fronts.md)). After a `decks` run compare the ground grids: 1.6% of the length that goes into the ground's fill is a guess inside a measured line, and one that moves can move the ground (at (-122.42595, 37.78413), 1 m of deck moved it by 3 m).
 
 ## Known limits
 
