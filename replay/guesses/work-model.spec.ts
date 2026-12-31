@@ -108,6 +108,11 @@ describe('the guess of work space', () => {
     expect(() => cellsOf({ market: none })).toThrow('no office vacancy is known in 2009-01');
   });
 
+  it('needs no vacancy of the January before the first year, which it does not read', () => {
+    const unknown = market(new Map([...VACANCY].filter(([year]) => year > 2003)));
+    expect(cellsOf({ market: unknown })).toEqual(cellsOf());
+  });
+
   it('draws one past year’s error a year, by a seed of its own', () => {
     const record = readings(wobbled());
     const { errors, ...fit } = workModelTerms(record, market(), '2005-01', 21).fit;

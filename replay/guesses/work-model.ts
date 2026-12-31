@@ -1,7 +1,7 @@
 /** A guess of the work space authorised: each year from the year before and the empty offices. */
 
 import { yearOf } from '../lib/days';
-import type { Market, Month, Reading } from '../lib/form';
+import type { Conditions, Market, Month, Reading } from '../lib/form';
 import { pick, seeded } from '../lib/random';
 import { irregularityOf } from '../measures/irregularity';
 import type { Runs } from '../score/score';
@@ -35,7 +35,7 @@ export interface WorkFit {
   errors: number[];
 }
 
-/** The pace model's fit takes any one condition of the market; here it was given the vacancy. */
+/** The pace model's fit takes any condition of the market; here it was given the vacancy. */
 const ofVacancy = ({ constant, lastYear, priceChange, errors }: PaceFit): WorkFit => ({
   line: LINE,
   constant,
@@ -55,7 +55,9 @@ function given(record: Reading[], market: Market, first: Month, years: number) {
   const targets = Array.from({ length: years }, (_, i) => start + i);
   const points = pointsOf(record);
   const { from, until } = yearsRead(points, start, start + years - 1);
-  const vacancy = januaries(market, from, until, 'office vacancy', (c) => c.officeVacancy);
+  // The market starts a January before the first year fitted or guessed, which only a change needs.
+  const vacancyOf = (c: Conditions) => c.officeVacancy;
+  const vacancy = januaries(market, from, until, 'office vacancy', vacancyOf, from + 1);
   return { targets, points, vacancy };
 }
 

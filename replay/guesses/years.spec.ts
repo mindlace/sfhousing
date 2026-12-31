@@ -267,11 +267,11 @@ describe('work space in the record’s own years', () => {
 describe('the committed record', () => {
   const { history, context } = theRecord(resolve(import.meta.dirname, '../..'));
 
-  it('gives each cell of the old lines the values it had, seed by seed', () => {
+  it('draws each line of homes the same whether or not the record says floor', () => {
     const seeds = Array.from({ length: 100 }, (_, i) => i + 1);
-    // Every line of work space needs floor, so without it only the old lines are left.
-    const old = { ...history, cannotSay: [...history.cannotSay, 'floor-area' as const] };
-    const was = drawnLines(old, context, seeds).cells;
+    // Every line of work space needs floor, so without it only the others are left.
+    const without = { ...history, cannotSay: [...history.cannotSay, 'floor-area' as const] };
+    const was = drawnLines(without, context, seeds).cells;
     const is = drawnLines(history, context, seeds).cells;
     expect([...was.keys()].filter((key) => key.startsWith('work/'))).toEqual([]);
     expect(was.size).toBeGreaterThan(300);

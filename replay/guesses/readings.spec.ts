@@ -4,7 +4,15 @@ import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runs } from '../score/score';
 import { theRecord } from '../record/sites';
-import { guessCode, keptGuesses, makeGuesses, MARKET_FILES } from './readings';
+import { measure } from '../measures';
+import {
+  guessCode,
+  keptGuesses,
+  makeGuesses,
+  MARKET_FILES,
+  paceTerms,
+  workTerms
+} from './readings';
 
 const FILES: Record<string, string> = {
   'replay/measures/one.ts': "import { a } from '../lib/a';",
@@ -113,5 +121,15 @@ describe('the guesses on the committed record', () => {
     expect(work).toHaveLength(21 + 2);
     expect(model.cells.has('pace/homes-authorised|2005')).toBe(true);
     for (const key of work) expect(drawn.cells.has(key)).toBe(true);
+  }, 60_000);
+
+  it('have terms of homes on each pace line and of work space on one', () => {
+    const readings = measure(history, { ...context, ranges: false });
+    const pace = paceTerms(repoRoot, readings, context);
+    expect(pace.length).toBeGreaterThan(0);
+    expect(pace.every(({ fit }) => fit.line.startsWith('pace/'))).toBe(true);
+    const { fit, without } = workTerms(repoRoot, readings, context);
+    expect(fit.line).toBe('work/authorised-all');
+    expect(without).toHaveLength(4);
   }, 60_000);
 });

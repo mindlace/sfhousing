@@ -14,10 +14,10 @@ import {
   keptGuesses,
   makeGuesses,
   paceTerms,
+  workTerms,
   type GuessId
 } from '../guesses/readings';
 import { paceModelGuess } from '../guesses/pace-model';
-import { workModelTerms } from '../guesses/work-model';
 import { monthsBetween, WINDOW, yearOf } from '../lib/days';
 import type { ReplayedHistory } from '../lib/form';
 import { recordedMarket } from '../market/recorded';
@@ -120,9 +120,6 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
   }
   const truth = measure(history, context);
   const check = startComparison(REPO_ROOT);
-  // The model of work space reads the market from the January before the window.
-  const market = recordedMarket(readSeries(REPO_ROOT), `${START_YEAR - 1}-01`);
-  const first = WINDOW.from.slice(0, 7);
   return {
     engine,
     seeds: count,
@@ -141,8 +138,8 @@ async function reportOf({ name, seeds: count, data }: Asked): Promise<ReportInpu
     totals: windowTotals({ truth, runs, record: originsOf(history), engine: origins }),
     startGap: check.gap,
     startCauses: check.causes,
-    paceModel: paceTerms(REPO_ROOT, history, context),
-    workModel: workModelTerms(truth, market, first, yearsOf(context).length)
+    paceModel: paceTerms(REPO_ROOT, truth, context),
+    workModel: workTerms(REPO_ROOT, truth, context)
   };
 }
 

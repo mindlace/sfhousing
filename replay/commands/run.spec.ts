@@ -73,10 +73,13 @@ vi.mock('../engines', async () => {
 });
 vi.mock('../guesses/readings', async (original) => {
   const runs = (id: string) => ({ id, cells: new Map(), cannotSay: [] });
+  const line = 'work/authorised-all';
+  const fit = { line, constant: 1200, lastYear: 0.1, officeVacancy: -34, errors: [] };
   return {
     ...(await original<typeof import('../guesses/readings')>()),
     keptGuesses: () => [runs('record-years'), runs('pace-model')],
-    paceTerms: () => []
+    paceTerms: () => [],
+    workTerms: () => ({ fit, without: [{ ...fit, lastYear: -0.1 }] })
   };
 });
 vi.mock('../market/recorded', () => ({
@@ -108,15 +111,6 @@ vi.mock('../guesses/pace-model', () => ({
       ),
       cannotSay: []
     };
-  }
-}));
-vi.mock('../guesses/work-model', () => ({
-  workModelTerms: (_record: unknown, market: { month(at: string): { at: string } }) => {
-    const line = 'work/authorised-all';
-    // The market of the test knows the month it starts in alone.
-    if (market.month('2004-01').at !== '2004-01') throw new Error('starts in another month');
-    const fit = { line, constant: 1200, lastYear: 0.1, officeVacancy: -34, errors: [] };
-    return { fit, without: [{ ...fit, lastYear: -0.1 }] };
   }
 }));
 vi.mock('../start/state', () => ({

@@ -26,21 +26,22 @@ export interface Point {
 interface Row {
   year: number;
   last: number;
-  change: number;
+  /** What the market gives for the year: a change in price, or for work space the vacancy. */
+  condition: number;
   root: number;
 }
 
-/** The years that have a value, a value the year before and a change in price. */
-function rowsOf(series: Point[], priceChange: Map<number, number>): Row[] {
+/** The years that have a value, a value the year before and a condition. */
+function rowsOf(series: Point[], conditions: Map<number, number>): Row[] {
   const values = new Map(series.map((p) => [p.year, p.value]));
   return [...series]
     .sort((a, b) => a.year - b.year)
     .flatMap(({ year, value }) => {
       const last = values.get(year - 1);
-      const change = priceChange.get(year);
-      return last === undefined || change === undefined
+      const condition = conditions.get(year);
+      return last === undefined || condition === undefined
         ? []
-        : { year, last: Math.sqrt(last), change, root: Math.sqrt(value) };
+        : { year, last: Math.sqrt(last), condition, root: Math.sqrt(value) };
     });
 }
 
@@ -57,10 +58,10 @@ function fit(rows: Row[], line: string): PaceFit {
   if (rows.length < LEAST_YEARS) {
     throw new Error(`${line}: ${rows.length} years are too few to fit`);
   }
-  if (rows.every((r) => r.change === rows[0].change)) {
+  if (rows.every((r) => r.condition === rows[0].condition)) {
     throw new Error(`${line}: what the market gives does not vary`);
   }
-  const terms = (['last', 'change', 'root'] as const).map((key) => {
+  const terms = (['last', 'condition', 'root'] as const).map((key) => {
     const values = rows.map((r) => r[key]);
     const middle = mean(values);
     return { middle, apart: values.map((v) => v - middle) };
@@ -73,18 +74,18 @@ function fit(rows: Row[], line: string): PaceFit {
     throw new Error(`${line}: last year's pace does not vary apart from the market`);
   }
   const lastYear = (xy * zz - zy * xz) / determinant;
-  const priceChange = (zy * xx - xy * xz) / determinant;
-  const constant = y.middle - lastYear * x.middle - priceChange * z.middle;
-  const errors = rows.map((r) => r.root - constant - lastYear * r.last - priceChange * r.change);
-  return { line, constant, lastYear, priceChange, errors };
+  const ofCondition = (zy * xx - xy * xz) / determinant;
+  const constant = y.middle - lastYear * x.middle - ofCondition * z.middle;
+  const errors = rows.map((r) => r.root - constant - lastYear * r.last - ofCondition * r.condition);
+  return { line, constant, lastYear, priceChange: ofCondition, errors };
 }
 
 export function fitPace(
   series: Point[],
-  priceChange: Map<number, number>,
+  conditions: Map<number, number>,
   line = 'a series'
 ): PaceFit {
-  return fit(rowsOf(series, priceChange), line);
+  return fit(rowsOf(series, conditions), line);
 }
 
 const STRETCH = 5;
@@ -96,10 +97,10 @@ const STRETCH = 5;
  */
 export function steadiness(
   series: Point[],
-  priceChange: Map<number, number>,
+  conditions: Map<number, number>,
   line = 'a series'
 ): PaceFit[] {
-  const rows = rowsOf(series, priceChange);
+  const rows = rowsOf(series, conditions);
   const years = series.map((p) => p.year);
   const first = Math.min(...years);
   const count = Math.floor((Math.max(...years) - first + 1) / STRETCH);
@@ -116,23 +117,25 @@ export function steadiness(
 const NOTHING_BUILT = { homesAuthorised: 0, homesCompleted: 0, homesRemoved: 0 };
 
 /**
- * What each January from `from` to `until` sees of a condition, by year; an error where it sees
- * none. The market is asked every month from the first of these.
+ * What each January from `from` to `until` sees of a condition, by year. The market is asked every
+ * month from the first of these. One that sees none is an error from the year `needed` on, and is
+ * left out before it.
  */
 export function januaries(
   market: Market,
   from: number,
   until: number,
   name: string,
-  read: (conditions: Conditions) => Known | null | undefined
+  read: (conditions: Conditions) => Known | null | undefined,
+  needed = from
 ): Map<number, number> {
   const seen = new Map<number, number>();
   for (let at: Month = `${from}-01`; at <= `${until}-01`; at = monthAt(at, 1)) {
     const conditions = market.month(at, NOTHING_BUILT);
     if (!at.endsWith('-01')) continue;
     const known = read(conditions);
-    if (!known) throw new Error(`no ${name} is known in ${at}`);
-    seen.set(yearOf(at), known.value);
+    if (known) seen.set(yearOf(at), known.value);
+    else if (yearOf(at) >= needed) throw new Error(`no ${name} is known in ${at}`);
   }
   return seen;
 }
