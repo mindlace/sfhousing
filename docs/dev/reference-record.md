@@ -1830,10 +1830,10 @@ The unit is gross square feet without parking. Parking is kept apart and is in n
 | `things`   | A new building after its work (`side: 'after'`) or a demolished one before it (`side: 'before'`): `total`, `byUse`, `parking`, `flags`, and `none` where it has none |  19,154 |
 | `jobs`     | One job of floor area or use: what it `added` and `removed` by use, and what it `moved` from one use to another                                                      |  21,817 |
 | `projects` | An open project with no building yet: Planning's floor `after` and `before`                                                                                          |   3,840 |
-| `lots`     | What stood on a lot in spring 2023, by its shapes                                                                                                                    | 149,476 |
+| `lots`     | What stood on a lot in spring 2023, by its shapes: `squareFeet`, `low` and `high` alone                                                                              | 149,476 |
 | `spreads`  | How far off each source is ("How far off" below)                                                                                                                     |         |
 
-A size (`Amount`) is `squareFeet`, `low`, `high`, `mark` (`stated` where a source gives the figure as it stands, a tax roll too, else `estimated`), `source`, and `from`, the ids of the figures or lots it rests on. A use or a move that takes a building's whole total has the source `one-use` or `whole-building`, and `basis` names what gave that total. The uses are the history's seven and `unknown`, and add up to the total. No size has a width of 0.
+A size (`Amount`) is `squareFeet`, `low`, `high`, `mark` (`stated` where a source gives the figure as it stands, a tax roll too, else `estimated`), `source`, and `from`, the ids of the figures or lots it rests on. A use or a move that takes a building's whole total has the source `one-use` or `whole-building`, and `basis` names what gave that total. The uses are the history's seven and `unknown`, and add up to the total. No size has a width of 0. A lot is no `Amount`: it has no source, and `rangeOfSum` does not take it.
 
 Finished in 2005 to 2025, with a size:
 
@@ -1845,7 +1845,7 @@ Finished in 2005 to 2025, with a size:
 | Taken out by jobs    |                - |     813,091 |
 | Demolished           |              662 |   6,822,590 |
 
-These sums leave out all that has no size ("Coverage" below), so they are too low by an amount that is not known. `sizes report` prints them by year and use, with a low and a high; `sizes show <permit>` prints one with every source it was held to.
+These sums leave out all that has no size ("Coverage" below), so they are too low by an amount that is not known. `sizes report` prints them by year and use, with a low and a high; `sizes show permit:<number>` prints one with every source it was held to.
 
 ### Where a size comes from
 
@@ -1874,43 +1874,50 @@ The first source that applies is used. The others are held to it: where the rang
 
 In Planning's columns, where one use falls and another grows, the smaller of the two is moved and only the rest is added or removed.
 
+The whole building is moved only by a job that every use leaves, that has no figure, and that Jev does not find to be of a part. Its size is what the job's words or Planning's figure for it alone give of the whole, else the last roll before the work or the shape. It gets none:
+
+- where no source sizes the building, or the lot holds more than one;
+- where another work of the same job of the history moves the building already;
+- for a size read off the lot, where the roll shows a use that the job does not change, or a second job makes the same change there.
+
 **By use.** Planning's columns, in proportion. Without them: what the City's office approval and the words give, with the rest to the one use left; one use alone; for homes over shops, shops at 0.397 of the footprint (0.136 to 0.987, on 127 buildings) and homes the rest; else `unknown`. The hotel and housing of a hotel go by how its rooms are let ("The five questions" below). A use that only an occupancy code names gets no floor (`code-only-use`): S-2 is the garage as well as the warehouse.
 
 ### How far off
 
-Each source is measured against Planning's figure on clean buildings: finished, alone on their lots and in their case, with a column for each use. `sizes spreads` prints the table. Low and high are the 10th and 90th centile of source over truth, so a size's range is its value over the high to its value over the low.
+Each source is measured against another figure of the same floor ("held to" below). Where that is Planning's, it is on clean buildings: finished, alone on their lots and in their case, with a column for each use. A share of a case can only be held to the roll, and what is read of added floor to the words of jobs of one permit, so those rows say how far two weaker figures are apart. `sizes spreads` prints the table. Low and high are the 10th and 90th centile of source over truth, so a size's range is its value over the high to its value over the low.
 
-| Source                                           |  On | Middle |   Low |  High | Truth over sizes, summed |
-| ------------------------------------------------ | --: | -----: | ----: | ----: | -----------------------: |
-| Roll, homes only                                 | 270 |  0.916 | 0.624 | 1.358 |                    1.072 |
-| Roll, other                                      | 166 |  0.947 | 0.650 | 1.209 |                    1.102 |
-| Shape, homes only                                | 279 |  1.000 | 0.636 | 1.596 |                    0.953 |
-| Shape, other                                     | 192 |  1.000 | 0.708 | 1.397 |                    0.964 |
-| Part of the shape on a lot of several            |  18 |  0.775 | 0.422 | 1.596 |                    1.347 |
-| Footprint times stories, homes only              | 287 |  1.160 | 0.688 | 1.894 |                    0.903 |
-| Footprint times stories, other                   | 197 |  1.277 | 0.896 | 1.860 |                    0.921 |
-| Share of a case, by shapes                       |  11 |  1.123 | 0.636 | 1.596 |                    0.849 |
-| Share of a case, by homes or stories stated      |  11 |  1.156 | 0.636 | 1.661 |                    0.849 |
-| Office approval                                  |  14 |  1.000 | 0.743 | 1.028 |                    1.099 |
-| Words, of added floor                            | 372 |  1.000 | 0.245 | 1.342 |                    1.115 |
-| Added stories times footprint                    | 199 |  2.277 | 0.889 | 14.08 |                    0.939 |
-| Growth of the rolls, of added floor              | 309 |  1.602 | 0.942 | 10.81 |                    0.841 |
-| Growth of the rolls, of a garage made into homes | 109 |  1.010 | 0.671 | 2.279 |                    0.844 |
+| Source                                           | Held to                                     |  On | Middle |   Low |  High | Truth over sizes, summed |
+| ------------------------------------------------ | ------------------------------------------- | --: | -----: | ----: | ----: | -----------------------: |
+| Roll, homes only                                 | Planning                                    | 270 |  0.916 | 0.624 | 1.358 |                    1.072 |
+| Roll, other                                      | Planning                                    | 166 |  0.947 | 0.650 | 1.209 |                    1.102 |
+| Shape, homes only                                | Planning                                    | 279 |  1.000 | 0.636 | 1.596 |                    0.953 |
+| Shape, other                                     | Planning                                    | 192 |  1.000 | 0.708 | 1.397 |                    0.964 |
+| Part of the shape on a lot of several            | Planning                                    |  18 |  0.775 | 0.422 | 1.596 |                    1.347 |
+| Footprint times stories, homes only              | Planning                                    | 287 |  1.160 | 0.688 | 1.894 |                    0.903 |
+| Footprint times stories, other                   | Planning                                    | 197 |  1.277 | 0.896 | 1.860 |                    0.921 |
+| Share of a case, by shapes                       | the tax roll                                |  11 |  1.123 | 0.636 | 1.596 |                    0.849 |
+| Share of a case, by homes or stories stated      | the tax roll                                |  11 |  1.156 | 0.636 | 1.661 |                    0.849 |
+| Office approval                                  | Planning                                    |  14 |  1.000 | 0.743 | 1.028 |                    1.099 |
+| Words, of added floor                            | Planning's change, over jobs                | 372 |  1.000 | 0.245 | 1.342 |                    1.115 |
+| Added stories times footprint                    | the words, over jobs                        | 199 |  2.277 | 0.889 | 14.08 |                    0.939 |
+| Growth of the rolls, of added floor              | the words, over jobs                        | 309 |  1.602 | 0.942 | 10.81 |                    0.841 |
+| Growth of the rolls, of a garage made into homes | the words, else Planning's homes, over jobs | 109 |  1.010 | 0.671 | 2.279 |                    0.844 |
 
 - Planning's own error, from how the roll, the shape and Planning differ among themselves, is 0.223 for homes only and 0.174 for others on a log scale. Its range is 1.28 of those either way: about a quarter down and a third up, or a fifth and a quarter.
 - A source with a middle that is not 1 is divided by it where it is a measure (shape, footprint, stories, growth). The roll and the parts of a shape stay as read.
 - **Few buildings stand behind some.** The two shares rest on 11, the office approvals on 14 and the parts of a shape on 18. On fewer than 30, a share or a part is given a range no narrower than the shape's.
-- **A part of a shape on a lot of several reads low**: the middle one is 0.78 of Planning's figure, and where it was measured the truth added up to 1.35 times the sizes. 759 finished buildings have such a size, 15.5 million square feet; `rangeOfSum` gives 14.9 to 27.8 million for them. The size stays as read, and the range has the lean.
+- **A part of a shape on a lot of several reads low**: the middle one is 0.78 of Planning's figure, and where it was measured the truth added up to 1.35 times the sizes. 759 finished buildings have such a size, 44 of them a part of a footprint, 15.5 million square feet; `rangeOfSum` gives 14.9 to 27.8 million for them. The size stays as read, and the range has the lean.
 
-The City's energy reports are a check and never a source: a finished building alone on its lots whose reports are over three times its size, or under a third, has the flag `energy-far` (11).
+The City's energy reports are a check and never a source: a finished building alone on its lots has the flag `energy-far` (11) where every report there, and their sum, is over three times its size or under a third, once divided by 1.184, what such reports are over Planning's figure. So the line is at about 3.6 times and 0.4.
 
 ### What sets a source aside
 
 Sharing a lot is not enough: a case sizes a permit only where the grouping ties the two, the case names the permit, or the question `case` finds that they are of one work.
 
-**Planning's figure** is not used:
+A case that ties to a permit by a lot alone is asked about only where the permit has no case of its own.
 
-- where a column is under 300 square feet: some hold the count of homes;
+**Planning's figure.** A column under 300 square feet is left out, since some hold the count of homes, and the rest of the figure stays (`planning-set-aside`). The whole figure is not used:
+
 - where the case has over 1.25 times the homes of its buildings, so that one is missing from the history (`buildings-missing`). Two exceptions: where its homes are just those of one of the buildings, the figure is that one's alone; and a new home beside one that stays gets the floor after less the floor before, on the assumption that the case is of both;
 - where the building has homes and the case no column for them;
 - where a building of 10 homes or more would have under 260 or over 1,976 square feet of housing a home, the middle 98% of the clean ones. Over it, it is kept where Planning has the same homes (`planning-over-band`);
@@ -1919,7 +1926,7 @@ Sharing a lot is not enough: a case sizes a permit only where the grouping ties 
 
 **What is read off a lot** (roll, shape, footprint) is not used where the permit's cost speaks against it: more than 4 times past either end of the dollars a square foot of the clean buildings (38 to 546 for permits filed in the 2000s, 78 to 635 in the 2010s, 46 to 630 for all other years). The 4 is chosen, not measured. Where the roll and the shape agree, the cost is not asked. A roll with too much or too little housing a home gives way to a shape that fits. A shape must be 1.7 m a story on the mean, or, from 10 stories, 3 m a story at its highest point; those two are chosen too, and of 12 towers let in by them that another source sizes, 7 are in the range.
 
-**Of a job**, a figure that the cost could not have built gives way to the next source that it could. Where there is none, over 10,000 square feet are not added at all (`cost-too-low`), and a smaller job keeps its figure with a low of 0 (`cost-apart`), since a small job's cost is often stated low.
+**Of a job**, a figure that the cost could not have built gives way to the next source that it could. Where there is none, over 10,000 square feet are not added at all (`cost-too-low`), and a smaller job keeps a figure of Planning's or of its words with a low of 0 (`cost-apart`), since a small job's cost is often stated low. Added stories and the growth of the rolls are never used where the cost denies them.
 
 **A garage made into homes** with no figure goes by what the rolls grew, but only where every permit of the job surely adds no floor, and nothing else was finished on the lot between the two rolls. That sizes 529 jobs, 376,147 square feet.
 
@@ -1947,7 +1954,7 @@ Asked of Jev by `sizes <name> ask`, kept in `reference/data/sizes-answers/<name>
 
 What a bar lets in wrongly and leaves out wrongly, by the readings, each weighed by the answers it stands for (in brackets the weight; `unsure` readings and those picked by hand move no bar):
 
-| Bar                    |  Bar |                 Let in |     Wrongly let in |  Wrongly left out |
+| Question               |  Bar |                 Let in |     Wrongly let in |  Wrongly left out |
 | ---------------------- | ---: | ---------------------: | -----------------: | ----------------: |
 | `case`                 | 0.85 |         32 (886 pairs) |       1 (32 pairs) |    50 (975 pairs) |
 | `rooms`                | 0.45 |    147 (1,906 answers) |   23 (272 answers) |   9 (134 answers) |
@@ -1958,8 +1965,8 @@ What a bar lets in wrongly and leaves out wrongly, by the readings, each weighed
 
 - **`case`** is set at 95 of 100 right, not at an even balance: a permit left out goes to its next source, a wrong case gives it another project's size. The bar costs a little over half of the right pairs. It has no second bar for a "no": a case that the grouping ties to the permit stays.
 - **`floor`** cancels in a total and not in a pair. From 0.15 to 0.75 the answer is `unsure`: there the history's own join stands, and of two jobs that may be one floor the smaller has a low of 0.
-- **`whole`** has no bar for a yes. At 0.80, 75 of 100 were right, and at 0.90, 94 of 100, but on 9 readings; a bar must rest on 15 that are right. So it says only `no`, under 0.65 (2.7% of those are wrong), and `unsure`: 2,321 and 566. A `no` with no figure has no size (`part-of-building-not-said`). An `unsure` job whose uses all change has the building's whole size with a low of 0: 89 jobs, 1.5 million square feet. By the readings about 64 of 100 of the unsure are whole, so their sum at face value is too high.
-- `whole` shows the Planning case that `case` chose. **When the bar or the answers of `case` change, ask `whole` again after `case`.** Until then the jobs touched read as `unsure`, and no test tells of those that nobody read by hand.
+- **`whole`** has no bar for a yes. At 0.80, 75 of 100 were right, and at 0.90, 94 of 100, but on 9 readings; a bar must rest on 15 that are right. So it says only `no`, under 0.65 (2.7% of those are wrong), and `unsure`: 2,321 and 566. A `no` with no figure has no size (`part-of-building-not-said`). An `unsure` job whose uses all change may get the building's whole size, with a low of 0 ("Where a size comes from" above): 89 jobs did, 1.5 million square feet. By the readings about 64 of 100 of the unsure are whole, so their sum at face value is too high.
+- `whole` shows the Planning case that `case` chose. **When the bar or the answers of `case` change, ask `whole` again after `case`.** Until then `sizes`, `sizes --check` and `sizes known` exit 2 and name it: the case is in what Jev was shown, so those requests have no answer.
 
 ### Sizes read by hand
 
@@ -2003,7 +2010,7 @@ Finished in 2005 to 2025, with a total, against the share that was asked for. No
 | Demolitions, other uses only      |    610 |         323 | 53.0% | 65% |         57.4% |   - |
 | Demolitions, no use found         |    171 |          67 | 39.2% |   - |         70.1% |   - |
 
-Of all finished jobs that count, 7,552 of 16,354 (46.2%) have a size, with 72.2% of the cost. Of the open ones it is 2,431 of 5,351.
+Of the finished jobs of all years that count, 7,552 of 16,354 (46.2%) have a size, with 72.2% of the cost. Of the open ones it is 2,431 of 5,351.
 
 Why the buildings have none:
 
@@ -2020,7 +2027,12 @@ Of the 287 demolitions of other uses with none, 218 stood on a lot with somethin
 
 ### Adding sizes up
 
-Use `rangeOfSum(amounts, spreads)` (`reference/sizes/range.ts`). It adds what the sizes are off by as separate errors, and puts each source's lean on top. Never add the lows and the highs of many. The uses of one building, or the parts of one job, err together: make them one with `asOne` first.
+Use `rangeOfSum(amounts, spreads)` (`reference/sizes/range.ts`). It adds what the sizes are off by as separate errors, and puts each source's lean on top. Never add the lows and the highs of many. The uses of one building, or the parts of one job, err together: give them as a list among the amounts.
+
+A low of 0 has two meanings, and the function tells them apart by the source:
+
+- **The floor may not be there at all**: a building that may not have moved whole, a plan with a flag, a figure that the cost denies, floor that another job may have made. All of it goes out of the sum's low. The 61 whole buildings that finished jobs of 2005 to 2025 may have moved are 0.86 million square feet, from 0 to 1.06; the flagged plans are 36.7 million, from 0 to 37.9. By the readings of `whole`, about 64 of 100 such buildings did move whole.
+- **A part of a whole that is right**: a demolition's part of a case or of a cleared lot, or of what several uses lost to several others. What one has too much another has too little, so these are separate errors like any other.
 
 Leave out things with `sameAs`, jobs with `notCounted`, and whatever the history has as `ended` (3,330 buildings and 1,369 demolitions, some with a size). Then the flags, for whoever sums:
 
@@ -2036,18 +2048,19 @@ Leave out things with `sameAs`, jobs with `notCounted`, and whatever the history
 | `planning-over-band`, `planning-more-homes`, `over-lot-shape`                                                         | 9, 3 and 1 buildings                       | May be too large                                                                                                      |
 | `planning-set-aside`, `planning-not-shared`, `lot-set-aside`, `footprint-set-aside`, `lot-outside-band`, `energy-far` | `sizes report` counts them                 | What was passed over or is far off: read `sizes show` before trusting one alone                                       |
 
-**Plans** (`projects`) are only for what has no building yet. A plan with the very floor of a building on one of its lots, or of a later plan there, is left out (49). Beside any other building or later plan it stays, with a low of 0 and a flag, since nothing says whether the site has room for both: `built-on-lot` (371 plans, 26.0 million square feet after the work) and `later-plan-on-lot` (278, 14.0 million), 603 plans in all. Who sums has to choose. The other 3,237 have 111.1 million.
+**Plans** (`projects`) are only for what has no building yet. A plan within 2% of the floor of a building on one of its lots, or of a later plan there, is left out (49). A building counts here where it is open or was finished after the plan was filed, a later plan where it has at least a quarter of the plan's floor. Beside any other of those the plan stays, with a low of 0 and a flag, since nothing says whether the site has room for both: `built-on-lot` (371 plans, 26.0 million square feet after the work) and `later-plan-on-lot` (278, 14.0 million), 603 plans in all. Who sums has to choose. The other 3,237 have 111.1 million.
 
 ### What stays unknown
 
 - **As approved, not as built.** Planning's columns and the City's office approvals are what was proposed or allowed. Nothing says how far the building differs, but where the roll or the shape is far off.
-- **Open and given-up buildings.** 726 of 1,356 open buildings have a size, all but those on a roll as proposed. A planned building or a garage made into homes with no figure has no estimate: 4,039 jobs with such a garage have no size for it.
+- **Open and given-up buildings.** 726 of 1,356 open buildings have a size, as proposed but for the 99 that go by a roll. A planned building or a garage made into homes with no figure has no estimate: 4,039 jobs with such a garage have no size for it.
 - **300 Toni Stone** (`permit:201910073785`) stands and is in use, but no source gives a completion, so it is open here and in no yearly total. Only the roll of 2025 gives its size: 319,119 (263,953 to 491,103), uses `unknown`.
 - **Uses.** 298 buildings hold 17.4 million square feet of `unknown`, 83 of them finished in 2005 to 2025 with 7.2 million. Nothing splits them.
 - **Part of a building.** 6,396 jobs change a use or a garage by an amount that nothing states.
 - **Lots redrawn.** 869 buildings and 525 demolitions are on no lot of today, nearly all finished before 2005 or still open.
 - **Demolished buildings** that were gone before the first roll of 2007.
 - **Garage areas** beside a building whose total is not Planning's.
+- **A school building of four stories on a campus**, 2455 Golden Gate Avenue (`permit:201008068321`): 719,170, a part by stories of all that stands on the lot (450,608 to 1,705,407, `lot-shared`). Doubtful.
 
 ### The files and their key
 
@@ -2061,12 +2074,13 @@ Leave out things with `sameAs`, jobs with `notCounted`, and whatever the history
 
 The key (`reference/sizes/key.ts`, `key --files sizes`) covers the evidence's, the lots' and the history's keys, the files above but the made ones, the code, the question tables, the hand-read sets and the hand sizes. `reference/known/sizes-blind.json` is in no key. The step needs the checkout alone; the signoff step `reference:sizes` runs `sizes --check` when `reference/` or the dataset's inputs change.
 
-| What changed                                                                                                                            | Run, in this order                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The tax roll, the building solids or the boxes in `pipeline/sources.lock.json`; `reference/data/lots/`; the lots that the history names | `sizes lots` (raw cache), then `sizes`                                                           |
-| The history, the groups, the code, a hand file                                                                                          | `sizes`; exit 2 names each question that has requests with no answer                             |
-| A question or what it shows                                                                                                             | `jev with-key -- npx tsx reference/cli.ts sizes <name> ask`, `case` before `whole`, then `sizes` |
-| A bar                                                                                                                                   | `sizes`; for `case`, `sizes whole ask` first                                                     |
+| What changed                                                                                                                               | Run, in this order                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| The tax roll, the building solids or the boxes in `pipeline/sources.lock.json`; `reference/data/lots/`; the lots that the history names    | `sizes lots` (raw cache), then `sizes`                                                           |
+| The history, the groups, the code, a hand file                                                                                             | `sizes`; exit 2 names each question that has requests with no answer                             |
+| A question or what it shows                                                                                                                | `jev with-key -- npx tsx reference/cli.ts sizes <name> ask`, `case` before `whole`, then `sizes` |
+| The City's lot file and with it `reference/data/lots/`, or a newer energy report (drop its entry from `reference/sizes/sources.lock.json`) | `sizes fetch`, beside the rows above                                                             |
+| A bar                                                                                                                                      | `sizes`; for `case`, `jev with-key -- npx tsx reference/cli.ts sizes whole ask` first            |
 
 Before it writes, the step traces every size: each id is in an input, the uses add up, each thing and job is there once, no case or lot gives out more than it has. A fault stops it, exit 1. Commit the data in a commit of its own. Neither the dataset nor the history page reads the sizes, so neither needs a rebuild.
 

@@ -572,18 +572,36 @@ part 4 of the construction record's spec.
 The record now has the size of each building, demolition and job in square feet by use, made in
 [reference-record.md](reference-record.md#sizes). The replay reads none of it yet. Part 4 reads:
 
-- **`readSizes(dataDir)`** (`reference/sizes/read.ts`): `things` by id, `jobs`, `projects` by
-  project, `lots` by lot, and `spreads`. The step's code (`reference/sizes/step.ts` and what makes
-  the sizes) is not needed.
+- **`readSizes(dataDir)`** (`reference/sizes/read.ts`), with `reference/data`: `things` by id,
+  `jobs`, `projects` by project, `lots` by lot, `spreads`, and `key`, which a check for stale files
+  can hold on to. The step's code (`reference/sizes/step.ts` and what makes the sizes) is not
+  needed.
 - **`rangeOfSum(amounts, spreads)`** (`reference/sizes/range.ts`) for every total with a low and a
-  high. The uses of one building, or the parts of one job, go through `asOne` first, since they are
-  wrong together. Adding the lows and the highs of many gives a range that is far too wide.
+  high. The uses of one building, or the parts of one job, go in as a list, since they are wrong
+  together. Adding the lows and the highs of many gives a range that is far too wide. Floor that may
+  not be there at all goes out of the low whole, so the low of a sum with flagged plans or doubtful
+  moves says little: sum those apart, and say so.
 - **`things` and `jobs`** for the floor finished, taken down, added, removed and moved each year.
-  The days and states are the history's. Floor made for a use is added plus moved to it, floor lost
-  is removed plus moved from it; moved floor is neither built nor demolished.
+  Floor made for a use is added plus moved to it, floor lost is removed plus moved from it; moved
+  floor is neither built nor demolished.
 - **`projects`** for work under way that has no building yet.
-- **`lots`** for the lots of the start that have no area on the roll. It is what stood in spring
-  2023, so a lot rebuilt since 2005 shows the new building.
+- **`lots`** for the lots of the start that have no area on the roll. A row is `squareFeet`, `low`
+  and `high` alone, no `Amount`, so `rangeOfSum` does not take it. It is what stood in spring 2023,
+  so a lot rebuilt since 2005 shows the new building. Every lot is read at 4.10 m a floor, that of
+  buildings with other uses than homes, so homes read about 14% low. Where several lots share one
+  outline, only the first has a row.
+
+How to join them to the history:
+
+- `things` have the history's ids (`permit:201910073785`) and no state or day: take both from the
+  history. A job's `id` and `permits` are numbers alone (`201910073785`), and it has its `state`.
+- **The sizes' jobs are not the history's.** 150 join several jobs of `wholeJobs`, and some of those
+  are parted, so 158 of the history's counted permits are no job's `id`. Look a job up by any of its
+  `permits`.
+- **23 finished jobs have permits completed in different years.** One rule has to say which year is
+  the job's; `sizes report` takes the last.
+- What counts and what does not (below) wants to be one function that every reader of the replay
+  shares, or two of them will differ.
 
 What must not go into a total:
 
@@ -607,7 +625,7 @@ What part 4 has to decide or work out:
 - **`unknown` use.** 7.2 million of the 74.3 million square feet built in 2005 to 2025 are in
   buildings whose uses nothing splits. A score by use needs a line for it.
 - **Approved is not built.** 758 finished buildings, a third of all the floor of those sized, have
-  Planning's figure as approved.
+  Planning's figure as approved, whole. Another 241 have a share of one, 6.7 million square feet.
 
 ## The files
 
