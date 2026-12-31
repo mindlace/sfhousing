@@ -2,6 +2,7 @@
 
 import { FLOOR_USES } from '../../../reference/lib/uses';
 import type { FamilyModule, UnsureWork } from '../../lib/form';
+import type { MeasuredLine } from '../unit';
 import { flowReadings, moveItems, type Place } from './counted';
 import { USE_NAMES } from './pace';
 
@@ -54,13 +55,14 @@ const LINES: MoveLine[] = [
 ];
 
 export const moves: FamilyModule = {
-  lines: LINES.map(({ id, title, by }) => ({
+  lines: LINES.map(({ id, title, by, count }): MeasuredLine => ({
     id: `work/${id}`,
     family: 'work',
     title: `${title}, ${by === 'year' ? 'by year' : 'a year, by group of years'}`,
     yearly: by === 'year',
     manyRecords: false,
-    needs: ['floor-area', 'floor-jobs']
+    needs: ['floor-area', 'floor-jobs'],
+    ...(!count && { unit: 'square feet' })
   })),
   read(history, context) {
     return LINES.flatMap(({ id, move, by, count, unsure }) =>

@@ -6,7 +6,6 @@ import type {
   DatedEvent,
   FamilyModule,
   IsoDay,
-  Line,
   OfficeApproval,
   Reading,
   ReplayedHistory,
@@ -14,6 +13,7 @@ import type {
 } from '../../lib/form';
 import { firstOutcome } from '../incidence';
 import { ranged, reading, yearlyFlow, yearsOf, type Claim } from '../ranges';
+import type { MeasuredLine } from '../unit';
 import { YEAR_GROUPS } from './counted';
 
 const APPROVED = 'work/office-approved';
@@ -100,7 +100,7 @@ function readShares({ officeApprovals = [], until }: ReplayedHistory, days: Days
   );
 }
 
-const line = (id: string, title: string, yearly: boolean): Line => ({
+const line = (id: string, title: string, yearly: boolean): MeasuredLine => ({
   id,
   family: 'work',
   title,
@@ -109,9 +109,14 @@ const line = (id: string, title: string, yearly: boolean): Line => ({
   needs: NEEDS
 });
 
+const SQUARE_FEET_APPROVED: MeasuredLine = {
+  ...line(APPROVED, 'Square feet of offices approved, by year', true),
+  unit: 'square feet'
+};
+
 export const approvals: FamilyModule = {
   lines: [
-    line(APPROVED, 'Square feet of offices approved, by year', true),
+    SQUARE_FEET_APPROVED,
     ...SHARES.map(({ id, says }) =>
       line(
         `work/office-${id}`,

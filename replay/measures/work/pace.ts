@@ -1,7 +1,8 @@
 /** Square feet by use, authorised, completed, added and demolished, and how many buildings. */
 
 import { FLOOR_USES, WORK_USES, type FloorUse } from '../../../reference/lib/uses';
-import type { CannotSay, FamilyModule, Line } from '../../lib/form';
+import type { CannotSay, FamilyModule } from '../../lib/form';
+import type { MeasuredLine } from '../unit';
 import { FEW, floorItems, flowReadings, type FloorStep } from './counted';
 
 /** Each use in the words of a title. */
@@ -52,7 +53,7 @@ const STEPS: { step: FloorStep; says: string; needs: CannotSay[] }[] = [
 const needsOf = (step: FloorStep, needs: CannotSay[], column: string): CannotSay[] =>
   column === 'housing' && (step === 'authorised' || step === 'completed') ? [] : needs;
 
-const line = (id: string, title: string, yearly: boolean, needs: CannotSay[]): Line => ({
+const line = (id: string, title: string, yearly: boolean, needs: CannotSay[]): MeasuredLine => ({
   id: `work/${id}`,
   family: 'work',
   title,
@@ -84,14 +85,15 @@ const COUNTS: {
 export const pace: FamilyModule = {
   lines: [
     ...STEPS.flatMap(({ step, says, needs }) =>
-      COLUMNS.map(({ id, name, by }) =>
-        line(
+      COLUMNS.map(({ id, name, by }) => ({
+        ...line(
           `${step}-${id}`,
           `Square feet of ${name} ${says}, ${by === 'year' ? 'by year' : 'a year, by group of years'}`,
           by === 'year',
           needsOf(step, needs, id)
-        )
-      )
+        ),
+        unit: 'square feet' as const
+      }))
     ),
     ...COUNTS.map(({ id, title, step }) =>
       line(id, `${title}, by year`, true, STEPS.find((s) => s.step === step)!.needs)
