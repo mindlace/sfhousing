@@ -23,6 +23,20 @@
       {"name":"gable","levels":[{"z":0,"rect":[-7.2,-16.6,7.2,16.4]},{"z":5.6},{"z":8.5,"rect":[-0.05,-16.6,0.05,16.4]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a74e3309519b545a568abeffbc1e9c355f8566f53c27aefc44ac5040f8cb4c45",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2e5e982d33f58a3e296d3f39bbaea507bf990ef0b7ac705f34ba3de54962a620"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "a74e3309519b545a568abeffbc1e9c355f8566f53c27aefc44ac5040f8cb4c45",

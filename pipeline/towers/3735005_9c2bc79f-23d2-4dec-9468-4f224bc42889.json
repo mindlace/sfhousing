@@ -63,41 +63,26 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Tower, mid-height setback, recessed band above the podium, west annex and roof plant all agree with the points and photos. Patch 1 is the tree and hedges on the annex's roof garden; patch 2 is a small loose cloud of points over a penthouse roof that is flat and empty in both photos, probably vapour, and not a missing part.",
+    "date": "2026-12-30",
+    "why": "The tower with its setback at 67 m, the recessed floor at about 20 m, the finned glass, the crown with its plant and the low west part with the roof garden are all as in the photos. Patch 1 is the garden's tree and hedge.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "whose",
         "areaM2": 16.81,
         "bounds": [
-          -24.66,
+          -24.69,
           11.95,
-          -20.16,
+          -20.19,
           16.11
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.97
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 8.94,
-        "bounds": [
-          -3.66,
-          12.95,
-          -0.16,
-          16.7
-        ],
-        "named": {
-          "share": 0.93,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
       "shape": "0bd93a2dddcb3dd75fddb2a24e4f6550a24ef12f086e6887a2acb6d25bc53909",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -106,24 +91,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d9251729e24e288d17a598f69013108e3b59743ae29f601111873476b44369fd",
-      "today": "1a0f56869053013c8177c7e10700671a4a0c51fda212683c0c9fad178cbbfe0e",
-      "points": "207a33262922549dfbe14e12aa6396c7a2e000ab4fd2434392e648ab200d2d35",
-      "trees": "185da609b4718937cf495d895662150fa6bebf5b470677bc236c6acb9946c64b"
+      "shape": "0bd93a2dddcb3dd75fddb2a24e4f6550a24ef12f086e6887a2acb6d25bc53909",
+      "today": "28f17e5c4a4ae8383f6705b4c517e116343b806dd4eecd87667780958f28da4c",
+      "points": "fcf8538d7a095bad4211e89c1036ee5dd862b589b86d94934fa24c489027d2f1",
+      "trees": "59389d78df74b18ca0ebf6468b6ec9a72c711a6c58835779517f705af12a871d"
     },
-    "points": 412561,
+    "points": 412559,
     "trees": {
       "places": 1,
-      "points": 1630
+      "points": 1632
     },
     "today": {
-      "wallM": 0.644,
-      "roofM": 0.545,
-      "triangles": 2492
+      "wallM": 0.651,
+      "roofM": 0.547,
+      "triangles": 2528
     },
     "model": {
       "wallM": 0.275,
-      "roofM": 0.41,
+      "roofM": 0.411,
       "triangles": 3438
     }
   }

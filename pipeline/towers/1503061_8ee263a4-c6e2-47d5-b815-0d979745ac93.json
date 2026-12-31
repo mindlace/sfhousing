@@ -29,6 +29,20 @@
       {"name":"entrance gable","levels":[{"z":4.6,"rect":[-3.4,11,1.3,13]},{"z":4.8},{"z":6.1,"rect":[-1.1,11,-1,13]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8416cdcbb3564ef38d64d4930c436da8fb9d4802c9463d85e8f390d62e199cc6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3060a434a0ac1c99273df0314f782e8c92709b8759fbf6878c10aaf918b2c8e6"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8416cdcbb3564ef38d64d4930c436da8fb9d4802c9463d85e8f390d62e199cc6",

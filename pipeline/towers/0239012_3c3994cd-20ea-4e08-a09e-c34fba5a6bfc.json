@@ -57,6 +57,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52172.111,28840.206],"angle":9},
+  "outside": [
+    {
+      "part": "bank, cornice",
+      "why": "the points show the cornice's top at 10.9 m out to x -16.7, 1.6 m in front of the bank's wall; it hangs over the pavement"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"Italian American Bank, body","box":[-14.5,4.65,0,14.95,17,11.3]},
@@ -218,6 +224,35 @@
       {"name":"roof plant","box":[5.4,-10,114.3,7.4,-8,116]},
       {"name":"roof plant, core","box":[11.2,-9.4,113.6,12.8,-7.5,115]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tower with its open floor under the crown, the lower shaft to the south and the two old bank fronts at its foot are as in the points and both photos; today's shape is a bare block without the banks. Patch 1 is a strip of low roof behind the building, between it and the neighbours, not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 11.5,
+        "bounds": [
+          5.63,
+          -26.78,
+          10.88,
+          -24.78
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.71
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5c324ed6f46bb8969dd112f95cf0cdb5864363794db25c693f34bdefe5ae04f1",
+      "outside": "b704e0f9c215c7816afaf023ab486ee5d4e33353df5171bb2bdfed3c17598c4b",
+      "points": "9d212d684e1958b054c81b1a90d8bc7fb72352e909dcedb1fcc5d65eae57cf17"
+    }
   },
   "comparison": {
     "hashes": {

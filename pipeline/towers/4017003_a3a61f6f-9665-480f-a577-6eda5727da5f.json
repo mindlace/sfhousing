@@ -8,43 +8,49 @@
   ],
   "guesses": [
     {
-      "what": "north strip",
-      "value": "18.8 m, with 22.4 m at its west end",
-      "why": "the taller building to the north stands about 1.9 m inside this mapped footprint; its edge is drawn here so that no gap is left"
-    },
-    {
-      "what": "south party wall",
-      "value": "0.4 m thick, 12.9 m tall",
-      "why": "only its top is in the points; it is probably the wall of the building to the south"
+      "what": "party walls",
+      "value": "straight at the edge of the roof",
+      "why": "the neighbours stand against them, so few points fall on them"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51482.122,25359.685],"angle":4.5},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-14.6],[15.1,-14.6],[15.1,13.2],[-15.4,13.2]]},{"z":5.95},{"z":9.05,"outline":[[-11.55,-11.85],[11.2,-11.85],[11.2,10.45],[-11.55,10.45]]},{"z":10.1,"outline":[[-10.2,-0.8],[9.9,-0.8],[9.9,-0.7],[-10.2,-0.7]]}]},
-      {"name":"south party wall","box":[-15.3,-14.9,0,15.2,-14.5,12.9]},
-      {"name":"north party wall","box":[-15.3,13.05,0,15.2,14.9,18.8]},
-      {"name":"north stair head","box":[-15.3,13.05,0,-9.7,14.9,22.4]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.4,-14.6],[15.1,-14.6],[15.1,12.9],[-15.4,12.9]]},{"z":6},{"z":9.1,"outline":[[-11.55,-11.85],[11.2,-11.85],[11.2,10.45],[-11.55,10.45]]},{"z":10.15,"outline":[[-10.2,-0.8],[9.9,-0.8],[9.9,-0.7],[-10.2,-0.7]]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The low hall with its shallow gable and four sloped roof edges is the building of the points and the photos; only small roof units and skylights are left out. Its north slope rightly runs on past the outline to the neighbour's taller wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "450f7d7615f5c9add0f0d8bc807459f7bc2325d22b3ad71b16260468fd547fdf",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "634acd9bb0d2875efb76edcfc469b2933e8eb0b6417574f7703a5596461ee38a"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "81386535b0abd2628d44a36926486aab9f5db7fa0924f609ba3ac258e3202e3a",
+      "shape": "450f7d7615f5c9add0f0d8bc807459f7bc2325d22b3ad71b16260468fd547fdf",
       "today": "e018419009faea6175d564fcac6345f778b9c6d5c5648cd09a6ea783c5e87425",
       "points": "634acd9bb0d2875efb76edcfc469b2933e8eb0b6417574f7703a5596461ee38a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 82607,
+    "points": 82699,
     "trees": null,
     "today": {
-      "wallM": 0.182,
-      "roofM": 0.207,
+      "wallM": 0.195,
+      "roofM": 0.228,
       "triangles": 160
     },
     "model": {
-      "wallM": 0.184,
-      "roofM": 0.242,
-      "triangles": 88
+      "wallM": 0.254,
+      "roofM": 0.255,
+      "triangles": 28
     }
   }
 }

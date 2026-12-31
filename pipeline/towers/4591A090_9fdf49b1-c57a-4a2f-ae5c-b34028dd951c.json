@@ -4,7 +4,8 @@
   "lots": ["4591A090"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -25,17 +26,32 @@
       {"name":"front block parapet","levels":[{"z":0,"outline":[[-19.25,-8.25],[-5.4,-8.25],[-5.4,7.45],[-19.25,7.45]],"holes":[[[-18.75,-7.75],[-5.9,-7.75],[-5.9,6.95],[-18.75,6.95]]]},{"z":9.4}]},
       {"name":"hall","levels":[{"z":0,"outline":[[-5.6,-8.6],[11.8,-8.6],[11.8,8.25],[-5.6,8.25]]},{"z":8.05},{"z":9,"outline":[[-5.6,-0.35],[11.8,-0.35],[11.8,-0.25],[-5.6,-0.25]]}]},
       {"name":"wing","box":[11.6,-8.3,0,21.8,7.45,5.3]},
-      {"name":"roof plant","box":[-7.9,-1.6,8.4,-4.8,1.4,10.4]}
+      {"name":"roof plant","box":[-7.9,-1.6,8.4,-4.8,1.4,10.4]},
+      {"name":"shaft on the south wall","box":[-14.4,-10.75,0,-11.7,-7.9,9.45]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The flat-roofed front block with its raised rim, the low-pitched hall behind it, the lower rear wing and the square shaft on the south side are all as the points and photos show; today's shape carries the pitched roof across the front block. The middle hall's walls stand at the roof edge, well under a metre out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2114ce70b393029a614aca90887664b63e7e50c54b3aaa397285528121b2d46a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "152e5a466bd054775e88f07d46223cbacf42f472d264febc9b2412b23e03c5b2"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "4fdd3a92698b9ab8c3383935a1eecd409c8a70dc2d220b98be431129493c7744",
+      "shape": "2114ce70b393029a614aca90887664b63e7e50c54b3aaa397285528121b2d46a",
       "today": "8a3788dd6071fd370a983c23db5bb8b5807ef5ac58b6fe7d0103ccb00bcd9b39",
       "points": "152e5a466bd054775e88f07d46223cbacf42f472d264febc9b2412b23e03c5b2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 75701,
+    "points": 75724,
     "trees": null,
     "today": {
       "wallM": 0.249,
@@ -43,9 +59,9 @@
       "triangles": 118
     },
     "model": {
-      "wallM": 0.297,
-      "roofM": 0.122,
-      "triangles": 108
+      "wallM": 0.188,
+      "roofM": 0.101,
+      "triangles": 132
     }
   }
 }

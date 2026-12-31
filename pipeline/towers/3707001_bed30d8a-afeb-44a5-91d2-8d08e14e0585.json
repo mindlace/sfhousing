@@ -10,11 +10,6 @@
   ],
   "guesses": [
     {
-      "what": "the ground between the party walls and the mapped footprint",
-      "value": "2.35 m of the west neighbour to 22.8-26 m and 0.8 m of the south one to 26.1-30.3 m",
-      "why": "the footprint lies past the walls the points show; the neighbours' own roofs stand there, and without them the map would show a slit"
-    },
-    {
       "what": "height of the window heads",
       "value": "2.1 m over the sills",
       "why": "the points show sills and wall between the windows, the heads only roughly"
@@ -176,50 +171,41 @@
       {"name":"fire escape rail north 13","box":[8.33,0.05,50.7,9.6,0.35,50.95]},
       {"name":"fire escape post 13 -4.55","box":[9.3,-4.55,49.9,9.6,-4.25,50.9]},
       {"name":"fire escape post 13 -2.25","box":[9.3,-2.25,49.9,9.6,-1.95,50.9]},
-      {"name":"fire escape post 13 0.05","box":[9.3,0.05,49.9,9.6,0.35,50.9]},
-      {"name":"west strip, front part","box":[-7.6,-3.3,0,-5.15,14.1,22.8]},
-      {"name":"west strip, front parapet","box":[-7.6,13.7,22,-5.15,14.1,23.65]},
-      {"name":"west strip, rear part","levels":[{"z":0,"outline":[[-7.6,-10.4],[-5.15,-10.4],[-5.15,-7.8],[-7.6,-7.8]]},{"z":23.2}]},
-      {"name":"west strip, shed","levels":[{"z":0,"outline":[[-7.6,-7.8],[-5.15,-7.8],[-5.15,-3.2],[-7.6,-3.2]]},{"z":26}]},
-      {"name":"west strip, lean-to","levels":[{"z":23,"outline":[[-7.6,-10.2],[-5.15,-10.2],[-5.15,-7.7],[-7.6,-7.7]]},{"z":25.7,"outline":[[-7.6,-7.8],[-5.15,-7.8],[-5.15,-7.7],[-7.6,-7.7]]}]},
-      {"name":"west strip, foot of the light well","box":[-7.6,-13.8,0,-5.15,-10.3,4.2]},
-      {"name":"south strip","box":[-7.6,-14.6,0,8.43,-13.7,26.1]},
-      {"name":"south strip, higher part","box":[-5.6,-14.6,0,4.35,-13.7,30.3]},
-      {"name":"south strip, parapet","box":[4.3,-14.3,25,8.43,-13.7,26.95]}
+      {"name":"fire escape post 13 0.05","box":[9.3,0.05,49.9,9.6,0.35,50.9]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Tower outline, cornices, penthouses, fire escape and windows fit the points and photo; the low strip on the west and south only fills ground where the neighbours' roofs stand. Only the thin roof mast is left out.",
+    "date": "2026-12-30",
+    "why": "Shaft, cornices, windows, fire escape and penthouses match the points and photos. The red band along the -x wall is the lower neighbour's roof at about 25 m, and only the thin roof mast is left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c0e59d111415eb60b3069fb4d16836146abb5ea670bd3ea9effb609d92b003de",
+      "shape": "14d00bfb5ab9b88353d13e135061f02389970da65a43a663f432ad15671bae32",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "466817f4b6dd88662dbe0ea9c2fe5f85ccca8fb7e3af6cb06149981b8051051e"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "c0e59d111415eb60b3069fb4d16836146abb5ea670bd3ea9effb609d92b003de",
+      "shape": "14d00bfb5ab9b88353d13e135061f02389970da65a43a663f432ad15671bae32",
       "today": "f7b7d9b9894e76aabe0318a66fea9b4e2ec6d6be4136e4e205aa2dc9fc838b1f",
       "points": "466817f4b6dd88662dbe0ea9c2fe5f85ccca8fb7e3af6cb06149981b8051051e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 110108,
+    "points": 107569,
     "trees": null,
     "today": {
-      "wallM": 0.394,
-      "roofM": 0.579,
+      "wallM": 0.371,
+      "roofM": 0.427,
       "triangles": 356
     },
     "model": {
-      "wallM": 0.104,
-      "roofM": 0.212,
-      "triangles": 7032
+      "wallM": 0.119,
+      "roofM": 0.195,
+      "triangles": 6958
     }
   }
 }

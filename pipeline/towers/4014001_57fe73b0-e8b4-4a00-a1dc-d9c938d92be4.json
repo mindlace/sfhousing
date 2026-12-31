@@ -16,38 +16,70 @@
   "frame": {"crs":"EPSG:7131","origin":[51738.47,25355.04],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"outline":[[-10,-21.1],[11.8,-21.1],[15.9,-16.7],[15.9,20.8],[-10,20.8]]},{"z":12.15}]},
-      {"name":"west parapet","box":[-10,-21.1,11,-9.7,20.8,13.3]},
-      {"name":"south parapet","box":[-10,-21.1,11,11.8,-20.8,13.3]},
-      {"name":"north parapet","box":[-10,20.5,11,15.9,20.8,13.3]},
-      {"name":"west lean-to","levels":[{"z":0,"rect":[-14.6,-21.1,-9.9,5.4]},{"z":3.75},{"z":4.55,"rect":[-10,-21.1,-9.9,5.4]}]},
-      {"name":"southeast penthouse","box":[10.9,-16.2,11,15.6,-12.7,16.2]},
-      {"name":"northeast stair","box":[8.6,17.2,11,15.9,20.8,15.1]},
-      {"name":"roof plant","box":[-5.1,10.5,11,5.8,14.3,14.9]},
-      {"name":"east duct","box":[8.7,10.3,11,10.2,17.3,14.6]},
-      {"name":"east duct, low end","box":[8.7,5.3,11,10.2,10.4,13.7]},
-      {"name":"south duct","box":[-7,5.3,11,10.2,6.7,13.7]},
-      {"name":"plant link, south","box":[-2.2,6.6,11,-0.1,10.6,14.4]},
-      {"name":"plant link, east","box":[5.7,12.2,11,8.8,14.3,14.6]}
+      {"name":"main block","levels":[{"z":0,"outline":[[-10,-21.1],[11.8,-21.1],[15.9,-16.7],[15.9,20.8],[-10,20.8]]},{"z":11.89}]},
+      {"name":"west parapet","box":[-10,-21.1,10.74,-9.7,20.8,13.04]},
+      {"name":"south parapet","box":[-10,-21.1,10.74,11.8,-20.8,13.04]},
+      {"name":"north parapet","box":[-10,20.5,10.74,15.9,20.8,13.04]},
+      {"name":"west lean-to","levels":[{"z":0,"rect":[-14.6,-21.1,-9.9,5.4]},{"z":3.49},{"z":4.29,"rect":[-10,-21.1,-9.9,5.4]}]},
+      {"name":"southeast penthouse","box":[10.9,-16.2,10.74,15.6,-12.7,15.94]},
+      {"name":"northeast stair","box":[8.6,17.2,10.74,15.9,20.8,14.84]},
+      {"name":"roof plant","box":[-5.1,10.5,10.74,5.8,14.3,14.64]},
+      {"name":"east duct","box":[8.7,10.3,10.74,10.2,17.3,14.34]},
+      {"name":"east duct, low end","box":[8.7,5.3,10.74,10.2,10.4,13.44]},
+      {"name":"south duct","box":[-7,5.3,10.74,10.2,6.7,13.44]},
+      {"name":"plant link, south","box":[-2.2,6.6,10.74,-0.1,10.6,14.14]},
+      {"name":"plant link, east","box":[5.7,12.2,10.74,8.8,14.3,14.34]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 12.38,
+        "bounds": [
+          14.71,
+          -9.81,
+          16.71,
+          -4.06
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d5a89b635248b20b33afe5c73a17b6c754fa4d653c684f92ad3b9a42efcc3c88",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5613177a968293867a94b901886290a52cbcb88dd04ed7fb925408f11292b1af"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "517034efed57e2d42b5e2be8c04b4b5a86be9135c129998b4ce1d48aff5fae0f",
+      "shape": "d5a89b635248b20b33afe5c73a17b6c754fa4d653c684f92ad3b9a42efcc3c88",
       "today": "b3910c390c9496c221f276ef6a1d8a6c14995fe9c449f2ff07412ff33cb1f666",
       "points": "5613177a968293867a94b901886290a52cbcb88dd04ed7fb925408f11292b1af",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "a75f91ee97b7470038addd2cb1735f78bb8e838bbb5b96322373831098924a97"
     },
-    "points": 121869,
-    "trees": null,
+    "points": 120537,
+    "trees": {
+      "places": 1,
+      "points": 1319
+    },
     "today": {
-      "wallM": 0.235,
-      "roofM": 0.164,
+      "wallM": 0.234,
+      "roofM": 0.162,
       "triangles": 454
     },
     "model": {
-      "wallM": 0.212,
-      "roofM": 0.295,
+      "wallM": 0.17,
+      "roofM": 0.183,
       "triangles": 160
     }
   }

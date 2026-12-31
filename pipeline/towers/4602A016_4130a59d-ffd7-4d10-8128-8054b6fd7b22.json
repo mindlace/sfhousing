@@ -21,6 +21,20 @@
       {"name":"corner-cladding","levels":[{"z":0,"outline":[[-21.85,6],[-20.9,6],[-20.9,17],[-10,17],[-10,17.95],[-21.85,17.95]]},{"z":7.1}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b22c9a22faa83eebf672fe2d8af788589e63c1da99d24febc6aad207f73a15d3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2b6d15087dad6783ed4e9ab1bea940565b53991455d1dcaa317e384171044776"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b22c9a22faa83eebf672fe2d8af788589e63c1da99d24febc6aad207f73a15d3",

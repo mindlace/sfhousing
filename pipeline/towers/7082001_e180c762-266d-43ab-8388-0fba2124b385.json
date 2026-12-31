@@ -29,6 +29,20 @@
       {"name":"west annex","levels":[{"z":0,"outline":[[-10.8,4.2],[-9.2,2.2],[-3.5,8],[-8.8,12.5],[-9.9,10.5],[-7.2,8]]},{"z":3.17}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "07d1877286d7de2d14160f7b48e4f7e4f534be514d41e4ae5f6d5a780fafab19",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "162c47c055b15d8d4dc13a0d5d15eadfdbd945aabd02b157afea3c480bb9c880"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "07d1877286d7de2d14160f7b48e4f7e4f534be514d41e4ae5f6d5a780fafab19",

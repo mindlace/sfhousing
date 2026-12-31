@@ -4,58 +4,157 @@
   "lots": ["3807001"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
-      "what": "entrance beams",
+      "what": "entrance and trellis beams",
       "value": "0.4 m wide, 0.5 m deep",
       "why": "the points and aerial show their places, not their full section"
+    },
+    {
+      "what": "posts of the trellises",
+      "value": "0.4 m, at the corners and in the middle of the longer one",
+      "why": "the trees hide them from the points and the photo"
+    },
+    {
+      "what": "how far the middle entrance reaches in",
+      "value": "x 18.4",
+      "why": "the photo of 2025 shows its beams and its dark floor; a tree hides it from the points"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52403.562,26196.563],"angle":44.6},
   "shape": {
     "solids": [
-      {"name":"main hall","levels":[{"z":0,"outline":[[-23.7,-5.4],[22.3,-5.4],[22.3,6.9],[16.6,6.9],[16.6,24.8],[7.5,24.8],[7.5,22],[0.8,22],[0.8,24.8],[-23.7,24.8]]},{"z":4.5}]},
-      {"name":"south wing","levels":[{"z":0,"outline":[[-21.8,-25.8],[18.7,-25.8],[18.7,-19.6],[22.3,-19.6],[22.3,-4.9],[-6.6,-4.9],[-6.6,-19.6],[-21.8,-19.6]]},{"z":4.85}]},
-      {"name":"west roof edge","box":[-23.7,-5.4,4.4,-22,24.8,4.9]},
-      {"name":"raised hall","box":[-1.2,-17.9,0,22.3,-4.9,6]},
-      {"name":"north roof house","box":[7.4,15.2,4.4,12.8,20.2,6.1]},
-      {"name":"middle roof house","box":[7.4,6.1,4.4,12.8,11,6.1]},
-      {"name":"plant unit","box":[7.4,-0.9,4.4,10.6,1.3,6.7]},
-      {"name":"south roof house","box":[9.1,-3.9,4.4,12,-1.4,6.1]},
-      {"name":"roof screen","box":[12.5,-4.9,4.4,12.8,20.2,6.1]},
-      {"name":"north entrance front beam","box":[0.8,24.4,4,7.5,24.8,4.9]},
-      {"name":"east entrance front beam","box":[21.9,-25.8,4,22.3,-19.6,4.85]},
-      {"name":"east entrance side beam","box":[18.7,-25.8,4,22.3,-25.4,4.85]},
-      {"name":"north entrance beam","box":[1.95,22,4,2.35,24.8,4.5]},
-      {"name":"north entrance beam","box":[3.3,22,4,3.7,24.8,4.5]},
-      {"name":"north entrance beam","box":[4.55,22,4,4.95,24.8,4.5]},
-      {"name":"north entrance beam","box":[5.8999999999999995,22,4,6.3,24.8,4.5]},
-      {"name":"east entrance beam","box":[18.7,-20.9,4,22.3,-20.5,4.5]},
-      {"name":"east entrance beam","box":[18.7,-22.099999999999998,4,22.3,-21.7,4.5]},
-      {"name":"east entrance beam","box":[18.7,-23.3,4,22.3,-22.900000000000002,4.5]},
-      {"name":"east entrance beam","box":[18.7,-24.5,4,22.3,-24.1,4.5]}
+      {"name":"main hall","levels":[{"z":0,"outline":[[-23.7,-5.4],[18.4,-5.4],[18.4,-0.3],[22.3,-0.3],[22.3,6.9],[16.6,6.9],[16.6,24.8],[7.5,24.8],[7.5,22],[0.8,22],[0.8,24.8],[-23.7,24.8]]},{"z":4.48}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-21.8,-25.8],[18.7,-25.8],[18.7,-19.6],[22.3,-19.6],[22.3,-4.9],[-6.6,-4.9],[-6.6,-19.6],[-21.8,-19.6]]},{"z":4.83}]},
+      {"name":"west roof edge","box":[-23.7,-5.4,4.38,-22,24.8,4.88]},
+      {"name":"raised hall","box":[-1.2,-17.9,0,22.3,-4.9,5.98]},
+      {"name":"north roof house","box":[7.4,15.2,4.38,12.8,20.2,6.08]},
+      {"name":"middle roof house","box":[7.4,6.1,4.38,12.8,11,6.08]},
+      {"name":"plant unit","box":[7.4,-0.9,4.38,10.6,1.3,6.68]},
+      {"name":"south roof house","box":[9.1,-3.9,4.38,12,-1.4,6.08]},
+      {"name":"roof screen","box":[12.5,-4.9,4.38,12.8,20.2,6.08]},
+      {"name":"north entrance front beam","box":[0.8,24.4,3.98,7.5,24.8,4.88]},
+      {"name":"east entrance front beam","box":[21.9,-25.8,3.98,22.3,-19.6,4.83]},
+      {"name":"east entrance side beam","box":[18.7,-25.8,3.98,22.3,-25.4,4.83]},
+      {"name":"north entrance beam","box":[1.95,22,3.98,2.35,24.8,4.48]},
+      {"name":"north entrance beam","box":[3.3,22,3.98,3.7,24.8,4.48]},
+      {"name":"north entrance beam","box":[4.55,22,3.98,4.95,24.8,4.48]},
+      {"name":"north entrance beam","box":[5.8999999999999995,22,3.98,6.3,24.8,4.48]},
+      {"name":"east entrance beam","box":[18.7,-20.9,3.98,22.3,-20.5,4.48]},
+      {"name":"east entrance beam","box":[18.7,-22.099999999999998,3.98,22.3,-21.7,4.48]},
+      {"name":"east entrance beam","box":[18.7,-23.3,3.98,22.3,-22.900000000000002,4.48]},
+      {"name":"east entrance beam","box":[18.7,-24.5,3.98,22.3,-24.1,4.48]},
+      {"name":"middle entrance front beam","box":[21.9,-5,3.98,22.3,-0.2,4.6]},
+      {"name":"middle entrance beam","box":[18.3,-1.7,3.98,22.3,-1.3,4.48]},
+      {"name":"middle entrance beam","box":[18.3,-2.9,3.98,22.3,-2.5,4.48]},
+      {"name":"middle entrance beam","box":[18.3,-4.1,3.98,22.3,-3.7,4.48]},
+      {"name":"south trellis front beam","box":[26.7,-17.8,4.35,27.3,-4.9,4.95]},
+      {"name":"south trellis beam","box":[22.2,-17.8,4.45,26.8,-17.4,4.95]},
+      {"name":"south trellis beam","box":[22.2,-16.55,4.45,26.8,-16.15,4.95]},
+      {"name":"south trellis beam","box":[22.2,-15.3,4.45,26.8,-14.9,4.95]},
+      {"name":"south trellis beam","box":[22.2,-14.05,4.45,26.8,-13.65,4.95]},
+      {"name":"south trellis beam","box":[22.2,-12.8,4.45,26.8,-12.4,4.95]},
+      {"name":"south trellis beam","box":[22.2,-11.55,4.45,26.8,-11.15,4.95]},
+      {"name":"south trellis beam","box":[22.2,-10.3,4.45,26.8,-9.9,4.95]},
+      {"name":"south trellis beam","box":[22.2,-9.05,4.45,26.8,-8.65,4.95]},
+      {"name":"south trellis beam","box":[22.2,-7.8,4.45,26.8,-7.4,4.95]},
+      {"name":"south trellis beam","box":[22.2,-6.55,4.45,26.8,-6.15,4.95]},
+      {"name":"south trellis beam","box":[22.2,-5.3,4.45,26.8,-4.9,4.95]},
+      {"name":"south trellis post","box":[26.8,-17.8,0,27.2,-17.4,4.5]},
+      {"name":"south trellis post","box":[26.8,-11.55,0,27.2,-11.15,4.5]},
+      {"name":"south trellis post","box":[26.8,-5.3,0,27.2,-4.9,4.5]},
+      {"name":"north trellis front beam","box":[26.7,0,4.35,27.3,6.5,4.95]},
+      {"name":"north trellis beam","box":[22.2,0,4.45,26.8,0.4,4.95]},
+      {"name":"north trellis beam","box":[22.2,1.22,4.45,26.8,1.62,4.95]},
+      {"name":"north trellis beam","box":[22.2,2.44,4.45,26.8,2.84,4.95]},
+      {"name":"north trellis beam","box":[22.2,3.66,4.45,26.8,4.06,4.95]},
+      {"name":"north trellis beam","box":[22.2,4.88,4.45,26.8,5.28,4.95]},
+      {"name":"north trellis beam","box":[22.2,6.1,4.45,26.8,6.5,4.95]},
+      {"name":"north trellis post","box":[26.8,0,0,27.2,0.4,4.5]},
+      {"name":"north trellis post","box":[26.8,6.1,0,27.2,6.5,4.5]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The low building's two roof levels, the yard on its west side, the beamed entrances and the two trellises on the east side stand as the photo of 2025 shows them. Patches 1 to 3 are trees over the trellises, gone or cut back by 2025.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 51.81,
+        "bounds": [
+          23.06,
+          -17.33,
+          28.06,
+          -7.08
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 16.75,
+        "bounds": [
+          21.15,
+          3.26,
+          25.48,
+          7.34
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.38,
+        "bounds": [
+          17.56,
+          -3.83,
+          21.6,
+          0.96
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "79579ce701c4dd3df040f913a1a9d8f84faf5ca6d53cfef55207b38f24f8a491",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "534309515922c28b6b3604db3dc7391733d19ebc6e3210f8aadaa21c89f21673"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "06fd5d01c73411a996c83a338a3f6a97fcdf610bd833ffb3f9d9b16cb742b522",
+      "shape": "79579ce701c4dd3df040f913a1a9d8f84faf5ca6d53cfef55207b38f24f8a491",
       "today": "55713ba5519e43854a87814fe30d2f3c4689b2e4c4f275a9ab8dcefaf2adb18f",
       "points": "534309515922c28b6b3604db3dc7391733d19ebc6e3210f8aadaa21c89f21673",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "61cabb4947909bc3680b5dea58e84ea3839c8f57105db79093540b83ac79d2a6"
     },
-    "points": 149290,
-    "trees": null,
+    "points": 140879,
+    "trees": {
+      "places": 3,
+      "points": 8803
+    },
     "today": {
-      "wallM": 1.064,
-      "roofM": 0.655,
+      "wallM": 0.372,
+      "roofM": 0.525,
       "triangles": 60
     },
     "model": {
-      "wallM": 2.152,
-      "roofM": 0.432,
-      "triangles": 370
+      "wallM": 0.313,
+      "roofM": 0.222,
+      "triangles": 974
     }
   }
 }

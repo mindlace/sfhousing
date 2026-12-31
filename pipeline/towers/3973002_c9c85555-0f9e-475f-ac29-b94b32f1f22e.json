@@ -16,61 +16,61 @@
   "frame": {"crs":"EPSG:7131","origin":[51725.842,25528.904],"angle":4.2},
   "shape": {
     "solids": [
-      {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.45},{"z":6.5,"rect":[-15.2,-0.05,15.2,0.05]}]},
-      {"name":"south wall","box":[-15.2,-7.65,0,15.2,-7.1,5.4]},
-      {"name":"north wall","box":[-15.2,7.1,0,15.2,7.65,5.85]},
-      {"name":"west parapet","box":[-15.2,-7.65,0,-14.8,7.65,5.6]}
+      {"name":"gabled hall","levels":[{"z":0,"rect":[-15.2,-7.1,15.2,7.1]},{"z":4.39},{"z":6.44,"rect":[-15.2,-0.05,15.2,0.05]}]},
+      {"name":"south wall","box":[-15.2,-7.65,0,15.2,-7.1,5.34]},
+      {"name":"north wall","box":[-15.2,7.1,0,15.2,7.65,5.79]},
+      {"name":"west parapet","box":[-15.2,-7.65,0,-14.8,7.65,5.54]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 47.31,
+        "areaM2": 50,
         "bounds": [
-          13.21,
-          -7.93,
-          16.21,
-          7.04
+          13.1,
+          -6.95,
+          16.1,
+          8.8
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "9c6c60e95d7fcde9f74f46780f38d594288b66f13f456b5c51b3967e34f60e4c",
+      "shape": "438abd18f972d42dbd131a25283be3eebf2b22f9130701f2b2e7617d4e7f8c09",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "5c6f4c52e9e09243a37d18ab9d1935a9e7ea9c7ef273e20b29ab68f5da199725"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6bdf75b78fdd9309aa3d5accef3f024475741e4c9b3242a97c24d6cde0982965",
-      "today": "a3ca7daabab8b1a62115fb94635048c854ccea78b9285be606456fe2771fd72e",
-      "points": "a63f97c594f599c58fb1d7adbad70b22c6699bd0dc08666457d18462a16116bb",
-      "trees": "2944e2ef2735279ce25c96daf866dd4538be0b7cc35a192734b3e80ab7da3e24"
+      "shape": "438abd18f972d42dbd131a25283be3eebf2b22f9130701f2b2e7617d4e7f8c09",
+      "today": "b64a9f08ad4d7f2e1985a778fb96823c39c19d7bb8afb16510e787e9b9d1df65",
+      "points": "5c6f4c52e9e09243a37d18ab9d1935a9e7ea9c7ef273e20b29ab68f5da199725",
+      "trees": "7499c99c0f554d91cb3dbc5008f520f45c066eefc63db4379d07d2872e8e8c4c"
     },
-    "points": 36779,
+    "points": 40318,
     "trees": {
       "places": 1,
-      "points": 5304
+      "points": 5426
     },
     "today": {
-      "wallM": 0.23,
-      "roofM": 0.194,
-      "triangles": 172
+      "wallM": 0.275,
+      "roofM": 0.181,
+      "triangles": 310
     },
     "model": {
-      "wallM": 0.088,
-      "roofM": 0.228,
+      "wallM": 0.156,
+      "roofM": 0.308,
       "triangles": 52
     }
   }

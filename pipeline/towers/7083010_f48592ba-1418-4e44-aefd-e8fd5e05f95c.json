@@ -19,6 +19,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[46204.883,20140.037],"angle":37.7},
+  "outside": [
+    {
+      "part": "back room",
+      "why": "The outline leaves this room out. The points show its roof at 4.1 m and the 2023 photo shows it in the corner by the garden."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"metal roofed hall","levels":[{"z":0,"outline":[[-13.45,8.5],[-10.4,6.9],[3,24.3],[-6.17,30.77],[-13.45,21.3]]},{"z":5.3},{"z":5.9,"outline":[[-13.45,21.15],[-13.35,21.25],[-6.09,30.71],[-6.17,30.77],[-13.45,21.3]]}]},
@@ -31,82 +37,67 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The low building's bent outline, the higher metal roof at the street corner, the parapets and the small shed at the back match the photo and the points. Patches 1 and 2 are garden trees, patch 3 is a small open stair or porch at the back corner, and the long red band is the neighbour's white roof.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "The owner, 2026-12-30, of the four models still drawn plain: \"I suspect all of them are better than the default boxes, so let's go for handmade on all\". Since then the back room was named as outside the outline; no solid changed.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 20.94,
+        "areaM2": 11.63,
         "bounds": [
-          7.44,
-          -3.72,
-          12.52,
-          0.78
+          -14.85,
+          1.41,
+          -11.35,
+          5.41
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 23.31,
+        "areaM2": 12.75,
         "bounds": [
-          12.77,
-          0.78,
-          19.02,
-          8.67
+          7.4,
+          -3.09,
+          10.9,
+          0.91
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 8.44,
-        "bounds": [
-          16.27,
-          9.78,
-          19.1,
-          13.03
-        ],
-        "named": {
-          "share": 0.56,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
       "shape": "87571f218a2a8acc94e3c5857938fb459027b51919e30e8c750d3a54306da021",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outside": "ec1a1123e0ad7ee8d86493c95ad4b53a4ecc0f93da8fb2f205cd0fad8fc3150d",
       "points": "74699a8b6d45b9f51df64fbd81c5915a639a00e28a48140ca859d8fa182eb8d5"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "d7d23e4c240be5dd36d54fb6a1ed6a203816a3adfda9a4cd25ab703d0c9bb091",
-      "today": "9b84cb9d6960fdaee3e993058095414a5a2c5cbc28f0109fa71f99c1829351bb",
-      "points": "0853539bd79666607bf49de426a8e0ba1f6c102d65483cf879abfa1d9e94d6fb",
-      "trees": "38fa58b4d121de40843eda16126d8a48d1b49c8c569ee168ba479e9204d58afc"
+      "shape": "87571f218a2a8acc94e3c5857938fb459027b51919e30e8c750d3a54306da021",
+      "today": "0040e237912ffa7f2b1b19bba13e7eac32543b0c84f1e1e21164537ee15ca002",
+      "points": "74699a8b6d45b9f51df64fbd81c5915a639a00e28a48140ca859d8fa182eb8d5",
+      "trees": "02bd1d6c669b33ce02e35226ca88c7f2ea1bdbd367f260e34fd759501b7752ba"
     },
-    "points": 138199,
+    "points": 137522,
     "trees": {
       "places": 2,
-      "points": 7712
+      "points": 3985
     },
     "today": {
-      "wallM": 0.659,
-      "roofM": 0.631,
-      "triangles": 244
+      "wallM": 0.656,
+      "roofM": 0.558,
+      "triangles": 260
     },
     "model": {
-      "wallM": 0.329,
-      "roofM": 0.68,
+      "wallM": 0.89,
+      "roofM": 0.63,
       "triangles": 124
     }
   }

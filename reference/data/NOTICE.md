@@ -2,6 +2,8 @@
 
 The files here are written by `npx tsx reference/cli.ts build` from public records of San Francisco housing. Each claim names its source (`row.source`); the manifest (`evidence/manifest.json`) names the sha256 of every file each source was read from. The code that wrote them is MIT, as is the rest of the repository; the data is open, under the terms of each source below.
 
+The sizes in `sizes/` are written by `npx tsx reference/cli.ts sizes` from these files and the four sources under "The sizes' own sources". Most are estimates of this project, each marked so; `sizes-answers/` holds Jev's answers behind them.
+
 ## The sources
 
 | Source                               | Publisher                                                    | Licence                                                                                                                                                                                      | Credit                                                                                               |
@@ -39,6 +41,18 @@ The files here are written by `npx tsx reference/cli.ts build` from public recor
 
 Where a DataSF dataset's page states no licence, its data is PDDL 1.0 by DataSF's terms of use; the dataset's page states none. The three sources the build's lock records as "public-domain" (`datasf-planning-projects`, `datasf-planning-records`, `datasf-housing-production`) were read on their DataSF pages on 12 December 2026: each states Public Domain U.S. Government.
 
+## The sizes' own sources
+
+These make no claim in `evidence/`. Their files are under `sizes/`.
+
+| Source | Publisher | Licence | Credit |
+| --- | --- | --- | --- |
+| `datasf-assessor-roll` (`sizes/rolls/`) | City and County of San Francisco, Office of the Assessor-Recorder, on DataSF | PDDL 1.0 | DataSF, Assessor Historical Secured Property Tax Rolls (`wv5m-vpq2`), https://data.sf.gov/d/wv5m-vpq2 |
+| `building-solids`, `building-boxes` (`sizes/shapes/`) | This project, from the USGS 3DEP LiDAR of 2023, Overture Maps buildings and the City's data | ODbL 1.0 | USGS 3D Elevation Program; Overture Maps Foundation, https://overturemaps.org; OpenStreetMap contributors |
+| `datasf-energy-reports` (`sizes/energy.json`) | City and County of San Francisco, on DataSF | PDDL 1.0 | DataSF, Existing Buildings Energy Performance Ordinance Report (`96ck-qcfe`), https://data.sfgov.org/d/96ck-qcfe |
+
+`sizes/shapes/` is derived from Overture and OpenStreetMap data and is made available under the ODbL 1.0. So are the sizes of `sizes/things/`, `sizes/jobs/` and `sizes/lots/`, which rest on it in part.
+
 ## Terms kept
 
 - The SF Development Pipeline dataset is CC0.
@@ -47,6 +61,7 @@ Where a DataSF dataset's page states no licence, its data is PDDL 1.0 by DataSF'
 - The Housing Inventory 2025 PDF states no licence and is never committed; only its hand-keyed figures, with their pages, are.
 - The three Planning Department PDFs of office space state no licence and are never committed; only what was keyed from their tables, with its pages, is.
 - Outside documents are cited by title, publisher, address, day, hash and a short quoted line, never copied.
+- No row of the tax roll or of the energy reports keeps an owner's name; the energy reports keep no address.
 - Jev's answers are the project's.
 - DataSF's terms forbid re-identifying people. Nothing here joins the data to anything about a person, and no reader keeps an applicant, owner or contact column.
 - Contact details and the names of private persons in free text are replaced before anything is written, by three rules:

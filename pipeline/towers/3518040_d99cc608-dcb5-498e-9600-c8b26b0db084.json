@@ -22,9 +22,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "A plain flat-roofed box with a low parapet, as the photo and points show. The higher points along the south edge are the taller neighbour's wall, and the overlap with the west neighbour is only 0.3 m.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

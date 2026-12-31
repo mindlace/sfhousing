@@ -53,124 +53,26 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The parking structure with its lower north terrace, six solar canopies and stair heads matches the points and the photo; all numbered patches are street trees. The small open wells at the northwest and southwest corners are filled in, which is hardly seen from the street.",
+    "date": "2026-12-30",
+    "why": "The parking garage with its lower deck at the +y end, the sunken ramp, six tilted solar canopies and two lift towers is as in the points and photos; patch 1 is a street tree. The small open wells in the corners (the largest about 6 by 6 m at x -14, y 54) are filled in, which hardly shows from the street.",
     "evidence": "lidar",
-    "excused": [
+    "excused": [],
+    "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 45.06,
+        "areaM2": 11.94,
         "bounds": [
-          -20.64,
-          48.7,
-          -12.39,
-          58.2
+          -18.56,
+          54.2,
+          -14.81,
+          58
         ],
         "named": {
-          "share": 0.79,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 40.13,
-        "bounds": [
-          -20.89,
-          -7.55,
-          -17.89,
-          6.95
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 30.56,
-        "bounds": [
-          -20.89,
-          -38.05,
-          -17.89,
-          -27.55
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 17.56,
-        "bounds": [
-          -20.89,
-          -58.05,
-          -17.89,
-          -52.8
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 14,
-        "bounds": [
-          -20.64,
-          24.95,
-          -18.14,
-          30.95
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 13.44,
-        "bounds": [
-          -20.64,
-          39.7,
-          -18.39,
-          45.7
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 9.38,
-        "bounds": [
-          -20.64,
-          9.45,
-          -18.14,
-          13.2
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 8.19,
-        "bounds": [
-          -20.74,
-          -42.3,
-          -17.89,
-          -39.55
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "open_ground",
+          "share": 0.7
         }
       }
     ],
-    "unexplained": [],
     "hashes": {
       "shape": "7b6f7fa1129cf15149456deb8649dceb5db3687de0a3256aa7fd113b165e01dd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -180,23 +82,20 @@
   "comparison": {
     "hashes": {
       "shape": "7b6f7fa1129cf15149456deb8649dceb5db3687de0a3256aa7fd113b165e01dd",
-      "today": "08135d0c860ae55427c282dff1cb740446630bbe311da5e7bb847bd7367e7143",
-      "points": "d6c0ae1f78da26a7873fb0a1c61ea4d4aa435b88ae3b945abe47e229e446f2d1",
-      "trees": "a4274345347515f5e400effef57b26194323d2ba1f0086ec999108632f508440"
+      "today": "04116111e149a865ba8359128a7ac3a5fe3fbaf6a24d270b036431c4729354d2",
+      "points": "3dfe3f774b782fa3fadd35bb7702f8529ed196693dca9c4672bd19387d9463e2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 346754,
-    "trees": {
-      "places": 8,
-      "points": 15376
-    },
+    "points": 345956,
+    "trees": null,
     "today": {
-      "wallM": 1.191,
-      "roofM": 1.365,
-      "triangles": 1348
+      "wallM": 0.777,
+      "roofM": 1.329,
+      "triangles": 1574
     },
     "model": {
-      "wallM": 0.267,
-      "roofM": 0.174,
+      "wallM": 0.342,
+      "roofM": 0.144,
       "triangles": 254
     }
   }

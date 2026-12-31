@@ -23,6 +23,20 @@
       {"name":"ridged skylight 4","levels":[{"z":5,"rect":[-17.9,10.8,17.9,12]},{"z":5.55},{"z":5.95,"rect":[-9.8,10.8,17.9,12]},{"z":6.55,"rect":[3,10.8,3.1,12]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7827b443e84234abc4ace7025a6c10b337b20d5b0ca4f686796f579479661a2f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6831b925b5e803b2f2dd730849b30e5fec58838d6cfaba189431457a1f4ef10e"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7827b443e84234abc4ace7025a6c10b337b20d5b0ca4f686796f579479661a2f",

@@ -21,6 +21,20 @@
       {"name":"raised parapet","box":[-4.5,-9.45,8.4,4.9,-8.9,10.5]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "64e7598a258d94fd57e435523403dac954e48683a7256292b3f0a0ca1d7e58cd",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cb289f02854fadac45092608dc86a047b3d556ab44379ca4a37b0d64cdfaca4b"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "64e7598a258d94fd57e435523403dac954e48683a7256292b3f0a0ca1d7e58cd",

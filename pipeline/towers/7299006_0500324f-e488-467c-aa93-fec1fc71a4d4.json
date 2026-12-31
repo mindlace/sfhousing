@@ -29,42 +29,141 @@
     "solids": [
       {
         "name": "south hall",
-        "levels": [{"z":0,"rect":[-10.7,-89.05,11.4,-28.7]},{"z":5.27},{"z":5.27,"rect":[-11.4,-89.3,11.8,-28.7]},{"z":5.57},{"z":6.13,"rect":[0.05,-89.3,0.15,-28.7]}]
+        "levels": [{"z":0,"rect":[-10.7,-89.05,11.4,-28.7]},{"z":5.57},{"z":5.57,"rect":[-11.4,-89.3,11.8,-28.7]},{"z":5.87},{"z":6.43,"rect":[0.05,-89.3,0.15,-28.7]}]
       },
-      {"name":"south hall, west part","box":[-15.95,-89.05,0,-10.5,-55.8,5.3]},
+      {"name":"south hall, west part","box":[-15.95,-89.05,0,-10.5,-55.8,5.6]},
       {
         "name": "south hall, west part's roof",
-        "levels": [{"z":5.09,"rect":[-16.5,-89.3,-11.3,-55.48]},{"z":5.39},{"z":5.57,"rect":[-11.4,-89.3,-11.3,-55.48]}]
+        "levels": [{"z":5.39,"rect":[-16.5,-89.3,-11.3,-55.48]},{"z":5.69},{"z":5.87,"rect":[-11.4,-89.3,-11.3,-55.48]}]
       },
-      {"name":"roof unit","box":[2.2,-84,5.6,5,-77.9,7.68]},
+      {"name":"roof unit","box":[2.2,-84,5.9,5,-77.9,7.98]},
       {
         "name": "middle hall",
-        "levels": [{"z":0,"outline":[[-10.7,-28.7],[11.4,-28.7],[11.4,45.6],[-10.7,45.6]]},{"z":5.52},{"z":5.52,"outline":[[-11.4,-28.7],[11.8,-28.7],[11.8,45.6],[-11.4,45.6]]},{"z":5.82},{"z":6.38,"outline":[[0.05,-28.7],[0.15,-28.7],[0.15,45.6],[0.05,45.6]]}]
+        "levels": [{"z":0,"outline":[[-10.7,-28.7],[11.4,-28.7],[11.4,45.6],[-10.7,45.6]]},{"z":5.82},{"z":5.82,"outline":[[-11.4,-28.7],[11.8,-28.7],[11.8,45.6],[-11.4,45.6]]},{"z":6.12},{"z":6.68,"outline":[[0.05,-28.7],[0.15,-28.7],[0.15,45.6],[0.05,45.6]]}]
       },
-      {"name":"fire wall","box":[-11.4,-28.9,0,11.8,-28.5,6.85]},
+      {"name":"fire wall","box":[-11.4,-28.9,0,11.8,-28.5,7.15]},
       {
         "name": "north hall",
-        "levels": [{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.07},{"z":7.32,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]
+        "levels": [{"z":0,"outline":[[-13.9,45.4],[11.8,45.4],[11.8,55.8],[-13.9,55.8]]},{"z":7.37},{"z":7.62,"outline":[[-13.9,50.5],[11.8,50.5],[11.8,50.6],[-13.9,50.6]]}]
       }
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long low-pitched metal halls with the parapet between them, the wider south end and the cross-gabled north hall agree with the points and both photos. Patches 1 to 4 and 6 are the trees over the east edge; patch 5 is the north hall, which is there and is joined to the row.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 321.94,
+        "bounds": [
+          6.47,
+          -34.13,
+          12.47,
+          29.12
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.9
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 50.25,
+        "bounds": [
+          7.22,
+          -61.38,
+          12.47,
+          -49.88
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 40.56,
+        "bounds": [
+          8.72,
+          -90.13,
+          12.72,
+          -79.13
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.96
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.88,
+        "bounds": [
+          7.97,
+          -42.63,
+          12.47,
+          -38.13
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.88
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 9.06,
+        "bounds": [
+          6.47,
+          -38.13,
+          9.22,
+          -32.63
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.93
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 257.38,
+        "bounds": [
+          -13.28,
+          45.37,
+          10.72,
+          55.37
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "bed860ae01044e0472d46e6fe443397aaa6e5bf20f09687f73ea90c1ad85218f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b9119dbc35f3e3697b7ca340bd2a5aa58baddffd9d35ac0e2c13c6b62b864091"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "b61017d43b2f948accb7cf06e93df1b21546e1f24c342de9a40d06a9228a5ce8",
+      "shape": "bed860ae01044e0472d46e6fe443397aaa6e5bf20f09687f73ea90c1ad85218f",
       "today": "bc65ffd59b1e6d453482ee5a1f2884b317e428f5d2baff57612332181f2640ad",
       "points": "b9119dbc35f3e3697b7ca340bd2a5aa58baddffd9d35ac0e2c13c6b62b864091",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "a947690227bbf1a2df3cb847bbec186a4508413c5e015b560ff898c8f5683979"
     },
-    "points": 284407,
-    "trees": null,
+    "points": 215830,
+    "trees": {
+      "places": 5,
+      "points": 68444
+    },
     "today": {
-      "wallM": 3.954,
-      "roofM": 1.061,
+      "wallM": 2.247,
+      "roofM": 0.514,
       "triangles": 32
     },
     "model": {
-      "wallM": 3.986,
-      "roofM": 1.132,
+      "wallM": 2.174,
+      "roofM": 0.34,
       "triangles": 166
     }
   }

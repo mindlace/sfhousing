@@ -16,60 +16,74 @@
   "frame": {"crs":"EPSG:7131","origin":[51062.53,26436.135],"angle":-42.5},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-28.6,-10],[18.8,-10],[18.8,12.7],[-29.4,13.6]]},{"z":5.55}]},
-      {"name":"vaulted roof","levels":[{"z":5.2,"outline":[[-28.5,-9.8],[17.8,-9.8],[17.8,12.5],[-29.2,13.4]]},{"z":5.55},{"z":6.65,"outline":[[-26.8,-6.9],[15.5,-6.9],[15.5,9.9],[-26.8,9.9]]},{"z":7.35,"outline":[[-25.6,-4.8],[13.9,-4.8],[13.9,7.7],[-25.6,7.7]]},{"z":7.85,"outline":[[-24.8,-2.6],[12.8,-2.6],[12.8,5.5],[-24.8,5.5]]},{"z":8.1,"outline":[[-24.4,0.6],[12.2,0.6],[12.2,2.8],[-24.4,2.8]]}]},
-      {"name":"wing","levels":[{"z":0,"rect":[18.4,-10,40.2,-1.6]},{"z":5.95}]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-28.6,-10],[18.8,-10],[18.8,12.7],[-29.4,13.6]]},{"z":5.53}]},
+      {"name":"vaulted roof","levels":[{"z":5.18,"outline":[[-28.5,-9.8],[17.8,-9.8],[17.8,12.5],[-29.2,13.4]]},{"z":5.53},{"z":6.63,"outline":[[-26.8,-6.9],[15.5,-6.9],[15.5,9.9],[-26.8,9.9]]},{"z":7.33,"outline":[[-25.6,-4.8],[13.9,-4.8],[13.9,7.7],[-25.6,7.7]]},{"z":7.83,"outline":[[-24.8,-2.6],[12.8,-2.6],[12.8,5.5],[-24.8,5.5]]},{"z":8.08,"outline":[[-24.4,0.6],[12.2,0.6],[12.2,2.8],[-24.4,2.8]]}]},
+      {"name":"wing","levels":[{"z":0,"rect":[18.4,-10,40.2,-1.6]},{"z":5.93}]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 90.31,
+        "areaM2": 37.69,
         "bounds": [
-          -28.95,
-          -11.96,
-          -2.17,
-          -7.71
+          -29.12,
+          -10.97,
+          -16.37,
+          -7.72
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.88,
+        "bounds": [
+          -8.87,
+          -10.97,
+          -3.62,
+          -8.72
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "70fc6ae1f8102da14ed28dca0c723ab3129b24dadd421ae1f233eae74180677e",
+      "shape": "3d1ae6453ee7e67b594199b24f293b638905f00c7350ad66d57dcd502166c6bd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8628bc4632e423511a873e5780935c69c90fb94a514aaac772621eacb0b6fc07"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "771451a850c5d68f6c46eb96b8470cf52e600f9cdbc9f2c6c428c87fb1ab0edb",
-      "today": "312d2516a214e033e51ee3d5195c265fcb80bb73ae6c1b33fce0378374b86df5",
-      "points": "793880d6263ef185895bd5209d3720a6116de72672225523a9d36a7ef929c9b3",
-      "trees": "351797342511f07a82892f7aa2ab913cef7fbd60f2cc34b743c21cce326f0bad"
+      "shape": "3d1ae6453ee7e67b594199b24f293b638905f00c7350ad66d57dcd502166c6bd",
+      "today": "f4c04987a06ba6ddcc5215b65f413b468af0ef309f7a168b06d55a4185027201",
+      "points": "8628bc4632e423511a873e5780935c69c90fb94a514aaac772621eacb0b6fc07",
+      "trees": "21b9397da15961d82aedaeb020e98e89660999b92027f63c8cc13af0b1142cba"
     },
-    "points": 81117,
+    "points": 84669,
     "trees": {
-      "places": 1,
-      "points": 8206
+      "places": 2,
+      "points": 4666
     },
     "today": {
-      "wallM": 0.475,
-      "roofM": 0.772,
-      "triangles": 96
+      "wallM": 0.546,
+      "roofM": 0.189,
+      "triangles": 356
     },
     "model": {
-      "wallM": 0.16,
-      "roofM": 0.183,
+      "wallM": 0.576,
+      "roofM": 0.201,
       "triangles": 68
     }
   }

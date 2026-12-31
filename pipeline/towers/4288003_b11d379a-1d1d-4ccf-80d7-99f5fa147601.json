@@ -26,26 +26,41 @@
   "frame": {"crs":"EPSG:7131","origin":[52929.407,24107.015],"angle":4.2},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-50.4,-14.2,46.6,14.3]},{"z":4.65},{"z":5.25,"rect":[-50.4,12,46.6,14.3]}]},
-      {"name":"north strip","box":[-2.2,13,0,46.6,15.6,5.25]},
-      {"name":"south parapet","box":[-50.4,-14.2,0,46.6,-13.7,5.4]},
-      {"name":"north parapet","box":[-2.2,15.2,0,46.6,15.6,5.95]},
-      {"name":"east parapet","box":[46.2,-14.2,0,46.6,15.6,5.35]},
-      {"name":"canopy","box":[46.3,-2.7,3.9,50.4,8.3,4.2]},
-      {"name":"canopy front","box":[50,-2.7,3.9,50.4,8.3,4.85]},
-      {"name":"canopy south edge","box":[46.3,-2.7,3.9,50.4,-2.3,4.85]},
-      {"name":"canopy north edge","box":[46.3,7.9,3.9,50.4,8.3,4.85]},
-      {"name":"roof units","box":[-24.4,-1,4,-21.6,9,6]}
+      {"name":"hall","levels":[{"z":0,"rect":[-52.35,-14.2,46.6,14.3]},{"z":4.62},{"z":5.22,"rect":[-52.35,12,46.6,14.3]}]},
+      {"name":"north strip","box":[-52.35,13,0,46.6,15.6,5.22]},
+      {"name":"south parapet","box":[-52.35,-14.2,0,46.6,-13.7,5.37]},
+      {"name":"north parapet","box":[-52.35,15.2,0,46.6,15.6,5.98]},
+      {"name":"east parapet","box":[46.2,-14.2,0,46.6,15.6,5.32]},
+      {"name":"canopy","box":[46.3,-2.7,3.87,50.4,8.3,4.17]},
+      {"name":"canopy front","box":[50,-2.7,3.87,50.4,8.3,4.82]},
+      {"name":"canopy south edge","box":[46.3,-2.7,3.87,50.4,-2.3,4.82]},
+      {"name":"canopy north edge","box":[46.3,7.9,3.87,50.4,8.3,4.82]},
+      {"name":"roof units","box":[-24.4,-1,3.97,-21.6,9,5.97]},
+      {"name":"west parapet","box":[-52.35,-14.2,0,-51.95,15.6,5.42]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A long low shed with a slightly sloping roof, low parapets and a canopy over the east entrance, as the points and both photos show. Only small roof units, changed a little by 2025, are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2a567744896d637e48edcad5b2d55180f78d4f9feca13f88e3fc3faae521dd29",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "eb7d108bff71da8d2a15d9e221e5d32c99375c23f3e1e0f59bac3fe78bf13d96"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "c507b6462585ab52544c3347449df1d5edc368a8654a933da0f7d9fd2b07d417",
+      "shape": "2a567744896d637e48edcad5b2d55180f78d4f9feca13f88e3fc3faae521dd29",
       "today": "28f79217a7e72cfff43a84f672e19af70157037ef971501d30d68d1972cf3587",
       "points": "eb7d108bff71da8d2a15d9e221e5d32c99375c23f3e1e0f59bac3fe78bf13d96",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 297030,
+    "points": 297085,
     "trees": null,
     "today": {
       "wallM": 0.681,
@@ -53,9 +68,9 @@
       "triangles": 24
     },
     "model": {
-      "wallM": 0.836,
-      "roofM": 0.322,
-      "triangles": 100
+      "wallM": 0.398,
+      "roofM": 0.262,
+      "triangles": 102
     }
   }
 }

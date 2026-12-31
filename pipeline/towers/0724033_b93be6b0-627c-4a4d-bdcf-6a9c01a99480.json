@@ -35,23 +35,55 @@
       {"name":"north-east turret roof","levels":[{"z":14.35,"outline":[[17.3,-1],[23.9,-1],[23.9,2.7],[17.3,2.7]]},{"z":15.65,"outline":[[20.55,0.8],[20.65,0.8],[20.65,0.9],[20.55,0.9]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 13.38,
+        "bounds": [
+          -19.16,
+          -10.04,
+          -15.66,
+          -5.79
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "66077f783b44ae2dff4534387b67918a5d9625a3af43602bfff69ca3339f4fae",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "967b40c5241e66b80bb781ee03d489473f217f022324c07e37e9217217ac12c0"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "66077f783b44ae2dff4534387b67918a5d9625a3af43602bfff69ca3339f4fae",
       "today": "6658df569fe074d4a788ebac048207de140d789ebc225c4e05457c2b9c0e5133",
       "points": "967b40c5241e66b80bb781ee03d489473f217f022324c07e37e9217217ac12c0",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cb7ede55e5ed52ac93bbcee1b4c22d55484c60d139da8ba8b157cc6562b12245"
     },
-    "points": 131438,
-    "trees": null,
+    "points": 128937,
+    "trees": {
+      "places": 1,
+      "points": 2514
+    },
     "today": {
-      "wallM": 0.314,
-      "roofM": 0.17,
+      "wallM": 0.232,
+      "roofM": 0.108,
       "triangles": 522
     },
     "model": {
-      "wallM": 0.277,
-      "roofM": 0.177,
+      "wallM": 0.192,
+      "roofM": 0.115,
       "triangles": 270
     }
   }

@@ -29,67 +29,71 @@
   "outside": [
     {
       "part": "Market Street cornice and parapet, round the corner",
-      "why": "It stood here before models had a boundary. Not looked at since."
+      "why": "The points show the cornice as far out as this, to x -29.6, y -46.2, at 47 m."
+    },
+    {
+      "part": "Ellis Street cornice",
+      "why": "The points show the cornice as far out as this, to x -38.4, at 47 m."
     }
   ],
   "shape": {
     "solids": [
-      {"name":"body","levels":[{"z":0,"outline":[[-28.3,-45.1],[53.2,13.4],[55,14.9],[55.5,16.2],[55.3,18],[54.8,19.5],[53.5,20.6],[49,20.6],[49,19.1],[-37.2,19.1],[-37.2,0.3],[-30.1,0.3],[-30.1,-4.7],[-28.3,-4.7]],"holes":[[[-22.4,5.2],[10.6,5.2],[11.9,2.8],[-19.2,-19.5],[-22.4,-15.3],[-21.4,-13.6],[-21.4,-10.8],[-22.4,-9.3],[-21.4,-7.8],[-21.4,-5.2],[-22.4,-3.9],[-21.4,-2.4],[-21.4,-0.4],[-22.4,1]]]},{"z":48.45}]},
-      {"name":"court roof over the shops","levels":[{"z":0,"outline":[[-22.9,-15.5],[-19.2,-20.1],[12.5,2.8],[10.9,5.7],[-22.9,5.7]],"holes":[[[-20.8,-4.8],[-17.7,-10.1],[-1.6,1.2],[2.3,-3.8],[9.8,1.6],[9.8,4.8],[-2.6,4.8],[-9,-0.9]]]},{"z":11.9}]},
-      {"name":"court pit","levels":[{"z":0,"outline":[[-21.2,-4.6],[-17.8,-10.6],[-1.7,0.7],[2.2,-4.3],[10.2,1.4],[10.2,5.3],[-2.8,5.3],[-9.2,-0.5]]},{"z":7.6}]},
-      {"name":"Market Street cornice and parapet, round the corner","levels":[{"z":46.2,"outline":[[-29.7,-45.3],[-28.3,-46.3],[53.4,12.36],[55.2,13.8],[56.2,15.3],[55.9,18.2],[55,20.2],[53.8,21.1],[48.9,21.3],[48.9,17.8],[51.6,17.8],[52.3,16.8],[51.6,15.2],[-25.6,-40.2],[-29.7,-40.2]]},{"z":49.6},{"z":50.75,"outline":[[-28.7,-44.6],[-28,-44.5],[52.7,13.44],[54,14.6],[54.6,15.8],[54.4,17.7],[53.8,19.1],[52.9,19.9],[48.9,20],[48.9,17.8],[51.6,17.8],[52.3,16.8],[51.6,15.2],[-25.6,-40.2],[-28.7,-40.2]]}]},
-      {"name":"Ellis Street cornice","box":[-38.4,17.3,46.3,48.9,20.6,47.35]},
-      {"name":"Ellis Street parapet","box":[-37.2,18.5,48,48.9,19.6,49.47]},
-      {"name":"west parapet of the north wing","box":[-37.2,0.3,48,-36.4,19.6,49.47]},
-      {"name":"notch parapet, north","box":[-37.2,0.3,48,-29.3,1.3,49.6]},
-      {"name":"notch parapet, west","box":[-30.1,-4.7,48,-29.3,1.3,49.6]},
-      {"name":"notch parapet, south","box":[-30.1,-4.7,48,-27.4,-3.9,49.6]},
-      {"name":"west parapet","box":[-28.5,-40.4,48,-27.4,-3.9,49.6]},
-      {"name":"court parapet, north","box":[-22.4,5.2,48,10.6,6,49.5]},
-      {"name":"court parapet, south","levels":[{"z":48,"outline":[[-19.2,-19.5],[-19.2,-20.6],[12.6,2.2],[11.9,2.8]]},{"z":49.2}]},
-      {"name":"northwest penthouse","box":[-37.3,5.3,48,-30.7,13.1,53.58]},
-      {"name":"stack","box":[-36.5,3.6,48,-34.4,5.7,58.4]},
-      {"name":"cooling tower","box":[-25.4,8.2,48,-22.5,12.3,54]},
-      {"name":"plant by the penthouse","box":[-29.1,6.8,48,-27.2,11.9,52]},
-      {"name":"lift house","levels":[{"z":48,"outline":[[10.5,5.2],[15.3,-1.3],[23.3,4.7],[21.8,7],[20.8,10.5],[10.5,10.5]]},{"z":56.12}]},
-      {"name":"lift house annex","box":[8.4,6.2,48,10.5,10.5,51.1]},
-      {"name":"fan-shaped roof house","levels":[{"z":48,"outline":[[20,4.5],[23,4.7],[25.1,3],[27.3,4.8],[28,7.5],[27,12.2],[18.3,13.4],[18.3,10]]},{"z":51.9}]},
-      {"name":"eight-sided roof house","levels":[{"z":48,"outline":[[26.6,8.5],[28.3,6.4],[31.6,6.6],[33.2,8.7],[32.3,12.4],[30.2,13.8],[28,13.1],[26.8,11.1]]},{"z":52.6}]},
-      {"name":"lift house stair","box":[16.3,10.4,48,17.9,13.8,53.5]}
+      {"name":"body","levels":[{"z":0,"outline":[[-28.3,-45.1],[53.2,13.4],[55,14.9],[55.5,16.2],[55.3,18],[54.8,19.5],[53.5,20.6],[49,20.6],[49,19.1],[-37.2,19.1],[-37.2,0.3],[-30.1,0.3],[-30.1,-4.7],[-28.3,-4.7]],"holes":[[[-22.4,5.2],[10.6,5.2],[11.9,2.8],[-19.2,-19.5],[-22.4,-15.3],[-21.4,-13.6],[-21.4,-10.8],[-22.4,-9.3],[-21.4,-7.8],[-21.4,-5.2],[-22.4,-3.9],[-21.4,-2.4],[-21.4,-0.4],[-22.4,1]]]},{"z":48.41}]},
+      {"name":"court roof over the shops","levels":[{"z":0,"outline":[[-22.9,-15.5],[-19.2,-20.1],[12.5,2.8],[10.9,5.7],[-22.9,5.7]],"holes":[[[-20.8,-4.8],[-17.7,-10.1],[-1.6,1.2],[2.3,-3.8],[9.8,1.6],[9.8,4.8],[-2.6,4.8],[-9,-0.9]]]},{"z":11.86}]},
+      {"name":"court pit","levels":[{"z":0,"outline":[[-21.2,-4.6],[-17.8,-10.6],[-1.7,0.7],[2.2,-4.3],[10.2,1.4],[10.2,5.3],[-2.8,5.3],[-9.2,-0.5]]},{"z":7.56}]},
+      {"name":"Market Street cornice and parapet, round the corner","levels":[{"z":46.16,"outline":[[-29.7,-45.3],[-28.3,-46.3],[53.4,12.36],[55.2,13.8],[56.2,15.3],[55.9,18.2],[55,20.2],[53.8,21.1],[48.9,21.3],[48.9,17.8],[51.6,17.8],[52.3,16.8],[51.6,15.2],[-25.6,-40.2],[-29.7,-40.2]]},{"z":49.56},{"z":50.71,"outline":[[-28.7,-44.6],[-28,-44.5],[52.7,13.44],[54,14.6],[54.6,15.8],[54.4,17.7],[53.8,19.1],[52.9,19.9],[48.9,20],[48.9,17.8],[51.6,17.8],[52.3,16.8],[51.6,15.2],[-25.6,-40.2],[-28.7,-40.2]]}]},
+      {"name":"Ellis Street cornice","box":[-38.4,17.3,46.26,48.9,20.6,47.31]},
+      {"name":"Ellis Street parapet","box":[-37.2,18.5,47.96,48.9,19.6,49.43]},
+      {"name":"west parapet of the north wing","box":[-37.2,0.3,47.96,-36.4,19.6,49.43]},
+      {"name":"notch parapet, north","box":[-37.2,0.3,47.96,-29.3,1.3,49.56]},
+      {"name":"notch parapet, west","box":[-30.1,-4.7,47.96,-29.3,1.3,49.56]},
+      {"name":"notch parapet, south","box":[-30.1,-4.7,47.96,-27.4,-3.9,49.56]},
+      {"name":"west parapet","box":[-28.5,-40.4,47.96,-27.4,-3.9,49.56]},
+      {"name":"court parapet, north","box":[-22.4,5.2,47.96,10.6,6,49.46]},
+      {"name":"court parapet, south","levels":[{"z":47.96,"outline":[[-19.2,-19.5],[-19.2,-20.6],[12.6,2.2],[11.9,2.8]]},{"z":49.16}]},
+      {"name":"northwest penthouse","box":[-37.3,5.3,47.96,-30.7,13.1,53.54]},
+      {"name":"stack","box":[-36.5,3.6,47.96,-34.4,5.7,58.36]},
+      {"name":"cooling tower","box":[-25.4,8.2,47.96,-22.5,12.3,53.96]},
+      {"name":"plant by the penthouse","box":[-29.1,6.8,47.96,-27.2,11.9,51.96]},
+      {"name":"lift house","levels":[{"z":47.96,"outline":[[10.5,5.2],[15.3,-1.3],[23.3,4.7],[21.8,7],[20.8,10.5],[10.5,10.5]]},{"z":56.08}]},
+      {"name":"lift house annex","box":[8.4,6.2,47.96,10.5,10.5,51.06]},
+      {"name":"fan-shaped roof house","levels":[{"z":47.96,"outline":[[20,4.5],[23,4.7],[25.1,3],[27.3,4.8],[28,7.5],[27,12.2],[18.3,13.4],[18.3,10]]},{"z":51.86}]},
+      {"name":"eight-sided roof house","levels":[{"z":47.96,"outline":[[26.6,8.5],[28.3,6.4],[31.6,6.6],[33.2,8.7],[32.3,12.4],[30.2,13.8],[28,13.1],[26.8,11.1]]},{"z":52.56}]},
+      {"name":"lift house stair","box":[16.3,10.4,47.96,17.9,13.8,53.46]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The triangular block with its rounded corner, cornices, three-sided court with the wavy west wall and roof houses fits the points and the photo. Patch 1 is a low glass or flat roof 2 m higher on the floor of the court, not seen from the street; the open steel frames beside the penthouse are small.",
+    "date": "2026-12-30",
+    "why": "The wedge with its round corner, cornices, three-sided light court and roof houses lies on the points and matches both photos. Patch 1 is plant on the low roof at the bottom of the court, which nobody sees from the street.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 13.13,
+        "areaM2": 12.94,
         "bounds": [
           2.6,
-          0.9,
+          0.89,
           7.1,
-          4.4
+          4.39
         ],
         "named": {
-          "share": 0.69,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.73
         }
       }
     ],
     "hashes": {
-      "shape": "7acf795e5b96640d8d0e3e490be71d993a7002a63060b32c5f960699e43f66ed",
-      "outside": "715c69c0e30b2afaa30bf6e7749521830f10d1aedb99797caa2485655ecab884",
+      "shape": "67fdc8e9015efe3d7cf1b16b97c0c748ec7eddeeea69523407d1a05bb5da6744",
+      "outside": "d56378c28d152872c8227ea70c9fe05cb0a11dff05ce8a9dd6ad50a9b71009b1",
       "points": "b121b227a74e77eb3e7ace30ba2494c7d677a38e519996673911d88ab038932a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "7acf795e5b96640d8d0e3e490be71d993a7002a63060b32c5f960699e43f66ed",
+      "shape": "67fdc8e9015efe3d7cf1b16b97c0c748ec7eddeeea69523407d1a05bb5da6744",
       "today": "1efd5713f210f72f0a2660c33929cfcb4a296a4a818195a95e28574b1c6b3672",
       "points": "b121b227a74e77eb3e7ace30ba2494c7d677a38e519996673911d88ab038932a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -103,7 +107,7 @@
     },
     "model": {
       "wallM": 0.194,
-      "roofM": 0.285,
+      "roofM": 0.295,
       "triangles": 536
     }
   }

@@ -20,6 +20,20 @@
       {"name":"east parapet","box":[30.1,-7.6,5,30.45,7.5,6.2]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "38dff86f177c88fb9e70bc4694d20a5b75c1ea30e835c3bbff40fae967b17d19",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f10633751d2d81145518e118c95d49120e8176459a9c4af2c4de6bf159332ea4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "38dff86f177c88fb9e70bc4694d20a5b75c1ea30e835c3bbff40fae967b17d19",

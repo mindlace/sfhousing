@@ -31,27 +31,46 @@
       {"name":"west aisle","levels":[{"z":0,"outline":[[-9.7,-30.7],[-3.6,-30.7],[-4.4,31.1],[-8.7,31.1],[-8.9,3.4],[-9.9,3.4]]},{"z":4.65,"outline":[[-9.7,-30.7],[-3.6,-30.7],[-4.4,31.1],[-8.7,31.1],[-8.9,3.4],[-9.9,3.4]]},{"z":5.12,"outline":[[-3.7,-30.7],[-3.6,-30.7],[-4.4,31.1],[-4.5,31.1],[-4.15,3.4],[-4.15,3.3]]}]},
       {"name":"raised west roof","levels":[{"z":0,"outline":[[-9.3,3],[-4.2,3],[-4.2,22.1],[-9.3,22.1]]},{"z":6.4,"outline":[[-9.3,3],[-4.2,3],[-4.2,22.1],[-9.3,22.1]]},{"z":6.8,"outline":[[-9.3,3],[-9.200000000000001,3],[-9.200000000000001,22.1],[-9.3,22.1]]}]},
       {"name":"roof housing north","levels":[{"z":4,"outline":[[-8.4,-13.4],[-4.7,-13.4],[-4.7,-4],[-8.4,-4]]},{"z":5.8,"outline":[[-8.4,-13.4],[-4.7,-13.4],[-4.7,-4],[-8.4,-4]]},{"z":6.1,"outline":[[-4.8,-13.4],[-4.7,-13.4],[-4.7,-4],[-4.8,-4]]}]},
-      {"name":"roof housing south","levels":[{"z":4,"outline":[[-8.6,-21],[-4.4,-21],[-4.4,-15.7],[-8.6,-15.7]]},{"z":5.8,"outline":[[-8.6,-21],[-4.4,-21],[-4.4,-15.7],[-8.6,-15.7]]},{"z":6.1,"outline":[[-4.5,-21],[-4.4,-21],[-4.4,-15.7],[-4.5,-15.7]]}]}
+      {"name":"roof housing south","levels":[{"z":4,"outline":[[-8.6,-21],[-4.4,-21],[-4.4,-15.7],[-8.6,-15.7]]},{"z":5.8,"outline":[[-8.6,-21],[-4.4,-21],[-4.4,-15.7],[-8.6,-15.7]]},{"z":6.1,"outline":[[-4.5,-21],[-4.4,-21],[-4.4,-15.7],[-4.5,-15.7]]}]},
+      {"name":"street platform","levels":[{"z":0,"outline":[[7.9,8.4],[10.35,8.4],[9.75,30.9],[7.3,30.9]]},{"z":2.07}]},
+      {"name":"roof unit 1","box":[-1.5,27.3,6,0.4,28.8,8.5]},
+      {"name":"roof unit 2","box":[-1.3,23.1,6,0.4,24.6,8.35]},
+      {"name":"roof unit 3","box":[0,-13,6,1.6,-11.2,8.5]},
+      {"name":"raised roof, south end","box":[-5.3,-30.7,4.5,-3.1,-27.3,5.62]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The long gabled shed with its flatter side aisle, the raised boxes on it, the low platform along the street and the roof units match the points and both photos; the red spots are trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5dc9d855cfa38294c4a4f1ce30fff4048dde545dd8eaa84dad89afe4e8b3ad43",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b5e54847c368b84476a26bdb8c085b99107eabac0c372610bd5babc7c523ee25"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "87f412e171c625421e132ced4a28ad8e784ede73c260527082b09157c05209d5",
+      "shape": "5dc9d855cfa38294c4a4f1ce30fff4048dde545dd8eaa84dad89afe4e8b3ad43",
       "today": "d77332e58810f5093b672822834f69f44c41e688625dfbd4c781ee7f9635ba25",
       "points": "b5e54847c368b84476a26bdb8c085b99107eabac0c372610bd5babc7c523ee25",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 116719,
+    "points": 117199,
     "trees": null,
     "today": {
-      "wallM": 0.361,
-      "roofM": 0.145,
+      "wallM": 0.404,
+      "roofM": 0.149,
       "triangles": 490
     },
     "model": {
-      "wallM": 0.317,
-      "roofM": 0.155,
-      "triangles": 138
+      "wallM": 0.356,
+      "roofM": 0.134,
+      "triangles": 236
     }
   }
 }

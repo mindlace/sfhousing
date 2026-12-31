@@ -24,10 +24,18 @@ const install = (name: string, version: string, under = ''): void =>
 /** These tests write the code after the process started: `started` is after that too. */
 const hash = (started = Infinity): string => keptCodeHash(dir, [ENTRY], started);
 const ctime = (file: string): number => statSync(join(dir, file)).ctimeMs;
-/** Waits for the clock to pass the last write, and gives the time. */
-const later = async (): Promise<number> => {
-  await new Promise((done) => setTimeout(done, 5));
-  return performance.timeOrigin + performance.now();
+/**
+ * A time that no file written so far is later than, and that every file written after it is later
+ * than: the time of one more file, by the file system's own clock, once that has moved on.
+ */
+const later = (): number => {
+  const written = (): number => {
+    write('clock', '');
+    return ctime('clock');
+  };
+  const now = written();
+  while (written() <= now);
+  return now;
 };
 
 beforeEach(() => {
@@ -108,8 +116,8 @@ describe('keptCodeHash', () => {
     );
   });
 
-  it('refuses a module that changed after the start, also one moved into place', async () => {
-    const started = await later();
+  it('refuses a module that changed after the start, also one moved into place', () => {
+    const started = later();
     expect(hash(started)).toBe(hash());
     write('pipeline/unused.ts', 'export const u = 1;\n');
     expect(hash(started)).toBe(hash());
@@ -122,8 +130,8 @@ describe('keptCodeHash', () => {
     expect(hash(ctime('pipeline/half.ts'))).toBe(hash());
   });
 
-  it('refuses a package that was installed after the start, if the code imports it', async () => {
-    const started = await later();
+  it('refuses a package that was installed after the start, if the code imports it', () => {
+    const started = later();
     install('earcut', '3.0.1');
     expect(hash(started)).toBe(hash());
     install('polyclip-ts', '1.0.1');
@@ -132,8 +140,8 @@ describe('keptCodeHash', () => {
     );
   });
 
-  it('refuses with a plain message, no stack, where a command prints what stopped it', async () => {
-    const started = await later();
+  it('refuses with a plain message, no stack, where a command prints what stopped it', () => {
+    const started = later();
     write(ENTRY, `${WORK}export const more = 1;\n`);
     let refusal: unknown;
     try {

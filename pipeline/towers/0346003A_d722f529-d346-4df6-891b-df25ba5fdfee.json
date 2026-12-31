@@ -17,6 +17,35 @@
       {"name":"sign or duct","box":[-16.5,-11.5,6,-12.2,-10.2,8.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 17.31,
+        "bounds": [
+          -21.96,
+          2.92,
+          -18.71,
+          7.79
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.72
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "b4a2bd6c77c2c62eff832bcf68c4245116ba63ee2c8952aa740304cec2c80e04",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e406c0ea73b7562c4228a6c10b49c2f0a753bfe5c745771a305c1df802c95440"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b4a2bd6c77c2c62eff832bcf68c4245116ba63ee2c8952aa740304cec2c80e04",

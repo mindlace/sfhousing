@@ -16,15 +16,29 @@
   "frame": {"crs":"EPSG:7131","origin":[51300.195,25473.276],"angle":4.3},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-16,-12,17.2,12]},{"z":6.85},{"z":7.85,"rect":[-16,-12,17.2,-11.9]}]},
-      {"name":"raised roof","levels":[{"z":6,"rect":[-11.7,-7.1,13,7.6]},{"z":8.85},{"z":9.75,"rect":[-11.7,0.2,13,0.3]}]},
-      {"name":"parapet east","box":[16.8,-12,6,17.2,12,8.5]},
-      {"name":"plant","box":[-11.7,8.2,6,-9.8,10.9,8.6]}
+      {"name":"hall","levels":[{"z":0,"rect":[-16,-12,17.2,12]},{"z":6.77},{"z":7.77,"rect":[-16,-12,17.2,-11.9]}]},
+      {"name":"raised roof","levels":[{"z":5.92,"rect":[-11.7,-7.1,13,7.6]},{"z":8.77},{"z":9.67,"rect":[-11.7,0.2,13,0.3]}]},
+      {"name":"parapet east","box":[16.8,-12,5.92,17.2,12,8.42]},
+      {"name":"plant","box":[-11.7,8.2,5.92,-9.8,10.9,8.52]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5a313500285827499a9a8d86186719122cb2021c51c12a9f4aaa6ef4935ca28d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "016795346b4d21c73c1dd920b3b9f406dc90cd50cda227a323409963cea235b0"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "558330ad006f9ecf42b6c0222b46d3b0ad836a27f38e9ceb50a5108311a5c92f",
+      "shape": "5a313500285827499a9a8d86186719122cb2021c51c12a9f4aaa6ef4935ca28d",
       "today": "c070389b16d132a68a13c17394ba2ec812ae9c52e8d74d3dd06a47d01b7a71b1",
       "points": "016795346b4d21c73c1dd920b3b9f406dc90cd50cda227a323409963cea235b0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -37,8 +51,8 @@
       "triangles": 226
     },
     "model": {
-      "wallM": 0.205,
-      "roofM": 0.505,
+      "wallM": 0.201,
+      "roofM": 0.487,
       "triangles": 64
     }
   }

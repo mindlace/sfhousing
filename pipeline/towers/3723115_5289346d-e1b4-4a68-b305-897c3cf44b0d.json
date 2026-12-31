@@ -21,59 +21,143 @@
       "what": "posts",
       "value": "0.3 m square, in pairs every 9.12 m, every second real pair",
       "why": "the rows follow the roof joints in the aerial, 4.56 m apart; half are left out to keep the shape light, and their size is not settled"
+    },
+    {
+      "what": "the pool behind the weir wall",
+      "value": "level with the terrace",
+      "why": "the water gives no points"
+    },
+    {
+      "what": "the edge of the terrace to the lower garden",
+      "value": "a straight wall down to the ground",
+      "why": "a cascade and ramps stand before it"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52241.068,27822.185],"angle":-45},
   "shape": {
     "solids": [
-      {"name":"deck","levels":[{"z":0,"rect":[-2.75,-57.2,1.7,53.1]},{"z":6.1},{"z":6.1,"rect":[-2.75,-57.2,1.7,40.5]},{"z":6.9,"rect":[-2.75,-57.2,1.7,27]},{"z":7.3,"rect":[-2.75,-43.5,1.7,21]}]},
-      {"name":"vaulted canopy","levels":[{"z":10.6,"rect":[-2.75,-57.2,1.7,53.1]},{"z":10.75,"rect":[-2.75,-57.2,1.7,53.1]},{"z":10.95,"rect":[-2.1,-57.2,1.1,53.1]},{"z":11.12,"rect":[-1.2,-57.2,0.2,53.1]}]},
-      {"name":"post","box":[-2.6,-56.97,6,-2.3,-56.67,10.8]},
-      {"name":"post","box":[1.25,-56.97,6,1.55,-56.67,10.8]},
-      {"name":"post","box":[-2.6,-47.85,6,-2.3,-47.55,10.8]},
-      {"name":"post","box":[1.25,-47.85,6,1.55,-47.55,10.8]},
-      {"name":"post","box":[-2.6,-38.73,6,-2.3,-38.43,10.8]},
-      {"name":"post","box":[1.25,-38.73,6,1.55,-38.43,10.8]},
-      {"name":"post","box":[-2.6,-29.61,6,-2.3,-29.31,10.8]},
-      {"name":"post","box":[1.25,-29.61,6,1.55,-29.31,10.8]},
-      {"name":"post","box":[-2.6,-20.49,6,-2.3,-20.19,10.8]},
-      {"name":"post","box":[1.25,-20.49,6,1.55,-20.19,10.8]},
-      {"name":"post","box":[-2.6,-11.37,6,-2.3,-11.07,10.8]},
-      {"name":"post","box":[1.25,-11.37,6,1.55,-11.07,10.8]},
-      {"name":"post","box":[-2.6,-2.25,6,-2.3,-1.95,10.8]},
-      {"name":"post","box":[1.25,-2.25,6,1.55,-1.95,10.8]},
-      {"name":"post","box":[-2.6,6.87,6,-2.3,7.17,10.8]},
-      {"name":"post","box":[1.25,6.87,6,1.55,7.17,10.8]},
-      {"name":"post","box":[-2.6,15.99,6,-2.3,16.29,10.8]},
-      {"name":"post","box":[1.25,15.99,6,1.55,16.29,10.8]},
-      {"name":"post","box":[-2.6,25.11,6,-2.3,25.41,10.8]},
-      {"name":"post","box":[1.25,25.11,6,1.55,25.41,10.8]},
-      {"name":"post","box":[-2.6,34.23,6,-2.3,34.53,10.8]},
-      {"name":"post","box":[1.25,34.23,6,1.55,34.53,10.8]},
-      {"name":"post","box":[-2.6,43.35,6,-2.3,43.65,10.8]},
-      {"name":"post","box":[1.25,43.35,6,1.55,43.65,10.8]},
-      {"name":"post","box":[-2.6,52.47,6,-2.3,52.77,10.8]},
-      {"name":"post","box":[1.25,52.47,6,1.55,52.77,10.8]}
+      {"name":"deck","levels":[{"z":0,"rect":[-2.75,-57.2,1.7,53.1]},{"z":5.74},{"z":5.74,"rect":[-2.75,-57.2,1.7,40.5]},{"z":6.54,"rect":[-2.75,-57.2,1.7,27]},{"z":6.94,"rect":[-2.75,-43.5,1.7,21]}]},
+      {"name":"vaulted canopy","levels":[{"z":10.24,"rect":[-2.75,-57.2,1.7,53.1]},{"z":10.39,"rect":[-2.75,-57.2,1.7,53.1]},{"z":10.59,"rect":[-2.1,-57.2,1.1,53.1]},{"z":10.76,"rect":[-1.2,-57.2,0.2,53.1]}]},
+      {"name":"post","box":[-2.6,-56.97,5.64,-2.3,-56.67,10.44]},
+      {"name":"post","box":[1.25,-56.97,5.64,1.55,-56.67,10.44]},
+      {"name":"post","box":[-2.6,-47.85,5.64,-2.3,-47.55,10.44]},
+      {"name":"post","box":[1.25,-47.85,5.64,1.55,-47.55,10.44]},
+      {"name":"post","box":[-2.6,-38.73,5.64,-2.3,-38.43,10.44]},
+      {"name":"post","box":[1.25,-38.73,5.64,1.55,-38.43,10.44]},
+      {"name":"post","box":[-2.6,-29.61,5.64,-2.3,-29.31,10.44]},
+      {"name":"post","box":[1.25,-29.61,5.64,1.55,-29.31,10.44]},
+      {"name":"post","box":[-2.6,-20.49,5.64,-2.3,-20.19,10.44]},
+      {"name":"post","box":[1.25,-20.49,5.64,1.55,-20.19,10.44]},
+      {"name":"post","box":[-2.6,-11.37,5.64,-2.3,-11.07,10.44]},
+      {"name":"post","box":[1.25,-11.37,5.64,1.55,-11.07,10.44]},
+      {"name":"post","box":[-2.6,-2.25,5.64,-2.3,-1.95,10.44]},
+      {"name":"post","box":[1.25,-2.25,5.64,1.55,-1.95,10.44]},
+      {"name":"post","box":[-2.6,6.87,5.64,-2.3,7.17,10.44]},
+      {"name":"post","box":[1.25,6.87,5.64,1.55,7.17,10.44]},
+      {"name":"post","box":[-2.6,15.99,5.64,-2.3,16.29,10.44]},
+      {"name":"post","box":[1.25,15.99,5.64,1.55,16.29,10.44]},
+      {"name":"post","box":[-2.6,25.11,5.64,-2.3,25.41,10.44]},
+      {"name":"post","box":[1.25,25.11,5.64,1.55,25.41,10.44]},
+      {"name":"post","box":[-2.6,34.23,5.64,-2.3,34.53,10.44]},
+      {"name":"post","box":[1.25,34.23,5.64,1.55,34.53,10.44]},
+      {"name":"post","box":[-2.6,43.35,5.64,-2.3,43.65,10.44]},
+      {"name":"post","box":[1.25,43.35,5.64,1.55,43.65,10.44]},
+      {"name":"post","box":[-2.6,52.47,5.64,-2.3,52.77,10.44]},
+      {"name":"post","box":[1.25,52.47,5.64,1.55,52.77,10.44]},
+      {"name":"garden terrace","box":[-30,-43.7,0,-2.7,30.5,6.2]},
+      {"name":"terrace, north walk","box":[-35,30.4,0,-2.7,34.6,6]},
+      {"name":"garden beds","levels":[{"z":5.9,"rect":[-15.4,-43.7,-2.6,30.4]},{"z":6.25},{"z":6.95,"rect":[-4.6,-43.7,-2.6,30.4]}]},
+      {"name":"weir wall of the pool","box":[-30,-39,6,-28.7,28,6.5]},
+      {"name":"glass skylight","levels":[{"z":6,"outline":[[-7.04,25.42],[-8.78,27.16],[-11.22,27.16],[-12.96,25.42],[-12.96,22.98],[-11.22,21.24],[-8.78,21.24],[-7.04,22.98]]},{"z":7.6},{"z":9.1,"outline":[[-9.63,24.35],[-9.85,24.57],[-10.15,24.57],[-10.37,24.35],[-10.37,24.05],[-10.15,23.83],[-9.85,23.83],[-9.63,24.05]]}]},
+      {"name":"wall of the north walk","box":[-27.7,34.6,0,-2.7,35.5,6.25]},
+      {"name":"north bed","box":[-35,34.5,0,-27.6,38.5,6.8]},
+      {"name":"north terrace, landing","box":[-35,38.4,0,-17,41,3.3]},
+      {"name":"north terrace, front wall","box":[-33.6,40.7,0,-17,41.6,4.2]},
+      {"name":"north terrace, stair","box":[-27.7,35.4,0,-21.8,37.4,4.2]},
+      {"name":"north terrace, bed","box":[-21.9,35.4,0,-16.4,40.6,4.75]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,36.4,4.8]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,37.4,3.7]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,38.5,3.3]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,39.5,2.4]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,40.5,1.7]},
+      {"name":"planted steps","box":[-16.5,35.4,0,-2.7,41.5,0.7]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The garden terrace with its long covered walk on posts, glass dome, planted steps and curved pool edge agrees with the points and both photos. Patch 1 is the pool, whose water gives no points, and patches 2 and 3 are trees.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 41.13,
+        "bounds": [
+          -8.84,
+          24.57,
+          -3.09,
+          32.78
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.79
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 20.31,
+        "bounds": [
+          -14.59,
+          17.28,
+          -10.34,
+          22.03
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "no-points",
+        "areaM2": 165.31,
+        "bounds": [
+          -29.09,
+          -27.97,
+          -25.09,
+          15.03
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "8749633dcee7d4e204ac46d031cf3aaab14d16a571eecf48f25b9901d6b0eecc",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9cad51599457f1348b4522df3d26d183d6c8b442391d21f738157c1dd33c9486"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "c0fd3482563a727e43a06c03ef44170698f52bbbdc64484f9aa395b80787691d",
+      "shape": "8749633dcee7d4e204ac46d031cf3aaab14d16a571eecf48f25b9901d6b0eecc",
       "today": "8da8e6026e27593847461d3b15964c3e31cc103311fb7e3a022204bf688aac62",
       "points": "9cad51599457f1348b4522df3d26d183d6c8b442391d21f738157c1dd33c9486",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "0b1b10a4a3009932da83b73187c86c508fe4b3904726e2c63fd13f6a7457a574"
     },
-    "points": 325310,
-    "trees": null,
+    "points": 318038,
+    "trees": {
+      "places": 2,
+      "points": 7665
+    },
     "today": {
-      "wallM": 1.048,
-      "roofM": 1.12,
+      "wallM": 0.977,
+      "roofM": 1.112,
       "triangles": 160
     },
     "model": {
-      "wallM": 1.947,
-      "roofM": 3.856,
-      "triangles": 694
+      "wallM": 0.316,
+      "roofM": 0.295,
+      "triangles": 1004
     }
   }
 }

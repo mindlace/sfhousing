@@ -21,14 +21,14 @@
   "frame": {"crs":"EPSG:7131","origin":[53345.616,24393.099],"angle":4.5},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-28.9,-14.9,26.2,15.3]},{"z":7.6},{"z":7.6,"rect":[-28.9,-14.9,26.2,15.3],"holes":[[[-28.5,-14.5],[-28.5,14.9],[25.8,14.9],[25.8,-14.5]]]},{"z":8.2}]},
-      {"name":"penthouse","box":[17,-14.9,7,20,-9.4,10]},
-      {"name":"loading canopy","box":[26,-7.9,4.1,32.3,3.4,4.4]}
+      {"name":"hall","levels":[{"z":0,"rect":[-28.9,-14.9,26.2,15.3]},{"z":7.62},{"z":7.62,"rect":[-28.9,-14.9,26.2,15.3],"holes":[[[-28.5,-14.5],[-28.5,14.9],[25.8,14.9],[25.8,-14.5]]]},{"z":8.22}]},
+      {"name":"penthouse","box":[17,-14.9,7.02,20,-9.4,10.02]},
+      {"name":"loading canopy","box":[26,-7.9,4.12,32.3,3.4,4.42]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "8f33ba9240d0024e657e480f0f52661ebdf0b30ab2a14c11a9d42d79c5b09cc8",
+      "shape": "df0444dee1a4107a6f0a281c20762ab30bd0c352e95c66e2e2d439d488078e7c",
       "today": "ddf2d5a704afdae628d86b883666895ca4fc7e3fb80fcbca4832f61b77cbf157",
       "points": "777339e49ca15f578f2858c566f9ea58e8d6e2aba9718dbb3c265858076b01b7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -42,7 +42,7 @@
     },
     "model": {
       "wallM": 0.331,
-      "roofM": 0.118,
+      "roofM": 0.122,
       "triangles": 68
     }
   }

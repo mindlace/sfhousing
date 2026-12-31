@@ -21,22 +21,22 @@
   "frame": {"crs":"EPSG:7131","origin":[47413.035,29500.766],"angle":-31.1},
   "shape": {
     "solids": [
-      {"name":"north wing","box":[-14.05,34.9,0,14.7,50.1,8.5]},
-      {"name":"south wing","box":[-14.15,-44,0,14.6,-28.8,8.5]},
-      {"name":"middle","box":[-8.5,-30,0,7.3,36,8.1]},
-      {"name":"north wing roof","levels":[{"z":8.25,"rect":[-14.4,34.2,15,50.7]},{"z":8.5},{"z":11.55,"rect":[-14.4,42.4,15,42.5]}]},
-      {"name":"south wing roof","levels":[{"z":8.25,"rect":[-14.6,-44.6,14.9,-28.3]},{"z":8.5},{"z":11.55,"rect":[-14.6,-36.5,14.9,-36.4]}]},
-      {"name":"middle roof","levels":[{"z":8.2,"rect":[-9.2,-35,3.3,41]},{"z":8.45},{"z":10.92,"rect":[-2.6,-35,-2.5,41]}]},
-      {"name":"east lean-to roof","levels":[{"z":7.8,"rect":[3,-30,8.1,36]},{"z":8.05},{"z":8.6,"rect":[3,-30,3.4,36]}]},
-      {"name":"upper floor","box":[-8.5,-19.2,8,3.3,25.2,11.1]},
-      {"name":"upper floor roof","levels":[{"z":10.9,"rect":[-9.2,-19.35,3.8,25.35]},{"z":11.15},{"z":13.62,"rect":[-2.6,-19.35,-2.5,25.35]}]},
-      {"name":"middle chimney","box":[-0.3,13.4,11,3.1,15.2,14.5]},
-      {"name":"south chimney","box":[14.4,-37.3,0,15.5,-35.6,12.9]}
+      {"name":"north wing","box":[-14.05,34.9,0,14.7,50.1,8.53]},
+      {"name":"south wing","box":[-14.15,-44,0,14.6,-28.8,8.53]},
+      {"name":"middle","box":[-8.5,-30,0,7.3,36,8.13]},
+      {"name":"north wing roof","levels":[{"z":8.28,"rect":[-14.4,34.2,15,50.7]},{"z":8.53},{"z":11.58,"rect":[-14.4,42.4,15,42.5]}]},
+      {"name":"south wing roof","levels":[{"z":8.28,"rect":[-14.6,-44.6,14.9,-28.3]},{"z":8.53},{"z":11.58,"rect":[-14.6,-36.5,14.9,-36.4]}]},
+      {"name":"middle roof","levels":[{"z":8.23,"rect":[-9.2,-35,3.3,41]},{"z":8.48},{"z":10.95,"rect":[-2.6,-35,-2.5,41]}]},
+      {"name":"east lean-to roof","levels":[{"z":7.83,"rect":[3,-30,8.1,36]},{"z":8.08},{"z":8.63,"rect":[3,-30,3.4,36]}]},
+      {"name":"upper floor","box":[-8.5,-19.2,8.03,3.3,25.2,11.13]},
+      {"name":"upper floor roof","levels":[{"z":10.93,"rect":[-9.2,-19.35,3.8,25.35]},{"z":11.18},{"z":13.65,"rect":[-2.6,-19.35,-2.5,25.35]}]},
+      {"name":"middle chimney","box":[-0.3,13.4,11.03,3.1,15.2,14.53]},
+      {"name":"south chimney","box":[14.4,-37.3,0,15.5,-35.6,12.93]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "e38a9469b8e59080c8505f978a77c5cc83df04cfdd118c2bb9c9b0495471d59d",
+      "shape": "0fda962bddcd08529cd51183e9cbf6d50bcdc67b9d37ae43ef8fe589ed41bcee",
       "today": "fefc55d5aa14d2d175461c919a2a33b1fb5a044cb96ca3a26d3a068e3ba2d043",
       "points": "f650aab5cdc120d77eaf709dea29fe64858c59b2875d7e33f3706fb5a4d47237",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -49,8 +49,8 @@
       "triangles": 436
     },
     "model": {
-      "wallM": 0.481,
-      "roofM": 0.15,
+      "wallM": 0.479,
+      "roofM": 0.136,
       "triangles": 300
     }
   }

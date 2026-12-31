@@ -25,6 +25,20 @@
       {"name":"canopy","box":[-15,-25.4,2.6,-0.9,-23.5,2.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ef861ff12b02e1af7a0475c8b21c000d2722b47952d698756c8de909673694b3",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5bb09dbb9798112422f50a9d6a450bed7490099f38ed5b75108c1c2e422be3a5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ef861ff12b02e1af7a0475c8b21c000d2722b47952d698756c8de909673694b3",

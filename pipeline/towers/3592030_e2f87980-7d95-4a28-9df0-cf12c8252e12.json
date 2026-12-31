@@ -29,6 +29,20 @@
       {"name":"east air handler","box":[11.6,-2.3,0,23.1,1.6,15.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "73b42cd145a1440e13081808a9df7709cc876e9be5e225a3cd22d30ce65c802f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a703604def2fe8ec4086a6288f2f513ac0040da4ecb8136a0b7629a89a1d6bd8"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "73b42cd145a1440e13081808a9df7709cc876e9be5e225a3cd22d30ce65c802f",

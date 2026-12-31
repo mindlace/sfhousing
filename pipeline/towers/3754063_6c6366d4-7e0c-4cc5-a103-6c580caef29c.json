@@ -29,6 +29,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51819.414,26946.898],"angle":45},
+  "outside": [
+    {
+      "part": "entrance canopy",
+      "why": "the points show its flat roof at 3.4 m out to y 19.3, over the pavement"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"rooms","levels":[{"z":0,"outline":[[-15.1,-31.7],[-3.7,-30.2],[-3.7,3.9],[29.1,3.9],[29.1,17.3],[-15.1,17.3]]},{"z":7.6}]},
@@ -44,6 +50,20 @@
       {"name":"front bay 4","box":[15.1,17,3.9,19.1,17.85,7.6]},
       {"name":"front bay 5","box":[24.1,17,3.9,28.1,17.85,7.6]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The L-shaped school with its open walks on the court side, end stair and roof parapets matches the points and both photos. Only the 2 m link of the walk to the next building is left out, which nobody would miss from across the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a22d8c69716fb503e621f43cb9a2ddb96843c99e02c827012c8caf0836fcba9d",
+      "outside": "89f8fbb39c5004fb903c3ee9bb99ff3924e25b4fcd3225b0f12ff48a29e26c44",
+      "points": "2e0ed05b27ed87bfffe6830fdf1ed4539aaca8d80f10ff8a3abd5e1b7d3c5eb9"
+    }
   },
   "comparison": {
     "hashes": {

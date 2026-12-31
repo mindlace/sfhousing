@@ -4,7 +4,8 @@
   "lots": ["4020002"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -22,25 +23,42 @@
   "shape": {
     "solids": [
       {"name":"south gable","levels":[{"z":0,"outline":[[-9.8,-27.4],[8.1,-27.4],[8.1,-20],[-9.8,-20]]},{"z":11.95},{"z":15.55,"outline":[[-1.65,-27.4],[-1.55,-27.4],[-1.55,-20],[-1.65,-20]]}]},
-      {"name":"east slope","levels":[{"z":0,"outline":[[-1.6,-20.5],[8.1,-20.5],[8.1,24.8],[-1.6,24.8]]},{"z":11.95},{"z":15.55,"outline":[[-1.6,-20.5],[-1.5,-20.5],[-1.5,24.8],[-1.6,24.8]]}]},
-      {"name":"north strip of the slope","levels":[{"z":0,"outline":[[-1.6,24.3],[1.7,24.3],[1.7,30.5],[-1.6,30.5]]},{"z":14.35},{"z":15.55,"outline":[[-1.6,24.3],[-1.5,24.3],[-1.5,30.5],[-1.6,30.5]]}]},
+      {"name":"east slope","levels":[{"z":0,"outline":[[-1.6,-20.5],[8.1,-20.5],[8.1,26.4],[-1.6,26.4]]},{"z":11.95},{"z":15.55,"outline":[[-1.6,-20.5],[-1.5,-20.5],[-1.5,26.4],[-1.6,26.4]]}]},
+      {"name":"north strip of the slope","levels":[{"z":0,"outline":[[-1.6,24.3],[1.7,24.3],[1.7,32.4],[-1.6,32.4]]},{"z":14.35},{"z":15.55,"outline":[[-1.6,24.3],[-1.5,24.3],[-1.5,32.4],[-1.6,32.4]]}]},
       {"name":"flat-roofed bays","levels":[{"z":0,"outline":[[-8.4,-25.9],[-1.1,-25.9],[-1.1,-20.9],[8.1,-20.9],[8.1,-1.9],[-1.1,-1.9],[-1.1,3.4],[8.1,3.4],[8.1,21.1],[-1.1,21.1],[-1.1,22.4],[-9.8,22.4],[-9.8,14.9],[-8.4,14.9]]},{"z":15.65}]},
       {"name":"parapet","levels":[{"z":15,"outline":[[-8.4,-25.9],[-1.1,-25.9],[-1.1,-20.9],[8.1,-20.9],[8.1,-1.9],[-1.1,-1.9],[-1.1,3.4],[8.1,3.4],[8.1,21.1],[-1.1,21.1],[-1.1,22.4],[-9.8,22.4],[-9.8,14.9],[-8.4,14.9]],"holes":[[[-7.9,15.5],[-9.3,15.5],[-9.3,21.8],[-1.8,21.8],[-1.8,20.4],[7.4,20.4],[7.4,4.1],[-1.8,4.1],[-1.8,-2.6],[7.4,-2.6],[7.4,-20.2],[-1.8,-20.2],[-1.8,-25.3],[-7.9,-25.3]]]},{"z":16.9}]},
-      {"name":"north wing","levels":[{"z":0,"outline":[[-9.8,22],[-1.1,22],[-1.1,30.5],[-9.8,30.5]]},{"z":15.9}]},
+      {"name":"north wing","levels":[{"z":0,"outline":[[-9.8,22],[-1.1,22],[-1.1,32.4],[-9.8,32.4]]},{"z":15.9}]},
       {"name":"north wing parapet","box":[-1.8,22,15,-1.1,26.2,16.9]},
       {"name":"south-west penthouse","box":[-9.8,-25.9,0,-6.8,-18.3,18.65]},
-      {"name":"north penthouse","box":[-2.9,26,0,1.1,30.5,18.65]},
+      {"name":"north penthouse","box":[-2.9,26,0,1.3,32.4,18.65]},
       {"name":"east screen","box":[5.8,-16.2,15,8.1,-1.9,16.9]},
       {"name":"plant","box":[-3,-18.6,15,-0.4,-9,18.1]},
       {"name":"plant","box":[-3,5,15,-0.4,14.8,18.1]},
       {"name":"plant","box":[1.2,7,15,4,17.4,18.3]},
       {"name":"plant","box":[1.1,-8.5,15,4,-3.5,19.2]},
-      {"name":"duct","box":[-6.9,-2,15,-5.4,14.6,17.4]}
+      {"name":"duct","box":[-6.9,-2,15,-5.4,14.6,17.4]},
+      {"name":"north penthouse, west arm","box":[-5.7,29.2,0,-2.8,32.4,18.65]},
+      {"name":"north wing west parapet","box":[-9.8,22.3,15,-9.4,32.4,16.9]},
+      {"name":"north wing north parapet","box":[-9.8,32,15,-5.6,32.4,16.9]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The added flat storey, the three pieces of old gable roof left at its east side, the penthouses and the long plant units all stand as in the points and photos. The ducts left out and the west wall about 1 m in, against the neighbour's roof, are not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cf1e45e92b7bc9ca04080315c4a03ab2829a92071d3797ea973185e1d1184ea9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c363ef98573c5a04e33c42b0b0c3a8a2595e460c957910393c6e0dfb247594f8"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "f15acfaa1aab05de68471167738f929194fe3dd32965228b881291c0763a14c0",
+      "shape": "cf1e45e92b7bc9ca04080315c4a03ab2829a92071d3797ea973185e1d1184ea9",
       "today": "2c63689f35266f1a86f0de28c9a2f1bac8ea9e79e6db43705f65a9d34ecdaeec",
       "points": "c363ef98573c5a04e33c42b0b0c3a8a2595e460c957910393c6e0dfb247594f8",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -53,9 +71,9 @@
       "triangles": 736
     },
     "model": {
-      "wallM": 0.355,
-      "roofM": 0.315,
-      "triangles": 274
+      "wallM": 0.312,
+      "roofM": 0.268,
+      "triangles": 292
     }
   }
 }

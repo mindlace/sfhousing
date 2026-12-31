@@ -72,64 +72,78 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "Long block with higher middle, low side wings, link and the low hall with its overhanging roof all fit the points and photos, clearly better than today's shape. All four patches are street trees over the west wing and the entrance steps.",
+    "date": "2026-12-30",
+    "why": "The long school block with its higher middle and low side wings, the link and the broad-eaved auditorium are all there, with overhangs where today's shape fills down to the ground. All five places are the row of trees and a shrub on the street side.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 116,
+        "areaM2": 52.19,
         "bounds": [
-          -17.25,
-          -14.62,
-          -13,
-          18.63
+          -17.12,
+          1.15,
+          -13.87,
+          19.15
         ],
         "named": {
-          "share": 0.85,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 21.88,
+        "areaM2": 53.63,
         "bounds": [
-          -17.25,
-          79.38,
-          -13.25,
-          86.88
+          -17.12,
+          -14.85,
+          -12.87,
+          -1.6
         ],
         "named": {
-          "share": 0.95,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 10.06,
+        "areaM2": 9.81,
         "bounds": [
-          -17.25,
-          73.38,
-          -15,
-          77.88
+          -16.87,
+          83.65,
+          -13.37,
+          87.15
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.9
         }
       },
       {
         "kind": "missing",
-        "areaM2": 14.81,
+        "areaM2": 8.06,
         "bounds": [
-          -17.32,
-          38.81,
-          -13.75,
-          42.88
+          -17.12,
+          79.4,
+          -15.12,
+          82.9
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.96
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 14.44,
+        "bounds": [
+          -17.37,
+          38.9,
+          -13.87,
+          42.9
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
         }
       }
     ],
@@ -142,24 +156,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "329e9e05636ebafda24b8b95379337bfcbcd3540ec6632f60b0348ee5f3384f9",
-      "today": "9fcb006c91aee45c7b153f94bb7efac196df7b8a4705667beabccbaf1f38110b",
-      "points": "aea5b3b073ac957596a5cfe400a2b7ac2ed271da627d96475c9778f2992c80b3",
-      "trees": "2d2c22b3eecbd004501c1a68574c06983e73457bfb4d6c2dc327299aea5365c0"
+      "shape": "7382cc8dcd8794f8d5cabbe453ea1c7d203ac09f420a96d7c315c9e6109bd0ed",
+      "today": "1616c1a779877e15d2e06d657936b3b65dda26db94bf01c710dc64763cbabe21",
+      "points": "645183d399c552ad72401f4d88bd4b079f61a61719ec021c30a657fec79f1411",
+      "trees": "9932209f36d237805a407b0c7060191b3b819dcae214a21354fafc2c040b74cd"
     },
-    "points": 684693,
+    "points": 686084,
     "trees": {
-      "places": 4,
-      "points": 29326
+      "places": 5,
+      "points": 24906
     },
     "today": {
-      "wallM": 1.28,
-      "roofM": 0.52,
-      "triangles": 1344
+      "wallM": 1.267,
+      "roofM": 0.55,
+      "triangles": 1224
     },
     "model": {
-      "wallM": 0.176,
-      "roofM": 0.143,
+      "wallM": 0.216,
+      "roofM": 0.171,
       "triangles": 690
     }
   }

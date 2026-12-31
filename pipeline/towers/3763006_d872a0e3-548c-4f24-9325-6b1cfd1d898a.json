@@ -4,13 +4,14 @@
   "lots": ["3763006","3763007","3763008","3763037"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
       "what": "west wall",
-      "value": "on the mapped footprint",
-      "why": "the neighbour stands against it and no points show the wall"
+      "value": "straight, under its parapet at x -19.3",
+      "why": "the points show the parapet and the top of the wall over the lower neighbour, not the wall below"
     },
     {
       "what": "floor of the light court",
@@ -26,37 +27,55 @@
   "frame": {"crs":"EPSG:7131","origin":[52927.009,27670.399],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"base","levels":[{"z":0,"outline":[[-17.1,-13.3],[17.5,-13.3],[17.5,12.8],[-17.1,12.8]]},{"z":2},{"z":2,"outline":[[-17.1,-13.3],[17.5,-13.3],[17.5,12.8],[-17.1,12.8]],"holes":[[[-13.2,-1.7],[-9,-1.7],[-9,1],[-13.2,1]],[[-8.1,-1.7],[-4.2,-1.7],[-4.2,1],[-8.1,1]]]},{"z":12.6}]},
-      {"name":"roof fall north","levels":[{"z":12.3,"outline":[[-17.1,1.4],[17.5,1.4],[17.5,12.8],[-17.1,12.8]]},{"z":13},{"z":13.35,"outline":[[-17.1,12.7],[17.5,12.7],[17.5,12.8],[-17.1,12.8]]}]},
-      {"name":"roof fall south","levels":[{"z":12.3,"outline":[[-17.1,-13.3],[17.5,-13.3],[17.5,-2.1],[-17.1,-2.1]]},{"z":12.6},{"z":12.9,"outline":[[-17.1,-2.2],[17.5,-2.2],[17.5,-2.1],[-17.1,-2.1]]}]},
-      {"name":"roof east of the court","box":[-3.8,-2.1,12.3,17.5,1.4,12.95]},
-      {"name":"roof west of the court","box":[-17.1,-2.1,12.3,-13.7,1.4,12.95]},
-      {"name":"court curb","levels":[{"z":12.3,"outline":[[-13.7,-2.1],[-3.8,-2.1],[-3.8,1.4],[-13.7,1.4]],"holes":[[[-13.2,-1.7],[-9,-1.7],[-9,1],[-13.2,1]],[[-8.1,-1.7],[-4.2,-1.7],[-4.2,1],[-8.1,1]]]},{"z":13.9}]},
-      {"name":"south parapet","box":[-17.1,-13.3,12.3,17.5,-12.3,13.7]},
-      {"name":"east parapet","box":[16.7,-13.3,12.3,17.5,12.8,13.7]},
-      {"name":"stair house","box":[-18.1,9.4,12.3,-13.3,12.7,16]},
-      {"name":"lift house","box":[2.8,9.4,12.3,6.4,12.8,14.7]},
-      {"name":"cooling tower","box":[4.7,-3,12.3,7,-0.7,15]}
+      {"name":"base","levels":[{"z":0,"outline":[[-19.3,-13.3],[17.5,-13.3],[17.5,12.95],[-19.3,12.95]]},{"z":1.98},{"z":1.98,"outline":[[-19.3,-13.3],[17.5,-13.3],[17.5,12.95],[-19.3,12.95]],"holes":[[[-13.2,-1.7],[-9,-1.7],[-9,1],[-13.2,1]],[[-8.1,-1.7],[-4.2,-1.7],[-4.2,1],[-8.1,1]]]},{"z":12.58}]},
+      {"name":"roof fall north","levels":[{"z":12.28,"outline":[[-19.3,1.4],[17.5,1.4],[17.5,12.95],[-19.3,12.95]]},{"z":12.98},{"z":13.33,"outline":[[-19.3,12.7],[17.5,12.7],[17.5,12.95],[-19.3,12.95]]}]},
+      {"name":"roof fall south","levels":[{"z":12.28,"outline":[[-19.3,-13.3],[17.5,-13.3],[17.5,-2.1],[-19.3,-2.1]]},{"z":12.58},{"z":12.88,"outline":[[-19.3,-2.2],[17.5,-2.2],[17.5,-2.1],[-19.3,-2.1]]}]},
+      {"name":"roof east of the court","box":[-3.8,-2.1,12.28,17.5,1.4,12.93]},
+      {"name":"roof west of the court","box":[-19.3,-2.1,12.28,-13.7,1.4,12.93]},
+      {"name":"court curb","levels":[{"z":12.28,"outline":[[-13.7,-2.1],[-3.8,-2.1],[-3.8,1.4],[-13.7,1.4]],"holes":[[[-13.2,-1.7],[-9,-1.7],[-9,1],[-13.2,1]],[[-8.1,-1.7],[-4.2,-1.7],[-4.2,1],[-8.1,1]]]},{"z":13.88}]},
+      {"name":"south parapet","box":[-19.3,-13.3,12.28,17.5,-12.3,13.68]},
+      {"name":"east parapet","box":[16.7,-13.3,12.28,17.5,12.95,13.68]},
+      {"name":"stair house","box":[-19.3,9.4,12.28,-13.3,12.95,15.98]},
+      {"name":"lift house","box":[2.8,9.4,12.28,6.4,12.95,14.68]},
+      {"name":"cooling tower","box":[4.7,-3,12.28,7,-0.7,14.98]},
+      {"name":"west parapet","box":[-19.3,-13.3,12.28,-18.9,12.95,13.9]},
+      {"name":"north parapet","box":[-19.3,12.5,12.28,17.5,12.95,13.9]},
+      {"name":"stair house, north parapet","box":[-19.3,12.5,12.28,-13.3,12.95,16.55]},
+      {"name":"stair house, west parapet","box":[-19.3,9.4,12.28,-18.9,12.95,16.55]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The block with its parapets, the light court in two halves, the corner penthouse, the box by the party wall and the cooling tower are all in place; it ends at the party wall, and the red band past it is the lower roof of the neighbour. The red on the street is trees; only a small stair at the back is left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "84e3ed29c73122b28e9f2da1a14be1115fc09162dc148fc775f0cf6da1585de5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e96f3c1a28e30404a1dedb2c7c5f8bc33008202c41810ad8b97d48e2e7da4161"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "883eeed832cec35dfed57cd045519193b74b25b581597b9d3f499b8ee40a8275",
+      "shape": "84e3ed29c73122b28e9f2da1a14be1115fc09162dc148fc775f0cf6da1585de5",
       "today": "5fd6b939080675cf0a6538277ddf5c33c1958ae611a402a0fb9539482ba36c52",
       "points": "e96f3c1a28e30404a1dedb2c7c5f8bc33008202c41810ad8b97d48e2e7da4161",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 145181,
+    "points": 145302,
     "trees": null,
     "today": {
-      "wallM": 0.514,
+      "wallM": 0.517,
       "roofM": 0.225,
       "triangles": 498
     },
     "model": {
-      "wallM": 0.707,
-      "roofM": 0.281,
-      "triangles": 172
+      "wallM": 0.449,
+      "roofM": 0.204,
+      "triangles": 192
     }
   }
 }

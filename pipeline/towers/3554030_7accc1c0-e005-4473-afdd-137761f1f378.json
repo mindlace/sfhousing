@@ -53,22 +53,22 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The church's high nave, lower aisles, gabled end walls with pinnacles, buttresses and north porch match the points, while today's shape has full-width slabs at both ends. Patch 1 is the courtyard tree; the shallow buttresses on the west end are left out, which is small.",
+    "date": "2026-12-30",
+    "why": "The church's tall gabled nave, the two lower aisles, the raised end gables with their pinnacles, the buttresses and the north porch are all there as in the points; today's shape has a false full-width wall at the west end. Patch 1 is the courtyard tree over the south aisle.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 11.5,
+        "areaM2": 9.06,
         "bounds": [
-          4.34,
-          -10.06,
-          9.09,
-          -7.56
+          4.59,
+          -9.78,
+          8.84,
+          -7.78
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
@@ -81,24 +81,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4515b906e26af7992e9cbaf887f78259fddee62af9645c76cad3048ed83287a1",
-      "today": "c43bc15534ce66f19fe59971ec6f1521304b0b88bf831c2d7807429bc00e32b7",
-      "points": "e4e1c97bc48ccf0417dfc9329afe32fa9908ecc150113864bff686e161c1a11e",
-      "trees": "2c767c046d8bac8fee1631a9d9c8dce2782dab7d21683befc2734599ae0c8b7b"
+      "shape": "6ec337eaafb23b9a3c27f84a48d2a773113eec98d986ff1c52ad61ad911dde84",
+      "today": "3ea86ba31b1caded786a0131b06a7ca2048216d9c388d34558214cb0f6488d6a",
+      "points": "25e824db35956cefd5f27f0aae2356e468ded1c99f890136aa424cba5c5c0b8c",
+      "trees": "474f6ea878599ee6089e63de96d954fb492d92205b2a5825f0b4b5ff13596622"
     },
-    "points": 62166,
+    "points": 61207,
     "trees": {
       "places": 1,
-      "points": 1744
+      "points": 1364
     },
     "today": {
-      "wallM": 0.722,
-      "roofM": 0.247,
-      "triangles": 158
+      "wallM": 0.411,
+      "roofM": 0.249,
+      "triangles": 88
     },
     "model": {
-      "wallM": 0.247,
-      "roofM": 0.222,
+      "wallM": 0.305,
+      "roofM": 0.218,
       "triangles": 402
     }
   }

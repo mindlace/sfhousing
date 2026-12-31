@@ -135,47 +135,32 @@
       {"name":"spire","levels":[{"z":99,"rect":[-4.9,-6.15,-4,-5.25]},{"z":99.6},{"z":116,"rect":[-4.6,-5.85,-4.3,-5.55]}]},
       {"name":"garage portal","levels":[{"z":0,"rect":[11,-21.2,15.4,-13.6]},{"z":4.45},{"z":5.055,"rect":[11,-21.2,15.34,-13.6]},{"z":5.636,"rect":[11,-21.2,15.164,-13.6]},{"z":6.172,"rect":[11,-21.2,14.878,-13.6]},{"z":6.642,"rect":[11,-21.2,14.492,-13.6]},{"z":7.028,"rect":[11,-21.2,14.022,-13.6]},{"z":7.314,"rect":[11,-21.2,13.486,-13.6]},{"z":7.49,"rect":[11,-21.2,12.905,-13.6]},{"z":7.55,"rect":[11,-21.2,12.4,-13.6]}],"curved":[[1,2]]},
       {"name":"dock roof","box":[12,-13.6,0,15.05,-0.2,4.45]},
-      {"name":"+y canopy","box":[3.4,26.7,3.7,10.7,30,4.15]},
+      {"name":"+y canopy","box":[3.4,26.7,3.7,10.7,29.7,4.15]},
       {"name":"-x canopy","box":[-22.4,-15.2,4.1,-20.2,-6.7,4.45]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The barrel roof, the domed tower with its spire, the stepped terraces and the low +x base all match the points and the photo. Patch 1 is the edge of the building's own tower and roof, which the photo shows past the mapped footprint, so the map is off there, not the model.",
+    "date": "2026-12-30",
+    "why": "The office tower wrapped round the old corner building, with its long barrel roof, domed square turret and spire and the stepped front to the north, matches the points and photos closely. Today's shape lacks the spire, the barrel roof and the steps.",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "whose",
-        "areaM2": 22.81,
-        "bounds": [
-          -14.96,
-          -2.76,
-          -5.46,
-          -0.51
-        ],
-        "named": {
-          "share": 0.77,
-          "what": "roof"
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "239eb000b8847917449fce6d6d3956fdfa5daea64b47cb2c57e9ecfa591ebcf8",
+      "shape": "e6f856d6802c4c030b75f4e0b61996b3332e2eb2e00036767fa1ba779610462d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "e27239da51038dd63fc06c44f4e2bce5070c4fc93ba7172d86d331905fa19c9d"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "239eb000b8847917449fce6d6d3956fdfa5daea64b47cb2c57e9ecfa591ebcf8",
+      "shape": "e6f856d6802c4c030b75f4e0b61996b3332e2eb2e00036767fa1ba779610462d",
       "today": "b03ee51f36f02cf71eea164d850024b9efb0ac3ef7b87c0fc72c8d655bf140dc",
       "points": "e27239da51038dd63fc06c44f4e2bce5070c4fc93ba7172d86d331905fa19c9d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 298018,
+    "points": 297810,
     "trees": null,
     "today": {
       "wallM": 0.612,
@@ -184,7 +169,7 @@
     },
     "model": {
       "wallM": 0.082,
-      "roofM": 0.203,
+      "roofM": 0.204,
       "triangles": 2600
     }
   }

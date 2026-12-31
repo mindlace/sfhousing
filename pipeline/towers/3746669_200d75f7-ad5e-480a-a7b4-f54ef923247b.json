@@ -4,7 +4,8 @@
   "lots": ["3746669"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -26,200 +27,227 @@
       "what": "corner terrace outer edge without its low rail",
       "value": "open at 24.0 m",
       "why": "a rail is too thin to draw"
+    },
+    {
+      "what": "two plant units added since the survey",
+      "value": "31.5 m, as high as the plant houses beside them",
+      "why": "only the 2025 photo shows them; their shadows are about as long as those of the houses"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[53184.677,28231.89],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"court floor","box":[8,-36.1,0,14,-31.2,17.6]},
-      {"name":"terrace","box":[22,-36.1,0,42.4,-29.8,24]},
-      {"name":"block","levels":[{"z":0,"outline":[[-41.5,-36.1],[8.6,-36.1],[8.6,-31.8],[13.4,-31.8],[13.4,-36.1],[22.7,-36.1],[22.7,-30.4],[42.4,-30.4],[42.4,35.4],[-41.5,35.4]]},{"z":27.2}]},
-      {"name":"roof parapet","levels":[{"z":26.5,"outline":[[-41.5,-36.1],[8.6,-36.1],[8.6,-31.8],[13.4,-31.8],[13.4,-36.1],[22.7,-36.1],[22.7,-30.4],[42.4,-30.4],[42.4,35.4],[-41.5,35.4]],"holes":[[[-41.1,-35.7],[8.2,-35.7],[8.2,-31.400000000000002],[13.8,-31.400000000000002],[13.8,-35.7],[22.3,-35.7],[22.3,-30],[42,-30],[42,35],[-41.1,35]]]},{"z":28.2}]},
-      {"name":"beam over the court mouth","box":[8.4,-36.1,26,13.6,-35.7,28.2]},
-      {"name":"atrium roof","levels":[{"z":27,"rect":[-35.2,-0.9,-13.4,14.4]},{"z":30.1},{"z":31.2,"rect":[-32.4,1.6,-16.2,11.9]},{"z":31.9,"rect":[-29.4,4,-19.2,9.5]}]},
-      {"name":"penthouse, west slope","levels":[{"z":27,"rect":[-10.2,-7.9,7.8,16.3]},{"z":31.1},{"z":31.8,"rect":[7.7,-7.9,7.8,16.3]}]},
-      {"name":"penthouse, east slope","levels":[{"z":27,"rect":[7.2,-7.9,13.8,7.3]},{"z":30.8},{"z":31.8,"rect":[7.2,-7.9,7.3,7.3]}]},
-      {"name":"upper penthouse","box":[0.2,-8.4,30,7.9,7.8,34]},
-      {"name":"upper penthouse parapet","levels":[{"z":33.5,"rect":[0.2,-8.4,7.9,7.8],"holes":[[[0.5,-8.1],[7.6,-8.1],[7.6,7.5],[0.5,7.5]]]},{"z":34.8}]},
-      {"name":"top plant","box":[1,-5.8,33,7,5,36.6]},
-      {"name":"plant house NW","box":[-19.2,26.4,27,-8.3,35.1,31.6]},
-      {"name":"plant house N","box":[16.1,26.4,27,27,35.1,31.6]},
-      {"name":"plant house E","box":[16,-22.3,27,27,-13.7,31.6]},
-      {"name":"stair house E","box":[35.5,-6.7,27,42.2,-0.1,31.2]},
-      {"name":"stair house S","box":[-26.2,-35.8,27,-15.2,-27.2,31.6]},
-      {"name":"stair house S, high part","box":[-25,-35.7,31,-21.8,-30.3,32.4]},
-      {"name":"stair house S, side","box":[-30,-34.3,27,-25.7,-30.2,31.2]},
-      {"name":"cooling tower N","box":[2,23.1,27,7.8,27.8,34.1]},
-      {"name":"cooling tower S","box":[0.1,-20.4,27,7.8,-15.2,33.6]},
-      {"name":"plant N","box":[1,29.5,27,7.2,32.5,29.9]},
-      {"name":"cooler 1","box":[27.3,7,27,35.4,9.8,30]},
-      {"name":"cooler 2","box":[27.3,11,27,35.4,13.8,30]},
-      {"name":"cooler 3","box":[27.3,15,27,35.4,17.7,30]}
+      {"name":"court floor","box":[8,-36.1,0,14,-31.2,17.52]},
+      {"name":"terrace","box":[22,-36.1,0,42.4,-29.8,23.92]},
+      {"name":"block","levels":[{"z":0,"outline":[[-41.5,-36.1],[8.6,-36.1],[8.6,-31.8],[13.4,-31.8],[13.4,-36.1],[22.7,-36.1],[22.7,-30.4],[42.4,-30.4],[42.4,35.4],[-41.5,35.4]]},{"z":27.12}]},
+      {"name":"roof parapet","levels":[{"z":26.42,"outline":[[-41.5,-36.1],[8.6,-36.1],[8.6,-31.8],[13.4,-31.8],[13.4,-36.1],[22.7,-36.1],[22.7,-30.4],[42.4,-30.4],[42.4,35.4],[-41.5,35.4]],"holes":[[[-41.1,-35.7],[8.2,-35.7],[8.2,-31.400000000000002],[13.8,-31.400000000000002],[13.8,-35.7],[22.3,-35.7],[22.3,-30],[42,-30],[42,35],[-41.1,35]]]},{"z":28.12}]},
+      {"name":"beam over the court mouth","box":[8.4,-36.1,25.92,13.6,-35.7,28.12]},
+      {"name":"atrium roof","levels":[{"z":26.92,"rect":[-35.2,-0.9,-13.4,14.4]},{"z":30.02},{"z":31.12,"rect":[-32.4,1.6,-16.2,11.9]},{"z":31.82,"rect":[-29.4,4,-19.2,9.5]}]},
+      {"name":"penthouse, west slope","levels":[{"z":26.92,"rect":[-10.2,-7.9,7.8,16.3]},{"z":31.02},{"z":31.72,"rect":[7.7,-7.9,7.8,16.3]}]},
+      {"name":"penthouse, east slope","levels":[{"z":26.92,"rect":[7.2,-7.9,13.8,7.3]},{"z":30.72},{"z":31.72,"rect":[7.2,-7.9,7.3,7.3]}]},
+      {"name":"upper penthouse","box":[0.2,-8.4,29.92,7.9,7.8,33.92]},
+      {"name":"upper penthouse parapet","levels":[{"z":33.42,"rect":[0.2,-8.4,7.9,7.8],"holes":[[[0.5,-8.1],[7.6,-8.1],[7.6,7.5],[0.5,7.5]]]},{"z":34.72}]},
+      {"name":"top plant","box":[1,-5.8,32.92,7,5,36.52]},
+      {"name":"plant house NW","box":[-19.2,26.4,26.92,-8.3,35.1,31.52]},
+      {"name":"plant house N","box":[16.1,26.4,26.92,27,35.1,31.52]},
+      {"name":"plant house E","box":[16,-22.3,26.92,27,-13.7,31.52]},
+      {"name":"stair house E","box":[35.5,-6.7,26.92,42.2,-0.1,31.12]},
+      {"name":"stair house S","box":[-26.2,-35.8,26.92,-15.2,-27.2,31.52]},
+      {"name":"stair house S, high part","box":[-25,-35.7,30.92,-21.8,-30.3,32.32]},
+      {"name":"stair house S, side","box":[-30,-34.3,26.92,-25.7,-30.2,31.12]},
+      {"name":"cooling tower N","box":[2,23.1,26.92,7.8,27.8,34.02]},
+      {"name":"cooling tower S","box":[0.1,-20.4,26.92,7.8,-15.2,33.52]},
+      {"name":"plant N","box":[1,29.5,26.92,7.2,32.5,29.82]},
+      {"name":"cooler 1","box":[27.3,7,26.92,35.4,9.8,29.92]},
+      {"name":"cooler 2","box":[27.3,11,26.92,35.4,13.8,29.92]},
+      {"name":"cooler 3","box":[27.3,15,26.92,35.4,17.7,29.92]},
+      {"name":"new plant beside house NW","levels":[{"z":26.92,"outline":[[-8.2,29.4],[-6.1,29.4],[-6.1,26.9],[-1.9999999999999991,26.9],[-1.9999999999999991,33.4],[-8.2,33.4]]},{"z":31.5}]},
+      {"name":"new plant beside house N","levels":[{"z":26.92,"outline":[[27.1,29.4],[29.200000000000003,29.4],[29.200000000000003,26.9],[33.300000000000004,26.9],[33.300000000000004,33.4],[27.1,33.4]]},{"z":31.5}]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The block, the corner terrace, the small open court in the street wall, the vaulted skylight and the penthouses are all in place. Patch 1 is a shade sail over the terrace, 2 a tree in the court, 5 a small lean-to on a penthouse, and 3, 4, 6, 7, 8 and 9 are ducts, pipes and roof units.",
+    "date": "2026-12-31",
+    "why": "The block, its glazed roof, penthouses, small court and corner terrace all stand where the photos and points show them, and the two extra boxes are plant units that the 2025 photo shows. What is missing is ducts, small units, a tree in the court and a shade sail on the terrace, none of them seen from across the street.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 8.31,
+        "areaM2": 8.44,
         "bounds": [
-          9.58,
-          -35.64,
-          12.58,
-          -32.89
+          9.49,
+          -35.72,
+          12.49,
+          -32.72
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 19.69,
+        "kind": "extra",
+        "areaM2": 31.88,
         "bounds": [
-          22.83,
-          -34.14,
-          28.83,
-          -30.64
+          27.24,
+          27.03,
+          32.99,
+          33.03
+        ]
+      },
+      {
+        "kind": "extra",
+        "areaM2": 31,
+        "bounds": [
+          -8.01,
+          27.03,
+          -2.51,
+          33.03
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 17.5,
+        "bounds": [
+          22.74,
+          -33.97,
+          27.99,
+          -30.72
         ],
         "named": {
-          "share": 0.71,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.53
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13.5,
+        "areaM2": 13.13,
         "bounds": [
-          14.08,
-          -6.64,
-          16.58,
-          -0.39
+          13.99,
+          -6.72,
+          16.49,
+          -0.72
         ],
         "named": {
-          "share": 0.47,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.82
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13.88,
+        "areaM2": 14.56,
         "bounds": [
-          -18.42,
-          14.61,
-          -16.27,
-          20.61
+          -18.51,
+          14.53,
+          -16.26,
+          20.53
         ],
         "named": {
-          "share": 0.78,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.89
         }
       },
       {
         "kind": "missing",
-        "areaM2": 10.13,
+        "areaM2": 10.44,
         "bounds": [
-          -26.17,
-          -27.14,
-          -22.17,
-          -24.64
+          -26.01,
+          -27.22,
+          -22.26,
+          -24.72
         ],
         "named": {
-          "share": 1,
-          "what": "roof"
+          "what": "roof",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 11.81,
+        "areaM2": 12.38,
         "bounds": [
-          -40.67,
-          2.11,
-          -35.67,
-          4.36
+          -40.76,
+          2.03,
+          -35.75,
+          4.28
         ],
         "named": {
-          "share": 0.5,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.37
         }
       },
       {
         "kind": "missing",
-        "areaM2": 11.75,
+        "areaM2": 12.13,
         "bounds": [
-          -32.48,
-          14.61,
-          -30.42,
-          19.61
+          -32.51,
+          14.53,
+          -30.48,
+          19.78
         ],
         "named": {
-          "share": 0.86,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 9.31,
-        "bounds": [
-          3.58,
-          17.1,
-          6.09,
-          20.37
-        ],
-        "named": {
-          "share": 0.98,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.88
         }
       },
       {
         "kind": "missing",
         "areaM2": 9.19,
         "bounds": [
-          8.08,
-          9.61,
-          12.58,
-          11.61
+          3.49,
+          17.03,
+          6.24,
+          20.53
         ],
         "named": {
-          "share": 0.61,
-          "what": "open_ground"
+          "what": "roof",
+          "share": 0.98
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          -12.01,
+          -12.22,
+          -9.26,
+          -9.47
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.98
         }
       }
     ],
     "hashes": {
-      "shape": "76b900659f823c30aebd0231ed5fcf40224b1840aef7dc896ffef9442960563f",
+      "shape": "1e5a3ea39c2fa441e4ebb3db21ac5d97477f3e3fb0b433a1096a3da646c8a362",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "227fcc6880cdafd62bfe7b488338dedf5d565c839181d35eb9e0b7d23755336a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "da5c5e0bf03eceaee39baa735ee7c6e3f12876d7051bd4e49fb2e664b3baaf8d",
-      "today": "6bdce71c98437e42367e39240fe4ec4a7eb9c0cb9ac475f9e6f4dbd39f153293",
-      "points": "852a14184e4d8b5f56eecf43e22677a0f8f193ea67f212c4101fa4ff6afaf04d",
-      "trees": "c0d0cd80db5e5ceaa8224949d7f60bdf8f606571c8744ed9c84eb622002ff226"
+      "shape": "1e5a3ea39c2fa441e4ebb3db21ac5d97477f3e3fb0b433a1096a3da646c8a362",
+      "today": "edf81f4c7e6081a86d28d51fd48cfca252a9334cfd6f887b56fc0401239310af",
+      "points": "227fcc6880cdafd62bfe7b488338dedf5d565c839181d35eb9e0b7d23755336a",
+      "trees": "bc80b7768e5e6ef7a15d8dc4835128b5f66175c6db2bdad263365f931e29c379"
     },
-    "points": 1109636,
+    "points": 1108330,
     "trees": {
       "places": 1,
-      "points": 2001
+      "points": 2043
     },
     "today": {
-      "wallM": 0.541,
-      "roofM": 0.939,
-      "triangles": 1302
+      "wallM": 0.411,
+      "roofM": 0.933,
+      "triangles": 1320
     },
     "model": {
-      "wallM": 0.188,
-      "roofM": 0.342,
-      "triangles": 462
+      "wallM": 0.19,
+      "roofM": 0.326,
+      "triangles": 510
     }
   }
 }

@@ -20,6 +20,20 @@
       {"name":"roof","levels":[{"z":0,"outline":[[-14.3,-18],[14.4,-18],[14.4,18.1],[-14.3,18.1]]},{"z":6.34},{"z":6.72,"outline":[[-0.05,-18],[0.05,-18],[0.05,18.1],[-0.05,18.1]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "aea00c0a28f5322bd1951baf8f887334db386f4137db7c0605a13924cb01a0f8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c21d9338df7a907f89823b3b271814324469506da857098dcd8efeeaa7c0b212"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "aea00c0a28f5322bd1951baf8f887334db386f4137db7c0605a13924cb01a0f8",

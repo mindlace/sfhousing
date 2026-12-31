@@ -16,31 +16,52 @@
   "frame": {"crs":"EPSG:7131","origin":[52366.477,23999.426],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"main hall","levels":[{"z":0,"outline":[[-24.1,-16.3],[24.6,-16.3],[24.6,27.2],[-24.1,32.7]]},{"z":7.2}]},
-      {"name":"east bay","levels":[{"z":0,"rect":[24,-14.1,29.7,23.1]},{"z":6.8}]},
-      {"name":"north-east corner","levels":[{"z":0,"outline":[[24,22.5],[29.7,22.5],[29.7,26.3],[24,26.96]]},{"z":4.7}]},
-      {"name":"south bay","levels":[{"z":0,"rect":[-8,-22.9,25.2,-15.5]},{"z":5.3}]},
-      {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.8}]}
+      {"name":"main hall","levels":[{"z":0,"outline":[[-24.1,-16.3],[24.6,-16.3],[24.6,26.85],[-24.1,32.45]]},{"z":7.17}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[24,-14.1,29.7,23.1]},{"z":6.77}]},
+      {"name":"north-east corner","levels":[{"z":0,"outline":[[24,22.5],[29.7,22.5],[29.7,26.3],[24,26.96]]},{"z":4.67}]},
+      {"name":"south bay","levels":[{"z":0,"rect":[-8,-22.9,25.2,-15.5]},{"z":5.27}]},
+      {"name":"street wing","levels":[{"z":0,"rect":[-24.1,-42,-7,-15.5]},{"z":4.77}]},
+      {"name":"main hall north parapet","levels":[{"z":7,"outline":[[-24.1,32.1],[24.6,26.5],[24.6,26.85],[-24.1,32.45]]},{"z":8.3}]},
+      {"name":"rear bay, west part","levels":[{"z":0,"outline":[[-5.3,29.9],[-0.8,29.4],[-0.8,34.7],[-5.3,34.75]]},{"z":5.45},{"z":6.05,"outline":[[-5.3,29.9],[-0.8,29.4],[-0.8,29.5],[-5.3,30]]}]},
+      {"name":"rear bay","levels":[{"z":0,"outline":[[-0.9,29.4],[23.6,26.6],[23.6,32.5],[-0.9,35.25]]},{"z":4.88},{"z":5.32,"outline":[[-0.9,29.4],[23.6,26.6],[23.6,26.7],[-0.9,29.5]]}]},
+      {"name":"rear bay, east part","levels":[{"z":0,"outline":[[23.5,26.6],[29.75,26.2],[29.75,31.9],[23.5,32.5]]},{"z":5.25},{"z":5.65,"outline":[[23.5,26.6],[29.75,26.2],[29.75,26.3],[23.5,26.7]]}]},
+      {"name":"east bay, south part","box":[24.4,-22.3,0,29.75,-14,5.08]},
+      {"name":"roof unit west","box":[-15.7,6.6,7,-11.5,8.6,9.1]},
+      {"name":"roof unit east","box":[-6.8,5.3,7,-5.1,8,9.7]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The high shed, the lower strips on the north, east and south and the low street wing are all as in the points and photos; today's shape has them at one height.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f9ce4b18a5571e39200a9a061a8951375ecbe80d6aff91287e89fc16319a76fe",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f0e94984229fab27f98a5bf6aaa3d049b27015f45d5a31679cb63960f3f2566f"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "859dd9053f8fcc18acf238c1ea53837eb0744224fdd99bd65b13a5206ebfa9b8",
+      "shape": "f9ce4b18a5571e39200a9a061a8951375ecbe80d6aff91287e89fc16319a76fe",
       "today": "29fd5a497cb2c4d59913c98b1b369573b9bae5d92310bf4fc79b5423e48cfbde",
       "points": "f0e94984229fab27f98a5bf6aaa3d049b27015f45d5a31679cb63960f3f2566f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 312625,
+    "points": 314890,
     "trees": null,
     "today": {
-      "wallM": 0.337,
-      "roofM": 0.587,
+      "wallM": 0.499,
+      "roofM": 0.61,
       "triangles": 92
     },
     "model": {
-      "wallM": 0.444,
-      "roofM": 0.408,
-      "triangles": 68
+      "wallM": 0.22,
+      "roofM": 0.208,
+      "triangles": 182
     }
   }
 }

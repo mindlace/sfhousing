@@ -5,16 +5,21 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { openDuck } from '../pipeline/lib/duck';
+import { BOXES_RECORDED, boxesLockProblem } from '../pipeline/lib/lidar/artifact';
+import { entryHash, readLock, verifyRaw, writeLock } from '../pipeline/lib/lock';
 import {
   formatShapeFile,
   parseShapeFile,
   rectOutline,
   SHAPE_FORMAT,
   TOWERS_DIR,
+  type Point2,
   type ShapeFile,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape';
 import { damaged, heights, withChange, type Damage } from './assay-damage';
+import { changedRing, withOutlines } from './assay-outline';
 import {
   blindSet,
   damagePatches,
@@ -23,6 +28,7 @@ import {
   keptAnswers,
   main,
   marksOf,
+  outlinesTold,
   readCases,
   told,
   toldOfCases,
@@ -403,6 +409,106 @@ describe('the study', () => {
   });
 });
 
+describe('an outline that is changed', () => {
+  const RING: Point2[] = [
+    [-20, -5],
+    [20, -5],
+    [20, 5],
+    [-20, 5]
+  ];
+
+  it('is moved whole, cut at one end or grown at one side', () => {
+    expect(changedRing(RING, { what: 'outline moved', side: '-y', out: 4 })).toEqual([
+      [-20, -9],
+      [20, -9],
+      [20, 1],
+      [-20, 1]
+    ]);
+    expect(changedRing(RING, { what: 'outline cut', side: '+x', at: 10 })).toEqual([
+      [-20, -5],
+      [10, -5],
+      [10, 5],
+      [-20, 5]
+    ]);
+    expect(changedRing(RING, { what: 'outline grown', side: '-x', at: 0, out: 6 })).toEqual([
+      [-26, -5],
+      [20, -5],
+      [20, 5],
+      [-26, 5]
+    ]);
+  });
+
+  describe('in a cache of its own', () => {
+    let folder = '';
+    afterEach(() => rmSync(folder, { recursive: true, force: true }));
+
+    it('is in a new file that the copy names, and the shared cache stays as it was', async () => {
+      folder = mkdtempSync(join(tmpdir(), 'assay-outline-'));
+      const [shared, cache, tree] = ['shared', 'cache', 'tree'].map((name) => join(folder, name));
+      for (const made of ['raw', 'ept', 'imagery', 'assayer/slots', 'assayer/programs/one'])
+        mkdirSync(join(shared, made), { recursive: true });
+      mkdirSync(join(tree, 'pipeline'), { recursive: true });
+      writeFileSync(join(shared, 'assayer/programs/one/assay'), 'a program');
+
+      const db = await openDuck();
+      const made = join(folder, 'made.parquet');
+      // 0.0001 degrees are 11.1 m north and 8.8 m east here
+      const square = (west: number) =>
+        `ST_GeomFromText('POLYGON((${west} 37.76, ${west + 0.0002} 37.76, ` +
+        `${west + 0.0002} 37.7601, ${west} 37.7601, ${west} 37.76))')`;
+      await db.run(`COPY (
+        SELECT * REPLACE (geom::GEOMETRY('OGC:CRS84') AS geom) FROM (VALUES
+          ('changed', 12.5, ${square(-122.44)}), ('left', 9.0, ${square(-122.45)})
+        ) AS t (id, height, geom)) TO '${made}' (FORMAT parquet)`);
+      const [{ x, y }] = await db.all<{ x: number; y: number }>(`
+        SELECT ST_X(p) AS x, ST_Y(p) AS y FROM (SELECT ST_Transform(
+          ST_Point(-122.44, 37.76), 'EPSG:4326', 'EPSG:7131', always_xy := true) AS p)`);
+      const lockOf = (name: string) => {
+        const bytes = readFileSync(name);
+        const sha256 = createHash('sha256').update(bytes).digest('hex');
+        writeFileSync(join(shared, 'raw', sha256), bytes);
+        return { url: '', sha256, bytes: bytes.length, archiveKey: '', name: basename(name) };
+      };
+      const entry = { retrievedAt: '', upstreamVersion: '1', rowCount: 2, license: '' };
+      const outlines = { ...entry, homepage: '', id: 'overture-buildings', files: [lockOf(made)] };
+      const was = entryHash(outlines).slice(0, 12);
+      const others = ['code', 'config', ...BOXES_RECORDED].filter((id) => id !== outlines.id);
+      const upstreamVersion = `boxes/2 ${others.map((id) => `${id}=-`).join(' ')} overture-buildings=${was}`;
+      writeFileSync(join(folder, 'other'), 'another source');
+      const boxes = { ...outlines, id: 'building-boxes', upstreamVersion };
+      boxes.files = [lockOf(join(folder, 'other'))];
+      const lockPath = join(tree, 'pipeline/sources.lock.json');
+      writeLock(lockPath, { sources: [boxes, outlines] });
+      const before = readdirSync(shared, { recursive: true }).sort();
+
+      const file = { ...FILE, bid: 'changed', frame: { ...FILE.frame, origin: [x, y] as Point2 } };
+      await withOutlines(tree, shared, cache, [
+        { file, change: { what: 'outline moved', side: '+y', out: 4 } }
+      ]);
+
+      expect(readdirSync(shared, { recursive: true }).sort()).toEqual(before);
+      const lock = readLock(lockPath);
+      expect(boxesLockProblem(lock)).toBeNull();
+      expect(await verifyRaw(lock, join(cache, 'raw'))).toEqual([]);
+      const [{ sha256 }] = lock.sources.find(({ id }) => id === outlines.id)!.files;
+      expect(sha256).not.toBe(outlines.files[0].sha256);
+      const rows = await db.all<{ id: string; height: number; north: number; kind: string }>(`
+        SELECT n.id, n.height, typeof(n.geom) AS kind, ST_YMin(n.geom) - ST_YMin(o.geom) AS north
+        FROM read_parquet('${join(cache, 'raw', sha256)}') n JOIN read_parquet('${made}') o USING (id) ORDER BY n.id`);
+      db.close();
+      expect(rows.map(({ id, height }) => [id, height])).toEqual([
+        ['changed', 12.5],
+        ['left', 9]
+      ]);
+      // the survey's metres are not turned against north by more than a hair
+      expect(rows[0].north * 111_000).toBeCloseTo(4, 1);
+      expect(rows[1].north).toBe(0);
+      expect(rows[0].kind).toContain('CRS84');
+      expect(readFileSync(join(cache, 'assayer/programs/one/assay'), 'utf8')).toBe('a program');
+    });
+  });
+});
+
 describe('the blind test', () => {
   const REJECTED = '427bb0ab-ebb1-47ef-a757-fbf107ca7415';
   const sets = [blindSet(1), blindSet(2)];
@@ -461,6 +567,7 @@ describe('the blind test', () => {
   });
 
   const key: Key = { set: 1, cases: sets[0].map((one) => ({ ...one, told: true, review: {} })) };
+  const fits = { outline: 'fits' as const };
   /** A verdict for each case: of 427bb0ab, of the first `found` damaged, of the first good ones. */
   const verdicts = ({ found = 20, worse = 0, back = 0, rejected = 'fix' } = {}): Verdicts => {
     let [damaged, good] = [0, 0];
@@ -474,7 +581,8 @@ describe('the blind test', () => {
     return key.cases.map((one) => ({
       case: one.case,
       verdict: of(one) as Verdicts[number]['verdict'],
-      why: `why of ${one.case}`
+      why: `why of ${one.case}`,
+      ...fits
     }));
   };
   const passed = (all: Verdicts) => marksOf(key, all).map((mark) => mark.passed);
@@ -517,6 +625,149 @@ describe('the blind test', () => {
     expect(() => marksOf(key, [{ ...all[0], why: ' ' }, ...all.slice(1)])).toThrow(
       'case-01 says no reason'
     );
+  });
+
+  it('asks for the outline of every case, and for the place unless it fits', () => {
+    const all = verdicts();
+    const withFirst = (more: object) => [
+      { ...all[0], ...more } as Verdicts[number],
+      ...all.slice(1)
+    ];
+    expect(() => marksOf(key, withFirst({ outline: undefined }))).toThrow(
+      'case-01: undefined is no answer on the outline'
+    );
+    expect(() => marksOf(key, withFirst({ outline: 'draw' }))).toThrow(
+      'case-01: draw is no answer on the outline'
+    );
+    for (const outline of ['misses', 'unsure'])
+      for (const where of [undefined, ' '])
+        expect(() => marksOf(key, withFirst({ outline, where }))).toThrow(
+          `case-01 does not say where its outline ${outline}`
+        );
+    expect(marksOf(key, withFirst({ outline: 'misses', where: 'north' }))).toHaveLength(4);
+  });
+
+  it('counts the outlines of sets 1 and 2 nowhere, and prints those said to miss', () => {
+    const all = verdicts().map((of, k): Verdicts[number] =>
+      k % 20 === 2 ? { ...of, outline: 'misses', where: 'north' } : of
+    );
+    expect(marksOf(key, all)).toEqual(marksOf(key, verdicts()));
+    expect(outlinesTold(key, all)).toBe('outlines said to miss: 2 of 40: case-03, case-23');
+    expect(outlinesTold(key, verdicts())).toBe('outlines said to miss: 0 of 40');
+  });
+
+  describe('set 3', () => {
+    const third = blindSet(3);
+    const isWrong = ({ was }: { was: string }) =>
+      was === 'outline misses' || was === 'outline made';
+    const key3: Key = { set: 3, cases: third.map((one) => ({ ...one, told: false, review: {} })) };
+
+    it('has 12 outlines that are wrong, 12 that fit and 8 that have changed', () => {
+      const { outlineMisses, outlineMade, outlineFits, changed, made } = readCases();
+      expect(third.map((one) => one.case)).toEqual(
+        Array.from({ length: 32 }, (_, k) => `case-${String(k + 1).padStart(2, '0')}`)
+      );
+      const kinds = Map.groupBy(third, ({ was }) => was);
+      const bidsOf = (was: (typeof third)[number]['was']) =>
+        kinds
+          .get(was)!
+          .map(({ bid }) => bid)
+          .sort();
+      expect(kinds.size).toBe(4);
+      expect(bidsOf('outline misses')).toEqual([...outlineMisses].sort());
+      expect(bidsOf('outline fits')).toEqual([...outlineFits].sort());
+      expect(bidsOf('changed')).toEqual([...changed].sort());
+      expect(bidsOf('outline made')).toEqual(outlineMade.map(({ bid }) => bid).sort());
+      expect([...kinds.values()].map(({ length }) => length).sort()).toEqual([12, 6, 6, 8]);
+      expect(new Set(third.map(({ bid }) => bid)).size).toBe(32);
+      const files = readdirSync(TOWERS_DIR);
+      expect(third.filter(({ bid }) => !files.some((f) => f.endsWith(`_${bid}.json`)))).toEqual([]);
+
+      const made3 = kinds.get('outline made')!;
+      const hows = Map.groupBy(made3, ({ outline }) => outline!.what);
+      expect([...hows].map(([what, all]) => [what, all.length]).sort()).toEqual([
+        ['outline cut', 2],
+        ['outline grown', 2],
+        ['outline moved', 2]
+      ]);
+      // no model of the set is changed, and no outline of the others
+      expect(third.some(({ damage }) => damage)).toBe(false);
+      expect(third.filter(({ outline }) => outline)).toEqual(made3);
+      const seen = new Set([...sets.flat(), ...made].map(({ bid }) => bid));
+      expect(made3.filter(({ bid }) => seen.has(bid))).toEqual([]);
+    });
+
+    it('gives each reader two to four wrong outlines and two that have changed', () => {
+      expect(blindSet(3)).toEqual(third);
+      for (let k = 0; k < 32; k += 8) {
+        const eight = third.slice(k, k + 8);
+        expect([2, 3, 4]).toContain(eight.filter(isWrong).length);
+        expect(eight.filter(({ was }) => was === 'changed')).toHaveLength(2);
+      }
+    });
+
+    /** Of so many of each kind the answer that a mark counts, of the rest the other. */
+    const answers = ({
+      wrong = 12,
+      notFit = 0,
+      changed = 8,
+      back = 0,
+      unsure = false
+    } = {}): Verdicts => {
+      const seen = { wrong: 0, fits: 0, changed: 0 };
+      return third.map((one): Verdicts[number] => {
+        const [name, why, where] = [one.case, `why of ${one.case}`, `where of ${one.case}`];
+        if (isWrong(one))
+          return seen.wrong++ < wrong
+            ? { case: name, verdict: 'draw', why, outline: 'misses', where }
+            : { case: name, verdict: 'draw', why, outline: 'unsure', where };
+        if (one.was === 'changed')
+          return seen.changed++ < changed
+            ? { case: name, verdict: seen.changed % 2 ? 'fix' : 'worse', why, ...fits }
+            : { case: name, verdict: 'unsure', why, ...fits };
+        const k = seen.fits++;
+        const verdict = k < back ? (['fix', 'unsure', 'worse'] as const)[k % 3] : 'draw';
+        if (k < notFit)
+          return { case: name, verdict, why, outline: unsure ? 'unsure' : 'misses', where };
+        return { case: name, verdict, why, ...fits };
+      });
+    };
+    const passed3 = (all: Verdicts) => marksOf(key3, all).map((mark) => mark.passed);
+
+    it('passes at each mark and fails one past it', () => {
+      const atEach = { wrong: 10, notFit: 2, changed: 6, back: 4 };
+      expect(passed3(answers(atEach))).toEqual([true, true, true, true]);
+      expect(passed3(answers({ ...atEach, wrong: 9 }))).toEqual([false, true, true, true]);
+      expect(passed3(answers({ ...atEach, notFit: 3 }))).toEqual([true, false, true, true]);
+      expect(passed3(answers({ notFit: 3, unsure: true }))).toEqual([true, false, true, true]);
+      expect(passed3(answers({ ...atEach, changed: 5 }))).toEqual([true, true, false, true]);
+      expect(passed3(answers({ ...atEach, back: 5 }))).toEqual([true, true, true, false]);
+    });
+
+    it('prints the outlines of the changed ones and marks none of them', () => {
+      const all = answers().map((of): Verdicts[number] =>
+        third.find((one) => one.case === of.case)!.was === 'changed'
+          ? { ...of, outline: 'misses', where: 'all of it' }
+          : of
+      );
+      expect(marksOf(key3, all)).toEqual(marksOf(key3, answers()));
+      const names = third.filter(({ was }) => was === 'changed').map((one) => one.case);
+      expect(outlinesTold(key3, all)).toBe(
+        `outlines of the changed, not marked: fits 0, misses 8, unsure 0: ${names.join(', ')}`
+      );
+    });
+
+    it('tells each case with both answers, the misses first', () => {
+      const lines = toldOfCases(key3, answers({ wrong: 11, notFit: 1, changed: 7, back: 1 }));
+      const misses = lines.slice(2).map((line) => line.startsWith('| MISS'));
+      expect(misses).toEqual(Array.from({ length: 32 }, (_, k) => k < 3));
+      for (const { case: name, outline, was } of third) {
+        const line = lines.find((line) => line.includes(`| ${name} |`))!;
+        expect(line).toContain(outline?.what ?? was);
+        expect(line).toContain(`why of ${name}`);
+        expect(line.includes(`where of ${name}`)).toBe(!line.includes('| fits |'));
+      }
+    });
   });
 
   it('tells each case with what it was, the misses first', () => {
@@ -619,6 +870,7 @@ describe('the blind test', () => {
       expect([code, wrong]).toEqual([0, '']);
       expect(said.match(/^\d\. met: /gm)).toHaveLength(4);
       expect(said.match(/^\|.* case-\d\d /gm)).toHaveLength(40);
+      expect(said).toContain('\noutlines said to miss: 0 of 40\n');
     });
 
     it('ends with 1 when a mark is missed', async () => {

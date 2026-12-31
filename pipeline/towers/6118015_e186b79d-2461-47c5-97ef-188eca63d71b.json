@@ -21,23 +21,37 @@
   "frame": {"crs":"EPSG:7131","origin":[51874.58,21135.847],"angle":18.3},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-31.9,-7.5,-1.1,6.5]},{"z":5.6}]},
-      {"name":"hall roof","box":[-31.9,-7.8,5.6,-1.1,6.9,5.9]},
-      {"name":"front bay","levels":[{"z":0,"rect":[-1.1,-5.9,5.3,6.5]},{"z":6.2},{"z":14.95,"rect":[-1.1,0.25,5.3,0.35]}]},
-      {"name":"front bay gutter south","box":[-1.6,-6.3,5.9,5.3,-5.8,6.2]},
-      {"name":"front bay roof south","levels":[{"z":6.2,"rect":[-1.6,-6,5.3,-5.6]},{"z":15.2,"rect":[-1.6,0.25,5.3,0.35]}]},
-      {"name":"front bay gutter north","box":[-1.6,6.4,5.9,5.3,6.9,6.2]},
-      {"name":"front bay roof north","levels":[{"z":6.2,"rect":[-1.6,6.2,5.3,6.6]},{"z":15.2,"rect":[-1.6,0.25,5.3,0.35]}]},
-      {"name":"nave","levels":[{"z":0,"rect":[5,-5.9,32.3,6.5]},{"z":5},{"z":13.65,"rect":[5,0.25,32.3,0.35]}]},
-      {"name":"nave gutter south","box":[5,-6.3,4.7,33.5,-5.8,5]},
-      {"name":"nave roof south","levels":[{"z":5,"rect":[5,-6,33.5,-5.6]},{"z":13.9,"rect":[5,0.25,33.5,0.35]}]},
-      {"name":"nave gutter north","box":[5,6.4,4.7,33.5,6.9,5]},
-      {"name":"nave roof north","levels":[{"z":5,"rect":[5,6.2,33.5,6.6]},{"z":13.9,"rect":[5,0.25,33.5,0.35]}]}
+      {"name":"hall","levels":[{"z":0,"rect":[-31.9,-7.5,-1.1,6.5]},{"z":5.58}]},
+      {"name":"hall roof","box":[-31.9,-7.8,5.58,-1.1,6.9,5.88]},
+      {"name":"front bay","levels":[{"z":0,"rect":[-1.1,-5.9,5.3,6.5]},{"z":6.18},{"z":14.93,"rect":[-1.1,0.25,5.3,0.35]}]},
+      {"name":"front bay gutter south","box":[-1.6,-6.3,5.88,5.3,-5.8,6.18]},
+      {"name":"front bay roof south","levels":[{"z":6.18,"rect":[-1.6,-6,5.3,-5.6]},{"z":15.18,"rect":[-1.6,0.25,5.3,0.35]}]},
+      {"name":"front bay gutter north","box":[-1.6,6.4,5.88,5.3,6.9,6.18]},
+      {"name":"front bay roof north","levels":[{"z":6.18,"rect":[-1.6,6.2,5.3,6.6]},{"z":15.18,"rect":[-1.6,0.25,5.3,0.35]}]},
+      {"name":"nave","levels":[{"z":0,"rect":[5,-5.9,32.3,6.5]},{"z":4.98},{"z":13.63,"rect":[5,0.25,32.3,0.35]}]},
+      {"name":"nave gutter south","box":[5,-6.3,4.68,33.5,-5.8,4.98]},
+      {"name":"nave roof south","levels":[{"z":4.98,"rect":[5,-6,33.5,-5.6]},{"z":13.88,"rect":[5,0.25,33.5,0.35]}]},
+      {"name":"nave gutter north","box":[5,6.4,4.68,33.5,6.9,4.98]},
+      {"name":"nave roof north","levels":[{"z":4.98,"rect":[5,6.2,33.5,6.6]},{"z":13.88,"rect":[5,0.25,33.5,0.35]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The steep gabled hall, its higher bay in the middle and the long flat-roofed wing are the building of the points and the photos, with clean roofs and the right overhang at the east end.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "2587a5187a3a09199f739c1000bc210806c61baf1381ce5fd0c322b061b1a0f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "58a7da3f1e77a1fd81dbd743bee71d666241f9d52d64b9404babced89a75b2e7"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "09c25622ca383f4d6ebebddec83488f13e350cafdba78f437f81c97b666ef862",
+      "shape": "2587a5187a3a09199f739c1000bc210806c61baf1381ce5fd0c322b061b1a0f0",
       "today": "7dd94cc8d63d40014cd864d807fb27d933f99428bb37b49834a351869e62ee13",
       "points": "58a7da3f1e77a1fd81dbd743bee71d666241f9d52d64b9404babced89a75b2e7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -51,7 +65,7 @@
     },
     "model": {
       "wallM": 0.038,
-      "roofM": 0.066,
+      "roofM": 0.077,
       "triangles": 222
     }
   }

@@ -4,13 +4,14 @@
   "lots": ["3918009"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
       "what": "the south wall",
-      "value": "on the mapped lot line, y -31.9",
-      "why": "the roof runs on 2 m to the taller building next door, whose mapped outline covers that strip"
+      "value": "against the taller building next door, y -34",
+      "why": "the points show the roof out to there; the wall below touches that building and is not seen"
     },
     {
       "what": "the canopy at the north-west corner",
@@ -21,29 +22,43 @@
   "frame": {"crs":"EPSG:7131","origin":[51845.164,25985.895],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"south hall","levels":[{"z":0,"rect":[-22.8,-31.9,26.6,3.7]},{"z":7.2},{"z":7.9,"rect":[-22.8,-31.9,-22.7,3.7]}]},
+      {"name":"south hall","levels":[{"z":0,"rect":[-22.8,-34,26.6,3.7]},{"z":7.2},{"z":7.9,"rect":[-22.8,-34,-22.7,3.7]}]},
       {"name":"north hall","levels":[{"z":0,"outline":[[-22.8,3.7],[26.6,3.7],[26.6,10.1],[-10.2,45],[-22.8,32]]},{"z":7.5},{"z":8.1,"outline":[[-22.8,3.7],[-22.7,3.7],[-22.7,32.1],[-22.75,32.05],[-22.8,32]]}]},
-      {"name":"stair block","box":[-22.8,-31.9,0,-5.6,-27.5,16.8]},
+      {"name":"stair block","box":[-22.8,-34,0,-5.6,-27.5,16.8]},
       {"name":"corner canopy","levels":[{"z":6,"outline":[[-22.8,31.9],[-18.7,36.1],[-22.8,36.1]]},{"z":6.3}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The low five-sided shed, its small roof step, the tall block in the south-west corner and the corner canopy stand on the points and both photos. The high line along the south is the taller neighbour's wall.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5dfd2bfa34329aa041aed039bf5bf19e2d29c661910c8573b8891caef50fcd62",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "444b6ee0793e27ffbf3cbe765daada944aa723572dceb70dcc57cd2c29daf1cf"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "3da621879164ad792f2a43edbb7c406f79e774e245524decb8864a17b17ff180",
+      "shape": "5dfd2bfa34329aa041aed039bf5bf19e2d29c661910c8573b8891caef50fcd62",
       "today": "0f7022826207f86d122052f504717ab8db35caf44b4a1d4efcfebe5dcd601020",
       "points": "444b6ee0793e27ffbf3cbe765daada944aa723572dceb70dcc57cd2c29daf1cf",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 208389,
+    "points": 209017,
     "trees": null,
     "today": {
-      "wallM": 0.313,
-      "roofM": 0.194,
+      "wallM": 0.323,
+      "roofM": 0.205,
       "triangles": 84
     },
     "model": {
-      "wallM": 0.378,
-      "roofM": 0.123,
+      "wallM": 0.193,
+      "roofM": 0.116,
       "triangles": 60
     }
   }

@@ -35,6 +35,20 @@
       {"name":"entrance canopy","box":[-9.4,-13.5,4.15,5.4,-11.85,4.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "355fb115c2aaa7d411c4793d926b94b395c4ee35f35e36c06573c750a9beb9fe",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1c79e22f50a5288ae87dbce91fe2210a985fcb28817c50ad209891145cb0ca4c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "355fb115c2aaa7d411c4793d926b94b395c4ee35f35e36c06573c750a9beb9fe",

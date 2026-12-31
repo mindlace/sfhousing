@@ -51,10 +51,25 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "All the wings, their low gables and slopes, eaves, the slot between the middle roofs and the small side blocks match the points and photo within a few decimetres; today's shape has flat roofs. The only strong red spots are trees.",
+    "date": "2026-12-30",
+    "why": "Every wing, its low gable or shed roof, the lean-tos and the narrow gap between the two middle roofs lie on the points and match both photos; the one patch is the tree beside the west wing.",
     "evidence": "lidar",
-    "excused": [],
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 8.31,
+        "bounds": [
+          -9.64,
+          -26.67,
+          -7.8,
+          -21.92
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
     "unexplained": [],
     "hashes": {
       "shape": "a40726b4cb35596098b0c8bc7363619f41cd7dcd6e0008f04f341ed7464bdc5c",
@@ -67,18 +82,21 @@
       "shape": "a40726b4cb35596098b0c8bc7363619f41cd7dcd6e0008f04f341ed7464bdc5c",
       "today": "88adb170d3c034f72723385fd410ca6bd45139f6843bcc92df0a4372ce9106f1",
       "points": "16b9d6e7cd1d07f113500d4bc994036fbeff0c48d94faa814063ef934c08beb3",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "e9562acf0d58df42e742f4cdee79dfdaedd9f34966b1ca6f3e68b3f74500ee3d"
     },
-    "points": 192713,
-    "trees": null,
+    "points": 191481,
+    "trees": {
+      "places": 1,
+      "points": 1209
+    },
     "today": {
-      "wallM": 0.599,
-      "roofM": 0.318,
+      "wallM": 0.317,
+      "roofM": 0.314,
       "triangles": 540
     },
     "model": {
-      "wallM": 0.636,
-      "roofM": 0.069,
+      "wallM": 0.179,
+      "roofM": 0.065,
       "triangles": 488
     }
   }

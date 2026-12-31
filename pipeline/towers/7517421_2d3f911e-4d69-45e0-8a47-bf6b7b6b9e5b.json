@@ -24,6 +24,20 @@
       {"name":"roof plant","levels":[{"z":11,"outline":[[-0.4,-4.6],[2.9,-5],[3.3,-1.6],[0,-1.2]]},{"z":12.8}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ccefc5d7663d6114f522367cd06fe036ae9f115a14543187216e70abc3a85bfb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "f425d9ef06108ed6148824b5713c235b124e9057f95726293a58588fcc957b9c"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ccefc5d7663d6114f522367cd06fe036ae9f115a14543187216e70abc3a85bfb",

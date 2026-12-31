@@ -19,13 +19,26 @@
       {"name":"south hall","levels":[{"z":0,"rect":[-7.5,-31.1,7.7,12.1]},{"z":6.1},{"z":6.38,"rect":[3,-31.1,7.7,12.1]}]},
       {"name":"south parapet","box":[-7.5,-31.1,6,7.7,-30.7,7]},
       {"name":"fire wall between the halls","box":[-7.5,11.6,6,7.7,12.1,7]},
-      {"name":"north hall","levels":[{"z":0,"rect":[-7.5,12,7.7,30]},{"z":5},{"z":5.3,"rect":[-7.5,12,-7.4,30]}]},
-      {"name":"north strip","box":[-7.5,29.8,0,7.7,31.2,5.9]}
+      {"name":"north hall","levels":[{"z":0,"rect":[-7.5,12,7.7,29.6]},{"z":5},{"z":5.3,"rect":[-7.5,12,-7.4,29.6]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A low flat shed with a lower rear part behind a parapet, as in the points and both photos; only flat skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "88b6a6cd6eba487515c01c594d37f42d866e5c933fbe977e9315ddc08e6e2f18",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5bbb4ffa2b13701d0dfcc2fd2de9e24d80520f866f63c9046bc458c51992b26a"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "5509de260e923ca59681dbe78ba368177becdd8add8349ca852118131e98a7a3",
+      "shape": "88b6a6cd6eba487515c01c594d37f42d866e5c933fbe977e9315ddc08e6e2f18",
       "today": "bac7af0df63583fdc2a0244d4d5896c343c987e8749616cf45d18c5f3baeb84f",
       "points": "5bbb4ffa2b13701d0dfcc2fd2de9e24d80520f866f63c9046bc458c51992b26a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -39,8 +52,8 @@
     },
     "model": {
       "wallM": 0.227,
-      "roofM": 0.192,
-      "triangles": 54
+      "roofM": 0.196,
+      "triangles": 46
     }
   }
 }

@@ -49,6 +49,20 @@
       {"name":"column 14","box":[46.65,-15.3,0,47.25,-14.7,6.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "adf42ece8e8d0c1e4983446015fadc0591f41df2d940ec3f162dcc051e6c862a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d61d5804276aa1367a236286bfd3ea6799b6d52e64d035a4346aaf592ace56c1"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "adf42ece8e8d0c1e4983446015fadc0591f41df2d940ec3f162dcc051e6c862a",

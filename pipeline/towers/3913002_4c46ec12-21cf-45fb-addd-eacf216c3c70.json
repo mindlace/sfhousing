@@ -34,23 +34,55 @@
       {"name":"roof unit","box":[2.2,-20.1,7,3.6,-16.4,9.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long flat block with its curved recess at the entrance and the round-topped skylight matches the points and photos; the one patch is a tree over the west wall. The 0.3 m shared with the neighbour's shape would not be seen.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 32.38,
+        "bounds": [
+          -10.4,
+          -16.13,
+          -7.9,
+          -3.63
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ab51478b5ed0402724174cd69911d57811b372a8810dece689f07179455296b6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "427f0b6e2a590ce8b0e305608e38f5789985030b146eda806d50582e132b4034"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "ab51478b5ed0402724174cd69911d57811b372a8810dece689f07179455296b6",
       "today": "1f4aa3077e91f9c274d6e9693718ce5941f365eb23290517c41d962a3c417351",
       "points": "427f0b6e2a590ce8b0e305608e38f5789985030b146eda806d50582e132b4034",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "ffdacb4f49ae232f2216d43ce82e1f9230e0976ec63fdca0a32d77a3d6956fd1"
     },
-    "points": 109470,
-    "trees": null,
+    "points": 104223,
+    "trees": {
+      "places": 1,
+      "points": 5301
+    },
     "today": {
-      "wallM": 1.371,
-      "roofM": 0.278,
+      "wallM": 0.184,
+      "roofM": 0.174,
       "triangles": 342
     },
     "model": {
-      "wallM": 1.29,
-      "roofM": 0.19,
+      "wallM": 0.095,
+      "roofM": 0.085,
       "triangles": 276
     }
   }

@@ -21,17 +21,17 @@
   "frame": {"crs":"EPSG:7131","origin":[50417.333,28128.744],"angle":9.1},
   "shape": {
     "solids": [
-      {"name":"infill","box":[-3.2,-18.4,0,3.2,18.4,7.65]},
-      {"name":"south parapet","box":[-1.9,-18.4,0,3.2,-18,8.7]},
-      {"name":"north parapet","box":[-1.9,18,0,3.2,18.4,8.7]},
-      {"name":"skylight","levels":[{"z":7.65,"outline":[[1.2,11],[3.2,11],[3.2,17.4],[1.2,17.4]]},{"z":9.1},{"z":9.8,"outline":[[1.9,11],[3.2,11],[3.2,17.4],[1.9,17.4]]}]},
-      {"name":"tall edge","box":[-3.2,-18.4,0,-1.9,18.4,22.3]},
-      {"name":"tall edge parapet","box":[-2.2,-18.4,0,-1.8,18.4,23.3]}
+      {"name":"infill","box":[-3.2,-18.4,0,3.2,18.4,7.69]},
+      {"name":"south parapet","box":[-1.9,-18.4,0,3.2,-18,8.74]},
+      {"name":"north parapet","box":[-1.9,18,0,3.2,18.4,8.74]},
+      {"name":"skylight","levels":[{"z":7.69,"outline":[[1.2,11],[3.2,11],[3.2,17.4],[1.2,17.4]]},{"z":9.14},{"z":9.84,"outline":[[1.9,11],[3.2,11],[3.2,17.4],[1.9,17.4]]}]},
+      {"name":"tall edge","box":[-3.2,-18.4,0,-1.9,18.4,22.34]},
+      {"name":"tall edge parapet","box":[-2.2,-18.4,0,-1.8,18.4,23.34]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "c1970fef4074ddbc0680a697f35617801b55a0c07d0c8e36d828b8791e80f792",
+      "shape": "474a29c90284797b49aadfebd284a7b4afb3a641071cfc2d3f8166dcf4bcd171",
       "today": "d06d08981ada4cc3ab3aa82ca69198a7651d2ee5b8d92be6fde043d0b593bd3f",
       "points": "45f88af0c8fd62315cc4e99577d0457e53eab642600c2bbf3cd3a0c5e45c4fd0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -45,7 +45,7 @@
     },
     "model": {
       "wallM": 0.317,
-      "roofM": 0.218,
+      "roofM": 0.221,
       "triangles": 68
     }
   }

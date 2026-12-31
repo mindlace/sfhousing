@@ -26,14 +26,14 @@
   "frame": {"crs":"EPSG:7131","origin":[49361.873,26173.084],"angle":7.1},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"outline":[[-16.9,-3.2],[18.8,-1.8],[18.3,11],[0.1,10.4],[0,15.2],[-17.5,14.6]]},{"z":11.18}]},
-      {"name":"north low part","levels":[{"z":0,"outline":[[-0.5,10],[18.2,10.6],[18,15.9],[-0.5,15.2]]},{"z":6.9}]},
-      {"name":"south wing","levels":[{"z":0,"outline":[[-7.2,-25.6],[5,-25.1],[4.4,-2],[-8,-2.5]]},{"z":8.6}]},
-      {"name":"south wing side","levels":[{"z":0,"outline":[[4,-14.7],[7.3,-14.5],[6.9,-2],[4,-2.1]]},{"z":7.2}]},
-      {"name":"side stair","levels":[{"z":0,"outline":[[6.9,-13.7],[9.2,-13.6],[9.1,-9.9],[6.9,-10]]},{"z":8.7}]},
-      {"name":"west shaft","levels":[{"z":0,"outline":[[-20.7,-3.4],[-18.4,-3.3],[-18.5,0.5],[-20.8,0.4]]},{"z":11.2}]},
-      {"name":"west link","levels":[{"z":0,"outline":[[-18.6,-3.6],[-16.5,-3.5],[-16.7,1.9],[-18.8,1.8]]},{"z":9.95}]},
-      {"name":"west canopy","levels":[{"z":6.6,"outline":[[-9.1,-14.8],[-7.4,-14.7],[-7.6,-7.7],[-9.4,-7.8]]},{"z":6.9}]}
+      {"name":"main block","levels":[{"z":0,"outline":[[-16.9,-3.2],[18.8,-1.8],[18.3,11],[0.1,10.4],[0,15.2],[-17.5,14.6]]},{"z":11.25}]},
+      {"name":"north low part","levels":[{"z":0,"outline":[[-0.5,10],[18.2,10.6],[18,15.9],[-0.5,15.2]]},{"z":6.97}]},
+      {"name":"south wing","levels":[{"z":0,"outline":[[-7.2,-25.6],[5,-25.1],[4.4,-2],[-8,-2.5]]},{"z":8.67}]},
+      {"name":"south wing side","levels":[{"z":0,"outline":[[4,-14.7],[7.3,-14.5],[6.9,-2],[4,-2.1]]},{"z":7.27}]},
+      {"name":"side stair","levels":[{"z":0,"outline":[[6.9,-13.7],[9.2,-13.6],[9.1,-9.9],[6.9,-10]]},{"z":8.77}]},
+      {"name":"west shaft","levels":[{"z":0,"outline":[[-20.7,-3.4],[-18.4,-3.3],[-18.5,0.5],[-20.8,0.4]]},{"z":11.27}]},
+      {"name":"west link","levels":[{"z":0,"outline":[[-18.6,-3.6],[-16.5,-3.5],[-16.7,1.9],[-18.8,1.8]]},{"z":10.02}]},
+      {"name":"west canopy","levels":[{"z":6.67,"outline":[[-9.1,-14.8],[-7.4,-14.7],[-7.6,-7.7],[-9.4,-7.8]]},{"z":6.97}]}
     ]
   },
   "review": {
@@ -60,14 +60,14 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "ed2ba2874d7533439cb7d27e94dd797c64a7a4a606df0c6f595d7e5f2730abb4",
+      "shape": "33cb9000daa07247b45776be84712d2b895fa8cb1218506dd008baeb4e105c34",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "8b747b87cb3cffbebb73ad0d292d2e99c3f8d52a35f65668ce8d7ff262fb2086"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "ed2ba2874d7533439cb7d27e94dd797c64a7a4a606df0c6f595d7e5f2730abb4",
+      "shape": "33cb9000daa07247b45776be84712d2b895fa8cb1218506dd008baeb4e105c34",
       "today": "06803e1115f7d5c7c50b1d49e9a0bbf395a978f12602c88421cd2d8f71279727",
       "points": "8b747b87cb3cffbebb73ad0d292d2e99c3f8d52a35f65668ce8d7ff262fb2086",
       "trees": "acbc9ec34b81892c8e522b5fc43929dd9901d2adc571a7af848633faf75ad436"
@@ -83,8 +83,8 @@
       "triangles": 354
     },
     "model": {
-      "wallM": 0.511,
-      "roofM": 0.305,
+      "wallM": 0.494,
+      "roofM": 0.265,
       "triangles": 148
     }
   }

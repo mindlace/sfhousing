@@ -37,9 +37,14 @@ const numbersOf = (solids: readonly ShapeSolid[]): string[] =>
     )
     .sort();
 
-/** The solids as a version 2 file has them: writing out says of each which items it came from. */
+/**
+ * The solids as a version 2 file has them: writing out says of each which items it came from. One of
+ * faces is left out, as only writing out a roof makes it and no file of any version may hold it.
+ */
 const asVersion2 = (solids: readonly ShapeSolid[]): ShapeSolid[] =>
-  solids.map(({ items: _items, label: _label, basis: _basis, ...solid }) => solid);
+  solids
+    .filter((solid) => !('faces' in solid))
+    .map(({ items: _items, label: _label, basis: _basis, ...solid }) => solid);
 
 /** The solids that the items come to in a file of version 3, as its text is read. */
 function writtenOut(items: Item[], file: ShapeFile = files.values().next().value!): ShapeSolid[] {

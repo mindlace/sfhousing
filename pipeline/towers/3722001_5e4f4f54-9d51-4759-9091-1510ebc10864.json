@@ -25,6 +25,20 @@
       {"name":"north penthouse skylight","levels":[{"z":19.15,"rect":[4.9,4.699999999999999,7.9,7.5]},{"z":19.45},{"z":20.4,"rect":[6.3500000000000005,6.05,6.45,6.1499999999999995]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "74f0c05fd3860d78bf160f074f02067f3bf040d2b3ed1ea30e9049159f9afab8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1c7b6e1479d5f411ee722261c469894fda59b8d5b05f0481f8e9283e429a4d45"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "74f0c05fd3860d78bf160f074f02067f3bf040d2b3ed1ea30e9049159f9afab8",

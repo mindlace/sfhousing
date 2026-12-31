@@ -39,6 +39,20 @@
       {"name":"north-west wing, west strip","levels":[{"z":0,"rect":[-12.9,11.8,-11.8,26.9]},{"z":4.5},{"z":8.32,"rect":[-12.9,26.8,-11.8,26.9]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "618935297916a1fa1b1ebf3cb1a854c9f339b7f634fa62f936b66c7d16a8a2ed",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d6c505ecc51f2595337382a5d0b512632df9d202bf120a0662204cc21a2eb464"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "618935297916a1fa1b1ebf3cb1a854c9f339b7f634fa62f936b66c7d16a8a2ed",

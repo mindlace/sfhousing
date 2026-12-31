@@ -21,34 +21,94 @@
   "frame": {"crs":"EPSG:7131","origin":[46723.343,23249.134],"angle":-5.8},
   "shape": {
     "solids": [
-      {"name":"classrooms","box":[-15.9,-35.8,0,4.1,17.2,9.9]},
-      {"name":"classroom roof","levels":[{"z":9.7,"outline":[[-16.4,-36.1],[4.5,-36.1],[4.5,17.5],[-16.4,17.5]]},{"z":10},{"z":13.6,"outline":[[-6.05,-36.1],[-5.95,-36.1],[-5.95,17.5],[-6.05,17.5]]}]},
-      {"name":"south bay","levels":[{"z":0,"outline":[[-2,-38.2],[0.9,-38.2],[0.9,-35],[-2,-35]]},{"z":10},{"z":11.2,"outline":[[-2,-38.2],[-1.9,-38.2],[-1.9,-35],[-2,-35]]}]},
-      {"name":"auditorium","box":[3.3,16.8,0,27.6,30.4,7.8]},
-      {"name":"auditorium end roofs","levels":[{"z":7.6,"outline":[[3.1,16.3],[28.2,16.3],[28.2,31],[3.1,31]]},{"z":7.9},{"z":10.4,"outline":[[3.1,23.65],[28.2,23.65],[28.2,23.75],[3.1,23.75]]}]},
-      {"name":"auditorium middle","box":[7,16.8,7.5,23.8,30.4,9.8]},
-      {"name":"auditorium middle roof","levels":[{"z":9.6,"outline":[[6.8,16.3],[24,16.3],[24,31],[6.8,31]]},{"z":9.9},{"z":12.4,"outline":[[6.8,23.65],[24,23.65],[24,23.75],[6.8,23.75]]}]},
-      {"name":"south aisle","levels":[{"z":0,"outline":[[4,12.7],[27.2,12.7],[27.2,17],[4,17]]},{"z":4.5},{"z":6.1,"outline":[[4,16.9],[27.2,16.9],[27.2,17],[4,17]]}]},
-      {"name":"north link","box":[-3.7,17,0,3.5,30.3,6.1]}
+      {"name":"classrooms","box":[-15.9,-35.8,0,4.1,17.2,9.87]},
+      {"name":"classroom roof","levels":[{"z":9.67,"outline":[[-16.4,-36.1],[4.5,-36.1],[4.5,17.5],[-16.4,17.5]]},{"z":9.97},{"z":13.57,"outline":[[-6.05,-36.1],[-5.95,-36.1],[-5.95,17.5],[-6.05,17.5]]}]},
+      {"name":"south bay","levels":[{"z":0,"outline":[[-2,-38.2],[0.9,-38.2],[0.9,-35],[-2,-35]]},{"z":9.97},{"z":11.17,"outline":[[-2,-38.2],[-1.9,-38.2],[-1.9,-35],[-2,-35]]}]},
+      {"name":"auditorium","box":[3.3,16.8,0,27.6,30.4,7.77]},
+      {"name":"auditorium end roofs","levels":[{"z":7.57,"outline":[[3.1,16.3],[28.2,16.3],[28.2,31],[3.1,31]]},{"z":7.87},{"z":10.37,"outline":[[3.1,23.65],[28.2,23.65],[28.2,23.75],[3.1,23.75]]}]},
+      {"name":"auditorium middle","box":[7,16.8,7.47,23.8,30.4,9.77]},
+      {"name":"auditorium middle roof","levels":[{"z":9.57,"outline":[[6.8,16.3],[24,16.3],[24,31],[6.8,31]]},{"z":9.87},{"z":12.37,"outline":[[6.8,23.65],[24,23.65],[24,23.75],[6.8,23.75]]}]},
+      {"name":"south aisle","levels":[{"z":0,"outline":[[4,12.7],[27.2,12.7],[27.2,17],[4,17]]},{"z":4.47},{"z":6.07,"outline":[[4,16.9],[27.2,16.9],[27.2,17],[4,17]]}]},
+      {"name":"north link","box":[-3.7,17,0,3.5,30.3,6.07]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled classroom wing, the auditorium with its raised middle roof, the low south strip and the entrance block all match the points and both photos; the three patches are trees at the north side.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 39.31,
+        "bounds": [
+          1.26,
+          27.85,
+          12.48,
+          31.6
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.97
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.88,
+        "bounds": [
+          -4.88,
+          17.85,
+          0.62,
+          24.06
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 34.75,
+        "bounds": [
+          19.12,
+          27.85,
+          28.84,
+          31.85
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "eff8bb141783407784231dd8cab6bef176daca53ab0772172827e74acb95c39c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a0711ed98f7e2b445c0672f1302dee5513adcf934676295cb82c7ef73b7d6d50"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "e7f08030ccc0de77fc7d0f82b8d919358bba7177a932f1fd4c9076f2fcb3943b",
+      "shape": "eff8bb141783407784231dd8cab6bef176daca53ab0772172827e74acb95c39c",
       "today": "12c2da332fd47bbcd705d2cabc5ef64480dd4493152390de7279942e4f0686dc",
       "points": "a0711ed98f7e2b445c0672f1302dee5513adcf934676295cb82c7ef73b7d6d50",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "1bc6117d417235858af8873e85cd1fcf1b0e72b3ad2b4bf19675e58465b1f2ed"
     },
-    "points": 157466,
-    "trees": null,
+    "points": 143378,
+    "trees": {
+      "places": 3,
+      "points": 14056
+    },
     "today": {
-      "wallM": 1.278,
-      "roofM": 1.01,
+      "wallM": 0.865,
+      "roofM": 0.962,
       "triangles": 132
     },
     "model": {
-      "wallM": 1.29,
-      "roofM": 0.399,
+      "wallM": 0.114,
+      "roofM": 0.123,
       "triangles": 200
     }
   }

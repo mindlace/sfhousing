@@ -53,10 +53,10 @@
     ]
   },
   "review": {
-    "verdict": "draw",
+    "verdict": "fix",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The gabled wings, the main roof, chimneys and the two-storey open porch with its posts match the points and photo. The band in the court is the separate flat-roofed pavilion with a glass edge; only the small round roof vents are left out.",
+    "date": "2026-12-30",
+    "why": "The old brick building itself is right in roofs, gables, porch and chimneys, but the flat-roofed pavilion in its court (about 19 by 19 m, 5 m high), joined to the back wall by a glass roof and standing in both photos, is missing.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],

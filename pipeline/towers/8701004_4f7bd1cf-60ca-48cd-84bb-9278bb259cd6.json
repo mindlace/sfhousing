@@ -38,6 +38,20 @@
       {"name":"station house roof deck","box":[-6.5,-16.1,4.3,17.1,26.7,4.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "aaeec7e32c3e31ae5c125e3cdfab5e4a2fbfea96138814351cd680c58f54a5bb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b9cee389d9621ba7d7e25626ccab499443c1afcbd76aedbf8256aca0fcb3822f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "aaeec7e32c3e31ae5c125e3cdfab5e4a2fbfea96138814351cd680c58f54a5bb",

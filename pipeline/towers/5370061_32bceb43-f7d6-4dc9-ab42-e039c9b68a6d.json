@@ -42,6 +42,20 @@
       {"name":"east strip","box":[13.2,-23.4,0,14.5,13,9.6]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dd4eaf8c4381a6478ea9443f6983916e3354f4ebd96151a8218791d0b36a0655",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ada481558340f5b13b2d00278fcb15d48c196cf07073fcba9d7f187ec8c43499"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "dd4eaf8c4381a6478ea9443f6983916e3354f4ebd96151a8218791d0b36a0655",

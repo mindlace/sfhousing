@@ -86,6 +86,20 @@
       {"name":"west sign, head","levels":[{"z":107.9,"rect":[-12.92,4.8,-12,9.4]},{"z":109.2,"rect":[-12.92,6.1,-12,8.1]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "7d22499c9f1b339ae7fe8d71836e292dc6c2aa3fe6bece7608e01450191e69d0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "32172fcd7ad3c6cad5d238576257e8a5043a1f92b03d4104ce15c58a691976e7"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "7d22499c9f1b339ae7fe8d71836e292dc6c2aa3fe6bece7608e01450191e69d0",

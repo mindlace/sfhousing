@@ -17,28 +17,59 @@
   "shape": {
     "solids": [
       {"name":"west bay","levels":[{"z":0,"rect":[-14.9,-15.5,5.1,15.4]},{"z":6.65},{"z":10.3,"rect":[-4.75,-15.5,-4.65,15.4]}]},
-      {"name":"east bay","levels":[{"z":0,"rect":[5.1,-15.5,15.7,15.4]},{"z":6.65},{"z":8.65,"rect":[10.25,-15.5,10.350000000000001,15.4]}]},
-      {"name":"east fire wall","box":[15.6,-15.5,0,16,15.4,9.2]}
+      {"name":"east bay","levels":[{"z":0,"rect":[5.1,-15.5,15.7,15.4]},{"z":6.65},{"z":8.65,"rect":[10.25,-15.5,10.350000000000001,15.4]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A shed with two unequal gables, as in the points and both photos; patch 1 is a tree and the thin raised line on the +x side is the neighbour's parapet.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 11.94,
+        "bounds": [
+          4.57,
+          -16.55,
+          9.82,
+          -14.3
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "01d37a13959b22ca4f01df9073ea9a0de102e8df04288e19615cef73eab27c0d",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e26a2400112b56e5d2046e6aaf3e219aaed60f17325143cd9e4eeb4009a21d14"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "8cad483408719345d9fcc8367ce7cb58978462159cc7549e87f2b73c14649209",
+      "shape": "01d37a13959b22ca4f01df9073ea9a0de102e8df04288e19615cef73eab27c0d",
       "today": "35e9303f8a010171bcfb5d48fdd4ccfe369d591115590f9c6185c377b1861911",
       "points": "e26a2400112b56e5d2046e6aaf3e219aaed60f17325143cd9e4eeb4009a21d14",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "317d5ae3c418daefe4f764010d0b83c6534838b5a0eea2417b86903ca78b7701"
     },
-    "points": 93969,
-    "trees": null,
+    "points": 91872,
+    "trees": {
+      "places": 1,
+      "points": 2109
+    },
     "today": {
-      "wallM": 0.807,
-      "roofM": 0.189,
+      "wallM": 0.328,
+      "roofM": 0.168,
       "triangles": 146
     },
     "model": {
-      "wallM": 0.718,
-      "roofM": 0.12,
-      "triangles": 40
+      "wallM": 0.232,
+      "roofM": 0.18,
+      "triangles": 32
     }
   }
 }

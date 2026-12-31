@@ -8,64 +8,72 @@
   ],
   "guesses": [
     {
-      "what": "deck edge on the south and west",
-      "value": "cut at the mapped footprint",
-      "why": "the deck runs on some 4 to 7 m, to the towers beside it"
-    },
-    {
       "what": "solid under the deck",
       "value": "solid to the ground",
       "why": "the points do not see beneath it"
-    },
-    {
-      "what": "strip at the north-east side",
-      "value": "1.5 m wide, 9.7 m tall",
-      "why": "it may be the edge of the building next door; it lies in this footprint"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52584.096,27798.937],"angle":44.8},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-9,-15],[5,-15],[5,-11.4],[10.9,-11.4],[10.9,14.8],[-9,14.8]]},{"z":5.44},{"z":5.9,"outline":[[-9,14.7],[4.9,14.7],[5,14.7],[10.8,14.7],[10.9,14.8],[-9,14.8]]}]},
-      {"name":"deck","levels":[{"z":0,"outline":[[-10.75,-16.6],[5,-16.6],[5,-14.8],[-8.8,-14.8],[-8.8,14.8],[-13.4,14.8],[-13.4,7.4],[-10.75,7.4]]},{"z":7.07}]},
-      {"name":"front parapet","box":[-8.9,14.3,0,10.8,14.8,6.7]},
-      {"name":"wing parapet","box":[-13.4,14.3,0,-8.8,14.8,7.7]},
-      {"name":"back parapet","levels":[{"z":0,"outline":[[4.5,-15],[5,-15],[5,-11.4],[10.9,-11.4],[10.9,-10.9],[4.5,-10.9]]},{"z":6.45}]},
-      {"name":"side wall","levels":[{"z":0,"rect":[10.75,-11.4,12.2,14.8]},{"z":9.5},{"z":9.87,"rect":[10.75,-11.4,10.85,14.8]}]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-9,-15],[5,-15],[5,-11.4],[10.7,-11.4],[10.7,14.8],[-9,14.8]]},{"z":5.04},{"z":5.5,"outline":[[-9,14.7],[4.9,14.7],[5,14.7],[10.6,14.7],[10.7,14.8],[-9,14.8]]}]},
+      {"name":"deck","levels":[{"z":0,"outline":[[-15.3,-23.6],[2.85,-23.6],[2.85,-20.65],[5,-20.65],[5,-14.8],[-8.8,-14.8],[-8.8,14.8],[-15.3,14.8]]},{"z":6.7}]},
+      {"name":"front parapet","box":[-8.9,14.3,0,10.7,14.8,6.3]},
+      {"name":"wing parapet","box":[-15.3,14.3,0,-8.8,14.8,7.3]},
+      {"name":"back parapet","levels":[{"z":0,"outline":[[4.5,-15],[5,-15],[5,-11.4],[10.7,-11.4],[10.7,-10.9],[4.5,-10.9]]},{"z":6.05}]},
+      {"name":"west parapet","box":[-15.3,-23.6,6,-14.85,14.8,7.32]}
     ]
   },
   "review": {
-    "verdict": "fix",
+    "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The deck at about 7 m is cut off at the mapped footprint: both photos show it running on about 4 m further west (x -10.7 to -15) and about 5 to 7 m further south (y -16.6 to about -23), with its skylights and edge wall, and the points are still at deck height where the model stops. Extend the deck to those edges; the hall roof itself is right, and the 9.7 m strip on the north-east looks like the edge of the building next door.",
+    "date": "2026-12-31",
+    "why": "The low block with its raised L along the west and south, the lower roof and the stepped south-east corner match the points and both photos; patch 1 is a tree and the tall black points are the towers next door.",
     "evidence": "lidar",
-    "excused": [],
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 19.69,
+        "bounds": [
+          -1.83,
+          -24.62,
+          3.67,
+          -21.12
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
     "unexplained": [],
     "hashes": {
-      "shape": "edbeed141ca109a961577abd84ac428f202694ba3d093af1b9fe580d7c5fe6cc",
+      "shape": "dce340d7ca521e165811e020a2113a74f463fa7e51df4351807afa22e5b2e048",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7fc60e9a749c0ddf94b8da9a6b750738c09f25351107d526b39ea92aed1d09cd"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "edbeed141ca109a961577abd84ac428f202694ba3d093af1b9fe580d7c5fe6cc",
+      "shape": "dce340d7ca521e165811e020a2113a74f463fa7e51df4351807afa22e5b2e048",
       "today": "cccad8c9c0511b2ab96f83d780aa24e2509b20f09ea40fe4018768c39c6a4391",
       "points": "7fc60e9a749c0ddf94b8da9a6b750738c09f25351107d526b39ea92aed1d09cd",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "dbac98cd48b671a81c76424d4783d5b44f76323bde8b0c75ad6df18f19df8f42"
     },
-    "points": 103971,
-    "trees": null,
+    "points": 100169,
+    "trees": {
+      "places": 1,
+      "points": 4069
+    },
     "today": {
-      "wallM": 1.918,
-      "roofM": 0.286,
+      "wallM": 0.334,
+      "roofM": 0.273,
       "triangles": 156
     },
     "model": {
-      "wallM": 3.358,
-      "roofM": 1.005,
-      "triangles": 86
+      "wallM": 0.264,
+      "roofM": 0.236,
+      "triangles": 84
     }
   }
 }

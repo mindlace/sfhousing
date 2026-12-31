@@ -20,6 +20,20 @@
       {"name":"monitor skylights","levels":[{"z":5,"rect":[-7.3,12.4,3.6,16.3]},{"z":6.35},{"z":7.6,"rect":[-7.3,14.9,3.6,15]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "e16dc7a4e95030683445ef4ed56ef01cb0a27cb43c3d16e623432711786eff30",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2ee39fe3e0c315fdeee700f474efe7f8b4aac3c5615c7077182ca30730c48364"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "e16dc7a4e95030683445ef4ed56ef01cb0a27cb43c3d16e623432711786eff30",

@@ -21,43 +21,66 @@
       "what": "west canopy thickness",
       "value": "0.4 m",
       "why": "The points see the top and not what is under it"
+    },
+    {
+      "what": "east wing below 3.3 m",
+      "value": "closed to the ground",
+      "why": "the walkway beside it hides it; the points begin at 3.3 m"
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[51332.734,25792.693],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-13.7],[15.6,-13.7],[15.6,10.4],[14.3,13.7],[-15.3,13.7]]},{"z":8.6}]},
-      {"name":"vault foot","levels":[{"z":8.3,"outline":[[-14.9,-13.3],[15.6,-13.3],[15.6,10.4],[14.45,13.3],[-14.9,13.3]]},{"z":8.6,"outline":[[-14.9,-13.3],[15.6,-13.3],[15.6,10.4],[14.45,13.3],[-14.9,13.3]]},{"z":9.186,"outline":[[-13.875,-12],[15.6,-12],[15.6,10.4],[14.95,12],[-13.875,12]]},{"z":9.787,"outline":[[-12.823,-10.5],[15.6,-10.5],[15.6,10.4],[15.55,10.5],[-12.823,10.5]]}]},
-      {"name":"vault","levels":[{"z":8.3,"outline":[[-12.823,-10.5],[15.6,-10.5],[15.6,10.5],[-12.823,10.5]]},{"z":9.787,"outline":[[-12.823,-10.5],[15.6,-10.5],[15.6,10.5],[-12.823,10.5]]},{"z":10.61,"outline":[[-11.382,-8],[15.6,-8],[15.6,8],[-11.382,8]]},{"z":11.211,"outline":[[-10.33,-5.5],[15.6,-5.5],[15.6,5.5],[-10.33,5.5]]},{"z":11.59,"outline":[[-9.668,-3],[15.6,-3],[15.6,3],[-9.668,3]]},{"z":11.75,"outline":[[-9.388,-0.05],[15.6,-0.05],[15.6,0.05],[-9.388,0.05]]}]},
-      {"name":"northwest monitor","box":[-12.399999999999999,3.8,9,-4.3,7.8999999999999995,13.6]},
-      {"name":"northwest monitor roof","box":[-13.2,3,13.4,-3.5,8.7,13.8]},
-      {"name":"northeast monitor","box":[6.8,4.7,9,13.7,7.8999999999999995,13.6]},
-      {"name":"northeast monitor roof","box":[6,3.9,13.4,14.5,8.7,13.8]},
-      {"name":"southwest monitor","box":[-12.399999999999999,-6.6000000000000005,9,-4.3,-3.5,13.6]},
-      {"name":"southwest monitor roof","box":[-13.2,-7.4,13.4,-3.5,-2.7,13.8]},
-      {"name":"southeast monitor","box":[6.8,-6.6000000000000005,9,13.7,-3.5,13.6]},
-      {"name":"southeast monitor roof","box":[6,-7.4,13.4,14.5,-2.7,13.8]},
-      {"name":"west canopy","box":[-16.4,-13.6,3.3,-15,7,3.7]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.3,-13.7],[15.6,-13.7],[15.6,10.4],[14.3,13.7],[-15.3,13.7]]},{"z":8.23}]},
+      {"name":"vault foot","levels":[{"z":7.93,"outline":[[-14.9,-13.3],[15.6,-13.3],[15.6,10.4],[14.45,13.3],[-14.9,13.3]]},{"z":8.23,"outline":[[-14.9,-13.3],[15.6,-13.3],[15.6,10.4],[14.45,13.3],[-14.9,13.3]]},{"z":8.816,"outline":[[-13.875,-12],[15.6,-12],[15.6,10.4],[14.95,12],[-13.875,12]]},{"z":9.417,"outline":[[-12.823,-10.5],[15.6,-10.5],[15.6,10.4],[15.55,10.5],[-12.823,10.5]]}]},
+      {"name":"vault","levels":[{"z":7.93,"outline":[[-12.823,-10.5],[15.6,-10.5],[15.6,10.5],[-12.823,10.5]]},{"z":9.417,"outline":[[-12.823,-10.5],[15.6,-10.5],[15.6,10.5],[-12.823,10.5]]},{"z":10.24,"outline":[[-11.382,-8],[15.6,-8],[15.6,8],[-11.382,8]]},{"z":10.841,"outline":[[-10.33,-5.5],[15.6,-5.5],[15.6,5.5],[-10.33,5.5]]},{"z":11.22,"outline":[[-9.668,-3],[15.6,-3],[15.6,3],[-9.668,3]]},{"z":11.38,"outline":[[-9.388,-0.05],[15.6,-0.05],[15.6,0.05],[-9.388,0.05]]}]},
+      {"name":"northwest monitor","box":[-12.399999999999999,3.8,8.63,-4.3,7.8999999999999995,13.23]},
+      {"name":"northwest monitor roof","box":[-13.2,3,13.03,-3.5,8.7,13.43]},
+      {"name":"northeast monitor","box":[6.8,4.7,8.63,13.7,7.8999999999999995,13.23]},
+      {"name":"northeast monitor roof","box":[6,3.9,13.03,14.5,8.7,13.43]},
+      {"name":"southwest monitor","box":[-12.399999999999999,-6.6000000000000005,8.63,-4.3,-3.5,13.23]},
+      {"name":"southwest monitor roof","box":[-13.2,-7.4,13.03,-3.5,-2.7,13.43]},
+      {"name":"southeast monitor","box":[6.8,-6.6000000000000005,8.63,13.7,-3.5,13.23]},
+      {"name":"southeast monitor roof","box":[6,-7.4,13.03,14.5,-2.7,13.43]},
+      {"name":"west canopy","box":[-16.4,-13.6,2.93,-15,7,3.33]},
+      {"name":"east wing","levels":[{"z":0,"outline":[[15.3,-13.95],[21.5,-13.95],[21.5,5.95],[18.9,7.2],[17.2,8.7],[15.9,10],[15.3,10]]},{"z":7.34}]},
+      {"name":"east wing parapet, east","box":[21,-13.95,7,21.5,4.2,8.83]},
+      {"name":"east wing parapet, south","box":[15.5,-13.95,7,21.5,-13.4,8.77]},
+      {"name":"air unit on the east wing","box":[16.8,-10.6,7.1,20,2.9,10.29]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The curved roof with its sloped end, the four flat-topped monitors, the lower rear wing with its long unit and the concave cut by the round neighbour all match the points and both photos.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "a8f6775028b43b5409f0d797e0038fbfc7e9dd3027e991147ae715316489523f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2b1a9a6f65cc578e2a7f07a3ec7322098c228f84a21bd7cc315989e77d0006fc"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "45cddede9cf58bd966a287c1048ef7a23103228d2645ef5b90646d7a01c40b8b",
+      "shape": "a8f6775028b43b5409f0d797e0038fbfc7e9dd3027e991147ae715316489523f",
       "today": "b8d06474e64ec9d24f04d19830a2fd43ea026302e0390bba59043a978dd8bb39",
       "points": "2b1a9a6f65cc578e2a7f07a3ec7322098c228f84a21bd7cc315989e77d0006fc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 99775,
+    "points": 100027,
     "trees": null,
     "today": {
-      "wallM": 0.351,
-      "roofM": 0.17,
+      "wallM": 0.358,
+      "roofM": 0.173,
       "triangles": 414
     },
     "model": {
-      "wallM": 1.256,
-      "roofM": 0.638,
-      "triangles": 244
+      "wallM": 0.152,
+      "roofM": 0.165,
+      "triangles": 320
     }
   }
 }

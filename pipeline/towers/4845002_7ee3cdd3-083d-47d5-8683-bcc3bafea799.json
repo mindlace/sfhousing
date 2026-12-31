@@ -22,24 +22,24 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long gabled shed and its lean-to are right in form and place. Patch 1 is rows of stacked scrapped cars in the yard, seen in both photos, and is rightly left out; today's shape draws such piles as building.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 56.13,
+        "areaM2": 56.94,
         "bounds": [
-          -30.39,
-          4.44,
-          -20.63,
-          11.44
+          -30.4,
+          4.39,
+          -20.4,
+          11.64
         ],
         "named": {
-          "share": 0.54,
-          "what": "crane_ship_or_vehicle"
+          "what": "roof",
+          "share": 0.74
         }
       }
     ],

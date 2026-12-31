@@ -23,6 +23,20 @@
       {"name":"rear parapet","box":[-15.4,14.8,6,15.4,15.1,7.9]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5ddde73b502639f40b8d5b0fccd62b90755cc5edf44f7d5f83829b8191c670ff",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "e2a63d065125d3a098f3f6ca587a9143473407bb5a55c8a88e67118d0f5e274f"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "5ddde73b502639f40b8d5b0fccd62b90755cc5edf44f7d5f83829b8191c670ff",

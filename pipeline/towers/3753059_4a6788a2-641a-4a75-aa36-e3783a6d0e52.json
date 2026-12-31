@@ -29,67 +29,70 @@
   ],
   "shape": {
     "solids": [
-      {"name":"main hall","levels":[{"z":0,"outline":[[-12.35,-6.3],[7,-6.3],[7,12.8],[-12.35,12.8]]},{"z":5.4},{"z":6.1,"outline":[[-12.35,-6.3],[7,-6.3],[7,-6.2],[-12.35,-6.2]]}]},
-      {"name":"street front","box":[5.5,-6.3,0,12.6,12.8,7.92]},
-      {"name":"stair","box":[4.5,0,0,6,3.9,7.8]},
-      {"name":"rear wing","levels":[{"z":0,"outline":[[-12.35,-12.9],[7,-12.9],[7,-6],[-12.35,-6]]},{"z":4.4},{"z":4.68,"outline":[[-12.35,-12.9],[-12.25,-12.9],[-12.25,-6],[-12.35,-6]]}]},
-      {"name":"rear front","box":[6.2,-12.9,0,12.2,-6,5.95]},
-      {"name":"skylight nw","box":[-7.3,8.9,5.2,-5,10.4,5.9]},
-      {"name":"skylight ne","box":[1.7,8.9,5.2,4.1,10.4,5.89]},
-      {"name":"skylight mw","box":[-5.9,2.5,5.2,-4.3,4.9,6.07]},
-      {"name":"skylight me","box":[2.6,2.5,5.2,4.2,4.9,6.08]},
-      {"name":"skylight sw","box":[-5.9,-4.2,5.2,-4.3,-1.6,6.25]},
-      {"name":"skylight se","box":[2.6,-4.2,5.2,4.2,-1.6,6.31]},
-      {"name":"skylight rw","box":[-3.7,-10.5,4.2,-1.8,-8.1,4.87]},
-      {"name":"skylight re","box":[2.8,-10.5,4.2,4.7,-8.1,5.22]}
+      {"name":"main hall","levels":[{"z":0,"outline":[[-12.35,-6.3],[7,-6.3],[7,12.8],[-12.35,12.8]]},{"z":5.91},{"z":6.61,"outline":[[-12.35,-6.3],[7,-6.3],[7,-6.2],[-12.35,-6.2]]}]},
+      {"name":"street front","box":[5.5,-6.3,0,12.6,12.8,8.43]},
+      {"name":"stair","box":[4.5,0,0,6,3.9,8.31]},
+      {"name":"rear wing","levels":[{"z":0,"outline":[[-12.35,-12.9],[7,-12.9],[7,-6],[-12.35,-6]]},{"z":4.91},{"z":5.19,"outline":[[-12.35,-12.9],[-12.25,-12.9],[-12.25,-6],[-12.35,-6]]}]},
+      {"name":"rear front","box":[6.2,-12.9,0,12.2,-6,6.46]},
+      {"name":"skylight nw","box":[-7.3,8.9,5.71,-5,10.4,6.41]},
+      {"name":"skylight ne","box":[1.7,8.9,5.71,4.1,10.4,6.4]},
+      {"name":"skylight mw","box":[-5.9,2.5,5.71,-4.3,4.9,6.58]},
+      {"name":"skylight me","box":[2.6,2.5,5.71,4.2,4.9,6.59]},
+      {"name":"skylight sw","box":[-5.9,-4.2,5.71,-4.3,-1.6,6.76]},
+      {"name":"skylight se","box":[2.6,-4.2,5.71,4.2,-1.6,6.82]},
+      {"name":"skylight rw","box":[-3.7,-10.5,4.71,-1.8,-8.1,5.38]},
+      {"name":"skylight re","box":[2.8,-10.5,4.71,4.7,-8.1,5.73]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The three roof levels, the higher street side and the skylights are as in the photo and points, and cleaner than today's shape. Patch 1 is the tree over the rear wing; the street wall stands about 0.6 m out, at the roof's edge, which is small.",
+    "date": "2026-12-30",
+    "why": "The low block with its higher street part, the lower south wing and the skylights match the points and both photos; the one patch is a tree over the south wing. Only a low strip about 1.5 m wide in the passage on the -x side is left undrawn, which nobody would see from the street.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 28.81,
+        "areaM2": 27.13,
         "bounds": [
-          -6.12,
-          -13.94,
-          2.88,
-          -10.19
+          -5.69,
+          -13.86,
+          2.81,
+          -10.11
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "15b40982f0c975cf718f7096541ef07ae91a2cb428a250d99d36f5c9b0ef6998",
+      "shape": "c7d0d9126b5aa19b2337a884c9854134447360e354c50a5cdbf831409657b238",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e38b0dcdd6ed8c39d29b2a026c9b6dd28e9af9d9f61aaf1845ff573acc9ddf48"
+      "points": "55c7e2c2ab399b16ebbc1d0537af8a7209e190e2d57fa8435b9c3196606e0429"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "5d749886bead4a39a9ea7c650b6514f6ae3e6f7150443c59ec599ba4873e352e",
+      "shape": "c7d0d9126b5aa19b2337a884c9854134447360e354c50a5cdbf831409657b238",
       "today": "ea7f20489386cce9f1721cd211a49c0aa900beeee39ca18729436ed753905af3",
       "points": "55c7e2c2ab399b16ebbc1d0537af8a7209e190e2d57fa8435b9c3196606e0429",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "3d540d79173dcbf8333aac56b9904fb72eab794979c855b5c56055471b782e35"
     },
-    "points": 68520,
-    "trees": null,
+    "points": 63956,
+    "trees": {
+      "places": 1,
+      "points": 4544
+    },
     "today": {
-      "wallM": 1.873,
-      "roofM": 0.656,
+      "wallM": 0.639,
+      "roofM": 0.55,
       "triangles": 388
     },
     "model": {
-      "wallM": 1.613,
-      "roofM": 0.819,
+      "wallM": 0.331,
+      "roofM": 0.273,
       "triangles": 192
     }
   }

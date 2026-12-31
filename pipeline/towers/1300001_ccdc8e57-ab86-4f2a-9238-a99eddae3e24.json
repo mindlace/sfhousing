@@ -21,92 +21,78 @@
   "frame": {"crs":"EPSG:7131","origin":[46019.363,29693.921],"angle":0},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-11.1,-22.85,7.55,24.05]},{"z":4.12},{"z":6.79,"rect":[-1.8,-22.85,-1.7,24.05]}]},
-      {"name":"loading dock","levels":[{"z":0,"rect":[7.3,-22.85,10.4,24]},{"z":0.76,"rect":[7.3,-22.85,10.4,20.8]}]},
-      {"name":"door hood 1","box":[7.3,-17.2,3.25,8.05,-11.9,3.55]},
-      {"name":"door hood 2","box":[7.3,-9,3.25,8.05,-2.6,3.55]},
-      {"name":"door hood 3","box":[7.3,-0.9,3.25,8.05,4.7,3.55]},
-      {"name":"door hood 4","box":[7.3,7,3.25,8.05,12.4,3.55]},
-      {"name":"door hood 5","box":[7.3,15.6,3.25,8.05,22.4,3.55]}
+      {"name":"hall","levels":[{"z":0,"rect":[-11.1,-22.85,7.55,24.05]},{"z":4.09},{"z":6.76,"rect":[-1.8,-22.85,-1.7,24.05]}]},
+      {"name":"loading dock","levels":[{"z":0,"rect":[7.3,-22.85,10.4,23.873684]},{"z":0.73,"rect":[7.3,-22.85,10.4,20.8]}]},
+      {"name":"door hood 1","box":[7.3,-17.2,3.22,8.05,-11.9,3.52]},
+      {"name":"door hood 2","box":[7.3,-9,3.22,8.05,-2.6,3.52]},
+      {"name":"door hood 3","box":[7.3,-0.9,3.22,8.05,4.7,3.52]},
+      {"name":"door hood 4","box":[7.3,7,3.22,8.05,12.4,3.52]},
+      {"name":"door hood 5","box":[7.3,15.6,3.22,8.05,22.4,3.52]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 97,
+        "areaM2": 118.75,
         "bounds": [
-          -12.1,
-          -16.59,
-          -5.85,
-          0.16
+          -12.27,
+          -23.33,
+          -5.77,
+          0.17
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.69,
+        "areaM2": 18.94,
         "bounds": [
-          -12.1,
-          -25.09,
-          -7.35,
-          -21.09
+          -12.27,
+          8.42,
+          -9.77,
+          15.42
         ],
         "named": {
-          "share": 0.97,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 16.69,
-        "bounds": [
-          -12.1,
-          8.41,
-          -9.85,
-          15.16
-        ],
-        "named": {
-          "share": 0.93,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.91
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "bcc460b03a7723481e1cf462649de9ff5c1679bc589ff8fdffb6a169ec2ff602",
+      "shape": "0c9a2e916a12087471a66b22c03cdf276dbddc1fbfb0bc922fdcdc3d0b70048d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "0133f6d80896f27757a7a5ebfa6beca1aafd4ace72d01cbce7997f036ee59ca2"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "337a417591cb7efc5c698338ecbaec3fe811dc6262d5abd35b18f3837aa3854d",
-      "today": "a73da7b2442966936ded5f46a6237610d9a4d8a36d7a51fa147a6e091ff187a1",
-      "points": "0593b9270aa24cc871457bd047b2a9e10ea75323e338e31f841934c41c505ab1",
-      "trees": "4a3976936380f9cabb682e0088dabf93c94164a293113a610643669162000cdc"
+      "shape": "0c9a2e916a12087471a66b22c03cdf276dbddc1fbfb0bc922fdcdc3d0b70048d",
+      "today": "822212ce6384a5f3939360b0bd2de18da9fe57b5b0c70ecf8c964861dd002514",
+      "points": "0133f6d80896f27757a7a5ebfa6beca1aafd4ace72d01cbce7997f036ee59ca2",
+      "trees": "b03a3f11060b469a3fc02e3b24861f48fa43ddd9092769848721fa7a80e6ad06"
     },
-    "points": 107879,
+    "points": 100747,
     "trees": {
-      "places": 3,
-      "points": 25273
+      "places": 2,
+      "points": 25974
     },
     "today": {
-      "wallM": 1.787,
-      "roofM": 0.151,
-      "triangles": 78
+      "wallM": 0.854,
+      "roofM": 0.145,
+      "triangles": 56
     },
     "model": {
-      "wallM": 1.763,
-      "roofM": 0.148,
+      "wallM": 0.855,
+      "roofM": 0.136,
       "triangles": 112
     }
   }

@@ -17,6 +17,20 @@
       {"name":"lift penthouse","box":[-7.45,1.1,16,-3.85,5.2,21.3]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c1c4713287741cfcab8e66acd77ed0dc10ffa310c77c0ef62c92bb32b9754f83",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "688e56da315a4cf6cb1499733b65c882d445424b6609b3dd543e9b337a256199"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "c1c4713287741cfcab8e66acd77ed0dc10ffa310c77c0ef62c92bb32b9754f83",

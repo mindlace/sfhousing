@@ -30,6 +30,20 @@
       {"name":"plant, lower part","box":[8.9,1,8.8,11.4,4.8,10.8]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9f8a711dc6908e8540a8d57d309e42923128b0b07cb60cdde4b0a1e8a4d5f5c7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "47be5513bd9e6f35c4b1466ea840143e46a71ef17b6f287e465722288e25797d"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9f8a711dc6908e8540a8d57d309e42923128b0b07cb60cdde4b0a1e8a4d5f5c7",

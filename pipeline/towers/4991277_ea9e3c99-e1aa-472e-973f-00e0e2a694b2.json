@@ -21,64 +21,50 @@
   "frame": {"crs":"EPSG:7131","origin":[53142.301,20329.097],"angle":-35.6},
   "shape": {
     "solids": [
-      {"name":"terrace","levels":[{"z":0,"rect":[-23,-18.5,20.4,19]},{"z":0.95}]},
-      {"name":"terrace front wall","box":[-23,18.4,0,19.4,19,1.9]},
-      {"name":"block","levels":[{"z":0,"outline":[[-23.8,-13.7],[-18.7,-13.7],[-18.7,-11.8],[-15.3,-11.8],[-15.3,-13],[-11.2,-13],[-11.2,-13.7],[-6.1,-13.7],[-6.1,-11.8],[-2.6,-11.8],[-2.6,-13],[6.4,-13],[6.4,-11.8],[9.9,-11.8],[9.9,-13.7],[14.8,-13.7],[14.8,8.8],[9.9,8.8],[9.9,7],[6.3,7],[6.3,8.2],[-2.6,8.2],[-2.6,7],[-6.2,7],[-6.2,8.8],[-11.2,8.8],[-11.2,8.2],[-15.3,8.2],[-15.3,7],[-18.8,7],[-18.8,8.8],[-23.8,8.8]]},{"z":10.2}]},
-      {"name":"west parapet","box":[-23.8,-13.7,9,-23.2,8.8,11.2]},
-      {"name":"north-west parapet","box":[-23.8,8.2,9,-18.8,8.8,11.2]},
-      {"name":"south-west parapet","box":[-23.8,-13.7,9,-18.7,-13.1,11.2]},
-      {"name":"stair tower","box":[11.6,-9.2,0,14.8,-3.1,13.4]},
-      {"name":"west bay","box":[-27.9,-8.3,0,-23.5,-2.7,10.2]},
-      {"name":"west bay link","box":[-26.6,-3,0,-23.5,1,10.2]},
-      {"name":"west bay head","box":[-26.6,1,0,-23.5,3.5,12.4]}
+      {"name":"terrace","levels":[{"z":0,"rect":[-23,-18.5,20.4,19]},{"z":1.77}]},
+      {"name":"terrace front wall","box":[-23,18.4,0,19.4,19,2.72]},
+      {"name":"block","levels":[{"z":0,"outline":[[-23.8,-13.7],[-18.7,-13.7],[-18.7,-11.8],[-15.3,-11.8],[-15.3,-13],[-11.2,-13],[-11.2,-13.7],[-6.1,-13.7],[-6.1,-11.8],[-2.6,-11.8],[-2.6,-13],[6.4,-13],[6.4,-11.8],[9.9,-11.8],[9.9,-13.7],[14.8,-13.7],[14.8,8.8],[9.9,8.8],[9.9,7],[6.3,7],[6.3,8.2],[-2.6,8.2],[-2.6,7],[-6.2,7],[-6.2,8.8],[-11.2,8.8],[-11.2,8.2],[-15.3,8.2],[-15.3,7],[-18.8,7],[-18.8,8.8],[-23.8,8.8]]},{"z":11.02}]},
+      {"name":"west parapet","box":[-23.8,-13.7,9.82,-23.2,8.8,12.02]},
+      {"name":"north-west parapet","box":[-23.8,8.2,9.82,-18.8,8.8,12.02]},
+      {"name":"south-west parapet","box":[-23.8,-13.7,9.82,-18.7,-13.1,12.02]},
+      {"name":"stair tower","box":[11.6,-9.2,0,14.8,-3.1,14.22]},
+      {"name":"west bay","box":[-27.9,-8.3,0,-23.5,-2.7,11.02]},
+      {"name":"west bay link","box":[-26.6,-3,0,-23.5,1,11.02]},
+      {"name":"west bay head","box":[-26.6,1,0,-23.5,3.5,13.22]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The notched block, stair heads, west entrance part and low terrace match the points and the photo; today's lacks the west part. Patches 1 and 2 are the edge of the next building to the +x side, and the red band at -y is the retaining wall against the hill.",
+    "date": "2026-12-30",
+    "why": "The flat block with its shallow bays, the entrance part and two roof boxes stand as in the points and photos, on the low terrace it shares with its walls. Patch 1 is a small brown-roofed shed at the street, apart from the building, and the red band to the south is the hill's retaining wall.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "whose",
-        "areaM2": 15.5,
+        "kind": "missing",
+        "areaM2": 22.06,
         "bounds": [
-          20.33,
-          -16.32,
-          21.58,
-          -6.32
+          -27.04,
+          12.95,
+          -23.54,
+          18.94
         ],
         "named": {
-          "share": 0.83,
-          "what": "roof"
-        }
-      },
-      {
-        "kind": "whose",
-        "areaM2": 15.56,
-        "bounds": [
-          20.33,
-          -4.32,
-          21.58,
-          5.93
-        ],
-        "named": {
-          "share": 0.81,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.53
         }
       }
     ],
     "hashes": {
-      "shape": "c1cade524c6a9a23ba8f012f6da61570342b576f2cc47ce64d26d5f6bee9631b",
+      "shape": "a10e2f806d756fe3fa7220b05ce1696af4856e50cfdf144cc3104fb8331bbb41",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "a2b56ec08bc222f3759f3c4b80dd80bbef7d43de265defb92a97503115649c49"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "c1cade524c6a9a23ba8f012f6da61570342b576f2cc47ce64d26d5f6bee9631b",
+      "shape": "a10e2f806d756fe3fa7220b05ce1696af4856e50cfdf144cc3104fb8331bbb41",
       "today": "fe47c44e5ba1e7f03e033471b30d0a8b6ad9123d1119d15b7c848fa7481d8aa1",
       "points": "a2b56ec08bc222f3759f3c4b80dd80bbef7d43de265defb92a97503115649c49",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -91,8 +77,8 @@
       "triangles": 1572
     },
     "model": {
-      "wallM": 0.144,
-      "roofM": 1.326,
+      "wallM": 0.139,
+      "roofM": 0.566,
       "triangles": 234
     }
   }

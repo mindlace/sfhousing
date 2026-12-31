@@ -28,6 +28,20 @@
       {"name":"south awning","levels":[{"z":3.9,"rect":[-2.4,-52,5.8,-50.8]},{"z":4.05},{"z":4.6,"rect":[-2.4,-50.9,5.8,-50.8]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9b44fea8147bcb91dd5b864788c28756b4d33ddebd662b8a24db3b1e04692745",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3f679ea828dd153aedca5162a876776e2ec7355ec4e9c32155ded3e2ce6cd2b5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "9b44fea8147bcb91dd5b864788c28756b4d33ddebd662b8a24db3b1e04692745",

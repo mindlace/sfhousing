@@ -23,6 +23,20 @@
       {"name":"north parapet","box":[-15.1,20.2,0,15.4,20.5,12.1]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "334b4eba1a8f137f3581b5079ba6d7f3aee7f7a195512998f7b9b3a31d115908",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "ea7f7c2e5f221e6308732f0d19cba56369492eda5de2f50defd766314874bb11"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "334b4eba1a8f137f3581b5079ba6d7f3aee7f7a195512998f7b9b3a31d115908",

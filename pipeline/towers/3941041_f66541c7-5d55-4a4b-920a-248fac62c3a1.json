@@ -28,6 +28,20 @@
       {"name":"lean-to roof","levels":[{"z":4.3,"rect":[22,-0.8,26.8,7.9]},{"z":4.5},{"z":6.9,"rect":[22,-0.8,22.1,7.9]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b665bdb14ae8e6bf7acd856dc036f991c820c09049c56dabb23fe8e74c21adfb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a6494c1a695a8c32cfd8a9fcfe60c0f3e9ad9055c1d248b4e0e0631f3f411211"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "b665bdb14ae8e6bf7acd856dc036f991c820c09049c56dabb23fe8e74c21adfb",

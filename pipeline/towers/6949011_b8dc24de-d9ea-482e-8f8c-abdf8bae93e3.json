@@ -36,6 +36,20 @@
       {"name":"south enclosure","levels":[{"z":0,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]]},{"z":0.3},{"z":0.3,"outline":[[-0.14,-38.53],[3.06,-38.78],[3.44,-33.78],[0.24,-33.53]],"holes":[[[0.18,-38.25],[2.78,-38.45],[3.12,-34.05],[0.52,-33.85]]]},{"z":1.85}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "bc27019239caae0ee661f9331501d3cc32d8228d73b7dbd255ad984e5ada1897",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "81e82958e8fbf922da7c4f4c62bb8b8cc05e01c828aadc9ce030931afe11ccd2"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "bc27019239caae0ee661f9331501d3cc32d8228d73b7dbd255ad984e5ada1897",

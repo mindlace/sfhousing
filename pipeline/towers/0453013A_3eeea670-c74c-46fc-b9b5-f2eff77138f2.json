@@ -21,24 +21,24 @@
   "frame": {"crs":"EPSG:7131","origin":[50432.728,30123.09],"angle":9.2},
   "shape": {
     "solids": [
-      {"name":"hall, flat roof","levels":[{"z":0,"outline":[[-15.1,-20],[26.95,-20],[26.95,-6.4],[20.3,-6.4],[20.3,-5.3],[12.6,-5.3],[12.6,21.9],[-15.1,21.9]]},{"z":6.25}]},
-      {"name":"street parapet","box":[-15.1,21.3,0,12.6,21.9,7.1]},
-      {"name":"street parapet, west end","box":[-15.1,21.3,0,-10.8,21.9,7.55]},
-      {"name":"street parapet, east end","box":[8.5,21.3,0,12.6,21.9,7.55]},
-      {"name":"west parapet","box":[-15.1,-20,0,-14.7,21.9,6.9]},
-      {"name":"east parapet","box":[12.2,-6.9,0,12.6,21.9,7.05]},
-      {"name":"wing's north parapet","box":[12.2,-6.9,0,20.3,-5.3,7.1]},
-      {"name":"skylight 1","box":[-12.9,9.1,6,-10.8,13.2,6.9]},
-      {"name":"skylight 2","box":[-12.9,2.1,6,-11,5.9,6.9]},
-      {"name":"skylight 3","box":[-12.9,-4.9,6,-11,-1.1,6.9]},
-      {"name":"skylight 4","box":[8.6,9.1,6,10.4,13,6.9]},
-      {"name":"skylight 5","box":[8.6,2.1,6,10.4,5.9,6.9]},
-      {"name":"skylight 6","box":[8.9,-4.9,6,10.8,-1.1,6.9]},
-      {"name":"skylight 7","box":[-3.4,2.1,6,-1.1,5.9,6.9]},
-      {"name":"skylight 8","box":[-1,-4.9,6,1.3,-1.1,6.9]},
-      {"name":"wing's street parapet","box":[26.4,-20,0,26.95,-6.4,7.1]},
-      {"name":"wing's street parapet, north end","box":[26.4,-11.2,0,26.95,-6.4,7.55]},
-      {"name":"wing's street parapet, south end","box":[26.4,-20,0,26.95,-15.3,7.55]}
+      {"name":"hall, flat roof","levels":[{"z":0,"outline":[[-15.1,-20],[26.95,-20],[26.95,-6.4],[20.3,-6.4],[20.3,-5.3],[12.6,-5.3],[12.6,21.9],[-15.1,21.9]]},{"z":6.18}]},
+      {"name":"street parapet","box":[-15.1,21.3,0,12.6,21.9,7.03]},
+      {"name":"street parapet, west end","box":[-15.1,21.3,0,-10.8,21.9,7.48]},
+      {"name":"street parapet, east end","box":[8.5,21.3,0,12.6,21.9,7.48]},
+      {"name":"west parapet","box":[-15.1,-20,0,-14.7,21.9,6.83]},
+      {"name":"east parapet","box":[12.2,-6.9,0,12.6,21.9,6.98]},
+      {"name":"wing's north parapet","box":[12.2,-6.9,0,20.3,-5.3,7.03]},
+      {"name":"skylight 1","box":[-12.9,9.1,5.93,-10.8,13.2,6.83]},
+      {"name":"skylight 2","box":[-12.9,2.1,5.93,-11,5.9,6.83]},
+      {"name":"skylight 3","box":[-12.9,-4.9,5.93,-11,-1.1,6.83]},
+      {"name":"skylight 4","box":[8.6,9.1,5.93,10.4,13,6.83]},
+      {"name":"skylight 5","box":[8.6,2.1,5.93,10.4,5.9,6.83]},
+      {"name":"skylight 6","box":[8.9,-4.9,5.93,10.8,-1.1,6.83]},
+      {"name":"skylight 7","box":[-3.4,2.1,5.93,-1.1,5.9,6.83]},
+      {"name":"skylight 8","box":[-1,-4.9,5.93,1.3,-1.1,6.83]},
+      {"name":"wing's street parapet","box":[26.4,-20,0,26.95,-6.4,7.03]},
+      {"name":"wing's street parapet, north end","box":[26.4,-11.2,0,26.95,-6.4,7.48]},
+      {"name":"wing's street parapet, south end","box":[26.4,-20,0,26.95,-15.3,7.48]}
     ]
   },
   "review": {
@@ -65,14 +65,14 @@
       }
     ],
     "hashes": {
-      "shape": "7ce955379a40ad6d53ffb64389681d9700bc1b77e6e7ecf408297c36e30c23b6",
+      "shape": "dc3d776152f08fbd49278b7fd0a9e396bc54aeaf03f77a34683af3661a811a87",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "13ec51dfb5307f83532c239ef4ce3ee1236f383b8e23fb9d0a566bdc345a60d9"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "7ce955379a40ad6d53ffb64389681d9700bc1b77e6e7ecf408297c36e30c23b6",
+      "shape": "dc3d776152f08fbd49278b7fd0a9e396bc54aeaf03f77a34683af3661a811a87",
       "today": "6556d9dfab40a655f046a9c308dc2c90065f86e3638ddb1a2a0f8132a042437f",
       "points": "13ec51dfb5307f83532c239ef4ce3ee1236f383b8e23fb9d0a566bdc345a60d9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -85,8 +85,8 @@
       "triangles": 108
     },
     "model": {
-      "wallM": 0.346,
-      "roofM": 0.297,
+      "wallM": 0.345,
+      "roofM": 0.257,
       "triangles": 236
     }
   }

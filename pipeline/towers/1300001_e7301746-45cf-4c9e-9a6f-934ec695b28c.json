@@ -22,59 +22,60 @@
       {"name":"north roof","levels":[{"z":3.5,"rect":[-28.4,11.05,29.2,11.9]},{"z":6.25,"rect":[-28.4,3.21,29.2,4.06]}]},
       {"name":"monitor south roof","levels":[{"z":7.45,"rect":[-28.4,-2.9,29.2,-2.2]},{"z":8.46,"rect":[-28.4,0.1,29.2,0.8]},{"z":8.7,"rect":[-28.4,0.75,29.2,0.85]}]},
       {"name":"monitor north roof","levels":[{"z":7.45,"rect":[-28.4,3.8,29.2,4.5]},{"z":8.46,"rect":[-28.4,0.8,29.2,1.5]},{"z":8.7,"rect":[-28.4,0.75,29.2,0.85]}]},
-      {"name":"south annex","levels":[{"z":0,"rect":[-11.6,-16.1,1.1,-9.6]},{"z":2.83},{"z":3.04,"rect":[-11.6,-16.1,1.1,-16]}]}
+      {"name":"south annex","levels":[{"z":0,"rect":[-11.6,-16.1,1.1,-9.6]},{"z":2.83},{"z":3.04,"rect":[-11.6,-16.1,1.1,-16]}]},
+      {"name":"east shed","levels":[{"z":0,"rect":[28.5,-9.35,32.1,-6.05]},{"z":2.65},{"z":3.15,"rect":[28.5,-9.35,28.6,-6.05]}]}
     ]
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long shed with its raised ridge roof and the low south annex are all there at the right heights and places. The only differences are trees over the north-east corner and the south eave.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "The owner, 2026-12-30, of the four models still drawn plain: \"I suspect all of them are better than the default boxes, so let's go for handmade on all\". Since then the small east shed was added, which the new outline takes in. The low open racks on the north are left out.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 10.63,
+        "areaM2": 13,
         "bounds": [
-          26.3,
-          9.59,
-          30.05,
-          12.59
+          26.54,
+          9.38,
+          29.79,
+          13.63
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "c98116819665930160567260cfdc5f3f3c7f0f42704dc485311d83f3590358a6",
+      "shape": "3c7a1fe48e2734019d24d6b98e845ccd6f43ef58ddb6f7b42dcb6bdeb1308180",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "598814b89c11138b96e3f0d092fa12d1881ae4dd8f0d6e4f056067e64ca017cd"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "19bf4b39c1197d920cfd607436b8506914062eab55d90cde3502033493d92ad6",
-      "today": "c16f768a5eefce960f43fb7101cdebe7741297b96ad68859dc36d28425443eff",
-      "points": "34c9d5efe734966ae6de8aa58c96c17b5ae7b7b6bf912b0afc6ce206662b8d1f",
-      "trees": "a545a86ebb2f4f2105fb7335991dc2d7fec5d464ef05b221b8f8f97b0db5f2de"
+      "shape": "3c7a1fe48e2734019d24d6b98e845ccd6f43ef58ddb6f7b42dcb6bdeb1308180",
+      "today": "63e8c7ec0d9f9202de9a2f49ae85896bebda9afd3ee99dc880977ffcb5ec1e6c",
+      "points": "598814b89c11138b96e3f0d092fa12d1881ae4dd8f0d6e4f056067e64ca017cd",
+      "trees": "8e05fb76fab2c0b4b9a64af11dbd796853d6914e8e977f407c8249b0346ff901"
     },
-    "points": 164655,
+    "points": 192243,
     "trees": {
       "places": 1,
-      "points": 1240
+      "points": 1544
     },
     "today": {
-      "wallM": 0.389,
-      "roofM": 0.061,
-      "triangles": 74
+      "wallM": 0.598,
+      "roofM": 0.409,
+      "triangles": 232
     },
     "model": {
-      "wallM": 0.278,
-      "roofM": 0.061,
-      "triangles": 152
+      "wallM": 0.272,
+      "roofM": 0.074,
+      "triangles": 168
     }
   }
 }

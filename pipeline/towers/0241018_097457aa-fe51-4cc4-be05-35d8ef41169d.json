@@ -26,20 +26,20 @@
   "frame": {"crs":"EPSG:7131","origin":[51934.14,28798.796],"angle":9.1},
   "shape": {
     "solids": [
-      {"name":"building","box":[-3.75,-18.4,0,3.35,21.2,11.5]},
-      {"name":"west parapet","box":[-3.75,-18.4,0,-3.25,21.2,12.5]},
-      {"name":"east parapet","box":[2.85,-18.4,0,3.35,21.2,12.65]},
-      {"name":"south parapet","box":[-3.75,-18.4,0,3.35,-17.9,12.6]},
-      {"name":"street parapet","box":[-3.75,20.6,0,3.35,21.2,12.7]},
-      {"name":"street cornice","box":[-3.75,21,11.2,3.2,22.3,11.7]},
-      {"name":"street balcony","box":[-3.6,21,7,3.1,22.2,8.5]},
-      {"name":"yard wall south","box":[-5.2,-21.4,0,3.9,-20.9,10.3]},
-      {"name":"yard wall east","box":[3.4,-21.4,0,3.9,-18.2,10.3]},
-      {"name":"east party strip","box":[3.2,-18.2,0,5.25,19.4,12.45]},
-      {"name":"west party strip south","box":[-5.2,-14.9,0,-3.6,-5.1,13.1]},
-      {"name":"west party strip north","box":[-5.2,2.4,0,-3.6,12.5,13.1]},
-      {"name":"west party parapet south","box":[-4.25,-14.9,0,-3.75,-5.1,13.9]},
-      {"name":"west party parapet north","box":[-4.25,2.4,0,-3.75,12.5,13.9]}
+      {"name":"building","box":[-3.75,-18.4,0,3.35,21.2,11.47]},
+      {"name":"west parapet","box":[-3.75,-18.4,0,-3.25,21.2,12.47]},
+      {"name":"east parapet","box":[2.85,-18.4,0,3.35,21.2,12.62]},
+      {"name":"south parapet","box":[-3.75,-18.4,0,3.35,-17.9,12.57]},
+      {"name":"street parapet","box":[-3.75,20.6,0,3.35,21.2,12.67]},
+      {"name":"street cornice","box":[-3.75,21,11.17,3.2,22.3,11.67]},
+      {"name":"street balcony","box":[-3.6,21,6.97,3.1,22.2,8.47]},
+      {"name":"yard wall south","box":[-5.2,-21.4,0,3.9,-20.9,10.27]},
+      {"name":"yard wall east","box":[3.4,-21.4,0,3.9,-18.2,10.27]},
+      {"name":"east party strip","box":[3.2,-18.2,0,5.25,19.4,12.42]},
+      {"name":"west party strip south","box":[-5.2,-14.9,0,-3.6,-5.1,13.07]},
+      {"name":"west party strip north","box":[-5.2,2.4,0,-3.6,12.5,13.07]},
+      {"name":"west party parapet south","box":[-4.25,-14.9,0,-3.75,-5.1,13.87]},
+      {"name":"west party parapet north","box":[-4.25,2.4,0,-3.75,12.5,13.87]}
     ]
   },
   "review": {
@@ -80,14 +80,14 @@
       }
     ],
     "hashes": {
-      "shape": "38a1d4a9700a35cabba8b9258c1a97d0bde33360fa93c574c08d10b6c819ef90",
+      "shape": "652baff94acba5d472f1e01d3f8935236c60107cac873a39e7b400465e281790",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "04f4fd0f6b1b92c090ab6020dcaeab97e16e26043b29cf1540b8e394d0412037"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "38a1d4a9700a35cabba8b9258c1a97d0bde33360fa93c574c08d10b6c819ef90",
+      "shape": "652baff94acba5d472f1e01d3f8935236c60107cac873a39e7b400465e281790",
       "today": "44ca0a0f1e159faaf94bd247ec4a40a3639a182c3ba901288f88e0aec18b3a90",
       "points": "04f4fd0f6b1b92c090ab6020dcaeab97e16e26043b29cf1540b8e394d0412037",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -101,7 +101,7 @@
     },
     "model": {
       "wallM": 0.356,
-      "roofM": 0.322,
+      "roofM": 0.325,
       "triangles": 196
     }
   }

@@ -23,6 +23,20 @@
       {"name":"roof edge past the south wall","box":[-5.6,-30.4,8.42,6.7,-27.4,8.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "91c1368396f06d2b9012768019377527af1d8a8bbaae5551b9623345cc56526c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "815db3976681481fef49f5591d0e14034e3c9dec2899105209062e9a2c0647aa"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "91c1368396f06d2b9012768019377527af1d8a8bbaae5551b9623345cc56526c",

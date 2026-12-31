@@ -21,18 +21,32 @@
   "frame": {"crs":"EPSG:7131","origin":[47579.773,29420.05],"angle":-9.7},
   "shape": {
     "solids": [
-      {"name":"east hall","levels":[{"z":0,"rect":[0.4,-10,12.8,10.4]},{"z":6.4}]},
-      {"name":"north-west wing","box":[-11.6,0,0,0.4,10.4,5.1]},
-      {"name":"hipped hall","box":[-11.6,-10,0,0.4,2.6,6.9]},
-      {"name":"hipped roof","levels":[{"z":6.8,"rect":[-12.4,-10.8,0.5,3.4]},{"z":7},{"z":9.34,"rect":[-7.8,-6.2,-4.1,-1.2]}]},
-      {"name":"north entry","levels":[{"z":0,"rect":[-5.3,10,-2.6,15.3]},{"z":4.2},{"z":4.85,"rect":[-4,10,-3.9,15.3]}]},
-      {"name":"roof hatch","box":[5.3,7.9,6,7.9,10.4,7.1]},
-      {"name":"south stair","levels":[{"z":0,"rect":[-10,-11.9,-5,-9.5]},{"z":3.3},{"z":5.4,"rect":[-5.1,-11.9,-5,-9.5]}]}
+      {"name":"east hall","levels":[{"z":0,"rect":[0.4,-10,12.8,10.4]},{"z":6.38}]},
+      {"name":"north-west wing","box":[-11.6,0,0,0.4,10.4,5.08]},
+      {"name":"hipped hall","box":[-11.6,-10,0,0.4,2.6,6.88]},
+      {"name":"hipped roof","levels":[{"z":6.78,"rect":[-12.4,-10.8,0.5,3.4]},{"z":6.98},{"z":9.32,"rect":[-7.8,-6.2,-4.1,-1.2]}]},
+      {"name":"north entry","levels":[{"z":0,"rect":[-5.3,10,-2.6,15.3]},{"z":4.18},{"z":4.83,"rect":[-4,10,-3.9,15.3]}]},
+      {"name":"roof hatch","box":[5.3,7.9,5.98,7.9,10.4,7.08]},
+      {"name":"south stair","levels":[{"z":0,"rect":[-10,-11.9,-5,-9.5]},{"z":3.28},{"z":5.38,"rect":[-5.1,-11.9,-5,-9.5]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The flat-topped hip roof with its eaves, the two flat roofs, the entrance porch and the outside stair all stand where the points and both photos have them. Only a cupola-like vent on the hip and some small roof gear are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cf5206701d5276c802620ff3d0b980a53488de6aaa13ddc694ae0efafe8210e4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "55af984bdbc69e38b07a5cd53354d172c351848b287f1f890542bf471ce6ebdd"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "e12c88fe509df422719e4669cc57a627fe85864804c140a8c32b33e1d92eae0f",
+      "shape": "cf5206701d5276c802620ff3d0b980a53488de6aaa13ddc694ae0efafe8210e4",
       "today": "3b799e51c6ea1d8bc03a22476801969c7a6feb8e198a14f9c02c026c8207b9d2",
       "points": "55af984bdbc69e38b07a5cd53354d172c351848b287f1f890542bf471ce6ebdd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -46,7 +60,7 @@
     },
     "model": {
       "wallM": 0.114,
-      "roofM": 0.095,
+      "roofM": 0.091,
       "triangles": 114
     }
   }

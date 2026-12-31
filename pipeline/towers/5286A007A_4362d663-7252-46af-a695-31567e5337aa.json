@@ -24,6 +24,20 @@
       {"name":"hall","levels":[{"z":0,"outline":[[-15.9,-9.4],[21.2,-9.4],[21.2,8.7],[-25.4,8.7]]},{"z":6.7},{"z":7.2,"outline":[[-20.81,-0.05],[21.2,-0.05],[21.2,0.05],[-20.86,0.05]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6a1e642575dcf4a047a52359ff314bc4fac2d8844f33bcf45535f2afeb60a441",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5c9ecdc3e3b9555071c8fe84d2f03b9f0091b9548a02dc9585c88d51afbb2cab"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6a1e642575dcf4a047a52359ff314bc4fac2d8844f33bcf45535f2afeb60a441",

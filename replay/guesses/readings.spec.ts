@@ -64,6 +64,8 @@ describe('the kept guesses', () => {
     const files = guessCode(resolve(import.meta.dirname, '../..'));
     for (const file of ['replay/market/recorded.ts', 'replay/market/series.ts'])
       expect(files).toContain(file);
+    // lock.ts names it as ./checked.js.
+    expect(files).toContain('pipeline/lib/checked.ts');
   });
 
   it('are made once, and read back as they were', () => {

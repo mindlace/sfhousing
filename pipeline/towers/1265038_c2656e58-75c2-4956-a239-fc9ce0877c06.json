@@ -10,20 +10,34 @@
   "frame": {"crs":"EPSG:7131","origin":[47521.573,25754.74],"angle":9.1},
   "shape": {
     "solids": [
-      {"name":"walls","box":[-8.5,-16.5,0,9.6,16.2,13.65]},
-      {"name":"roof","levels":[{"z":12,"outline":[[-7.2,-16.2],[8.2,-16.2],[8.2,15.2],[-7.2,15.2]]},{"z":13.65},{"z":15.95,"outline":[[0.45,-16.2],[0.55,-16.2],[0.55,15.2],[0.45,15.2]]}]},
-      {"name":"west parapet","box":[-8.5,-16.5,13,-8.1,16.2,14.35]},
-      {"name":"east parapet","box":[9.3,-16.5,13,9.6,16.2,14.35]},
-      {"name":"rear gable parapet","levels":[{"z":13,"outline":[[-8.5,-16.5],[9.6,-16.5],[9.6,-16.2],[-8.5,-16.2]]},{"z":14.35},{"z":16.95,"outline":[[0.45,-16.5],[0.55,-16.5],[0.55,-16.2],[0.45,-16.2]]}]},
-      {"name":"front parapet","box":[-8.5,15.1,13,9.6,16.2,14.35]},
-      {"name":"front arch","levels":[{"z":13,"rect":[-7.8,15.1,8.8,16.2]},{"z":15.35},{"z":16.2,"rect":[-6.3,15.1,7.3,16.2]},{"z":17.1,"rect":[-4.8,15.1,5.8,16.2]},{"z":17.7,"rect":[-3.3,15.1,4.3,16.2]},{"z":18.05,"rect":[-1.7,15.1,2.7,16.2]},{"z":18.2,"rect":[-0.1,15.1,1.1,16.2]}]},
-      {"name":"rear lower storeys","box":[-8.5,-17.4,0,9.6,-16.5,8.5]},
-      {"name":"rear hall","box":[-8.9,-23.6,0,9.6,-17,5.3]}
+      {"name":"walls","box":[-8.5,-16.5,0,9.6,16.2,13.49]},
+      {"name":"roof","levels":[{"z":11.84,"outline":[[-7.2,-16.2],[8.2,-16.2],[8.2,15.2],[-7.2,15.2]]},{"z":13.49},{"z":15.79,"outline":[[0.45,-16.2],[0.55,-16.2],[0.55,15.2],[0.45,15.2]]}]},
+      {"name":"west parapet","box":[-8.5,-16.5,12.84,-8.1,16.2,14.19]},
+      {"name":"east parapet","box":[9.3,-16.5,12.84,9.6,16.2,14.19]},
+      {"name":"rear gable parapet","levels":[{"z":12.84,"outline":[[-8.5,-16.5],[9.6,-16.5],[9.6,-16.2],[-8.5,-16.2]]},{"z":14.19},{"z":16.79,"outline":[[0.45,-16.5],[0.55,-16.5],[0.55,-16.2],[0.45,-16.2]]}]},
+      {"name":"front parapet","box":[-8.5,15.1,12.84,9.6,16.2,14.19]},
+      {"name":"front arch","levels":[{"z":12.84,"rect":[-7.8,15.1,8.8,16.2]},{"z":15.19},{"z":16.04,"rect":[-6.3,15.1,7.3,16.2]},{"z":16.94,"rect":[-4.8,15.1,5.8,16.2]},{"z":17.54,"rect":[-3.3,15.1,4.3,16.2]},{"z":17.89,"rect":[-1.7,15.1,2.7,16.2]},{"z":18.04,"rect":[-0.1,15.1,1.1,16.2]}]},
+      {"name":"rear lower storeys","box":[-8.5,-17.4,0,9.6,-16.5,8.34]},
+      {"name":"rear hall","box":[-8.9,-23.6,0,9.6,-17,5.14]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The gabled hall with its curved north front, side parapets, ledge and low south wing match the points and photos closely; what stands over the south wing is trees.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4e5bbd4f2cf7d254775c5de4c3b2055a8bd6b80d810e5f66d318356317e28c1a",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2e4937e66715b14974bc382af33955f2fc39516ac9f6538e0e39d697ad6ed13b"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "c9ef01b41ac2d470989217d01224e2d757ccc494f83852a45d963b2a760fcb8b",
+      "shape": "4e5bbd4f2cf7d254775c5de4c3b2055a8bd6b80d810e5f66d318356317e28c1a",
       "today": "32bd9740d82b83b2f637fae0ad3d9779ccea19a48890f694182e77022f4792be",
       "points": "2e4937e66715b14974bc382af33955f2fc39516ac9f6538e0e39d697ad6ed13b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -36,8 +50,8 @@
       "triangles": 236
     },
     "model": {
-      "wallM": 0.213,
-      "roofM": 0.278,
+      "wallM": 0.211,
+      "roofM": 0.162,
       "triangles": 136
     }
   }

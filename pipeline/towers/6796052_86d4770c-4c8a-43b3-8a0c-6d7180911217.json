@@ -16,14 +16,28 @@
   "frame": {"crs":"EPSG:7131","origin":[49318.287,21471.785],"angle":-30.8},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"rect":[-17.6,-2.9,27.7,8.8]},{"z":8.47}]},
-      {"name":"sloping roof","levels":[{"z":8.2,"rect":[-17.6,-1.1,27.7,9.4]},{"z":8.47},{"z":9.1,"rect":[-17.6,9.1,27.7,9.4]}]},
-      {"name":"wing","levels":[{"z":0,"outline":[[-17.6,-18.2],[-8.2,-18.2],[-7.1,-2.5],[-17.6,-2.5]]},{"z":4.95},{"z":5.4,"outline":[[-8.5,-18.2],[-8.2,-18.2],[-7.1,-2.5],[-7.4,-2.5]]}]}
+      {"name":"main block","levels":[{"z":0,"rect":[-17.6,-2.9,27.7,8.8]},{"z":8.42}]},
+      {"name":"sloping roof","levels":[{"z":8.15,"rect":[-17.6,-1.1,27.7,9.4]},{"z":8.42},{"z":9.05,"rect":[-17.6,9.1,27.7,9.4]}]},
+      {"name":"wing","levels":[{"z":0,"outline":[[-17.6,-18.2],[-8.2,-18.2],[-7.1,-2.5],[-17.6,-2.5]]},{"z":4.9},{"z":5.35,"outline":[[-8.5,-18.2],[-8.2,-18.2],[-7.1,-2.5],[-7.4,-2.5]]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long wing with its one gentle roof slope and the lower wing at its end are as in the points and photos. The low wing's court side is drawn on the wall line, so a strip of its roof edge, up to about 1 m wide at the -y end, is left out, too little to see from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dc0bd472f9ce543bd828c8ca456a3907f8ad047d2a7981842d7ce36c83c43db7",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2662c6a58ff9c0e0c32398b6961444fe0f7e1eaddb30fd9935766c2e77384154"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "7df54e6238d2e4b4129a71bef41065e037fd909806ebd9ab93cf0fd831a187c7",
+      "shape": "dc0bd472f9ce543bd828c8ca456a3907f8ad047d2a7981842d7ce36c83c43db7",
       "today": "47bc13a0b5bcaa7abaa7930fb4472d24eff9903c366c6aa3d0deebb34f7cd822",
       "points": "2662c6a58ff9c0e0c32398b6961444fe0f7e1eaddb30fd9935766c2e77384154",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -37,7 +51,7 @@
     },
     "model": {
       "wallM": 0.138,
-      "roofM": 0.1,
+      "roofM": 0.086,
       "triangles": 46
     }
   }

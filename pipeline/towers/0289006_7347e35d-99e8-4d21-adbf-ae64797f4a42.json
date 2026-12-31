@@ -21,16 +21,16 @@
   "frame": {"crs":"EPSG:7131","origin":[52224.201,28498.25],"angle":9.6},
   "shape": {
     "solids": [
-      {"name":"narrow block","levels":[{"z":0,"rect":[-13.1,-2.4,8.5,5.5]},{"z":31}]},
-      {"name":"rear bay","levels":[{"z":0,"rect":[8.5,-2.4,9.6,3]},{"z":31}]},
-      {"name":"street parapet","box":[-13.1,-2.4,0,-12.5,5.5,33.6]},
-      {"name":"front roof room","box":[-13.1,-2.4,0,-5.7,1.8,33.4]},
-      {"name":"roof room","box":[1.3,-1.4,0,3.8,4.8,33.5]},
-      {"name":"roof room east","box":[3.8,0.8,0,6,4.6,33.8]},
-      {"name":"rear roof plant","box":[6,-1.4,0,9.6,3.7,32.8]},
-      {"name":"rear stair","box":[8.3,-2.4,0,10.4,-0.6,34.4]},
-      {"name":"rear court","levels":[{"z":0,"rect":[8.5,-0.6,10.4,5.5]},{"z":7.9}]},
-      {"name":"rear low roof","levels":[{"z":0,"rect":[10.4,-2.4,13.5,5.5]},{"z":4.9}]}
+      {"name":"narrow block","levels":[{"z":0,"rect":[-13.1,-2.4,8.5,5.5]},{"z":30.97}]},
+      {"name":"rear bay","levels":[{"z":0,"rect":[8.5,-2.4,9.6,3]},{"z":30.97}]},
+      {"name":"street parapet","box":[-13.1,-2.4,0,-12.5,5.5,33.57]},
+      {"name":"front roof room","box":[-13.1,-2.4,0,-5.7,1.8,33.37]},
+      {"name":"roof room","box":[1.3,-1.4,0,3.8,4.8,33.47]},
+      {"name":"roof room east","box":[3.8,0.8,0,6,4.6,33.77]},
+      {"name":"rear roof plant","box":[6,-1.4,0,9.6,3.7,32.77]},
+      {"name":"rear stair","box":[8.3,-2.4,0,10.4,-0.6,34.37]},
+      {"name":"rear court","levels":[{"z":0,"rect":[8.5,-0.6,10.4,5.5]},{"z":7.87}]},
+      {"name":"rear low roof","levels":[{"z":0,"rect":[10.4,-2.4,13.5,5.5]},{"z":4.87}]}
     ]
   },
   "review": {
@@ -57,14 +57,14 @@
       }
     ],
     "hashes": {
-      "shape": "2e6d5190718f9c66e1151020d55a24c24a043c42870f0ae94575c6135adbd80c",
+      "shape": "dfc88d4ff5a6a123597b10d71f72dd48c0bfe4fee8f7d91335d5f5df16fe3b16",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "d3a76d2e9e06bc4037d1e1dbba58c822e08d974d1d9e1b6914e49a20a723c006"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "2e6d5190718f9c66e1151020d55a24c24a043c42870f0ae94575c6135adbd80c",
+      "shape": "dfc88d4ff5a6a123597b10d71f72dd48c0bfe4fee8f7d91335d5f5df16fe3b16",
       "today": "77c9191c16454daea008e85f0a0c7f2a9e8d5f1d54717901e25a9773ac373972",
       "points": "d3a76d2e9e06bc4037d1e1dbba58c822e08d974d1d9e1b6914e49a20a723c006",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -77,8 +77,8 @@
       "triangles": 48
     },
     "model": {
-      "wallM": 0.304,
-      "roofM": 0.202,
+      "wallM": 0.302,
+      "roofM": 0.211,
       "triangles": 122
     }
   }

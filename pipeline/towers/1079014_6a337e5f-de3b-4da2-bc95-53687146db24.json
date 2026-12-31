@@ -16,16 +16,16 @@
   "frame": {"crs":"EPSG:7131","origin":[48805.349,27763.333],"angle":9},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-12.6,-19.3],[12.65,-19.3],[12.65,18.95],[-12.6,18.95]]},{"z":7.6},{"z":7.9,"outline":[[-0.05,-19.3],[0.05,-19.3],[0.05,18.95],[-0.05,18.95]]}]},
-      {"name":"south parapet","box":[-12.6,-19.3,7,12.65,-19,8.4]},
-      {"name":"north parapet","box":[-12.6,18.65,7,12.65,18.95,8.15]},
-      {"name":"north west sign wall","box":[-12.6,18.5,7,-7.7,19.05,9.25]},
-      {"name":"north east sign wall","box":[7.5,18.5,7,12.75,19.05,9.25]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-12.6,-19.3],[12.65,-19.3],[12.65,18.95],[-12.6,18.95]]},{"z":7.63},{"z":7.93,"outline":[[-0.05,-19.3],[0.05,-19.3],[0.05,18.95],[-0.05,18.95]]}]},
+      {"name":"south parapet","box":[-12.6,-19.3,7.03,12.65,-19,8.43]},
+      {"name":"north parapet","box":[-12.6,18.65,7.03,12.65,18.95,8.18]},
+      {"name":"north west sign wall","box":[-12.6,18.5,7.03,-7.7,19.05,9.28]},
+      {"name":"north east sign wall","box":[7.5,18.5,7.03,12.75,19.05,9.28]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "754b2a8c30d72a33110682fa8b43984ebf31a6c586772425a9eb8810b18e2092",
+      "shape": "6a8c4915f3988688677b83e0792872f5dcd4fdb6a22ce9887867f545367aea87",
       "today": "0e3354d515961dee57ca60e86ba18945ee1ee5267fc2e8f9ed64fd9fd778d2a3",
       "points": "99e55a4b458dfcce55c32d399db63682c18963b120fd122200a604bf2c34e15d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -38,8 +38,8 @@
       "triangles": 88
     },
     "model": {
-      "wallM": 0.187,
-      "roofM": 0.16,
+      "wallM": 0.182,
+      "roofM": 0.154,
       "triangles": 80
     }
   }

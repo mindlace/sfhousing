@@ -25,6 +25,20 @@
       {"name":"awning north","box":[-12.3,5.4,3.1,-11.2,11,3.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8f2c10add8f68ad25e417019ef80f8f270b859b5e5119f8f66f9df171ce50478",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "04853982fea8aa10660e5f11c2b9c028aa2dfa9b9471ef9b76f442a849062a66"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "8f2c10add8f68ad25e417019ef80f8f270b859b5e5119f8f66f9df171ce50478",

@@ -242,22 +242,22 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The T-shaped tower with its shoulders, notched parapets, top floor roofs, fire stair, south wing and low yard block all match the points and photos. Patch 1 is a tree in the west yard, which the model rightly leaves open where today's shape fills it.",
+    "date": "2026-12-30",
+    "why": "The T-shaped tower with its shoulders, roof pavilions, fire stair, rear wing and low back room follows points and photos on every wall; patch 1 is the tree in the paved yard.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 41.75,
+        "areaM2": 50.88,
         "bounds": [
-          -16.71,
-          -11.11,
-          -11.71,
-          -2.36
+          -17.43,
+          -10.89,
+          -11.93,
+          -1.64
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       }
     ],
@@ -270,24 +270,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5447b9c36baac430534a81010e8cc334844e66fa152f1589b2c1b2b6ba70dc28",
-      "today": "d7eb3ae3ddd92a4a0743dfe676396e71560f82ed3ce8f379619c854675deac72",
-      "points": "40ee39e8c11bf8fbfd9791a3f92b13f7fe5eeb8c217c968f829979074431dbfd",
-      "trees": "eb870d02e50be1a54b60ad1acee007afe2d2cc1cde35f10d56aa9a2231ecbb30"
+      "shape": "79d57ddaac1c5565a997e3dc9fb7a36cb69db74daf05e40773c3b458c6debdb3",
+      "today": "29174f4a8cb52e74cd53f1765a7b117568a564839440466b998f813c2bef3852",
+      "points": "942d3b1f296db8fa7d244e625a8f062112ea786d47f33dec5f184c9a06db3b8b",
+      "trees": "9ea9dd361e1b11612e3b6401c2067df8dd725c2d7a48fadcdcb320e40709f485"
     },
-    "points": 182995,
+    "points": 184278,
     "trees": {
       "places": 1,
-      "points": 2549
+      "points": 3199
     },
     "today": {
-      "wallM": 0.815,
-      "roofM": 2.341,
-      "triangles": 134
+      "wallM": 0.812,
+      "roofM": 2.39,
+      "triangles": 240
     },
     "model": {
-      "wallM": 0.097,
-      "roofM": 0.277,
+      "wallM": 0.094,
+      "roofM": 0.298,
       "triangles": 19134
     }
   }

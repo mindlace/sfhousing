@@ -214,8 +214,10 @@ describe('moving the files of a folder', () => {
       footprint: footprint.map((ring) =>
         ring.map(([x, y]) => [x + shift[0], y + shift[1]].map((m) => expect.closeTo(m, 3)))
       ),
-      reviewed: true
+      reviewed: true,
+      review: expect.stringMatching(/^[0-9a-f]{64}$/)
     });
+    expect(list.was.b13).not.toHaveProperty('review');
     expect(list.was.b13.reviewed).toBe(false);
     expect(JSON.parse(beforeText(list))).toEqual(list);
   });
@@ -354,9 +356,9 @@ describe('moving the files of a folder', () => {
     const old = { ...plain, bid: 'old', lots: ['1'] };
     const shape = shapeHash(old);
     write({ ...old, review: { ...review!, hashes: { ...review!.hashes, shape } } });
-    const { shift } = city.ground.get('b14')!;
+    const { shift, groundM } = city.ground.get('b14')!;
     const footprint = await footprintOf('b14');
-    const was = { file: '1_old.json', shape, shift, groundM: 0, footprint, reviewed: true };
+    const was = { file: '1_old.json', shape, shift, groundM, footprint, reviewed: true };
     const before = { reviewed: 1, notScored: 1, plain: [], was: { old: was } };
     const report = await move(before, { ids: { old: 'b14' } });
     expect(names()).toEqual(['3512014_b14.json']);
@@ -418,17 +420,205 @@ describe('moving the files of a folder', () => {
     expect(moved.frame.origin).not.toEqual(file.frame.origin);
   });
 
-  it('tells a ground height that moved by over 0.05 m', async () => {
-    write(await fileOf());
-    const report = await move(await listed({ groundM: 0.4 }));
-    expect(report.ground).toEqual([{ file: '3512014_b14.json', movedM: -0.4 }]);
-    expect(record().b14.groundMovedM).toBe(-0.4);
-  });
+  describe('a ground that rose or sank', () => {
+    const NAME = '3512014_b14.json';
+    const topOf = (file: ShapeFile): number => (file.shape.solids[0] as { box: number[] }).box[5];
 
-  it('marks an owner among the models that rose or sank', async () => {
-    write(await reviewed(await fileOf(), { by: 'owner' }));
-    const report = await move(await listed({ groundM: 0.4 }));
-    expect(report.ground).toEqual([{ file: '3512014_b14.json', movedM: -0.4, owner: true }]);
+    it.each([0.4, -0.4])(
+      'moves the heights the other way, by %d, and keeps the foot',
+      async (by) => {
+        const file = await reviewed(await fileOf(), { by: 'owner' });
+        write(file);
+        const report = await move(await listed({ groundM: by }));
+        const moved = read(NAME);
+        expect(moved.shape.solids).toEqual([{ name: 'tower', box: [-3, -3, 0, 3, 3, 20 + by] }]);
+        expect(isReviewed(moved, await now(moved))).toBe(true);
+        expect({ ...moved.review, hashes: null }).toEqual({ ...file.review, hashes: null });
+        expect(report).toMatchObject({ carried: 1, reviewAgain: [] });
+        expect(report.ground).toEqual([{ file: NAME, movedM: -by, owner: true }]);
+        expect(record().b14).toMatchObject({ groundMovedM: -by, heightsMovedM: by });
+        const after = texts();
+        expect(await move(await listed({ groundM: by }))).toMatchObject({ files: 0, already: 1 });
+        expect(texts()).toEqual(after);
+      }
+    );
+
+    it('moves none for less than 0.02 m', async () => {
+      write(await fileOf());
+      const report = await move(await listed({ groundM: 0.019 }));
+      expect(topOf(read(NAME))).toBe(20);
+      expect(report.ground).toEqual([]);
+      expect(record().b14).not.toHaveProperty('groundMovedM');
+    });
+
+    it('leaves the heights of a file with a part that would be gone, and names it', async () => {
+      write(await fileOf(withStep));
+      const before = await listed({ groundM: -0.4 });
+      const report = await move(before);
+      expect(topOf(read(NAME))).toBe(20);
+      const left = 'step would stand wholly under the ground or lose its size';
+      expect(report.ground).toEqual([{ file: NAME, movedM: 0.4, left }]);
+      expect(record().b14).toMatchObject({ groundMovedM: 0.4, heightsLeft: left });
+      const after = texts();
+      expect(await move(before)).toMatchObject({ files: 0, already: 1, ground: [] });
+      expect(texts()).toEqual(after);
+    });
+
+    const step = { name: 'step', box: [3, 0, 0, 4, 2, 0.3] as [number, number, number, number, number, number] }; // prettier-ignore
+    const withStep = { shape: { solids: [...tower.shape.solids, step] } };
+
+    it.each([
+      ['has a part that would be gone', withStep, {}],
+      ['is told to stay', {}, { b14: false }]
+    ])('lets the review of a file lapse that %s', async (_, over, heights) => {
+      const file = await reviewed(await fileOf(over), { by: 'owner' });
+      write(file);
+      const before = await listed({ groundM: -0.4 });
+      const report = await move(before, { heights });
+      const why = 'its heights were left, 0.4 m too high over the points';
+      expect(report).toMatchObject({ files: 1, carried: 0 });
+      expect(report.reviewAgain).toEqual([{ file: NAME, why, owner: true }]);
+      expect(record().b14).toMatchObject({ review: 'lapsed', heightsLeft: expect.any(String) });
+      const left = read(NAME);
+      expect(isReviewed(left, await now(left))).toBe(false);
+      expect({ ...left.review, hashes: null }).toEqual({ ...file.review, hashes: null });
+      const after = texts();
+      expect(await move(before, { heights })).toMatchObject({ files: 0, reviewAgain: [] });
+      expect(texts()).toEqual(after);
+    });
+
+    /** Moved in plan alone, as before the heights were. */
+    const movedBefore = async (
+      over: Partial<ShapeFile> = {},
+      by = 'agent' as 'agent' | 'owner'
+    ) => {
+      write(await reviewed(await fileOf(over), { by }));
+      const before = await listed({ shift: [1, 0] });
+      await move(before);
+      before.was.b14.groundM += 0.4;
+      return before;
+    };
+
+    it('lets a review lapse that was carried over before the heights were found to stay', async () => {
+      const before = await movedBefore(withStep);
+      before.was.b14.groundM -= 0.8;
+      const beforeWrite = () => {
+        throw new Error('stopped here');
+      };
+      await expect(move(before, { beforeWrite })).rejects.toThrow('stopped here');
+      const report = await move(before);
+      const why = 'its heights were left, 0.4 m too high over the points';
+      expect(report).toMatchObject({ files: 1, carried: 0, reviewAgain: [{ file: NAME, why }] });
+      expect(record().b14).toMatchObject({ review: 'lapsed', heightsLeft: expect.any(String) });
+      expect(record().b14).not.toHaveProperty('pending');
+      const left = read(NAME);
+      expect(isReviewed(left, await now(left))).toBe(false);
+      const after = texts();
+      expect(await move(before)).toMatchObject({ files: 0, already: 1 });
+      expect(texts()).toEqual(after);
+    });
+
+    it.each(['carried', 'none'])(
+      'lets a verdict lapse that was given since, when told to move, the record saying %s',
+      async (review) => {
+        const before = await movedBefore();
+        const entry = { ...record().b14, review };
+        writeFileSync(recordPath, JSON.stringify({ b14: entry }));
+        write(await reviewed(read(NAME), { by: 'owner', why: 'judged where it stands' }));
+        const untold = await move(before);
+        expect(untold.ground).toMatchObject([{ left: 'judged since it was moved' }]);
+        const kept = read(NAME);
+        expect(isReviewed(kept, await now(kept))).toBe(true);
+        const report = await move(before, { heights: { b14: true } });
+        const why = 'it was given after the file was moved, on the heights of then';
+        expect(report).toMatchObject({ files: 1, carried: 0 });
+        expect(report.reviewAgain).toEqual([{ file: NAME, why, owner: true }]);
+        const raised = read(NAME);
+        expect(topOf(raised)).toBe(20.4);
+        expect(isReviewed(raised, await now(raised))).toBe(false);
+        expect(record().b14).toMatchObject({ review: 'lapsed', heightsMovedM: 0.4 });
+      }
+    );
+
+    it('does not carry a review over by a list that does not say which one it was', async () => {
+      const before = await movedBefore();
+      delete before.was.b14.review;
+      const report = await move(before);
+      expect(report).toMatchObject({ files: 1, carried: 0 });
+      expect(report.reviewAgain).toMatchObject([
+        { why: 'the list does not say whether it was given before the file was moved' }
+      ]);
+    });
+
+    it('moves no solid a second time of a file that was raised in part by hand', async () => {
+      const before = await movedBefore();
+      const inPart = { movedM: 0.4, solids: 1, of: 2 };
+      const entry = { ...record().b14, groundMovedM: -0.4, heightsLeft: 'by hand', inPart };
+      writeFileSync(recordPath, JSON.stringify({ b14: entry }));
+      const after = texts();
+      const report = await move(before, { heights: { b14: true } });
+      const why = '1 of its 2 solids were moved by 0.4 m by hand already: no run moves them again';
+      expect(report).toMatchObject({ files: 0, already: 1, left: [{ file: NAME, why }] });
+      expect(texts()).toEqual(after);
+    });
+
+    it('moves those of a file that was moved without them, once, and its review', async () => {
+      const before = await movedBefore();
+      const { origin } = read(NAME).frame;
+      const report = await move(before);
+      const moved = read(NAME);
+      expect(topOf(moved)).toBe(20.4);
+      expect(moved.frame.origin).toEqual(origin);
+      expect(isReviewed(moved, await now(moved))).toBe(true);
+      expect(report).toMatchObject({ files: 1, moved: 0, already: 0, carried: 1 });
+      expect(record().b14).toMatchObject({ review: 'carried', heightsMovedM: 0.4 });
+      const after = texts();
+      expect(await move(before)).toMatchObject({ files: 0, already: 1 });
+      expect(texts()).toEqual(after);
+    });
+
+    it('leaves one that was edited since, unless it is told', async () => {
+      const before = await movedBefore();
+      const box = [-3, -3, 0, 3, 3, 19] as [number, number, number, number, number, number];
+      write({ ...read(NAME), shape: { solids: [{ name: 'tower', box }] } });
+      const report = await move(before);
+      expect(report.ground).toMatchObject([{ left: 'edited since it was moved' }]);
+      expect(topOf(read(NAME))).toBe(19);
+      const heights = { b14: true };
+      expect(await move(before, { heights })).toMatchObject({ files: 1, carried: 0 });
+      expect(topOf(read(NAME))).toBe(19.4);
+      expect(record().b14).not.toHaveProperty('heightsLeft');
+      expect(await move(before, { heights })).toMatchObject({ files: 0, already: 1 });
+      expect(topOf(read(NAME))).toBe(19.4);
+    });
+
+    it('leaves one that was judged since', async () => {
+      write(await fileOf());
+      const before = await listed({ shift: [1, 0] });
+      await move(before);
+      before.was.b14.groundM += 0.4;
+      write(await reviewed(read(NAME)));
+      expect((await move(before)).ground).toMatchObject([{ left: 'judged since it was moved' }]);
+    });
+
+    it('leaves one it is told to leave', async () => {
+      write(await fileOf());
+      const report = await move(await listed({ groundM: 0.4 }), { heights: { b14: false } });
+      expect(report.ground).toEqual([{ file: NAME, movedM: -0.4, left: 'told to' }]);
+      expect(topOf(read(NAME))).toBe(20);
+    });
+
+    it('goes on with a run that stopped before the file was written', async () => {
+      const before = await movedBefore();
+      const beforeWrite = () => {
+        throw new Error('stopped here');
+      };
+      await expect(move(before, { beforeWrite })).rejects.toThrow('stopped here');
+      expect(record().b14.pending).toMatchObject({ again: 'carried' });
+      expect(await move(before)).toMatchObject({ files: 1 });
+      expect(topOf(read(NAME))).toBe(20.4);
+      expect(record().b14).not.toHaveProperty('pending');
+    });
   });
 
   describe('a footprint that changed', () => {
@@ -481,13 +671,6 @@ describe('moving the files of a folder', () => {
       before.was.b13.footprint.push(square(10));
       expect((await move(before)).footprints).toEqual([]);
     });
-  });
-
-  it('says nothing of one that moved by less', async () => {
-    write(await fileOf());
-    const report = await move(await listed({ groundM: 0.04 }));
-    expect(report.ground).toEqual([]);
-    expect(record().b14).not.toHaveProperty('groundMovedM');
   });
 
   it('stops before any file is written, with every problem', async () => {

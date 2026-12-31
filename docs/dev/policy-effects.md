@@ -108,7 +108,7 @@ A follow-up package takes up the three classes (closing-30).
 
 ## Flags on the dataset
 
-The verdicts name the simulation `6278a3a50a8b0d3f` (until 2026-12-26 `599efb6371f0aeee`: the key's form changed, and every file stayed byte for byte). The model has not moved since `2026-12-25-cccd0420`, whose scenario files are the ones of `2026-12-22-8eef2d67` and which gives the same 658 flags. On `2026-12-20-ebbec61e`, whose model did not move from `2026-12-04-fd00b53d` (decoded dumps equal; it adds the building mesh tiles), the audit gives the same 658 flags. On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
+The verdicts name the simulation `2d3a618a1e74cc49` (until 2026-12-30 `6278a3a50a8b0d3f`: `pipeline/lib/lock.ts` began to check each input file once; until 2026-12-26 `599efb6371f0aeee`: the key's form changed; every file stayed byte for byte both times). The model has not moved since `2026-12-25-cccd0420`, whose scenario files are the ones of `2026-12-22-8eef2d67` and which gives the same 658 flags. On `2026-12-20-ebbec61e`, whose model did not move from `2026-12-04-fd00b53d` (decoded dumps equal; it adds the building mesh tiles), the audit gives the same 658 flags. On `2026-12-04-fd00b53d`: 658 flags, 651 `money-drop` and 7
 `below-comparison`, no `no-effect`, `kept-fall` or `off-differs`. The 651 are the money-monotone
 report's drops on 92 edges of the 64 preset sets (`Not monotone: 651 drops on 92 edges`), at the
 readings `net`, `funded` and `affordable` of December 2035, 2040, 2045, 2055 and 2060. The 7

@@ -14,6 +14,20 @@
       {"name":"front","box":[-11.8,-19.75,0,11,-13.1,7.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "4f64bda74af3a65748b80e587e1768f9acf8ae42b0e414aea4aba6bc87c3a196",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "55219d31b2adc0ac9fff744ee00dd97ae19dc00154837f81c6b8d2e7f380e9d9"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "4f64bda74af3a65748b80e587e1768f9acf8ae42b0e414aea4aba6bc87c3a196",

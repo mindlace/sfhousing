@@ -61,52 +61,52 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The L-shaped block, the step down to the roof garden, the set-back top floors on the north-west front, the hipped tower and the roof boxes agree with the points and the photo. Patch 1 is roof ducts, patches 2 and 3 are trees in the roof garden; the small roof box about 1 m too wide and the undrawn footbridge on the south-east side would not be missed from the street.",
+    "date": "2026-12-30",
+    "why": "The L-shaped block, its lower roof garden, the setbacks on Market Street, the hipped tower roof and the plant rooms stand where the points and photos have them. Place 1 is a roof duct 2 m high, places 2 and 3 are garden trees on the terrace.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 10.38,
+        "areaM2": 10.5,
         "bounds": [
-          -40.47,
+          -40.58,
           19.24,
-          -37.22,
+          -37.33,
           22.49
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.88,
+        "areaM2": 8.69,
         "bounds": [
-          -40.47,
+          -40.33,
           13.24,
-          -37.22,
+          -37.08,
           16.24
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 12.94,
+        "areaM2": 14.69,
         "bounds": [
-          -7.72,
+          -8.33,
           17.99,
-          -3.72,
-          21.99
+          -3.33,
+          22.24
         ],
         "named": {
-          "share": 0.95,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.9
         }
       }
     ],
@@ -118,24 +118,24 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e4c85f84865b6ea4b733e85484033207a66c0c6fe2c25977d49a9217219eee1e",
-      "today": "91604d9ef59f61dc690d632258a82eb068818ae4ff670012965c9d754d9e2809",
-      "points": "2637b5b814ea278d379669636abee07a2e2b8d1da50eacb8814b094bd99c365f",
-      "trees": "9c113ce30904bd87baf0f6e509d11d08191f44469a930a3e278f6eeb038a78c0"
+      "shape": "ec84d0fd21086697690efd4f96e45e72e5415ce1a1b8e1e5711db80a8e11e5e5",
+      "today": "7603a4e0177310af1e41fcaa1ed0a7f215430d9bb7830b325d18289a2c228fd1",
+      "points": "87bf315a44765cc09ae9dd0ee74805a88af044269c34eff07ba3dd847bbb8ac3",
+      "trees": "25d269300960c556c26e588e1c402c856bd500caed9fcbd6ab47f239276682ce"
     },
-    "points": 622796,
+    "points": 618273,
     "trees": {
       "places": 2,
-      "points": 2216
+      "points": 2199
     },
     "today": {
-      "wallM": 0.442,
-      "roofM": 0.729,
-      "triangles": 6766
+      "wallM": 0.268,
+      "roofM": 0.688,
+      "triangles": 5362
     },
     "model": {
-      "wallM": 0.21,
-      "roofM": 0.219,
+      "wallM": 0.204,
+      "roofM": 0.221,
       "triangles": 496
     }
   }

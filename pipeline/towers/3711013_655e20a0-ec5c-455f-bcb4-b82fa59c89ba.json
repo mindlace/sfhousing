@@ -21,59 +21,45 @@
   "frame": {"crs":"EPSG:7131","origin":[52744.131,28654.357],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"low range","levels":[{"z":0,"outline":[[-13.3,-15.4],[14.2,-15.4],[14.2,15.9],[-13.3,15.9]],"holes":[[[-4.4,-5.5],[8.3,-5.5],[8.3,7.6],[-4.4,7.6]]]},{"z":10.8}]},
-      {"name":"court wall","box":[7.6,-5.6,0,8.4,7.7,8.2]},
-      {"name":"high range","box":[8.3,-15.4,0,14.2,15.9,18.2]},
-      {"name":"street parapet, south","box":[12.9,-15.4,18,14.2,2.4,20.2]},
-      {"name":"street parapet, north","box":[13.7,2.3,18,14.3,15.9,19.1]}
+      {"name":"low range","levels":[{"z":0,"outline":[[-13.3,-15.4],[14.2,-15.4],[14.2,15.9],[-13.3,15.9]],"holes":[[[-4.4,-5.5],[8.3,-5.5],[8.3,7.6],[-4.4,7.6]]]},{"z":10.82}]},
+      {"name":"court wall","box":[7.6,-5.6,0,8.4,7.7,8.22]},
+      {"name":"high range","box":[8.3,-15.4,0,14.2,15.9,18.22]},
+      {"name":"street parapet, south","box":[12.9,-15.4,18.02,14.2,2.4,20.22]},
+      {"name":"street parapet, north","box":[13.7,2.3,18.02,14.3,15.9,19.12]}
     ]
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The low ring round an open courtyard and the higher east wing match the photo and the points. Both patches are the face of the 147 m tower next door; the east wall about 0.7 m inside the points and a tiny filled south-west corner are minor.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "missing",
-        "areaM2": 19.56,
-        "bounds": [
-          -8.36,
-          -15.54,
-          2.39,
-          -13.79
-        ],
-        "named": {
-          "share": 0.89,
-          "what": "roof"
-        }
-      },
-      {
         "kind": "whose",
-        "areaM2": 15.13,
+        "areaM2": 32.06,
         "bounds": [
-          5.14,
-          -15.54,
-          13.64,
-          -13.79
+          -12.11,
+          15.62,
+          5.64,
+          17.12
         ],
         "named": {
-          "share": 0.85,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.95
         }
       }
     ],
     "hashes": {
-      "shape": "cf8d9a813a1033ccaf8518c547b3bf65dc96409d273297697b653d8cddb5142d",
+      "shape": "119d513b0b5343b47eb187a05a14576706210bb355a916f1ca04a43eb0b873cf",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "9aa4726da1c2e6272262e5d7e3cd2d03000f7970c616343819012947f88aa2ff"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "cf8d9a813a1033ccaf8518c547b3bf65dc96409d273297697b653d8cddb5142d",
+      "shape": "119d513b0b5343b47eb187a05a14576706210bb355a916f1ca04a43eb0b873cf",
       "today": "e2fbab09136dfd5c17eca151d5c83c9bc3d6c3a6787436cc6182c08cb908f55f",
       "points": "9aa4726da1c2e6272262e5d7e3cd2d03000f7970c616343819012947f88aa2ff",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -87,7 +73,7 @@
     },
     "model": {
       "wallM": 0.235,
-      "roofM": 0.64,
+      "roofM": 0.643,
       "triangles": 80
     }
   }

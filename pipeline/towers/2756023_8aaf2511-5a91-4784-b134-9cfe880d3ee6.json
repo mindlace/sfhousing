@@ -21,10 +21,10 @@
   "frame": {"crs":"EPSG:7131","origin":[48567.676,24539.378],"angle":9.3},
   "shape": {
     "solids": [
-      {"name":"classroom wing","levels":[{"z":0,"outline":[[-0.79,-16.55],[11.18,-15.67],[7.38,36.04],[-3.94,35.21],[-2.88,20.75],[-8.01,20.37],[-6.04,-6.46],[-1.56,-6.13]]},{"z":5.87}]},
-      {"name":"south strip","levels":[{"z":0,"outline":[[0,-27.37],[4.09,-27.07],[3.27,-15.8],[-0.82,-16.1]]},{"z":5.67}]},
-      {"name":"hall","levels":[{"z":0,"outline":[[-12.56,-28.3],[1.45,-27.27],[-0.21,-4.63],[-14.22,-5.66]]},{"z":7.36}]},
-      {"name":"entrance tower","levels":[{"z":0,"outline":[[3.19,-22.93],[7.58,-22.61],[7.32,-19.12],[2.93,-19.44]]},{"z":7.1}]}
+      {"name":"classroom wing","levels":[{"z":0,"outline":[[-0.79,-16.55],[11.18,-15.67],[7.38,36.04],[-3.94,35.21],[-2.88,20.75],[-8.01,20.37],[-6.04,-6.46],[-1.56,-6.13]]},{"z":5.82}]},
+      {"name":"south strip","levels":[{"z":0,"outline":[[0,-27.37],[4.09,-27.07],[3.27,-15.8],[-0.82,-16.1]]},{"z":5.62}]},
+      {"name":"hall","levels":[{"z":0,"outline":[[-12.56,-28.3],[1.45,-27.27],[-0.21,-4.63],[-14.22,-5.66]]},{"z":7.31}]},
+      {"name":"entrance tower","levels":[{"z":0,"outline":[[3.19,-22.93],[7.58,-22.61],[7.32,-19.12],[2.93,-19.44]]},{"z":7.05}]}
     ]
   },
   "review": {
@@ -65,14 +65,14 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "13badc3eda56a2ccd322660bbc2d1b6b97f1db32374b144c638aced200151edb",
+      "shape": "6ae4045d2c46355c76b28975dd1fea1fab1ac3e02550266debbdebb58ab8a750",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "7df0196d1df860ef5ddf19548b28c0dc74da1360615ec9c40bf3238f22df12c0"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "13badc3eda56a2ccd322660bbc2d1b6b97f1db32374b144c638aced200151edb",
+      "shape": "6ae4045d2c46355c76b28975dd1fea1fab1ac3e02550266debbdebb58ab8a750",
       "today": "6e5f330db9392bf811e4c5ce043fd5c119372022a2f291c6b0d1648a58fb5e19",
       "points": "7df0196d1df860ef5ddf19548b28c0dc74da1360615ec9c40bf3238f22df12c0",
       "trees": "2147dad8319a4ffde3297e2cf2ee813625f799e5ccda0f83f5d5f0f40bcace25"
@@ -88,8 +88,8 @@
       "triangles": 160
     },
     "model": {
-      "wallM": 0.284,
-      "roofM": 0.16,
+      "wallM": 0.285,
+      "roofM": 0.148,
       "triangles": 76
     }
   }

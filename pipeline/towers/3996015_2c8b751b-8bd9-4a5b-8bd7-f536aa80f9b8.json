@@ -21,14 +21,28 @@
   "frame": {"crs":"EPSG:7131","origin":[53243.197,25552.987],"angle":4.6},
   "shape": {
     "solids": [
-      {"name":"warehouse","levels":[{"z":0,"outline":[[-14.95,-17.9],[15.1,-17.9],[15.1,2],[15.1,18],[8,18],[-6,18],[-14.95,18],[-14.95,2]]},{"z":9.3},{"z":9.75,"outline":[[-14.95,-17.9],[15.1,-17.9],[15.1,2],[11,10],[8,18],[-6,18],[-10.5,9],[-14.95,2]]}]},
-      {"name":"north parapet","box":[-14.95,17.8,0,15.1,18.2,10.3]},
-      {"name":"west parapet","box":[-14.95,2,0,-14.55,18.2,10.2]}
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-14.95,-19.7],[15.1,-19.7],[15.1,2],[15.1,18],[8,18],[-6,18],[-14.95,18],[-14.95,2]]},{"z":9.26},{"z":9.71,"outline":[[-14.95,-19.7],[15.1,-19.7],[15.1,2],[11,10],[8,18],[-6,18],[-10.5,9],[-14.95,2]]}]},
+      {"name":"north parapet","box":[-14.95,17.8,0,15.1,18.2,10.26]},
+      {"name":"west parapet","box":[-14.95,2,0,-14.55,18.2,10.16]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A plain flat-roofed block, right in height and walls, with the low roof edge on the street sides. The high thin line along the south is the wall shared with the taller southern neighbour, which today's shape turns into a false hump; the skylights left out are half a metre high.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "86b5e3d34bc92d41d89b6a684a84422603a17492079a382f97578423e3ecaca5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "c580b2f8d2e1e41a886c66582a88e33c46b82826c4e775ff3bf952aff680275f"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "c8c17ce03e144f19b41c46a593c77fa493a21f020aa75c28bbdfab3171ff8c76",
+      "shape": "86b5e3d34bc92d41d89b6a684a84422603a17492079a382f97578423e3ecaca5",
       "today": "613ca61d4d462971aaa74cd4e8d44de76d2643f0e8e4e23641c5e55eda71cb57",
       "points": "c580b2f8d2e1e41a886c66582a88e33c46b82826c4e775ff3bf952aff680275f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -41,8 +55,8 @@
       "triangles": 132
     },
     "model": {
-      "wallM": 0.337,
-      "roofM": 0.244,
+      "wallM": 0.188,
+      "roofM": 0.184,
       "triangles": 52
     }
   }

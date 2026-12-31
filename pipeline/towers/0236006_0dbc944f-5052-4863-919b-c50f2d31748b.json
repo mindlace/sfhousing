@@ -27,6 +27,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52537.177,28847.451],"angle":9.2},
+  "outside": [
+    {
+      "part": "entrance canopy",
+      "why": "the points show its flat top at 5.9 m out to y -19.1, and the photo of 2023 shows it over the pavement; the map steps back 0.6 m there"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"main shaft, glass, low","levels":[{"z":7.1,"outline":[[1,-15.45],[19.58,-15.45],[15.35,-7.89],[15.62,-7.73],[12.4,-1.98],[12.12,-2.13],[11.34,-0.74],[11.62,-0.58],[4.34,12.42],[-0.45,12.42],[-0.45,2],[-3,2],[-3,-14],[1,-14]]},{"z":22.4}]},
@@ -659,57 +665,58 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The slab, the triangular tower with its sharp corner, the stepped rear wing and the low west block all fit the points and the photos. Patches 1 and 2 are the open cone sculpture on the roof terrace and patch 3 is planting there, so no part of the building is missing.",
+    "date": "2026-12-30",
+    "why": "The slab with its rounded bay, the wedge-shaped top, the stepped east wing and the low west block with its roof garden match the points and both photos. Patches 1 and 2 are an open frame of thin bars, a piece of garden art on the terrace, and patch 3 is planting; neither is building mass.",
     "evidence": "lidar",
-    "excused": [],
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 17.81,
+        "bounds": [
+          -15.1,
+          -9.74,
+          -11.85,
+          -3.66
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.77
+        }
+      }
+    ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 17.13,
+        "areaM2": 14.19,
         "bounds": [
           -15.85,
-          -4.85,
-          -11.6,
-          0.4
+          -3.91,
+          -11.73,
+          0.59
         ],
         "named": {
-          "share": 0.39,
-          "what": "tree"
+          "what": "roof",
+          "share": 0.44
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13.81,
-        "bounds": [
-          -14.6,
-          -9.85,
-          -11.85,
-          -4.85
-        ],
-        "named": {
-          "share": 0.55,
-          "what": "open_ground"
-        }
-      },
-      {
-        "kind": "whose",
-        "areaM2": 8.56,
+        "areaM2": 8.63,
         "bounds": [
           -18.6,
-          8.9,
-          -15.1,
-          11.22
+          9.02,
+          -14.85,
+          11.15
         ],
         "named": {
-          "share": 0.64,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.55
         }
       }
     ],
     "hashes": {
       "shape": "3b823c8f4323d4eb3c1be8738acca820a0337a02f9087817c83ae93e708e2658",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "outside": "157a32e206c5ff2dbc22eddddedd47285b95d637e1690fa5b93b245140f4f646",
       "points": "ecdd1ab7ddffcc6375ab8e4f1b4a799edf72594818bf2ebd95f0e3ae4f7d16fb"
     }
   },
@@ -718,18 +725,21 @@
       "shape": "3b823c8f4323d4eb3c1be8738acca820a0337a02f9087817c83ae93e708e2658",
       "today": "bcc6f95affeb3c424fac431dce6af56b9ade1c3718b75f5c8b2c6bd3ec70ce0c",
       "points": "ecdd1ab7ddffcc6375ab8e4f1b4a799edf72594818bf2ebd95f0e3ae4f7d16fb",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "a1be259473f06899187976de88bdd0a8a5e60842efd152491aad2104b156a3ad"
     },
-    "points": 346092,
-    "trees": null,
+    "points": 343228,
+    "trees": {
+      "places": 1,
+      "points": 2856
+    },
     "today": {
-      "wallM": 0.561,
-      "roofM": 1.267,
+      "wallM": 0.56,
+      "roofM": 1.211,
       "triangles": 2084
     },
     "model": {
       "wallM": 0.15,
-      "roofM": 0.482,
+      "roofM": 0.415,
       "triangles": 21738
     }
   }

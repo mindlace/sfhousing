@@ -25,6 +25,20 @@
       {"name":"deck parapet east","box":[7.4,-7.65,9,7.75,-5.4,10]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "0391b138f31da4c0f2428c150430a89777ea19ee91df52caa0a8d9143951340c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b15e02bc802d19e464449d656d06bedefe3501c5e9f8eca53d70f5dba860f3d4"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "0391b138f31da4c0f2428c150430a89777ea19ee91df52caa0a8d9143951340c",

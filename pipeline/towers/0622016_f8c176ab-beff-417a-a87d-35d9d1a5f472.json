@@ -16,21 +16,21 @@
   "frame": {"crs":"EPSG:7131","origin":[50496.265,28666.969],"angle":9.2},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-19.8,10.4,13.5]},{"z":5.25},{"z":5.25,"rect":[-10.05,-19.6,10.05,13.5]},{"z":9.15,"rect":[-0.05,-19.6,0.05,13.5]}]},
-      {"name":"west parapet","box":[-10.4,-19.8,5,-9.95,13.5,6]},
-      {"name":"east parapet","box":[9.95,-19.8,5,10.4,13.5,6]},
-      {"name":"rear parapet","levels":[{"z":0,"rect":[-10.4,-19.8,10.4,-19.35]},{"z":6.35},{"z":9.65,"rect":[-0.05,-19.8,0.05,-19.35]}]},
-      {"name":"front block","levels":[{"z":0,"rect":[-10.4,13.3,10.4,19.3]},{"z":8.1},{"z":8.55,"rect":[-10.4,18.7,10.4,19.3]}]},
-      {"name":"front parapet","box":[-10.4,18.7,8,10.4,19.3,9.9]},
-      {"name":"raised middle of the front","box":[-0.8,18.7,8,0.8,19.3,10.5]},
-      {"name":"west front parapet","box":[-10.4,13.3,8,-9.95,19.3,9.1]},
-      {"name":"east front parapet","box":[9.95,13.3,8,10.4,19.3,9.1]},
-      {"name":"cornice","box":[-10.4,19,8.7,10.4,19.9,9.05]}
+      {"name":"hall","levels":[{"z":0,"rect":[-10.4,-19.8,10.4,13.5]},{"z":5.29},{"z":5.29,"rect":[-10.05,-19.6,10.05,13.5]},{"z":9.19,"rect":[-0.05,-19.6,0.05,13.5]}]},
+      {"name":"west parapet","box":[-10.4,-19.8,5.04,-9.95,13.5,6.04]},
+      {"name":"east parapet","box":[9.95,-19.8,5.04,10.4,13.5,6.04]},
+      {"name":"rear parapet","levels":[{"z":0,"rect":[-10.4,-19.8,10.4,-19.35]},{"z":6.39},{"z":9.69,"rect":[-0.05,-19.8,0.05,-19.35]}]},
+      {"name":"front block","levels":[{"z":0,"rect":[-10.4,13.3,10.4,19.3]},{"z":8.14},{"z":8.59,"rect":[-10.4,18.7,10.4,19.3]}]},
+      {"name":"front parapet","box":[-10.4,18.7,8.04,10.4,19.3,9.94]},
+      {"name":"raised middle of the front","box":[-0.8,18.7,8.04,0.8,19.3,10.54]},
+      {"name":"west front parapet","box":[-10.4,13.3,8.04,-9.95,19.3,9.14]},
+      {"name":"east front parapet","box":[9.95,13.3,8.04,10.4,19.3,9.14]},
+      {"name":"cornice","box":[-10.4,19,8.74,10.4,19.9,9.09]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "f93c277d78fc35dc0f6938a30d74ed0722db86cba801ee8cab0172963bf8bf2a",
+      "shape": "7b6cd6da249e3f462286dac2d9be1d9e9a624f5972058f63aae90e756af6330c",
       "today": "0606e415f8c1fb93452988e7970da27a5a9364e3dad639f233dce065141baada",
       "points": "b5ea98ab01287970742cb1967f4f8c877bb5635a8a545addb12c25c7ef7e7ec0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
@@ -44,7 +44,7 @@
     },
     "model": {
       "wallM": 0.101,
-      "roofM": 0.115,
+      "roofM": 0.111,
       "triangles": 128
     }
   }

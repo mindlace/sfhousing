@@ -4,13 +4,14 @@
   "lots": ["4173001"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
-      "what": "south canopy thickness",
-      "value": "0.5 m",
-      "why": "the points show only its top"
+      "what": "thickness of the south canopy and its arm",
+      "value": "0.5 m, no posts",
+      "why": "the points show their tops only, and the ground under them"
     },
     {
       "what": "roof screen thickness",
@@ -21,46 +22,47 @@
   "frame": {"crs":"EPSG:7131","origin":[53490.258,24790.259],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"warehouse","levels":[{"z":0,"outline":[[-26.4,-89.3],[28.6,-89.3],[28.6,87.4],[-32.2,87.4],[-26.4,-42]]},{"z":19.66}]},
-      {"name":"south canopy","box":[-26.4,-91.7,4.4,21.8,-89,4.9]},
-      {"name":"north penthouse","levels":[{"z":19.5,"outline":[[0.8,81.3],[5.6,81.3],[5.6,83.8],[13,83.8],[13,87.4],[0.8,87.4]]},{"z":22.9}]},
-      {"name":"west penthouse","levels":[{"z":19.5,"outline":[[-27.5,-13.8],[-23.6,-13.8],[-23.6,-5.5],[-22.4,-5.5],[-22.4,3.7],[-28.3,3.7]]},{"z":23}]},
-      {"name":"south penthouse","box":[-9.9,-87.3,19.5,1.2,-82.5,22.7]},
-      {"name":"south roof screen","levels":[{"z":19.5,"outline":[[-23.7,-87.3],[-9.5,-87.3],[-9.5,-86.9],[-23.3,-86.9],[-23.3,-76],[-23.7,-76]]},{"z":22.8}]}
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-26.4,-89.3],[28.6,-89.3],[28.6,87.4],[-32.2,87.4],[-26.4,-42]]},{"z":19.72}]},
+      {"name":"south canopy","box":[-26.4,-97,4.45,21.6,-89,4.95]},
+      {"name":"north penthouse","levels":[{"z":19.56,"outline":[[0.8,81.3],[5.6,81.3],[5.6,83.8],[13,83.8],[13,87.4],[0.8,87.4]]},{"z":22.96}]},
+      {"name":"west penthouse","levels":[{"z":19.56,"outline":[[-27.8,-13.8],[-23.6,-13.8],[-23.6,-5.5],[-22.4,-5.5],[-22.4,3.7],[-28.6,3.7]]},{"z":23.06}]},
+      {"name":"south penthouse","box":[-9.9,-87.3,19.56,1.2,-82.5,22.76]},
+      {"name":"south roof screen","levels":[{"z":19.56,"outline":[[-23.7,-87.3],[-9.5,-87.3],[-9.5,-86.9],[-23.3,-86.9],[-23.3,-76],[-23.7,-76]]},{"z":22.86}]},
+      {"name":"south canopy, arm","levels":[{"z":4.1,"rect":[-0.75,-106.8,5.85,-96.9]},{"z":4.5},{"z":4.85,"rect":[-0.75,-97,5.85,-96.9]}]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long tapering block, its height, the three roof houses and the L-shaped roof screen all agree with the points and the photos. The thin canopy on the south side is drawn about 2.5 m deep where the photo shows about 7 m, which is small on a building 175 m long; the red marks along the long sides are trees and pipes.",
+    "date": "2026-12-31",
+    "why": "The long flat warehouse, its three roof houses and the low loading canopy with its arm on the south are as in the points and photos, where today's shape raises the canopy to full height.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a8376a58f46ee33bf88288d021583d6d1e88468cbf0fe1c25955474b60e684be",
+      "shape": "ca93fa2008885b079ce7688420751b4f49a5344b4b6bccdd3f50c9c0c2aaa638",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "940b86232b3923fa9cf8f37b9fd3e0e7b0dc3a9b18bc7ff6f34d25be9c679e32"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "a8376a58f46ee33bf88288d021583d6d1e88468cbf0fe1c25955474b60e684be",
+      "shape": "ca93fa2008885b079ce7688420751b4f49a5344b4b6bccdd3f50c9c0c2aaa638",
       "today": "068b9c694c255b3695217198c7c952b572c145b0df4536e5211234698c18169f",
       "points": "940b86232b3923fa9cf8f37b9fd3e0e7b0dc3a9b18bc7ff6f34d25be9c679e32",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 785700,
+    "points": 787174,
     "trees": null,
     "today": {
-      "wallM": 0.332,
-      "roofM": 0.248,
+      "wallM": 0.331,
+      "roofM": 0.247,
       "triangles": 324
     },
     "model": {
-      "wallM": 0.22,
-      "roofM": 0.269,
-      "triangles": 120
+      "wallM": 0.206,
+      "roofM": 0.139,
+      "triangles": 152
     }
   }
 }

@@ -8,16 +8,6 @@
   ],
   "guesses": [
     {
-      "what": "north strip",
-      "value": "part of the next building's roof",
-      "why": "the mapped footprint takes in 1.7 m past the party parapet, and the next building starts after it"
-    },
-    {
-      "what": "south wall at the footprint",
-      "value": "y -11.2 m",
-      "why": "the roof runs on about 2.5 m, inside the next building's mapped footprint"
-    },
-    {
       "what": "parapet thickness",
       "value": "0.4 to 0.6 m",
       "why": "the points show the tops, not the inner faces"
@@ -26,38 +16,52 @@
   "frame": {"crs":"EPSG:7131","origin":[52730.189,27674.432],"angle":-45},
   "shape": {
     "solids": [
-      {"name":"hall roof","levels":[{"z":0,"outline":[[-12.5,-11.2],[11.9,-11.2],[11.9,9.1],[-12.3,9.1],[-12.8,8.6],[-12.8,-10.899999999999999]]},{"z":7.1},{"z":7.4,"outline":[[-10.8,-11.2],[11.9,-11.2],[11.9,7.9],[-9.8,7.9],[-12,5.7],[-12,-9.2]]},{"z":8.2,"outline":[[-8.8,-11.2],[11.9,-11.2],[11.9,6.8],[-8.100000000000001,6.8],[-10.3,4.6],[-10.3,-8.7]]},{"z":8.8,"outline":[[-7.6000000000000005,-10.2],[11.9,-10.2],[11.9,5.7],[-7.2,5.7],[-8.9,3.2],[-8.9,-7.199999999999999]]},{"z":9.1,"outline":[[-6.8999999999999995,-9.5],[11.9,-9.5],[11.9,4.8],[-6.8999999999999995,4.8],[-8.2,1.7999999999999998],[-8.2,-5.5]]},{"z":9.75,"outline":[[-6.9,-2.8],[11.9,-2.8],[11.9,0.2],[-6.9,0.2],[-7,0.1],[-7,-2.6999999999999997]]}]},
+      {"name":"hall roof","levels":[{"z":0,"outline":[[-12.8,-13.9],[11.9,-13.9],[11.9,9.1],[-12.3,9.1],[-12.8,8.6],[-12.8,-13.6]]},{"z":7.1},{"z":7.4,"outline":[[-10.8,-12.7],[11.9,-12.7],[11.9,7.9],[-9.8,7.9],[-12,5.7],[-12,-10.2]]},{"z":8.2,"outline":[[-8.8,-11.2],[11.9,-11.2],[11.9,6.8],[-8.1,6.8],[-10.3,4.6],[-10.3,-8.7]]},{"z":8.8,"outline":[[-7.6,-10.2],[11.9,-10.2],[11.9,5.7],[-7.2,5.7],[-8.9,3.2],[-8.9,-7.2]]},{"z":9.1,"outline":[[-6.9,-9.5],[11.9,-9.5],[11.9,4.8],[-6.9,4.8],[-8.2,1.8],[-8.2,-5.5]]},{"z":9.75,"outline":[[-6.9,-2.8],[11.9,-2.8],[11.9,0.2],[-6.9,0.2],[-7,0.1],[-7,-2.7]]}]},
       {"name":"ridge platform","box":[-7,-2.6,9,11.8,0,10.1]},
-      {"name":"street parapet","box":[-13.2,-11.2,0,-12.6,11,8.2]},
+      {"name":"street parapet","box":[-13.05,-13.9,0,-12.6,9.35,8.2]},
       {"name":"party parapet","box":[-13,8.9,0,14.5,9.35,8.1]},
       {"name":"back strip","box":[11.7,-6.4,0,14.5,9.2,7.3]},
-      {"name":"back strip south","box":[11.7,-11.2,0,12.9,-6.2,7.3]},
+      {"name":"back strip south","box":[11.7,-13.9,0,12.9,-6.2,7.3]},
       {"name":"back parapet","box":[14.3,-6.4,0,14.7,9.35,8.2]},
-      {"name":"back parapet south","box":[12.6,-11.2,0,13,-6.2,8.1]},
-      {"name":"north strip","levels":[{"z":0,"outline":[[-13,9.2],[14.7,9.2],[14.7,11],[-13,11]]},{"z":7.2},{"z":7.9,"outline":[[-13,10.9],[14.7,10.9],[14.7,11],[-13,11]]}]},
+      {"name":"back parapet south","box":[12.6,-13.9,0,13,-6.2,8.1]},
       {"name":"plant west","box":[-6.6,-2.2,9.5,-3.8,0.3,11.6]},
       {"name":"plant middle","box":[1,-2.2,9.5,3.6,0.2,11.8]},
-      {"name":"plant east","box":[7,-2.4,9.5,9.5,0.6,11.6]}
+      {"name":"plant east","box":[7,-2.4,9.5,9.5,0.6,11.6]},
+      {"name":"south party parapet","box":[-13.05,-13.9,0,13,-13.45,8.15]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The curved roof, sloped down to the street, behind a low parapet, the low strip at the back and the three roof units all match the points and photos; the side walls stand at the parapets the photo shows and not at the skewed outline.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6102554416fa10d5fb87ac7dff28ed2ca9dd1dba6c55fa81b7067d7e6ff349c5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "93203f2d3b94976aee96e8070b65be1b5bbe1d5cad55b9ce426d9a6819251425"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "655a367a9ec7d3fba510ed5404441f650e526234451f8845e45accb1437fb221",
+      "shape": "6102554416fa10d5fb87ac7dff28ed2ca9dd1dba6c55fa81b7067d7e6ff349c5",
       "today": "9c586bd6b75f7759aba6b885df8864640e269969bd70587dc72266f6d90ff5fc",
       "points": "93203f2d3b94976aee96e8070b65be1b5bbe1d5cad55b9ce426d9a6819251425",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 72933,
+    "points": 74416,
     "trees": null,
     "today": {
-      "wallM": 0.281,
-      "roofM": 0.234,
+      "wallM": 0.455,
+      "roofM": 0.247,
       "triangles": 418
     },
     "model": {
-      "wallM": 0.463,
-      "roofM": 0.263,
-      "triangles": 260
+      "wallM": 0.223,
+      "roofM": 0.169,
+      "triangles": 258
     }
   }
 }
