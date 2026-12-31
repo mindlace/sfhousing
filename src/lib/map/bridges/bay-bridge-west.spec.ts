@@ -769,9 +769,9 @@ describe('the ropes', () => {
         for (const at of [z + 0.05, (z + head[2]) / 2, head[2] - 0.05])
           if (!isInside(drawn, [x + 0.01, y + 0.01, at])) loose.push(`${name} ${x} bare at ${at}`);
       }
-      // 0.057 m across
+      // as wide as its four ropes of 0.057 m together, so that from afar it is as strong as they are
       const halves = pointsOf(`${name} ropes`).map(([x]) => offRope(x));
-      expect(Math.max(...halves), name).toBeCloseTo(0.0285, 3);
+      expect(Math.max(...halves), name).toBeCloseTo(0.114, 3);
     }
     expect(loose).toEqual([]);
   });

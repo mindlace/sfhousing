@@ -687,8 +687,8 @@ export const SIZES = {
   },
   ropeWidth: {
     source: 'drawing',
-    from: 'H389: four ropes of 2 1/4 in at a panel point, drawn as one bar as thick as one of them',
-    across: 0.057
+    from: 'H389: a group of 4 ropes of 2 1/4 in, 0.057',
+    across: 0.228
   },
   trussNodes: { source: 'scan', from: 'BB 7: every diagonal was found', spans: nodeSpans },
   trussEnds: {
