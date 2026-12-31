@@ -36,10 +36,10 @@ export const IRREGULARITY_CELLS = [
   ['year-on-year', 'yearOnYear'],
   ['follows-last', 'followsLast']
 ] as const;
-const SHARES = [1, 5, 10]; // percent of buildings
+export const SHARES = [1, 5, 10]; // percent of buildings
 
 /** A value with its range: the least and the greatest of it and two other readings of it. */
-function between(
+export function between(
   line: string,
   cell: string,
   value: number | null,
@@ -78,8 +78,8 @@ function seriesReadings(line: string, years: number[], items: Item[]): Reading[]
   );
 }
 
-/** Homes in the largest `percent` of these sizes, over all their homes. */
-function largest(sizes: number[], percent: number): number | null {
+/** What the largest `percent` of these sizes come to, over all of them. */
+export function largest(sizes: number[], percent: number): number | null {
   const sorted = [...sizes].sort((a, b) => b - a);
   const top = sorted.slice(0, Math.ceil((sorted.length * percent) / 100));
   return over(sum(top), sum(sorted));

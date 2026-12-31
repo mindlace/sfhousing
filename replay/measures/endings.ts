@@ -7,21 +7,21 @@ import {
   type CannotSay,
   type EventName,
   type FamilyModule,
-  type Line,
   type ReplayedHistory,
   type Thing
 } from '../lib/form';
 import { firstOutcome } from './incidence';
 import { claimedEnd, claimedStart, ranged, reading, watchedUntil, type Claim } from './ranges';
+import type { Whose } from './time';
 
-const STARTS: { id: string; event: EventName; whose: string; needs: CannotSay[] }[] = [
+const STARTS: { id: string; event: EventName; says: string; needs: CannotSay[] }[] = [
   {
     id: 'filed',
     event: 'permit-filed',
-    whose: 'filed for a permit',
+    says: 'filed for a permit',
     needs: ['event:permit-filed']
   },
-  { id: 'authorised', event: 'authorised', whose: 'authorised', needs: [] }
+  { id: 'authorised', event: 'authorised', says: 'authorised', needs: [] }
 ];
 const HOWS = [
   { id: 'finished', says: 'finished' },
@@ -72,11 +72,16 @@ function standing(
   return { group, after };
 }
 
-function readStart(history: ReplayedHistory, start: (typeof STARTS)[number], claim: Claim) {
+function readStart(
+  whose: Whose,
+  history: ReplayedHistory,
+  start: (typeof STARTS)[number],
+  claim: Claim
+) {
   const counts = GROUPS.map(() => HORIZONS.map(() => ({ finished: 0, ended: 0, open: 0 })));
   for (const project of history.projects)
     for (const thing of project.things) {
-      if (thing.kind !== 'building' || !hasHomes(thing)) continue;
+      if (thing.kind !== 'building' || !whose.counts(thing)) continue;
       const stood = standing(thing, start.event, watchedUntil(thing, history), claim);
       stood?.after.forEach((how, i) => {
         if (how) counts[stood.group][i][how] += 1;
@@ -88,7 +93,7 @@ function readStart(history: ReplayedHistory, start: (typeof STARTS)[number], cla
         const cell = counts[g][h];
         const n = cell.finished + cell.ended + cell.open;
         return reading(
-          `endings/${start.id}-${id}`,
+          `${whose.prefix}${start.id}-${id}`,
           `${groupName(first)} after ${years}`,
           n > 0 ? cell[id] / n : null,
           n
@@ -98,26 +103,33 @@ function readStart(history: ReplayedHistory, start: (typeof STARTS)[number], cla
   );
 }
 
-const lines: Line[] = STARTS.flatMap((start) =>
-  HOWS.map(({ id, says }) => ({
-    id: `endings/${start.id}-${id}`,
-    family: 'endings' as const,
-    title: `Share of buildings ${start.whose} that were ${says}, by years since`,
-    yearly: false,
-    manyRecords: true,
-    needs: [...start.needs, 'building-lives']
-  }))
-);
+/** What became of these buildings, 1 to 10 years after their start. */
+export function endingsFamily(whose: Whose): FamilyModule {
+  return {
+    lines: STARTS.flatMap((start) =>
+      HOWS.map(({ id, says }) => ({
+        id: `${whose.prefix}${start.id}-${id}`,
+        family: whose.family,
+        title: `Share of ${whose.of} ${start.says} that were ${says}, by years since`,
+        yearly: false,
+        manyRecords: true,
+        needs: [...whose.needs, ...start.needs, 'building-lives']
+      }))
+    ),
+    read(history) {
+      return STARTS.flatMap((start) => {
+        const read = (claim: Claim) => readStart(whose, history, start, claim);
+        return ranged(read('recorded'), [read('longest'), read('shortest')]);
+      });
+    }
+  };
+}
 
 /** What became of buildings with homes, 1 to 10 years after their start. */
-export const endings: FamilyModule = {
-  lines,
-  read(history) {
-    return STARTS.flatMap((start) =>
-      ranged(readStart(history, start, 'recorded'), [
-        readStart(history, start, 'longest'),
-        readStart(history, start, 'shortest')
-      ])
-    );
-  }
-};
+export const endings: FamilyModule = endingsFamily({
+  prefix: 'endings/',
+  family: 'endings',
+  of: 'buildings',
+  counts: hasHomes,
+  needs: []
+});

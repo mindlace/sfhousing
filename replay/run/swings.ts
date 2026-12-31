@@ -4,7 +4,7 @@
  */
 
 import { shiftYears, yearOf } from '../lib/days';
-import type { CityState, IsoDay, MeasureContext, Reading, When } from '../lib/form';
+import type { CityState, DatedEvent, IsoDay, MeasureContext, Reading, When } from '../lib/form';
 import { redated } from '../engines/moved-years';
 import { irregularityOf } from '../measures/irregularity';
 import { quantile } from '../score/crps';
@@ -23,11 +23,13 @@ export const usualOf = (years: Reading[]): number => mean(years.flatMap((y) => y
 
 /**
  * The state with every day and year in it moved by the same whole years, so that it is the state
- * of `day` and an engine sees nothing odd. What it is given is left as it was.
+ * of `day` and an engine sees nothing odd. What it is given is left as it was, and so are the
+ * balance of the office limit and the space lost, which are of the start's own day.
  */
 export function movedStart(start: CityState, day: IsoDay): CityState {
   const years = yearOf(day) - yearOf(start.day);
   const when = (w: When) => shiftYears(w, years);
+  const event = (e: DatedEvent) => ({ ...e, when: when(e.when), also: e.also.map(when) });
   return {
     ...start,
     day: when(start.day),
@@ -40,7 +42,12 @@ export function movedStart(start: CityState, day: IsoDay): CityState {
     underWay: start.underWay.map((held) => ({
       ...held,
       project: { ...held.project, things: held.project.things.map((t) => redated(t, when)) }
-    }))
+    })),
+    jobsUnderWay: start.jobsUnderWay.map(({ job, floor }) => ({
+      job: { ...job, events: job.events.map(event) },
+      floor
+    })),
+    office: { ...start.office, day: when(start.office.day) }
   };
 }
 

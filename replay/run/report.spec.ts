@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CannotSay, Reading } from '../lib/form';
 import { allLines } from '../measures';
 import { scoreRuns, type Runs } from '../score/score';
+import { CANNOT_SAY } from '../today/history';
 import { reportData, reportText, type ReportInput } from './report';
 
 const PACE = 'pace/homes-authorised';
@@ -63,8 +64,14 @@ const input: ReportInput = {
     fromPlanning: 30,
     noSize: 5,
     quiet: 1,
-    lotsNotOnRoll: 2
+    lotsNotOnRoll: 2,
+    floor: {
+      ...{ recorded: 148, heldBack: 532, none: 415 },
+      ...{ plans: 1757, jobs: 61, jobsHeldBack: 402, lotsByShape: 0, lotsEstimated: 0 }
+    }
   },
+  jobsUnderWay: 1478,
+  office: { smallSqft: 314_714, largeSqft: 385_861 },
   startYear: 2005,
   recordKey: '0123456789abcdef',
   cannotSay: engine.cannotSay,
@@ -86,7 +93,8 @@ const input: ReportInput = {
         { ...FIT, lastYear: 0.6 }
       ]
     }
-  ]
+  ],
+  workModel: null
 };
 
 const text = reportText(input);
@@ -149,9 +157,12 @@ describe('the report', () => {
   });
 
   it('prints counts of runs when some had no value', () => {
-    expect(rowOf(PACE, '2006')).toContain('63 of 100 runs');
-    expect(rowOf(PACE, '2007')).toContain('no score: under half the runs, 37 of 100 runs');
-    expect(rowOf(PACE, '2008')).toContain('no score: the record has no value');
+    // What is said of a score stands under its row, which would else be too wide.
+    expect(block(PACE)).toMatch(/\n {2}2006 .* 500\n {4}63 of 100 runs\n/);
+    expect(block(PACE)).toMatch(
+      /\n {2}2007 .* -\n {4}no score: under half the runs, 37 of 100 runs\n/
+    );
+    expect(block(PACE)).toMatch(/\n {2}2008 .* -\n {4}no score: the record has no value\n/);
   });
 
   it('opens with a row a family, and no row over all of them', () => {
@@ -215,7 +226,7 @@ describe('the report', () => {
     const got = reportText({ ...input, scores: scoreRuns(truth, paceOnly, [guess]) });
     expect(got).toContain(
       'Inside its 80% range: nothing to count. tried has no score on any of the 5 cells with ' +
-        'many\n  records that the record has.'
+        'many records\n  that the record has.'
     );
     expect(got).not.toContain('0 of 0');
   });
@@ -342,10 +353,6 @@ describe('the report', () => {
     expect(reportData(input).totals.note).toContain('no sign of skill');
   });
 
-  it('prints floor area as a measure with no data', () => {
-    expect(text).toContain('Floor area by use: a measure with no data.');
-  });
-
   it('says how the pace model was fitted and which terms change sign', () => {
     const model = text.slice(text.indexOf('The pace model'));
     expect(model).toContain('fitted on the same years it is scored on, so its scores flatter it');
@@ -388,7 +395,159 @@ describe('the report', () => {
       guessScore: 400,
       engineScore: 0
     });
-    expect(data.floorArea).toBe('a measure with no data');
+    expect(data).not.toHaveProperty('floorArea');
+    expect(line.unit).toBeNull();
+  });
+});
+
+const OFFICE = 'work/authorised-office';
+const VARIANCE = 'work/irregular-office-authorised';
+const workRecord: Reading[] = [
+  { ...record(OFFICE, '2005', 632_193, 496_000, 1_987_652), n: 142, unsized: 10, estimated: 21 },
+  { ...record(OFFICE, '2006', 4248), n: 3, unsized: 0, estimated: 0 },
+  { ...record(OFFICE, '2007', 0), n: 0, unsized: 0, estimated: 0 },
+  { ...record(OFFICE, '2008', 292), n: 92, unsized: 0, estimated: 29 },
+  record('work/buildings-authorised', '2005', 40),
+  { ...record(VARIANCE, 'variance-ratio', 2.5), n: 145, unsized: 10 }
+];
+/** The report of a run beside a guess, on these readings. */
+function workReport(tried: Runs, other: Runs, over: Partial<ReportInput> = {}): string {
+  const scores = scoreRuns(workRecord, tried, [other]);
+  return reportText({ ...input, cannotSay: tried.cannotSay, scores, ...over });
+}
+const LONGEST = 'today-without-cases';
+
+describe('work space in the report', () => {
+  const tried = runs('tried', {
+    [`${OFFICE}|2005`]: all(1_000_000),
+    [`${OFFICE}|2006`]: all(4248),
+    'work/buildings-authorised|2005': all(38),
+    [`${VARIANCE}|variance-ratio`]: all(2)
+  });
+  const other = runs('record-years', { [`${OFFICE}|2005`]: all(700_000) });
+  const got = workReport(tried, other);
+  const under = (id: string, of = got): string => of.split(`\n${id}  `)[1].split(/\n(?! )/)[0];
+
+  it('shows square feet in thousands and how many things had no size', () => {
+    expect(under(OFFICE)).toMatch(
+      /\n {2}2005 +632k +496k to 1988k +1000k +1000k to 1000k +inside +368k\n/
+    );
+    expect(under(OFFICE)).toMatch(/\n {2}2006 +4\.2k +4\.2k to 4\.2k .* 0k\n/);
+    expect(under(OFFICE)).toContain(
+      'behind the record, where some have no size or an estimated one:\n' +
+        '    2005: n 142, 10 with no size, 21 estimated; 2008: n 92, 29 estimated\n'
+    );
+    expect(under(OFFICE)).toContain('mean score of tried: 184k over 2 cells');
+    expect(under(OFFICE)).toContain('both score: tried 368k, record-years 67.8k.');
+    expect(got).toMatch(/\n {2}k +thousands of square feet\n/);
+  });
+
+  it('says what the counts behind a figure mean', () => {
+    const legend = got.slice(got.indexOf('How to read'), got.indexOf('\n== '));
+    expect(legend).toMatch(/\n {2}n +what is behind the record's figure/);
+    expect(legend.replace(/\s+/g, ' ')).toContain(
+      'with no size counted in n; what is not known is left out of the figure and allowed for in ' +
+        'the high (of a share or a ratio, in the range)'
+    );
+    expect(legend).toMatch(/\n {2}estimated +sized as others with about as many homes\n/);
+  });
+
+  it('shows a count and a ratio of work space as they are', () => {
+    expect(under('work/buildings-authorised')).toMatch(/\n {2}2005 +40 +40 to 40 +38 /);
+    expect(under('work/buildings-authorised')).not.toContain('no size');
+    expect(under(VARIANCE)).toMatch(/\n {2}variance-ratio +2\.5 +2\.5 to 2\.5 +2 .* 0\.5\n/);
+  });
+
+  it('holds the square feet whole in its data, with the counts', () => {
+    const data = reportData({ ...input, scores: scoreRuns(workRecord, tried, [other]) });
+    const line = data.families.flatMap((f) => f.lines).find((l) => l.id === OFFICE)!;
+    expect(line.unit).toBe('square feet');
+    expect(line.cells[0]).toMatchObject({ record: 632_193, n: 142, unsized: 10, estimated: 21 });
+  });
+
+  it('says how far to trust the family', () => {
+    expect(got).toMatch(
+      /\n {2}work +[^\n]+\n {4}a year may be as much again, for floor with no size, and few buildings make most of it\n/
+    );
+  });
+
+  it('reports an engine with no floor as missing the family, never as 0', () => {
+    const silent = workReport(runs('today', {}, CANNOT_SAY), other, { engine: { id: 'today' } });
+    expect(silent).toMatch(/\n {2}work +missing +missing +6 +- +- +- +\d+\n/);
+    expect(under(OFFICE, silent)).toMatch(/^[^\n]+\n {2}missing: today cannot say how much floor/);
+    expect(under(OFFICE, silent)).not.toMatch(/ 0k?\b/);
+    const cannot = silent.slice(silent.indexOf('What cannot be said'));
+    expect(cannot).toMatch(
+      /today cannot say how much floor area a building has, which leaves out:\n +work\/authorised-office,/
+    );
+    expect(silent).not.toContain('a measure with no data');
+  });
+
+  it('says how much floor the start has under way', () => {
+    const start = text.slice(text.indexOf('The start, '), text.indexOf('The 2007 state'));
+    expect(start).toContain('How many have a known floor by use');
+    expect(start).toMatch(/\n +known +held back +not known\n/);
+    expect(start).toMatch(/\n +buildings +148 +532 +415\n/);
+    expect(start).toMatch(/\n +jobs on standing buildings +61 +402 +1015\n/);
+    expect(start).toMatch(/\n +plans of projects with only a Planning case +1757 +- +-\n/);
+    expect(start).toContain(
+      'Office space the yearly limit still allows: 315k square feet in small buildings, 386k in large'
+    );
+    expect(reportData(input).start).toMatchObject({
+      floor: [
+        { what: 'buildings', known: 148, heldBack: 532, notKnown: 415 },
+        { known: 61, heldBack: 402, notKnown: 1015 },
+        { known: 1757, heldBack: null, notKnown: null }
+      ],
+      office: input.office
+    });
+  });
+
+  it('shows the terms of the model of work space, and that last year changes sign', () => {
+    const fit = {
+      line: 'work/authorised-all' as const,
+      constant: 1200,
+      lastYear: 0.1,
+      officeVacancy: -34.2,
+      errors: []
+    };
+    const without = [
+      { ...fit, lastYear: -0.05 },
+      { ...fit, officeVacancy: -51 }
+    ];
+    const full = workReport(tried, other, { workModel: { fit, without } });
+    const model = full.slice(full.indexOf('The model of work space'));
+    expect(model).toContain('fitted on the same years it is scored on, so its scores flatter it');
+    expect(model).toMatch(/\n {2}work line +constant +last year +office vacancy\n/);
+    expect(model).toMatch(
+      /authorised-all +1200 \(1200 to 1200\) +0\.1 \(-0\.05 to 0\.1\) +-34\.2 \(-51 to -34\.2\)/
+    );
+    expect(model).toContain('Change sign when years are left out: last year (authorised-all).');
+    expect(got).not.toContain('The model of work space');
+  });
+
+  it('has no row over 100 characters', () => {
+    const held = allLines().map((l) => ({ ...record(l.id, '2005', 123_456), unsized: 3 }));
+    const half = Object.fromEntries(
+      held.map((r) => [`${r.line}|2005`, OF_100(...Array<number>(60).fill(234_567))])
+    );
+    const few = Object.fromEntries(held.map((r) => [`${r.line}|2005`, OF_100(234_567)]));
+    const guessed = runs('record-years', half);
+    for (const of of [
+      runs(LONGEST, half),
+      runs(LONGEST, few),
+      runs(LONGEST, {}),
+      runs(LONGEST, {}, CANNOT_SAY)
+    ])
+      for (const against of [guessed, runs('record-years', {}, CANNOT_SAY)]) {
+        const whole = reportText({
+          ...input,
+          engine: { id: LONGEST },
+          cannotSay: of.cannotSay,
+          scores: scoreRuns(held, of, [against])
+        });
+        expect(whole.split('\n').filter((row) => row.length > 100)).toEqual([]);
+      }
   });
 });
 

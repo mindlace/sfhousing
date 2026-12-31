@@ -55,6 +55,8 @@ export function lotOf(lot: string, given: Partial<LotValues> = {}): EngineLot {
     homes: known(v.homes),
     stories: known(v.stories),
     floorAreaSqft: known(v.floorAreaSqft),
+    floorUse: null,
+    floor: null,
     yearBuilt: known(v.yearBuilt),
     lotAreaSqft: known(v.lotAreaSqft),
     heightLimitFt: null,
@@ -112,7 +114,12 @@ export const underWayOf = (
 ): UnderWay => ({
   project: { id, things },
   quiet: false,
-  sizes: Object.entries(sizes).map(([building, homes]) => ({ building, homes: known(homes) }))
+  sizes: Object.entries(sizes).map(([building, homes]) => ({
+    building,
+    homes: known(homes),
+    floor: null
+  })),
+  plan: null
 });
 
 const figure = (value: number): Known => ({ value, period: '2005', mark: 'recorded' });

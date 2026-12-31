@@ -29,6 +29,8 @@ const PROJECT_VALUES = ['mark', 'state', 'oneBuilding', 'firstHeardOf', 'lastHea
 const THING_VALUES = ['state', 'firstHeardOf', 'lastHeardOf'];
 /** Figures the floor-area work adds beside the area figures: a new one of either is no difference. */
 const SPACE_FIGURES = ['officeAllocated', 'existingStories'];
+/** How the ids of the lines of work space begin: a new line of them is no difference either. */
+const WORK_LINES = 'work/';
 
 export interface HomesLines {
   /** Project id -> its homes figures, `mark`, `state`, `oneBuilding`, first and last heard of. */
@@ -131,6 +133,18 @@ function ofSpace(key: string): boolean {
   return parseAreaFigure(name) !== null || SPACE_FIGURES.includes(name);
 }
 
+/** The cells without those of a line of work space that was not saved. */
+function withoutNewWork(
+  before: Record<string, string>,
+  after: Record<string, string>
+): Record<string, string> {
+  const lineOf = (key: string): string => key.split('|')[0];
+  const lines = new Set(Object.keys(before).map(lineOf));
+  return Object.fromEntries(
+    Object.entries(after).filter(([key]) => !key.startsWith(WORK_LINES) || lines.has(lineOf(key)))
+  );
+}
+
 /** One line a difference: `projects permit:201… homesDelivered 74 -> 73`; [] when none. */
 export function differences(before: HomesLines, after: HomesLines): string[] {
   const ids = new Set([...Object.keys(before.projects), ...Object.keys(after.projects)]);
@@ -154,8 +168,11 @@ export function differences(before: HomesLines, after: HomesLines): string[] {
     ...[...things]
       .sort()
       .flatMap((id) => apart(`things ${id}`, before.things[id], after.things[id])),
-    ...apart('record', before.record, after.record),
-    ...GUESS_IDS.flatMap((id) => apart(`guesses ${id}`, before.guesses[id], after.guesses[id]))
+    ...apart('record', before.record, withoutNewWork(before.record, after.record)),
+    ...GUESS_IDS.flatMap((id) => {
+      const [was, is] = [before.guesses[id], after.guesses[id]];
+      return apart(`guesses ${id}`, was, withoutNewWork(was, is));
+    })
   ];
 }
 
@@ -175,19 +192,19 @@ function saved(file: string): HomesLines {
 }
 
 /** Exits 0 when written or nothing differs, 1 when something differs. */
-export async function run(args: string[], io: Io): Promise<number> {
+export async function run(args: string[], io: Io, linesOf = homesLines): Promise<number> {
   const [option, file] = args;
   if (args.length !== 2 || (option !== '--out' && option !== '--against')) {
     io.err(USAGE);
     return 2;
   }
   if (option === '--out') {
-    writeJson(file, homesLines(REPO_ROOT));
+    writeJson(file, linesOf(REPO_ROOT));
     io.out(`written: ${file}`);
     return 0;
   }
   const before = saved(file);
-  const found = differences(before, homesLines(REPO_ROOT));
+  const found = differences(before, linesOf(REPO_ROOT));
   for (const line of found) io.out(line);
   if (found.length === 0) io.out('no difference');
   return found.length === 0 ? 0 : 1;

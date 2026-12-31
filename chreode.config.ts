@@ -210,6 +210,13 @@ export default defineConfig({
     // `group --check` holds the committed groups to what the committed inputs give. Before the
     // reference/** rule: the first matching rule wins.
     { match: ['reference/data/**'], triggers: ['unit', 'reference', 'replay'] },
+    // The two hand files the replay reads too, its office approvals and the balance its start opens
+    // with: `replay check` holds the committed start to them. Before the reference/** rule: the
+    // first matching rule wins.
+    {
+      match: ['reference/hand/office-allocations.json', 'reference/hand/offices-lost.json'],
+      triggers: ['lint', 'check', 'unit', 'reference', 'replay']
+    },
     // reference/ is outside the dataset version (pipeline/lib/version.ts); its specs run in the
     // server project. Before the **/*.md rule: the first matching rule wins.
     { match: ['reference/**'], triggers: ['lint', 'check', 'unit', 'reference'] },
@@ -323,7 +330,7 @@ export default defineConfig({
       when: ['reference', 'dataset']
     },
     // The replay's committed files are what its commands give from their inputs, and its score
-    // tells the engines made to pass and to fail apart (`selftest`; about 40 seconds in all).
+    // tells the engines made to pass and to fail apart (`selftest`; 44 to 54 seconds in all).
     { label: 'replay:check', run: 'npx tsx replay/cli.ts check', when: ['replay'] },
     { label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 },
     { label: 'test:pipeline', run: 'npm run test:pipeline', when: ['pipeline'] },

@@ -1,0 +1,231 @@
+[
+  {
+    "lot": "4304002",
+    "name": "Pier 80, 501 Cesar Chavez",
+    "byShape": 1490063,
+    "squareFeet": 394000,
+    "squareFeetSource": "https://sfport.com/maritime/cargo-shipping",
+    "stood": true,
+    "why": "Planning's case of 1997 has a warehouse there, of over 120,500 square feet, and the energy reports date three other buildings of the pier to 1967; no page read dates the two sheds, to which the Port gives 224,000 and 170,000 square feet today",
+    "sources": ["datasf-planning-projects, case 1997.086", "reference/data/sizes/energy.json"]
+  },
+  {
+    "lot": "3794028",
+    "name": "Oracle Park",
+    "byShape": 905497,
+    "squareFeet": 800000,
+    "squareFeetSource": "https://www.thorntontomasetti.com/projects/att_park",
+    "stood": true,
+    "why": "the ballpark opened on 31 March 2000; its engineers give an area of 800,000 square feet, and the energy reports 1,230,000 with a wrong year",
+    "sources": ["https://en.wikipedia.org/wiki/Oracle_Park", "reference/data/sizes/energy.json"]
+  },
+  {
+    "lot": "8722003",
+    "name": "UCSF Mission Bay, 600 16th St and 1700 4th St",
+    "byShape": 849344,
+    "stood": null,
+    "why": "UCSF's list has Genentech Hall of 2002, Rutter Center of 2003 and Byers Hall of 2005: only some of it stood",
+    "sources": ["https://realestate.ucsf.edu/buildings-campus-site-july-2026"]
+  },
+  {
+    "lot": "3759042",
+    "name": "Hall of Justice, 850 Bryant, and the jail at 425 7th St",
+    "byShape": 822300,
+    "stood": true,
+    "why": "the hall was built from 1958 to 1960, and the jail on Seventh Street beside it opened in 1994",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Hall_of_Justice_(San_Francisco)",
+      "https://en.wikipedia.org/wiki/San_Francisco_County_Jails"
+    ]
+  },
+  {
+    "lot": "3711019",
+    "name": "PG&E, 245 Market, and Matson, 215 Market",
+    "byShape": 677898,
+    "stood": true,
+    "why": "the first was built from 1923 to 1925, with an annex of 1945, and the second from 1922 to 1924",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pacific_Gas_and_Electric_Company_General_Office_Building_and_Annex",
+      "https://en.wikipedia.org/wiki/Matson_Building"
+    ]
+  },
+  {
+    "lot": "3930A002",
+    "name": "Potrero Center, 2300 16th St",
+    "byShape": 539387,
+    "squareFeet": 231687,
+    "squareFeetSource": "reference/data/sizes/rolls",
+    "stood": true,
+    "why": "the tax rolls of 2007 to 2014 date the lot's buildings from 1968 to 1997 and give the floor; tall shops",
+    "sources": ["reference/data/sizes/rolls"]
+  },
+  {
+    "lot": "3721006",
+    "name": "Salesforce Transit Center",
+    "byShape": 439751,
+    "stood": false,
+    "why": "the old terminal was taken down from December 2010 to September 2011, and the new one opened in August 2018",
+    "sources": ["https://en.wikipedia.org/wiki/Transbay_Terminal"]
+  },
+  {
+    "lot": "1275A030",
+    "name": "374 Parnassus Ave",
+    "byShape": 410293,
+    "stood": null,
+    "why": "no page read names or dates the building at this address",
+    "sources": []
+  },
+  {
+    "lot": "0270039",
+    "name": "Telephone exchange on Pine St",
+    "byShape": 405279,
+    "stood": true,
+    "why": "a permit finished in May 2001 has an office building of 17 stories at 555 Pine St, on this lot, and one filed in June 2002 calls it the Pacific Bell central office",
+    "sources": [
+      "datasf-permits-use, permit 200011095320",
+      "datasf-permits-use, permit 200206058302"
+    ]
+  },
+  {
+    "lot": "3702055",
+    "name": "Federal Building, 90 7th St",
+    "byShape": 402403,
+    "stood": false,
+    "why": "it was begun in 2003 and opened in 2007",
+    "sources": ["https://en.wikipedia.org/wiki/San_Francisco_Federal_Building"]
+  },
+  {
+    "lot": "0810001",
+    "name": "Davies Symphony Hall, 201 Van Ness",
+    "byShape": 394768,
+    "squareFeet": 252000,
+    "squareFeetSource": "https://www.som.com/projects/davies-symphony-hall-san-francisco-war-memorial-and-performing-arts-center/",
+    "stood": true,
+    "why": "the hall was completed in 1980; its architects give its gross floor",
+    "sources": ["https://en.wikipedia.org/wiki/Louise_M._Davies_Symphony_Hall"]
+  },
+  {
+    "lot": "3722080",
+    "name": "140 New Montgomery",
+    "byShape": 360597,
+    "stood": true,
+    "why": "the energy reports date it to 1925",
+    "sources": ["reference/data/sizes/energy.json"]
+  },
+  {
+    "lot": "6958A001",
+    "name": "Balboa High School, 1000 Cayuga Ave",
+    "byShape": 342154,
+    "stood": true,
+    "why": "one page dates its campus to 1931 and another to 1934",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Balboa_High_School_(California)",
+      "https://noehill.com/SF/LANDMARKS/sf205.asp"
+    ]
+  },
+  {
+    "lot": "4591A009",
+    "name": "50 Crisp Rd, Hunters Point",
+    "byShape": 339626,
+    "stood": null,
+    "why": "no page read dates the building at this address",
+    "sources": []
+  },
+  {
+    "lot": "3723115",
+    "name": "720 to 750 Howard St: Yerba Buena Gardens and more",
+    "byShape": 309070,
+    "stood": null,
+    "why": "the gardens and their cafes were finished in 1994, by their permits, and nothing read dates the rest of the shape",
+    "sources": ["datasf-permits-use, permit 9121049"]
+  },
+  {
+    "lot": "3565001",
+    "name": "Everett Middle School, 450 Church St, and Sanchez Elementary, 325 Sanchez St",
+    "byShape": 306333,
+    "stood": true,
+    "why": "Everett was built in 1927 and Sanchez in 1926",
+    "sources": [
+      "https://noehill.com/architects/reid.aspx",
+      "https://sfplanninggis.org/docs/DPRForms/3565001.pdf"
+    ]
+  },
+  {
+    "lot": "7560003",
+    "name": "School at 555 Portola Dr, once McAteer High",
+    "byShape": 299414,
+    "stood": true,
+    "why": "McAteer High School was there from 1973 to 2002",
+    "sources": ["https://en.wikipedia.org/wiki/Academy_of_Arts_%26_Sciences_(San_Francisco)"]
+  },
+  {
+    "lot": "3750087",
+    "name": "AT&T, 611 Folsom St",
+    "byShape": 298720,
+    "stood": true,
+    "why": "a permit finished in February 2002 has a telephone exchange of 9 stories there, and a room of it was at work from 2003",
+    "sources": [
+      "datasf-permits-use, permit 200110171050",
+      "https://en.wikipedia.org/wiki/Room_641A"
+    ]
+  },
+  {
+    "lot": "6949015",
+    "name": "Green light rail yard, Geneva Ave",
+    "byShape": 285783,
+    "squareFeet": null,
+    "stood": true,
+    "why": "the shop building was finished by 27 May 1977; by its shape it is one tall storey, and no source found states its floor",
+    "sources": [
+      "https://www.sfmta.com/blog/elkton-shops-part-2-green-division-and-start-muni-metro"
+    ]
+  },
+  {
+    "lot": "3719003",
+    "name": "Salesforce Transit Center",
+    "byShape": 271286,
+    "stood": false,
+    "why": "the old terminal was taken down from December 2010 to September 2011, and the new one opened in August 2018",
+    "sources": ["https://en.wikipedia.org/wiki/Transbay_Terminal"]
+  },
+  {
+    "lot": "5280001",
+    "name": "Southeast Treatment Plant, 1701 Jerrold Ave",
+    "byShape": 261470,
+    "stood": null,
+    "why": "permits from 1983 on are of parts of the plant, and nothing read says which parts of the shape stood",
+    "sources": ["datasf-permits-use, permit 8313340S"]
+  },
+  {
+    "lot": "3751411",
+    "name": "788 Harrison St",
+    "byShape": 231727,
+    "stood": true,
+    "why": "the energy reports date it to 2000",
+    "sources": ["reference/data/sizes/energy.json"]
+  },
+  {
+    "lot": "9900274",
+    "name": "Ferry Building",
+    "byShape": 212879,
+    "stood": true,
+    "why": "it opened in 1898, and again in 2003 after its restoration",
+    "sources": ["https://en.wikipedia.org/wiki/San_Francisco_Ferry_Building"]
+  },
+  {
+    "lot": "5589A003",
+    "name": "801 Toland St",
+    "byShape": 208838,
+    "stood": null,
+    "why": "no page read dates the large shed there",
+    "sources": []
+  },
+  {
+    "lot": "0452002",
+    "name": "Ghirardelli Square, 900 North Point St",
+    "byShape": 207986,
+    "stood": true,
+    "why": "later tax rolls date the lot's buildings to 1900 and 1912",
+    "sources": ["reference/data/sizes/rolls"]
+  }
+]

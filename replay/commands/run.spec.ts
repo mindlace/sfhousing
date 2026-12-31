@@ -73,10 +73,13 @@ vi.mock('../engines', async () => {
 });
 vi.mock('../guesses/readings', async (original) => {
   const runs = (id: string) => ({ id, cells: new Map(), cannotSay: [] });
+  const line = 'work/authorised-all';
+  const fit = { line, constant: 1200, lastYear: 0.1, officeVacancy: -34, errors: [] };
   return {
     ...(await original<typeof import('../guesses/readings')>()),
     keptGuesses: () => [runs('record-years'), runs('pace-model')],
-    paceTerms: () => []
+    paceTerms: () => [],
+    workTerms: () => ({ fit, without: [{ ...fit, lastYear: -0.1 }] })
   };
 });
 vi.mock('../market/recorded', () => ({
@@ -116,7 +119,15 @@ vi.mock('../start/state', () => ({
     rollYear: 2007,
     lots: [],
     underWay: [],
-    counts: { buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 }
+    jobsUnderWay: Array.from({ length: 3 }, () => ({ job: { events: [] }, floor: null })),
+    office: {
+      ...{ day: '2005-01-01', lostSqft: 0, approved: [] },
+      ...{ smallSqft: 314_714, largeSqft: 385_861 }
+    },
+    counts: {
+      ...{ buildingsUnderWay: 0, carriedBack: 0, fromPlanning: 0, noSize: 0 },
+      floor: { recorded: 3, heldBack: 5, none: 2, plans: 0, jobs: 1, jobsHeldBack: 1 }
+    }
   })
 }));
 vi.mock('./start-check', () => ({ startComparison: () => ({ gap: 0.5, causes: [] }) }));
@@ -147,6 +158,20 @@ describe('run', () => {
     expect(`${got.out}\n`).toBe(written('tried-3-seeds.txt'));
     expect(got.out).toContain('seeds 1 to 3');
     expect(JSON.parse(written('tried-3-seeds.json'))).toMatchObject({ engine: 'tried', seeds: 3 });
+  });
+
+  it('says what the start has of floor and of office space', async () => {
+    const got = await ran('tried', '--seeds', '2', '--json');
+    const { floor, office } = JSON.parse(got.out).start;
+    expect(floor[0]).toEqual({ what: 'buildings', known: 3, heldBack: 5, notKnown: 2 });
+    expect(floor[1]).toMatchObject({ known: 1, heldBack: 1, notKnown: 1 });
+    expect(office).toEqual({ smallSqft: 314_714, largeSqft: 385_861 });
+  });
+
+  it('fits the model of work space from the January before the window', async () => {
+    const got = await ran('tried', '--seeds', '2');
+    expect(got.out).toMatch(/\n {2}authorised-all +1200 .*-34 \(-34 to -34\)\n/);
+    expect(got.out).toContain('Change sign when years are left out: last year (authorised-all).');
   });
 
   it("sets the engine's totals beside the record's, in parts if it reads the city", async () => {

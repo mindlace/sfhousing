@@ -1,10 +1,15 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { allLines } from '../measures';
+import { exactly, floorOf } from '../lib/floor';
+import { seeded } from '../lib/random';
+import { allLines, measure } from '../measures';
 import { AFFORDABLE_GROUPS } from '../measures/affordable';
 import { irregularityOf } from '../measures/irregularity';
 import type { Runs } from '../score/score';
 import { building, CONTEXT, historyOf } from '../test/make';
-import { recordYearsGuess } from './years';
+import { theRecord } from '../record/sites';
+import { job } from '../test/work';
+import { drawnLines, recordYearsGuess, yearDraws } from './years';
 
 const YEARS = Array.from({ length: 21 }, (_, i) => 2005 + i);
 const SEEDS = [1, 2, 3, 4, 5];
@@ -152,4 +157,132 @@ describe('irregularity of buildings of different sizes', () => {
         expect(lines).toContain(`${irregularity}homes-${step}`);
       }
   });
+});
+
+/**
+ * Year `i` authorises, and completes two years on, an office of `1000 (i + 1)` square feet, one of
+ * 500, and a hotel of `100 (i + 1)`; and an office of `10 (i + 1)` is made homes.
+ */
+const working = historyOf(
+  YEARS.flatMap((year, i) => {
+    const events = { authorised: `${year}-03-01`, completed: `${year + 2}-05-01` };
+    return [
+      building({ events, floor: floorOf({ office: 1000 * (i + 1) }) }),
+      building({ events, floor: floorOf({ office: 500 }) }),
+      building({ events, floor: floorOf({ hotel: 100 * (i + 1) }) })
+    ];
+  }),
+  {
+    jobs: YEARS.map((year, i) =>
+      job({
+        events: { completed: `${year}-06-01` },
+        moved: [{ from: 'office', to: 'housing', size: exactly(10 * (i + 1)) }]
+      })
+    )
+  }
+);
+
+describe('work space in the record’s own years', () => {
+  const got = recordYearsGuess(working, CONTEXT, SEEDS);
+  /** The place in the record, 0 for 2005, of the year each run draws for each year. */
+  const drawn = SEEDS.map((seed) => {
+    const drawnOf = yearDraws(YEARS, YEARS, seeded(seed));
+    return (year: number) => drawnOf(year, YEARS) - 2005;
+  });
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+  it('takes the value of the year drawn, by year', () => {
+    SEEDS.forEach((_, run) => {
+      expect(valuesOf(got, 'work/authorised-office', run)).toEqual(
+        YEARS.map((year) => 1000 * (drawn[run](year) + 1) + 500)
+      );
+      expect(valuesOf(got, 'work/completed-all', run)).toEqual(
+        YEARS.map((year) => {
+          const at = drawn[run](year) - 2;
+          return at < 0 ? 0 : 1100 * (at + 1) + 500;
+        })
+      );
+    });
+  });
+
+  it('gives a group the mean of the years it drew', () => {
+    const groups: [string, number[]][] = [
+      ['2005 to 2009', YEARS.slice(0, 5)],
+      ['2010 to 2014', YEARS.slice(5, 10)],
+      ['2015 to 2019', YEARS.slice(10, 15)],
+      ['2020 to 2025', YEARS.slice(15)]
+    ];
+    SEEDS.forEach((_, run) => {
+      const at = (line: string, cell: string) => got.cells.get(`${line}|${cell}`)![run];
+      for (const [cell, years] of groups) {
+        const places = years.map(drawn[run]);
+        expect(at('work/authorised-hotel', cell)).toBeCloseTo(
+          mean(places.map((i) => 100 * (i + 1))),
+          8
+        );
+        // What was authorised near the end of the record is completed after it, in no year.
+        expect(at('work/completed-hotel', cell)).toBeCloseTo(
+          mean(places.map((i) => (i < 2 ? 0 : 100 * (i - 1)))),
+          8
+        );
+        expect(at('work/office-to-homes', cell)).toBeCloseTo(
+          mean(places.map((i) => 10 * (i + 1))),
+          8
+        );
+      }
+    });
+  });
+
+  it('reads irregularity from the drawn years, with their own squared sizes', () => {
+    SEEDS.forEach((_, run) => {
+      const places = YEARS.map(drawn[run]);
+      const office = places.map((i) => 1000 * (i + 1));
+      const cases = [
+        ['office', (i: number) => office[i] ** 2 + 500 ** 2],
+        ['all', (i: number) => office[i] ** 2 + 500 ** 2 + (100 * (places[i] + 1)) ** 2]
+      ] as const;
+      for (const [use, squares] of cases) {
+        const want = irregularityOf(
+          valuesOf(got, `work/authorised-${use}`, run),
+          mean(places.map((_, i) => squares(i)))
+        );
+        const at = (cell: string) =>
+          got.cells.get(`work/irregular-${use}-authorised|${cell}`)![run];
+        expect(at('variance-ratio')).toBeCloseTo(want.varianceRatio!, 10);
+        expect(at('year-on-year')).toBeCloseTo(want.yearOnYear!, 10);
+        expect(at('follows-last')).toBeCloseTo(want.followsLast!, 10);
+      }
+    });
+  });
+
+  it('measures its other lines on moved projects', () => {
+    const cells = [...got.cells.keys()];
+    expect(cells).toContain('work/largest-share|10%');
+    expect(cells.filter((key) => key.startsWith('work/time-') && key.includes('began'))).toEqual(
+      []
+    );
+  });
+});
+
+describe('the committed record', () => {
+  const { history, context } = theRecord(resolve(import.meta.dirname, '../..'));
+
+  it('draws each line of homes the same whether or not the record says floor', () => {
+    const seeds = Array.from({ length: 100 }, (_, i) => i + 1);
+    // Every line of work space needs floor, so without it only the others are left.
+    const without = { ...history, cannotSay: [...history.cannotSay, 'floor-area' as const] };
+    const was = drawnLines(without, context, seeds).cells;
+    const is = drawnLines(history, context, seeds).cells;
+    expect([...was.keys()].filter((key) => key.startsWith('work/'))).toEqual([]);
+    expect(was.size).toBeGreaterThan(300);
+    expect([...is].filter(([key]) => !key.startsWith('work/'))).toEqual([...was]);
+  }, 60_000);
+
+  it('has every line of work space by year in all the years, so none draws again', () => {
+    const work = new Set(allLines().flatMap((l) => (l.family === 'work' && l.yearly ? l.id : [])));
+    const held = measure(history, { ...context, ranges: false }).filter(
+      (r) => work.has(r.line) && r.value !== null
+    );
+    expect(held).toHaveLength(work.size * 21);
+  }, 60_000);
 });
