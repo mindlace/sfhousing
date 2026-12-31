@@ -196,6 +196,28 @@ describe('BridgeBuilder shapes', () => {
     expect(new Set(mesh.thin.leastPx)).toEqual(new Set([1]));
   });
 
+  it('a flat bar is widened as far one way as the other', () => {
+    const { positions, thin } = made('truss', (b) =>
+      b.bar(
+        [
+          [0, 0, 0],
+          [10, 0, 0]
+        ],
+        0.9,
+        0.4
+      )
+    );
+    // as the shader moves a vertex, for a least width of 6 m
+    const widened = Array.from({ length: positions.length / 3 }, (_, v) => {
+      const grow = 3 / thin.axis[v * 4 + 3];
+      return [0, 1, 2].map((c) => positions[v * 3 + c] + thin.axis[v * 4 + c] * (grow - 1));
+    });
+    const most = (c: number) => Math.max(...widened.map((at) => Math.abs(at[c])));
+    expect(most(2)).toBeCloseTo(3, 5);
+    // 0.25 past it: what the wide side is wider than the thin one, half
+    expect(most(1)).toBeCloseTo(3.25, 5);
+  });
+
   it('a solid part has no thin data', () => {
     const mesh = made('solid', (b) => {
       b.box([0, 1], [0, 1], [0, 1]);
@@ -288,16 +310,19 @@ describe('BridgeBuilder shapes', () => {
     expect(() => made('solid', (b) => b.tube(path, 0.5))).toThrow('bridge part one: ');
   });
 
-  it.each<[string, Point[], (b: BridgeBuilder, path: Point[]) => void]>([
-    ['a bar bent', BENT, (b, path) => b.bar(path, 0.9, 0.6)],
-    ['a bar turned', TURNED, (b, path) => b.bar(path, 0.9, 0.6)],
-    ['a tube bent', BENT, (b, path) => b.tube(path, 0.3)],
-    ['a tube turned', TURNED, (b, path) => b.tube(path, 0.3)]
-  ])('%s has every vertex less its offset on a node', (_, path, draw) => {
+  // the wide side of a flat bar is 0.15 past its thin one's; a mitre stretches that a little
+  it.each<[string, Point[], number, (b: BridgeBuilder, path: Point[]) => void]>([
+    ['a bar bent', BENT, 0.151, (b, path) => b.bar(path, 0.9, 0.6)],
+    ['a bar turned', TURNED, 0.17, (b, path) => b.bar(path, 0.9, 0.6)],
+    ['a square bar bent', BENT, 1e-5, (b, path) => b.bar(path, 0.6, 0.6)],
+    ['a square bar turned', TURNED, 1e-5, (b, path) => b.bar(path, 0.6, 0.6)],
+    ['a tube bent', BENT, 1e-5, (b, path) => b.tube(path, 0.3)],
+    ['a tube turned', TURNED, 1e-5, (b, path) => b.tube(path, 0.3)]
+  ])('%s has every vertex less its offset on a node', (_, path, within, draw) => {
     const mesh = made('brace', (b) => draw(b, path));
     for (const at of axisOf(mesh)) {
       const off = path.map((node) => Math.hypot(...node.map((v, c) => v - at[c])));
-      expect(Math.min(...off)).toBeLessThan(1e-5);
+      expect(Math.min(...off)).toBeLessThan(within);
     }
     const halves = mesh.thin.axis.filter((_, i) => i % 4 === 3);
     expect(new Set(halves)).toEqual(new Set([Math.fround(0.3)]));
