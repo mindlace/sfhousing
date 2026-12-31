@@ -75,11 +75,35 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "All wings of the hospital, their heights, the bent north building with its tower and the raised link to the south block match the points and the photo. The patches are roof machines and small penthouses (3, 4, 7 to 19), an outside stair (2), a strip about 2 m deep at the edge of the north-east block (1), a notch at a roof step (5) and a sunk machine well (6), all small on a building of this size.",
+    "date": "2026-12-31",
+    "why": "The hospital's south block with its set-back top storey, the link over the road, the middle block, the bent north wing with its tower, the north-east wings and the small east building all stand where the points and photos have them, much nearer than today's shape. The annex of 2025 at the south-west corner is there, its height a guess (patch 1); the low roof left out in the 3 m slot between two wings (patch 2) cannot be seen from the street, patches 3 and 4 are strips about 2 m wide at a wall, and the rest are roof plant, ducts and small roof steps.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 116.81,
+        "bounds": [
+          -76.6,
+          -76.92,
+          -63.85,
+          -68.42
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 54.81,
+        "bounds": [
+          35.65,
+          56.58,
+          50.9,
+          71.83
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.88
+        }
+      },
       {
         "kind": "missing",
         "areaM2": 13.5,
@@ -91,21 +115,21 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.97
+          "share": 0.95
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.94,
+        "areaM2": 8.69,
         "bounds": [
           68.65,
           71.58,
           71.9,
-          74.62
+          74.64
         ],
         "named": {
           "what": "open_ground",
-          "share": 0.6
+          "share": 0.57
         }
       },
       {
@@ -119,7 +143,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.65
+          "share": 0.75
         }
       },
       {
@@ -133,7 +157,21 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.87
+          "share": 0.89
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.81,
+        "bounds": [
+          26.9,
+          55.33,
+          31.15,
+          60.33
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.79
         }
       },
       {
@@ -148,27 +186,13 @@
       },
       {
         "kind": "extra",
-        "areaM2": 13.38,
+        "areaM2": 13.06,
         "bounds": [
           -44.35,
           -63.42,
-          -41.66,
+          -41.64,
           -58.67
         ]
-      },
-      {
-        "kind": "missing",
-        "areaM2": 16.88,
-        "bounds": [
-          27,
-          55.18,
-          31.31,
-          59.83
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.8
-        }
       },
       {
         "kind": "missing",
@@ -181,7 +205,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.99
+          "share": 1
         }
       },
       {
@@ -195,14 +219,14 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.86
+          "share": 0.79
         }
       },
       {
         "kind": "missing",
-        "areaM2": 14.75,
+        "areaM2": 15.31,
         "bounds": [
-          -27.35,
+          -27.38,
           36.58,
           -23.1,
           40.08
@@ -223,21 +247,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.94
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 12.81,
-        "bounds": [
-          -61.35,
-          60.08,
-          -57.1,
-          64.08
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.97
+          "share": 0.95
         }
       },
       {
@@ -251,7 +261,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.9
+          "share": 0.87
         }
       },
       {
@@ -265,7 +275,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.97
+          "share": 0.96
         }
       },
       {
@@ -279,7 +289,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.81
+          "share": 0.84
         }
       },
       {
@@ -293,7 +303,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.7
+          "share": 0.59
         }
       },
       {
@@ -307,7 +317,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.9
+          "share": 0.89
         }
       },
       {
@@ -321,7 +331,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.95
+          "share": 0.94
         }
       },
       {
@@ -335,12 +345,12 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.91
+          "share": 0.89
         }
       }
     ],
     "hashes": {
-      "shape": "69906e0d6b5250d0381255fd958c836ab810768a9960cc816ac4ba32cb0a7684",
+      "shape": "32ff4165a6c3dd86e5d56e3e61e50efc4c776fed8f1279cdfcd7e202d32b7906",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "points": "db3fe8b1c7d7af9e0d6847bf7e27e909037e75e9f9d0ee703771691aba50ba09"
     }
