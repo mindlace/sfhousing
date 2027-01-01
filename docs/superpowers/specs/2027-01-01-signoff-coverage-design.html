@@ -105,7 +105,7 @@
         <li>The workflow no longer posts <code>chreode/signoff</code> on release pull requests.</li>
         <li>A release pull request always changes <code>.release-please-manifest.json</code>. That file triggers the browser step.</li>
         <li>On a release branch the browser step is the full set, whatever changed. The config reads this from the branch's name, not from the changed files: a second signoff on one branch sees only what <code>main</code> brought since the first.</li>
-        <li>Whoever releases runs <code>npm run signoff</code> on the release branch, then merges at once. If <code>main</code> moved meanwhile, signoff runs again first. release-please rewrites the branch only for some kinds of commit, so the old status can still show; <code>deploy.md</code> says to compare the branch with <code>main</code> before merging.</li>
+        <li>Whoever releases runs <code>npm run signoff</code> on the release branch, then merges. If <code>main</code> moves first, GitHub refuses the merge, because <code>main</code>'s rules ask for an up-to-date branch, and signoff runs again.</li>
       </ol>
       <p><code>npm run signoff -- --full</code> also runs the full set, for a branch that wants it. The full set replaces the short one when both are due.</p>
       <p>When the full set fails on a release, the release waits for a fix on <code>main</code>. Several merges may lie between two releases, so finding the one that broke it can take a bisect.</p>
