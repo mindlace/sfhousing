@@ -299,6 +299,24 @@ describe('check', () => {
     );
   });
 
+  it("fails a top the far zooms lose on a replaced building's lot, lower than the shape's", async () => {
+    const plain = [box(-3, -3, 0, 3, 3, 20), box(-12.5, -9, 0, -3, 9, 7)];
+    const site = await siteOf(db, 'b14', ['b13']);
+    const faultsOf = async (solids: ShapeSolid[]) => {
+      const file = await fileOf('b14', ['3512014'], { solids });
+      file.frame.angle = 0;
+      file.replaces = [{ bid: 'b13', alsoOn: ['3512013'] }];
+      const { lines } = await checkShape(db, file, site, []);
+      return lines.filter((l) => l.includes('at zoom'));
+    };
+    expect(await faultsOf(plain)).toEqual([]);
+    // V43 judges the row of b13 alone. The post stands between zoom 12's grid points, as above.
+    const post = box(-8.55, -0.8, 6, -8.25, -0.5, 10);
+    expect(await faultsOf([...plain, post])).toEqual([
+      '  FAULT the top at 10 m of the part on lot 3512013 is lost at zoom 12: the map would draw the part 7 m high there (make the part wider, or leave it out)'
+    ]);
+  });
+
   it('asks for a look at a roof over a court, and not at an open one', async () => {
     // b06 is 8 by 20 m round a court of 2 by 6, 12 degrees off its frame
     const outline = [

@@ -137,7 +137,7 @@ export function describeTowerFiles(part: number, parts: number): void {
       expect(pieceFaults(lots, solids, await meshOf(file), model)).toEqual([]);
       const { built: b } = model;
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
-      expect(farFaults(b.pieces)).toEqual([]);
+      expect(farFaults(file, b.pieces)).toEqual([]);
     });
   });
 }

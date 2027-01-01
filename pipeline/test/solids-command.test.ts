@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs';
@@ -15,7 +16,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
-import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
+import {
+  canonicalJson,
+  rawPath,
+  readLock,
+  sha256File,
+  writeLock,
+  type LockEntry
+} from '../lib/lock';
+import { BOXES_ID } from '../lib/lidar/artifact';
 import { frontFromBlobs } from '../lib/front-kit/blob';
 import { wholeOf } from '../lib/front-kit/join';
 import { FRONTS_FILES, FRONTS_ID } from '../lib/fronts/artifact';
@@ -1372,6 +1381,41 @@ describe('hand-made towers', () => {
       const last = await run();
       expect(last.made).toEqual([line('solids', n, 0)]);
       expect(last.shas).toEqual(first.shas);
+    });
+
+    it('makes a model again when the lot of a building it replaces changes', async () => {
+      const { c, run } = start();
+      const file = await tower(replacing);
+      const first = await run([file]);
+
+      // lot 3512013 loses a metre at its west side, which no building reaches
+      const lock = readLock(c.lockPath);
+      const parcels = lock.sources.find((s) => s.id === 'datasf-parcels')!;
+      const was = solidsInputsOf(lock, null, '', '').sources['datasf-parcels'];
+      const page = rawPath(c.rawDir, parcels.files[0], true);
+      const lots = JSON.parse(readFileSync(page, 'utf8')) as {
+        features: { properties: { blklot: string }; geometry: { coordinates: number[][][] } }[];
+      };
+      const { geometry } = lots.features.find((f) => f.properties.blklot === '3512013')!;
+      const west = Math.min(...geometry.coordinates[0].map(([x]) => x));
+      for (const point of geometry.coordinates[0]) if (point[0] < west + 1e-6) point[0] += 1e-5;
+      writeFileSync(page, JSON.stringify(lots));
+      parcels.files[0].sha256 = await sha256File(page);
+      parcels.files[0].bytes = statSync(page).size;
+      // the outlines and the boxes come out the same: only what they name of their sources is new
+      const now = solidsInputsOf(lock, null, '', '').sources['datasf-parcels'];
+      for (const id of [OUTLINES_ID, BOXES_ID]) {
+        const entry = lock.sources.find((s) => s.id === id)!;
+        entry.upstreamVersion = entry.upstreamVersion.replace(was.slice(0, 12), now.slice(0, 12));
+      }
+      writeLock(c.lockPath, lock);
+
+      const second = await run([file]);
+      expect(second.made.slice(0, 2)).toEqual([
+        expect.stringMatching(/^solids: /),
+        line('solids-models', 0, 1)
+      ]);
+      expect(second.buildings).toEqual(first.buildings);
     });
 
     it('makes one model again when a corner of it moves, and no plain shape', async () => {

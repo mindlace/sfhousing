@@ -852,12 +852,13 @@ describe('the faults of the pieces', () => {
 });
 
 describe('what the far zooms lose', () => {
+  const file = { bid: 'own', lots: ['west', 'east', 'far'] };
   /** A square box between two z15 grid lines, each way, as a finished piece. */
   const between = (from: number, to: number): SolidMesh =>
     snapModel(placed(boxMesh(from * UNIT, from * UNIT, to * UNIT, to * UNIT)));
 
   it('is nothing of a plain box', () => {
-    expect(farFaults(new Map([['west', between(0, 40)]]))).toEqual([]);
+    expect(farFaults(file, new Map([['west', between(0, 40)]]))).toEqual([]);
   });
 
   it('names the lot of a piece they leave nothing of', () => {
@@ -866,10 +867,10 @@ describe('what the far zooms lose', () => {
       ['west', between(-40, 4)],
       ['east', between(4, 5)]
     ]);
-    expect(farFaults(pieces).map((f) => f.line)).toEqual([
+    expect(farFaults(file, pieces).map((f) => f.line)).toEqual([
       'the piece on lot east is lost at zoom 12: nothing of it is wide enough to draw'
     ]);
-    expect(farFaults(new Map([...pieces, ['far', EMPTY_MESH]]))).toHaveLength(1);
+    expect(farFaults(file, new Map([...pieces, ['far', EMPTY_MESH]]))).toHaveLength(1);
   });
 });
 
