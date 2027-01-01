@@ -185,12 +185,12 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 
 `jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2|3 --out <dir>` makes the packets of a set, `<dir>/case-01` and on, in a copy of the tree, 6 at once and in about two minutes. Sets 1 and 2 are of the verdict and have 40 cases; [set 3](#set-3-the-outline-and-the-newest-photo) is of the outline and has 32. No building is twice in a set, and only `427bb0ab` is in both 1 and 2, whose cases are:
 
-| Cases | What                                                                                                                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 20    | damaged: 4 walls 2 m in, 5 parts gone, 4 roofs made flat, 3 blocks added, 2 walls 1.7 to 1.9 m over a neighbour, 2 thin walls 4 m past the building's end (`damaged` in `scripts/assay-damage.ts`, `copies` and `made` in `scripts/review-cases.json`) |
-| 9     | sound, one of them too low for a wall error                                                                                                                                                                                                            |
-| 10    | accepted by the owner, two of them with set-back walls under eaves                                                                                                                                                                                     |
-| 1     | `427bb0ab`, rejected by the owner for its look                                                                                                                                                                                                         |
+| Cases | What                                                                                                                                                                                                                                                           |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 20    | damaged: 4 walls 2 m in, 5 parts gone, 4 roofs made flat, 3 blocks added, 2 walls 1.7 to 1.9 m over a neighbour, 2 thin walls 3.7 and 4 m past the building's end (`damaged` in `scripts/assay-damage.ts`, `copies` and `made` in `scripts/review-cases.json`) |
+| 9     | sound, one of them too low for a wall error                                                                                                                                                                                                                    |
+| 10    | accepted by the owner, two of them with set-back walls under eaves                                                                                                                                                                                             |
+| 1     | `427bb0ab`, rejected by the owner for its look                                                                                                                                                                                                                 |
 
 - **The draw** is by the seed `blind-<set>`, whatever the text tells: a copy whose damage has no line in `review.txt` stays in. Out are copies whose guesses name what is gone (`notBlind`) and those of `NO_CASE` in the script, each with its reason: two that the mesh check refuses and one that is no roof. One whose damage no picture shows would go there too: look at each damaged one of a new set before it is used. No two buildings of a set are within 200 m of each other, so none shows in another's packet.
 - **The order** is by the seed too: the first in which no four of a kind follow each other and each reader's eight cases have three to five damaged ones.
@@ -231,6 +231,13 @@ The order is the first by the seed in which each reader's eight have two to four
 
 What is said of the outlines of the 8 changed ones is printed and not marked.
 
+**How the cases were picked**, on 31 December 2026, on the outlines of `building-outlines`. Each was looked at in `sheet.png` and both photos.
+
+- **`outlineMisses`**: from `pipeline/outlines/to-draw.tsv`, where the slices show open ground taken in at a side, 4 to 40 m deep, or a side 2 to 4 m off. A court, a deck or a low terrace is no case, since the instructions do not count it.
+- **`outlineFits`**: none that `to-draw.tsv` names. The points' plan at 3 or 5 m over the ground goes at most 0.5 m past the outline but for 40 m² or less, and no side lies over a metre off in the slices. The photo alone misled the first time.
+- **`changed`**: the model still shows the older state, and the photo of 2025 another building or a whole part gone or new. One whose model was made again since is no case.
+- **When the outlines change**, or a shape of the lists is made again, look at the lists again. A test fails when `to-draw.tsv` no longer names an outline that misses, or names one that fits; that a model still shows the older state is checked by nobody.
+
 **How an outline is changed** (`scripts/assay-outline.ts`). The assayer reads the outlines of the locked `building-outlines` and finds the file by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
 
 - **The boxes and roof fits stay as they were**, and the copy's lock says that they are of the changed outlines. So the plain shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
@@ -258,7 +265,7 @@ Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today
 - **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
 - **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
 - **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
-- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too. The result above is of Overture's outlines. Since `building-outlines` took their place, three of the six `outlineMisses` have another outline (`7347e35d`, `c0f3d19d`, `0500324f`) and `db06fba4` has moved 3.7 m; nobody has looked at the lists again. Two of the `changed` have no model any more (`gone` in the same file), so set 3 cannot be made again before two others take their place.
+- **The result above is of other cases.** It is of Overture's outlines and of instructions that called the plain shape by another name. Since then `building-outlines` took their place and the lists were picked anew (see [set 3](#set-3-the-outline-and-the-newest-photo)); nobody has judged the new ones yet. In set 2 the thin wall of `bebcf9a0` is 0.3 m shorter than it was: the outline moved 1.1 m, and the old one went over 2 m past the lots, which is a fault.
 
 What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 
