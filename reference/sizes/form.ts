@@ -15,6 +15,8 @@ export const SIZE_SOURCES = [
   'shape-share',
   'footprint',
   'footprint-share',
+  /** What the permit's form says by itself: that the thing is a garage, and holds no floor. */
+  'form',
   // a use of it
   'office-allocation',
   'words',
@@ -37,7 +39,7 @@ export interface Amount {
   source: SizeSource;
   /** Of a use or a move that takes a building's whole total: what gave that total. */
   basis?: SizeSource;
-  /** Ids of history figures, answers, or lot:<id>. */
+  /** Ids of history figures, answers, lot:<id>, or form:<thing>. */
   from: string[];
 }
 export type ByUse = Partial<Record<FloorUse, Amount>>;
@@ -135,6 +137,12 @@ export interface LotShape {
   high: number;
 }
 
+/** Square feet and homes on a roll. */
+export interface RollFloor {
+  floor: number;
+  homes: number;
+}
+
 export interface RollRun {
   lot: string;
   first: number;
@@ -142,6 +150,12 @@ export interface RollRun {
   floor: number;
   built: number;
   builtFirst: number;
+  /**
+   * The floor and homes of the parcels by the year each was built, `0` where the roll has none. A
+   * house or condominium with no count of homes on the roll is one here. Left out where `built`,
+   * `floor` and `homes` say the same.
+   */
+  byYear?: Record<string, RollFloor>;
   stories: number;
   homes: number;
   parcels: number;
@@ -330,6 +344,7 @@ export const rollRunSchema: z.ZodType<RollRun> = z.strictObject({
   floor: number,
   built: z.number(),
   builtFirst: z.number(),
+  byYear: z.record(z.string(), z.strictObject({ floor: number, homes: number })).optional(),
   stories: number,
   homes: number,
   parcels: number,

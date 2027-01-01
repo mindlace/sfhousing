@@ -3,11 +3,12 @@
 import type { MultiPoly } from '../../geom.js';
 import { OUTLINES } from '../../outlines-config.js';
 import type { Duck } from '../duck.js';
-import type { LidarMosaic } from '../lidar/mosaic.js';
+import { keepEach } from '../kept.js';
 import { seenHash, type OutlineAnswer, type SourceOutline } from './answers.js';
 import type { ChoiceInput } from './choose.js';
-import { groundOfGroup, medianHeight, type GroupGround } from './ground.js';
+import { medianHeight, type GroupGround } from './ground.js';
 import { buildingsOf, type OutlineGroup } from './groups.js';
+import { groundInput, groundWork, windowAt, type Survey } from './kept.js';
 import type { Placed } from './placing.js';
 import { byText, inTileOrder, loadShapes, nearPairs } from './shared-ground.js';
 import { extentOf, type Outlines } from './sources.js';
@@ -25,11 +26,11 @@ const largeOf = (g: OutlineGroup, city: Outlines): string[] =>
   g.city.filter((id) => city.get(id)!.areaM2 >= OUTLINES.smallCityM2);
 
 /** The ground of every group with an Overture outline and a City one that counts. */
-function groundByGroup(
-  lidar: LidarMosaic | null,
+async function groundByGroup(
+  { lidar, keeper, code }: Survey,
   { groups, common, ...placed }: Placed,
   city: Outlines
-): Map<number, GroupGround> {
+): Promise<Map<number, GroupGround>> {
   const both = groups.filter((g) => g.overture.length > 0 && largeOf(g, city).length > 0);
   // the City's pieces of any other group with an Overture outline draw nothing
   const isDrawn = new Set(both.concat(groups.filter((g) => g.overture.length === 0)));
@@ -50,19 +51,18 @@ function groundByGroup(
   }
   const shapes = (side: 'city' | 'overture', ids: Iterable<string>): MultiPoly[] =>
     [...ids].map((id) => placed[side].get(id)!);
-  const ground = new Map<number, GroupGround>();
-  for (const g of inTileOrder(both, (g) => placed.overture.get(g.overture[0])!)) {
-    const own = { city: shapes('city', g.city), overture: shapes('overture', g.overture) };
-    const others = foreignOf(g);
-    ground.set(
-      g.id,
-      groundOfGroup(lidar?.window(extentOf([...own.city, ...own.overture])) ?? null, own, {
-        city: shapes('city', others.city),
-        overture: shapes('overture', others.overture)
-      })
-    );
+  function* items() {
+    for (const g of inTileOrder(both, (g) => placed.overture.get(g.overture[0])!)) {
+      const own = { city: shapes('city', g.city), overture: shapes('overture', g.overture) };
+      const { city, overture } = foreignOf(g);
+      const others = { city: shapes('city', city), overture: shapes('overture', overture) };
+      yield { id: g.overture[0], input: groundInput(lidar, own, others) };
+    }
   }
-  return ground;
+  const made = await keepEach(keeper, {
+    ...{ step: 'outline-ground', code, items: items(), work: groundWork(lidar) }
+  });
+  return new Map(both.map((g) => [g.id, made.read(g.overture[0])]));
 }
 
 /** `buildingsOf` for the groups with several City pieces, by their main lots and who touches. */
@@ -108,7 +108,7 @@ async function buildingsByGroup(
 /** Everything but `answers` is read from the placed outlines. */
 export async function choiceInput(
   db: Duck,
-  lidar: LidarMosaic | null,
+  survey: Survey,
   placed: Placed,
   city: Outlines,
   answers: readonly OutlineAnswer[],
@@ -124,13 +124,13 @@ export async function choiceInput(
   const sharedOf = (id: string): number => sharedM2.get(id) ?? 0;
   return {
     groups: placed.groups,
-    ground: groundByGroup(lidar, placed, city),
+    ground: await groundByGroup(survey, placed, city),
     answers,
     seen: (g) => seenHash(g.overture.map(published.overture), largeOf(g, city).map(published.city)),
     buildings: await buildingsByGroup(db, placed, city, sharedOf),
     heightM: (id) => {
       const outline = placed.city.get(id)!;
-      return medianHeight(lidar?.window(extentOf([outline])) ?? null, outline);
+      return medianHeight(windowAt(survey.lidar, extentOf([outline])), outline);
     },
     mostShared: (g) => [...g.overture].sort((a, b) => sharedOf(b) - sharedOf(a) || byText(a, b))[0],
     cityAreaM2: new Map([...city].map(([id, { areaM2 }]) => [id, areaM2]))

@@ -1487,11 +1487,12 @@ describe('writeMeshTiles on the mini with towers', () => {
   let db: Duck;
   /**
    * The mini's artifact with two towers: b06 on lot 3512006 beside besri, its part on no lot
-   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it, and
-   * `reason` why b14's shape is not drawn.
+   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it,
+   * `reason` why b14's shape is not drawn, and `carried` replaced buildings whose rows draw a part
+   * of a model.
    */
   async function writeWith(
-    change: { buildings?: string; pieces?: string; reason?: string } = {},
+    change: { buildings?: string; pieces?: string; reason?: string; carried?: string[] } = {},
     outDir: string = dir
   ) {
     const buildingsInput = join(outDir, BUILDINGS_INPUT);
@@ -1512,9 +1513,10 @@ describe('writeMeshTiles on the mini with towers', () => {
     const isEmpty = `(bid = 'b01' OR (bid = 'b06' AND parcel_id IS NULL) OR parcel_id = '3512010')`;
     const kept = (column: string) => `CASE WHEN ${isEmpty} THEN ''::BLOB ELSE ${column} END`;
     const count = `(CASE WHEN ${isEmpty} THEN 0 ELSE triangles END)`;
+    const carried = `bid IN (${(change.carried ?? []).map((bid) => `'${bid}'`).join() || 'NULL'})`;
     await db.run(`
       COPY (SELECT * REPLACE (
-              ${method} AS method,
+              CASE WHEN ${carried} THEN 'modelled' ELSE ${method} END AS method,
               bid = 'b01' AS replaced, ${change.pieces ?? count} AS triangles,
               ${kept('vertices')} AS vertices, ${kept('indices')} AS indices)
             FROM read_parquet('${mini.pieces}'))
@@ -1683,6 +1685,28 @@ describe('writeMeshTiles on the mini with towers', () => {
           );
       }
     }
+  });
+
+  it('counts a replaced building that draws a part of its model as replaced alone', async () => {
+    // b02 was made of prisms and b03 from its fit; each row now holds a part of b10's model
+    const { counts } = await writeWith({ carried: ['b02', 'b03'] });
+    expect(counts).toMatchObject({
+      'solids.buildings': 13,
+      'solids.buildings.prisms': 6,
+      'solids.buildings.parts': 1,
+      'solids.buildings.fitted': 1,
+      'solids.buildings.fit_fell_back': 0,
+      'solids.buildings.modelled': 2,
+      'solids.buildings.replaced': 3,
+      'mesh_tiles.towers': 2,
+      'mesh_tiles.towers.not_whole': 0,
+      'mesh_tiles.pieces.mismatched': 0,
+      'mesh_tiles.far.missing': 0,
+      'mesh_tiles.far.extra': 0
+    });
+    const big = `CASE WHEN bid = 'b02' THEN 25001 ELSE triangles END`;
+    const over = await writeWith({ carried: ['b02'], pieces: big });
+    expect(over.counts['solids.modelled.over_limit']).toBe(1);
   });
 
   it('holds each tower to the limit', async () => {

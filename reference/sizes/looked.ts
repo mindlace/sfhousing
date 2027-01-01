@@ -29,6 +29,7 @@ export type Why =
   | 'not-shared'
   | 'far-from-standing'
   | 'no-homes-column'
+  | 'no-hotel-column'
   | 'several-works'
   | 'floor-stays'
   | 'over-its-lots'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Use } from '../lib/uses';
 import { buildingInputs } from './buildings';
-import { thingSizeSchema, type Amount, type ByUse } from './form';
+import { thingSizeSchema, type Amount, type ByUse, type ThingSize } from './form';
 import { amountFrom } from './range';
 import {
   building,
@@ -11,7 +11,7 @@ import {
   spreads,
   type MadeBuilding
 } from './sources-fixture';
-import { codeOnlyUses, splitByUse } from './split';
+import { asGarage, codeOnlyUses, isGarage, splitByUse } from './split';
 
 const A = 'permit:201301010001';
 type Options = NonNullable<Parameters<typeof buildingSources>[1]>;
@@ -231,5 +231,59 @@ describe('codeOnlyUses', () => {
 
   it('leaves a use that a figure sizes', () => {
     expect(only(['housing', 'office'], ['R-2', 'B'], [], ['housing'])).toEqual(['office']);
+  });
+});
+
+describe('isGarage', () => {
+  const GARAGE = 'prkng garage/public';
+  const is = (o: Partial<Parameters<typeof isGarage>[0]>): boolean =>
+    isGarage({ formUses: [GARAGE], uses: [], byUse: {}, homes: false, ...o });
+
+  it('is a thing whose form states a garage and nothing else', () => {
+    expect(is({})).toBe(true);
+    expect(is({ byUse: { unknown: roll(9_000) } })).toBe(true);
+    expect(is({ formUses: [GARAGE, null, 'prkng garage/private'] })).toBe(true);
+    expect(is({ formUses: [GARAGE, 'retail sales'] })).toBe(false);
+    expect(is({ formUses: ['warehouse,no frnitur'] })).toBe(false);
+    expect(is({ formUses: [] })).toBe(false);
+    expect(is({ formUses: [null] })).toBe(false);
+  });
+
+  it('is one that only the code S-2 made industrial', () => {
+    const listed: Use[] = ['industrial'];
+    const codeOnly = codeOnlyUses(listed, { codes: ['S-2'], texts: [GARAGE], sized: [] });
+    expect(is({ uses: listed.filter((use) => !codeOnly.includes(use)) })).toBe(true);
+    expect(is({ uses: listed })).toBe(false);
+  });
+
+  it('is none that holds a use or homes, by its form, a count or a figure', () => {
+    expect(is({ uses: ['retail'] })).toBe(false);
+    expect(is({ homes: true })).toBe(false);
+    expect(is({ byUse: { housing: roll(9_000) } })).toBe(false);
+    expect(is({ byUse: { housing: roll(9_000), unknown: roll(1_000) } })).toBe(false);
+  });
+});
+
+describe('asGarage', () => {
+  const garage = (o: Partial<ThingSize>): ThingSize => {
+    const none = { total: null, byUse: {}, parking: null, flags: [] };
+    const size = asGarage({ thing: A, side: 'after', ...none, ...o });
+    expect(thingSizeSchema.safeParse(size).error).toBeUndefined();
+    return size;
+  };
+  const none = { squareFeet: 0, low: 0, high: 0, mark: 'stated', source: 'form' };
+  const own = { ...{ thing: A, side: 'after' }, total: { ...none, from: [`form:${A}`] } };
+
+  it('makes the total the parking, with its own range, source and ids', () => {
+    const total = roll(252_167);
+    const size = garage({ total, byUse: { unknown: total }, flags: ['code-only-use'] });
+    expect(size).toEqual({ ...own, byUse: {}, parking: total, flags: [] });
+    expect(size.parking).toMatchObject({ squareFeet: 252_167, from: ['lot:0001001'] });
+  });
+
+  it('gives one with no size a total of 0, and keeps what parking it had', () => {
+    const bare = garage({ none: 'no-source', flags: ['lot-shared'] });
+    expect(bare).toEqual({ ...own, byUse: {}, parking: null, flags: [] });
+    expect(garage({ none: 'no-source', parking: roll(9_000) }).parking).toEqual(roll(9_000));
   });
 });

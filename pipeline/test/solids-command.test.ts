@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync
 } from 'node:fs';
@@ -15,7 +16,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDuck, type Duck } from '../lib/duck';
 import { boxesFilesOf } from '../lib/lidar/artifact';
 import { boxesKey, reusableEntry, SOLIDS_INDEXED, writeArtifactIndex } from '../lib/boxes-index';
-import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../lib/lock';
+import {
+  canonicalJson,
+  rawPath,
+  readLock,
+  sha256File,
+  writeLock,
+  type LockEntry
+} from '../lib/lock';
+import { BOXES_ID } from '../lib/lidar/artifact';
 import { frontFromBlobs } from '../lib/front-kit/blob';
 import { wholeOf } from '../lib/front-kit/join';
 import { FRONTS_FILES, FRONTS_ID } from '../lib/fronts/artifact';
@@ -883,6 +892,65 @@ describe('hand-made towers', () => {
     expect(kinds.reduce((sum, kind) => sum + count(`.${kind}`), 0)).toBe(count(''));
   });
 
+  describe('a model on a lot where only a building it replaces stands', () => {
+    /** b14's tower with a wing on b13's ground, whose lot b14 does not stand on. */
+    const wing = (over: Partial<ShapeFile> = {}) =>
+      tower({
+        ...replacing,
+        shape: { solids: [box(-3, -10, 0, 3, 10, 58), box(-12.5, -9, 0, -3, 9, 7)] },
+        ...over
+      });
+    const meshOf = (r: Row) => solidFromBlobs(r.vertices, r.indices);
+
+    it("draws its part there on the replaced building's row, on the model's ground", async () => {
+      const { code, err, rows, buildings, out } = await solidsWith([await wing()]);
+      expect([code, err]).toEqual([0, '']);
+      const [[part], [main]] = ['b13', 'b14'].map((bid) => own(rows, bid));
+      const [was] = own(before, 'b13');
+      expect(part).toMatchObject({ parcel_id: '3512013', method: 'modelled', replaced: false });
+      expect(part.triangles).toBeGreaterThan(0);
+      for (const kept of ['hs', 'boxes', 'centre_x', 'centre_y', 'tile_x', 'tile_y'])
+        expect(part[kept], kept).toEqual(was[kept]);
+      // the heights of a model are over its own building's ground, 0.59 m above b13's
+      expect([part.ground_m, part.ground_min_m]).toEqual([main.ground_m, main.ground_min_m]);
+      expect(part.ground_m).not.toBe(was.ground_m);
+      // cut at the lot line: the wing is b13's up to there, the tower b14's
+      expect(Math.max(...meshOf(part).zDm)).toBe(70);
+      expect(Math.max(...meshOf(main).zDm)).toBe(580);
+      expect(Math.max(...meshOf(part).x)).toBe(Math.min(...meshOf(main).x));
+      // one building is drawn and one replaced, each counted once
+      expect(own(buildings, 'b13')[0]).toMatchObject({ method: 'prisms', triangles: 0 });
+      for (const line of [
+        'solids.buildings.modelled 1',
+        'solids.buildings.replaced 1',
+        'solids.pieces.modelled 2'
+      ])
+        expect(out).toContain(line);
+    });
+
+    it('draws nothing of a replaced building that shares its lot', async () => {
+      const file = await shapeOf('b06', ['3512006'], box(-3, -3, 0, 3, 3, 8), {
+        shape: { solids: [box(-3, -9, 0, 3, 9, 8)] },
+        replaces: [{ bid: 'besri' }]
+      });
+      const { code, rows } = await solidsWith([file]);
+      expect(code).toBe(0);
+      expect(own(rows, 'besri')).toMatchObject([{ replaced: true, triangles: 0 }]);
+      const alone = await solidsWith([await scored({ ...file, replaces: undefined })]);
+      expect(own(rows, 'b06')).toEqual(own(alone.rows, 'b06'));
+    });
+
+    it('draws nothing of a replaced building on no lot', async () => {
+      const { code, rows, out } = await solidsWith([await tower({ replaces: [{ bid: 'bpier' }] })]);
+      expect(code).toBe(0);
+      expect(own(rows, 'bpier')).toMatchObject([
+        { parcel_id: null, replaced: true, triangles: 0, method: 'prisms' }
+      ]);
+      expect(own(rows, 'b14')[0].triangles).toBe(28);
+      expect(out).toContain('solids.pieces.modelled 1');
+    });
+  });
+
   describe('a building that a bridge stands for', () => {
     const b13: BridgeBuilding = { bid: 'b13', lot: '3512013', structure: 'bay-bridge-west' };
     const standsFor = (...bridgeBuildings: BridgeBuilding[]) => ({ bridgeBuildings });
@@ -1173,7 +1241,7 @@ describe('hand-made towers', () => {
 
   describe('when one tower cannot be made', () => {
     const both = async () => [
-      await tower(replacing),
+      await tower(),
       await shapeOf('b10', ['3512010', '3512011'], box(-5, -10, 0, 5, 10, 24))
     ];
     /** Fails at b10's first cut; b14 stands on one lot and is not cut. */
@@ -1313,6 +1381,41 @@ describe('hand-made towers', () => {
       const last = await run();
       expect(last.made).toEqual([line('solids', n, 0)]);
       expect(last.shas).toEqual(first.shas);
+    });
+
+    it('makes a model again when the lot of a building it replaces changes', async () => {
+      const { c, run } = start();
+      const file = await tower(replacing);
+      const first = await run([file]);
+
+      // lot 3512013 loses a metre at its west side, which no building reaches
+      const lock = readLock(c.lockPath);
+      const parcels = lock.sources.find((s) => s.id === 'datasf-parcels')!;
+      const was = solidsInputsOf(lock, null, '', '').sources['datasf-parcels'];
+      const page = rawPath(c.rawDir, parcels.files[0], true);
+      const lots = JSON.parse(readFileSync(page, 'utf8')) as {
+        features: { properties: { blklot: string }; geometry: { coordinates: number[][][] } }[];
+      };
+      const { geometry } = lots.features.find((f) => f.properties.blklot === '3512013')!;
+      const west = Math.min(...geometry.coordinates[0].map(([x]) => x));
+      for (const point of geometry.coordinates[0]) if (point[0] < west + 1e-6) point[0] += 1e-5;
+      writeFileSync(page, JSON.stringify(lots));
+      parcels.files[0].sha256 = await sha256File(page);
+      parcels.files[0].bytes = statSync(page).size;
+      // the outlines and the boxes come out the same: only what they name of their sources is new
+      const now = solidsInputsOf(lock, null, '', '').sources['datasf-parcels'];
+      for (const id of [OUTLINES_ID, BOXES_ID]) {
+        const entry = lock.sources.find((s) => s.id === id)!;
+        entry.upstreamVersion = entry.upstreamVersion.replace(was.slice(0, 12), now.slice(0, 12));
+      }
+      writeLock(c.lockPath, lock);
+
+      const second = await run([file]);
+      expect(second.made.slice(0, 2)).toEqual([
+        expect.stringMatching(/^solids: /),
+        line('solids-models', 0, 1)
+      ]);
+      expect(second.buildings).toEqual(first.buildings);
     });
 
     it('makes one model again when a corner of it moves, and no plain shape', async () => {

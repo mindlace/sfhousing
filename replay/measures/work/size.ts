@@ -28,12 +28,12 @@ const line = (id: string, title: string): Line => ({
 });
 
 /**
- * The buildings without homes, each with a total in the group its size falls in. `chance` puts those
- * with no total in the groups too, as the others fall: as many in each as are expected there, and
- * so many standard errors more or less.
+ * The buildings without homes, each with a total in the group its size falls in. One of no floor, as
+ * a garage, is none of them. `chance` puts those with no total in the groups too, as the others
+ * fall: as many in each as are expected there, and so many standard errors more or less.
  */
 function bySize(things: Thing[], end: End, chance: number | null = null): Reading[] {
-  const own = things.filter(isWithoutHomes);
+  const own = things.filter((t) => isWithoutHomes(t) && t.floor?.total?.squareFeet !== 0);
   const totals = own.flatMap(({ floor }) => floor?.total?.[end] ?? []);
   const groups = totals.map((total) => SIZES.findIndex(([, under]) => total < under));
   const unsized = own.filter(({ floor }) => !floor?.total && !floor?.sameAs).length;

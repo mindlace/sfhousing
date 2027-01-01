@@ -10,7 +10,7 @@ import { canonicalJson, readLock } from '../lib/lock';
 import { roofFitsFileOf } from '../lib/roofs/artifact';
 import { SOLIDS_FILES } from '../lib/solids/artifact';
 import { assembleBuildings, assemblePiecesCounting } from '../lib/solids/assemble';
-import { solidToBlobs } from '../lib/solids/blob';
+import { packMesh, solidToBlobs, type PackedMesh } from '../lib/solids/blob';
 import { createCutter, createFrontsUnion } from '../lib/solids/cut';
 import { joinBuilding } from '../lib/solids/join';
 import { fitsOf, lotsOf, renderRows } from '../lib/solids/read';
@@ -22,7 +22,7 @@ import {
   type TodayResult
 } from '../lib/solids/today';
 import { todayInputs, todayOf } from '../lib/solids/today-inputs';
-import { modelInputs, towersOf, withTowers } from '../lib/towers/draw';
+import { modelInputs, noTowers, towersOf, withTowers } from '../lib/towers/draw';
 import {
   MODEL_WORK_CODE,
   modelTools,
@@ -31,6 +31,7 @@ import {
   type ModelInput,
   type ModelResult
 } from '../lib/towers/made';
+import { EMPTY_MESH } from '../lib/towers/pieces';
 import { readShapeFiles, type ShapeFile } from '../lib/towers/shape';
 import { shapesHash } from '../lib/towers/shapes-hash';
 import { replacedBy, siteOf, sitesOf, todayPieces, type TowerSite } from '../lib/towers/site';
@@ -59,6 +60,8 @@ let b14: ShapeFile;
 const kept = <T>(value: T): T => JSON.parse(canonicalJson(value)) as T;
 const wantedOf = (files: Iterable<ShapeFile>) =>
   new Map([...files].map((file) => [file.bid, replacedBy(file)]));
+
+const todayOfBid = (bid: string) => unpackPieces(work(inputs.get(bid)!));
 
 /** The input of the file's model, as a run makes it. */
 async function modelInputOf(file: ShapeFile): Promise<ModelInput> {
@@ -107,7 +110,7 @@ describe('the plain shape of one building', () => {
     const bids = [...new Set(rows.map((r) => r.bid))].sort();
     expect([...inputs.keys()]).toEqual(bids);
     expect(fits.size).toBeGreaterThan(3);
-    const none = { drawn: new Map(), audits: new Map(), replaced: new Set<string>() };
+    const none = noTowers();
     const counts: Record<string, number> = {};
     const buildings = assembleBuildings(rows, assembled.pieces, fits, reasons);
     for (const [i, bid] of bids.entries()) {
@@ -324,7 +327,7 @@ describe('the join', () => {
     const { rows, fits, reasons, assembled } = await ofTheCity();
     const replacing = { ...b14, replaces: [{ bid: 'b13', alsoOn: ['3512013'] }] };
     const made = await makeModel(replacing);
-    const towers = towersOf(new Map([['b14', replacing]]), () => made);
+    const towers = towersOf(new Map([['b14', replacing]]), () => made, todayOfBid);
     expect([[...towers.drawn.keys()], [...towers.replaced]]).toEqual([['b14'], ['b13']]);
     const pieces = withTowers(assembled.pieces, towers);
     const buildings = assembleBuildings(rows, pieces, fits, reasons, towers.audits);
@@ -339,18 +342,48 @@ describe('the join', () => {
     expect(of('bpier').pieces.map((p) => p.parcelId)).toEqual([null]);
   });
 
+  it('gives a part to one replaced building of the lot, the first the file names', async () => {
+    const replacing = {
+      ...b14,
+      replaces: ['b10', 'b02', 'bpier', 'b13'].map((bid) => ({ bid, alsoOn: ['3512013'] }))
+    };
+    const today = new Map([...inputs].map(([bid, input]) => [bid, unpackPieces(work(input))]));
+    // b02 stands on b13's lot for this
+    today.set('b02', [{ ...today.get('b02')![0], parcelId: '3512013' }]);
+    const mesh = (await makeModel(b14)) as Extract<ModelResult, { mesh: unknown }>;
+    const made = (on: PackedMesh): ModelResult => ({
+      ...mesh,
+      pieces: [...mesh.pieces, ['3512013', on]]
+    });
+    const of = (result: ModelResult) => {
+      const towers = towersOf(
+        new Map([['b14', replacing]]),
+        () => result,
+        (b) => today.get(b)!
+      );
+      return withTowers([...today.values()].flat(), towers).filter((p) => p.parcelId === '3512013');
+    };
+    const [{ groundM, groundMinM }] = today.get('b14')!;
+    expect(of(made(mesh.mesh))).toMatchObject([
+      { bid: 'b02', method: 'modelled', replaced: false, groundM, groundMinM },
+      { bid: 'b13', replaced: true }
+    ]);
+    // a part with nothing in it is no part
+    expect(of(made(packMesh(EMPTY_MESH))).map((p) => p.replaced)).toEqual([true, true]);
+  });
+
   it('keeps the plain shape under a model that is not drawn, and says why', async () => {
     const worse = { ...b14.comparison!, model: b14.comparison!.today };
     const file: ShapeFile = { ...b14, comparison: worse };
     const made = await makeModel(file);
-    const towers = towersOf(new Map([['b14', file]]), () => made);
+    const towers = towersOf(new Map([['b14', file]]), () => made, todayOfBid);
     const plain = work(inputs.get('b14')!);
     const joined = joinBuilding('b14', plain, towers);
     expect(joined.pieces).toEqual(unpackPieces(plain));
     expect(joined.building).toMatchObject({ method: 'parts', model: { reason: 'score' } });
     // too curved is asked before which is closer, and any other fault after it
     const reason = (result: ModelResult, of: ShapeFile) =>
-      towersOf(new Map([['b14', of]]), () => result).audits.get('b14')!.reason;
+      towersOf(new Map([['b14', of]]), () => result, todayOfBid).audits.get('b14')!.reason;
     expect(reason({ fallback: 'curved', why: 'x' }, file)).toBe('curved');
     expect(reason({ fallback: 'open', why: 'x' }, file)).toBe('score');
     expect(reason({ fallback: 'open', why: 'x' }, b14)).toBe('open');

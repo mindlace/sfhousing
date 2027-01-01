@@ -38,6 +38,7 @@ function givesText(gives: Looked['gives']): string {
   return `the question says ${gives.said}`;
 }
 const READ_BY_HAND = 'read by hand, over what the sources give:';
+const IS_GARAGE = 'a garage by its form: what the sources give is its parking';
 const lookedLines = (looked: Looked[]): string[] => [
   'considered, in order:',
   ...looked.map(({ source, gives, why, after }) => {
@@ -60,6 +61,7 @@ export function linesOfSize(key: string, sizes: Sizes, from: AllSources): string
     if (parking) lines.push(`parking, in no total: ${amountText(parking)}`);
     for (const flag of flags) lines.push(`flag ${flag}: ${flagText[flag]}`);
     if (total?.source === 'by-hand') lines.push(READ_BY_HAND);
+    if (total?.source === 'form') lines.push(IS_GARAGE);
     const { things: own } = from;
     if (side === 'before') {
       const read = readDemolitions(own, sizes.spreads).find((d) => d.size.thing === key)!;

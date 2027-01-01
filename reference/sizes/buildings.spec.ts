@@ -4,6 +4,7 @@ import { thingSizeSchema, type ThingSize } from './form';
 import {
   building,
   buildingSources,
+  byYear,
   made,
   OFFICES,
   piece,
@@ -363,6 +364,52 @@ describe('a building that is not finished', () => {
     expect(roll(2018)).toMatchObject({ total: null, none: 'no-source' });
   });
 
+  it('sizes none by a roll that also lists an older building there', () => {
+    const of = (floor: Record<number, number>) =>
+      sizeOf({ ...open, uses: 'office', filed: '2019-10-07' }, null, {
+        rolls: [run('0001001', 319_000, { first: 2021, built: 2021, byYear: byYear(floor) })]
+      });
+    const beside = { 1906: 104_000, 2021: 215_000 };
+    expect(of(beside)).toMatchObject({ total: null, none: 'no-source' });
+    expect(of({ 0: 300, 2021: 318_700 }).total).toMatchObject({ squareFeet: 319_000 });
+    // the older building on a lot of its own
+    const lots = { ...open, uses: 'office', filed: '2019-10-07', lots: '0001001,0001002' };
+    const two = (built: number) =>
+      sizeOf(lots, null, {
+        rolls: [
+          run('0001001', 9_000, { built: 2021 }),
+          run('0001002', 4_000, { built, builtFirst: built })
+        ]
+      }).total;
+    expect(two(1906)).toBeNull();
+    expect(two(2021)).toMatchObject({ squareFeet: 13_000, source: 'roll' });
+  });
+
+  it('sizes it by the first roll that lists the older building no more', () => {
+    const both = { last: 2021, byYear: byYear({ 1959: 1_146, 2021: 6_340 }, { 1959: 1, 2021: 2 }) };
+    const rolls = [
+      run('0001001', 7_486, { first: 2021, built: 2021, ...both }),
+      run('0001001', 6_340, { first: 2022, last: 2023, built: 2021 }),
+      run('0001001', 9_000, { first: 2024, built: 2021 })
+    ];
+    const of = (homes: number | null) =>
+      sizeOf({ ...open, uses: 'housing', filed: '2019-10-07', homes }, null, { rolls }).total;
+    // whatever its homes: only a finished one takes the older parcels too
+    for (const homes of [null, 3])
+      expect(of(homes)).toMatchObject({ squareFeet: 6_340, source: 'roll' });
+  });
+
+  it('sizes none by that later roll where other new floor has come with it', () => {
+    const both = { last: 2020, byYear: byYear({ 1906: 104_176, 2020: 63_000 }) };
+    const tower = { first: 2021, built: 2021, byYear: byYear({ 2020: 63_000, 2021: 428_113 }) };
+    const rolls = [
+      run('0001001', 167_176, { first: 2020, built: 2020, ...both }),
+      run('0001001', 491_113, tower)
+    ];
+    const of = { ...open, uses: 'office', filed: '2018-10-07' };
+    expect(sizeOf(of, null, { rolls })).toMatchObject({ total: null, none: 'no-source' });
+  });
+
   it('takes Planning, then its words, before the roll', () => {
     const words = { ...open, uses: 'office', words: [['after', 'office', 12_000]] } as MadeBuilding;
     expect(sizeOf(words, { 'floorAreaAfter:office': 9_000 }).total).toMatchObject({
@@ -620,5 +667,58 @@ describe('the band of floor a home beside a roll and a shape', () => {
     );
     expect(planned.total).toMatchObject({ source: 'planning' });
     expect(planned.flags).not.toContain('lot-outside-band');
+  });
+});
+
+describe('a garage', () => {
+  const S2 = { codes: { [A]: ['S-2'] }, texts: { [A]: ['prkng garage/public'] } };
+  const form = { formUses: { [A]: { before: ['retail sales'], after: ['prkng garage/public'] } } };
+  const total = { squareFeet: 0, low: 0, high: 0, source: 'form', from: [`form:${A}`] };
+
+  it('is parking and no floor, by what its form says of the building after the work', () => {
+    const o = { uses: 'industrial' };
+    expect(sizeOf(o, null, S2)).toMatchObject({
+      byUse: { unknown: { squareFeet: 11_000 } },
+      flags: ['code-only-use']
+    });
+    const garage = sizeOf(o, null, { ...S2, ...form });
+    expect(garage).toMatchObject({ total, parking: { squareFeet: 11_000, source: 'roll' } });
+    expect(garage).toMatchObject({ byUse: {}, flags: [] });
+    const bare = sizeOf(o, null, { ...S2, ...form, rolls: [], shapes: [] });
+    expect(bare).toMatchObject({ total, parking: null });
+    expect(bare).not.toHaveProperty('none');
+  });
+
+  it('is none with homes, or with floor of a use by Planning', () => {
+    expect(sizeOf({ uses: '', homes: 2 }, null, form).total?.source).toBe('roll');
+    const shops = sizeOf({ uses: '' }, { 'floorAreaAfter:retail': 5_000 }, form);
+    expect(shops).toMatchObject({ total: { squareFeet: 5_000 }, parking: null });
+  });
+
+  it('that repeats another permit still names that one alone', () => {
+    const sizes = sizesOf([building({ uses: '' }), building({ id: '201301010002', uses: '' })], {
+      cases: {},
+      repeated: [[A, B]],
+      formUses: { [A]: form.formUses[A], [B]: form.formUses[A] }
+    });
+    expect(sizes[A]).toEqual({
+      ...{ thing: A, side: 'after', total: null, byUse: {}, parking: null, flags: [] },
+      sameAs: B
+    });
+    expect(sizes[B].total?.source).toBe('form');
+  });
+
+  it('leaves the building beside it the share of their case that it had', () => {
+    const both = [
+      building({ uses: '' }),
+      building({ id: '201301010002', lots: '0001002', uses: 'office' }),
+      planning({ 'floorAreaAfter:office': 30_000 })
+    ];
+    const o: Options = {
+      cases: { [A]: [CASE], [B]: [CASE] },
+      rolls: [],
+      shapes: [piece('0001001'), piece('0001002')]
+    };
+    expect(sizesOf(both, { ...o, ...form })[B]).toEqual(sizesOf(both, o)[B]);
   });
 });

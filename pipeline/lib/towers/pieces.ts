@@ -30,7 +30,7 @@ import { joinedSpace, pastFallback } from './boundary.js';
 import { pastFootprint } from './check.js';
 import { openEdgeCount } from './join.js';
 import { trianglesFallback, type Fallback } from './review.js';
-import type { Point2, ShapeFile } from './shape.js';
+import { lotsOfReplaced, type Point2, type ShapeFile } from './shape.js';
 import type { LocalMesh } from './solids.js';
 
 /** Why a model is not drawn, in the order its checks run. */
@@ -759,7 +759,10 @@ export function modelBuilding(i: {
   file: ShapeFile;
   /** The mesh of `shapeMesh`. */
   fit: LocalFit;
-  /** Every ring is in grid steps, read even-odd. The lots' order makes no difference. */
+  /**
+   * The lots the building and those the file replaces stand on. Every ring is in grid steps, read
+   * even-odd. The lots' order makes no difference.
+   */
   lots: ReadonlyMap<string, Ring[]>;
   /** The ground of the buildings the file replaces is part of it. */
   footprint: Ring[];
@@ -776,9 +779,13 @@ export function modelBuilding(i: {
   const whole = inMetres(fit, x0, y0, unit);
   const footprint = moved(i.footprint, x0, y0, unit);
   const { furthestM } = pastFootprint(whole, footprint);
+  // `spaceOf` the site, which the other checks ask: of the lots, the building's own
+  const ofReplaced = lotsOfReplaced(file);
   const space = joinedSpace(
     footprint,
-    [...i.lots.values()].map((rings) => moved(rings, x0, y0, unit))
+    [...i.lots].flatMap(([lot, rings]) =>
+      ofReplaced.includes(lot) ? [] : [moved(rings, x0, y0, unit)]
+    )
   );
   const beyond = pastFallback(whole, space);
   if (beyond) return beyond;

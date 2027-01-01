@@ -14,7 +14,7 @@ import { dayOf, filedOn } from './days';
 import { readEnergy, type EnergyFloor } from './energy';
 import { eachOnce, readRolls, readShapes, rollAt } from './extract';
 import { areaFigures, onceEach, relationOf, roleOf, statedFigures } from './figures';
-import type { Band, RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
+import type { Band, RollFloor, RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
 import { readHistory, readRecords, type History } from './inputs';
 import { REACH, SQUARE_FEET } from './range';
 import { readSizesTable } from './rules';
@@ -118,10 +118,13 @@ export const LAST_BEFORE_FLIGHT = '2022-12-31';
 const LEAST_HEIGHT = 1.7;
 /**
  * A tower on a wide base has a low mean, and its highest point tells: at this many metres a story,
- * from this many stories on. Both are chosen, not measured: of the 12 towers sized so that another
- * source sizes too, 7 have it in the shape's low and high, where 8 in 10 is usual.
+ * from `TOWER` stories on. Measured on the 65 finished buildings of so many stories, alone on their
+ * lots, whose shape is theirs by its mean: the 2.5th centile of their highest point over their
+ * stories, 2.907, rounded down to a tenth. `TOWER` is chosen. Of the 13 towers alone on their lots
+ * that are let in so and that another source sizes too, 8 have it in the shape's low and high,
+ * where 8 in 10 is usual.
  */
-const LEAST_TOP = 3;
+const LEAST_TOP = 2.9;
 const TOWER = 10;
 /** Square metres: under it a shape is a strip of a neighbour's mesh. */
 const LEAST_FOOTPRINT = 20;
@@ -168,6 +171,31 @@ export function columnsOf(planningCase: ThingSummary, side: 'before' | 'after'):
   const own = planningFigures(planningCase, side).filter((f) => f.use !== 'parking');
   return Object.fromEntries(own.map((f) => [f.use, f.squareFeet]));
 }
+
+/**
+ * The columns of a case after its work that can be floor of the buildings that share it. Where they
+ * are several, and none of them names housing or states a home, its housing is `ofAnother`: of a
+ * building that the history does not have. It goes to none of them, so that the rest can be shared.
+ * A building of no stated use is taken to have no housing, though nothing says that it has none.
+ */
+export function theirColumns(
+  planningCase: ThingSummary,
+  sharers: { summary: ThingSummary; uses: string[] }[]
+): { columns: UseFloor; ofAnother: boolean } {
+  const columns = columnsOf(planningCase, 'after');
+  const { housing = 0, ...others } = columns;
+  const ofAnother =
+    housing >= LEAST_COLUMN &&
+    sharers.length > 1 &&
+    !sharers.some((b) => b.uses.includes('housing') || figureOf(b.summary, 'homesPermitted'));
+  return { columns: ofAnother ? others : columns, ofAnother };
+}
+
+/** A building of a case, with the uses that the history lists for it. */
+const withUses = (summary: ThingSummary): { summary: ThingSummary; uses: Use[] } => ({
+  summary,
+  uses: listOf(summary.thing.values.usesAfter) as Use[]
+});
 
 /** The homes a permit states; none where its uses are known and hold no housing. */
 function homesOf(s: ThingSummary): number | null {
@@ -278,29 +306,66 @@ export function lastRolled(
   return null;
 }
 
+/** What a roll that shows a new building lists on its lots. */
+export interface ShownRoll {
+  /** Of the parcels of a fitting year, and of those with no year. */
+  own: RollFloor;
+  /** Of the rest, which stood before by their year. */
+  older: RollFloor;
+}
+
 /**
- * The floor on the first roll after the completion that shows the new building: one whose year
- * built is no earlier than the year before the filing. It says nothing of a building that is not
- * alone on its lots.
+ * The rolls after the completion that show the new building, in order: those with a year built no
+ * earlier than the year before the filing.
  */
-export function rollAfter(
+export function* rollsWith(
   rolls: SizeSources['rolls'],
   lots: string[],
   completed: number,
   filed: number
-): number | null {
+): Generator<ShownRoll> {
   for (let year = completed + 1; year <= lastRoll(rolls, lots); year++) {
     const roll = rollOf(rolls, lots, year);
-    if (roll && roll.built >= filed - 1) return roll.floor;
+    if (!roll || roll.built < filed - 1) continue;
+    const shown: ShownRoll = { own: { floor: 0, homes: 0 }, older: { floor: 0, homes: 0 } };
+    for (const run of lots.flatMap((lot) => rollAt(rolls.get(lot) ?? [], year) ?? []))
+      for (const [built, of] of Object.entries(run.byYear ?? { [run.built]: run })) {
+        const to = Number(built) > 0 && Number(built) < filed - 1 ? shown.older : shown.own;
+        to.floor += of.floor;
+        to.homes += of.homes;
+      }
+    yield shown;
   }
-  return null;
 }
 
-/** `rollAfter` of a finished building; null where no source gives its days. */
-export function rollOfFinished(rolls: SizeSources['rolls'], s: ThingSummary): number | null {
+export const firstRollWith = (...of: Parameters<typeof rollsWith>): ShownRoll | null =>
+  rollsWith(...of).find(() => true) ?? null;
+
+/**
+ * The floor of a finished building by the first roll that shows it: of the parcels built with it.
+ * Or of all of them, where the roll has an old year for some of its own units: where those built
+ * with it hold fewer homes than the permit states, all together hold just as many, and one building
+ * stands there. Then no home on the lots is another building's. It reads one roll: where that still
+ * lists a building since taken down and lacks a new home, the sum could fit by chance; no committed
+ * case does. Null where no source gives its days. It says nothing of a building that is not alone on
+ * its lots.
+ */
+export function rollOfFinished(
+  { rolls, shapes }: Pick<SizeSources, 'rolls' | 'shapes'>,
+  s: ThingSummary
+): number | null {
   const [completed, filed] = [completedOn(s), filedOn(s, 'permit-filed')];
   if (completed === null || filed === null) return null;
-  return rollAfter(rolls, lotsOf(s), yearIn(completed), yearIn(filed));
+  const lots = lotsOf(s);
+  const shown = firstRollWith(rolls, lots, yearIn(completed), yearIn(filed));
+  if (shown === null) return null;
+  const { own, older } = shown;
+  const homes = figureOf(s, 'homesPermitted') ?? 0;
+  const isAllOfIt =
+    own.homes < homes &&
+    own.homes + older.homes === homes &&
+    buildingsShown(shapes, lots, isFlown(completed)) === 1;
+  return isAllOfIt ? own.floor + older.floor : own.floor;
 }
 
 /** The floor of the first roll after a work's completion, less that of the last before it. */
@@ -366,6 +431,21 @@ export const isFlown = (completed: string | null): boolean =>
 /** The pieces on the lots that were there at the flight, or those built after it. */
 const piecesOf = (shapes: SizeSources['shapes'], lots: string[], flown: boolean): ShapePiece[] =>
   eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? [])).filter((p) => p.afterFlight !== flown);
+
+/**
+ * How many buildings the lots hold: of those that the flight of 2023 shows, or of those built after
+ * it. A strip or a shed's corner is none.
+ */
+export const buildingsShown = (
+  shapes: SizeSources['shapes'],
+  lots: string[],
+  flown = true
+): number =>
+  new Set(
+    piecesOf(shapes, lots, flown)
+      .filter((p) => footprintOf(p.footprint) !== null)
+      .map((p) => p.building)
+  ).size;
 
 /**
  * What the shapes say of a building on its lots. One finished by the end of 2022 was flown over;
@@ -492,7 +572,7 @@ function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' |
   const { volume, footprintStories, drawnVolume } = shapeAmong(from, s);
   return {
     class: classOf(listOf(s.thing.values.usesAfter)),
-    roll: rollOfFinished(from.rolls, s),
+    roll: rollOfFinished(from, s),
     volume,
     footprintStories,
     drawnVolume
@@ -509,7 +589,8 @@ function plannedFor(
 ): number | null {
   const uses = [...new Set(buildings.flatMap((s) => listOf(s.thing.values.usesAfter)))];
   if (!planningCase || uses.length === 0 || isBuildingMissing(planningCase, buildings)) return null;
-  const columns: Partial<Record<string, number>> = columnsOf(planningCase, 'after');
+  const sharers = buildings.map(withUses);
+  const columns: Partial<Record<string, number>> = theirColumns(planningCase, sharers).columns;
   if (uses.some((use) => (columns[use] ?? 0) < LEAST_COLUMN)) return null;
   return sum(Object.values(columns).map((n) => n ?? 0));
 }
@@ -575,7 +656,7 @@ export function lotSharedOf(from: SizeSources): LotShared[] {
       Math.max(...shown.map((b) => yearIn(completedOn(b)!))),
       filedOn(s, 'permit-filed')
     ];
-    const roll = filed === null ? null : rollAfter(from.rolls, lots, last, yearIn(filed));
+    const roll = filed === null ? null : firstRollWith(from.rolls, lots, last, yearIn(filed));
     const part = volume / shapeOf(from.shapes, lots, completedOn(s)).volume!;
     const homes = homesOf(s) ?? 0;
     const { housing = 0 } = columnsOf(planningCase, 'after');
@@ -583,7 +664,8 @@ export function lotSharedOf(from: SizeSources): LotShared[] {
       {
         ...{ thing: key, planning, volume, summary: s, cost: from.costs.get(key) ?? null },
         class: classOf(listOf(s.thing.values.usesAfter)),
-        roll: roll === null ? null : roll * part,
+        // The shape is of all that stands on the lots, so the roll is too.
+        roll: roll === null ? null : (roll.own.floor + roll.older.floor) * part,
         perHome: homes >= MANY_HOMES && housing >= LEAST_COLUMN ? housing / homes : null
       }
     ];
@@ -634,9 +716,12 @@ function sharedProjects(from: SizeSources, clean: Clean[]): SharedProject[] {
     );
     if (sized.length < own.length) continue;
     if (isFarTogether(planning, sized, height)) continue;
-    const sharers = own.map((s) => ({ s, uses: listOf(s.thing.values.usesAfter) as Use[] }));
-    const byUse = columnsOf(planningCase, 'after');
-    const { shares, unshared } = shareByUse(byUse, sharers, ({ s }, use) => statedWeight(s, use));
+    const sharers = own.map(withUses);
+    const { shares, unshared } = shareByUse(
+      theirColumns(planningCase, sharers).columns,
+      sharers,
+      ({ summary }, use) => statedWeight(summary, use)
+    );
     const stated =
       unshared.size > 0 ? null : sharers.map((b) => sum(Object.values(shares.get(b) ?? {})));
     out.push({ planning, stated, buildings: sized });

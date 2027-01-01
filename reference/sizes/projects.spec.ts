@@ -29,11 +29,12 @@ const plan = (o: Plan): [MadeThing, string] => [
   },
   `project ${o.id}`
 ];
-const demolition = (project: string, completed?: string): [MadeThing, string] => [
+const TAKEN = 'permit:201601010005';
+const demolition = (project: string, uses = 'office'): [MadeThing, string] => [
   {
-    key: 'permit:201601010005',
-    values: { kind: 'demolition', state: 'open', lots: LOT, usesBefore: 'office' },
-    days: { 'permit-filed': '2016-06-01', ...(completed ? { 'permit-completed': completed } : {}) }
+    key: TAKEN,
+    values: { kind: 'demolition', state: 'open', lots: LOT, usesBefore: uses },
+    days: { 'permit-filed': '2016-06-01' }
   },
   project
 ];
@@ -161,8 +162,9 @@ describe('two plans on one lot', () => {
 });
 
 describe('the old floor of a plan', () => {
-  const before = (o: Made[1]) => {
-    const own = [plan({ id: '2016.0001', before: 9_000 }), demolition('project 2016.0001')];
+  const before = (o: Made[1], uses?: string) => {
+    const taken = demolition('project 2016.0001', uses);
+    const own = [plan({ id: '2016.0001', before: 9_000 }), taken];
     return plansOf(own, o).kept[0].before;
   };
 
@@ -174,5 +176,10 @@ describe('the old floor of a plan', () => {
 
   it('is kept where no demolition of the project has one', () => {
     expect(before({}).office).toMatchObject({ squareFeet: 9_000, source: 'planning' });
+  });
+
+  it('is kept beside a garage, whose size is of none of it', () => {
+    const formUses = { [TAKEN]: { before: ['prkng garage/public'] } };
+    expect(before({ formUses }, '').office).toMatchObject({ squareFeet: 9_000 });
   });
 });

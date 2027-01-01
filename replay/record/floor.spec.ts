@@ -18,6 +18,10 @@ import type {
   FloorMove,
   ReplayedHistory
 } from '../lib/form';
+import { FLOOR_USES } from '../../reference/lib/uses';
+import { floorItems } from '../measures/work/counted';
+import { size as sizesFamily } from '../measures/work/size';
+import { building, cellOf, CONTEXT, historyOf } from '../test/make';
 import { datedFloor, floorKey, recordFloor, type RecordFloor } from './floor';
 import { theRecord } from './sites';
 
@@ -207,6 +211,21 @@ const homesAlone = unsized('permit:200601010010', 'housing', 10);
 const overShops = unsized('permit:200601010011', 'housing,retail', 10);
 const usesNotAsked = unsized('permit:200601010012', null, 10);
 const offices = unsized('permit:200601010013', 'office', 0);
+/** What no floor is: a garage, whose code S-2 is listed as industrial. */
+const noFloor = (thing: string) => ({
+  total: amount(0, { source: 'form', from: [`form:${thing}`] }),
+  parking: amount(9000, { source: 'roll' })
+});
+const parkingAlone = 'permit:200601010014';
+f.thing(parkingAlone, 'building', built, { usesAfter: 'industrial' });
+f.size(parkingAlone, noFloor(parkingAlone));
+const garageGone = 'permit:200601010015';
+f.thing(garageGone, 'demolition', built, { usesBefore: 'industrial' });
+f.size(garageGone, { side: 'before', ...noFloor(garageGone) });
+const homesOfNoFloor = 'permit:200601010016';
+f.thing(homesOfNoFloor, 'building', built, { usesAfter: 'housing,retail' });
+f.figure(homesOfNoFloor, 'homesPermitted', 2, '2006-01-01');
+f.size(homesOfNoFloor, noFloor(homesOfNoFloor));
 
 // Jobs.
 const altering = (id: string, days: Days, values: Record<string, string> = {}): string =>
@@ -387,6 +406,26 @@ describe('the floor of a small record', () => {
 
   it('gives a demolition what stood before it, and no estimate', () => {
     expect(of(cleared)).toEqual({ uses: ['industrial'], total: null, byUse: {}, known: null });
+  });
+
+  it('gives a building or a demolition of no floor no use, whatever is listed', () => {
+    for (const id of [parkingAlone, garageGone])
+      expect(of(id)).toMatchObject({ uses: [], total: { squareFeet: 0 }, byUse: {}, known: null });
+    // But for its homes, which are counted all the same.
+    expect(of(homesOfNoFloor)).toMatchObject({ uses: ['housing'], total: { squareFeet: 0 } });
+  });
+
+  it('has a garage in no line of floor, sized or lacking a size, nor among the smallest', () => {
+    const events = { authorised: '2010-05-01', completed: '2012-01-01' };
+    const garage = building({ events, floor: of(parkingAlone) });
+    const demolished = building({ events, kind: 'demolition', floor: of(garageGone) });
+    const history = historyOf([garage, demolished]);
+    for (const step of ['authorised', 'completed', 'demolished'] as const)
+      expect(floorItems(history, step, FLOOR_USES), step).toEqual([]);
+    const office = building({ events, floor: of(rolled) });
+    const smallest = (...things: (typeof office)[]) =>
+      cellOf(sizesFamily.read(historyOf(things), CONTEXT), 'work/buildings-by-size', 'under 1,000');
+    expect(smallest(office, garage)).toEqual(smallest(office));
   });
 
   it('dates a size by its latest figure, and one from the roll by nothing', () => {
@@ -618,23 +657,23 @@ describe('the floor of the committed record', () => {
       spreads
     ).value / 1e6;
 
-  it('holds 72.49 million square feet of buildings finished from 2005 to 2025', () => {
+  it('holds 72.22 million square feet of buildings finished from 2005 to 2025', () => {
     const totals = history.projects
       .flatMap((p) => p.things)
       .filter((t) => t.kind === 'building' && finishedInWindow(t))
       .map((t) => t.floor!.total)
       .filter((total) => !total?.from.includes('estimate:homes'));
-    expect(Math.abs(million(totals) - 72.49)).toBeLessThan(0.1);
+    expect(Math.abs(million(totals) - 72.22)).toBeLessThan(0.1);
   });
 
-  it('holds 8.50 million added and 5.00 million moved between uses, parking apart', () => {
+  it('holds 8.53 million added and 5.00 million moved between uses, parking apart', () => {
     const jobs = history.jobs!.filter(finishedInWindow);
     const added = jobs.flatMap((j) => Object.values(j.added));
     const moved = jobs
       .flatMap((j) => j.moved)
       .filter((m) => m.from !== 'parking' && m.to !== 'parking')
       .map((m) => m.size);
-    expect(Math.abs(million(added) - 8.5)).toBeLessThan(0.1);
+    expect(Math.abs(million(added) - 8.53)).toBeLessThan(0.1);
     expect(Math.abs(million(moved) - 5.0)).toBeLessThan(0.1);
   });
 
