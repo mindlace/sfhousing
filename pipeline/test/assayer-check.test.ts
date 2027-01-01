@@ -17,6 +17,8 @@ import {
   type ShapeFile,
   type ShapeSolid
 } from '../lib/towers/shape';
+import { onLots } from '../lib/towers/faults';
+import { shapeMesh } from '../lib/towers/join';
 import { siteOf } from '../lib/towers/site';
 import { solidMeshes } from '../lib/towers/solids';
 import { openCity } from '../steps/towers-building';
@@ -81,6 +83,25 @@ describe('check', () => {
     expect(ok).toBe(true);
     expect(out).toMatch(/^closed, 12 triangles of at most 25000$/m);
     expect(out).toMatch(/check: ok/);
+  });
+
+  it('cuts a model over the lots of what it replaces too, as the build does', async () => {
+    const solids = [box(-3, -3, 0, 3, 3, 20), box(-12.5, -9, 0, -3, 9, 7)];
+    const made = await fileOf('b14', ['3512014'], { solids });
+    const file: ShapeFile = {
+      ...made,
+      frame: { ...made.frame, angle: 0 },
+      replaces: [{ bid: 'b13', alsoOn: ['3512013'] }]
+    };
+    const site = await siteOf(db, 'b14', ['b13']);
+    // the site, which the reviews and the comparisons are held to, has the model's own lots alone
+    expect(site.lots.map((lot) => lot.id)).toEqual(['3512014']);
+    const { ok, lines } = await checkShape(db, file, site, []);
+    expect(ok, lines.join('\n')).toBe(true);
+    const { built } = await onLots(db, file, await shapeMesh(file), site);
+    if ('fallback' in built) throw new Error(built.why);
+    expect([...built.pieces.keys()]).toEqual(['3512013', '3512014']);
+    for (const piece of built.pieces.values()) expect(piece.indices.length).toBeGreaterThan(0);
   });
 
   it('prints the problem of an item, by its path', async () => {

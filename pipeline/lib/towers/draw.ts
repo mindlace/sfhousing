@@ -1,5 +1,6 @@
 // The hand-made towers of a `solids` run: what stops one being drawn, their models, and the pieces
 // of today's shape with the models in their place.
+import type { SolidMesh } from '../../../src/lib/solids/piece.js';
 import type { Duck } from '../duck.js';
 import type { ArtifactPiece, BuildingModel } from '../solids/assemble.js';
 import { unpackMesh } from '../solids/blob.js';
@@ -114,6 +115,9 @@ export function reviewNotes(
   return [`${left} of ${files.size} hand-made shapes not reviewed`, ...changed];
 }
 
+/** A part of a model with the ground of the model's own building, which its heights are over. */
+type TowerPart = Pick<ArtifactPiece, 'mesh' | 'groundM' | 'groundMinM'>;
+
 /** The models of a run, by building. */
 export interface Towers {
   /** The buildings drawn from their files. */
@@ -122,9 +126,22 @@ export interface Towers {
   audits: Map<string, BuildingModel>;
   /** The buildings the drawn models stand in for, and those a bridge's model does. */
   replaced: Set<string>;
+  /**
+   * The parts of the drawn models on lots where the model's own building does not stand, by the
+   * replaced building whose row draws them, then by lot.
+   */
+  parts: Map<string, Map<string, TowerPart>>;
   /** What a person should know: a shape that is not drawn, a part left out. */
   notes: string[];
 }
+
+export const noTowers = (): Towers => ({
+  drawn: new Map(),
+  audits: new Map(),
+  replaced: new Set(),
+  parts: new Map(),
+  notes: []
+});
 
 const toHundredth = (v: number): number => Math.round(v * 100) / 100;
 
@@ -135,12 +152,13 @@ export async function* modelInputs(
   sites: Sites
 ): AsyncGenerator<{ id: string; input: ModelInput }> {
   if (!files.size) return;
-  const bids = [...files.keys()].sort();
+  const bids = [...files].flatMap(([bid, file]) => [bid, ...replacedBy(file)]).sort();
   const lotsUnder = await lotsInData(db, bids);
   const lots = await lotsOf(db, bids[0], bids[bids.length - 1], bids);
   for (const [bid, { review: _review, comparison: _comparison, ...file }] of files) {
     const { footprint, neighbours } = siteIn(sites, bid);
-    const own = (lotsUnder.get(bid) ?? []).flatMap((lot): ModelInput['lots'] => {
+    const under = [bid, ...replacedBy(file)].flatMap((of) => lotsUnder.get(of) ?? []);
+    const onLots = [...new Set(under)].sort().flatMap((lot): ModelInput['lots'] => {
       const polygons = lots.get(lot);
       return polygons ? [[lot, polygons.flat()]] : [];
     });
@@ -148,7 +166,7 @@ export async function* modelInputs(
       file,
       footprint,
       neighbours: neighbours.map(({ bid, rings }) => ({ bid, rings })),
-      lots: own
+      lots: onLots
     };
     yield { id: bid, input };
   }
@@ -161,14 +179,38 @@ function notDrawn(file: ShapeFile, made: ModelResult): Fallback | null {
 }
 
 /**
- * The models of the files, `resultOf` giving what the work made of each. A file that failed is not
- * drawn, its message kept, and the others go on; V43 then fails the build and names it.
+ * For each lot of the model that only buildings the file replaces stand on, the one whose row draws
+ * the part there: the first that the file names. A part with nothing in it is on no row.
+ */
+function partsOnReplaced(
+  file: ShapeFile,
+  pieces: ReadonlyMap<string, SolidMesh>,
+  todayOf: (bid: string) => ArtifactPiece[]
+): { bid: string; lot: string; part: TowerPart }[] {
+  const left = new Map([...pieces].filter(([lot, m]) => !file.lots.includes(lot) && m.x.length));
+  if (!left.size) return [];
+  const [{ groundM, groundMinM }] = todayOf(file.bid);
+  return replacedBy(file).flatMap((bid) =>
+    todayOf(bid).flatMap(({ parcelId: lot }) => {
+      const mesh = lot !== null && left.get(lot);
+      if (!mesh) return [];
+      left.delete(lot);
+      return [{ bid, lot, part: { mesh, groundM, groundMinM } }];
+    })
+  );
+}
+
+/**
+ * The models of the files, `resultOf` giving what the work made of each and `todayOf` a building's
+ * plain pieces. A file that failed is not drawn, its message kept, and the others go on; V43 then
+ * fails the build and names it.
  */
 export function towersOf(
   files: ReadonlyMap<string, ShapeFile>,
-  resultOf: (bid: string) => ModelResult
+  resultOf: (bid: string) => ModelResult,
+  todayOf: (bid: string) => ArtifactPiece[]
 ): Towers {
-  const towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
+  const towers = noTowers();
   for (const [bid, file] of files) {
     const name = shapeFileName(file);
     const made = resultOf(bid);
@@ -190,6 +232,8 @@ export function towersOf(
       mesh: unpackMesh(made.mesh)
     });
     for (const replaced of replacedBy(file)) towers.replaced.add(replaced);
+    for (const { bid: on, lot, part } of partsOnReplaced(file, pieces, todayOf))
+      towers.parts.set(on, (towers.parts.get(on) ?? new Map()).set(lot, part));
     for (const { lot, volumeM3 } of leftOut)
       towers.notes.push(
         `${name}: ${volumeM3.toFixed(3)} m³ of it on lot ${lot} is too thin to draw`
@@ -200,17 +244,23 @@ export function towersOf(
 
 /**
  * The pieces with the towers in: a modelled building's pieces have their lots' parts of the model,
- * the one on no lot nothing, and a replaced building's draw nothing. Each keeps its row: its lot,
- * ground, boxes and centre.
+ * the one on no lot nothing. A replaced building's draw nothing, but for the part of the model on a
+ * lot where the model's own building does not stand: a lot draws only what is on a row of its own,
+ * and is pressed and cleared by it. Each keeps its row: its lot, boxes and centre, and its ground
+ * but for such a part, which stands on the model's.
  */
 export function withTowers(
   pieces: readonly ArtifactPiece[],
-  { drawn, replaced }: Pick<Towers, 'drawn' | 'replaced'>
+  { drawn, replaced, parts }: Pick<Towers, 'drawn' | 'replaced' | 'parts'>
 ): ArtifactPiece[] {
   const noFault = { fallback: null, fitFallback: null, openEdges: 0, outsideVertices: 0 };
   return pieces.map((piece) => {
     const { bid, parcelId } = piece;
-    if (replaced.has(bid)) return { ...piece, ...noFault, replaced: true, mesh: EMPTY_MESH };
+    if (replaced.has(bid)) {
+      const part = parcelId !== null && parts.get(bid)?.get(parcelId);
+      if (part) return { ...piece, ...noFault, method: 'modelled', ...part };
+      return { ...piece, ...noFault, replaced: true, mesh: EMPTY_MESH };
+    }
     const model = drawn.get(bid);
     if (!model) return piece;
     const mesh = parcelId === null ? EMPTY_MESH : model.pieces.get(parcelId);

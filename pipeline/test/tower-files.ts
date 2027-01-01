@@ -10,7 +10,13 @@ import { boundaryFindings, spaceOf } from '../lib/towers/boundary';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults';
 import { fewestTriangles, joinSolids, shapeMesh } from '../lib/towers/join';
 import { modelFit, modelLngLat, snapModel } from '../lib/towers/pieces';
-import { readShapeFiles, shapeFileName, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape';
+import {
+  lotsOfReplaced,
+  readShapeFiles,
+  shapeFileName,
+  TOWERS_DIR,
+  type ShapeFile
+} from '../lib/towers/shape';
 import { replacedBy, siteOf } from '../lib/towers/site';
 import { allMeshes, cutMeshes, solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { openEdges } from '../lib/towers/surface';
@@ -127,7 +133,8 @@ export function describeTowerFiles(part: number, parts: number): void {
     it.each(files)('%s is a closed piece a lot, its faces lit as they lie', async (_, file) => {
       const model = await modelled(db, file);
       const solids = allMeshes(file.shape);
-      expect(pieceFaults(file.lots, solids, await meshOf(file), model)).toEqual([]);
+      const lots = [...file.lots, ...lotsOfReplaced(file)];
+      expect(pieceFaults(lots, solids, await meshOf(file), model)).toEqual([]);
       const { built: b } = model;
       if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
       expect(farFaults(b.pieces)).toEqual([]);

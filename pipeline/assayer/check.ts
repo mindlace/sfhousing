@@ -28,6 +28,7 @@ import {
 } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import {
+  lotsOfReplaced,
   toFrame,
   type Point2,
   type Shape,
@@ -271,7 +272,12 @@ export async function checkShape(
       try {
         const cut = await onLots(db, file, mesh, site);
         if (!('fallback' in cut.built)) drawn = { pieces: [...cut.built.pieces.values()], mesh };
-        ofPieces = pieceFaults(file.lots, allMeshes(shape), mesh, cut);
+        ofPieces = pieceFaults(
+          [...file.lots, ...lotsOfReplaced(file)],
+          allMeshes(shape),
+          mesh,
+          cut
+        );
         if (!('fallback' in cut.built)) ofPieces.push(...farFaults(cut.built.pieces));
       } catch (error) {
         throwOfRun(error);
