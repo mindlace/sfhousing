@@ -4,7 +4,7 @@
     <p>Signoff keeps a short browser test set and a sample of the towers; the full browser tests run before a release, and every tower is checked before a dataset upload.</p>
   </header>
 
-  <aside data-kind="note"><strong>State</strong> The owner chose option C on 1 January 2027. This document waits for approval.</aside>
+  <aside data-kind="note"><strong>State</strong> The owner chose option C on 1 January 2027. This document, checked against the code by a second reader, waits for approval.</aside>
 
   <section id="sec-why">
     <h2>Why</h2>
@@ -60,7 +60,7 @@
       <li><strong>Specs that scan the tree always run.</strong> The three <code>boundary</code> specs, <code>removed-names</code>, <code>docs-index</code> and the like take about 15 seconds of test time in all. They get a step of their own, run by any change to code or docs.</li>
       <li><strong>A test holds the rules to the code.</strong> <code>version-paths.test.ts</code> already does this for the towers: it walks the tests' imports and fails when a rule misses one. It is extended to every group. Files read without an import go in a list for each group. It always runs, too.</li>
       <li><strong>A gap is closed.</strong> 76 Node and browser specs under <code>src</code> name <code>e2e/fixtures</code>, yet a change there does not run them today. It will.</li>
-      <li><strong>Files with no rule.</strong> <code>package.json</code> and the lock file get one: everything but Rust and the workflow check, with the towers sampled and the short browser set. <code>migrations</code> gets one: <code>app</code>, <code>check</code> and the browser tests. Any other file with no rule still runs everything.</li>
+      <li><strong>Files with no rule.</strong> <code>package.json</code> and the lock file get one: everything but Rust and the workflow check, with the towers sampled and the short browser set. chreode's own exception for a version bump covers only files with no rule, so a release, which bumps both, runs all of that too. <code>migrations</code> gets one: <code>app</code>, <code>check</code> and the browser tests. Any other file with no rule still runs everything.</li>
       <li><strong>The pipeline</strong> no longer runs for the simulation paths that only nine of its files reach. Those nine, with <code>checks</code> and <code>version</code>, become a small group that does. The house front tests, and the two that only wrap Python tests, run when what they cover changes.</li>
       <li><strong>The fixture's <code>report.json</code></strong> is rewritten by every merge of a tower. Nothing in the app or the browser tests reads it, so it runs only the pipeline tests and the specs that name it.</li>
     </ul>
@@ -74,7 +74,7 @@
       <ul>
         <li>A test runs on the phone screen only if it asks to, by tag. It asks when it checks layout or touch, or when its path through the app differs on a phone. Each test is read before its phone run goes; file names and titles are not enough.</li>
         <li>A dark accessibility scan joins the light test of the same screen, in one page load. Layers, Details and About are scanned once in each scheme.</li>
-        <li><code>compositions</code> goes, except one case. So does the expected failure at <code>timelapse-render.spec.ts:279</code>.</li>
+        <li><code>compositions</code> goes, except 20 floors in light, which takes the camera for tall buildings. So does the expected failure at <code>timelapse-render.spec.ts:279</code>.</li>
         <li>A browser test goes when a component spec holds the same behaviour. The one that checks the headline against the real simulation worker stays.</li>
       </ul>
     </section>
@@ -96,15 +96,16 @@
           <tr><th scope="row">Headers and data routes</th><td><code>headers</code>, <code>cache-headers</code>, <code>data-route</code>, <code>scenario-data</code></td><td>1</td></tr>
         </tbody>
       </table>
-      <p>A browser spec the branch itself changes still runs in full, in the burn-in step. An agent working on a screen runs that screen's specs by hand, as now.</p>
+      <p>A browser spec the branch itself changes still runs in full, in the burn-in step. That step runs only the desktop screen today; it gains the phone screen, or a changed phone test would first run at a release. An agent working on a screen runs that screen's specs by hand, as now.</p>
     </section>
     <section id="sec-release">
       <h3>The full set before a release</h3>
       <p>Today a workflow signs off each release pull request by itself, so nothing would stop an untested release. That changes:</p>
       <ol>
         <li>The workflow no longer posts <code>chreode/signoff</code> on release pull requests.</li>
-        <li>A release pull request always changes <code>.release-please-manifest.json</code>. That file gets a <code>release</code> trigger, which runs the full browser set.</li>
-        <li>Whoever releases runs <code>npm run signoff</code> on the release branch, then merges. If <code>main</code> moves first, release-please rewrites the branch, the status is gone with the old commit, and signoff runs again.</li>
+        <li>A release pull request always changes <code>.release-please-manifest.json</code>. That file triggers the browser step.</li>
+        <li>On a release branch the browser step is the full set, whatever changed. The config reads this from the branch's name, not from the changed files: a second signoff on one branch sees only what <code>main</code> brought since the first.</li>
+        <li>Whoever releases runs <code>npm run signoff</code> on the release branch, then merges at once. If <code>main</code> moved meanwhile, signoff runs again first. release-please rewrites the branch only for some kinds of commit, so the old status can still show; <code>deploy.md</code> says to compare the branch with <code>main</code> before merging.</li>
       </ol>
       <p><code>npm run signoff -- --full</code> also runs the full set, for a branch that wants it. The full set replaces the short one when both are due.</p>
       <p>When the full set fails on a release, the release waits for a fix on <code>main</code>. Several merges may lie between two releases, so finding the one that broke it can take a bisect.</p>
@@ -125,7 +126,7 @@
     </table>
     <ul>
       <li><strong>The 200</strong> are chosen by a hash of the checking code, so a rerun checks the same ones and a code change checks others. The output names how many were checked and how many were not.</li>
-      <li><strong>A full pass is recorded</strong> on the machine, as the three upload checks record theirs, under a key of the models, the checking code and the lock. A second full run with the same key is skipped, so a branch that uploads does not pay twice.</li>
+      <li><strong>A full pass is recorded</strong> on the machine, as the three upload checks record theirs, under a key of the models, the checking code and the lock. A second full run with the same key is skipped, so a branch that uploads does not pay twice. A run without the raw files leaves out the checks on the lots, so it is never recorded.</li>
       <li><strong><code>npm run pipeline -- checks &lt;v&gt;</code></strong> runs the towers as a fourth check, and <code>upload</code> refuses a live version without that pass.</li>
       <li>The check of every model inside <code>towers-solids.test.ts</code> moves to the towers and follows the same rules.</li>
     </ul>
@@ -138,7 +139,7 @@
       <li><strong>Pipeline:</strong> split <code>groups/reuse.test.ts</code>, which took as long as the whole step, and find out what its builds spend their time on.</li>
       <li><strong>Browser specs:</strong> shorter animations in tests for <code>RewardDialog</code> and <code>SimRoute.game</code>, and finished ones for the flashing timeline row. The bridges are drawn at zooms 11, 13 and 16, not at six zooms.</li>
       <li><strong>Node specs:</strong> <code>effect-audit</code> gathers its runs once, <code>reach-check</code> fills each timeline once, and <code>run-mesh</code> uses one strategy and one fold. The parking and sampler tests keep their seeds and samples.</li>
-      <li><strong>The four <code>--check</code> steps</strong> stop early when the key of their inputs is the committed one, the committed files have their recorded hashes, and that key is also the one on <code>origin/main</code>. Otherwise they compute everything, as now.</li>
+      <li><strong>The four <code>--check</code> steps</strong> stop early when the key of their inputs is the committed one, the committed files have their recorded hashes, and that key is also the one on <code>origin/main</code>. Otherwise they compute everything, as now. The replay's self-test of its score always runs: no key covers the code it tests.</li>
     </ul>
   </section>
 
@@ -170,7 +171,7 @@
       <li><strong>The rules:</strong> the 45 merges replayed through the new rules, with the steps and time for each.</li>
       <li><strong>The guard:</strong> it fails when one real dependency is taken out of a rule.</li>
       <li><strong>The upload:</strong> it is refused with no tower pass.</li>
-      <li><strong>The release:</strong> a dry run of signoff on the open release branch lists the full browser set.</li>
+      <li><strong>The release:</strong> on the open release branch, a dry run lists the full browser set, and a second one does too after <code>main</code> brings a change under <code>src</code>.</li>
     </ul>
   </section>
 
