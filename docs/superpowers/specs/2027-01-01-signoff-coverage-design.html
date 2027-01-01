@@ -4,7 +4,7 @@
     <p>Signoff keeps a short browser test set and a sample of the towers; the full browser tests run before a release, and every tower is checked before a dataset upload.</p>
   </header>
 
-  <aside data-kind="note"><strong>State</strong> The owner chose option C on 1 January 2027. This document, checked against the code by a second reader, waits for approval.</aside>
+  <aside data-kind="note"><strong>State</strong> The owner chose option C on 1 January 2027. Approved the same day; <code>docs/superpowers/plans/2027-01-01-signoff-coverage.html</code> is the plan.</aside>
 
   <section id="sec-why">
     <h2>Why</h2>
@@ -139,7 +139,7 @@
       <li><strong>Pipeline:</strong> split <code>groups/reuse.test.ts</code>, which took as long as the whole step, and find out what its builds spend their time on.</li>
       <li><strong>Browser specs:</strong> shorter animations in tests for <code>RewardDialog</code> and <code>SimRoute.game</code>, and finished ones for the flashing timeline row. The bridges are drawn at zooms 11, 13 and 16, not at six zooms.</li>
       <li><strong>Node specs:</strong> <code>effect-audit</code> gathers its runs once, <code>reach-check</code> fills each timeline once, and <code>run-mesh</code> uses one strategy and one fold. The parking and sampler tests keep their seeds and samples.</li>
-      <li><strong>The four <code>--check</code> steps</strong> stop early when the key of their inputs is the committed one, the committed files have their recorded hashes, and that key is also the one on <code>origin/main</code>. Otherwise they compute everything, as now. The replay's self-test of its score always runs: no key covers the code it tests.</li>
+      <li><strong>The four <code>--check</code> steps</strong> stop early when nothing they read, their code and the installed packages included, differs from <code>origin/main</code>, whose own signoff checked it. Otherwise they compute everything, as now. The replay's self-test of its score always runs: no key covers the code it tests.</li>
     </ul>
   </section>
 
