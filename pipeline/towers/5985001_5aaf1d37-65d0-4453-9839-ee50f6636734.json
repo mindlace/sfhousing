@@ -8,17 +8,12 @@
   ],
   "guesses": [
     {
-      "what": "south end of the south-west gable",
-      "value": "closed at y = -26 m",
-      "why": "It runs on as a covered walk to the next building, past the footprint"
-    },
-    {
       "what": "walls under the entry gables",
       "value": "down to the ground",
       "why": "The points show the gables but few points below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51759.26,21510.718],"angle":18.2},
+  "frame": {"crs":"EPSG:7131","origin":[51758.56,21510.644],"angle":18.2},
   "shape": {
     "solids": [
       {"name":"east wing","levels":[{"z":0,"rect":[11.6,-46.9,30.2,31.6]},{"z":4.7},{"z":5.55,"rect":[29.3,-46,29.4,30.7]}]},
@@ -29,33 +24,83 @@
       {"name":"north wing court parapet","box":[-21.5,19.8,4,21.1,20.3,7.15]},
       {"name":"north wing end parapet","box":[20.7,19.8,4,21.1,27.5,7.1]},
       {"name":"south-west rooms","levels":[{"z":0,"rect":[-34.4,-26,-21,-18.6]},{"z":6.35},{"z":7.1,"rect":[-34.4,-25.1,-21,-25]}]},
-      {"name":"south-west gable","levels":[{"z":0,"rect":[-37.2,-26.1,-33.4,-18.6]},{"z":6.4},{"z":7.5,"rect":[-35.35,-26.1,-35.25,-18.6]}]},
+      {"name":"south-west gable","levels":[{"z":0,"rect":[-37.2,-38,-33.4,-18.6]},{"z":6.4},{"z":7.5,"rect":[-35.35,-38,-35.25,-18.6]}]},
       {"name":"hall","levels":[{"z":0,"rect":[-38.2,-18.7,-24.3,3.7]},{"z":8.55},{"z":11.55,"rect":[-31.3,-18.7,-31.2,3.7]}]},
       {"name":"west room","box":[-37.6,3.6,0,-34,9.8,4]},
       {"name":"north-east entry gable","levels":[{"z":0,"rect":[18.8,26.9,23.1,32.3]},{"z":6.3},{"z":7.3,"rect":[20.9,26.9,21,32.3]}]},
       {"name":"south-east entry gable","levels":[{"z":0,"rect":[18.8,-47.2,23.1,-43.6]},{"z":6.3},{"z":7.3,"rect":[20.9,-47.2,21,-43.6]}]},
       {"name":"north-west entry gable","levels":[{"z":0,"rect":[-25.4,26.9,-21.1,32.2]},{"z":7.9},{"z":8.9,"rect":[-23.3,26.9,-23.2,32.2]}]},
-      {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]}
+      {"name":"court entry gable","levels":[{"z":0,"rect":[-22,-24.2,-20.1,-19.6]},{"z":7.5},{"z":8.5,"rect":[-22,-21.95,-20.1,-21.85]}]},
+      {"name":"south-west stair landing","box":[-28.5,-37.2,0,-25.4,-34.5,3.07]},
+      {"name":"south-west stair lower","levels":[{"z":0,"rect":[-26,-37.2,-18.9,-34.5]},{"z":1,"rect":[-26,-37.2,-21.3,-34.5]}]},
+      {"name":"south-west stair upper","levels":[{"z":0.5,"rect":[-26,-37.2,-22.4,-34.5]},{"z":1,"rect":[-26,-37.2,-22.4,-34.5]},{"z":3.05,"rect":[-26,-37.2,-25.9,-34.5]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The school's three wings, the gabled hall, the small entry gables, the sloped roof edge to the north and the covered passage south are all right. Patch 1 is the lift tower of the building to the south, by its height and its place on that wall, and patch 2 is a tree.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 11.38,
+        "bounds": [
+          -19.36,
+          30.24,
+          -14.61,
+          32.74
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
+        }
+      }
+    ],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 20.13,
+        "bounds": [
+          -33.61,
+          -38.51,
+          -28.61,
+          -34.76
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.91
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "6e00b2db42066b46d689502836abe869513659068e50d70d8148c8353d749f02",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0ff1c0af86d6c686992c9e535f044d1ac34d6b62190f1b17087b5240fcb2e2f8"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "5363c5ce8a3bd23d3b39be685801edb66bfcda70fcad7446efe3456a5b210226",
-      "today": "7ed663bc84c3814df79e70b41fdf16c4b3c780f8a9318d7ab84269e27fa234ba",
-      "points": "36259593d9f27c846bf033a12887a0928c78d70f0606b8e9fb68dc1ee63b2f03",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "shape": "6e00b2db42066b46d689502836abe869513659068e50d70d8148c8353d749f02",
+      "today": "4e9b3a0a25b0fe2c65d58fe97d0d4c8a02b39cbd38e5d273e5fdc470ed616910",
+      "points": "0ff1c0af86d6c686992c9e535f044d1ac34d6b62190f1b17087b5240fcb2e2f8",
+      "trees": "05ebbb4183301e8d84fca58250233a8986b3b60135307e73337b3bd67cd32acc"
     },
-    "points": 248168,
-    "trees": null,
+    "points": 259096,
+    "trees": {
+      "places": 1,
+      "points": 796
+    },
     "today": {
-      "wallM": 0.525,
-      "roofM": 0.765,
-      "triangles": 268
+      "wallM": 0.654,
+      "roofM": 0.821,
+      "triangles": 316
     },
     "model": {
-      "wallM": 0.3,
-      "roofM": 0.108,
-      "triangles": 352
+      "wallM": 0.373,
+      "roofM": 0.161,
+      "triangles": 374
     }
   }
 }

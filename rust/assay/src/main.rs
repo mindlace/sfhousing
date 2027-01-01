@@ -182,6 +182,7 @@ fn run_server(words: &[OsString]) -> Result<()> {
         "byName": false,
         "cityDir": home.city(),
         "repoRoot": code,
+        "keptDir": home.cache().join("kept"),
         "startedBy": std::process::id(),
     })
     .to_string();

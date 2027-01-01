@@ -18,7 +18,7 @@
       "why": "the points on the north wall are sparse"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55377.649,20882.038],"angle":16.5},
+  "frame": {"crs":"EPSG:7131","origin":[55377.922,20882.066],"angle":16.5},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-18.9,-12.1,19,12.1]},{"z":7.65},{"z":9.15,"rect":[-18.9,-0.05,19,0.05]}]},
@@ -27,21 +27,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "af8fdd5db412f0c3b01496cafc5245175379b05ca5aa6e9db89765ea26958fd3",
-      "today": "c2a6590b5e51c4034e35f1654af0e432d2ce7ea4ee3a75c01e05b2bb4439784e",
-      "points": "43ad989ce6d2afd15a1c895ebb556e83cc9a6938c491506c7c7ced03741a3fda",
+      "shape": "d552d5132199435bca8c594d9e33aa78cf1d5157a2a21577c98df422ad84bacf",
+      "today": "5ebcd014676dd528a55c195851145e4ff66e23cfffab8fd4630177f56261d89b",
+      "points": "b5499e387c6ebe97771f8f07206bd2945ce2f9e53d8573e58ac38104888d7d2f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 72695,
+    "points": 72918,
     "trees": null,
     "today": {
-      "wallM": 0.367,
-      "roofM": 0.046,
-      "triangles": 24
+      "wallM": 0.265,
+      "roofM": 0.04,
+      "triangles": 28
     },
     "model": {
-      "wallM": 0.22,
-      "roofM": 0.032,
+      "wallM": 0.225,
+      "roofM": 0.031,
       "triangles": 36
     }
   }

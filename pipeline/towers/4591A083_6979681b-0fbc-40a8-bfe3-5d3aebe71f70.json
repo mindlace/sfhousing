@@ -14,7 +14,7 @@
       "why": "few points stand on the wall below the roof's south edge, and rubble hides its foot"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55381.138,21159.285],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55380.523,21160.373],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-30.2,-16.1,31.4,12.3]},{"z":8.4},{"z":8.71,"rect":[-30.2,-2.05,31.4,-1.95]}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "407d7c80b48cf507d6e2c9966295f9a2b98f353b77d1b3b5c92f49903545d2f9",
-      "today": "81a803701ddd8b50381d28eeb83ba64cc892c57effddf1c5cec5bfc58b43813d",
-      "points": "363af945776d5ff31c816291987fc8445047bcbbca20a66e4ad2bd635389a98a",
+      "shape": "cc26d5ee9d603464b6e795b5a6af7bb106e6fc5185de9efbb9f9f9b663e206e7",
+      "today": "91606358bec573afc88ff34290c88108b94a1a577e1649ea3c85253f8cbd45b8",
+      "points": "f5aa2a3d5c3888a63fd1131a51cfc1177e1d8235422f7bc430ad21ff5402ebf6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 157259,
+    "points": 159480,
     "trees": null,
     "today": {
-      "wallM": 0.435,
-      "roofM": 0.116,
-      "triangles": 44
+      "wallM": 0.334,
+      "roofM": 0.111,
+      "triangles": 60
     },
     "model": {
       "wallM": 0.165,
-      "roofM": 0.056,
+      "roofM": 0.058,
       "triangles": 36
     }
   }

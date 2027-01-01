@@ -18,7 +18,7 @@
       "why": "Ground points reach a little way under some of these roofs, but the walls behind are not measured."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44223.161,23857.556],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[44223.05,23857.825],"angle":3.4},
   "shape": {
     "solids": [
       {"name":"west wing","box":[-23.8,-64.1,0,-12.7,7.2,7]},
@@ -61,20 +61,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c086cfbdb0d5277f2b0970c8605e8c41380a82649f9e661073409171c99d6bcc",
-      "today": "c6e4a4b6c6d390560c2d9937f9c1c863de97b30e021c0022b729679b7292bb25",
-      "points": "7dd28884844d7abe09a3679067a352218f9b7de83fee38970bf0fbc0f6de2154",
+      "shape": "8c525881e2cd039984f56ee37342d427fa9210536be36789143c48549012e84d",
+      "today": "94f8276a0fab883b45b08f2a7c8b8419e79bbf720a354a1a1f6e4c143bc6df59",
+      "points": "3fe666065cb0608f307c5a6447fed68cd19c973aa77b19c67e32bb3af9fb2747",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 604217,
+    "points": 606045,
     "trees": null,
     "today": {
-      "wallM": 0.629,
-      "roofM": 0.401,
-      "triangles": 400
+      "wallM": 0.573,
+      "roofM": 0.383,
+      "triangles": 482
     },
     "model": {
-      "wallM": 0.365,
+      "wallM": 0.37,
       "roofM": 0.113,
       "triangles": 638
     }

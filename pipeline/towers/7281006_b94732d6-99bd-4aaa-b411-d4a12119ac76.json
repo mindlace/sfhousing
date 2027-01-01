@@ -42,9 +42,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "It is a row of open zoo yards with a rock range behind, dividing walls and a low front wall, which the model shows and today's solid slab does not. The unexplained patches 1, 3, 5, 8 and 12 are tree crowns over the back strip and the west end, and shrubs on the front planting.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "The owner, 2026-12-30, of the four models still drawn plain: \"I suspect all of them are better than the default boxes, so let's go for handmade on all\". Not changed since.",
     "evidence": "lidar",
     "excused": [
       {
@@ -57,8 +57,8 @@
           17.65
         ],
         "named": {
-          "share": 0.74,
-          "what": "bridge_or_freeway"
+          "what": "bridge_or_freeway",
+          "share": 0.71
         }
       },
       {
@@ -71,8 +71,8 @@
           16.9
         ],
         "named": {
-          "share": 0.95,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.94
         }
       },
       {
@@ -85,8 +85,8 @@
           11.15
         ],
         "named": {
-          "share": 0.85,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.8
         }
       },
       {
@@ -99,8 +99,8 @@
           1.03
         ],
         "named": {
-          "share": 0.97,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       },
       {
@@ -113,8 +113,8 @@
           -2.85
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
@@ -127,8 +127,8 @@
           4.9
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
@@ -141,8 +141,8 @@
           2.4
         ],
         "named": {
-          "share": 0.97,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.97
         }
       }
     ],
@@ -157,8 +157,8 @@
           18.4
         ],
         "named": {
-          "share": 0.54,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.58
         }
       },
       {
@@ -171,8 +171,8 @@
           7.9
         ],
         "named": {
-          "share": 0.49,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.53
         }
       },
       {
@@ -185,8 +185,8 @@
           14.9
         ],
         "named": {
-          "share": 0.67,
-          "what": "bridge_or_freeway"
+          "what": "bridge_or_freeway",
+          "share": 0.68
         }
       },
       {
@@ -199,8 +199,8 @@
           12.65
         ],
         "named": {
-          "share": 0.59,
-          "what": "bridge_or_freeway"
+          "what": "bridge_or_freeway",
+          "share": 0.56
         }
       },
       {
@@ -213,22 +213,22 @@
           -8.85
         ],
         "named": {
-          "share": 0.6,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.66
         }
       }
     ],
     "hashes": {
       "shape": "cca27f3cc7e9892b0a9f157f280ce34f59be781b09594530a76395a4b36628c8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8a988b38b6e9f4d31005510758560cee5d5c8dec44e11bbdf039aff478d84e94"
+      "points": "744dd2c50e42baddcc0f2eb5eeff6fd9ca300d184f86f561909d62e371c65137"
     }
   },
   "comparison": {
     "hashes": {
       "shape": "cca27f3cc7e9892b0a9f157f280ce34f59be781b09594530a76395a4b36628c8",
       "today": "18b453b078adba87fd224ddb3f87049eddbf880821018407d420537787c129a4",
-      "points": "8a988b38b6e9f4d31005510758560cee5d5c8dec44e11bbdf039aff478d84e94",
+      "points": "744dd2c50e42baddcc0f2eb5eeff6fd9ca300d184f86f561909d62e371c65137",
       "trees": "ef92478b1845c85f4a7c68b19bedd6d9aa3a9bd5bafb151bb2811cd4807f1448"
     },
     "points": 337204,

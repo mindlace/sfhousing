@@ -13,7 +13,7 @@
       "why": "The points show the treads and rails but not whether the space below is open."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53126.084,29089.268],"angle":29.3},
+  "frame": {"crs":"EPSG:7131","origin":[53127.322,29088.909],"angle":29.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-20.6,-13.55,22,12.4]},{"z":7},{"z":7,"rect":[-20.35,-13.3,21.75,12.15]},{"z":9.3},{"z":11.6,"rect":[-18.3,-11.1,19.6,10]},{"z":11.95,"rect":[-18.3,-0.6,19.6,-0.5]}]},
@@ -37,15 +37,15 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c729b68c08eb930b4b1e1a7aca98cefb1ec2132f4bef05b16bf7a537d61b5ba0",
-      "today": "2b43d370f98db4338ca3f2e6f0bf3c4994b49d5463725e7eaab955c7954cf870",
-      "points": "2cd88781539dfd0e8ed374559d09aeaa7dada67cc173923d107207885ce350b6",
+      "shape": "1abec936ad52e490c2b94834b7d98b5bc359a4dcaff6ac1f53eb97af9f320397",
+      "today": "eb6039ec2036333d301472c95e313ea13a09af927bbbc71953e15188e2b89d1c",
+      "points": "4ef1ea30463d22b13896b86afcecf3f7e3f7f4d12f99570961b5c2e151d0352a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 199914,
     "trees": null,
     "today": {
-      "wallM": 0.276,
+      "wallM": 0.263,
       "roofM": 0.129,
       "triangles": 380
     },

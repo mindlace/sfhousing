@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "1cd3b2e7-ea0c-4f51-adfe-29dcc79f4219",
-  "lots": ["3778001B","3778004","3778048"],
+  "lots": ["3778001B","3778002B","3778004"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,56 +18,65 @@
       "why": "the points show a narrow line only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52370.03,26922.201],"angle":44.3},
+  "frame": {"crs":"EPSG:7131","origin":[52371.27,26921.881],"angle":44.3},
+  "replaces": [
+    {
+      "bid": "city-0003823",
+      "alsoOn": [
+        "3778047",
+        "3778048"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"vaulted hall walls","levels":[{"z":0,"outline":[[-36.4,-24.8],[-5.5,-24.4],[-5.5,34.9],[-37,34.6]]},{"z":5.3}]},
-      {"name":"hall roof ends","levels":[{"z":5,"rect":[-36.1,-24.5,-6.3,34.5]},{"z":5.3},{"z":7.3,"rect":[-31.1,-19.3,-11.3,29.5]}]},
-      {"name":"vault","levels":[{"z":5,"rect":[-36,-19.3,-6.4,29.5]},{"z":5.3},{"z":6.65,"rect":[-33,-19.3,-9.4,29.5]},{"z":7.7,"rect":[-29.9,-19.3,-12.5,29.5]},{"z":8.5,"rect":[-26.4,-19.3,-16,29.5]},{"z":8.95,"rect":[-22.4,-19.3,-20,29.5]}]},
-      {"name":"low bay","levels":[{"z":0,"outline":[[-5.6,-24.2],[6.8,-24.2],[6.8,16],[-5.6,15.6]]},{"z":4.6}]},
-      {"name":"middle bay","levels":[{"z":0,"outline":[[6.6,-24.2],[15.7,-24.2],[24.9,-24.2],[24.9,16.4],[15.7,16.2],[6.6,16]]},{"z":6.05},{"z":6.6,"outline":[[15.6,-24.2],[15.7,-24.2],[15.8,-24.2],[15.8,16.2],[15.7,16.2],[15.6,16.2]]}]},
-      {"name":"east bay","levels":[{"z":0,"rect":[24.9,-24.4,43.3,9.1]},{"z":5.9},{"z":6.3,"rect":[43.2,-24.4,43.3,9.1]}]},
-      {"name":"east bay parapet","levels":[{"z":5,"rect":[24.9,-24.4,43.3,9.1],"holes":[[[25.3,-24],[25.3,8.7],[42.9,8.7],[42.9,-24]]]},{"z":7.1}]},
-      {"name":"rear lean-to","levels":[{"z":0,"outline":[[24.9,8.9],[35.3,8.9],[35.3,16.7],[24.9,16.4]]},{"z":3.9}]},
-      {"name":"rear shed","levels":[{"z":0,"outline":[[35.2,8.9],[43.3,8.9],[43.3,16.9],[35.2,16.7]]},{"z":4.2},{"z":5.7,"outline":[[35.2,8.9],[43.3,8.9],[43.3,9],[35.2,9]]}]},
-      {"name":"hall front parapet","levels":[{"z":4,"outline":[[-36.4,-24.8],[-5.4,-24.4],[-5.4,-24],[-36.4,-24.4]]},{"z":7}]},
-      {"name":"front parapet","levels":[{"z":4,"rect":[-5.5,-24.2,24.9,-23.8]},{"z":6.9}]},
-      {"name":"canopy","box":[-5.5,-26,3.4,0.8,-24,3.7]},
-      {"name":"canopy","box":[0.8,-26.1,2.2,24.9,-24,2.5]},
-      {"name":"canopy","box":[25.3,-26.2,3.8,43.3,-24.2,4.1]}
+      {"name":"vaulted hall walls","levels":[{"z":0,"outline":[[-36.4,-24.8],[-5.5,-24.4],[-5.5,34.9],[-37,34.6]]},{"z":5.32}]},
+      {"name":"hall roof ends","levels":[{"z":5.02,"rect":[-36.1,-24.5,-6.3,34.5]},{"z":5.32},{"z":7.32,"rect":[-31.1,-19.3,-11.3,29.5]}]},
+      {"name":"vault","levels":[{"z":5.02,"rect":[-36,-19.3,-6.4,29.5]},{"z":5.32},{"z":6.67,"rect":[-33,-19.3,-9.4,29.5]},{"z":7.72,"rect":[-29.9,-19.3,-12.5,29.5]},{"z":8.52,"rect":[-26.4,-19.3,-16,29.5]},{"z":8.97,"rect":[-22.4,-19.3,-20,29.5]}]},
+      {"name":"low bay","levels":[{"z":0,"outline":[[-5.6,-24.2],[6.8,-24.2],[6.8,16],[-5.6,15.6]]},{"z":4.62}]},
+      {"name":"middle bay","levels":[{"z":0,"outline":[[6.6,-24.2],[15.7,-24.2],[24.9,-24.2],[24.9,16.4],[15.7,16.2],[6.6,16]]},{"z":6.07},{"z":6.62,"outline":[[15.6,-24.2],[15.7,-24.2],[15.8,-24.2],[15.8,16.2],[15.7,16.2],[15.6,16.2]]}]},
+      {"name":"east bay","levels":[{"z":0,"rect":[24.9,-24.4,43.3,9.1]},{"z":5.92},{"z":6.32,"rect":[43.2,-24.4,43.3,9.1]}]},
+      {"name":"east bay parapet","levels":[{"z":5.02,"rect":[24.9,-24.4,43.3,9.1],"holes":[[[25.3,-24],[25.3,8.7],[42.9,8.7],[42.9,-24]]]},{"z":7.12}]},
+      {"name":"rear lean-to","levels":[{"z":0,"outline":[[24.9,8.9],[35.3,8.9],[35.3,16.7],[24.9,16.4]]},{"z":3.92}]},
+      {"name":"rear shed","levels":[{"z":0,"outline":[[35.2,8.9],[43.3,8.9],[43.3,16.9],[35.2,16.7]]},{"z":4.22},{"z":5.72,"outline":[[35.2,8.9],[43.3,8.9],[43.3,9],[35.2,9]]}]},
+      {"name":"hall front parapet","levels":[{"z":4.02,"outline":[[-36.4,-24.8],[-5.4,-24.4],[-5.4,-24],[-36.4,-24.4]]},{"z":7.02}]},
+      {"name":"front parapet","levels":[{"z":4.02,"rect":[-5.5,-24.2,24.9,-23.8]},{"z":6.92}]},
+      {"name":"canopy","box":[-5.5,-26,3.42,0.8,-24,3.72]},
+      {"name":"canopy","box":[0.8,-26.1,2.22,24.9,-24,2.52]},
+      {"name":"canopy","box":[25.3,-26.2,3.82,43.3,-24.2,4.12]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The vaulted hall with sloped ends, the lower flat link, the slightly curved middle roof, the east part with its low rear corner, the front parapet and the street canopies all match the points and photos. What is left out is ducts, vents and skylights on the roof; the red strips beside the hall are the neighbours' roofs.",
+    "date": "2026-12-30",
+    "why": "The curved roof of the large hall, the low and the slightly arched middle bays, the parapeted east part with its lower back and the street canopies are all as in the points and photos; only pipes, skylights and small vents are left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "ba1dc0d4dcb8572cde0ef8cee29f7e1ef5c775f76bb570013d3d24550ad27afa",
+      "shape": "872d2ebdf8364a8c5e46b41ed8e7c661762dcd191cacaea737fc44120e19be21",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8da01aece5fb9a5c92589a78a5e8c283ae197eaffab0621e8e8c3a7406bd2543"
+      "points": "4532b89e788c49afe6baf471808a185760afd055742492924e4d27f1ade21ca1"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "ba1dc0d4dcb8572cde0ef8cee29f7e1ef5c775f76bb570013d3d24550ad27afa",
-      "today": "6340b081f451ee84daa7a9221f3be5365efb28212d650d8721be82b3fb9997c6",
-      "points": "8da01aece5fb9a5c92589a78a5e8c283ae197eaffab0621e8e8c3a7406bd2543",
+      "shape": "872d2ebdf8364a8c5e46b41ed8e7c661762dcd191cacaea737fc44120e19be21",
+      "today": "fa2a037c9fd4547b3a83f713f875fc0f3c732474cd96821e654973f78c3cb757",
+      "points": "4532b89e788c49afe6baf471808a185760afd055742492924e4d27f1ade21ca1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 258576,
+    "points": 257513,
     "trees": null,
     "today": {
-      "wallM": 0.638,
-      "roofM": 0.67,
-      "triangles": 684
+      "wallM": 0.415,
+      "roofM": 0.651,
+      "triangles": 940
     },
     "model": {
-      "wallM": 0.15,
-      "roofM": 0.135,
+      "wallM": 0.141,
+      "roofM": 0.134,
       "triangles": 292
     }
   }

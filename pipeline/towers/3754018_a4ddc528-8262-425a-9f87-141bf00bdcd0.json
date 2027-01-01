@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a4ddc528-8262-425a-9f87-141bf00bdcd0",
-  "lots": ["3754018"],
+  "lots": ["3754018","3754064"],
   "name": {"text":"Ukrainian Orthodox Church of Saint Michael","source":"OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/way/260459201"},
   "sources": [
     "LiDAR",
@@ -25,7 +25,7 @@
       "why": "the points show only its top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51793.619,26928.988],"angle":-44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51794.262,26928.9],"angle":-44.8},
   "shape": {
     "solids": [
       {"name":"nave","box":[-7.4,-11.5,0,5,11.1,11.2]},
@@ -56,21 +56,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "362afe843249af6470ba01bc67ebb4affe76d1b5f9e22f0fd4ba554c251858d1",
-      "today": "d14b9d25de5d9bac1e5d1743b1000d84b74720313d743755d26e647d3ed911fe",
-      "points": "cec58d6e349b1bcbbbe8acec7242a8bf2e1214018fd84e0499a1b05c950cc73c",
+      "shape": "52672b8ca50ba4cd39f80c383450cef3bba5f2f6eccaf0c85e0c9ee900206e4f",
+      "today": "83c76267983fb9c9b1638075aff94b36c1ac6ae296f81edcee819e78f08efe5d",
+      "points": "6e9f449ec4be98c4cd2578f9c41ddc15d8df133c6f337acd40887b7ffe60d2f3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 35149,
+    "points": 37875,
     "trees": null,
     "today": {
-      "wallM": 0.634,
-      "roofM": 0.503,
-      "triangles": 164
+      "wallM": 0.963,
+      "roofM": 0.589,
+      "triangles": 212
     },
     "model": {
-      "wallM": 0.276,
-      "roofM": 0.149,
+      "wallM": 0.295,
+      "roofM": 0.331,
       "triangles": 900
     }
   }

@@ -22,16 +22,16 @@ beforeEach(async () => {
 afterEach(() => db.close());
 
 describe('roof-fit candidates on the mini fixture', () => {
-  it("fits the mini's six buildings with no parts, no slicing and no boxes fallback", async () => {
+  it("fits the mini's seven buildings with no parts, slicing or boxes fallback", async () => {
     const bids = (await roofCandidates(db, { sample: false })).map((c) => c.bid);
-    expect(bids).toEqual(['b01', 'b02', 'b04', 'b06', 'b13', 'broad']);
+    expect(bids).toEqual(['b01', 'b02', 'b04', 'b06', 'b13', 'broad', 'city-0000007']);
   });
 
   it('skips a footprint at or over maxFootprintM2', async () => {
     const bids = (await roofCandidates(db, { sample: false, maxFootprintM2: 130 })).map(
       (c) => c.bid
     );
-    expect(bids).toEqual(['b01', 'b02', 'b04', 'b13', 'broad']);
+    expect(bids).toEqual(['b01', 'b02', 'b04', 'b13', 'broad', 'city-0000007']);
   });
 
   it('keeps a parts building whose parts were rejected', async () => {
@@ -44,7 +44,7 @@ describe('roof-fit candidates on the mini fixture', () => {
   it('assigns the tile holding the centroid and keeps the shift and ground from bx_roofs', async () => {
     const b01 = (await roofCandidates(db, { sample: false })).find((c) => c.bid === 'b01')!;
     expect([b01.tx, b01.ty]).toEqual([101, 50]);
-    expect([b01.shiftDx, b01.shiftDy, b01.groundM]).toEqual([0.9, -0.36, 20]);
+    expect([b01.shiftDx, b01.shiftDy, b01.groundM]).toEqual([0, 0, 20]);
     expect(b01.areaM2).toBeCloseTo(120.02, 1);
     expect(b01.polygons7131).toHaveLength(1);
   });
@@ -57,7 +57,8 @@ describe('roof-fit candidates on the mini fixture', () => {
       ['b04', 0],
       ['b06', 1],
       ['b13', 0],
-      ['broad', 0]
+      ['broad', 0],
+      ['city-0000007', 0]
     ]);
   });
 

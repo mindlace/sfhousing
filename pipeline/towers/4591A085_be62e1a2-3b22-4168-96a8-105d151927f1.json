@@ -28,7 +28,7 @@
       "why": "the points show its roof; it may be an open shelter"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55492.867,21512.848],"angle":-36},
+  "frame": {"crs":"EPSG:7131","origin":[55492.024,21512.349],"angle":-36},
   "shape": {
     "solids": [
       {"name":"spine walls","levels":[{"z":0,"outline":[[-7.51,-89.64],[4.99,-89.51],[3.11,89.79],[-9.39,89.66]]},{"z":7.6}]},
@@ -61,21 +61,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3459a8ec4519babf624a6204b8981637cac08b412ce2ae386831909878c73de0",
-      "today": "48d86bf98e8534ef2d65e64c725db16662a595ef1a4aa9c5a92b502b9605ae22",
-      "points": "8488ebb9488e6f85f917accd5028815f58685d67bb52b19c1173e1a29706035f",
+      "shape": "0d16236737ef331259cde9f3c02e16dc074651e56f5af673ecf19ca56fff8224",
+      "today": "e5fc6c248420888dae9502226c2b132b5a4487b061b946e84d460105b5a125e1",
+      "points": "ae99859ef8846c9599130649c8acf9ef3cdfa0b8d372e28fdac3bb74e7fed203",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 503242,
+    "points": 496528,
     "trees": null,
     "today": {
-      "wallM": 3.041,
-      "roofM": 0.532,
-      "triangles": 216
+      "wallM": 2.902,
+      "roofM": 0.504,
+      "triangles": 244
     },
     "model": {
-      "wallM": 2.991,
-      "roofM": 0.313,
+      "wallM": 2.897,
+      "roofM": 0.293,
       "triangles": 730
     }
   }

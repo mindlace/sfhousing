@@ -112,7 +112,7 @@ const settled = (v: number): number => Math.round(v * 1e6) / 1e6;
 const POINTS_A_QUERY = 1000;
 
 /** Points of EPSG:7131 as lng, lat pairs. */
-async function lngLatOf(db: Duck, points: readonly Point2[]): Promise<Float64Array> {
+export async function lngLatOf(db: Duck, points: readonly Point2[]): Promise<Float64Array> {
   const pairs: number[] = [];
   for (let first = 0; first < points.length; first += POINTS_A_QUERY) {
     const asked = points.slice(first, first + POINTS_A_QUERY);
@@ -198,6 +198,15 @@ function nearerPart(ring: Ring, own: Point2, other: Point2): Ring {
 }
 
 /**
+ * Grid steps (about 1 mm) by which the ground a lot grows over laps the lot's own. Clipper rounds
+ * each corner to a thousandth of a step, so two edges that only meet along a skew line can miss each
+ * other by that much, and their union keeps a slit: a wall inside the lot's piece. On made lots at
+ * many turns, a lap of 0.001 left some slits and 0.002 left none. This is five times that, and a
+ * fiftieth of what the grid then rounds a corner by.
+ */
+const LAP_STEPS = 0.01;
+
+/**
  * Each lot's outline grown over what no lot holds, nearest lot first, until the plan is covered.
  * The nearest is told from points `stepUnits` apart along the outlines, so past the end of the line
  * between two lots the cut runs on straight between them. Lots keep their order where they overlap:
@@ -240,7 +249,10 @@ export function lotRegions(
     });
     if (!cells.length) continue;
     const grown = ops.difference(ops.union(cells), held);
-    regions.set(lot, ops.union(regions.get(lot)!, grown));
+    const elsewhere = [...regions].flatMap(([other, rings]) => (other === lot ? [] : rings));
+    const lapped = ops.difference(ops.inflate(grown, LAP_STEPS), elsewhere);
+    regions.set(lot, ops.union(regions.get(lot)!, lapped));
+    // not `lapped`: the lap may enter ground a later lot grows over, which gives it up as `elsewhere`
     held.push(...grown);
   }
   return regions;

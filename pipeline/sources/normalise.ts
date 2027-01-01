@@ -35,6 +35,12 @@ export const SOURCE_IDS: SourceId[] = [
 ];
 
 /**
+ * What a step normalises that takes the chosen outlines (`loadOutlines`): the City's footprints are
+ * read only to choose them.
+ */
+export const STEP_SOURCE_IDS = SOURCE_IDS.filter((id) => id !== 'datasf-footprints');
+
+/**
  * Sources a lock may lack: `normaliseAll` writes an empty table for them. `datasf-streets` is
  * page-only (street centrelines for plan references); the live lock gains it in a later plan.
  */

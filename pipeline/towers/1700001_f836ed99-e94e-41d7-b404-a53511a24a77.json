@@ -23,7 +23,7 @@
       "why": "a tree covers the corner; the roof east of it is regular"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47532.461,25969.658],"angle":30.9},
+  "frame": {"crs":"EPSG:7131","origin":[47532.403,25969.048],"angle":30.9},
   "shape": {
     "solids": [
       {"name":"west wing walls","box":[-16.9,-10.6,0,-7.4,11.2,4.3]},
@@ -48,21 +48,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7b33073d46a8440026f3e815959719847df09639848bf4fcb83d21ad7d6d1bf8",
-      "today": "3d1377dc434e99f2da37e238e6dcf9b5629b173dbb42ea968d5feedf6521c011",
-      "points": "cb3d93422994bd26640ebde2969638ba00463ee51306cd7f041365102b12b09b",
+      "shape": "c2fa4140edf7411b6ea6232e5c719b39ed730b55f08a280879c4922ecfcf68de",
+      "today": "3fa11e926e7311423b1724e2ad908254304beb08c0bb4d17cdd03f0ed1b126a9",
+      "points": "7a6567fb0ec6cc5bbd0d0811cbfd528f7e8fa23ffb518bf8b93aff1d99d87c3d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 112203,
+    "points": 111790,
     "trees": null,
     "today": {
-      "wallM": 1.635,
-      "roofM": 0.731,
-      "triangles": 1190
+      "wallM": 1.644,
+      "roofM": 0.741,
+      "triangles": 704
     },
     "model": {
-      "wallM": 1.408,
-      "roofM": 0.341,
+      "wallM": 1.41,
+      "roofM": 0.342,
       "triangles": 422
     }
   }

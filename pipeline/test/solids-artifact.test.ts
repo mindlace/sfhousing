@@ -10,6 +10,7 @@ import {
   writeArtifactIndex
 } from '../lib/boxes-index.js';
 import { canonicalJson, type Lock, type LockEntry } from '../lib/lock.js';
+import { OUTLINES_FILES, OUTLINES_ID } from '../lib/outlines/artifact.js';
 import {
   SOLIDS_FILES,
   SOLIDS_GATED,
@@ -29,10 +30,14 @@ import { SOLIDS, TOWERS } from '../solids-config.js';
 
 const sha = (s: string): string => createHash('sha256').update(s).digest('hex');
 const code = 'c'.repeat(64);
+const shapes = '5'.repeat(64);
+
+/** The outlines are recorded by their table alone, which is found by its name. */
+const nameOf = (id: string): string => (id === OUTLINES_ID ? OUTLINES_FILES.outlines : 'f');
 
 const sourceEntry = (id: string, seed: string): LockEntry => ({
   id,
-  files: [{ url: 'u', sha256: sha(`${id}${seed}`), bytes: 1, archiveKey: 'k', name: 'f' }],
+  files: [{ url: 'u', sha256: sha(`${id}${seed}`), bytes: 1, archiveKey: 'k', name: nameOf(id) }],
   retrievedAt: '2026-01-01T00:00:00Z',
   upstreamVersion: 'v',
   rowCount: 1,
@@ -49,7 +54,7 @@ const survey = lockWith({ 'usgs-lidar-sf': 'a' });
 
 /** A lock whose solids entry was derived from `everySource`, then `moved` changed. */
 function lockWithStaleSolids(moved: string): Lock {
-  const derived = solidsInputsOf(lockWith(everySource), survey, code);
+  const derived = solidsInputsOf(lockWith(everySource), survey, code, shapes);
   const solids: LockEntry = {
     ...sourceEntry(SOLIDS_ID, 'x'),
     upstreamVersion: solidsUpstreamVersion(derived)
@@ -79,6 +84,7 @@ describe('building-solids artifact', () => {
     const both = canonicalJson({ solids: SOLIDS, towers: TOWERS });
     expect(solidsConfigHash()).toBe(sha(both));
     expect(SOLIDS_GATED).toEqual([
+      'building-outlines',
       'building-boxes',
       'overture-buildings',
       'datasf-parcels',
@@ -93,20 +99,23 @@ describe('building-solids artifact', () => {
     const i = solidsInputsOf(
       lockWith({ 'building-boxes': 'a', 'datasf-parcels': 'b' }),
       survey,
-      code
+      code,
+      shapes
     );
     const text = solidsUpstreamVersion(i);
-    expect(text.startsWith('solids/3 code=cccccccccccc config=')).toBe(true);
+    expect(text.startsWith('solids/5 code=cccccccccccc config=')).toBe(true);
     expect(text).toContain('overture-buildings=-');
     const parsed = parseSolidsUpstreamVersion(text);
     expect(parsed.sources['datasf-parcels']).toBe(i.sources['datasf-parcels'].slice(0, 12));
     expect(parsed.sources).not.toHaveProperty('overture-buildings');
     expect(parsed.code).toBe('c'.repeat(12));
+    expect(parsed.shapes).toBe('5'.repeat(12));
+    expect(text).toMatch(/ config=\w{12} shapes=5{12} /);
   });
 
   it('refuses another version format', () => {
-    expect(() => parseSolidsUpstreamVersion('boxes/2 code=-')).toThrow(/solids\/3/);
-    expect(() => parseSolidsUpstreamVersion('solids/3 code=zz')).toThrow(/bad field/);
+    expect(() => parseSolidsUpstreamVersion('boxes/3 code=-')).toThrow(/solids\/5/);
+    expect(() => parseSolidsUpstreamVersion('solids/5 code=zz')).toThrow(/bad field/);
   });
 
   it('stops build on a gated source that moved', () => {
@@ -117,18 +126,28 @@ describe('building-solids artifact', () => {
   });
 
   it('only warns on the code, the config and the other sources', () => {
-    const lock = lockWithStaleSolids('datasf-footprints');
-    expect(solidsStaleWarnings(lock, survey, code)).toHaveLength(1);
-    expect(solidsStaleWarnings(lock, survey, code)[0]).toMatch(
-      /building-solids were derived from datasf-footprints .*: run npm run pipeline -- solids to refresh$/
+    const lock = lockWithStaleSolids('datasf-landuse-2023');
+    expect(solidsStaleWarnings(lock, survey, code, shapes)).toHaveLength(1);
+    expect(solidsStaleWarnings(lock, survey, code, shapes)[0]).toMatch(
+      /derived from datasf-landuse-2023 .*: run npm run pipeline -- solids to refresh$/
     );
     expect(solidsLockProblem(lock)).toBeNull();
-    expect(solidsStaleWarnings(lock, survey, 'd'.repeat(64))).toHaveLength(2);
-    expect(solidsStaleWarnings(lockWith(everySource), survey, code)).toEqual([]);
+    expect(solidsStaleWarnings(lock, survey, 'd'.repeat(64), shapes)).toHaveLength(2);
+    expect(solidsStaleWarnings(lockWith(everySource), survey, code, shapes)).toEqual([]);
+  });
+
+  it('warns when the hand-made shapes are others, and refuses nothing', () => {
+    const lock = lockWithStaleSolids('datasf-landuse-2023');
+    lock.sources = [...lockWith(everySource).sources, lock.sources[lock.sources.length - 1]];
+    expect(solidsStaleWarnings(lock, survey, code, shapes)).toEqual([]);
+    expect(solidsStaleWarnings(lock, survey, code, '6'.repeat(64))).toEqual([
+      'building-solids was made with other hand-made shapes: run npm run pipeline -- solids'
+    ]);
+    expect(solidsLockProblem(lock)).toBeNull();
   });
 
   it('warns when the survey the reviews were made on has moved', () => {
-    const inputs = solidsInputsOf(lockWith(everySource), survey, code);
+    const inputs = solidsInputsOf(lockWith(everySource), survey, code, shapes);
     const locked = (upstreamVersion: string): Lock => ({
       sources: [
         ...lockWith(everySource).sources,
@@ -136,17 +155,19 @@ describe('building-solids artifact', () => {
       ]
     });
     const lock = locked(solidsUpstreamVersion(inputs));
-    expect(solidsStaleWarnings(lock, survey, code)).toEqual([]);
+    expect(solidsStaleWarnings(lock, survey, code, shapes)).toEqual([]);
     const moved = lockWith({ 'usgs-lidar-sf': 'b' });
     const warning = expect.stringMatching(
       /derived from usgs-lidar-sf \w{12}, the LiDAR lock has \w{12}: run npm run pipeline -- solids to refresh$/
     );
-    expect(solidsStaleWarnings(lock, moved, code)).toEqual([warning]);
+    expect(solidsStaleWarnings(lock, moved, code, shapes)).toEqual([warning]);
     expect(solidsLockProblem(lock)).toBeNull();
-    // the artifact locked before the survey was recorded: a warning too, never a refusal
-    const older = locked(solidsUpstreamVersion(inputs).replace(/ usgs-lidar-sf=\w+/, ''));
-    expect(solidsLockProblem(older)).toBeNull();
-    expect(solidsStaleWarnings(older, survey, code)).toEqual([
+    // one made without a survey: a warning too, never a refusal
+    const without = locked(
+      solidsUpstreamVersion(solidsInputsOf(lockWith(everySource), null, code, shapes))
+    );
+    expect(solidsLockProblem(without)).toBeNull();
+    expect(solidsStaleWarnings(without, survey, code, shapes)).toEqual([
       expect.stringContaining('derived from usgs-lidar-sf -, the LiDAR lock has')
     ]);
   });
@@ -154,7 +175,7 @@ describe('building-solids artifact', () => {
   it('ships no fronts made without the LiDAR', () => {
     const made = (lidar: Lock | null, without: string[] = []): Lock => {
       const lock = lockWith(everySource);
-      const upstreamVersion = solidsUpstreamVersion(solidsInputsOf(lock, lidar, code));
+      const upstreamVersion = solidsUpstreamVersion(solidsInputsOf(lock, lidar, code, shapes));
       const sources = lock.sources.filter((s) => !without.includes(s.id));
       return { sources: [...sources, { ...sourceEntry(SOLIDS_ID, 'x'), upstreamVersion }] };
     };
@@ -171,11 +192,11 @@ describe('building-solids artifact', () => {
   it('names the config by both of its parts', () => {
     const lock = lockWith(everySource);
     const upstreamVersion = solidsUpstreamVersion({
-      ...solidsInputsOf(lock, survey, code),
+      ...solidsInputsOf(lock, survey, code, shapes),
       config: 'e'.repeat(64)
     });
     lock.sources.push({ ...sourceEntry(SOLIDS_ID, 'x'), upstreamVersion });
-    expect(solidsStaleWarnings(lock, survey, code)).toEqual([
+    expect(solidsStaleWarnings(lock, survey, code, shapes)).toEqual([
       expect.stringContaining('derived from SOLIDS and TOWERS config eeeeeeeeeeee, this tree has')
     ]);
   });

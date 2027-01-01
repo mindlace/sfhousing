@@ -1,0 +1,623 @@
+<article>
+<header>
+<h1>Redo only the buildings that changed: Implementation Plan</h1>
+<p>Boxes, solids, scores, outlines and map tiles keep each result under what it was made from, and a run makes only what is missing.</p>
+<aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+</header>
+<section id="sec-overview">
+<h2>Overview</h2>
+<p><strong>Goal:</strong> a change to one outline, answer or hand-made model repeats only the work that depends on it, and the result has the same bytes as a full run.</p>
+<p><strong>Architecture:</strong> the work on one building becomes a function of one object. A small store in the shared cache keeps each result under the hash of that object and of the code. Every run lists today's buildings, makes what the store lacks, and joins all results in the order used now. A removed building cannot stay behind, because nothing starts from the last result.</p>
+<p><strong>Tech stack:</strong> TypeScript under tsx, DuckDB spatial, clipper2-ts, manifold-3d, Vitest, the Rust assayer. No new dependency.</p>
+<p><strong>Spec:</strong> <a href="../specs/2026-12-30-incremental-buildings-design.html">docs/superpowers/specs/2026-12-30-incremental-buildings-design.html</a>. Read it with your task. The background is in <code>.superpowers/sdd/2026-12-29-city-outlines.html/incremental/groundwork.md</code>.</p>
+<p>Tasks 1 to 7 are part 1 and can be used without the rest. Tasks 8 to 11 are part 2, for before the missing-buildings work. Roofs by tile is done (<code>aa09dba46</code>) and is not planned again.</p>
+<figure id="fig-flow">
+<svg class="diagram" viewBox="0 0 760 190" role="img" aria-labelledby="fig-flow-t">
+<title id="fig-flow-t">Each building's object is looked up in the store, made when missing, and joined into one locked file</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+<g class="node" id="n-city"><rect x="10" y="20" width="150" height="50"/><text x="85" y="45">today's buildings</text></g>
+<g class="node" id="n-object"><rect x="210" y="20" width="150" height="50"/><text x="285" y="45">object and hash</text></g>
+<g class="node missing" id="n-store"><rect x="410" y="20" width="150" height="50"/><text x="485" y="45">kept results</text></g>
+<g class="node" id="n-work"><rect x="410" y="120" width="150" height="50"/><text x="485" y="145">the work</text></g>
+<g class="node result" id="n-lock"><rect x="610" y="20" width="140" height="50"/><text x="680" y="45">one locked file</text></g>
+<g class="edge" data-from="n-city" data-to="n-object"><path d="M160 45H208"/></g>
+<g class="edge" data-from="n-object" data-to="n-store"><path d="M360 45H408"/></g>
+<g class="edge" data-from="n-object" data-to="n-work"><path d="M330 70L408 140"/><text x="345" y="125">when missing</text></g>
+<g class="edge" data-from="n-work" data-to="n-store"><path d="M485 120V72"/></g>
+<g class="edge" data-from="n-store" data-to="n-lock"><path d="M560 45H608"/><text x="584" y="37">join</text></g>
+</svg>
+<figcaption>The join always reads the store, also for a result made a moment ago. So kept and fresh results take the same path to the locked file.</figcaption>
+</figure>
+</section>
+<section id="sec-found">
+<h2>Where the design and the code differ</h2>
+<ul>
+  <li><strong>Upload does not read every file today.</strong> <code>steps/upload.ts:336</code> checks only the files it is about to archive, and only for a version that is published already. <code>build</code> is the step that reads everything (<code>steps/build.ts:501</code>). Task 2 adds the full reading to <code>upload</code>, since <code>build</code> will no longer do it.</li>
+  <li><strong>A building's boxes depend on its neighbours in two places.</strong> <code>readCluster</code> (<code>steps/boxes.ts:214-223</code>) asks whether any building of the touching group has heights, and <code>cluster_id</code> is stored. Task 4 puts the first in the object and adds the second at the join.</li>
+  <li><strong>A replaced neighbour changes only if the model is drawn.</strong> That is known after the model is made. So the replacing happens at the join, not in the neighbour's hash.</li>
+  <li><strong>"Only changed models are asked" becomes one question about all of them.</strong> The 32 minutes come from one request for each file, each of which works out today's shape again. One request that reads the kept shapes finds the old scores with no list of changes to pass on.</li>
+  <li><strong>One changed building costs a few minutes a step, not seconds.</strong> The work itself takes seconds, but each step still loads the city (about 1 minute until Task 9), hashes 162,000 objects and writes the joined file.</li>
+  <li>**Roofs read <code>boxes-config.ts</code> and all of <code>pipeline/lib/lidar</code> as code** (<code>ROOF_FITS_CODE_PATHS</code>, <code>lib/version.ts:110</code>). An edit there makes the next roofs run judge every tile again. This plan edits none of those files.</li>
+</ul>
+</section>
+<section id="sec-calls">
+<h2>What this plan decides</h2>
+<aside data-kind="decision"><strong>Builder's call: one file for each result</strong> Measured here: 40,000 files of 3 KB take 4 s to write and 0.7 s to read, so the city takes about 15 s and 3 s. A database file would need locks between worktrees.</aside>
+<aside data-kind="decision"><strong>Builder's call: the code hash follows the imports, without comments</strong> <code>keptCodeHash</code> walks the imports of the work's module and hashes the code as it runs. No list can go out of date, and an edited comment remakes nothing. The settings modules are among the imports, so the settings are in the hash too. The <code>code=</code> part of a lock entry stays as it is, comments included: it then costs a short run that finds everything kept.</aside>
+<aside data-kind="decision"><strong>Builder's call: the shift fit leaves `boxes`</strong> Only tests still use it there: the live command refuses a lock without chosen outlines. The fit stays in <code>outlines</code>, which has tests of its own.</aside>
+<aside data-kind="decision"><strong>Builder's call: hand-made fronts code is not cached</strong> Fronts are to be replaced. While a lock has them (the mini's does), <code>solids</code> carves them each run as today.</aside>
+<aside data-kind="decision"><strong>Builder's call: the kept tiles of roofs are shown, not removed</strong> <code>roofs-work</code> holds 102 GB, but <code>roofs.ts</code> does not mark a folder as used, and an edit there makes all tiles be judged again. The first later change of <code>roofs.ts</code> should add the mark, and then the command can clear them.</aside>
+<aside data-kind="decision"><strong>Builder's call: solids are proved against the code before the change</strong> The full run of the proof uses the old code. That shows both that incremental equals full and that the new join equals the old one. Boxes need no such run, because the locked files were made by the old code.</aside>
+</section>
+<section id="sec-global-constraints">
+<h2>Global Constraints</h2>
+<ul>
+  <li>Work only in <code>/Users/mindlace/Projects/sfhousing/.claude/worktrees/accepted-buildings/.claude/worktrees/outline-spec</code>. Never commit <code>pipeline/sources.lock.json</code> with another task's change in it.</li>
+  <li>The work on one building is one function given one object. It reads no city table and no file, except laser tiles that the object names by their content (sha256).</li>
+  <li>The joined file is byte-equal whether results were kept or just made.</li>
+  <li>The dataset key does not change its form. Kept results never enter it and are never uploaded.</li>
+  <li>Do not edit a file of <code>ROOF_FITS_CODE_PATHS</code> (<code>pipeline/lib/version.ts:110-125</code>), among them <code>pipeline/lib/lidar</code>, <code>pipeline/boxes-config.ts</code>, <code>pipeline/lib/solids/repair.ts</code> and <code>src/lib/solids</code>.</li>
+  <li>Heavy commands go through <code>npx chreode run -- &lt;command&gt;</code>; tests through <code>npm run test:pipeline -- &lt;files&gt;</code>, <code>npm run test:unit -- &lt;files&gt;</code> or <code>npm run test:towers</code>. Start no build, preview or full run while another holds the machine. Everything runs in the foreground.</li>
+  <li>No feature flags. Docs change with the code they describe. Every test calls <code>expect</code>.</li>
+  <li>Conventional Commits. No attribution to an AI in a commit, a comment or a doc. No session links.</li>
+  <li>Nothing is pushed or uploaded. The branch stops for the owner's look first.</li>
+  <li>When a test says a committed mini artifact is not current, run the command it names with <code>--fixture</code> and commit the mini's lock and files. Except for <code>inputs.json</code>, those files must not change unless the task says so.</li>
+</ul>
+</section>
+<section id="sec-review-focus">
+<h2>Review Focus</h2>
+<ul>
+  <li><strong>A run is killed, or the disk fills, in the middle of a write.</strong> The next run makes that result again and never joins half a file (Task 1, step 1).</li>
+  <li><strong>Two worktrees run the same step at once.</strong> Both finish, with the same bytes (Task 1, step 1).</li>
+  <li><strong>A raw file is damaged after it was checked.</strong> A changed size or time has it read again; a silent change is found before an upload (Task 2, steps 1 and 3).</li>
+  <li><strong>A model is added and later taken away, or an outline is changed and changed back.</strong> The building and those it replaced get exactly their old rows (Task 5, step 5).</li>
+  <li><strong>A model cannot be made for a reason of the moment, such as memory.</strong> The failure is not kept, so the next run tries again (Task 5, step 3).</li>
+</ul>
+</section>
+<section id="sec-files">
+<h2>File Structure</h2>
+<table id="tbl-files">
+<caption>New files and what each is for</caption>
+<thead><tr><th scope="col">File</th><th scope="col">Responsibility</th><th scope="col">Task</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>pipeline/lib/kept.ts</code></th><td>The store: look up, make, check a sample, read back, clear</td><td>1</td></tr>
+<tr><th scope="row"><code>pipeline/lib/kept-code.ts</code></th><td>The hash of the code that a piece of work runs</td><td>1</td></tr>
+<tr><th scope="row"><code>pipeline/lib/checked.ts</code></th><td>Remembers which raw files were read in full</td><td>2</td></tr>
+<tr><th scope="row"><code>pipeline/lib/boxes/work.ts</code></th><td>The boxes of one building, from its object</td><td>4</td></tr>
+<tr><th scope="row"><code>pipeline/lib/boxes/inputs.ts</code></th><td>The objects of all buildings, from the database</td><td>4</td></tr>
+<tr><th scope="row"><code>pipeline/lib/lidar-named.ts</code></th><td>A LiDAR reader that refuses a tile the object does not name</td><td>4</td></tr>
+<tr><th scope="row"><code>pipeline/lib/solids/today.ts</code></th><td>A building's plain shape, from its object</td><td>5</td></tr>
+<tr><th scope="row"><code>pipeline/lib/towers/made.ts</code></th><td>A hand-made model on its site, from its object</td><td>5</td></tr>
+<tr><th scope="row"><code>pipeline/lib/solids/join.ts</code></th><td>Plain shapes and models put together</td><td>5</td></tr>
+<tr><th scope="row"><code>scripts/kept-proof.ts</code></th><td>Full against incremental on real data</td><td>7</td></tr>
+<tr><th scope="row"><code>pipeline/lib/outlines/kept.ts</code></th><td>The three kept kinds of work of <code>outlines</code></td><td>8</td></tr>
+<tr><th scope="row"><code>pipeline/lib/city.ts</code></th><td>The one loaded copy of the city</td><td>9</td></tr>
+<tr><th scope="row"><code>pipeline/lib/mesh-tile-work.ts</code></th><td>The tiles of one large map tile</td><td>10</td></tr>
+</tbody>
+</table>
+<table id="tbl-objects">
+<caption>What is in each object, exactly</caption>
+<thead><tr><th scope="col">Work</th><th scope="col">The object holds</th><th scope="col">Its own code starts at</th></tr></thead>
+<tbody>
+<tr><th scope="row">Boxes</th><td>Outline (id, shape, height, base, stories), whether it stands at the survey, its Overture parts at their moved place, public street lines within 31 m, names and sha256 of the laser tiles its window touches</td><td><code>lib/boxes/work.ts</code></td></tr>
+<tr><th scope="row">Plain shape</th><td>Its render boxes in order, the lots they name, its accepted roof fit or the reason it has none</td><td><code>lib/solids/today.ts</code></td></tr>
+<tr><th scope="row">Model</th><td>The shape file without <code>review</code> and <code>comparison</code>, the site's footprint, the neighbours' rings, its lots on the grid</td><td><code>lib/towers/made.ts</code></td></tr>
+<tr><th scope="row">Fit of a group (outlines)</th><td>The outlines of the group in order of id, names and sha256 of the laser tiles</td><td><code>lib/outlines/kept.ts</code></td></tr>
+<tr><th scope="row">Match (outlines)</th><td>The two outlines as mapped</td><td><code>lib/outlines/kept.ts</code></td></tr>
+<tr><th scope="row">Ground of a group (outlines)</th><td>Its placed outlines from both sides, those of other groups that share its ground, the laser tiles</td><td><code>lib/outlines/kept.ts</code></td></tr>
+<tr><th scope="row">Map tiles</th><td>The number of the large tile and every piece row in it</td><td><code>lib/mesh-tile-work.ts</code></td></tr>
+</tbody>
+</table>
+</section>
+<section id="sec-runs">
+<h2>Live runs</h2>
+<p>A changed step has a new code hash in the lock, so it runs once more. These runs are placed so that each happens once.</p>
+<table id="tbl-runs">
+<caption>Which run each task needs</caption>
+<thead><tr><th scope="col">Task</th><th scope="col">Run</th><th scope="col">About</th></tr></thead>
+<tbody>
+<tr><th scope="row">1 to 6</th><td>None: the mini only</td><td>0</td></tr>
+<tr><th scope="row">7</th><td><code>boxes</code> on the lock (also fills the store), then the changed lock incrementally and in full</td><td>18 + 3 + 18 min</td></tr>
+<tr><th scope="row">7</th><td><code>solids</code> on a scratch lock (also fills the store), then incrementally, then in full with the old code</td><td>20 + 4 + 21 min</td></tr>
+<tr><th scope="row">Outlines plan, Tasks 13 and 14</th><td><code>score --stale</code>, <code>solids</code>, <code>build</code>: planned there already, now with the kept shapes</td><td>not extra</td></tr>
+<tr><th scope="row">8 to 10</th><td>None: the mini only</td><td>0</td></tr>
+<tr><th scope="row">11</th><td><code>outlines</code> on the lock, then changed, incrementally and in full</td><td>23 + 6 + 23 min</td></tr>
+<tr><th scope="row">11</th><td><code>build</code>, the map group only, with and without kept tiles</td><td>7 + 5 min</td></tr>
+</tbody>
+</table>
+<aside data-kind="note"><strong>Before Task 7</strong> The roofs run that uses the locked boxes must be finished and its lock entry committed. The new boxes must have the same bytes as the locked ones, so roofs then stay valid. If they differ, stop and tell the coordinator.</aside>
+</section>
+<section id="sec-task-1">
+<h2>Task 1: The store</h2>
+<p>A folder of small files, and one function that every step calls.</p>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/kept.ts</code>, <code>pipeline/lib/kept-code.ts</code>, <code>pipeline/steps/cache-kept.ts</code></li>
+  <li>Modify: <code>pipeline/lib/cache-root.ts</code> (<code>SharedCache</code>, <code>sharedCache</code>: <code>kept: join(root, 'kept')</code>), <code>pipeline/cli.ts:371-388</code>, <code>docs/dev/pipeline.md</code> (The shared cache), <code>CLAUDE.md</code> (commands)</li>
+  <li>Test: <code>pipeline/test/kept.test.ts</code>, <code>pipeline/test/kept-code.test.ts</code>, <code>pipeline/test/cache-kept.test.ts</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>canonicalJson</code> (<code>lib/lock.ts</code>), <code>writeFileAtomic</code> (<code>lib/atomic.ts</code>), <code>importClosure</code>, <code>importedPackages</code>, <code>treeReader</code> (<code>lib/import-closure.ts</code>).</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/kept.ts
+export interface Keeper {
+  /** &lt;cache&gt;/kept, or a folder of the run's own when nothing is to outlive it. */
+  dir: string;
+  /** Make everything again, and write over what was kept. */
+  force: boolean;
+  /** Kept results made again in each run, picked at random. */
+  sample: number; // KEPT_SAMPLE
+  out: (line: string) =&gt; void;
+}
+export const KEPT_SAMPLE = 300;
+export const KEEP_DAYS = 30;
+export interface KeptWork&lt;I, R&gt; {
+  step: string; // [a-z-]+, the folder's name
+  code: string; // keptCodeHash
+  items: Iterable&lt;{ id: string; input: I }&gt; | AsyncIterable&lt;{ id: string; input: I }&gt;;
+  work: (input: I) =&gt; R | Promise&lt;R&gt;;
+}
+export interface KeptRun&lt;R&gt; {
+  made: number;
+  kept: number;
+  read(id: string): R;
+}
+export function keepEach&lt;I, R&gt;(keeper: Keeper, w: KeptWork&lt;I, R&gt;): Promise&lt;KeptRun&lt;R&gt;&gt;;
+/** The shared keeper of a live run, or one in a temporary folder; `close` removes the latter. */
+export function keeperFor(o: {
+  keptDir: string | null; force?: boolean; out: (line: string) =&gt; void;
+}): Keeper &amp; { close(): void };
+
+// pipeline/lib/kept-code.ts
+/** sha256 of the code that `entries` run: every module reached by import, as it runs, the version
+ *  of each package from package-lock.json, and Node's major version. */
+export function keptCodeHash(repoRoot: string, entries: readonly string[]): string;
+
+// pipeline/steps/cache-kept.ts
+export function cacheKept(o: {
+  root: string; clean: boolean; now?: number; out: (line: string) =&gt; void;
+}): number;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t1-s1"><input type="checkbox"> Write the failing tests of the store. <code>work</code> counts its calls; <code>dir</code> is a temporary folder.
+<pre><code data-lang="ts">it('makes each result once, and takes it from the folder after that')
+  // first run {made: 3, kept: 0}; second {made: 0, kept: 3}; read(id) deep-equals both times
+it('gives the work what the hashed text says, and nothing else')
+  // input {a: 1, b: undefined, c: NaN}: the work is given exactly {a: 1, c: null}
+it('makes a result again when its object, its step or its code changes, and finds the old one when it changes back')
+it('makes again what a stopped run left empty or under a temporary name')
+  // truncate one file to 0 bytes and add &lt;key&gt;.123.tmp: {made: 1, kept: 2}
+it('lets two runs write the same results at once')
+  // Promise.all of two keepEach over the same 50 items: both read back the same values
+it('makes a sample again and names the building that differs')
+  // change one kept file by hand, sample: Infinity, rejects:
+  // 'boxes: the kept result of b07 is not what its inputs give: run it again with --force'
+it('with force makes everything again and writes over it')
+it('keeps nothing of work that throws')
+it('marks a result as used, at most once a day')
+  // mtime 2 days ago becomes now; mtime 1 hour ago stays</code></pre></li>
+  <li id="t1-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/kept.test.ts</code>. Expected: FAIL, no such module.</li>
+  <li id="t1-s3"><input type="checkbox"> Implement <code>kept.ts</code>. The key is <code>sha256(canonicalJson({ step, code, input }))</code> and the file <code>&lt;dir&gt;/&lt;step&gt;/&lt;first 2 digits&gt;/&lt;key&gt;</code>, plain JSON. The work gets <code>JSON.parse</code> of the hashed text of the input. Items are read one at a time and never all held; only ids, keys and the inputs of the sample stay in memory. The sample is a reservoir over the kept items, run in the order the items came. A temporary name has the process id and random digits. <code>read</code> parses the file each time. After each call print <code>&lt;step&gt;: &lt;n&gt; kept, &lt;m&gt; made, &lt;s&gt; checked again</code>.</li>
+  <li id="t1-s4"><input type="checkbox"> Write the failing tests of the code hash, on <code>tempRepo</code> (<code>test/helpers/temp-repo.ts</code>).
+<pre><code data-lang="ts">it('does not change with a comment, a blank line or a type')
+it('changes with a line that runs, in the entry or in a module it imports')
+it('changes with a settings module that the work imports')
+it('changes with the locked version of a package that is imported, and of no other')</code></pre></li>
+  <li id="t1-s5"><input type="checkbox"> Implement <code>keptCodeHash</code>: <code>importClosure</code>, then for each TypeScript file <code>ts.transpileModule</code> with <code>removeComments: true</code>, <code>target</code> and <code>module</code> <code>ESNext</code>; other files as they are; packages by <code>importedPackages</code> and their <code>node_modules/&lt;name&gt;</code> version in <code>package-lock.json</code>. Run both test files. Expected: PASS.</li>
+  <li id="t1-s6"><input type="checkbox"> Write the failing test of the command, then implement it. <code>npm run pipeline -- cache kept</code> prints one line a step (<code>boxes 162733 results 0.6 GB, 0 not used for 30 days</code>), then the size of <code>roofs-work</code> with the words <code>not cleared here</code>. With <code>--clean</code> it removes the files of <code>kept</code> whose time is over <code>KEEP_DAYS</code> old, and temporary files over a day old. Test with one file of 31 days, one of 29 and one <code>.tmp</code> of 2 days: only the second stays. <code>cache</code> with any other word keeps its usage line, which now names both commands.</li>
+  <li id="t1-s7"><input type="checkbox"> Add the section "Kept results" to <code>docs/dev/pipeline.md</code>: where they are, the rule of the one object, the sample, <code>--force</code>, the command. Run the three test files, then <code>npm run check</code>. Expected: PASS.</li>
+  <li id="t1-s8"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): a store for results that did not change"</code></li>
+</ol>
+</section>
+<section id="sec-task-2">
+<h2>Task 2: Input files are checked once</h2>
+<p>A file is read again only when its size or the time it was last written changed.</p>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/checked.ts</code></li>
+  <li>Modify: <code>pipeline/lib/lock.ts:102-124</code>, <code>pipeline/steps/upload.ts</code> (before the first put), <code>pipeline/steps/cache-import.ts</code> (passes over the new folder), <code>docs/dev/pipeline.md</code></li>
+  <li>Test: <code>pipeline/test/lock.test.ts</code>, <code>pipeline/test/upload.test.ts</code>, <code>pipeline/test/cache-import.test.ts</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> nothing.</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/checked.ts: &lt;rawDir&gt;/.checked/&lt;sha256&gt; holds {"size": n, "mtimeNs": "n"}
+export function wasChecked(rawDir: string, sha256: string, file: string): boolean;
+export function markChecked(rawDir: string, sha256: string, before: { size: bigint; mtimeNs: bigint }): void;
+// pipeline/lib/lock.ts
+export function verifyRaw(
+  lock: Lock, rawDir: string, opts?: { byName?: boolean; full?: boolean }
+): Promise&lt;string[]&gt;;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t2-s1"><input type="checkbox"> Write the failing tests in <code>lock.test.ts</code>. Mock <code>createReadStream</code> of <code>node:fs</code> to count the files read.
+<pre><code data-lang="ts">it('reads a file once, and not again while its size and time stay')
+it('reads it again when its time changed, and names it when it is damaged')
+it('reads it again when its size changed')
+it('never marks a damaged file')
+it('with full reads every file, and a damaged one loses its mark')
+it('reads files kept by name each time')   // byName: the mini
+it('takes a mark it cannot parse for none')</code></pre></li>
+  <li id="t2-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/lock.test.ts</code>. Expected: FAIL. Implement: take <code>stat</code> before the reading, so that a file changed meanwhile is read again. The messages stay as they are. No caller changes: all steps get it through <code>verifyRaw</code>, and the second check in the <code>*-reuse.ts</code> files then costs a <code>stat</code> each. Expected: PASS.</li>
+  <li id="t2-s3"><input type="checkbox"> Write the failing test in <code>upload.test.ts</code>: <code>reads every raw file in full before it sends anything</code>. With a damaged file whose mark, size and time are right, <code>upload</code> of a live version exits 1, names it and makes no put. A file that is not on this machine is no fault here: the rules for missing files stay. <code>--local</code> and fixture versions read nothing more.</li>
+  <li id="t2-s4"><input type="checkbox"> Implement in <code>upload.ts</code> with <code>verifyRaw(…, { full: true })</code> over the sources' lock and the LiDAR lock, keeping only the lines with <code>sha256 mismatch</code>. Run the three test files. Expected: PASS.</li>
+  <li id="t2-s5"><input type="checkbox"> Say it in <code>docs/dev/pipeline.md</code>, and commit: <code>git commit -m "perf(pipeline): check each input file once"</code></li>
+</ol>
+</section>
+<section id="sec-task-3">
+<h2>Task 3: A build without house fronts</h2>
+<p>The code that makes and draws fronts stays. A lock with no <code>building-fronts</code> entry builds, and the site no longer credits the street photos.</p>
+<h3>Files</h3>
+<ul>
+  <li>Modify: <code>pipeline/lib/fronts/artifact.ts:126-146</code>, <code>pipeline/steps/build.ts</code> (<code>staleWarnings</code>), <code>src/lib/attribution.ts:99-105</code>, <code>src/lib/about/AboutData.svelte:13,187-190</code>, <code>docs/dev/about.md</code>, <code>docs/dev/house-fronts.md</code>, <code>docs/dev/pipeline.md</code>, <code>docs/dev/lot-solids.md</code></li>
+  <li>Test: <code>pipeline/test/fronts-artifact.test.ts:126-134</code>, <code>pipeline/test/groups/reuse.test.ts:132-240</code>, <code>pipeline/test/group-key.test.ts:106,148</code>, <code>src/lib/about/AboutDialog.svelte.spec.ts:219-226</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> nothing.</p>
+<p><strong>Produces:</strong></p>
+<p><code>frontsLiveProblem(lock)</code> is null when the lock has no fronts entry. <code>FRONT_CREDITS</code> is gone.</p>
+<h3>Steps</h3>
+<ol>
+  <li id="t3-s1"><input type="checkbox"> Change the tests first: <code>frontsLiveProblem(main())</code> is <code>null</code>; fronts made with hidden readings are still refused; a live build on a lock without the entry passes this check and prints no line that has <code>building-fronts</code>; the about dialog has no link to Mapillary and no sentence about house fronts.</li>
+  <li id="t3-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/fronts-artifact.test.ts pipeline/test/groups/reuse.test.ts pipeline/test/group-key.test.ts</code> and <code>npm run test:unit -- src/lib/about/AboutDialog.svelte.spec.ts</code>. Expected: FAIL.</li>
+  <li id="t3-s3"><input type="checkbox"> Take out the refusal, the warning <code>no building-fronts artifact…</code>, <code>FRONT_CREDITS</code> and the sentence in <code>AboutData.svelte</code>. In <code>group-key.test.ts</code> read the entry from the mini's lock, which keeps its fronts, so that the key's rule for fronts stays tested.</li>
+  <li id="t3-s4"><input type="checkbox"> Search for what is left: <code>rg -n "FRONT_CREDITS|Mapillary" src docs/dev</code>. Only <code>docs/dev/house-fronts.md</code> may still name the photos, with a first line that says the live dataset has no fronts since this change and why.</li>
+  <li id="t3-s5"><input type="checkbox"> Run the tests again, <code>npm run check</code> and <code>npm run test:pipeline -- pipeline/test/mesh-tiles.test.ts</code>. Expected: PASS; V47 answers <code>no house fronts</code> for a lock without them.</li>
+  <li id="t3-s6"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): build without house fronts"</code>. The live lock's entry goes in Task 7, with the runs.</li>
+</ol>
+</section>
+<section id="sec-task-4">
+<h2>Task 4: Boxes by building, in tile order</h2>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/lidar-named.ts</code>, <code>pipeline/lib/boxes/work.ts</code>, <code>pipeline/lib/boxes/inputs.ts</code></li>
+  <li>Modify: <code>pipeline/steps/boxes.ts:122-299</code> and the command at <code>:540-660</code>, <code>pipeline/steps/boxes-reuse.ts</code>, <code>pipeline/cli.ts:118-143</code> (<code>--lock &lt;path&gt;</code>, <code>keptDir</code>), <code>pipeline/lib/version.ts</code> (<code>BOXES_CODE_PATHS</code> gains <code>pipeline/lib/boxes</code>, <code>pipeline/lib/lidar-named.ts</code>), <code>docs/dev/building-boxes.md</code></li>
+  <li>Test: <code>pipeline/test/boxes-work.test.ts</code> (new), <code>pipeline/test/boxes-command.test.ts</code>, <code>pipeline/test/boxes-reuse.test.ts</code>, <code>pipeline/test/version.test.ts</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>keepEach</code>, <code>keeperFor</code>, <code>keptCodeHash</code> (Task 1); <code>withKeptDay</code> (<code>lib/derived-entry.ts</code>).</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/lidar-named.ts
+export type NamedTile = [tile: string, sha256: string]; // '91_61'
+export interface NamedLidar {
+  /** The tiles a window of this box can touch, those that exist, sorted. */
+  touched(box: Bbox7131): NamedTile[];
+  /** Reads those tiles and no other: throws on a tile that exists and is not named, or is named
+   *  with another sha256. Decoded tiles are shared between calls, 16 at a time. */
+  only(tiles: readonly NamedTile[]): LidarMosaic;
+}
+export function namedLidar(files: ReadonlyMap&lt;string, { path: string; sha256: string }&gt;): NamedLidar;
+
+// pipeline/lib/boxes/work.ts: imports nothing of duckdb
+export interface BoxesInput {
+  footprint: Footprint;
+  /** Its group has heights in the survey though the building has none (hasHeights). */
+  groupHasHeights: boolean;
+  parts: Part[];
+  streets: Ring[];
+  tiles: NamedTile[];
+}
+export interface BoxesResult {
+  hasHeights: boolean;
+  boxes: { k: number; src: string; base_m: number; height_m: number; g: string | null }[];
+  /** roofRow without bid and cluster_id. */
+  roof: Record&lt;string, unknown&gt;;
+}
+export const boxesWork: (lidar: NamedLidar | null) =&gt; (input: BoxesInput) =&gt; BoxesResult;
+
+// pipeline/lib/boxes/inputs.ts
+export interface CityBoxes {
+  /** By laser tile, then id. */
+  items: { id: string; input: BoxesInput }[];
+  clusterOf: ReadonlyMap&lt;string, string&gt;;
+}
+export function boxesInputs(db: Duck, lidar: NamedLidar | null): Promise&lt;CityBoxes&gt;;
+
+// pipeline/steps/boxes.ts
+export function deriveBuildingBoxes(a: {
+  db: Duck; lidar: NamedLidar | null; workDir: string; keeper: Keeper; repoRoot: string;
+}): Promise&lt;void&gt;;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t4-s1"><input type="checkbox"> Write the failing tests of <code>boxes-work.test.ts</code>, on the mini.
+<pre><code data-lang="ts">it('reads no tile that the object does not name')
+  // the input of b01 with tiles: [] : the work throws /b01.*tile .* is not named/
+it('reads no file and no table: the work runs with only its object and the tiles')
+  // recordReads (lib/file-reads.ts) around boxesWork for every mini building: only LiDAR files
+it('names every tile that the window reads')
+  // for each building the loader's calls are a subset of input.tiles
+it('gives the same boxes whichever streets beyond 31 m are in the city')
+it('changes only the object of the building that changed')
+  // move one mini footprint 1 m: exactly its own key differs, or also those whose
+  // groupHasHeights changed
+it('gives a building with no heights of its own the shift of its group')</code></pre></li>
+  <li id="t4-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/boxes-work.test.ts</code>. Expected: FAIL.</li>
+  <li id="t4-s3"><input type="checkbox"> Move <code>buildingBoxes</code>, <code>roofRow</code> and the row made for each box (<code>steps/boxes.ts:263-276</code>) into <code>work.ts</code> unchanged. <code>streets</code> holds the public lines whose box is within 31 m of the outline's extent, as <code>StreetIndex.facing</code> looks 30 m from a wall of the building; order them as <code>PUBLIC_STREETS</code> does. The window is <code>derivationBbox([footprint])</code>; <code>touched</code> widens it by the ground cell of 1 m on each side, plus one raster cell. <code>only</code> builds a <code>LidarMosaic</code> with a loader of its own, so <code>lib/lidar/mosaic.ts</code> is not edited.</li>
+  <li id="t4-s4"><input type="checkbox"> In <code>deriveBuildingBoxes</code>: <code>keepEach</code> once over all items with <code>groupHasHeights: false</code>; then a second time over those whose result says <code>hasHeights: false</code> while another of their group says true, with <code>groupHasHeights: true</code>, and their second result counts. The shift is <code>AT_SURVEY</code> when either is true, else null, as <code>readCluster</code> gives now. Then write the two NDJSON files in the order of today (groups by id, members by id) with <code>cluster_id</code> added, and leave the SQL after that as it is.</li>
+  <li id="t4-s5"><input type="checkbox"> Take the shift fit out of the step: <code>readCluster</code> and the <code>atSurvey</code> choice go, and a database without <code>src_outlines</code> is an error that names <code>npm run pipeline -- outlines</code>. In <code>boxes-command.test.ts</code> the cases at <code>:95</code>, <code>:301</code>, <code>:389</code> place their outlines at the survey first. Drop those that only tested the fit, after checking that <code>outlines-choice-input.test.ts</code> or <code>lidar-register.test.ts</code> covers each; list them in the report.</li>
+  <li id="t4-s6"><input type="checkbox"> Add the tests of a changed city to <code>boxes-command.test.ts</code>: run once; then cut one mini outline, join two and remove one, and run again with the same <code>keptDir</code>. Assert <code>made</code> is the number of changed objects, and that <code>boxes.parquet</code> and <code>roofs.parquet</code> equal, byte for byte, those of a run with an empty folder. Assert that no row has the removed id.</li>
+  <li id="t4-s7"><input type="checkbox"> In the command: <code>keptDir: string | null</code> (live <code>sharedCache().kept</code>, <code>--fixture</code> null), <code>--force</code> to the keeper, <code>--lock &lt;path&gt;</code> as <code>solids</code> has it, <code>--probe</code> through the same work with no store. The entry is written through <code>withKeptDay</code>, so that equal products keep the lock's day.</li>
+  <li id="t4-s8"><input type="checkbox"> Run <code>npm run pipeline -- boxes --fixture</code>. Expected: the mini's <code>boxes.parquet</code> and <code>roofs.parquet</code> have the bytes they had. Run <code>npm run test:pipeline -- pipeline/test/boxes-work.test.ts pipeline/test/boxes-command.test.ts pipeline/test/boxes-reuse.test.ts pipeline/test/version.test.ts</code>. Expected: PASS.</li>
+  <li id="t4-s9"><input type="checkbox"> Update <code>docs/dev/building-boxes.md</code> (what is kept, the object, <code>--lock</code>, no fit here) and commit: <code>git commit -m "perf(pipeline): boxes by building, in tile order"</code></li>
+</ol>
+</section>
+<section id="sec-task-5">
+<h2>Task 5: Solids by building, shape files as inputs</h2>
+<p>Two kinds of kept work: every building's plain shape, and every hand-made model on its site. The join puts them together.</p>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/solids/today.ts</code>, <code>pipeline/lib/solids/join.ts</code>, <code>pipeline/lib/towers/made.ts</code></li>
+  <li>Modify: <code>pipeline/steps/solids.ts:150-376,486-700</code>, <code>pipeline/steps/solids-reuse.ts</code>, <code>pipeline/lib/towers/draw.ts</code>, <code>pipeline/lib/towers/site.ts</code>, <code>pipeline/lib/solids/artifact.ts:49-105,167-195</code>, <code>pipeline/lib/version.ts</code> (<code>SOLIDS_CODE_PATHS</code> without <code>pipeline/towers</code>), <code>pipeline/cli.ts:163-178</code>, <code>docs/dev/lot-solids.md</code>, <code>docs/dev/towers.md:140-141</code></li>
+  <li>Test: <code>pipeline/test/solids-work.test.ts</code> (new), <code>pipeline/test/solids-command.test.ts</code>, <code>pipeline/test/solids-artifact.test.ts</code>, <code>pipeline/test/version.test.ts:535-575</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>keepEach</code>, <code>keeperFor</code>, <code>keptCodeHash</code> (Task 1); <code>assemblePiecesCounting</code>, <code>assembleBuildings</code> (<code>lib/solids/assemble.ts</code>); <code>solidToBlobs</code>, <code>solidFromBlobs</code> (<code>lib/solids/blob.ts</code>); <code>modelBuilding</code>, <code>modelFit</code>, <code>modelLngLat</code>, <code>ringsOnGrid</code> (<code>lib/towers/pieces.ts</code>).</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/solids/today.ts
+export interface TodayInput {
+  rows: RenderPieceRow[];               // as renderRows orders them
+  lots: [string, Ring[][]][];
+  fit: PackedFit | null;                // FitRow, its blobs as base64
+  fitReason: RoofFitReason | null;
+}
+export interface TodayResult {
+  pieces: PackedPiece[];                // ArtifactPiece, its mesh as base64 blobs
+  building: PackedBuilding;
+  counts: Record&lt;string, number&gt;;
+  holed: HoledRepair[];
+}
+export const todayWork: (cutter: Cutter, frontsUnion: FrontsUnion) =&gt; (i: TodayInput) =&gt; TodayResult;
+export function todayInputs(
+  db: Duck, fitsParquet: string | null, bids?: readonly string[]
+): AsyncIterable&lt;{ id: string; input: TodayInput }&gt;;
+/** Today's shape of these buildings, from the store or made and kept. */
+export function todayOf(
+  db: Duck, o: RawFiles &amp; { repoRoot: string }, keeper: Keeper, bids?: readonly string[]
+): Promise&lt;KeptRun&lt;TodayResult&gt;&gt;;
+export function unpackPieces(r: TodayResult): ArtifactPiece[];
+
+// pipeline/lib/towers/made.ts
+export interface ModelInput {
+  file: Omit&lt;ShapeFile, 'review' | 'comparison'&gt;;
+  footprint: Ring[];
+  neighbours: { bid: string; rings: Ring[] }[];
+  lots: [string, Ring[]][];
+}
+export type ModelResult =
+  | { fallback: ModelFallback; why: string }
+  | {
+      pieces: [lot: string, mesh: PackedMesh][]; mesh: PackedMesh; pastM: number;
+      overlaps: { bid: string; areaM2: number }[]; leftOut: { lot: string; volumeM3: number }[];
+    };
+/** A DuckDB with no table in it, which only turns coordinates, and the library that cuts. */
+export function modelTools(): Promise&lt;{ db: Duck; cutter: Cutter; close(): void }&gt;;
+export const modelWork: (t: { db: Duck; cutter: Cutter }) =&gt; (i: ModelInput) =&gt; Promise&lt;ModelResult&gt;;
+
+// pipeline/lib/towers/site.ts: siteOf(db, bid, replaced) is this for one file
+export function sitesOf(
+  db: Duck, wanted: ReadonlyMap&lt;string, readonly string[]&gt;
+): Promise&lt;Map&lt;string, TowerSite | { problem: string }&gt;&gt;;
+
+// pipeline/lib/solids/join.ts
+export function joinBuilding(
+  bid: string, today: TodayResult, towers: Pick&lt;Towers, 'drawn' | 'audits' | 'replaced'&gt;
+): { pieces: ArtifactPiece[]; building: ArtifactBuilding };
+
+// pipeline/lib/solids/artifact.ts: schema 'solids/5', with shapes=&lt;12&gt; after config=
+export function shapesHash(shapes: ReadonlyMap&lt;string, ShapeFile&gt;): string;
+export function solidsInputsOf(
+  lock: Lock, lidarLock: Lock | null, code: string, shapes: string
+): SolidsInputs;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t5-s1"><input type="checkbox"> Write the failing tests of <code>solids-work.test.ts</code>, on the mini.
+<pre><code data-lang="ts">it('gives each building the rows of a run over all of them')
+  // todayWork one building at a time equals assemblePiecesCounting + assembleBuildings over the
+  // city: the same blobs, the same rows, the counts summed
+it('joins as the towers did: a model, a replaced neighbour, a building on no lot')
+  // joinBuilding equals assembleBuildings(rows, withTowers(pieces, towers), …) for b13 and b14
+it('models a tower with no table to read')
+  // modelTools().db has no table; modelWork gives what modelTowers gives now
+it('reads no file in either work')            // recordReads around both: nothing
+it('leaves the hash of a model alone when its review or its score changes')
+it('sitesOf gives each file what siteOf gives it alone, and the problem of one with no building')</code></pre></li>
+  <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/solids-work.test.ts</code>. Expected: FAIL. Implement <code>today.ts</code> and <code>sitesOf</code>. A piece keeps its mesh as the base64 of <code>solidToBlobs</code>, which is what the artifact stores. <code>today.ts</code> must import only types from <code>lib/towers</code>, as <code>assemble.ts:27</code> does, so that a change to the towers' code leaves the plain shapes alone; pin that in the test with <code>importClosure</code>.</li>
+  <li id="t5-s3"><input type="checkbox"> Implement <code>made.ts</code> from <code>modelTower</code> (<code>draw.ts:146-176</code>): shape mesh, <code>curvedFallback</code>, then the model. The question of <code>drawnShape</code> leaves the work and is asked at the join, in today's order: too curved, then <code>drawnShape</code>, then the model's own fallback. A model that throws is a result <code>{ fallback: 'failed', why }</code>, except when <code>endsTheRun(error)</code>: that is thrown on, named as today, and nothing is kept of it. Test both with a cutter that throws once: the second run makes the model.</li>
+  <li id="t5-s4"><input type="checkbox"> Implement <code>joinBuilding</code> and rebuild <code>writeSolidRows</code> on it: <code>todayOf</code> for the city, <code>keepEach</code> for the models, then per batch of 2,000 buildings the join, <code>pieceRow</code>, <code>buildingRow</code>, <code>fitCounts</code> and, when the lock has fronts, <code>frontRows</code> with the joined pieces. <code>towerProblems</code> takes <code>sitesOf</code> and the kept plain shapes in place of <code>siteOf</code> and <code>todayPieces</code>, and so does <code>reviewNotes</code>. <code>KEPT_SAMPLE</code> is 300 for the plain shapes and 100 for the models. The <code>assemble</code> and <code>cutter</code> seams of the tests stay, and with either one given the run uses a folder of its own.</li>
+  <li id="t5-s5"><input type="checkbox"> Add the tests of a changed city to <code>solids-command.test.ts</code>, each with one <code>keptDir</code> and compared by bytes with a run on an empty folder: an outline cut, two joined, one removed; a model that replaces b13 added, then taken away (the last run equals the first and makes nothing); a shape edited in one corner (one model made, no plain shape); a review's <code>why</code> edited (nothing made, the artifact and its upstream version unchanged); a review set to <code>worse</code> (nothing made, the plain shape drawn, the neighbours back).</li>
+  <li id="t5-s6"><input type="checkbox"> Shape files as inputs: take <code>pipeline/towers</code> out of <code>SOLIDS_CODE_PATHS</code> (<code>FRONTS_CODE_PATHS</code> keeps it) and add <code>shapes=</code> as in Produces. <code>shapesHash</code> covers, by id, the file without <code>review</code> and <code>comparison</code> and the kind of <code>drawnShape(file).fallback</code>, <code>null</code> for drawn. A lock with other shapes gives a stale warning, as other code does: <code>building-solids was made with other hand-made shapes: run npm run pipeline -- solids</code>. Change <code>version.test.ts:575</code> ("covers the towers' shapes but not their README") into a test of <code>shapesHash</code>, and add <code>shapes</code> to the key of <code>solids-reuse.ts</code>.</li>
+  <li id="t5-s7"><input type="checkbox"> Run <code>npm run pipeline -- solids --fixture</code>. Expected: the mini's <code>buildings.parquet</code>, <code>pieces.parquet</code> and <code>fronts.parquet</code> have the bytes they had; only <code>inputs.json</code> and the lock change. Run <code>npm run test:pipeline -- pipeline/test/solids-work.test.ts pipeline/test/solids-command.test.ts pipeline/test/solids-artifact.test.ts pipeline/test/version.test.ts pipeline/test/version-paths.test.ts pipeline/test/towers-city.test.ts</code>. Expected: PASS.</li>
+  <li id="t5-s8"><input type="checkbox"> Update <code>lot-solids.md</code> (what is kept, <code>shapes=</code>, what makes solids stale) and <code>towers.md</code> (a finished model needs <code>solids</code> only, no <code>fronts</code>). Commit: <code>git commit -m "perf(pipeline): solids by building, hand-made shapes as inputs"</code></li>
+</ol>
+</section>
+<section id="sec-task-6">
+<h2>Task 6: Scores only where something changed</h2>
+<p><code>scripts/assay score --stale</code> asks once for all files, and measures only those whose hashes moved.</p>
+<h3>Files</h3>
+<ul>
+  <li>Modify: <code>pipeline/assayer/asks.ts</code>, <code>pipeline/assayer/score-file.ts:41-62</code>, <code>pipeline/assayer/worker.ts:88</code>, <code>pipeline/assayer/inputs.txt</code> (by <code>npx tsx pipeline/assayer/inputs.ts --write</code>), <code>rust/assay/src/asks.rs</code>, <code>rust/assay/src/commands/score.rs</code>, <code>rust/assay/src/client.rs:63-150</code>, <code>rust/assay/src/commands/words.rs</code>, <code>docs/dev/assayer.md</code></li>
+  <li>Test: <code>pipeline/test/assayer-worker.test.ts</code>, <code>pipeline/test/assayer-commands.test.ts</code>, the Rust tests beside the changed modules</li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>todayOf</code>, <code>sitesOf</code> (Task 5), <code>keeperFor</code> (Task 1), <code>comparisonHashes</code>, <code>staleComparison</code> (<code>lib/towers/comparison.ts</code>).</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/assayer/asks.ts, in place of `stale` on 'score-hold'
+| { kind: 'score-stale'; towersDir: string; names: string[] } // [] = every file
+// the answer, in the order of the files' names
+export interface StaleScores {
+  stale: { name: string; bid: string; why: string }[];
+  /** A file that cannot be asked about: no such building, a file that does not parse. */
+  failed: { name: string; why: string }[];
+}
+export function staleScores(
+  o: WorkerOptions, db: Duck, files: ReadonlyMap&lt;string, ShapeFile&gt;
+): Promise&lt;StaleScores&gt;;
+// WorkerOptions gains
+keptDir: string | null;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t6-s1"><input type="checkbox"> Write the failing Node tests: with one score in date, one with another shape hash and one never scored, <code>score-stale</code> answers the last two with the text that <code>staleComparison</code> gives; a file whose building is gone is in <code>failed</code> and the others are answered; a second ask makes no plain shape; the answer equals <code>staleComparison</code> with <code>siteOf</code> and <code>todayPieces</code> for each file.</li>
+  <li id="t6-s2"><input type="checkbox"> Implement <code>staleScores</code> with <code>sitesOf</code> for all files at once and <code>todayOf</code> for them and the buildings they replace. <code>hashesNow</code> for one file goes through the same function, so that what <code>score</code> writes and what <code>solids</code> asks cannot differ. The worker's code hash is that of the copied tree, whose files <code>inputs.txt</code> lists; <code>package-lock.json</code> has to be among them. Run the two test files. Expected: PASS.</li>
+  <li id="t6-s3"><input type="checkbox"> Write the failing Rust tests: <code>score --stale</code> sends one <code>score-stale</code> request and then one <code>score &lt;id&gt; --short</code> for each file it names; it prints the reasons as today, then <code>&lt;n&gt; to score</code>; a file in <code>failed</code> is named on stderr and the exit code is 1 after the others are scored.</li>
+  <li id="t6-s4"><input type="checkbox"> Implement: <code>score_each</code> sends one request <code>score --why</code> with all the ids (none for all), and the server answers one line a file. The loop over <code>--why</code> requests goes. Run <code>sh rust/check.sh</code>. Expected: exit 0.</li>
+  <li id="t6-s5"><input type="checkbox"> Run <code>npx tsx pipeline/assayer/inputs.ts --write</code>, then <code>npm run test:pipeline -- pipeline/test/assayer-worker.test.ts pipeline/test/assayer-commands.test.ts pipeline/test/assayer-inputs.test.ts</code>. Expected: PASS. Update <code>docs/dev/assayer.md</code>.</li>
+  <li id="t6-s6"><input type="checkbox"> Commit: <code>git commit -m "perf(assay): ask once which scores are old"</code></li>
+</ol>
+</section>
+<section id="sec-task-7">
+<h2>Task 7: Boxes and solids on the city, and the proof</h2>
+<p>The full runs here also fill the store, so the runs that move the hand-made models start with every plain shape ready.</p>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>scripts/kept-proof.ts</code>, <code>scripts/kept-proof.spec.ts</code></li>
+  <li>Modify: <code>pipeline/sources.lock.json</code>, <code>docs/dev/pipeline.md</code>, <code>docs/dev/building-boxes.md</code>, <code>docs/dev/lot-solids.md</code>, <code>CLAUDE.md</code> (commands)</li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>boxesCommand</code>, <code>solidsCommand</code> with <code>keptDir</code> and <code>lockPath</code>; <code>comparisonHashes</code>; <code>sitesOf</code>; <code>towerProblems</code>.</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="sh"># writes &lt;dir&gt;/base.lock.json, &lt;dir&gt;/changed.lock.json, &lt;dir&gt;/shapes, &lt;dir&gt;/shapes-changed
+npx tsx scripts/kept-proof.ts prepare --out &lt;dir&gt;
+# runs one step on one of them; --code takes another tree's step, --kept another store
+npx tsx scripts/kept-proof.ts run boxes|solids|outlines &lt;base|changed&gt; --out &lt;dir&gt; [--code &lt;root&gt;] [--kept &lt;dir&gt;]
+# compares two runs: sha256 of each file, then every row by building; exit 1 on a difference
+npx tsx scripts/kept-proof.ts compare &lt;runA&gt; &lt;runB&gt;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t7-s1"><input type="checkbox"> Write the failing test on a copy of the mini: <code>prepare</code> changes the locked outlines by one cut, one join and one removal and makes one model that replaces a neighbour come or go; <code>compare</code> exits 0 on equal runs, and on a run with one changed row exits 1 and prints the building and the columns.</li>
+  <li id="t7-s2"><input type="checkbox"> Implement. <code>prepare</code> picks by fixed ids that it prints. It writes the changed <code>outlines.parquet</code> into the raw cache by its hash and keeps the entry's <code>upstreamVersion</code>. For the solids it makes the scratch lock's recorded hashes of boxes in <code>building-roof-fits</code> fit the scratch boxes, since that check is not what is proved. It takes 60 shape files that <code>towerProblems</code> finds nothing against but an old score, at least 10 that replace a neighbour, and stamps <code>comparison.hashes</code> with today's. In the changed set one replacing model is gone, one is new and one has a corner moved. It never writes to <code>pipeline/towers</code> or the live lock.</li>
+  <li id="t7-s3"><input type="checkbox"> Check first that the roofs run is over, its entry committed and <code>git status</code> clean. Then <code>npx chreode run -- npm run pipeline -- boxes</code> (about 18 minutes). Expected: <code>boxes: 0 kept, &lt;all&gt; made</code>, and the sha256 of <code>boxes.parquet</code> and <code>roofs.parquet</code> as they were in the lock, with the same day. On a difference list the rows and stop.</li>
+  <li id="t7-s4"><input type="checkbox"> Prove boxes: <code>run boxes changed</code> with the shared store (about 3 minutes), then with <code>--kept &lt;empty dir&gt;</code> (about 18), then <code>compare</code>. Expected: exit 0, and the first says that it made only the changed buildings and those next to them.</li>
+  <li id="t7-s5"><input type="checkbox"> Prove solids: put the tree of the commit before Task 5 in a worktree under <code>.claude/worktrees/</code>. <code>run solids base</code> (about 20 minutes, fills the store), <code>run solids changed</code> (about 4), <code>run solids changed --code &lt;old tree&gt;</code> (about 21), <code>compare</code>. Expected: exit 0 for <code>buildings.parquet</code> and <code>pieces.parquet</code>. Then remove that worktree.</li>
+  <li id="t7-s6"><input type="checkbox"> Take the <code>building-fronts</code> entry out of the live lock. Leave <code>building-solids</code> as it is: <code>solids</code> cannot run on the live lock until the models are moved and scored, and Task 14 of the outlines plan runs it.</li>
+  <li id="t7-s7"><input type="checkbox"> Hand over to Tasks 13 and 14 of the outlines plan: from here on <code>score --stale</code> and <code>solids</code> use the store, and <code>fronts</code> is not run. After the first <code>score --stale</code> there, run <code>solids</code> and check that its count of plain shapes made is under 100.</li>
+  <li id="t7-s8"><input type="checkbox"> Write the measured times into the three docs and the design's order of commands without <code>fronts</code>. Run <code>npm run test:unit -- scripts/kept-proof.spec.ts scripts/docs-index.spec.ts</code>. Commit: <code>git commit -m "test(pipeline): full and incremental runs agree on the city"</code> with the lock and the docs.</li>
+</ol>
+</section>
+<section id="sec-task-8">
+<h2>Task 8: Outlines: places kept apart from the answers</h2>
+<p>An edited answer repeats only the choice and the overlaps. A changed source outline repeats its own group.</p>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/outlines/kept.ts</code></li>
+  <li>Modify: <code>pipeline/lib/outlines/placing.ts:49-104,157-210</code>, <code>pipeline/lib/outlines/choice-input.ts:28-66,120-137</code>, <code>pipeline/lib/outlines/derive.ts:89-105</code>, <code>pipeline/steps/outlines.ts</code>, <code>pipeline/steps/outlines-reuse.ts</code>, <code>pipeline/lib/version.ts</code> (<code>OUTLINES_CODE_PATHS</code>), <code>docs/dev/outlines.md</code> (or <code>docs/dev/pipeline.md</code> while that file is not there)</li>
+  <li>Test: <code>pipeline/test/outlines-kept.test.ts</code> (new), <code>pipeline/test/outlines-command.test.ts</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>keepEach</code> (Task 1), <code>namedLidar</code> (Task 4), <code>registerCluster</code>, <code>matchOutlines</code>, <code>groundOfGroup</code>.</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/outlines/kept.ts: imports nothing of duckdb
+export interface FitInput { members: Footprint[]; tiles: NamedTile[] }
+export const fitWork: (l: NamedLidar | null) =&gt; (i: FitInput) =&gt; { shift: Shift | null };
+export interface MatchInput { overture: MultiPoly; city: MultiPoly }
+export const matchWork: (i: MatchInput) =&gt; { match: ReturnType&lt;typeof matchOutlines&gt; };
+export interface GroundInput {
+  own: { city: MultiPoly[]; overture: MultiPoly[] };
+  others: { city: MultiPoly[]; overture: MultiPoly[] };
+  tiles: NamedTile[];
+}
+export const groundWork: (l: NamedLidar | null) =&gt; (i: GroundInput) =&gt; GroupGround;
+// placeOutlines, choiceInput and deriveOutlines take, in place of a LidarMosaic
+export interface Survey { lidar: NamedLidar | null; keeper: Keeper; repoRoot: string }</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t8-s1"><input type="checkbox"> Write the failing tests on the mini: an edited answer makes no fit, no match and no ground, and gives the bytes of a run on an empty folder; a source outline moved by 1 m makes the fit of its own group only; one City outline cut and one Overture outline removed give the bytes of a full run; none of the three works reads a table, a file or a tile that is not named (as in Task 4).</li>
+  <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-kept.test.ts</code>. Expected: FAIL.</li>
+  <li id="t8-s3"><input type="checkbox"> Implement. Three calls of <code>keepEach</code>, steps <code>outline-fit</code>, <code>outline-match</code> and <code>outline-ground</code>, in tile order as now. The members of a group are in order of id. The local offsets, the groups, the choice, the reader's moves, the overlaps and the leftover roofs stay whole-city work, run every time. The offset of a place is part of the placed outlines, so a neighbour whose offset moved by a millimetre gets a new ground object of itself. <code>medianHeight</code> for a few outlines stays direct, through <code>lidar.only(lidar.touched(…))</code>.</li>
+  <li id="t8-s4"><input type="checkbox"> Wire <code>keptDir</code>, <code>--force</code> and <code>withKeptDay</code> as in Task 4. Run <code>npm run pipeline -- outlines --fixture</code>. Expected: the mini's <code>outlines.parquet</code> has the bytes it had. Run all of <code>pipeline/test/outlines-*.test.ts</code>. Expected: PASS.</li>
+  <li id="t8-s5"><input type="checkbox"> Update the docs and commit: <code>git commit -m "perf(pipeline): an edited answer no longer fits the city again"</code></li>
+</ol>
+</section>
+<section id="sec-task-9">
+<h2>Task 9: One loaded copy of the city</h2>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/city.ts</code></li>
+  <li>Modify: <code>pipeline/steps/solids.ts:379-397</code> (<code>loadSolidsDb</code>), <code>pipeline/steps/boxes.ts</code> (its load), <code>pipeline/steps/towers-building.ts:33-230</code>, <code>pipeline/lib/cache-root.ts</code> (<code>city</code>), <code>docs/dev/pipeline.md</code>, <code>docs/dev/assayer.md</code></li>
+  <li>Test: <code>pipeline/test/city.test.ts</code> (new), <code>pipeline/test/towers-city.test.ts</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>keptCodeHash</code> (Task 1), <code>withKeyLock</code> (<code>lib/key-lock.ts</code>), <code>sourceHash</code> of the lock.</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/city.ts
+/** 'clipped': the database after 50_clip.sql with the chosen outlines. 'boxed': that, with the
+ *  boxes loaded and render_pieces made. */
+export type CityStage = 'clipped' | 'boxed';
+/** 16 hex digits of the sources the stage reads (STEP_SOURCE_IDS and the outlines; 'boxed' also
+ *  the boxes), the keptCodeHash of what makes it, and the SQL files it runs. */
+export function cityKey(o: CityOpts, stage: CityStage): string;
+/** A database of the caller's own, with a view on each table of the shared copy, made when it is
+ *  missing. dir null: loaded for this call alone. */
+export function openLoaded(o: CityOpts, stage: CityStage, dir: string | null): Promise&lt;Duck&gt;;
+export interface CityOpts {
+  lockPath: string; rawDir: string; byName: boolean; repoRoot: string; err?: (line: string) =&gt; void;
+}</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t9-s1"><input type="checkbox"> Write the failing tests: the key of <code>clipped</code> does not move with the boxes entry, and neither key moves with the entries of roofs, decks, ground, fronts or solids; both move with the outlines entry and a line of <code>50_clip.sql</code>; two calls at once make one file; a caller can make tables of its own and changes nothing in the copy; every table and row of <code>openLoaded</code> equals the direct load, on the mini.</li>
+  <li id="t9-s2"><input type="checkbox"> Implement by moving the making, the part files, the lock and the clearing after <code>KEEP_CITY_DAYS</code> out of <code>towers-building.ts</code>. The copy holds all tables, not only those of <code>CITY_TABLES</code>. The views stand in the caller's in-memory database, so callers that write (<code>roofCandidates</code>, <code>fronts</code>) need no change.</li>
+  <li id="t9-s3"><input type="checkbox"> Let <code>loadSolidsDb</code> return <code>openLoaded(o, 'boxed', …)</code> with the shared folder for a live lock and <code>null</code> for the mini, and <code>boxes</code> open <code>clipped</code>. <code>roofs.ts</code> and <code>roofs-grade.ts</code> get the copy through <code>loadSolidsDb</code> and are not edited. <code>openCity</code> of the assayer opens the same file; <code>smallFits</code> stays.</li>
+  <li id="t9-s4"><input type="checkbox"> Run <code>npx tsx pipeline/assayer/inputs.ts --write</code>, then <code>npm run test:pipeline -- pipeline/test/city.test.ts pipeline/test/towers-city.test.ts pipeline/test/solids-command.test.ts pipeline/test/boxes-command.test.ts pipeline/test/roofs-command.test.ts pipeline/test/assayer-worker.test.ts pipeline/test/assayer-inputs.test.ts</code>. Expected: PASS.</li>
+  <li id="t9-s5"><input type="checkbox"> Update both docs and commit: <code>git commit -m "perf(pipeline): one loaded copy of the city for every step"</code></li>
+</ol>
+</section>
+<section id="sec-task-10">
+<h2>Task 10: Map tiles by large tile</h2>
+<p>The near tiles (zoom 14 and 15) are made one zoom 14 tile at a time already (<code>steps/mesh-tiles.ts:1079-1098</code>). Each becomes a kept result. The far tiles and <code>buildings.pmtiles</code> stay whole.</p>
+<h3>Files</h3>
+<ul>
+  <li>Create: <code>pipeline/lib/mesh-tile-work.ts</code></li>
+  <li>Modify: <code>pipeline/steps/mesh-tiles.ts:993-1195</code>, <code>pipeline/groups/map.ts:82</code> (passes the keeper), <code>docs/dev/lot-solids.md</code></li>
+  <li>Test: <code>pipeline/test/mesh-tiles.test.ts</code>, <code>pipeline/test/kept-reads.test.ts</code></li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> <code>keepEach</code> (Task 1), <code>meshTilesFromPieces</code>, <code>encodeMeshTile</code>, <code>checkTilePieces</code>.</p>
+<p><strong>Produces:</strong></p>
+<pre><code data-lang="ts">// pipeline/lib/mesh-tile-work.ts
+export interface NearTilesInput { parent: [x: number, y: number]; rows: PackedPieceRow[] }
+export interface NearTilesResult {
+  tiles: { z: 14 | 15; x: number; y: number; data: string /* gzip, base64 */; hasTower: boolean }[];
+  counts: Record&lt;string, number&gt;;   // added up over the parents
+  maxOverhang: number;
+  problems: string[];
+  /** Pieces or rows that a decoded tile does not hold as the artifact does. */
+  mismatched: number; rowsDiffer: number; normalDiffers: number;
+}
+export function nearTilesWork(i: NearTilesInput): NearTilesResult;
+// writeMeshTiles gains
+keeper: Keeper;</code></pre>
+<h3>Steps</h3>
+<ol>
+  <li id="t10-s1"><input type="checkbox"> Write the failing tests: <code>mesh-tiles.pmtiles</code> and every count are equal with a filled folder, with an empty one and with the code before this task (write the hash of the archive into the test before you change anything); a change of one piece makes only its parent; a kept result with a problem still fails V43; the work reads no file. The mini has house fronts, so these cases run on a copy of its lock without that entry, solids made again.</li>
+  <li id="t10-s2"><input type="checkbox"> Implement. The sizes against the profile's limit are taken from the kept bytes, outside the work. The tiles with a tower are decoded again from their bytes for <code>towersNotWhole</code>. With house fronts in the lock the parents are made as today and nothing is kept. <code>sample</code> is 2 here, since one parent can hold 60,000 pieces.</li>
+  <li id="t10-s3"><input type="checkbox"> The folder is outside the repository, so the guard on undeclared reads (<code>lib/file-reads.ts</code>) must let it pass; the kept files are not an input of the group. Pin both in <code>kept-reads.test.ts</code>: a build that takes tiles from the store lists the same files read as one that makes them.</li>
+  <li id="t10-s4"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/mesh-tiles.test.ts pipeline/test/kept-reads.test.ts pipeline/test/group-key.test.ts</code>. Expected: PASS. Update <code>docs/dev/lot-solids.md</code> and commit: <code>git commit -m "perf(pipeline): map tiles by large tile"</code></li>
+</ol>
+</section>
+<section id="sec-task-11">
+<h2>Task 11: Part 2 on the city</h2>
+<p>Run this right before the missing-buildings work, so that its first build is the one that the new map code needs anyway.</p>
+<h3>Files</h3>
+<ul>
+  <li>Modify: <code>pipeline/sources.lock.json</code>, <code>scripts/kept-proof.ts</code> (outlines), <code>docs/dev/pipeline.md</code>, <code>docs/dev/lot-solids.md</code>, the design's table of times</li>
+</ul>
+<h3>Interfaces</h3>
+<p><strong>Consumes:</strong> everything above.</p>
+<p><strong>Produces:</strong></p>
+<p>the store filled for outlines and map tiles, and the times in the docs.</p>
+<h3>Steps</h3>
+<ol>
+  <li id="t11-s1"><input type="checkbox"> <code>npx chreode run -- npm run pipeline -- outlines</code> (about 23 minutes). Expected: the sha256 of <code>outlines.parquet</code> as in the lock. So boxes, roofs and solids stay valid. On a difference stop and list the outlines.</li>
+  <li id="t11-s2"><input type="checkbox"> Prove outlines with <code>kept-proof</code>: one answer edited, one City outline cut, two joined by an answer, one source outline removed. Incremental (about 6 minutes), full with an empty folder (about 23), <code>compare</code>. Expected: exit 0.</li>
+  <li id="t11-s3"><input type="checkbox"> <code>npm run pipeline -- boxes</code>, then <code>solids</code>. Expected: everything kept, the same products, and each prints its time with the shared copy. Note the times.</li>
+  <li id="t11-s4"><input type="checkbox"> <code>npm run pipeline -- build</code> (map group, about 7 minutes), then the same with <code>--fresh --compare</code> as <code>docs/dev/pipeline.md</code> describes. Expected: the same bytes, the second from the kept tiles in fewer minutes.</li>
+  <li id="t11-s5"><input type="checkbox"> One building from end to end: move one corner of one model in a scratch folder, run <code>scripts/assay score</code> for it, <code>solids</code> and <code>build</code> on a scratch lock, and write the whole time into the docs and the design's table.</li>
+  <li id="t11-s6"><input type="checkbox"> Commit: <code>git commit -m "docs(pipeline): what one changed building costs"</code>. Nothing is uploaded.</li>
+</ol>
+</section>
+<section id="sec-open">
+<h2>Open questions</h2>
+<p>None of these holds up part 1.</p>
+<aside data-kind="question"><strong>For the coordinator</strong> Is the fresh full run of <code>outlines</code> in Task 11 worth 23 minutes? Recommended: yes, once. The outlines decide everything after them, and the missing-buildings work leans on this step most.</aside>
+<aside data-kind="question"><strong>For the coordinator</strong> When may <code>roofs.ts</code> be edited to mark used tile folders, so that <code>cache kept --clean</code> can clear the 102 GB of <code>roofs-work</code>? Recommended: with the next change that makes all roofs be judged again anyway.</aside>
+</section>
+</article>

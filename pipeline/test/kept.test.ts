@@ -218,6 +218,57 @@ describe('keepEach', () => {
     expect(again.read('b00').twice).toBe(0);
   });
 
+  it('keeps no result that another run is to make again, and reads it in this one', async () => {
+    let fails = true;
+    const run = (over: Partial<Keeper> = {}) =>
+      keepEach(
+        { ...keeper, ...over },
+        {
+          step: 'boxes',
+          code: 'c',
+          items: some(2),
+          work: ({ n }) => (fails && n === 1 ? { failed: 'this time' } : { n }),
+          keeps: (result) => !('failed' in result)
+        }
+      );
+    const first = await run();
+    expect(first).toMatchObject({ made: 2, kept: 0 });
+    expect(first.read('b01')).toEqual({ failed: 'this time' });
+    expect(files()).toHaveLength(1);
+    fails = false;
+    const second = await run();
+    expect(second).toMatchObject({ made: 1, kept: 1 });
+    expect(second.read('b01')).toEqual({ n: 1 });
+    // made again by force, and failing: the older result is not there to be found
+    fails = true;
+    await run({ force: true });
+    expect(files()).toHaveLength(1);
+  });
+
+  it('stops when a check fails with a result that is not to be kept, and leaves the kept one', async () => {
+    let fails = false;
+    const run = () =>
+      keepEach(
+        { ...keeper, sample: 5 },
+        {
+          step: 'boxes',
+          code: 'c',
+          items: some(2),
+          work: ({ n }) => (fails && n === 1 ? { failed: 'no room' } : { n }),
+          keeps: (result) => !('failed' in result)
+        }
+      );
+    await run();
+    const before = files().map((f) => readFileSync(f, 'utf8'));
+    fails = true;
+    await expect(run()).rejects.toThrow(
+      'boxes: the check of b01 failed, which says nothing of the result kept: {"failed":"no room"}'
+    );
+    expect(files().map((f) => readFileSync(f, 'utf8'))).toEqual(before);
+    fails = false;
+    expect(await run()).toMatchObject({ made: 0, kept: 2 });
+  });
+
   it('refuses an id that comes twice', async () => {
     const { work } = doubling();
     const items = [...some(2), ...some(1, 5)];
@@ -231,7 +282,8 @@ describe('keepEach', () => {
     const run = await keepEach(keeper, { step: 'boxes', code: 'c', items: some(1), work });
     writeFileSync(files()[0], '{"twi');
     expect(() => run.read('b00')).toThrow(
-      'boxes: the kept result of b00 does not parse: run it again with --force'
+      `boxes: the kept result of b00 does not parse: remove ${files()[0]} and run the same ` +
+        'command again, which makes it anew'
     );
   });
 });

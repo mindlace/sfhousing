@@ -1,0 +1,56 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "2b9601b5-ab4d-476a-aafe-c3636b65cead",
+  "lots": ["3785022","3785024"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "back part walls",
+      "value": "solid to the ground",
+      "why": "the lot is built to its edges and the points show roofs only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52483.605,26746.986],"angle":-44.9},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-18.8,-10.9],[5.4,-10.9],[5.4,-2.6],[13.9,-2.6],[13.9,10.9],[-18.8,10.9]]},{"z":9.05}]},
+      {"name":"roof fall to the east, north part","levels":[{"z":8,"rect":[-18.6,-2.4,13.7,10.7]},{"z":9.1},{"z":9.72,"rect":[-18.6,-2.4,-18.5,10.7]}]},
+      {"name":"roof fall to the east, south part","levels":[{"z":8,"rect":[-18.6,-10.7,5.2,-2.4]},{"z":9.15},{"z":9.65,"rect":[-18.6,-10.7,-18.5,-2.4]}]},
+      {"name":"street parapet","box":[-18.8,-10.9,8,-18.1,10.9,10.7]},
+      {"name":"south parapet","box":[-18.8,-10.9,8,5.4,-10.2,10.55]},
+      {"name":"north wall","box":[-18.8,10.2,0,18.8,10.9,10.95]},
+      {"name":"step parapet, west","box":[4.7,-10.9,8,5.4,-1.9,9.95]},
+      {"name":"step parapet, middle","box":[4.7,-2.6,8,13.9,-1.9,9.85]},
+      {"name":"step parapet, east","box":[13.2,-2.6,8,13.9,10.9,9.85]},
+      {"name":"back wing","levels":[{"z":0,"rect":[5,-10.9,18.8,-1.9]},{"z":6.65}]},
+      {"name":"back wing south parapet","box":[5,-10.9,6,18.8,-10.4,7.4]},
+      {"name":"back wing north parapet","box":[13.5,-2.5,6,18.8,-1.9,7.4]},
+      {"name":"low back part","levels":[{"z":0,"rect":[13.5,-2.2,18.8,10.5]},{"z":4.15}]},
+      {"name":"roof house","levels":[{"z":9,"rect":[-8.3,-5,-4.9,-1.9]},{"z":11.3},{"z":12.4,"rect":[-6.7,-3.5,-6.6,-3.4]}]},
+      {"name":"roof house annex","box":[-9.5,-5,9,-8.2,-3.4,11.3]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "db19b8bfb302f55b3e55addd4ee6af81ab4bf833ec3bfd36d77257d568689d80",
+      "today": "f46907148fed4510bd7b85290f04cbe48adbdbe3025ea8a5d0e2510d61259a45",
+      "points": "59503eb9672f9344c4cfd55bbcf9328382d5d624e095c1d83a92cad10f09146a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 77894,
+    "trees": null,
+    "today": {
+      "wallM": 0.314,
+      "roofM": 0.192,
+      "triangles": 312
+    },
+    "model": {
+      "wallM": 0.156,
+      "roofM": 0.148,
+      "triangles": 150
+    }
+  }
+}

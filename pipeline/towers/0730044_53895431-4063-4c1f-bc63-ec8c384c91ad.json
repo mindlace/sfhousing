@@ -18,7 +18,7 @@
       "why": "about 1 m, too small to see"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49326.07,27518.842],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[49326.991,27518.309],"angle":9.3},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-25.6,-1.6,-13.1,6.4]},{"z":9.08},{"z":11.72,"rect":[-25.6,-1.6,-13.1,-1.5]}]},
@@ -56,17 +56,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "851dcf2fece8c14461b4ae9f24df4c59ecef20001e6975bc2400710892580425",
-      "today": "ebefa9bc58d6225a2e9664e0ce975b17d15d48d456e844188b9af49dbaf5f306",
-      "points": "087dd863750c0fbe7548d9196c1dfe4c08e49d399e828950e711b20e53b40dd6",
+      "shape": "3d67f119da731590bcc756900c5a17339271f7c9ac4c8bd1585b7f2a4418bf4d",
+      "today": "4d4d684b8c4422818b453a31d1a3d73d78a0b3600c25cb906ee7de0b9e73ea62",
+      "points": "35fcbf6b3a487c063ab07c34b5e89ce0d0968d929f50f0ab28f0e34a3713d4a2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 82802,
     "trees": null,
     "today": {
-      "wallM": 0.533,
+      "wallM": 0.534,
       "roofM": 0.188,
-      "triangles": 310
+      "triangles": 318
     },
     "model": {
       "wallM": 0.237,

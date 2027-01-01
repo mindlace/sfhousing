@@ -13,7 +13,7 @@
       "why": "the neighbours hide them; the aerial shows a parapet or seam on each line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53759.943,24011.293],"angle":4},
+  "frame": {"crs":"EPSG:7131","origin":[53759.943,24011.533],"angle":4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-17,-22.1],[3,-22.1],[17.1,-22.1],[17.1,22.4],[-17,22.4]]},{"z":6.55},{"z":7.25,"outline":[[0,-2],[3,-17],[4.5,-2],[6,22.4],[-6,22.4]]}]}
@@ -21,15 +21,15 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "dc274f5ed042db13dd96ae623a2b5ff973474ad6bec3033c617df3605eed5be2",
-      "today": "2f7dfbd6a12e9311ca8b8906f361a35cbecc9307f702a97b83bdfe902ffa6d15",
-      "points": "e8cba69f29d089f188fef423960bc7cd9876687fd64b705b479fbedbf6141828",
+      "shape": "4518ebf0f2925383767eb8655f84503320ae8706d28a0d23afab2c5492e8ab3b",
+      "today": "da0c5700c904353361049ec94cf98e4c21e45b3ee1727b380118a6550b024d62",
+      "points": "313c42fda4190f1b7ac36eb965a209f9052ebd3674aedf0397632ace364347dd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 131646,
     "trees": null,
     "today": {
-      "wallM": 0.286,
+      "wallM": 0.289,
       "roofM": 0.171,
       "triangles": 12
     },

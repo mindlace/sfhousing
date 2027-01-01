@@ -23,7 +23,7 @@
       "why": "the points do not show the underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53744.081,26230.176],"angle":-26},
+  "frame": {"crs":"EPSG:7131","origin":[53744.392,26230.1],"angle":-26},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-53.9,-11.9,46.4,11.3]},{"z":8.9},{"z":8.9,"rect":[-54,-12.1,46.5,11.6]},{"z":9.1},{"z":9.6,"rect":[-54,-0.3,46.5,-0.2]}]},
@@ -39,17 +39,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6b74eec1bf9a17fc66b534ca96bf301b1a649a0140d72c7bc9d5c6e0924bf426",
-      "today": "9a08800103f2630e10785ed9c82dad3e35bb460885d53e4a8dbba8e9bc3d8f1d",
-      "points": "299e9f7c8d72a0d1017426efdb33e3db88c0d23c799e22fecddba241abd66e2d",
+      "shape": "2b2453c8cbcdeccab1c32200d4aef602c7095a8f95c44f6ddf4b92345dae285c",
+      "today": "71b093fa87544e8de207db0885071673090ab5f60e311a5dfdf9e1838e32d361",
+      "points": "75beb18f4fa555de934cf0ab4c1b916e3e10d6f5960d8b9b767a8bb51d2e2880",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 204590,
+    "points": 205775,
     "trees": null,
     "today": {
-      "wallM": 0.571,
-      "roofM": 0.252,
-      "triangles": 100
+      "wallM": 0.701,
+      "roofM": 0.261,
+      "triangles": 116
     },
     "model": {
       "wallM": 0.099,

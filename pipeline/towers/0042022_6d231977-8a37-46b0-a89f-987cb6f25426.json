@@ -18,7 +18,7 @@
       "why": "the points show their tops at 13.65 m and their outer faces, few of the inner ones"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51111.822,30107.062],"angle":24.4},
+  "frame": {"crs":"EPSG:7131","origin":[51113.062,30106.742],"angle":24.4},
   "shape": {
     "solids": [
       {"name":"lower storeys","levels":[{"z":0,"outline":[[-7.9,-19.1],[7.4,-19.1],[7.4,-15.5],[7.9,-15.5],[7.9,-7.7],[7.4,-7.7],[7.4,-0.2],[7.9,-0.2],[7.9,10.95],[-8.2,10.95],[-8.2,-0.2],[-7.9,-0.2],[-7.9,-6],[-8.2,-6],[-8.2,-15.5],[-7.9,-15.5]]},{"z":9}]},
@@ -49,28 +49,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b83b8fbd9a6181f02b65e448fa8088205e376a48eaae4658d6d0dd59aaa11e4a",
+      "shape": "93b2b2288f597d2f5d77d44630f1c9ec7f323d9d06330860b8bb7e9197a40a9b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "05020033aa045cc4c7ab8f5ab9a31a1a46be3693f8a6bbe70e68c67e4e529774"
+      "points": "f43bd6eb5996ced3ea6d46e565b90bb390c74a7d9c2aaf4e4e97c57baee6db17"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b83b8fbd9a6181f02b65e448fa8088205e376a48eaae4658d6d0dd59aaa11e4a",
-      "today": "c526b48ab3e04aaf2571dca291487edec1ea319747910631ac51f540a73ab670",
-      "points": "05020033aa045cc4c7ab8f5ab9a31a1a46be3693f8a6bbe70e68c67e4e529774",
+      "shape": "93b2b2288f597d2f5d77d44630f1c9ec7f323d9d06330860b8bb7e9197a40a9b",
+      "today": "d06f3cc97daa4b22d1de411a64cd8e75d99550da6aad931b03b573f6a87205f8",
+      "points": "f43bd6eb5996ced3ea6d46e565b90bb390c74a7d9c2aaf4e4e97c57baee6db17",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 70032,
+    "points": 69655,
     "trees": null,
     "today": {
-      "wallM": 0.863,
-      "roofM": 0.426,
-      "triangles": 100
+      "wallM": 0.881,
+      "roofM": 0.427,
+      "triangles": 116
     },
     "model": {
-      "wallM": 0.299,
-      "roofM": 0.139,
+      "wallM": 0.304,
+      "roofM": 0.133,
       "triangles": 470
     }
   }

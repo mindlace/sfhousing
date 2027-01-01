@@ -28,7 +28,7 @@
       "why": "a tree covers the west half; the few points under it follow the east slope mirrored"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47028.499,29291.567],"angle":-31.6},
+  "frame": {"crs":"EPSG:7131","origin":[47029.402,29291.623],"angle":-31.6},
   "shape": {
     "solids": [
       {"name":"south wing","box":[-12.7,-38.2,0,8.8,10,2.9]},
@@ -44,66 +44,52 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
         "areaM2": 30.56,
         "bounds": [
-          -10.88,
-          27.92,
-          -3.63,
-          33.17
+          -10.89,
+          27.91,
+          -3.64,
+          33.16
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 8.5,
-        "bounds": [
-          15.62,
-          5.67,
-          18.69,
-          8.42
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "21994f59cc591199e1f52c7861e26342f8ad931a1a1943f19863b2553790e6e3",
+      "shape": "85c877fb357876ac503bbc1ae118fe628b94f012778bb90f6958d6aebd1852cd",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3301dbb8613c9758f8e6a5583ce6c1910fb51395220b74b1a90fdd09f51649aa"
+      "points": "4342859be2c845afa51cb7050c766da15f5acd08a61bf47bd11c916379773125"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "21994f59cc591199e1f52c7861e26342f8ad931a1a1943f19863b2553790e6e3",
-      "today": "fd9ca1c428536bb7eb153fbbb9d27cdab4dcd8f78985e6366d7bfb16449bee83",
-      "points": "3301dbb8613c9758f8e6a5583ce6c1910fb51395220b74b1a90fdd09f51649aa",
-      "trees": "ab93aa61b9a2da93062fb573da77b1aa8d3eb4239162e824e6e0e8d1689a27ea"
+      "shape": "85c877fb357876ac503bbc1ae118fe628b94f012778bb90f6958d6aebd1852cd",
+      "today": "748b684350965c4b4f2ccdb9cbdb066ce40cd9b8915932862827ac68d66e216c",
+      "points": "4342859be2c845afa51cb7050c766da15f5acd08a61bf47bd11c916379773125",
+      "trees": "9d85df79464d7c6edf62292d486ef241d13a66b682a83dc1ffa19f32c477923d"
     },
-    "points": 201884,
+    "points": 203141,
     "trees": {
-      "places": 2,
-      "points": 6583
+      "places": 1,
+      "points": 4810
     },
     "today": {
-      "wallM": 1.875,
-      "roofM": 0.557,
+      "wallM": 0.966,
+      "roofM": 0.567,
       "triangles": 52
     },
     "model": {
-      "wallM": 2.695,
-      "roofM": 0.145,
+      "wallM": 2.299,
+      "roofM": 0.168,
       "triangles": 148
     }
   }

@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41746c06-fc32-4c8f-92fc-c7de8816d6f2",
+  "lots": ["4343026","4343028","4343029","4343030"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its top but not its inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52164.27,23704.375],"angle":28.1},
+  "shape": {
+    "solids": [
+      {"name":"roof, south","levels":[{"z":0,"outline":[[-14.6,-19.1],[12.65,-19.1],[12.65,2.6],[-14.6,2.6]]},{"z":9.23},{"z":9.49,"outline":[[0.6,-19.1],[0.7,-19.1],[0.7,2.6],[0.6,2.6]]}]},
+      {"name":"roof, north","levels":[{"z":0,"outline":[[-10.2,2.6],[12.65,2.6],[12.65,20.6],[-10.2,20.6]]},{"z":9.3},{"z":9.54,"outline":[[0.6,2.6],[0.7,2.6],[0.7,20.6],[0.6,20.6]]}]},
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-14.7,-19.2],[12.75,-19.2],[12.75,20.7],[-10.3,20.7],[-10.3,2.7],[-14.7,2.7]],"holes":[[[-14.4,2.4],[-10,2.4],[-10,20.4],[12.45,20.4],[12.45,-18.9],[-14.4,-18.9]]]},{"z":10.05}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The L-shaped shed with its low parapet and nearly flat roof fits the points on every side. Only a flat roof unit about 4 by 3 m and 1.3 m high near the north end is left out, which is hardly seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ecc9e585a7028a7b316f219f228a3d486b29b05409a3b8dae0ac2f54af357f31",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b76fcd949ffba3bef3fd509eab7fa0e982ffc0fa43d128c1e7f47b5ec32a649d"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ecc9e585a7028a7b316f219f228a3d486b29b05409a3b8dae0ac2f54af357f31",
+      "today": "4268ccd91c04a8c9b2dbbdf96f9d82b27edb2613917a604739d418dce7c1ce5a",
+      "points": "b76fcd949ffba3bef3fd509eab7fa0e982ffc0fa43d128c1e7f47b5ec32a649d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 102832,
+    "trees": null,
+    "today": {
+      "wallM": 0.26,
+      "roofM": 0.159,
+      "triangles": 332
+    },
+    "model": {
+      "wallM": 0.095,
+      "roofM": 0.072,
+      "triangles": 68
+    }
+  }
+}

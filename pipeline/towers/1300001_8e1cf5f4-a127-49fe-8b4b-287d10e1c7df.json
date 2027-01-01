@@ -7,7 +7,7 @@
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[46381.247,30032.585],"angle":26.9},
+  "frame": {"crs":"EPSG:7131","origin":[46381.23,30032.562],"angle":26.9},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-27.2,-8.4],[-7.7,-8.4],[-7.7,12.2],[-27.2,12.2]]},{"z":3.65},{"z":3.65,"outline":[[-27.9,-8.9],[-7.7,-8.9],[-7.7,12.7],[-27.9,12.7]]},{"z":4}]},
@@ -20,17 +20,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3ec8cd43c2dba95c0e8ee00631e33627fb56c99ff1c0aadbbf11a6b3fdcdd47e",
-      "today": "e2faebd02027e1af42e0a07d79cae8b1ae3b5590750d2c115be50e6ce9af654a",
-      "points": "c8e10305e0587a45cd270322cd1730fd32aff81753928b292524cf5e81802840",
+      "shape": "144cab46d4c8eed5fb05f9fec3f3a66c5ce83f656f698744e5fa735fcc7949ea",
+      "today": "aca16ae0297182ca6f3a4fcc0f88414857b92be9b37b3ea75d936636fa6e9da5",
+      "points": "d5c56d4dc928b4bd775007c61d02fcbbdfc50cfd926d7a78c63f24604e6774b2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 247716,
+    "points": 248598,
     "trees": null,
     "today": {
-      "wallM": 0.684,
-      "roofM": 0.323,
-      "triangles": 708
+      "wallM": 0.682,
+      "roofM": 0.324,
+      "triangles": 720
     },
     "model": {
       "wallM": 0.1,

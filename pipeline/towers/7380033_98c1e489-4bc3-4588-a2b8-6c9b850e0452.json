@@ -23,7 +23,7 @@
       "why": "LiDAR sees its roof; what is open below is not known"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45599.107,19998.173],"angle":-32.2},
+  "frame": {"crs":"EPSG:7131","origin":[45599.039,19997.782],"angle":-32.2},
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-0.1,1.2],[19.7,1.2],[19.8,38.4],[9.8,39.2],[0,38.4]]},{"z":1.85},{"z":13.4,"outline":[[9.65,1.2],[9.75,1.2],[9.85,39.2],[9.8,39.2],[9.75,39.2]]}]},
@@ -56,28 +56,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "042bb7ed241a12226e5c11fd399bdedb58291885cdbaae32dc717536c6095b76",
+      "shape": "da9e5f0ce67e656ed2aa961ae69e31f2c3368f414c013f85847b2cce5780aa06",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bfc8420ab8f2bb13b15122e621f9dcac9ffce6d7d213e78a7b89830ed8786c5b"
+      "points": "97f74706ecc3f71e7d678e95fc92a8c8e260cb5bef2d73c764961f65822ecf12"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "042bb7ed241a12226e5c11fd399bdedb58291885cdbaae32dc717536c6095b76",
-      "today": "bce2a85ada4814cf42f312b635a11710ec4e11b49a1a878f98a4d70779c4de07",
-      "points": "bfc8420ab8f2bb13b15122e621f9dcac9ffce6d7d213e78a7b89830ed8786c5b",
+      "shape": "da9e5f0ce67e656ed2aa961ae69e31f2c3368f414c013f85847b2cce5780aa06",
+      "today": "ec116f2508499cb9c6974813dcac645e3228787383197062b4a0c1e19ceca55a",
+      "points": "97f74706ecc3f71e7d678e95fc92a8c8e260cb5bef2d73c764961f65822ecf12",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 230626,
+    "points": 231791,
     "trees": null,
     "today": {
-      "wallM": 0.713,
-      "roofM": 0.742,
-      "triangles": 866
+      "wallM": 0.722,
+      "roofM": 0.748,
+      "triangles": 946
     },
     "model": {
       "wallM": 0.12,
-      "roofM": 0.18,
+      "roofM": 0.173,
       "triangles": 536
     }
   }

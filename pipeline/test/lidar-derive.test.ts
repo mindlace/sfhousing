@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BOXES, OVERHEAD_LIMITS } from '../boxes-config.js';
 import { area, difference, grow, intersect, type MultiPoly, type Ring } from '../geom.js';
 import { deriveBoxes, groundOf, type DeriveInput, type RenderBox } from '../lib/lidar/derive.js';
-import { derivationBbox, type Footprint } from '../lib/lidar/register.js';
+import { AT_SURVEY, derivationBbox, type Footprint } from '../lib/lidar/register.js';
 import { StreetIndex } from '../lib/lidar/streets.js';
 import { fpOf, rect, shiftOf, synthWindow, type SynthScene } from './lidar-synth.js';
 
@@ -595,6 +595,15 @@ describe('deriveBoxes', () => {
         shift: shiftOf(0, 0, 'none')
       });
       expect(roof.fallback).toBe('unreliable');
+    });
+
+    it('an outline that stands at the survey needs no fit', () => {
+      const { roof, boxes } = run({ ground: flatGround, boxes: [{ ring, top: 10 }] }, fp, {
+        shift: AT_SURVEY
+      });
+      expect(AT_SURVEY).toMatchObject({ dx: 0, dy: 0, source: 'survey', flagged: false, ratio: 0 });
+      expect(roof.fallback).toBeNull();
+      expect(boxes[0].src).toBe('base');
     });
 
     it("a 'zero' shift is a normal result", () => {

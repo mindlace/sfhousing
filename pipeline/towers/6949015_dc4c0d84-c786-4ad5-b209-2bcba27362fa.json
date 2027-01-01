@@ -18,7 +18,7 @@
       "why": "some lower wall points stand about 1 m behind it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48341.799,20908.367],"angle":-33.6},
+  "frame": {"crs":"EPSG:7131","origin":[48342.355,20907.828],"angle":-33.6},
   "shape": {
     "solids": [
       {"name":"west bays","levels":[{"z":0,"outline":[[-24,-35.8],[-17,-35.8],[-17,58.6],[-30.1,58.6],[-30.1,54.6],[-42,54.6],[-42,50],[-49.6,50],[-49.6,18.3],[-42,18.3],[-42,2.4],[-36.2,2.4],[-36.2,-8.7],[-30.1,-8.7],[-30.1,-19.5],[-24,-19.5]]},{"z":7.7}]},
@@ -86,27 +86,27 @@
       }
     ],
     "hashes": {
-      "shape": "98c7b6a3cf087c11ac4c480145a084e869d67f38d8cef91378584841313c4afa",
+      "shape": "a17365aa05bc016ad0bdc9361f3930eaf57e55ae58234cd333459e358bbffebc",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "045aac5035bb3e022e6d049081b6665e8596af36b4b1043dd3f8ba7687d8402e"
+      "points": "4593da1840a10a541938e581794b694a6b479510c7ba8507e3900283add34681"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "98c7b6a3cf087c11ac4c480145a084e869d67f38d8cef91378584841313c4afa",
-      "today": "a6a0a19d01ece103d63bea597350091e09f6677839fda197aebb1ffffd6e9d9f",
-      "points": "045aac5035bb3e022e6d049081b6665e8596af36b4b1043dd3f8ba7687d8402e",
+      "shape": "a17365aa05bc016ad0bdc9361f3930eaf57e55ae58234cd333459e358bbffebc",
+      "today": "ee45e1ad1c7cc9c3fae1f647d24f077339a58fac33e6fce5c3d89be821b018bd",
+      "points": "4593da1840a10a541938e581794b694a6b479510c7ba8507e3900283add34681",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1058030,
+    "points": 1063329,
     "trees": null,
     "today": {
-      "wallM": 0.437,
-      "roofM": 0.997,
-      "triangles": 2706
+      "wallM": 0.436,
+      "roofM": 1.007,
+      "triangles": 2768
     },
     "model": {
-      "wallM": 0.196,
+      "wallM": 0.195,
       "roofM": 0.13,
       "triangles": 440
     }

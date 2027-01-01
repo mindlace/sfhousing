@@ -35,6 +35,7 @@ export interface SharedCache {
   groundIndex: string;
   decksIndex: string;
   frontsIndex: string;
+  outlinesIndex: string;
   /** Results that did not change, one small file each (kept.ts). */
   kept: string;
   /** Pinned programs installed on demand (roofer): not a download cache, so not a shared dir. */
@@ -55,6 +56,7 @@ export function sharedCache(root: string = cacheRoot()): SharedCache {
     groundIndex: join(root, 'ground-index'),
     decksIndex: join(root, 'decks-index'),
     frontsIndex: join(root, 'fronts-index'),
+    outlinesIndex: join(root, 'outlines-index'),
     kept: join(root, 'kept'),
     tools: join(root, 'tools')
   };

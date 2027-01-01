@@ -57,3 +57,17 @@ export function solidFromBlobs(vertices: Uint8Array, indices: Uint8Array): Solid
   }
   return m;
 }
+
+/** The two blobs as base64, as a kept result holds a mesh. */
+export interface PackedMesh {
+  vertices: string;
+  indices: string;
+}
+
+export function packMesh(m: SolidMesh): PackedMesh {
+  const { vertices, indices } = solidToBlobs(m);
+  return { vertices: vertices.toString('base64'), indices: indices.toString('base64') };
+}
+
+export const unpackMesh = ({ vertices, indices }: PackedMesh): SolidMesh =>
+  solidFromBlobs(Buffer.from(vertices, 'base64'), Buffer.from(indices, 'base64'));

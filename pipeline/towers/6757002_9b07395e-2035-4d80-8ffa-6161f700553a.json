@@ -18,7 +18,7 @@
       "why": "the points do not show the underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49254.659,22134.091],"angle":-14},
+  "frame": {"crs":"EPSG:7131","origin":[49251.797,22133.394],"angle":-14},
   "shape": {
     "solids": [
       {"name":"classrooms","levels":[{"z":0,"outline":[[-10.5,-39.6],[9.8,-39.6],[9.8,33.1],[-10.5,33.1]]},{"z":9.35},{"z":9.35,"outline":[[-10.5,-39.6],[9.8,-39.6],[9.8,33.1],[-10.5,33.1]],"holes":[[[-10.1,-39.2],[-10.1,32.7],[9.4,32.7],[9.4,-39.2]]]},{"z":11.35}]},
@@ -34,17 +34,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "3385df3f01e3eb659ce3a31d49b6a600fa8740640d80d3e49d94bce7997c9740",
-      "today": "ba816d98fd8c3b15c4c39cc48db7b78ecd61f0c52686ab42cb13e4f4b5eed9a0",
-      "points": "95ca2d838bf5912b1db38604a57c4ee7c3d40e8bcb05e6873b001bc5fb4a3e4b",
+      "shape": "a4960c21f1a043dff2db7e8ae2450dcee6f6c84966d8837facc434101091065a",
+      "today": "6697a16bd9c06a90557d64e5852c1428238ab393c5c2f85686185dee8251b60b",
+      "points": "be0a244c1fa208f9a63c7b5b2c9e90527ea4cb26fca93f4b8391864fadbe9524",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 271569,
     "trees": null,
     "today": {
-      "wallM": 0.658,
-      "roofM": 0.734,
-      "triangles": 56
+      "wallM": 0.632,
+      "roofM": 0.711,
+      "triangles": 68
     },
     "model": {
       "wallM": 0.207,

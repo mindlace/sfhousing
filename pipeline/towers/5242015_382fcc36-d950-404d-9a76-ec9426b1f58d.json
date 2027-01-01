@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "382fcc36-d950-404d-9a76-ec9426b1f58d",
-  "lots": ["5242015"],
+  "lots": ["5242015","5242016"],
   "sources": [
     "LiDAR",
     "City aerial 2023"
@@ -13,7 +13,7 @@
       "why": "the aerial shows open framing or clear glass between its dark ends; most of the points lie on its slope"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53359.514,23092.526],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53361.098,23092.327],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"south hall south slope","levels":[{"z":0,"rect":[-15.2,-15.15,12.6,-10.1]},{"z":7.41,"rect":[-15.2,-15.15,12.6,-10.1]},{"z":9.13,"rect":[-15.2,-10.4,12.6,-10.1]}]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cff9da86af49b3bb1777ee86381c74f45813a58761d4aabc4a13c4ac74b8dd20",
-      "today": "38c06c05687c69af33aec1f1701d5c78a713ad9eb738ac6255c10736b159c906",
-      "points": "b47e125850cdf973b5c94793eca0a74fab05fc17d7742be0d711ed99baf3bccd",
+      "shape": "d738d8c028b9e0fe3ab80339dec2a48f14150563afb465ee1d5baeb8a97a48df",
+      "today": "f6304fc4af2b143df92d62bacb40ad138b076efb16a2bc077c5b2174e61da3e6",
+      "points": "c10ee8b44f1eded02f3c8e2da8d32a259769278c1f5af209f320fe5e16c6721c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 61622,
+    "points": 62609,
     "trees": null,
     "today": {
-      "wallM": 0.273,
-      "roofM": 0.091,
-      "triangles": 198
+      "wallM": 0.241,
+      "roofM": 0.101,
+      "triangles": 244
     },
     "model": {
-      "wallM": 0.245,
-      "roofM": 0.086,
+      "wallM": 0.208,
+      "roofM": 0.088,
       "triangles": 176
     }
   }

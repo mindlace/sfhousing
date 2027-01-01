@@ -18,7 +18,7 @@
       "why": "only its top is seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53477.902,23963.33],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53477.426,23963.507],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-11.4,-41.9,11.8,41.2]},{"z":5},{"z":8.85,"rect":[0.1,-41.9,0.2,41.2]}]},
@@ -27,21 +27,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e1a1ffea8aa1ebf24e863fed7f1a1c433fc0bb56c180a84f64e8ef6e8fdc85b8",
-      "today": "4a4c82a7f6fc74faff3ce96a98b7d728d01f174520eb7de41b8fb415b5ddc1ad",
-      "points": "5646a355dc64dedd7da8d54106d3390b75d4e17d19b33f00a3188746050f1b6e",
+      "shape": "0bdff70adfd95a5d30311557f782fb1e6fc5629763ed927b606df2aa7e18306c",
+      "today": "e89664dd8a8b7330fecfce6c1a3fe70fef9c2af1d68a1308a7c039338628c6c0",
+      "points": "5bc5042a5aa9ed89887d266af98c34d4c68ad5a7c22fe238f60f9475e1b91339",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 178311,
+    "points": 177020,
     "trees": null,
     "today": {
-      "wallM": 0.707,
-      "roofM": 0.827,
-      "triangles": 24
+      "wallM": 0.656,
+      "roofM": 0.818,
+      "triangles": 32
     },
     "model": {
-      "wallM": 0.285,
-      "roofM": 0.108,
+      "wallM": 0.284,
+      "roofM": 0.107,
       "triangles": 36
     }
   }

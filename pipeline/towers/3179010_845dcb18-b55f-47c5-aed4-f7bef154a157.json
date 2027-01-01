@@ -25,7 +25,7 @@
       "why": "a few stray points only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47964.088,21132.563],"angle":0.5},
+  "frame": {"crs":"EPSG:7131","origin":[47965.561,21132.339],"angle":0.5},
   "shape": {
     "solids": [
       {"name":"lower floor","levels":[{"z":0,"outline":[[-3.6,-13.8],[20,-13.8],[20,11],[-22.4,11],[-22.4,-9.8],[-3.6,-9.8]]},{"z":5.2}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e3d6a99bfa4100b7ca4b22b8efbd8678a6d7ef0ab74be5833c955334ac1f68b6",
-      "today": "6a2a0ca03dd334629866382d9e6555aa04ca8a582dfbea28e17b97731fa97522",
-      "points": "8afdae4544ed890583aa384479b650f3776bc67a9ee2a882ad8fa4285d7e7287",
+      "shape": "8324260f8fbc82878b6b0ef41be79479f771560a20e985a8aba4e4843e7f76b9",
+      "today": "be5e29721e9887ece30975139eda6c3386c51dffc91f39de140cf8ffb6b16698",
+      "points": "ee3a6dbb19608eb782559796217d21fb2ec98ae916222fc9cd9baa0ab309a595",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 117646,
+    "points": 117694,
     "trees": null,
     "today": {
-      "wallM": 0.97,
-      "roofM": 0.276,
-      "triangles": 24
+      "wallM": 0.957,
+      "roofM": 0.272,
+      "triangles": 20
     },
     "model": {
-      "wallM": 0.701,
-      "roofM": 0.219,
+      "wallM": 0.686,
+      "roofM": 0.214,
       "triangles": 152
     }
   }

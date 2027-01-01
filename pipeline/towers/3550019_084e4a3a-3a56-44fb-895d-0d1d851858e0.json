@@ -13,7 +13,7 @@
       "why": "the points give its top and faces only roughly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51068.75,25988.58],"angle":5.3},
+  "frame": {"crs":"EPSG:7131","origin":[51069.99,25988.26],"angle":5.3},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-23.2,-10.9],[-15.6,-10.9],[22.65,-11.35],[22.65,10.5],[-15.6,11.05],[-23.2,11.05]]},{"z":5.55}]},
@@ -24,17 +24,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "fac49fac4671372e04048110d8c3763e6cf7fa29508a6a8538233fba475d5e99",
-      "today": "66ce8be5d57d0f85b999de147d15656f04529f7ea1e373fea70da4d9ed14ff4e",
-      "points": "8cbe7f1f269e19dd44485049c20a239056f1d8b1e67ebe689304703352919cb9",
+      "shape": "7321bfba15fc9829cee3c01b692c059e520349b6a08f77f40b63801d6ee64c2e",
+      "today": "cc9c74e7ac61666778e67d1d2aabedd3f48306d910bba03d1907c7f76f76bfef",
+      "points": "0b9148b2ece1306c6ba23ab9fa45fe8c3db25f95fc14016b47579be4a41b4989",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 67166,
+    "points": 67233,
     "trees": null,
     "today": {
-      "wallM": 0.26,
-      "roofM": 0.149,
-      "triangles": 146
+      "wallM": 0.195,
+      "roofM": 0.162,
+      "triangles": 140
     },
     "model": {
       "wallM": 0.112,

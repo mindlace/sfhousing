@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "3fd8f6c8-04b6-4347-aba9-a39f8b26dcaf",
-  "lots": ["3730104","3730105","3730250","3730293"],
+  "lots": ["3730104","3730105","3730293"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -23,42 +23,50 @@
       "why": "only the slats on top are in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51618.964,26944.035],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51620.222,26943.667],"angle":44.8},
+  "replaces": [
+    {
+      "bid": "city-0036017",
+      "alsoOn": [
+        "3730250"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"body","levels":[{"z":0,"rect":[-11.85,-10.55,11.35,10.9]},{"z":6.4},{"z":7.1,"rect":[11.25,-10.55,11.35,10.9]}]},
-      {"name":"south parapet","levels":[{"z":5,"rect":[-11.85,-10.55,11.35,-9.85]},{"z":7.25},{"z":7.95,"rect":[10.7,-10.55,11.35,-9.85]}]},
-      {"name":"party wall","levels":[{"z":5,"rect":[-11.85,3,11.35,3.65]},{"z":7.25},{"z":7.95,"rect":[10.7,3,11.35,3.65]}]},
-      {"name":"west parapet","box":[-11.85,-10.55,5,-11.2,10.9,7.25]},
-      {"name":"east parapet","box":[10.7,-10.55,5,11.35,10.9,7.95]},
-      {"name":"north parapet","box":[-11.85,10.6,5,-4.6,10.9,7.4]},
-      {"name":"rear roof","box":[-11.85,-1.6,5,-9.4,3.3,7.35]},
-      {"name":"penthouse","box":[-4.6,8.6,5,6.1,10.9,10.7]},
-      {"name":"slatted lean-to","box":[-4.4,6.5,5,3.4,8.7,7.7]},
-      {"name":"roof deck","levels":[{"z":5,"outline":[[2.4,3.3],[11,3.3],[11,10.9],[3.4,10.9],[3.4,6.6],[2.4,6.6]]},{"z":7.6}]},
-      {"name":"stair house","box":[2.65,-1.2,5,7.25,3.3,8.8]},
-      {"name":"deck canopy","box":[2.4,3.4,10.2,10.9,4.6,10.5]},
-      {"name":"canopy post west","box":[2.4,3.4,7,2.7,3.7,10.3]},
-      {"name":"canopy post east","box":[10.6,3.4,7,10.9,3.7,10.3]}
+      {"name":"body","levels":[{"z":0,"rect":[-11.85,-10.55,11.35,10.9]},{"z":6.22},{"z":6.92,"rect":[11.25,-10.55,11.35,10.9]}]},
+      {"name":"south parapet","levels":[{"z":4.82,"rect":[-11.85,-10.55,11.35,-9.85]},{"z":7.07},{"z":7.77,"rect":[10.7,-10.55,11.35,-9.85]}]},
+      {"name":"party wall","levels":[{"z":4.82,"rect":[-11.85,3,11.35,3.65]},{"z":7.07},{"z":7.77,"rect":[10.7,3,11.35,3.65]}]},
+      {"name":"west parapet","box":[-11.85,-10.55,4.82,-11.2,10.9,7.07]},
+      {"name":"east parapet","box":[10.7,-10.55,4.82,11.35,10.9,7.77]},
+      {"name":"north parapet","box":[-11.85,10.6,4.82,-4.6,10.9,7.22]},
+      {"name":"rear roof","box":[-11.85,-1.6,4.82,-9.4,3.3,7.17]},
+      {"name":"penthouse","box":[-4.6,8.6,4.82,6.1,10.9,10.52]},
+      {"name":"slatted lean-to","box":[-4.4,6.5,4.82,3.4,8.7,7.52]},
+      {"name":"roof deck","levels":[{"z":4.82,"outline":[[2.4,3.3],[11,3.3],[11,10.9],[3.4,10.9],[3.4,6.6],[2.4,6.6]]},{"z":7.42}]},
+      {"name":"stair house","box":[2.65,-1.2,4.82,7.25,3.3,8.62]},
+      {"name":"deck canopy","box":[2.4,3.4,10.02,10.9,4.6,10.32]},
+      {"name":"canopy post west","box":[2.4,3.4,6.82,2.7,3.7,10.12]},
+      {"name":"canopy post east","box":[10.6,3.4,6.82,10.9,3.7,10.12]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "e3976b69b3cb7768133f6166914bc5a3be0a5304aa1442c942415fcbc332a15b",
-      "today": "2d15cfca00f34ebb52358dba4512bc420b99f0491241eb82766fdcaeeb0ea2ca",
-      "points": "35c5a3f21abc8b1c610c1c49db789e7ca7a06409893f61d9d1518df38c6f699f",
+      "shape": "b272b19d0073b617eb44322b67a16ccbc2306ab63e0d94ed47c90c6cdc15a203",
+      "today": "7839b73a3578ed2cb4ec0d41e1cd7f9e73e2d5266dd80fbedb8a27c912d67f72",
+      "points": "c7e4e7c9065f7c7a8d586d844fa8f3f50faa6117ae51548e2051c10406e31a31",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 51853,
+    "points": 51112,
     "trees": null,
     "today": {
-      "wallM": 0.31,
-      "roofM": 0.254,
-      "triangles": 512
+      "wallM": 0.381,
+      "roofM": 0.349,
+      "triangles": 366
     },
     "model": {
-      "wallM": 0.27,
-      "roofM": 0.146,
+      "wallM": 0.265,
+      "roofM": 0.179,
       "triangles": 198
     }
   }

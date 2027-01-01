@@ -18,7 +18,7 @@
       "why": "a neighbour stands against it and hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53977.26,21306.86],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53978.659,21306.974],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall and bowstring roof","levels":[{"z":0,"rect":[-15.4,-30,15.1,31.1]},{"z":7.1},{"z":7.1,"rect":[-14.95,-29.6,14.85,30.7]},{"z":8.3,"rect":[-12.48,-27.9,12.38,28.97]},{"z":9.4,"rect":[-9.68,-26.34,9.58,27.38]},{"z":10.3,"rect":[-6.54,-25.06,6.44,26.08]},{"z":10.8,"rect":[-3.8,-24.35,3.7,25.36]},{"z":11.05,"rect":[-0.1,-24,0,25]}]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b35242e96d28ac3343cf0b50a633fd04195906feee76dc74b724733bc5c6ddd2",
-      "today": "0c23423aebbc309264457c48ffd693b4df1e4c25abbfc99069ab0fe8106b8b67",
-      "points": "b1960ca3609c27918c4e4221d7cf61efa4c2cbdb98328d50d0fd3156f201b95d",
+      "shape": "245880acba946c0e08eb464f72c58b23945bc4c033cb80d79049e1f3d32c81cb",
+      "today": "f3b271e82198e76501071261d5b16f01aaa98f59f40e5096f58a5fa52700b796",
+      "points": "a57ca7622f6434c3231952af8e4e3b84390754dbe92f6edb1644ca59e7236bc9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 125051,
+    "points": 128046,
     "trees": null,
     "today": {
-      "wallM": 0.353,
-      "roofM": 0.67,
-      "triangles": 680
+      "wallM": 0.309,
+      "roofM": 0.651,
+      "triangles": 756
     },
     "model": {
-      "wallM": 0.079,
-      "roofM": 0.118,
+      "wallM": 0.087,
+      "roofM": 0.132,
       "triangles": 88
     }
   }

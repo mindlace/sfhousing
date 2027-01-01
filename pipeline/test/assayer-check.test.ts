@@ -35,7 +35,7 @@ beforeAll(async () => {
     repoRoot: process.cwd(),
     fixture: true
   };
-  options = { ...mini, cityDir };
+  options = { ...mini, cityDir, keptDir: null };
   db = await openCity(mini, cityDir);
 });
 afterAll(() => {
@@ -269,7 +269,8 @@ describe('check', () => {
   it('fails a top the far zooms lose, and names the zoom', async () => {
     const plain = [box(-3, -3, 0, 3, 3, 20)];
     expect((await checked(plain)).out).not.toMatch(/at zoom/);
-    const post = box(0.6, 0.6, 19, 0.9, 0.9, 26);
+    // Between zoom 12's grid points where b14 stands now: a move of b14 needs a new place for it.
+    const post = box(0.3, -0.9, 19, 0.6, -0.6, 26);
     const { ok, out } = await checked([...plain, post]);
     expect(ok).toBe(false);
     expect(out).toMatch(

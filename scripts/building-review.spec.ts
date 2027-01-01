@@ -38,6 +38,7 @@ const report = {
     'boxes.reg.fit': 30,
     'boxes.reg.none': 10,
     'boxes.reg.zero': 5,
+    'boxes.reg.survey': 40,
     'boxes.reg.flagged': 5,
     'boxes.step.buildings': 8,
     'boxes.front.buildings': 4,
@@ -103,6 +104,7 @@ describe('reviewStats', () => {
     expect(s.srcShares.step).toBeCloseTo(0.15, 12);
     expect(s.fallbackShare).toBeCloseTo(10 / 100, 12);
     expect(s.reg.fit).toBeCloseTo(30 / 50, 12);
+    expect(s.reg.survey).toBeCloseTo(40 / 50, 12);
     expect(s.stepBuildings).toBe(8);
     expect(s.frontBuildings).toBe(4);
     expect(s.stepBoxes).toBe(15);

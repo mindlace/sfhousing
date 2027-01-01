@@ -13,7 +13,7 @@
       "why": "the points show the roofs; few reach the walls below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51095.456,25569.85],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51096.576,25569.482],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"west hall","levels":[{"z":0,"outline":[[-17.9,-20.9],[0.9,-20.9],[0.9,15.7],[-17.9,15.7]]},{"z":6.17,"outline":[[-17.9,-20.9],[0.9,-20.9],[0.9,15.7],[-17.9,15.7]]},{"z":6.91,"outline":[[-8.65,-20.9],[-8.55,-20.9],[-8.55,15.7],[-8.65,15.7]]}]},
@@ -22,22 +22,36 @@
       {"name":"yard lean-to","levels":[{"z":0,"outline":[[0.9,-20.9],[4,-20.9],[4,-3.3],[0.9,-3.3]]},{"z":4.86,"outline":[[0.9,-20.9],[4,-20.9],[4,-3.3],[0.9,-3.3]]},{"z":5.12,"outline":[[0.9,-20.9],[1,-20.9],[1,-3.3],[0.9,-3.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "da53002db94a871f10aaeab03d891acf8772dcdfb0aff2b1a4282fc846c3af2c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b677360b11b61393e467e36bf847964cef235448238b13c3c17b80fcad0e8e6b"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "2e18d65c2e04dc30566dd39f8399d5efef5528c1ebbabcaddb0a53f9d589ef4c",
-      "today": "34e9643772275c9df2831b8e611d5c5beae9e5b75b040e0ef24d4d7498514f53",
-      "points": "422aaf2e575e0f889a75d7a51ef07d50323d2ce6539b3bdf22881e472596b6f2",
+      "shape": "da53002db94a871f10aaeab03d891acf8772dcdfb0aff2b1a4282fc846c3af2c",
+      "today": "5ebe506e29eea81da3bcb8204cadd1f5f88a2f1287912b78a3b0ae9e2bdc98eb",
+      "points": "b677360b11b61393e467e36bf847964cef235448238b13c3c17b80fcad0e8e6b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 81995,
+    "points": 81841,
     "trees": null,
     "today": {
-      "wallM": 1.02,
-      "roofM": 0.319,
-      "triangles": 170
+      "wallM": 0.835,
+      "roofM": 0.279,
+      "triangles": 266
     },
     "model": {
-      "wallM": 0.881,
+      "wallM": 0.875,
       "roofM": 0.209,
       "triangles": 66
     }

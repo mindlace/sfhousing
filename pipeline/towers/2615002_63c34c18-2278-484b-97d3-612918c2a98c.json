@@ -18,7 +18,7 @@
       "why": "The points show the roof edge and the wall set back under it, not the underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49039.291,25600.957],"angle":27.4},
+  "frame": {"crs":"EPSG:7131","origin":[49040.179,25600.608],"angle":27.4},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-27.2,-27.1],[-11.3,-27.1],[-11.3,0],[-27.2,0]]},{"z":2.62,"outline":[[-27.2,-27.1],[-11.3,-27.1],[-11.3,0],[-27.2,0]]},{"z":3.97,"outline":[[-27.2,-27.1],[-27.1,-27.1],[-27.1,0],[-27.2,0]]}]},
@@ -39,17 +39,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4870c1100a0eb027a23822cb068604f66376c38397860167f219e9c4e1bf218a",
-      "today": "468a8d17f00c23340455a48bdf9f80522cfe94c5e1ad888aed92966c35773981",
-      "points": "c5379fbe50a11e6d62a21dd255bdc3f4806f7e5ff9a822ab5d27c67898d25554",
+      "shape": "3ff9fa53e7cabaf7bdf3a3bca7028f13087974f73edcb8a73720c015cf43a954",
+      "today": "854784205cf517d7db71a473c769d75bb9af8f73a1b6dcf93e2a281be933a439",
+      "points": "a867159bdff7949b9c9673b403b33eeacc8704104995368918399d8e56a2aa32",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 187378,
+    "points": 198418,
     "trees": null,
     "today": {
-      "wallM": 0.24,
-      "roofM": 0.601,
-      "triangles": 480
+      "wallM": 0.274,
+      "roofM": 0.605,
+      "triangles": 470
     },
     "model": {
       "wallM": 0.207,

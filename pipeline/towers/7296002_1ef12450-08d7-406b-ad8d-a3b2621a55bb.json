@@ -30,23 +30,69 @@
       {"name":"tower roof","levels":[{"z":11.55,"rect":[3.6,-13.1,8.7,-7.4]},{"z":11.85},{"z":12.55,"rect":[6.1,-10.3,6.2,-10.2]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two sloping roofs with their step, the overhanging eaves and the small hipped tower match the points and both photos, where today's shape has a square block for the tower. Patches 1 and 2 are the trees over the east edge.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 48.13,
+        "bounds": [
+          7.63,
+          2.86,
+          12.63,
+          14.11
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 24.44,
+        "bounds": [
+          9.63,
+          -7.64,
+          12.88,
+          1.36
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.98
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "6552987c5d9065aea36354ff4ef3e04e4c278cadc0b37fe3a9802375ee590ee9",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d1ffb2167bb486d9eb07ae2a37dd4f8268e526d8f50ff8615260d627261732eb"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "6552987c5d9065aea36354ff4ef3e04e4c278cadc0b37fe3a9802375ee590ee9",
-      "today": "2e76b1fd49045b947c575fa4c10659b7e64a509d951249b49072fae557257dfa",
-      "points": "1e78f9160129483a312a4c318aeeaa79df7d3f4b6af42d9650cbc21ac94a82c1",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "today": "dba435408375fe2dd7a46f6d3a8a1819f18114affb389c91b94ed827e7527b10",
+      "points": "d1ffb2167bb486d9eb07ae2a37dd4f8268e526d8f50ff8615260d627261732eb",
+      "trees": "a2055694f061de3c348f8211a6dc9344b9b04df268afa3aa4d0a6b6d4b6c605a"
     },
-    "points": 82370,
-    "trees": null,
+    "points": 70235,
+    "trees": {
+      "places": 2,
+      "points": 12913
+    },
     "today": {
-      "wallM": 2.193,
-      "roofM": 0.792,
-      "triangles": 164
+      "wallM": 0.614,
+      "roofM": 0.225,
+      "triangles": 160
     },
     "model": {
-      "wallM": 1.999,
-      "roofM": 0.712,
+      "wallM": 0.546,
+      "roofM": 0.205,
       "triangles": 142
     }
   }

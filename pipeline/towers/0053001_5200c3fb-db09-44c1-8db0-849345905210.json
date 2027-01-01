@@ -14,35 +14,60 @@
       "why": "a line of points at that height along both sides, and open yard below in the aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51433.311,30034.239],"angle":24.3},
+  "frame": {"crs":"EPSG:7131","origin":[51434.225,30034.228],"angle":24.3},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"outline":[[-15.09,-18],[-6.08,-20.32],[-5.66,-18.68],[7.12,-21.98],[16.42,13.98],[-5.36,19.62]]},{"z":10.53}]},
-      {"name":"hall with swelling roof","levels":[{"z":0,"outline":[[-4.13,-19.18],[16.39,-24.48],[20.77,-7.54],[0.25,-2.23]]},{"z":10.6},{"z":11.02,"outline":[[-0.45,-20.13],[16.39,-24.48],[20.77,-7.54],[3.93,-3.18]]},{"z":11.5,"outline":[[4.21,-13.69],[13.89,-16.19],[14.61,-13.39],[4.93,-10.88]]}]},
-      {"name":"south stair","levels":[{"z":0,"outline":[[-13,-21.53],[-3.71,-23.93],[-2.43,-19],[-11.73,-16.59]]},{"z":9.95}]},
-      {"name":"north range","levels":[{"z":0,"outline":[[-5.52,18.99],[12.87,14.23],[14.43,20.23],[-3.97,24.99]]},{"z":10.2}]},
-      {"name":"north bay","levels":[{"z":0,"outline":[[1.01,17.3],[7.11,15.72],[8.64,21.63],[6.99,24.63],[3.09,25.33]]},{"z":10.98}]},
-      {"name":"penthouse","levels":[{"z":10,"outline":[[-6.25,16.18],[1.21,14.25],[2.17,17.98],[-5.28,19.91]]},{"z":13.4}]},
-      {"name":"bridge","levels":[{"z":3.35,"outline":[[-19.31,14.39],[-7.4,11.31],[-6.4,15.19],[-18.31,18.27]]},{"z":6}]}
+      {"name":"main block","levels":[{"z":0,"outline":[[-15.09,-18],[-6.08,-20.32],[-5.66,-18.68],[7.12,-21.98],[16.42,13.98],[-5.36,19.62]]},{"z":10.42}]},
+      {"name":"hall with swelling roof","levels":[{"z":0,"outline":[[-4.13,-19.18],[16.39,-24.48],[20.77,-7.54],[0.25,-2.23]]},{"z":10.49},{"z":10.91,"outline":[[-0.45,-20.13],[16.39,-24.48],[20.77,-7.54],[3.93,-3.18]]},{"z":11.39,"outline":[[4.21,-13.69],[13.89,-16.19],[14.61,-13.39],[4.93,-10.88]]}]},
+      {"name":"south stair","levels":[{"z":0,"outline":[[-13,-21.53],[-3.71,-23.93],[-2.43,-19],[-11.73,-16.59]]},{"z":9.84}]},
+      {"name":"north range","levels":[{"z":0,"outline":[[-5.52,18.99],[12.87,14.23],[14.43,20.23],[-3.97,24.99]]},{"z":10.09}]},
+      {"name":"north bay","levels":[{"z":0,"outline":[[1.01,17.3],[7.11,15.72],[8.64,21.63],[6.99,24.63],[3.09,25.33]]},{"z":10.87}]},
+      {"name":"penthouse","levels":[{"z":9.89,"outline":[[-6.25,16.18],[1.21,14.25],[2.17,17.98],[-5.28,19.91]]},{"z":13.29}]},
+      {"name":"bridge","levels":[{"z":3.24,"outline":[[-19.31,14.39],[-7.4,11.31],[-6.4,15.19],[-18.31,18.27]]},{"z":5.89}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The school block, its raised south-east part, stair tower and stepped north end match the points and photos, and patch 1 is a real raised bridge to the next building. The low roofs a metre or two over the yard on the west and north are left out, which nobody would miss from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 44.25,
+        "bounds": [
+          -18.54,
+          12,
+          -7.54,
+          17.25
+        ]
+      }
+    ],
+    "hashes": {
+      "shape": "2a4621a2624994814fb25bcf0568b52d76a98ff7a2491c83d5c438d7f9da39be",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "0fc85dfc49ca4141fedf9b2eaac58bb713774bd0ce98977278a0a194ee56d520"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "2d0daa5e62c70be57d1fec82625402d25700ea806a91bb7f836766a36f26cbf6",
-      "today": "682b61d1b6435730d53435e1655b141ed6bcb3bc69d7844fbb985f5ab9cbb112",
-      "points": "2479c35c164a3ce8e7f68760db62038db3538117b83895d86e62eb8fba0bc60a",
+      "shape": "2a4621a2624994814fb25bcf0568b52d76a98ff7a2491c83d5c438d7f9da39be",
+      "today": "19f5e3377fec4ac506956ab8a14453120d27c0e3b385e4201e6d1d633e2d53ba",
+      "points": "0fc85dfc49ca4141fedf9b2eaac58bb713774bd0ce98977278a0a194ee56d520",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103534,
+    "points": 100213,
     "trees": null,
     "today": {
-      "wallM": 0.289,
-      "roofM": 0.14,
-      "triangles": 344
+      "wallM": 0.233,
+      "roofM": 0.161,
+      "triangles": 324
     },
     "model": {
-      "wallM": 0.167,
-      "roofM": 0.121,
+      "wallM": 0.159,
+      "roofM": 0.112,
       "triangles": 156
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points show the top of the eave only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48319.991,20661.522],"angle":-26.3},
+  "frame": {"crs":"EPSG:7131","origin":[48321.231,20661.202],"angle":-26.3},
   "shape": {
     "solids": [
       {"name":"car house","levels":[{"z":0,"outline":[[-11.65,-31.4],[11.65,-31.4],[11.65,29.9],[-11.65,29.9]]},{"z":6.55}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b135e206abfd2717fea5e34626bd055dc27fc2beb9b057f52925a29a62420a93",
-      "today": "e144f68817d583d1c5328be448db54ffe8931ebdf2baadd278acfba292a9f3b4",
-      "points": "38044410c3fcb4ca770ff5e93c33075ab896e699db45509a571e8c4cd83d06b0",
+      "shape": "d959191d897760d89b336837a210a8eab99618d02224706c5a10e2e353211fc6",
+      "today": "3e96585c35832927f519461ada3af8fbfc5c7c39b699d9e22d9309c81c960c6a",
+      "points": "eeacb22086edd0fcfda6c46a75a458f2eb39e3d88cad093ca2d0ce68f06b40ef",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 178428,
+    "points": 180810,
     "trees": null,
     "today": {
-      "wallM": 0.456,
-      "roofM": 0.122,
-      "triangles": 48
+      "wallM": 0.52,
+      "roofM": 0.104,
+      "triangles": 60
     },
     "model": {
-      "wallM": 0.1,
-      "roofM": 0.033,
+      "wallM": 0.101,
+      "roofM": 0.034,
       "triangles": 140
     }
   }

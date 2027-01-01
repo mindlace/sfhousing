@@ -37,7 +37,7 @@
       "why": "the survey sees their tops and the steel over them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52713.567,28580.525],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52714.684,28580.186],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"shopfronts","box":[-18.48,-34.65,0,18.88,34.52,4.15]},
@@ -258,20 +258,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ec21a165fdac0f39aecaf32e7ff1a7c3baa8dbf7a98a8a5027293f2c1a70dc8e",
-      "today": "881ba3deef81b76355ddf6d2174bca0d08f758885b11e565bc92af034808bc47",
-      "points": "7ae1d2b4deada339f3891ef809fe6b4e9a6c6ddcb59cfe0329a5e4f91507042c",
+      "shape": "179eaca240c1fdb345f79c6529d20cedd927a0ab530840c4e912f2b50b0170d9",
+      "today": "d9f1690632b3dbf93e02e65f8dd92d08ed79dc74c0857423aec62eaebfe7fa32",
+      "points": "95be7ca6df798c3e0ac23dd4da08e3d37542fb67a3f04340ec64282bfa3fc8db",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 450354,
+    "points": 450719,
     "trees": null,
     "today": {
-      "wallM": 0.403,
-      "roofM": 0.604,
-      "triangles": 2132
+      "wallM": 0.416,
+      "roofM": 0.578,
+      "triangles": 2192
     },
     "model": {
-      "wallM": 0.182,
+      "wallM": 0.183,
       "roofM": 0.152,
       "triangles": 3616
     }

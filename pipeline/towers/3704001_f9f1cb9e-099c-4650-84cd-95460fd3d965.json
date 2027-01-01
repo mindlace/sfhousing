@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "f9f1cb9e-099c-4650-84cd-95460fd3d965",
-  "lots": ["3704001","3704062","3704064","3704076","3704077"],
+  "lots": ["3704001","3704077"],
   "name": {"text":"901 Market Street","source":"https://www.openstreetmap.org/node/3397758855"},
   "sources": [
     "LiDAR",
@@ -40,7 +40,16 @@
       "why": "it is an open steel frame with plant in it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51693.944,27714.201],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51695.184,27713.881],"angle":44.8},
+  "replaces": [
+    {
+      "bid": "city-0017522",
+      "alsoOn": [
+        "3704062",
+        "3704076"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"base","box":[-24.5,-24.1,0,29.1,26.3,12]},
@@ -107,34 +116,34 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The block with its cornice, the set-back top storey on the two street sides, the tall window bays, the roof houses and the pyramid skylights are all where the photo and the points show them. What differs is small roof plant and terrace furniture that nobody would see from the street.",
+    "date": "2026-12-30",
+    "why": "The big block with its cornice, the set-back top storey, the tall window bays on both main streets, the skylight and the roof houses stand as the points and photos show; today's shape has neither the set-back nor the cornice. Only small roof plant and a few masts are left out.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a5d87683e9bd18a2de5b453a669c480080a6300dc493098edd73a8297a3c898d",
+      "shape": "bfa2648a3e62e2678e40f645000b20da18bace3d50ddb04d7fc9701eb60c7eae",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "27f71ea14372afb3200ac87c2f87137c983a73d83e5c710034bf7f4a177e046e"
+      "points": "2014e0f0a040273fae710ab504ce7b02ce443d0d5e5f44f19f9d3d95bca15830"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "a5d87683e9bd18a2de5b453a669c480080a6300dc493098edd73a8297a3c898d",
-      "today": "483b5373a953ce273a5d3f30f3068153d987177dfaa32fb5c5cb5e7e69fecc9d",
-      "points": "27f71ea14372afb3200ac87c2f87137c983a73d83e5c710034bf7f4a177e046e",
+      "shape": "bfa2648a3e62e2678e40f645000b20da18bace3d50ddb04d7fc9701eb60c7eae",
+      "today": "e23d5bc42a8ac96534e84cd190f1858e72f7172d43f5f46a35d1405185e136e1",
+      "points": "2014e0f0a040273fae710ab504ce7b02ce443d0d5e5f44f19f9d3d95bca15830",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 335125,
+    "points": 335555,
     "trees": null,
     "today": {
-      "wallM": 0.804,
-      "roofM": 0.709,
-      "triangles": 1820
+      "wallM": 0.841,
+      "roofM": 0.654,
+      "triangles": 1552
     },
     "model": {
-      "wallM": 0.201,
-      "roofM": 0.197,
+      "wallM": 0.212,
+      "roofM": 0.198,
       "triangles": 992
     }
   }

@@ -13,7 +13,7 @@
       "why": "the ground there stands about 4.5 m higher and hides them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53681.43,21983.985],"angle":-5.5},
+  "frame": {"crs":"EPSG:7131","origin":[53681.365,21984.242],"angle":-5.5},
   "shape": {
     "solids": [
       {"name":"middle","levels":[{"z":0,"outline":[[-5.35,-9.3],[-3.25,-11.2],[-0.5,-13.85],[3.8,-9.7],[16,-9.7],[21,7.85],[18.2,10.75],[11.7,17.55],[6.95,22.5],[-8,22.5],[-13.25,17.6],[-10,14.2],[-16.4,8.15],[-22,0],[-16,-9.3]],"holes":[[[1.6,-1.5],[5,1.85],[1.6,5.3],[-3.1,5.3],[-6.5,1.95],[-3.2,-1.45]]]},{"z":8.1}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "908369f563b31238752d7c5e6f3eac307b3fe79a530a87056479897dfe2b3ce3",
-      "today": "a7d9be6a371532f3018e8bfd82bfbfb511cd85aa73e29182e8bdcfb68c56b177",
-      "points": "cac8f2f5ab25360287d48d219b6788cb0408cea2a7a0ea3066cca352708e4444",
+      "shape": "25ab1e16da286096a4a3e4dd812603cfeeaab6eea9c50cd339560dc77f083d25",
+      "today": "37656987a0d116031bb9ecb34389ac22b456ad7953340f1e356a88f8e1386c71",
+      "points": "20aa53fd0562d17838b5f96b0d4701354700c765cce53a08daa544eb3b4496fc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 259430,
+    "points": 259651,
     "trees": null,
     "today": {
-      "wallM": 0.276,
-      "roofM": 0.637,
-      "triangles": 472
+      "wallM": 0.271,
+      "roofM": 0.639,
+      "triangles": 480
     },
     "model": {
       "wallM": 0.253,
-      "roofM": 0.09,
+      "roofM": 0.089,
       "triangles": 332
     }
   }

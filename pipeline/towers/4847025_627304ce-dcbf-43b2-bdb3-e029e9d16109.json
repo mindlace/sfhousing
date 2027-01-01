@@ -13,7 +13,7 @@
       "why": "the neighbours stand against both sides, so no points show them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53319.38,21253.073],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53319.418,21253.485],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-12.6,-30.48,12.5,30.48]},{"z":6.35},{"z":6.97,"rect":[-4.6,-30.48,4.5,30.48]},{"z":7.36,"rect":[-0.05,-30.48,0.05,30.48]}]},
@@ -22,19 +22,33 @@
       {"name":"front parapet","box":[0,29.7,6,12.5,30.1,7.45]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9fa33f814359d130c3b026a0f828cca47f3b9af07e1fb40daf14c85b212e4f63",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "08621c8dc5f4beb0e0e5070d92296e202031c1b1d8c144c9ad00b4e7fa402d42"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "5746b68de6cb8e60220bf3dcd5a8efe48e3b160aa38840568091664012f9b740",
-      "today": "6308693fe1068f73f7fdce5f14e6ce03dc1c7f962e9a0e2618dbeb4e7e4e6b71",
-      "points": "21f04ace485a3be090601cd492607c512c182317aea1f26cef5575889880598a",
+      "shape": "9fa33f814359d130c3b026a0f828cca47f3b9af07e1fb40daf14c85b212e4f63",
+      "today": "fbaef63f296bb0337cc554056309538a4efb6c2f7b0f294b29ea83b72678becf",
+      "points": "08621c8dc5f4beb0e0e5070d92296e202031c1b1d8c144c9ad00b4e7fa402d42",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 150177,
     "trees": null,
     "today": {
-      "wallM": 0.072,
+      "wallM": 0.033,
       "roofM": 0.263,
-      "triangles": 12
+      "triangles": 20
     },
     "model": {
       "wallM": 0.038,

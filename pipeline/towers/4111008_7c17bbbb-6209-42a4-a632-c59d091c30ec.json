@@ -13,32 +13,32 @@
       "why": "The points show a gap under their eaves; the depth of the opening is not known"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53633.861,25114.769],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53634.925,25114.626],"angle":4.3},
   "shape": {
     "solids": [
-      {"name":"shed","levels":[{"z":0,"rect":[-30.9,-5.8,30.1,5.7]},{"z":8.2,"rect":[-30.9,-5.8,30.1,5.7]},{"z":8.33,"rect":[-30.9,-5.8,30.1,5.3]},{"z":10.33,"rect":[-30.9,-0.3,30.1,-0.2]}]},
-      {"name":"west ridge monitor","levels":[{"z":8,"rect":[-29.8,-3.3,-26.5,2.9]},{"z":10.12,"rect":[-29.8,-3.3,-26.5,2.9]},{"z":11.22,"rect":[-29.8,-0.25,-26.5,-0.15]}]},
-      {"name":"east ridge monitor","levels":[{"z":8,"rect":[26,-3.3,29.3,2.9]},{"z":10.12,"rect":[26,-3.3,29.3,2.9]},{"z":11.22,"rect":[26,-0.25,29.3,-0.15]}]},
-      {"name":"south slope vent","levels":[{"z":8,"rect":[2.5,-5.4,21,-2.5]},{"z":8.4,"rect":[2.5,-5.4,21,-2.5]},{"z":9.6,"rect":[2.5,-4.9,21,-2.5]},{"z":10.2,"rect":[2.5,-4.75,21,-3.3]},{"z":10.95,"rect":[2.5,-4.65,21,-3.4]},{"z":11.15,"rect":[2.5,-4.05,21,-3.95]}]}
+      {"name":"shed","levels":[{"z":0,"rect":[-30.9,-5.8,30.1,5.7]},{"z":8.18,"rect":[-30.9,-5.8,30.1,5.7]},{"z":8.31,"rect":[-30.9,-5.8,30.1,5.3]},{"z":10.31,"rect":[-30.9,-0.3,30.1,-0.2]}]},
+      {"name":"west ridge monitor","levels":[{"z":7.98,"rect":[-29.8,-3.3,-26.5,2.9]},{"z":10.1,"rect":[-29.8,-3.3,-26.5,2.9]},{"z":11.2,"rect":[-29.8,-0.25,-26.5,-0.15]}]},
+      {"name":"east ridge monitor","levels":[{"z":7.98,"rect":[26,-3.3,29.3,2.9]},{"z":10.1,"rect":[26,-3.3,29.3,2.9]},{"z":11.2,"rect":[26,-0.25,29.3,-0.15]}]},
+      {"name":"south slope vent","levels":[{"z":7.98,"rect":[2.5,-5.4,21,-2.5]},{"z":8.38,"rect":[2.5,-5.4,21,-2.5]},{"z":9.58,"rect":[2.5,-4.9,21,-2.5]},{"z":10.18,"rect":[2.5,-4.75,21,-3.3]},{"z":10.93,"rect":[2.5,-4.65,21,-3.4]},{"z":11.13,"rect":[2.5,-4.05,21,-3.95]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "34ad551e86816bea9262b3b4559eb40452157851ab3119861f47c6d8dc642089",
-      "today": "2b6cc491da70e22af9dfcfcaf30c4134c200300ef2c80ce1f801d5edce0efdb0",
-      "points": "9d494256528062f5cbdb5b50b593485c821a7a170d6524c062b97ea65947588a",
+      "shape": "b738ce061ebab47d9622dc0474f4ac2e38cb3d809c86c6fc8ece29726bae28f4",
+      "today": "1c0503906c97881c9b1ac176271c3aff4a2a3ea2ab2268b2e16a9aa026e23048",
+      "points": "54bd2216f0ce3a40ad6d215c3bdd1b828a7f1a278cfc2f310d82c9c7574d0f76",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 65506,
+    "points": 65631,
     "trees": null,
     "today": {
-      "wallM": 0.22,
-      "roofM": 0.094,
-      "triangles": 140
+      "wallM": 0.195,
+      "roofM": 0.153,
+      "triangles": 150
     },
     "model": {
       "wallM": 0.108,
-      "roofM": 0.074,
+      "roofM": 0.073,
       "triangles": 128
     }
   }

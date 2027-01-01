@@ -23,7 +23,7 @@
       "why": "the points show its top; the front below is hidden by planting"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50875.942,26475.428],"angle":-27.7},
+  "frame": {"crs":"EPSG:7131","origin":[50876.901,26474.814],"angle":-27.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-9.9,-17.67],[8.17,-18.69],[10.29,19.16],[-7.79,20.17]]},{"z":5.9}]},
@@ -49,27 +49,27 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "656c8aef8b0ce3bfb197bc9fc2a540d9155f6986b0c35692d586e6ce04ae9f55",
+      "shape": "90bda5b4368f14d202a11d3e0c0ead272c40f8210e6ea6671598a89dac69dbb2",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b5a30f595c855a786ddff77b1f5e74096074ded757d818565e0fec8888a27948"
+      "points": "5e15e7bf51aa877359ccfff6da69fc4775702d7a2eb509adb524d619d9811b18"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "656c8aef8b0ce3bfb197bc9fc2a540d9155f6986b0c35692d586e6ce04ae9f55",
-      "today": "51198e942e25f4805e2f3365b9a0869e884271b2f40316561d4a59d56f8985b6",
-      "points": "b5a30f595c855a786ddff77b1f5e74096074ded757d818565e0fec8888a27948",
+      "shape": "90bda5b4368f14d202a11d3e0c0ead272c40f8210e6ea6671598a89dac69dbb2",
+      "today": "7061e07858460cf9cc25c18b68ed738b05ce03e948561ea10879bdf0ee9045a6",
+      "points": "5e15e7bf51aa877359ccfff6da69fc4775702d7a2eb509adb524d619d9811b18",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 65537,
+    "points": 67514,
     "trees": null,
     "today": {
-      "wallM": 0.705,
-      "roofM": 1.129,
-      "triangles": 24
+      "wallM": 0.522,
+      "roofM": 0.704,
+      "triangles": 694
     },
     "model": {
-      "wallM": 0.334,
+      "wallM": 0.361,
       "roofM": 0.688,
       "triangles": 346
     }

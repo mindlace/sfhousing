@@ -131,7 +131,8 @@ function withCity(): WorkerOptions {
     rawDir: cache.raw,
     byName: false,
     cityDir: join(cache.root, 'assayer/city'),
-    repoRoot: ROOT
+    repoRoot: ROOT,
+    keptDir: cache.kept
   };
   const city = execFileSync(process.execPath, moduleArgs('city.ts', o), {
     cwd: ROOT,

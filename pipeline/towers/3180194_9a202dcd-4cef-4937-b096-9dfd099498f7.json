@@ -23,7 +23,7 @@
       "why": "no points reach the wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47745.14,21058.326],"angle":0.6},
+  "frame": {"crs":"EPSG:7131","origin":[47745.951,21058.286],"angle":0.6},
   "shape": {
     "solids": [
       {"name":"hall","box":[-6.7,-12.5,0,11,10.2,8.5]},
@@ -39,17 +39,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4fa6c3c0f4b4eb656b251901a20714f990297e560f7ff0ab10bbe15022d0da53",
-      "today": "3d289913cdf218f04aa8f8cb6bdade76c8c9f4269ce45b4735136e83836114b2",
-      "points": "226de20b714f15aa8b23a06da3cc13511953407c14a8591247231d4b2127903b",
+      "shape": "de20f719fa04a568beccb1b1942cf55d9f37fb7c614c3b4ba8f088047c676958",
+      "today": "e8b56e5df3da0177989889e87f1b97d19171e5ed4645f83d90e6b2d9b3912413",
+      "points": "da96c418c3819b6de17c245241f3a9ed9982a6e7ef3ff9376f6b5b7eed9b6c35",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 62802,
+    "points": 62539,
     "trees": null,
     "today": {
-      "wallM": 2.047,
-      "roofM": 0.636,
-      "triangles": 28
+      "wallM": 2.065,
+      "roofM": 0.649,
+      "triangles": 48
     },
     "model": {
       "wallM": 0.147,

@@ -13,7 +13,7 @@
       "why": "the points show only the tilted panels"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53474.933,23493.05],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53474.917,23493.236],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-31.7,-11.4],[31.9,-11.4],[31.9,11.3],[-31.7,11.3]]},{"z":7.2},{"z":7.2,"outline":[[-31.7,-11.4],[31.9,-11.4],[31.9,11.3],[-31.7,11.3]],"holes":[[[-31.3,-11],[4.5,-11],[4.5,10.9],[-31.3,10.9]],[[4.9,-11],[31.5,-11],[31.5,10.9],[4.9,10.9]]]},{"z":8.1}]},
@@ -25,17 +25,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "add4f510ce36200eab855eeed45c7d5faf529ed0e844d996404b2ea66b3a6986",
-      "today": "319123df0a9d30a1476394eaab2244b2b6f54b6be6e7f20752e60208cf3cd183",
-      "points": "56913d55e90f476d504267b84a241fdc750dd14871fb0939c2067f36f41c59e6",
+      "shape": "64623d159e513e9db860823ab38b56228e72332fadb1804d2ed2f3c653d65f8b",
+      "today": "a5c1d7b7946acaba73e856f6865f18f119daf49fc64ca3c4e5b6f0fc97b1ac82",
+      "points": "0fbb177a9eaa94ee332ebb97e4f71361c449f8974750e78aa044df77aae8e9e6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 152484,
     "trees": null,
     "today": {
-      "wallM": 0.19,
-      "roofM": 0.213,
-      "triangles": 184
+      "wallM": 0.182,
+      "roofM": 0.212,
+      "triangles": 186
     },
     "model": {
       "wallM": 0.131,

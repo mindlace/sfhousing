@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "543118ac-2dc0-4fdb-8396-bc3c0b6faf69",
-  "lots": ["0618001","0618001B"],
+  "lots": ["0618001","0618001B","0618010"],
   "sources": [
     "LiDAR",
     "City aerial p2023_rgb8cm"
@@ -18,7 +18,7 @@
       "why": "it stands on the line with the neighbour, whose roof is 2 m lower"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50345.098,28732.206],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[50344.718,28732.537],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"hall","box":[-32.1,-8.1,0,32.4,7.65,17.45]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c66ae0eacd54d43d32fc9ca323f42602b8cabfd6ace19858ab910fd50c62461b",
-      "today": "966d5a0c687c37ba9cfca624ffced761b240950be59b61bd9ff2e0b4ac8f49d8",
-      "points": "7cfddc6f0373ef2490ab9da7b22d29a2d6437fda1897c193e945bb2e3386f24b",
+      "shape": "e3eaae5b37aeecbfc4caa74b3c5a25c04d21992288596f6110306e8ccc597648",
+      "today": "160772ec42fd81be95e6507d9d01802aa9f2c4351657743c2baac2660d7ed97f",
+      "points": "11e6226afb83366dbbce0dcd47e52b5887a6672fa9e3cbd519a7c2e071be71bc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 96269,
+    "points": 95205,
     "trees": null,
     "today": {
-      "wallM": 0.394,
-      "roofM": 0.241,
-      "triangles": 252
+      "wallM": 0.395,
+      "roofM": 0.593,
+      "triangles": 48
     },
     "model": {
-      "wallM": 0.303,
-      "roofM": 0.212,
+      "wallM": 0.313,
+      "roofM": 0.193,
       "triangles": 60
     }
   }

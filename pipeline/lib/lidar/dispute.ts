@@ -1,7 +1,7 @@
 // Parts the LiDAR disputes (spec "Parts the LiDAR disputes"): each counted part's drawn top is
 // compared with the LiDAR over the cells the part alone shows (its shape minus every taller part);
 // it is disputed only when the LiDAR stands above it (drawn too low).
-// Parts stay unshifted; the mask samples the raster at part + shift. Anything that cannot be
+// Parts are not shifted here; the mask samples the raster at part + shift. Anything that cannot be
 // compared (no registration, a tiered or small part, a lattice, no cells) is trusted.
 import { BOXES } from '../../boxes-config.js';
 import { area, difference, union } from '../../geom.js';

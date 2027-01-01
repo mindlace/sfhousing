@@ -18,7 +18,7 @@
       "why": "The points show its top between 8 and 9.2 m, too few to settle each stretch."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51789.324,26178.593],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[51791.247,26178.52],"angle":45},
   "shape": {
     "solids": [
       {"name":"roof","levels":[{"z":0,"outline":[[21.3,24.4],[-30,24.4],[-30,-0.5],[17.4,-40.3],[21.3,-40.3]]},{"z":6.85,"outline":[[21.3,24.4],[-30,24.4],[-30,-0.5],[17.4,-40.3],[21.3,-40.3]]},{"z":7.4,"outline":[[21.3,14],[-18,7],[-25,0.5],[16.5,-31],[21.3,-39]]},{"z":7.95,"outline":[[21.3,2],[-5,1],[-5,-7],[15,-9],[21.3,-12]]}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "02b36f5105b8cf02de8367b4a5fb8f9f7f60cec9aae5af96cef94ea4a128d490",
-      "today": "842b10d6af33bccf8f3e1109632a7fae6944c66958b4730a90cc147b712742c0",
-      "points": "784052f3a77e559c414459edaf75081da57e489bffd511d627ee5ed36428f4af",
+      "shape": "d3f56b99c115e1f6e6a535d2a336008b6f960026ef641517716e974f6406920d",
+      "today": "47b2d31972a154134642f5abd8043283603820f8fe802f3361808c7acc6ac46f",
+      "points": "a997c2502f383b06fde48b8e56069e92f8b69fc018b66a0bcda1719ec598f64a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 218368,
+    "points": 217946,
     "trees": null,
     "today": {
-      "wallM": 0.582,
-      "roofM": 0.389,
-      "triangles": 78
+      "wallM": 0.496,
+      "roofM": 0.364,
+      "triangles": 76
     },
     "model": {
-      "wallM": 0.189,
-      "roofM": 0.192,
+      "wallM": 0.186,
+      "roofM": 0.191,
       "triangles": 116
     }
   }

@@ -33,7 +33,7 @@
       "why": "the points show the top; what is under it is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52767.521,28348.027],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52768.732,28347.516],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"office floors","levels":[{"z":0,"outline":[[-41.8,-11.9],[-23,-11.9],[-23,-25.7],[37.35,-25.7],[37.35,21.5],[28.2,21.5],[28.2,24.5],[-18.9,24.5],[-18.9,21.5],[-41.8,21.5]]},{"z":32.25}]},
@@ -106,31 +106,31 @@
       }
     ],
     "hashes": {
-      "shape": "99abde90ddda9d12723cba2c73709f9adc699639bd32539f7c6f2fc165511802",
+      "shape": "dbc9955b1df5e47d5c4c981b219b0fd1ef63a94900a31f0c9f207dee67d1579e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f6947f6cfcb40616f8fe5a68cbb9d880ef5a47069d80215ab52077dd1a8487b9"
+      "points": "dc73566906ab836d3d589049faf389918d714f2005ed38ee89a0e0f4a0433020"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "99abde90ddda9d12723cba2c73709f9adc699639bd32539f7c6f2fc165511802",
-      "today": "f3d293537ee75111a74f5271a9fadd61b25d2122c59ef89916fb8c0f17c14514",
-      "points": "f6947f6cfcb40616f8fe5a68cbb9d880ef5a47069d80215ab52077dd1a8487b9",
+      "shape": "dbc9955b1df5e47d5c4c981b219b0fd1ef63a94900a31f0c9f207dee67d1579e",
+      "today": "88e875bf39deb366d3dc42315be9529d1b40695f4f973f1aa64e048429807ee2",
+      "points": "dc73566906ab836d3d589049faf389918d714f2005ed38ee89a0e0f4a0433020",
       "trees": "96f0cb5b16c0f0aafb3ff230eb0a28c77c01add632716a71acc55b18468b9dcf"
     },
-    "points": 693540,
+    "points": 693201,
     "trees": {
       "places": 2,
-      "points": 18700
+      "points": 19058
     },
     "today": {
       "wallM": 0.545,
-      "roofM": 1.246,
-      "triangles": 548
+      "roofM": 1.245,
+      "triangles": 518
     },
     "model": {
       "wallM": 0.287,
-      "roofM": 0.187,
+      "roofM": 0.183,
       "triangles": 362
     }
   }

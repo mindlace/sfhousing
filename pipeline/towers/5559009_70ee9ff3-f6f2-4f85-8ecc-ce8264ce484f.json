@@ -1,0 +1,58 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "70ee9ff3-f6f2-4f85-8ecc-ce8264ce484f",
+  "lots": ["5559009","5559021"],
+  "sources": [
+    "LiDAR 2023",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north and east ends of the north hall",
+      "value": "the mapped footprint",
+      "why": "its roof runs on without a break over the neighbour, so no wall shows"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52089.153,23498.347],"angle":-7.9},
+  "replaces": [
+    {
+      "bid": "city-0038385",
+      "alsoOn": [
+        "5559008"
+      ]
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"main hall","levels":[{"z":0,"rect":[-18.9,-11.4,21.9,7]},{"z":6.8}]},
+      {"name":"west roof slope","levels":[{"z":6.7,"rect":[-18.9,-11.4,-8.5,7]},{"z":6.8},{"z":7.15,"rect":[-18.9,-11.4,-18.8,7]}]},
+      {"name":"middle roof ridge","levels":[{"z":6.7,"rect":[-8.5,-11.4,9.5,7]},{"z":6.8},{"z":7.1,"rect":[-1.1,-11.4,-1,7]}]},
+      {"name":"east roof slope","levels":[{"z":6.6,"rect":[9.5,-11.4,21.9,7]},{"z":6.8},{"z":6.93,"rect":[21.8,-11.4,21.9,7]}]},
+      {"name":"roof fall to the south","levels":[{"z":6.6,"rect":[-18.9,-11.4,21.9,7]},{"z":6.7},{"z":7.06,"rect":[-18.9,6.9,21.9,7]}]},
+      {"name":"street parapet","box":[-18.9,-11.4,0,-18.55,7,7.28]},
+      {"name":"north hall","levels":[{"z":0,"rect":[-18.9,6.8,5.9,13.9]},{"z":6.47},{"z":6.6,"rect":[-18.9,13.8,5.9,13.9]}]},
+      {"name":"party wall parapet","box":[-18.9,6.8,0,21.9,7.1,7.3]},
+      {"name":"east parapet","box":[21.6,-11.4,0,21.9,7,7.5]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6751934270ebe3a3cb7e15e9d128b8b484e65b8d84fd6ac9097faa7ac226d84d",
+      "today": "ff5ce62db2492973a4a064a8f2e2e8febf00010d73fea57eddfa7d63ce029dfb",
+      "points": "af97c109d744d1b1175f232379850431634eba12b0f9d822bc3728e544ee16be",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91171,
+    "trees": null,
+    "today": {
+      "wallM": 0.169,
+      "roofM": 0.147,
+      "triangles": 190
+    },
+    "model": {
+      "wallM": 0.129,
+      "roofM": 0.127,
+      "triangles": 80
+    }
+  }
+}

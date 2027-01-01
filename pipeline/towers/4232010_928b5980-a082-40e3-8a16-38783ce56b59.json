@@ -18,7 +18,7 @@
       "why": "no points under the roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53760.868,24556.389],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53762.679,24555.694],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"back","box":[-30.2,-0.9,0,29.4,6.9,4.75]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "392ed022ed599b7970d75316d352e99ed01cbafb77b105a60fe9c5b9c3886856",
-      "today": "b2d7ad4f55a437abeb105edde6f889af799b44eee3e24f0cc80ab4385d0266aa",
-      "points": "546d008b585d690e979d92688ae147d48d3211de4c0310395bc8cd7d33f13619",
+      "shape": "2519a9fef409e817333b72048ee2b6e706556ad09a4cfb720cfb3d96be6810c3",
+      "today": "83e1530bf72a38066f9fe5da91431a93f64db3eaa3a8479b05e81b6a64dd3c70",
+      "points": "dd9bd92fdcfcc98a1b06e9d1be89dcbbe413955ab1f4c491daeb8444df207334",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 89425,
+    "points": 92363,
     "trees": null,
     "today": {
-      "wallM": 0.174,
-      "roofM": 0.103,
-      "triangles": 12
+      "wallM": 0.143,
+      "roofM": 0.244,
+      "triangles": 24
     },
     "model": {
-      "wallM": 0.082,
-      "roofM": 0.058,
+      "wallM": 0.136,
+      "roofM": 0.208,
       "triangles": 190
     }
   }

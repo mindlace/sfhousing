@@ -1,0 +1,96 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41936e39-3d14-407a-8976-0c49a3ee1a64",
+  "lots": ["0304006","0304015","0304018","0304020","0304024"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west bay top and foot",
+      "value": "0 to 48.4 m",
+      "why": "the points show it between about 20 and 45 m; it is taken to run from the ground to the main roof"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "only its top and outer face are in the points"
+    },
+    {
+      "what": "bay plan",
+      "value": "angled sides, 3.2 m wide",
+      "why": "the bays are curved; few points stand on them"
+    },
+    {
+      "what": "terrace",
+      "value": "solid to the ground",
+      "why": "its edges stand against other buildings and no point shows a wall under it; whether it is this tower's or the north tower's is not settled"
+    },
+    {
+      "what": "covered way between the towers",
+      "value": "a roof 0.3 m thick, open below, without posts",
+      "why": "the points show an open frame at 11.2 m and hardly a post"
+    },
+    {
+      "what": "yard west of the tower",
+      "value": "a roof at 4.4 m",
+      "why": "the points stand at 4.2 to 5 m and through it at 2 m: glass or a grille"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51177.043,28115.57],"angle":9.4},
+  "shape": {
+    "solids": [
+      {"name":"base","levels":[{"z":0,"outline":[[-7.8,-10.5],[-7,-10.5],[-6.3,-11.4],[-4.5,-11.4],[-3.8,-10.5],[-3.3,-10.5],[-2.6,-11.4],[-0.8,-11.4],[-0.1,-10.5],[0.6,-10.5],[1.3,-11.4],[3.1,-11.4],[3.8,-10.5],[4.4,-10.5],[5.1,-11.4],[6.9,-11.4],[7.6,-10.5],[8,-10.5],[8,9.9],[-7.7,9.9],[-7.7,8.3],[-10.3,8.3],[-10.3,0],[-8.9,0],[-8.9,-3],[-7.8,-3]]},{"z":7.43},{"z":7.43,"outline":[[-7.8,-10.5],[-7,-10.5],[-6.3,-11.4],[-4.5,-11.4],[-3.8,-10.5],[-3.3,-10.5],[-2.6,-11.4],[-0.8,-11.4],[-0.1,-10.5],[0.6,-10.5],[1.3,-11.4],[3.1,-11.4],[3.8,-10.5],[4.4,-10.5],[5.1,-11.4],[6.9,-11.4],[7.6,-10.5],[8,-10.5],[8,9.9],[7.6,9.9],[6.9,10.7],[5.1,10.7],[4.4,9.9],[3.8,9.9],[3.1,10.7],[1.3,10.7],[0.6,9.9],[-0.1,9.9],[-0.8,10.7],[-2.6,10.7],[-3.3,9.9],[-3.8,9.9],[-4.5,10.7],[-6.3,10.7],[-7,9.9],[-7.7,9.9],[-7.7,8.3],[-10.3,8.3],[-10.3,0],[-8.9,0],[-8.9,-3],[-7.8,-3]]},{"z":47.43}]},
+      {"name":"upper roof","levels":[{"z":39.03,"outline":[[-10.3,0],[-8.9,0],[-8.9,-2.9],[8,-2.9],[8,1.9],[5.5,1.9],[5.5,5],[-4.1,5],[-4.1,5.9],[-7.5,5.9],[-7.5,8.3],[-10.3,8.3]]},{"z":50.93}]},
+      {"name":"penthouse","box":[-8.9,-2.9,44.03,-2.1,2.6,54.23]},
+      {"name":"north parapet","levels":[{"z":46.03,"outline":[[8,1.9],[8,9.9],[7.6,9.9],[6.9,10.7],[5.1,10.7],[4.4,9.9],[3.8,9.9],[3.1,10.7],[1.3,10.7],[0.6,9.9],[-0.1,9.9],[-0.8,10.7],[-2.6,10.7],[-3.3,9.9],[-3.8,9.9],[-4.5,10.7],[-6.3,10.7],[-7,9.9],[-7.7,9.9],[-7.7,8.3],[-7.3,8.3],[-7.3,9.5],[7.6,9.5],[7.6,1.9]]},{"z":48.83}]},
+      {"name":"south parapet","levels":[{"z":46.03,"outline":[[-7.8,-2.9],[-7.8,-10.5],[-7,-10.5],[-6.3,-11.4],[-4.5,-11.4],[-3.8,-10.5],[-3.3,-10.5],[-2.6,-11.4],[-0.8,-11.4],[-0.1,-10.5],[0.6,-10.5],[1.3,-11.4],[3.1,-11.4],[3.8,-10.5],[4.4,-10.5],[5.1,-11.4],[6.9,-11.4],[7.6,-10.5],[8,-10.5],[8,-2.9],[7.6,-2.9],[7.6,-10.1],[-7.4,-10.1],[-7.4,-2.9]]},{"z":48.83}]},
+      {"name":"stair","levels":[{"z":46.03,"outline":[[-6.3,-4.4],[-1.2,-4.4],[-1.2,-2.5],[-6.3,-2.5]]},{"z":47.43},{"z":50.53,"outline":[[-6.3,-4.4],[-4.7,-4.4],[-4.7,-2.5],[-6.3,-2.5]]}]},
+      {"name":"west bay","levels":[{"z":0,"outline":[[-7.5,-5.5],[-7.5,-2.8],[-8.9,-2.8],[-9.7,-3.6],[-9.8,-4.6],[-9,-5.5]]},{"z":47.43}]},
+      {"name":"north-west corner","box":[-10.3,8,0,-7.5,9.6,11.83]},
+      {"name":"terrace","levels":[{"z":0,"outline":[[-15.1,4.9],[-10.1,4.9],[-10.1,9.4],[-7.5,9.4],[-7.5,9.7],[8.2,9.7],[8.2,23.3],[-15.1,23.3]]},{"z":7.43}]},
+      {"name":"terrace room","box":[-12.2,4.9,0,-10.1,9.6,11.83]},
+      {"name":"terrace room, west end","box":[-13.3,4.9,0,-12.1,6.6,11.4]},
+      {"name":"terrace planter north-west","box":[-13.8,15.8,7,-12.3,19.7,8.47]},
+      {"name":"terrace planter middle","box":[-10.5,15.8,7,-6.5,19.7,8.5]},
+      {"name":"terrace planter east","box":[5.3,15.8,7,7.05,19.7,8.45]},
+      {"name":"covered way between the towers","box":[0.8,9.7,11,3.9,23.3,11.3]},
+      {"name":"yard west of the tower","box":[-13.3,1.05,0,-10.1,4.95,4.4]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The slab tower with its rows of bays front and back, stepped roof, penthouse and planted terrace to the north matches the points and both photos; the red spots on the terrace are trees and the tall strip to the east is a neighbour's.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "b020bc94e59446eeed8ef214834630bdc56d9992ca7166d84ba481e5fafaa1f0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "63035787e55ade5fd5543df717a63c705742621d9bb1bf473ba2870ff35a2338"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "b020bc94e59446eeed8ef214834630bdc56d9992ca7166d84ba481e5fafaa1f0",
+      "today": "540b111e14708dd1d0ca3dd69c8f20d96743efdf96e74722647dcd20eede4fea",
+      "points": "63035787e55ade5fd5543df717a63c705742621d9bb1bf473ba2870ff35a2338",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 61705,
+    "trees": null,
+    "today": {
+      "wallM": 0.358,
+      "roofM": 0.868,
+      "triangles": 1386
+    },
+    "model": {
+      "wallM": 0.113,
+      "roofM": 0.361,
+      "triangles": 416
+    }
+  }
+}

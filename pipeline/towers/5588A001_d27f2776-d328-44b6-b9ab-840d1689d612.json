@@ -23,7 +23,7 @@
       "why": "no wall points show an opening under its roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52305.809,23138.237],"angle":-36.3},
+  "frame": {"crs":"EPSG:7131","origin":[52305.956,23138.456],"angle":-36.3},
   "shape": {
     "solids": [
       {"name":"west hall, west gable","levels":[{"z":0,"outline":[[-26.7,-38],[-14.3,-38],[-15.1,23.8],[-27.5,23.8]]},{"z":4.7},{"z":6.75,"outline":[[-20.55,-38],[-20.45,-38],[-21.25,23.8],[-21.35,23.8]]}]},
@@ -45,24 +45,24 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "52d054f3df9009f7feb21f4fddee2d5fe4272c5844b91c0fc4e5b40019226ac1",
+      "shape": "3a6c92336bf5467528d8b5afc4bf8dd17d6d5ceaee0f4042e9c03cad9041bc7e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "279781e471de004c3215ba100fac836eabfba4d23c4077872b55afb1015b5670"
+      "points": "19b9884456fe4df68e98931d5af35a6604f1afe96c6cfa39d15ddb2d8646514e"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "52d054f3df9009f7feb21f4fddee2d5fe4272c5844b91c0fc4e5b40019226ac1",
-      "today": "318c26a472a31a7eb9141675a346f71c35376724038f53f175dc49dd3db361d9",
-      "points": "279781e471de004c3215ba100fac836eabfba4d23c4077872b55afb1015b5670",
+      "shape": "3a6c92336bf5467528d8b5afc4bf8dd17d6d5ceaee0f4042e9c03cad9041bc7e",
+      "today": "088daf5ab249f5b408fc7f9d5631bbce0ed369d78bb8604c211a72f14eaa59c2",
+      "points": "19b9884456fe4df68e98931d5af35a6604f1afe96c6cfa39d15ddb2d8646514e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 180135,
     "trees": null,
     "today": {
-      "wallM": 0.301,
-      "roofM": 0.554,
-      "triangles": 106
+      "wallM": 0.299,
+      "roofM": 0.552,
+      "triangles": 100
     },
     "model": {
       "wallM": 0.142,

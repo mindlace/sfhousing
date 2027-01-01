@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "c592954f-dcce-4bba-b39c-f0bbe0a3feb2",
+  "lots": ["0228022","0228031","0228032"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "cornice depth",
+      "value": "0.55 to 0.75 m",
+      "why": "The points show the top and the front edge, not the underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52181.389,28942.334],"angle":8.8},
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-3.75,-19],[4.3,-19],[4.3,17.5],[-4.95,17.5],[-4.95,-0.9],[-3.75,-0.9]]},{"z":16.05}]},
+      {"name":"east parapet","box":[3.9,-19,15.5,4.3,17.5,16.95]},
+      {"name":"west parapet","box":[-4.95,-0.9,15.5,-4.5,17.5,16.95]},
+      {"name":"north cornice","box":[-4.95,16.9,16.2,4.3,18.3,16.95]},
+      {"name":"south cornice","box":[-3.95,-19.8,16.2,4.3,-18.6,16.75]},
+      {"name":"stair house","levels":[{"z":15.5,"outline":[[1.4,-19],[4.3,-19],[4.3,-13.1],[1.4,-13.1]]},{"z":17.1},{"z":19.45,"outline":[[1.4,-13.2],[4.3,-13.2],[4.3,-13.1],[1.4,-13.1]]}]},
+      {"name":"lift house","levels":[{"z":15.5,"outline":[[-3.75,-18.3],[-0.8,-18.3],[-0.8,-15.2],[-3.75,-15.2]]},{"z":18},{"z":18.6,"outline":[[-2.75,-17.3],[-1.8,-17.3],[-1.8,-16.2],[-2.75,-16.2]]}]},
+      {"name":"plant","box":[-3.2,4.9,15.5,-1.5,7.8,18.85]},
+      {"name":"duct","box":[-3.3,-4.5,15.5,0.8,-3.3,17.1]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "5cbed771f5f70eef723e4c63ee1a848c8a72fc8fde8c055805cb01fe140b59f6",
+      "today": "f58e9ac1475ec1627212bcc0311ddfae9f24c30c693576029f99d44d1804af22",
+      "points": "166dd11a42ac84b90a6974406af9fcc76a885aceaa395c81706c6a317774e245",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 53613,
+    "trees": null,
+    "today": {
+      "wallM": 0.245,
+      "roofM": 0.194,
+      "triangles": 480
+    },
+    "model": {
+      "wallM": 0.206,
+      "roofM": 0.145,
+      "triangles": 156
+    }
+  }
+}

@@ -13,7 +13,7 @@
       "why": "the roof runs about 0.4 m past the wall points; the overhang is too small to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53209.901,22881.843],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53211.141,22881.523],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15.5,-12.5],[15.15,-12.5],[15.15,12.65],[-15.5,12.65]]},{"z":5.9},{"z":6.27,"outline":[[-15.5,-12.5],[11.6,-12.5],[11.6,12.65],[-15.5,12.65]]},{"z":7.35,"outline":[[-0.05,-12.5],[0.05,-12.5],[0.05,12.65],[-0.05,12.65]]}]}
@@ -21,21 +21,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "52d8c6a4faea38422b450c6ae4247ad46b4e68302b90121bfd4c460e5f5b0228",
-      "today": "c0a15b09726bb61167de5275814c4d90e99f1acac48caf9dfa0fe4ef009dfc29",
-      "points": "7c910f6dd6687f1dee4a56d3a0e674268aef9f42ea5286023a629e45d3fbfa66",
+      "shape": "c7ffe033c44c95eb6411cb391771f33da9179d32e73b99411d734ea78d2eb5b4",
+      "today": "33589db54744230bd8d1702d2f0443446478f4ed1a84b16ea616111f5b9ab6ef",
+      "points": "12a3ce70c79dc469d2f98c91c4c9baf3faaffac03a12b0e5c77f355709d4c432",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 67313,
+    "points": 67050,
     "trees": null,
     "today": {
-      "wallM": 0.301,
-      "roofM": 0.072,
+      "wallM": 0.282,
+      "roofM": 0.082,
       "triangles": 104
     },
     "model": {
-      "wallM": 0.086,
-      "roofM": 0.052,
+      "wallM": 0.084,
+      "roofM": 0.054,
       "triangles": 24
     }
   }

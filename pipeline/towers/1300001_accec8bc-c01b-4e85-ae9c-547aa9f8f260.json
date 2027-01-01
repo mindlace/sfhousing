@@ -18,7 +18,7 @@
       "why": "few points lie on the walls under its eaves"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46885.039,29864.437],"angle":-8.6},
+  "frame": {"crs":"EPSG:7131","origin":[46886.849,29863.949],"angle":-8.6},
   "shape": {
     "solids": [
       {"name":"hall walls","box":[-12.6,-12.55,0,18.2,11.95,5]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "450c4bdb34681b07ac1fb73989c56305358209fe8359d8d7ad5e186bcb708825",
-      "today": "0f0be3d0ca54363d47701adfcdc05ef4e60b8c5d0c5e64a06190316466683a26",
-      "points": "fcc158b53dca3ef9fa09dfac9a850722c4bbc573dc3e5c35b7d05ab53cff6530",
+      "shape": "886238126e6b57943dff8f500b470f57ace4ce06b06227330dae9f452a83299f",
+      "today": "9ddc46762e8b3b7cf04bf922ed61956a9377f1960fe4fc5b2a440d64ec2f07d9",
+      "points": "039eed0d2afbe8821f62d2998e290c97a72c1bc28d927579cb7815776ddad4db",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 114977,
+    "points": 117560,
     "trees": null,
     "today": {
-      "wallM": 0.377,
-      "roofM": 0.063,
-      "triangles": 136
+      "wallM": 0.286,
+      "roofM": 0.06,
+      "triangles": 174
     },
     "model": {
-      "wallM": 0.19,
-      "roofM": 0.038,
+      "wallM": 0.202,
+      "roofM": 0.05,
       "triangles": 104
     }
   }

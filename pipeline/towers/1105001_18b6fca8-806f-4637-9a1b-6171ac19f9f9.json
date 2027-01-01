@@ -23,7 +23,7 @@
       "why": "points show its sides and top; whether it is open below is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48330.035,27390.971],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[48331.554,27390.903],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"main block walls","levels":[{"z":0,"outline":[[-13.7,-29.6],[-2.2,-29.6],[-2.2,-39.6],[1.3,-39.6],[1.3,-33.4],[9.4,-33.4],[9.4,56.9],[-8.5,56.9],[-8.5,34.9],[-10.6,34.9],[-10.6,10.4],[-8.5,10.4],[-8.5,-1.8],[-13.7,-1.8]]},{"z":7.8}]},
@@ -78,31 +78,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "ce10cf037ab63b3f61f14373dcf62b11bb848f8df39f87d871227c00fefcd8cf",
+      "shape": "d2c05dbaabaeaa20fb5777676c40739df18e69343d7d474724dc975d8e85d0f4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bc5fb73144f227578d8a5b4b0c956cdc2c904521c88adbcf79dac03c791ab862"
+      "points": "ca54a12b509dfe60a05a11b3834a4944193e72ad20d4e5d4e99aa90bb7e5fbff"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "ce10cf037ab63b3f61f14373dcf62b11bb848f8df39f87d871227c00fefcd8cf",
-      "today": "af3294e690539fb4192b79aac1f9cc0d8ebd7a163966782108b80f7f28853b37",
-      "points": "bc5fb73144f227578d8a5b4b0c956cdc2c904521c88adbcf79dac03c791ab862",
+      "shape": "d2c05dbaabaeaa20fb5777676c40739df18e69343d7d474724dc975d8e85d0f4",
+      "today": "f9c31685b94b01db770508016d507e11adedbee5aae7a73816bf5ac746a0907b",
+      "points": "ca54a12b509dfe60a05a11b3834a4944193e72ad20d4e5d4e99aa90bb7e5fbff",
       "trees": "df8038bba52cbd077650fbb4e28c9a44f0be3c33c7cc2b8fbf014c5a467b7861"
     },
-    "points": 367740,
+    "points": 368149,
     "trees": {
       "places": 2,
-      "points": 4439
+      "points": 4394
     },
     "today": {
-      "wallM": 0.665,
-      "roofM": 0.342,
-      "triangles": 2790
+      "wallM": 0.577,
+      "roofM": 0.375,
+      "triangles": 3394
     },
     "model": {
-      "wallM": 0.106,
-      "roofM": 0.158,
+      "wallM": 0.104,
+      "roofM": 0.17,
       "triangles": 324
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points give the parapets' heights and outer faces, not their thickness"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52133.811,22986.584],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52134.008,22986.863],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-57.2,-15.25,57.25,15.3]},{"z":5.35},{"z":5.85,"rect":[-57.2,15.200000000000001,57.25,15.3]}]},
@@ -31,21 +31,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4e6a9d4a61c30af513ec022d80e5f12437584c7144bfea21f9db80c0cb56c277",
-      "today": "5ebd0c344df3e338ed06af59b86ddb9a3b2c8aacfe7d3ecd2b092111762904e3",
-      "points": "838a424d268437f79547b91a80f0e78c5e6391f8a632e5b66281fd105c78f756",
+      "shape": "de8e7f848771629734c2860e02a190910dbde00e6fdefdb7773fcee0d6af5716",
+      "today": "85878f1d0d36e8d802fd0666ab5d3e29c0f5536a62cfe38ed6cb4ce83af4306d",
+      "points": "4925b5d512cbf97a63239804c2add58f2c5fab5ea1c9e3660b3c44a09d4e0683",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 339265,
+    "points": 342082,
     "trees": null,
     "today": {
-      "wallM": 0.17,
-      "roofM": 0.314,
-      "triangles": 36
+      "wallM": 0.157,
+      "roofM": 0.299,
+      "triangles": 110
     },
     "model": {
-      "wallM": 0.074,
-      "roofM": 0.106,
+      "wallM": 0.079,
+      "roofM": 0.109,
       "triangles": 106
     }
   }

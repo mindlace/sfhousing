@@ -121,17 +121,20 @@ describe('MeshLotsLayer.pick', () => {
   });
 
   it('past the draw distance nothing picks', async () => {
-    // As layer.gpu's draw-distance case: the tower stands past D, in a tile straddling it.
+    // As layer.gpu's draw-distance case: the tower stands past D, in a tile straddling it. From
+    // there its 4 m are 1.5 px, so the view is centred on its middle, 0.94 m east of the label
+    // point: it then covers the centres of the pixels on both sides of the canvas's middle.
+    const tower = offset(0.94, 0, AT);
     const camera: CameraFrame = {
-      center: [AT[0], AT[1] - 0.0075],
+      center: [tower[0], tower[1] - 0.0075],
       zoom: 17,
       pitch: 80,
       bearing: 0
     };
     const off = await mount({ camera, fog: false });
-    expect(lotOf(off.layer!.pick(...off.screen(AT, 30), null))).toBe(LOT);
+    expect(lotOf(off.layer!.pick(...off.screen(tower, 30), null))).toBe(LOT);
     const on = await mount({ camera, fog: true });
-    expect(on.layer!.pick(...on.screen(AT, 30), null)).toBeNull();
+    expect(on.layer!.pick(...on.screen(tower, 30), null)).toBeNull();
   });
 
   it('in the fog band a dropped fragment never picks and a kept one does', async () => {

@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "52d45d8d-99d1-4891-af26-379898610e8f",
-  "lots": ["4807027","4807028"],
+  "lots": ["4807027"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "Trees stand against its north half."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53785.21,21331.067],"angle":-35.3},
+  "frame": {"crs":"EPSG:7131","origin":[53786.24,21331.057],"angle":-35.3},
   "shape": {
     "solids": [
       {"name":"shell","levels":[{"z":0,"outline":[[-12.54,-21.4],[12.643,-21.4],[12.65,21.5],[-12.55,21.5]]},{"z":1.5,"outline":[[-12.371,-21.4],[12.517,-21.4],[12.557,21.5],[-12.411,21.5]]},{"z":3,"outline":[[-11.88,-21.4],[12.017,-21.4],[12.087,21.5],[-11.99,21.5]]},{"z":4,"outline":[[-11.295,-21.4],[11.402,-21.4],[11.554,21.5],[-11.455,21.5]]},{"z":4.8,"outline":[[-10.564,-21.4],[10.656,-21.4],[10.889,21.5],[-10.787,21.5]]},{"z":5.8,"outline":[[-9.115,-21.4],[9.278,-21.4],[9.636,21.5],[-9.515,21.5]]}]},
@@ -31,28 +31,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "cc221081c24f97f1ce5603f49009d883d56d157a7f2e80d160fa00fd93146f2e",
+      "shape": "e14968feb177660cd2649ec6e72af28740822c63c63ef374072fd9ec458dab0e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e67cea6439ca1e2bee0459e5fe12bbe6b0d6ab04b27ca0bdfc0bc4fa2bfb66c8"
+      "points": "519de81fc9cc1a69990ff857d29ced2475291cce43b8a694f520ffd837e9b9a5"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "cc221081c24f97f1ce5603f49009d883d56d157a7f2e80d160fa00fd93146f2e",
-      "today": "b56280b854b39a01ea61842aff86aa0f01c189d176fdd2c8d80ec3df865d91ab",
-      "points": "e67cea6439ca1e2bee0459e5fe12bbe6b0d6ab04b27ca0bdfc0bc4fa2bfb66c8",
+      "shape": "e14968feb177660cd2649ec6e72af28740822c63c63ef374072fd9ec458dab0e",
+      "today": "8a49d4d601fb91ad607b39aa49092ca05a6c819d3e891a68d9705ccb80c0e9d8",
+      "points": "519de81fc9cc1a69990ff857d29ced2475291cce43b8a694f520ffd837e9b9a5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 114729,
+    "points": 114549,
     "trees": null,
     "today": {
-      "wallM": 0.244,
-      "roofM": 0.162,
-      "triangles": 94
+      "wallM": 0.286,
+      "roofM": 0.159,
+      "triangles": 136
     },
     "model": {
-      "wallM": 0.306,
-      "roofM": 0.147,
+      "wallM": 0.298,
+      "roofM": 0.142,
       "triangles": 162
     }
   }

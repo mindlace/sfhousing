@@ -517,6 +517,9 @@ const landuse = [
 ];
 
 // ---- DataSF footprints ----
+// The mini has too few sure buildings for an offset of its own, so `outlines` moves the City's by
+// OUTLINES.startOffsetM, (1.15, -0.28). b01's and b02's are published 0.15 m west and 0.02 m south
+// of Overture's, so that they come to stand on the LiDAR, which sits at Overture's + (1.0, -0.3).
 const b13 = rect(122, 5, 128, 25);
 const footprints = [
   feature(
@@ -525,7 +528,21 @@ const footprints = [
   ),
   feature(
     { mblr: 'SF' + LOT_IDS[1], sf16_bldgid: '201006.0000001', hgt_median_m: '30.5' },
-    polygon(rect(5, 10, 9, 20))
+    polygon(rect(1.85, 4.98, 7.85, 24.98))
+  ),
+  // b02 in two halves that touch, both on lot 2: one building.
+  feature(
+    { mblr: 'SF' + LOT_IDS[2], sf16_bldgid: '201006.0000002', hgt_median_m: '15' },
+    polygon(rect(11.85, 4.98, 17.85, 14.98))
+  ),
+  feature(
+    { mblr: 'SF' + LOT_IDS[2], sf16_bldgid: '201006.0000003', hgt_median_m: '15' },
+    polygon(rect(11.85, 14.98, 17.85, 24.98))
+  ),
+  // Only the City has this one, on the open space of lot 7; outlines/answers.tsv adds it.
+  feature(
+    { mblr: 'SF' + LOT_IDS[7], sf16_bldgid: '201006.0000007', hgt_median_m: '8' },
+    polygon(rect(62, 8, 68, 18))
   ),
   feature(
     { mblr: 'CN0000001', sf16_bldgid: '201006.0000099', hgt_median_m: '0' },
@@ -581,8 +598,9 @@ const overture = [
 
 // ---- Overture building parts (theme=buildings/type=building_part) ----
 // b14 is drawn as parts: a 20 m podium over its footprint, a 60 m tower with a pyramidal roof,
-// a part with no height (not counted) and a part outside the footprint but inside lot 14.
-// b10's one part covers x[95,100] only, so x[100,105] is uncovered.
+// a part with no height (not counted) and a part outside the footprint but inside lot 14, also when
+// it has moved 0.9 m east with b14.
+// b10's one part covers it as far as lot 11, which it reaches once b10 has moved 0.13 m east.
 function part(id: string, buildingId: string, height: number | null, g: Geom, extra: Props = {}) {
   const props: Props = {
     id,
@@ -595,7 +613,7 @@ function part(id: string, buildingId: string, height: number | null, g: Geom, ex
   return feature(props, g);
 }
 const overtureParts = [
-  part('p10', 'b10', 18, polygon(rect(95, 5, 100, 25))),
+  part('p10', 'b10', 18, polygon(rect(95, 5, 99.87, 25))),
   part('p14a', 'b14', 20, polygon(rect(132, 5, 138, 25))),
   part('p14b', 'b14', 60, polygon(rect(133, 15, 137, 24)), {
     roof_shape: 'pyramidal',
@@ -603,7 +621,7 @@ const overtureParts = [
     min_height: 20
   }),
   part('p14c', 'b14', null, polygon(rect(132, 5, 134, 7))),
-  part('p14leg', 'b14', 10, polygon(rect(139, 26, 140, 27))),
+  part('p14leg', 'b14', 10, polygon(rect(138.1, 26, 139.1, 27))),
   // bpier is Salesforce in small: the part draws a 20 m skillion over the whole footprint (top 15
   // at the eave side), under the LiDAR's stepped tower (median 36 m), so the part is drawn too low,
   // disputed and rejected.
@@ -1161,9 +1179,13 @@ fs.writeFileSync(
       { ring: R(56, 5, 59, 25), top: 9 },
       { ring: R(54, 5, 56, 12), top: 9 },
       { ring: R(54, 18, 56, 25), top: 9 },
-      // b10 18 m with a 4 x 9 m region (36 m2) at 26 m inside the uncovered half.
-      { ring: R(95, 5, 105, 25), top: 18 },
-      { ring: R(100.5, 10, 104.5, 19), top: 26 },
+      // The building only the City has, on lot 7.
+      { ring: R(62, 8, 68, 18), top: 8 },
+      // b10 18 m with a 4 x 9 m region (36 m2) at 26 m inside the uncovered half. It is mapped
+      // right from west to east (its boxes are 0.95 m further west than the others'), so that it
+      // stays half on lot 10 and half on lot 11.
+      { ring: R(94.05, 5, 104.05, 25), top: 18 },
+      { ring: R(99.55, 10, 103.55, 19), top: 26 },
       // b13 gable: eave 6, ridge 10, ridge along y.
       { ring: R(122, 5, 128, 25), top: (x) => 6 + 4 * (1 - Math.abs(x - OX - 125) / 3) },
       // b14 as its parts: 20 m podium, 52 m tower body under an 8 m pyramidal roof.
@@ -1229,6 +1251,8 @@ const derived = [
   'bridge-decks',
   'building-boxes',
   'building-fronts',
+  'building-outlines',
+  'building-roof-fits',
   'building-solids',
   'ground-surface'
 ];
@@ -1237,8 +1261,8 @@ const dropped = fs.existsSync(lockFile)
   : [];
 if (dropped.length > 0) {
   console.log(
-    `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- boxes --fixture, ` +
-      'roofs --fixture, npx tsx pipeline/test/fixtures/mini/make-towers.ts, ' +
+    `dropped ${dropped.map((e) => e.id).join(', ')}: run npm run pipeline -- outlines --fixture, ` +
+      'boxes --fixture, roofs --fixture, npx tsx pipeline/test/fixtures/mini/make-towers.ts, ' +
       'decks --fixture, ground --fixture, fronts --fixture, solids --fixture, ' +
       'then fixture --update-golden'
   );

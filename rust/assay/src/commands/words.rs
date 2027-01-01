@@ -231,20 +231,20 @@ pub struct Score {
     pub part: Part,
 }
 
-/// What of a score is asked for. The last two are the client's own words, for one of several.
+/// What of a score is asked for. The last two are the client's own words.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Part {
     Whole,
-    /// Its last line alone.
+    /// Its last line alone, for one of several.
     Line,
-    /// Only why its comparison is out of date; nothing is measured.
+    /// Only why each comparison is out of date, of any number at once; nothing is measured.
     Why,
 }
 
 impl Score {
     /// Whether the client asks for each building by itself.
     pub fn is_of_several(&self) -> bool {
-        self.stale || self.buildings.len() != 1
+        self.stale || (self.part != Part::Why && self.buildings.len() != 1)
     }
 }
 
@@ -726,7 +726,7 @@ fn score(given: &mut Given) -> Parsed<Command> {
         (true, false) => Part::Line,
     };
     let is_all_and_some = all && !buildings.is_empty();
-    if is_all_and_some || (buildings.is_empty() && !all && !stale) {
+    if is_all_and_some || (buildings.is_empty() && !all && !stale && part != Part::Why) {
         return Err(USAGE.to_owned());
     }
     Ok(Command::Score(Score {
@@ -1162,6 +1162,32 @@ mod tests {
         ] {
             assert_eq!(parsed(words).unwrap_err(), why);
         }
+    }
+
+    #[test]
+    fn why_scores_are_old_is_asked_of_any_number_in_one_request() {
+        let score = |words: &str| match command(words) {
+            Command::Score(score) => score,
+            other => panic!("{other:?}"),
+        };
+        for words in ["score --why", "score b1 --why", "score b1 b2 --why"] {
+            let score = score(words);
+            assert_eq!(
+                (score.part, score.is_of_several()),
+                (Part::Why, false),
+                "{words}"
+            );
+        }
+        for words in [
+            "score --all",
+            "score --stale",
+            "score b1 --stale",
+            "score b1 b2",
+        ] {
+            assert!(score(words).is_of_several(), "{words}");
+        }
+        assert!(!score("score b1").is_of_several());
+        assert!(parsed("score").is_err());
     }
 
     #[test]

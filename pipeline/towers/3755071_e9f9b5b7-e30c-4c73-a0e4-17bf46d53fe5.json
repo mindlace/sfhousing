@@ -1,0 +1,64 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "e9f9b5b7-e30c-4c73-a0e4-17bf46d53fe5",
+  "lots": ["3755071","3755074","3755075","3755187","3755221"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side wall thickness",
+      "value": "0.6 m",
+      "why": "The points show its outer face and top; its inner face is hidden by the roof edge."
+    },
+    {
+      "what": "north wall",
+      "value": "y 9.4, straight",
+      "why": "The next building stands against it, so only its top is seen."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51619.622,26823.59],"angle":-44.9},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-25.1,-9.7,25.4,9.4]},{"z":5.38},{"z":6.53,"rect":[-3.05,-9.7,-2.95,9.4]}]},
+      {"name":"front parapet","box":[-25.1,-9.7,0,-24.5,9.4,6.83]},
+      {"name":"rear parapet","box":[25,-9.7,0,25.4,9.4,6.33]},
+      {"name":"side wall","levels":[{"z":0,"rect":[-8,-10.3,25.4,-9.7]},{"z":6.38},{"z":7.28,"rect":[-8,-10.3,3,-9.7]}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A low hall with a gently bent roof, raised end parapets and a south parapet, as in the points and the photo. Only skylights and two ducts are left out, and the end walls are about 0.3 m off.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "747a3c5e28bfb7b1bfbd1e97c8b1601dd44be668d403be5081e755a4afbad3a5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8c0d83a88077d24569bd6bccec41317b7d8153dd113ed9d0a1f3a15f901e1c8a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "747a3c5e28bfb7b1bfbd1e97c8b1601dd44be668d403be5081e755a4afbad3a5",
+      "today": "7a71e7fa63749342b1e91188394822e3912cbbe9fd7e5f27b1f5cf3ba0aad949",
+      "points": "8c0d83a88077d24569bd6bccec41317b7d8153dd113ed9d0a1f3a15f901e1c8a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92984,
+    "trees": null,
+    "today": {
+      "wallM": 0.388,
+      "roofM": 0.189,
+      "triangles": 154
+    },
+    "model": {
+      "wallM": 0.345,
+      "roofM": 0.177,
+      "triangles": 54
+    }
+  }
+}

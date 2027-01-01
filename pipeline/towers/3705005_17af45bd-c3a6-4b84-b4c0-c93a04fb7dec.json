@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "17af45bd-c3a6-4b84-b4c0-c93a04fb7dec",
-  "lots": ["3705005","3705006","3705007","3705008"],
+  "lots": ["3705005","3705006","3705007"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,58 +13,66 @@
       "why": "The points show the tops and some sides only."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51965.457,27818.659],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51966.629,27818.033],"angle":44.9},
+  "replaces": [
+    {
+      "bid": "city-0010363",
+      "alsoOn": [
+        "3705008"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"low wing","box":[-17.3,-23.8,0,-5.9,25.1,19.9]},
-      {"name":"main block","box":[-5.9,-23.8,0,17,25.1,26.2]},
-      {"name":"south parapet","box":[-5.9,-23.8,26,17,-23,28.1]},
-      {"name":"west parapet","box":[-5.9,-23.8,26,-5.1,-16.3,28.1]},
-      {"name":"north parapet","box":[-5.9,24.3,26,17,25.1,27.2]},
-      {"name":"south penthouse","box":[-5.9,-16.3,26,-3,-4.7,29.8]},
-      {"name":"south penthouse, wide part","box":[-5.9,-12.8,26,-1,-4.7,29.8]},
-      {"name":"north penthouse","box":[-5.9,12.3,26,-1.9,18.8,29]},
-      {"name":"north stair","box":[-5.9,18.8,26,-2.9,25.1,29]},
-      {"name":"chillers","box":[4.2,6.4,26,7,12.3,28.8]},
-      {"name":"chillers south","box":[4.2,-8.6,26,7,-2.7,28.8]},
-      {"name":"cooling units","box":[1.8,15.4,26,9.8,18.4,28.4]},
-      {"name":"roof shed","box":[-5.3,-3.5,26,2.6,-0.8,28.5]},
-      {"name":"low wing stair south","box":[-17.3,-19,19.7,-13.3,-13.6,23.4]},
-      {"name":"low wing stair north","box":[-17.3,19.7,19.7,-13.3,25.1,23.6]},
-      {"name":"low wing plant","box":[-16.3,-1.8,19.7,-14.2,10.3,22.1]}
+      {"name":"low wing","box":[-17.3,-23.8,0,-5.9,25.1,19.86]},
+      {"name":"main block","box":[-5.9,-23.8,0,17,25.1,26.16]},
+      {"name":"south parapet","box":[-5.9,-23.8,25.96,17,-23,28.06]},
+      {"name":"west parapet","box":[-5.9,-23.8,25.96,-5.1,-16.3,28.06]},
+      {"name":"north parapet","box":[-5.9,24.3,25.96,17,25.1,27.16]},
+      {"name":"south penthouse","box":[-5.9,-16.3,25.96,-3,-4.7,29.76]},
+      {"name":"south penthouse, wide part","box":[-5.9,-12.8,25.96,-1,-4.7,29.76]},
+      {"name":"north penthouse","box":[-5.9,12.3,25.96,-1.9,18.8,28.96]},
+      {"name":"north stair","box":[-5.9,18.8,25.96,-2.9,25.1,28.96]},
+      {"name":"chillers","box":[4.2,6.4,25.96,7,12.3,28.76]},
+      {"name":"chillers south","box":[4.2,-8.6,25.96,7,-2.7,28.76]},
+      {"name":"cooling units","box":[1.8,15.4,25.96,9.8,18.4,28.36]},
+      {"name":"roof shed","box":[-5.3,-3.5,25.96,2.6,-0.8,28.46]},
+      {"name":"low wing stair south","box":[-17.3,-19,19.66,-13.3,-13.6,23.36]},
+      {"name":"low wing stair north","box":[-17.3,19.7,19.66,-13.3,25.1,23.56]},
+      {"name":"low wing plant","box":[-16.3,-1.8,19.66,-14.2,10.3,22.06]}
     ]
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The tall and the low part, the penthouses, parapets and main roof plant stand where the points and photo have them. The high sheet of points along the +x side is the taller neighbour's wall, rightly left out; only small ducts and units are missing.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "297956854275475af6263caaa23b2cb6bf4f3184cf0ce7d6440c0535cd6e3bf7",
+      "shape": "c2a9728caed9703ab514dde26cc9cb863f8d5c84e50438009029bdb2953e8579",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6"
+      "points": "aba872c1566f0adb7953cd9aaff7a1ffa2804a49e2c91ec61d73174d197c7493"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "297956854275475af6263caaa23b2cb6bf4f3184cf0ce7d6440c0535cd6e3bf7",
-      "today": "71f4404052029d0ff2a1594277e354678b9cb6469c67ecba299ccdfcec99625a",
-      "points": "cef9de6b05ebe0f6dcac8c5cc95daa250af64d973820a729c3ce6e4324b14fc6",
+      "shape": "c2a9728caed9703ab514dde26cc9cb863f8d5c84e50438009029bdb2953e8579",
+      "today": "c966279d48f3bc07f198cfb2745b0995c46f2cef89751bc230ee45311460adb7",
+      "points": "aba872c1566f0adb7953cd9aaff7a1ffa2804a49e2c91ec61d73174d197c7493",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 264589,
+    "points": 255932,
     "trees": null,
     "today": {
-      "wallM": 0.389,
-      "roofM": 0.681,
-      "triangles": 1738
+      "wallM": 0.241,
+      "roofM": 0.203,
+      "triangles": 1358
     },
     "model": {
-      "wallM": 0.153,
-      "roofM": 0.397,
+      "wallM": 0.148,
+      "roofM": 0.321,
       "triangles": 196
     }
   }

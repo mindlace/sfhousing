@@ -113,12 +113,15 @@ describe('55_road_lots on the mini fixture', () => {
     expect(count('road_like.city_lands.unmatched')).toBe(2);
   });
 
-  it('lot 12 (P, 7 homes) and lots 7 and 9 (P, no building) are not road-like', async () => {
+  it('lots 12 (P, 7 homes), 7 (P, a building) and 9 (P, none) are not road-like', async () => {
     expect(await evalRow('3512012')).toMatchObject({ units: 7, raw: false });
-    for (const id of ['3512007', '3512009']) {
+    for (const [id, cover] of [
+      ['3512007', 0.2],
+      ['3512009', 0]
+    ] as const) {
       expect(await evalRow(id), id).toMatchObject({
         units: 0,
-        cover: 0,
+        cover: expect.closeTo(cover, 3),
         r7: false,
         r1n: false,
         r2s: false,

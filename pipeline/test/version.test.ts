@@ -12,12 +12,16 @@ import { describe, expect, it } from 'vitest';
 import { DATASET_VERSION_RE } from '../../src/lib/data/manifest';
 import { treeReader, type ReadFile } from '../lib/import-closure';
 import { readLock, type Lock } from '../lib/lock';
+import { readShapeFiles, type ShapeFile } from '../lib/towers/shape';
+import { shapesHash } from '../lib/towers/shapes-hash';
 import {
   BOXES_CODE_PATHS,
   DECKS_CODE_PATHS,
   FRONTS_CODE_PATHS,
   GROUND_CODE_PATHS,
+  OUTLINES_CODE_PATHS,
   ROOF_FITS_CODE_PATHS,
+  ROOF_POINTS_CODE_PATHS,
   SOLIDS_CODE_PATHS,
   boxesCodeHash,
   computeDatasetVersion,
@@ -26,6 +30,7 @@ import {
   frontsCodeHash,
   groundCodeHash,
   keyFilesDirty,
+  outlinesCodeHash,
   solidsCodeHash,
   treeDatasetVersion,
   treeHash
@@ -88,7 +93,6 @@ describe('solidsCodeHash', () => {
       'pipeline/steps/solids.ts',
       'pipeline/lib/solids',
       'pipeline/lib/towers',
-      'pipeline/towers',
       'pipeline/solids-config.ts',
       'pipeline/lib/front-kit',
       'pipeline/front-kit-config.ts',
@@ -140,8 +144,12 @@ describe('solidsCodeHash', () => {
       'pipeline/lib/derived-entry.ts',
       'pipeline/lib/duck.ts',
       'pipeline/lib/fronts/artifact.ts',
+      'pipeline/lib/kept-code.ts',
+      'pipeline/lib/kept.ts',
       'pipeline/lib/lidar/artifact.ts',
       'pipeline/lib/lock.ts',
+      'pipeline/lib/outlines/artifact.ts',
+      'pipeline/lib/outlines/gate.ts',
       'pipeline/lib/raw.ts',
       'pipeline/lib/roofs/artifact.ts',
       'pipeline/lib/sql.ts',
@@ -151,29 +159,43 @@ describe('solidsCodeHash', () => {
     ]);
   });
 
-  it("covers the towers' shapes but not their README", async () => {
+  it("leaves the towers' files to shapesHash, which reads what they say", async () => {
     const { dir, git } = tempRepo();
     mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
-    const readme = join(dir, 'pipeline/towers/README.md');
-    writeFileSync(readme, 'one\n');
-    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{}\n');
-    git('add', '.');
-    git('commit', '-q', '-m', 'towers');
+    git('commit', '-q', '--allow-empty', '-m', 'towers');
     const solids = await solidsCodeHash(dir);
-    writeFileSync(readme, 'two\n');
+    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{}\n');
+    writeFileSync(join(dir, 'pipeline/towers/README.md'), 'one\n');
     expect(await solidsCodeHash(dir)).toBe(solids);
-    git('commit', '-qam', 'readme');
-    expect(await solidsCodeHash(dir)).toBe(solids);
-    writeFileSync(join(dir, 'pipeline/towers/1_a.json'), '{"a":1}\n');
-    expect(await solidsCodeHash(dir)).not.toBe(solids);
+
+    const [file] = readShapeFiles(join(REPO_ROOT, 'pipeline/test/fixtures/mini/towers')).values();
+    const other: ShapeFile = { ...file, bid: 'a' };
+    const of = (...files: ShapeFile[]) => shapesHash(new Map(files.map((f) => [f.bid, f])));
+    const review = (verdict: 'draw' | 'worse', why: string): ShapeFile => {
+      const hash = '0'.repeat(64);
+      const hashes = { shape: hash, outside: hash, points: hash };
+      const said = { by: 'agent', date: '2026-12-26', evidence: 'lidar', hashes } as const;
+      return { ...file, review: { verdict, why, ...said } };
+    };
+    // the order of the files, a review that changes nothing and its words
+    expect(of(file, other)).toBe(of(other, file));
+    expect(of(review('draw', 'one'))).toBe(of(file));
+    expect(of(review('worse', 'one'))).toBe(of(review('worse', 'two')));
+    // the shape, which shape is drawn, a file more
+    const angled = { ...file, frame: { ...file.frame, angle: 1 } };
+    const closer = file.comparison!;
+    const lost = { ...file, comparison: { ...closer, model: closer.today } };
+    const { comparison: _, ...unscored } = file;
+    const all = [file, angled, lost, review('worse', 'one'), unscored].map((f) => of(f));
+    expect(new Set([...all, of(file, other), of()]).size).toBe(all.length + 2);
   });
 
   // many commands hash the tree while a person commits in it
   it("never writes git's index, which a commit running beside it locks", async () => {
     const { dir, git } = tempRepo();
-    mkdirSync(join(dir, 'pipeline/towers'), { recursive: true });
-    const shape = join(dir, 'pipeline/towers/1_a.json');
-    writeFileSync(shape, '{}\n');
+    mkdirSync(join(dir, 'pipeline/lib/towers'), { recursive: true });
+    const shape = join(dir, 'pipeline/lib/towers/a.ts');
+    writeFileSync(shape, 'export {};\n');
     git('add', '.');
     git('commit', '-q', '-m', 'towers');
     // the same bytes at another time: git status would note the time in the index
@@ -240,6 +262,59 @@ describe('roofFitsCodeHash', () => {
     expect(reached).toContain('pipeline/lib/roofs/fit-solid.ts');
     const outside = [...reached].filter((m) => !m.startsWith('pipeline/') && !covered(m)).sort();
     expect(outside).toEqual([]);
+  });
+});
+
+/** The modules of sfh_lidar that a Python file imports, in any of the ways to write it. */
+function sfhImports(text: string): string[] {
+  const found = new Set<string>();
+  const joined = text
+    .replace(/#.*$/gm, '')
+    .replace(/\(([^()]*)\)/g, (_, inner: string) => ` ${inner.replace(/\s+/g, ' ')}`)
+    .replace(/\\\n/g, ' ');
+  const names = (list: string) => list.split(',').map((n) => n.trim().split(/\s+/)[0]);
+  for (const m of joined.matchAll(/^\s*from\s+(?:sfh_lidar|\.)\s+import\s+(.+)$/gm))
+    for (const n of names(m[1])) if (n) found.add(n);
+  for (const m of joined.matchAll(/^\s*from\s+(?:sfh_lidar)?\.(\w+)\s+import\b/gm)) found.add(m[1]);
+  for (const m of joined.matchAll(/^\s*import\s+(.+)$/gm))
+    for (const n of names(m[1])) if (n.startsWith('sfh_lidar.')) found.add(n.split('.')[1]);
+  return [...found].sort();
+}
+
+describe('roofPointsCodeHash', () => {
+  it('its check reads every way to import a module', () => {
+    const python = [
+      'from sfh_lidar import a, b as bee  # not c',
+      'from sfh_lidar import (',
+      '  d,',
+      '  e,',
+      ')',
+      'from sfh_lidar.f import thing',
+      'import sfh_lidar.g, os, sfh_lidar.h as aitch',
+      'from . import i',
+      'from .j import thing',
+      'def late():',
+      '  from sfh_lidar import k',
+      '  import sfh_lidar.l',
+      'import numpy'
+    ].join('\n');
+    expect(sfhImports(python)).toEqual([...'abdefghijkl']);
+  });
+
+  it('covers every module the point stream imports, and not the decode', () => {
+    const root = join(__dirname, '../..');
+    const PY = 'pipeline/lidar-raster/sfh_lidar';
+    const reached = new Set<string>();
+    const follow = (name: string): void => {
+      if (reached.has(name)) return;
+      reached.add(name);
+      for (const m of sfhImports(readFileSync(join(root, PY, `${name}.py`), 'utf8'))) follow(m);
+    };
+    follow('__init__');
+    follow('roofpoints');
+    const python = ROOF_POINTS_CODE_PATHS.filter((p) => p.endsWith('.py')).sort();
+    expect(python).toEqual([...reached].map((n) => `${PY}/${n}.py`).sort());
+    expect(ROOF_POINTS_CODE_PATHS).toContain('pipeline/lidar-raster/uv.lock');
   });
 });
 
@@ -356,6 +431,62 @@ describe('decksCodeHash', () => {
   });
 });
 
+describe('outlinesCodeHash', () => {
+  it('holds every module the outlines step runs but the shared infrastructure', () => {
+    const covered = (mod: string) =>
+      OUTLINES_CODE_PATHS.some((p) => mod === p || mod.startsWith(`${p}/`));
+    const reached = runtimeModules(
+      REPO_ROOT,
+      ['pipeline/steps/outlines.ts', 'pipeline/steps/outlines-reuse.ts'],
+      covered
+    );
+    expect(reached).toContain('pipeline/lib/outlines/derive.ts');
+    // The land the lots are cut to is read by way of the sources.
+    expect(reached).toContain('pipeline/sources/land.ts');
+    // Not followed: a new module here belongs in OUTLINES_CODE_PATHS unless it is of the same kind.
+    expect([...reached].filter((m) => !covered(m)).sort()).toEqual([
+      // Artifacts, their files and their gates: the lock and the inputs hold what they read.
+      'pipeline/lib/boxes-index.ts',
+      'pipeline/lib/derived-entry.ts',
+      'pipeline/lib/duck.ts',
+      'pipeline/lib/key-lock.ts',
+      'pipeline/lib/lock.ts',
+      // Reads the bytes of the basemap's file for `land.ts`.
+      'pipeline/lib/pmtiles-file.ts',
+      'pipeline/lib/raw.ts',
+      // The SQL files it runs are covered.
+      'pipeline/lib/sql.ts',
+      'pipeline/lib/version.ts',
+      // The LiDAR lock and the release check: neither changes what a run reads.
+      'pipeline/sources/lidar.ts',
+      'pipeline/sources/overture.ts',
+      // The storey height among the SQL's settings: it gives heights, no outline.
+      'src/lib/generator/constants.ts'
+    ]);
+  });
+
+  it('changes with the rules and the SQL, not with the answers, the moves or a test', async () => {
+    const { dir, git } = tempRepo();
+    const write = (file: string, text: string) => {
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), text);
+    };
+    write('pipeline/lib/outlines/choose.ts', 'export const a = 1;\n');
+    write('pipeline/sql/35_outlines.sql', 'SELECT 1;\n');
+    write('pipeline/outlines/answers.tsv', 'a\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'outlines');
+    const clean = await outlinesCodeHash(dir);
+    expect(clean).toMatch(/^[0-9a-f]{64}$/);
+    write('pipeline/outlines/answers.tsv', 'b\n');
+    write('pipeline/outlines/moves.tsv', 'b\n');
+    write('pipeline/test/outlines-choose.test.ts', 'b\n');
+    expect(await outlinesCodeHash(dir)).toBe(clean);
+    write('pipeline/sql/35_outlines.sql', 'SELECT 2;\n');
+    expect(await outlinesCodeHash(dir)).not.toBe(clean);
+  });
+});
+
 describe('frontsCodeHash', () => {
   it('covers the fronts step, its library, the readings, the model, the towers and the ground codec', () => {
     expect(FRONTS_CODE_PATHS).toEqual([
@@ -405,6 +536,8 @@ describe('frontsCodeHash', () => {
       'pipeline/lib/key-lock.ts',
       'pipeline/lib/lidar/artifact.ts',
       'pipeline/lib/lock.ts',
+      'pipeline/lib/outlines/artifact.ts',
+      'pipeline/lib/outlines/gate.ts',
       'pipeline/lib/raw.ts',
       'pipeline/lib/solids/artifact.ts',
       'pipeline/lib/version.ts',
@@ -457,11 +590,17 @@ describe('boxesCodeHash', () => {
   it('covers the derivation modules the boxes command runs', () => {
     expect(BOXES_CODE_PATHS).toEqual([
       'pipeline/lib/lidar',
+      'pipeline/lib/boxes',
+      'pipeline/lib/lidar-named.ts',
+      'pipeline/lib/near-index.ts',
       'pipeline/steps/boxes.ts',
       'pipeline/boxes-config.ts',
       'pipeline/project-records/union-find.ts',
       'pipeline/lib/road-lots.ts',
-      'pipeline/geom.ts'
+      'pipeline/geom.ts',
+      'pipeline/sql/30_buildings.sql',
+      'pipeline/sql/35_outlines.sql',
+      'pipeline/sql/40_heights.sql'
     ]);
   });
 

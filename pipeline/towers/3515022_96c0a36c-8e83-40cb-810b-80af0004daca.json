@@ -19,6 +19,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[50890.622,26273.319],"angle":-16.7},
+  "outside": [
+    {
+      "part": "entrance canopy",
+      "why": "The points show the top of the canopy over the pavement, at 3.3 m, as far out as this."
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-19,-22.4],[15.3,-20.6],[10.7,19.5],[-19,23.6]]},{"z":9.3}]},
@@ -28,7 +34,6 @@
       {"name":"east penthouse","box":[7.8,1.2,0,12.8,4.8,12.4]},
       {"name":"south-west plant","box":[-18.4,-21.8,9,-14.4,-19.8,12]},
       {"name":"east wing","levels":[{"z":0,"outline":[[13.6,-10.6],[22.5,-9.8],[19.1,15.4],[10.8,14.8]]},{"z":5.2}]},
-      {"name":"east wing north","levels":[{"z":0,"outline":[[10.8,14.6],[19.1,15.2],[18.4,20],[10.3,19.3]]},{"z":4.8}]},
       {"name":"east link","levels":[{"z":0,"outline":[[10.8,14.7],[12.4,14.9],[11.9,19.4],[10.3,19.3]]},{"z":8.2}]},
       {"name":"east shed","levels":[{"z":0,"outline":[[14,-15.9],[23.1,-14.9],[22.5,-9.8],[13.6,-10.6]]},{"z":3.1},{"z":4,"outline":[[13.6,-10.7],[22.5,-9.9],[22.5,-9.8],[13.6,-10.6]]}]},
       {"name":"entrance canopy","box":[-20.8,-14.4,3,-18.8,-10.2,3.3]}
@@ -37,35 +42,35 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The main block with its parapet, the stair tower on the street, the roof huts and the low east annex match the points and the photo; today's shape draws the annex at full height. Only thin cross parapets on the annex, skylights and a tank are left out.",
+    "date": "2026-12-31",
+    "why": "The block with its parapet, street tower, roof house and the low east annex match the points and photos, where today's shape raises the annex to full height. The red band on the east is the edge of the raised parking deck next door.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",
-      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c1bdfe1b09d5cc712f3af09114a7b1343edddc379ae2d16a3399fe8d79738aed"
+      "shape": "f874e4661193d0974eec6a2fe888654638d1c088f4fad31a5c40fc473e45eb50",
+      "outside": "cb9f17ae36d3fb411a065759c24a9a1fb25f4bafe4e185a32cc53ee945b386b5",
+      "points": "0f9959015e1aae65f619c5c718ca0cb3e2d8389e577401df2148d45903e796d9"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "fcebd705500bb5f8306aff48a6266e04b1318a71decb610aebf5fb8bb3ece07c",
-      "today": "c20074a8362e3871a5413ccdd18bd858b18aada7e6df8d3663dcd0bc3be73b3c",
-      "points": "c1bdfe1b09d5cc712f3af09114a7b1343edddc379ae2d16a3399fe8d79738aed",
+      "shape": "f874e4661193d0974eec6a2fe888654638d1c088f4fad31a5c40fc473e45eb50",
+      "today": "37ae8af0a0d74c021654bad413803f5fc73d6a486f9160bb32e14295745dd25b",
+      "points": "0f9959015e1aae65f619c5c718ca0cb3e2d8389e577401df2148d45903e796d9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 166475,
+    "points": 163933,
     "trees": null,
     "today": {
-      "wallM": 0.476,
-      "roofM": 0.592,
-      "triangles": 212
+      "wallM": 0.466,
+      "roofM": 0.629,
+      "triangles": 208
     },
     "model": {
-      "wallM": 0.152,
-      "roofM": 0.246,
-      "triangles": 202
+      "wallM": 0.171,
+      "roofM": 0.263,
+      "triangles": 188
     }
   }
 }

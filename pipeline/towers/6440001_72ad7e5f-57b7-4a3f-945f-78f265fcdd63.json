@@ -18,7 +18,7 @@
       "why": "the points show mostly the roofs"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49387.855,19585.587],"angle":27.4},
+  "frame": {"crs":"EPSG:7131","origin":[49388.985,19585.234],"angle":27.4},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"outline":[[-52,-26.5],[-40.7,-26.5],[-35.9,5],[-22,3.1],[-21.2,11.2],[-27.3,12],[-26.6,15.2],[-45.4,18.4]]},{"z":10.1}]},
@@ -49,24 +49,24 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "b23ea36dd243caf5d984d90fb79d7737e9a17f0e08aba25f3d2ea671d3396e5a",
+      "shape": "5cfb9dd2084e635a112b90a613647ed54cc2a857894cd7d0ad038cf779c1adf9",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e64efdce1d7206e85bff436a500bdcb46ee96aff5a9e15e99ce2a143eb08c89c"
+      "points": "6db80dfb44adb432c068f4b9803d504701efda7128f58228de7d1793be6b7d8a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b23ea36dd243caf5d984d90fb79d7737e9a17f0e08aba25f3d2ea671d3396e5a",
-      "today": "874924f5dc8459a5bad4fd7b4c91df5b200670d40553ce806ca5b07c59aea737",
-      "points": "e64efdce1d7206e85bff436a500bdcb46ee96aff5a9e15e99ce2a143eb08c89c",
+      "shape": "5cfb9dd2084e635a112b90a613647ed54cc2a857894cd7d0ad038cf779c1adf9",
+      "today": "ba77f3460838900f9c23864486d7672857f19f05030778884803f87f9b246265",
+      "points": "6db80dfb44adb432c068f4b9803d504701efda7128f58228de7d1793be6b7d8a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 270319,
+    "points": 270948,
     "trees": null,
     "today": {
-      "wallM": 0.443,
-      "roofM": 0.813,
-      "triangles": 316
+      "wallM": 0.475,
+      "roofM": 0.825,
+      "triangles": 334
     },
     "model": {
       "wallM": 0.229,

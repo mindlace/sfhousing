@@ -1,0 +1,59 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "41ad5d29-23e3-4ca7-a661-e3821d9fcfcd",
+  "lots": ["4114008","4114009"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "The points show the parapet's height; its thickness is read roughly."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53760.443,25044.209],"angle":4.4},
+  "shape": {
+    "solids": [
+      {"name":"warehouse","levels":[{"z":0,"outline":[[-11.5,-36.2],[11.6,-36.2],[11.6,35.8],[-11.5,35.8]]},{"z":23.5}]},
+      {"name":"warehouse parapet","levels":[{"z":23.5,"outline":[[-11.5,-36.2],[11.6,-36.2],[11.6,35.8],[-11.5,35.8]],"holes":[[[-11.1,-35.8],[11.2,-35.8],[11.2,35.4],[-11.1,35.4]]]},{"z":24.3}]},
+      {"name":"west stair tower","levels":[{"z":0,"outline":[[-12.1,11.5],[-5.8,11.5],[-5.8,18.6],[-12.1,18.6]]},{"z":24.9}]},
+      {"name":"south penthouse","levels":[{"z":23.5,"outline":[[-0.1,-36.2],[6.3,-36.2],[6.3,-30.3],[-0.1,-30.3]]},{"z":27.1}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "A plain long block with its parapet, the tall roof house on the south end and the low one that stands slightly out of the west wall, all on the points and in the photos. Only the thin fire escape on the east side and the small roof vents are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "98eca66e9d57a4fc1e913bd951d95949c28e314332b99b008724a1c1eb7072f4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9aec70ede65d83288dbc59f13b250912cf6d4d653f774985a744b34892eee31c"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "98eca66e9d57a4fc1e913bd951d95949c28e314332b99b008724a1c1eb7072f4",
+      "today": "7fb28146147b59edc70b5d2db45e082c12f3f83914066219341fc735b1fcf8ae",
+      "points": "9aec70ede65d83288dbc59f13b250912cf6d4d653f774985a744b34892eee31c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 222607,
+    "trees": null,
+    "today": {
+      "wallM": 0.372,
+      "roofM": 0.189,
+      "triangles": 84
+    },
+    "model": {
+      "wallM": 0.112,
+      "roofM": 0.086,
+      "triangles": 84
+    }
+  }
+}

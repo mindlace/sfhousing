@@ -19,9 +19,9 @@ const SQL_DIR = path.resolve(import.meta.dirname, '../sql');
 
 /**
  * A database holding just what 45_land.sql reads (parcels as 10_parcels.sql writes them, with labels
- * from sfh_label; buildings; src_land and src_land_tiles; report_counts; the quality tables), after 05_macros.sql and
- * 45_land.sql have run. O is snapped to the 1 cm grid of the land features (ST_ReducePrecision), so
- * a rect edge and a land edge at the same local coordinate coincide.
+ * from sfh_label; buildings_mapped; src_land and src_land_tiles; report_counts; the quality tables),
+ * after 05_macros.sql and 45_land.sql have run. O is snapped to the 1 cm grid of the land features
+ * (ST_ReducePrecision), so a rect edge and a land edge at the same local coordinate coincide.
  */
 export async function landDb(o: LandInput): Promise<Duck> {
   const db = await openDuck();
@@ -60,12 +60,10 @@ export async function landDb(o: LandInput): Promise<Duck> {
      ALTER TABLE parcels ADD PRIMARY KEY (id);`
   );
   await db.run(
-    `CREATE TABLE buildings AS SELECT * FROM (${values(
-      (o.buildings ?? []).map(
-        (r, i) => `('b${String(i).padStart(2, '0')}', ${env(r)}, 7.0, 0.0, 3, ['osm'])`
-      ),
-      `NULL::VARCHAR, NULL::GEOMETRY, NULL::DOUBLE, NULL::DOUBLE, NULL::INTEGER, NULL::VARCHAR[]`
-    )}) t(bid, geom, height_m, base_m, hs, datasets)`
+    `CREATE TABLE buildings_mapped AS SELECT * FROM (${values(
+      (o.buildings ?? []).map((r, i) => `('b${String(i).padStart(2, '0')}', ${env(r)})`),
+      `NULL::VARCHAR, NULL::GEOMETRY`
+    )}) t(bid, geom)`
   );
   await db.run(
     `CREATE TABLE src_land(layer VARCHAR, z INTEGER, x INTEGER, y INTEGER, fid INTEGER,

@@ -24,7 +24,7 @@
       "why": "the deck above, about 12 m up, is a freeway and is left out"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53148.448,24049.709],"angle":-8.3},
+  "frame": {"crs":"EPSG:7131","origin":[53148.166,24049.902],"angle":-8.3},
   "shape": {
     "solids": [
       {"name":"west part","levels":[{"z":0,"outline":[[-33.1,-10],[-14.24,-8.74],[-15.28,6.73],[-34.14,5.47]]},{"z":3.45},{"z":3.75,"outline":[[-33.61,-2.32],[-14.76,-1.05],[-14.76,-0.95],[-33.62,-2.22]]}]},
@@ -56,28 +56,28 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "094fe16a903eb47a16b8a9ed5911e2440eb1dbfd20ba5db7375da6afdca42cb7",
+      "shape": "8b45757f070adab5f6840b867af1c85a13c112a4426f2a0e93ed535b712f5968",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "31e78435555cc9210512a8d8cc222c54176a0ef6654f7f58ddf75577f4a4fcba"
+      "points": "e4d9584c67b67e4a76e5c84f1580934fd2d61fc8ff18f154752dbdada06c27e2"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "094fe16a903eb47a16b8a9ed5911e2440eb1dbfd20ba5db7375da6afdca42cb7",
-      "today": "52488eb97fc94da9103df182fa00d4a21840f4e877ed6f2e350d1ed1b35e58bf",
-      "points": "31e78435555cc9210512a8d8cc222c54176a0ef6654f7f58ddf75577f4a4fcba",
+      "shape": "8b45757f070adab5f6840b867af1c85a13c112a4426f2a0e93ed535b712f5968",
+      "today": "8d9285b865c608ebc6c820d4088dbb9790a51ae8cfe50f833de1c17cf8e80313",
+      "points": "e4d9584c67b67e4a76e5c84f1580934fd2d61fc8ff18f154752dbdada06c27e2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 80520,
+    "points": 81444,
     "trees": null,
     "today": {
-      "wallM": 0.216,
-      "roofM": 0.624,
-      "triangles": 180
+      "wallM": 0.264,
+      "roofM": 0.677,
+      "triangles": 156
     },
     "model": {
       "wallM": 5,
-      "roofM": 4.897,
+      "roofM": 4.898,
       "triangles": 60
     }
   }

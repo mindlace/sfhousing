@@ -484,6 +484,81 @@ describe('sharePlanning', () => {
     });
   });
 
+  describe('housing in a case of buildings with no homes', () => {
+    const columns = {
+      'floorAreaAfter:housing': 80_000,
+      'floorAreaAfter:office': 90_000,
+      'floorAreaAfter:retail': 3_000,
+      'floorAreaAfter:parking': 30_000
+    };
+    const partsBy = (buildings: BuildingInputs[]) =>
+      buildings.map((b) => planningOf(b, spreads)).map((p) => [p.source, p.floor?.byUse, p.flags]);
+    const flags = ['planning-set-aside'];
+
+    it('goes to none of them by what they state, and the rest is shared as it was', () => {
+      const open = { state: 'open', completed: null, uses: 'office' };
+      const of = (homes: number | null) =>
+        several(columns, [
+          { ...open, homes, stories: 6 },
+          { ...open, homes, stories: 3, uses: 'office,retail' }
+        ]);
+      const source = 'planning-share-stated';
+      for (const homes of [null, 0])
+        expect(partsBy(of(homes))).toEqual([
+          [source, { office: 60_000 }, flags],
+          [source, { office: 30_000, retail: 3_000 }, flags]
+        ]);
+      expect(planningOf(of(0)[0], spreads)).toMatchObject({
+        ...{ isTotal: true, isUnshared: false, why: null },
+        floor: {
+          parking: 20_000,
+          from: ['office:90000', 'retail:3000', 'parking:30000'].map(
+            (column) => `figure#${CASE}:floorAreaAfter:${column}`
+          )
+        }
+      });
+    });
+
+    it('goes to none of them by their shapes either', () => {
+      const two = several(columns, [{ uses: 'office' }, { uses: 'office,retail' }]);
+      expect(partsBy(two)).toEqual([
+        ['planning-share', { office: 22_500 }, flags],
+        ['planning-share', { office: 67_500, retail: 3_000 }, flags]
+      ]);
+    });
+
+    it('leaves the other columns to a building that names no use', () => {
+      const none = { uses: '', homes: null };
+      const two = several(columns, [none, none], { volumes: [4, 8] });
+      expect(two.map((b) => planningOf(b, spreads).floor?.byUse)).toEqual([
+        { office: 30_000, retail: 1_000 },
+        { office: 60_000, retail: 2_000 }
+      ]);
+    });
+
+    it('says that a case of nothing else has no floor of them', () => {
+      const homes = { 'floorAreaAfter:housing': 80_000 };
+      const shed = { uses: 'industrial', homes: null };
+      for (const volumes of [
+        [4, 4],
+        [4, 0]
+      ])
+        for (const b of several(homes, [shed, { ...shed, stories: null }], { volumes }))
+          expect(planningOf(b, spreads)).toMatchObject({
+            ...{ floor: null, isUnshared: false, flags, why: 'no-floor-of-it' }
+          });
+    });
+
+    it('is shared where one names housing or states a home, and is that of a building alone', () => {
+      const offices = { uses: 'office' };
+      const housing = (buildings: MadeBuilding[]) =>
+        several(columns, buildings).map((b) => planningOf(b, spreads).floor?.byUse.housing);
+      expect(housing([offices, { uses: 'housing' }])).toEqual([undefined, 80_000]);
+      expect(housing([offices, { ...offices, homes: 30 }])).toEqual([20_000, 60_000]);
+      expect(housing([offices])).toEqual([80_000]);
+    });
+  });
+
   it('shares the parking over all the buildings, apart from the uses', () => {
     const two = several({ 'floorAreaAfter:housing': 400_000, 'floorAreaAfter:parking': 40_000 }, [
       homes,

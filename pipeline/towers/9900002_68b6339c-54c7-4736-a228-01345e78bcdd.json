@@ -46,14 +46,6 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52981.62,29055.29],"angle":36.3},
-  "replaces": [
-    {
-      "bid": "2e499422-7406-485b-b02c-80e8442bf9af",
-      "alsoOn": [
-        "9900200"
-      ]
-    }
-  ],
   "shape": {
     "solids": [
       {"name":"hall, ground floor","box":[-20,-101,0,26.4,100,4.6]},
@@ -532,8 +524,8 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The long hall with its roof ridges, arcades, front pavilion, roof sign and clock tower is plainly the building. Patches 1 and 4 are the scaffolding and work decks round the tower in 2023, gone in the 2025 photo; patches 2 and 3 are small sunken equipment wells in the roof that the model fills.",
+    "date": "2026-12-30",
+    "why": "The Ferry Building with its stepped clock tower, belfry and lantern, the long ridged roofs, arcades, front pavilion and roof sign, plainly nearer than today's block. Patches 1 and 4 are the scaffolding of 2023, gone in the photo of 2025; 2 and 3 are two small sunken plant wells on the roof that nobody would miss.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
@@ -547,8 +539,8 @@
           7.09
         ],
         "named": {
-          "share": 0.95,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.95
         }
       },
       {
@@ -581,30 +573,30 @@
           4.09
         ],
         "named": {
-          "share": 0.76,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.76
         }
       }
     ],
     "hashes": {
-      "shape": "04fba4006c8134adf5fd66bbf2d879be72b25f60c247be0f04cb943a9a7c8a9a",
+      "shape": "b2d7d8b6ceb9d99e512413386f9891e408f1df638887f0623c61d5fa84eb8830",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c3b890f7d3709aa6614f2195a8dade66f0bb83154f42f5b8f5d864c884993841"
+      "points": "e186684c638b12ae69008eb07b3efff939b54c435927bcd6b42596af0a27495a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "04fba4006c8134adf5fd66bbf2d879be72b25f60c247be0f04cb943a9a7c8a9a",
-      "today": "f7abdd4b7039790192d1e74acd21d342c796647b88a9303b78eea20067f057e3",
-      "points": "c3b890f7d3709aa6614f2195a8dade66f0bb83154f42f5b8f5d864c884993841",
+      "shape": "b2d7d8b6ceb9d99e512413386f9891e408f1df638887f0623c61d5fa84eb8830",
+      "today": "d78a9f5091b361c5d10d33d4c285a2ed564a1b77a33c9af7d085054058e1db02",
+      "points": "e186684c638b12ae69008eb07b3efff939b54c435927bcd6b42596af0a27495a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1449511,
+    "points": 1448412,
     "trees": null,
     "today": {
-      "wallM": 0.985,
-      "roofM": 1.349,
-      "triangles": 836
+      "wallM": 1.122,
+      "roofM": 1.441,
+      "triangles": 380
     },
     "model": {
       "wallM": 0.618,

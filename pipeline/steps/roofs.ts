@@ -3,9 +3,10 @@
 // (docs/dev/roof-fits.md).
 // Per 500 m LiDAR tile: the point stream (sfh_lidar.roofpoints) writes the points and the eave
 // measures, roofer reconstructs the footprints moved onto the LiDAR, sfh_lidar.roofjson decodes its
-// solids back into the footprint's frame, and each fit goes down the ladder (fit-solid.ts). The
-// tile's points and roofer output are kept under the shared cache's roofs-work, keyed by what they
-// are made from, so a rerun resumes and tuning the acceptance values does not rerun roofer.
+// solids back into the footprint's frame, and each fit goes down the ladder (fit-solid.ts). Each
+// tile's points, roofer output and rows are kept in a folder of its own under the shared cache's
+// roofs-work, keyed by what that tile is made from, so a run makes only the tiles that changed and
+// tuning the acceptance values does not rerun roofer.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -18,19 +19,23 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  utimesSync,
   writeFileSync,
   writeSync
 } from 'node:fs';
+import { findPackageJSON } from 'node:module';
 import { cpus, tmpdir, totalmem } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { BOXES } from '../boxes-config.js';
-import { sharedCache } from '../lib/cache-root.js';
+import { sharedCache, type SharedCache } from '../lib/cache-root.js';
 import { openDuck, type Duck } from '../lib/duck.js';
-import { BOXES_ID, boxesLockProblem, entryHash } from '../lib/lidar/artifact.js';
+import { withKeyLock } from '../lib/key-lock.js';
+import { BOXES_ID, boxesLockProblem } from '../lib/lidar/artifact.js';
 import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic.js';
 import { uvRun } from '../lib/lidar/python.js';
 import {
   canonicalJson,
+  entryHash,
   isCommittedLock,
   readLock,
   verifyRaw,
@@ -38,6 +43,7 @@ import {
   type Lock,
   type LockEntry
 } from '../lib/lock.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeDerivedFile } from '../lib/raw.js';
 import {
   ROOF_FITS_FILES,
@@ -50,6 +56,7 @@ import {
   rooferPinSha256
 } from '../lib/roofs/artifact.js';
 import {
+  candidatesNdjson,
   roofCandidates,
   writeCandidatesNdjson,
   type RoofCandidate
@@ -102,6 +109,10 @@ export interface RoofsDeps {
   ): Promise<{ code: number }>;
   /** sfh_lidar.roofjson with these arguments. */
   runRoofjson(args: string[]): Promise<void>;
+  /** The buildings to fit and their render boxes. */
+  candidates: typeof candidatesAndBoxes;
+  /** The version of a package that is installed for this code. */
+  versionOf(name: string): string;
 }
 
 export interface RoofsCommandOpts {
@@ -132,6 +143,13 @@ async function python(module: string, args: string[]): Promise<void> {
 
 const defaultDeps: RoofsDeps = {
   ensureRoofer,
+  candidates: (o) => candidatesAndBoxes(o),
+  versionOf: (name) =>
+    (
+      JSON.parse(readFileSync(findPackageJSON(name, import.meta.url)!, 'utf8')) as {
+        version: string;
+      }
+    ).version,
   runPoints: (args) => python('sfh_lidar.roofpoints', args),
   runRoofjson: (args) => python('sfh_lidar.roofjson', args),
   runRoofer: (bin, args, env, log) =>
@@ -408,24 +426,19 @@ const emptyTally = (): Tally => ({
   fittedBoxesErrors: []
 });
 
-/** One candidate's verdict into the tally. */
-function tallyVerdict(
-  t: Tally,
-  v: FitVerdict,
-  s: StreamStats | undefined,
-  boxesError: RoofErrorResult
-): void {
+/** One candidate's row into the tally. */
+function tallyRow(t: Tally, r: Row): void {
   const { counts } = t;
   counts['roofs.candidates']++;
-  counts['roofs.canopy_dropped'] += s?.canopy_dropped ?? 0;
-  if (v.status === 'fitted') {
+  counts['roofs.canopy_dropped'] += Number(r.canopy_dropped ?? 0);
+  if (r.status === 'fitted') {
     counts['roofs.fitted']++;
-    counts[`roofs.fitted.rung.${v.rung}`]++;
-    counts[`roofs.fitted.accepted.${v.accepted}`]++;
-    counts['roofs.triangles'] += v.mesh.indices.length / 3;
-    t.fittedErrors.push(v.error.rmseM);
-    if (Number.isFinite(boxesError.rmseM)) t.fittedBoxesErrors.push(boxesError.rmseM);
-  } else counts[`roofs.fallback.${v.reason}`]++;
+    counts[`roofs.fitted.rung.${r.rung}`]++;
+    counts[`roofs.fitted.accepted.${r.accepted_by}`]++;
+    counts['roofs.triangles'] += Number(r.triangles);
+    t.fittedErrors.push(Number(r.roof_error_m));
+    if (r.boxes_error_m !== null) t.fittedBoxesErrors.push(Number(r.boxes_error_m));
+  } else counts[`roofs.fallback.${r.reason}`]++;
 }
 
 /** The tally's counts with their medians, by key. */
@@ -508,6 +521,8 @@ async function fitsLockProblem(
   if (!existsSync(o.lockPath))
     return { problem: `no ${o.lockPath}: run npm run pipeline -- fetch first` };
   const lock = readLock(o.lockPath);
+  const refused = outlinesRefusal(lock, o.byName);
+  if (refused) return { problem: refused };
   if (!lock.sources.some((s) => s.id === BOXES_ID))
     return { problem: `no ${BOXES_ID} artifact: run npm run pipeline -- boxes` };
   const boxesProblem = boxesLockProblem(lock);
@@ -519,7 +534,7 @@ async function fitsLockProblem(
 }
 
 /** The candidates (loadSolidsDb's buildings) and their render boxes. */
-async function candidatesAndBoxes(
+export async function candidatesAndBoxes(
   o: Pick<RoofsCommandOpts, 'lockPath' | 'rawDir' | 'byName' | 'repoRoot' | 'fixture' | 'sample'>
 ): Promise<{ candidates: RoofCandidate[]; boxes: Map<string, Box[]> }> {
   const db = await loadSolidsDb({
@@ -547,54 +562,91 @@ function missingLidarTiles(candidates: RoofCandidate[], lidarTiles: Map<string, 
   return tiles.filter((t) => !lidarTiles.has(t) || !existsSync(lidarTiles.get(t)!));
 }
 
-/** What a tile's points and roofer output are made from: the key of their folder. */
-async function streamKey(
-  o: RoofsCommandOpts,
-  candidatesNdjson: string,
-  rasterLock: ReturnType<typeof readRasterLock>
-): Promise<string> {
+/**
+ * The folder of a tile's points and roofer output, `roofs-work/tiles/<tx_ty>-<key>`: the key is
+ * what they are made from. The point stream reads the tile's candidates, the points of its window
+ * and, under canopy filter nir, the photo of its window; roofer reads what the stream wrote. So
+ * another tile's buildings change nothing here.
+ */
+export async function tileFolders(
+  o: Pick<RoofsCommandOpts, 'repoRoot'>,
+  roofsWork: string,
+  rasterLock: Lock | null
+): Promise<(tile: string, candidates: readonly RoofCandidate[]) => string> {
   const entry = (id: string) => rasterLock?.sources.find((s) => s.id === id);
   const nir = ROOF_FITS.canopyFilter === 'nir';
-  return sha256(
-    canonicalJson({
-      schema: 1,
-      stream: {
-        sizeM: BOXES.tileSizeM,
-        padM: ROOF_FITS.pointsPadM,
-        topCellM: ROOF_FITS.topCellM,
-        topBandM: ROOF_FITS.topBandM,
-        canopy: ROOF_FITS.canopyFilter,
-        nir: nir ? ROOF_FITS.nir : null,
-        vegFrac: BOXES.vegFracMin,
-        vegKeepAboveM: BOXES.vegKeepAboveM,
-        eaveSearchM: ROOF_FITS.eaveSearchM,
-        facadeBandM: ROOF_FITS.facadeBandM
-      },
-      lidar: entryHash(entry(LIDAR_ID)),
-      imagery: nir ? entryHash(entry(IMAGERY_ID)) : '',
-      candidates: sha256(candidatesNdjson),
-      python: await roofPointsCodeHash(o.repoRoot),
-      roofer: rooferPinSha256(),
-      complexity: [ROOF_FITS.complexityFactor, ROOF_FITS.simplerComplexityFactor],
-      // roofer's options (paths, factor and jobs stand in): a new option reruns roofer.
-      rooferOptions: rooferArgs({
-        pointsDir: '',
-        footprints: '',
-        outDir: '',
-        complexityFactor: 0,
-        jobs: 0
-      })
+  const shared = {
+    schema: 2,
+    stream: {
+      sizeM: BOXES.tileSizeM,
+      padM: ROOF_FITS.pointsPadM,
+      topCellM: ROOF_FITS.topCellM,
+      topBandM: ROOF_FITS.topBandM,
+      canopy: ROOF_FITS.canopyFilter,
+      nir: nir ? ROOF_FITS.nir : null,
+      vegFrac: BOXES.vegFracMin,
+      vegKeepAboveM: BOXES.vegKeepAboveM,
+      eaveSearchM: ROOF_FITS.eaveSearchM,
+      facadeBandM: ROOF_FITS.facadeBandM
+    },
+    lidar: entryHash(entry(LIDAR_ID)),
+    imagery: nir ? entryHash(entry(IMAGERY_ID)) : '',
+    python: await roofPointsCodeHash(o.repoRoot),
+    roofer: rooferPinSha256(),
+    complexity: [ROOF_FITS.complexityFactor, ROOF_FITS.simplerComplexityFactor],
+    // roofer's options (paths, factor and jobs stand in): a new option reruns roofer.
+    rooferOptions: rooferArgs({
+      pointsDir: '',
+      footprints: '',
+      outDir: '',
+      complexityFactor: 0,
+      jobs: 0
     })
-  ).slice(0, 16);
+  };
+  return (tile, candidates) => {
+    const key = sha256(
+      canonicalJson({ ...shared, tile, candidates: sha256(candidatesNdjson(candidates)) })
+    );
+    return join(roofsWork, 'tiles', `${tile}-${key.slice(0, 16)}`);
+  };
+}
+
+/** A tile's rows as an earlier run left them, or null when they were made from anything else. */
+function keptRows(folder: string, key: string): Row[] | null {
+  const file = join(folder, 'rows.json');
+  if (!existsSync(file)) return null;
+  const kept = JSON.parse(readFileSync(file, 'utf8')) as { key: string; rows: Row[] };
+  return kept.key === key ? kept.rows : null;
+}
+
+function keepRows(folder: string, key: string, rows: Row[]): void {
+  const tmp = join(folder, `rows.json.${process.pid}.tmp`);
+  writeFileSync(tmp, JSON.stringify({ key, rows }));
+  renameSync(tmp, join(folder, 'rows.json'));
+}
+
+/** Set a tile folder's time to now: a folder that no run has used for long can be told by its age. */
+function markUsed(folder: string): void {
+  const now = new Date();
+  utimesSync(folder, now, now);
+}
+
+/** A tile and the eight around it: its padded window reaches into them. */
+function around(tile: string): string[] {
+  const [tx, ty] = tile.split('_').map(Number);
+  return [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => `${tx + dx}_${ty + dy}`));
 }
 
 /**
  * Refuse without a current building-boxes entry, a roofer install, the candidates' LiDAR tiles
- * and (canopyFilter nir) their photo tiles; fit every candidate a batch of tiles at a time; write
+ * and (canopyFilter nir) their photo tiles; take the rows of each tile that did not change, fit the
+ * others a batch of tiles at a time (with --force, judge every tile's fits again); write
  * fits.parquet (one row a candidate, by bid) beside inputs.json and replace the lock's
  * building-roof-fits entry. Prints one line a count, the bytes and seconds, then `roofs: complete`.
  * When a roofer run failed on any tile: the counts, the failed tiles and where fits.parquet was
  * kept for inspection, exit 1, and no lock entry (so no index record either); a rerun retries them.
+ * One run at a time holds the tiles of the shared cache (`roofs-work/tiles.lock`, taken over from a
+ * run that is dead): a second one stops at once, exit 1.
  */
 export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
@@ -628,17 +680,61 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
   const rasterLock = readRasterLock(
     o.lidarLockPath ?? (o.byName ? LIDAR_LOCK.fixture : LIDAR_LOCK.live)
   );
-  const lidarTiles = lidarTilesOf(rasterLock, o.rawDir, o.byName);
-  const photoTiles = imageryTilesOf(rasterLock, o.rawDir, o.byName);
-  const nir = ROOF_FITS.canopyFilter === 'nir';
-  if (nir && !rasterLock?.sources.some((s) => s.id === IMAGERY_ID)) {
+  if (ROOF_FITS.canopyFilter === 'nir' && !rasterLock?.sources.some((s) => s.id === IMAGERY_ID)) {
     err(
       `canopyFilter nir needs the ${IMAGERY_ID} photos: run npm run pipeline -- fetch --only ${IMAGERY_ID}`
     );
     return 1;
   }
 
-  const { candidates, boxes } = await candidatesAndBoxes(o);
+  const lockFile = join(cache.roofsWork, 'tiles.lock');
+  let held: string | null = null;
+  try {
+    return await withKeyLock(
+      lockFile,
+      () => fitTiles(o, { out, err, deps, t0, lock, cache, roofer, rasterLock }),
+      {
+        onWait: (h) => {
+          held = `pid ${h.pid} on ${h.host}, since ${h.startedAt}`;
+          throw new Error(held);
+        }
+      }
+    );
+  } catch (e) {
+    if (held === null) throw e;
+    err(
+      `roofs: another run holds the tiles (${held}): wait for it and run again; ` +
+        `if that process is no roofs run, delete ${lockFile}`
+    );
+    return 1;
+  }
+}
+
+/** What roofsCommand has checked and found before it takes the tiles. */
+interface RoofsRun {
+  out: (line: string) => void;
+  err: (line: string) => void;
+  deps: RoofsDeps;
+  t0: number;
+  lock: Lock;
+  cache: SharedCache;
+  roofer: { bin: string; env: Record<string, string> };
+  rasterLock: Lock | null;
+}
+
+/**
+ * The run itself, while it holds the tiles. The point stream and roofer write to a folder of this
+ * run's own (`roofs-work/runs/`), and only what is whole is moved from there to the tiles: a
+ * process that outlives its run writes where no other run reads.
+ */
+async function fitTiles(
+  o: RoofsCommandOpts,
+  { out, err, deps, t0, lock, cache, roofer, rasterLock }: RoofsRun
+): Promise<number> {
+  const lidarTiles = lidarTilesOf(rasterLock, o.rawDir, o.byName);
+  const photoTiles = imageryTilesOf(rasterLock, o.rawDir, o.byName);
+  const nir = ROOF_FITS.canopyFilter === 'nir';
+  const { candidates, boxes } = await deps.candidates(o);
   const tiles = [...new Set(candidates.map((c) => `${c.tx}_${c.ty}`))].sort();
   const missing = missingLidarTiles(candidates, lidarTiles);
   if (missing.length > 0) {
@@ -648,8 +744,9 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
     );
     return 1;
   }
+  const photosRead = nir ? [...new Set(tiles.flatMap(around))].sort() : [];
   const missingPhotos = nir
-    ? tiles.filter((t) => photoTiles.has(t) && !existsSync(photoTiles.get(t)!))
+    ? photosRead.filter((t) => photoTiles.has(t) && !existsSync(photoTiles.get(t)!))
     : [];
   if (missingPhotos.length > 0) {
     err(
@@ -659,15 +756,6 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
     return 1;
   }
 
-  const candidatesText = candidates.map((c) => JSON.stringify(c) + '\n').join('');
-  const key = await streamKey(o, candidatesText, rasterLock);
-  const keyDir = join(cache.roofsWork, key);
-  mkdirSync(keyDir, { recursive: true });
-  const candidatesFile = join(keyDir, 'candidates.ndjson');
-  if (!existsSync(candidatesFile) || readFileSync(candidatesFile, 'utf8') !== candidatesText)
-    writeCandidatesNdjson(candidatesFile, candidates);
-  const nirConfig = join(keyDir, 'nir.json');
-  if (nir) writeFileSync(nirConfig, JSON.stringify(ROOF_FITS.nir));
   const photos = imageryPlanes(
     cache.roofsWork,
     rasterLock?.sources.find((e) => e.id === IMAGERY_ID)
@@ -676,28 +764,95 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
   const failedTiles = new Set<string>();
   const mosaic = openLidarMosaic(lidarTiles) as LidarMosaic;
   const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-'));
+  // The folders of dead runs: none is alive while this one holds the tiles.
+  const runs = join(cache.roofsWork, 'runs');
+  rmSync(runs, { recursive: true, force: true, maxRetries: 5 });
+  mkdirSync(runs, { recursive: true });
+  const runDir = mkdtempSync(join(runs, `${process.pid}-`));
   const tally = emptyTally();
   const rows: Row[] = [];
+  /** The points of the batch after this one: the stream runs while roofer does. */
+  let points: Promise<void> = Promise.resolve();
   try {
     const byTile = new Map<string, RoofCandidate[]>();
     for (const c of candidates) {
       const t = `${c.tx}_${c.ty}`;
-      byTile.set(t, [...(byTile.get(t) ?? []), c]);
+      const list = byTile.get(t);
+      if (list) list.push(c);
+      else byTile.set(t, [c]);
     }
-    for (let at = 0; at < tiles.length; at += BATCH_TILES) {
-      const batch = tiles.slice(at, at + BATCH_TILES);
+    const folderFor = await tileFolders(o, cache.roofsWork, rasterLock);
+    const folders = new Map(tiles.map((t) => [t, folderFor(t, byTile.get(t)!)]));
+    mkdirSync(join(cache.roofsWork, 'tiles'), { recursive: true });
+    // What a tile's rows are made from beside its folder: the code that decodes and judges the
+    // fits, with its settings, the survey they are judged by and the boxes they are held against.
+    const judged = {
+      schema: 1,
+      code: await roofFitsCodeHash(o.repoRoot),
+      earcut: deps.versionOf('earcut'),
+      lidar: entryHash(rasterLock?.sources.find((s) => s.id === LIDAR_ID))
+    };
+    const rowsKeys = new Map(
+      tiles.map((t) => [
+        t,
+        sha256(
+          canonicalJson({
+            ...judged,
+            folder: basename(folders.get(t)!),
+            boxes: sha256(JSON.stringify(byTile.get(t)!.map((c) => boxes.get(c.bid) ?? [])))
+          })
+        )
+      ])
+    );
+    const todo: string[] = [];
+    for (const t of tiles) {
+      const kept = o.force ? null : keptRows(folders.get(t)!, rowsKeys.get(t)!);
+      if (kept) {
+        for (const r of kept) rows.push(r);
+        markUsed(folders.get(t)!);
+      } else todo.push(t);
+    }
+    // stats.ndjson is the last file of the stream, in a folder that is moved whole.
+    const hasPoints = (t: string) => existsSync(join(folders.get(t)!, 'stats.ndjson'));
+    /** The tiles that the stream finished, from this run's folder; one that is there is kept. */
+    const takePoints = (batch: string[]): void => {
+      for (const t of batch) {
+        const made = join(runDir, basename(folders.get(t)!));
+        if (hasPoints(t) || !existsSync(join(made, 'stats.ndjson'))) continue;
+        rmSync(folders.get(t)!, { recursive: true, force: true });
+        renameSync(made, folders.get(t)!);
+      }
+    };
+    const isMade = (t: string) => hasPoints(t) && existsSync(join(folders.get(t)!, 'detailed'));
+    const made = todo.filter(isMade);
+    out(
+      `roofs: ${tiles.length} tiles: ${tiles.length - todo.length} unchanged, ` +
+        `${made.length} to judge again, ${todo.length - made.length} to fit`
+    );
+    const candidatesDir = join(work, 'candidates');
+    mkdirSync(candidatesDir);
+    const candidatesOf = (t: string) => join(candidatesDir, `${t}.ndjson`);
+    for (const t of todo) writeCandidatesNdjson(candidatesOf(t), byTile.get(t)!);
+    const nirConfig = join(work, 'nir.json');
+    if (nir) writeFileSync(nirConfig, JSON.stringify(ROOF_FITS.nir));
+
+    const streamPoints = async (batch: string[]): Promise<void> => {
+      const needed = batch.filter((t) => !hasPoints(t));
+      if (needed.length === 0) return;
       if (nir)
-        for (const t of batch) {
+        for (const t of new Set(needed.flatMap(around))) {
           const file = photoTiles.get(t);
           if (file) photos.ensure(t, file);
         }
-      await deps.runPoints([
+      const args = [
         '--candidates',
-        candidatesFile,
+        candidatesDir,
         '--tiles',
-        batch.join(','),
+        needed.join(','),
+        '--folders',
+        needed.map((t) => basename(folders.get(t)!)).join(','),
         '--out',
-        keyDir,
+        runDir,
         '--cache',
         cache.ept,
         '--size',
@@ -721,10 +876,29 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
         String(ROOF_FITS.facadeBandM),
         '--jobs',
         String(POINTS_JOBS)
-      ]);
+      ];
+      try {
+        await deps.runPoints(args);
+      } finally {
+        takePoints(needed);
+      }
+    };
+
+    // The tiles that have roofer's output first, so that every later batch fills the stream.
+    const order = [...made, ...todo.filter((t) => !made.includes(t))];
+    const batches: string[][] = [];
+    for (let at = 0; at < order.length; at += BATCH_TILES)
+      batches.push(order.slice(at, at + BATCH_TILES));
+    if (batches.length > 0) points = streamPoints(batches[0]);
+    let doneTiles = 0;
+    for (const [i, batch] of batches.entries()) {
+      await points;
+      points = i + 1 < batches.length ? streamPoints(batches[i + 1]) : Promise.resolve();
+      points.catch(() => {}); // told by the next batch's await
       for (const t of batch) {
         const tileCands = byTile.get(t)!;
-        const tileDir = join(keyDir, t);
+        const tileDir = folders.get(t)!;
+        const tileRows: Row[] = [];
         const stats = new Map(
           readLines(join(tileDir, 'stats.ndjson')).map((l) => {
             const s = JSON.parse(l) as StreamStats;
@@ -738,8 +912,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
         ): Promise<string | null> => {
           const dir = join(tileDir, name);
           if (existsSync(dir)) return dir;
-          const tmp = `${dir}.tmp`;
-          rmSync(tmp, { recursive: true, force: true });
+          const tmp = join(runDir, `${basename(tileDir)}-${name}`);
           mkdirSync(tmp, { recursive: true });
           const args = rooferArgs({
             pointsDir: join(tileDir, 'points.laz'),
@@ -774,7 +947,7 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
             '--in',
             dir,
             '--candidates',
-            candidatesFile,
+            candidatesOf(t),
             '--lod',
             lod,
             '--out',
@@ -819,17 +992,12 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
         });
         let fewer = new Map<string, DecodedFit>();
         if (needing.length > 0) {
-          const bids = needing.map((c) => c.bid);
-          const fewerDir = join(tileDir, 'fewer-planes');
-          const bidsFile = join(tileDir, 'fewer-planes.bids.json');
-          if (
-            existsSync(fewerDir) &&
-            (!existsSync(bidsFile) || readFileSync(bidsFile, 'utf8') !== JSON.stringify(bids))
-          )
-            rmSync(fewerDir, { recursive: true, force: true });
+          // An earlier run's output counts only when roofer read these very footprints.
+          const text = footprintsGeojson(needing);
           const footprints = join(tileDir, 'fewer-planes.geojson');
-          writeFileSync(footprints, footprintsGeojson(needing));
-          writeFileSync(bidsFile, JSON.stringify(bids));
+          if (!existsSync(footprints) || readFileSync(footprints, 'utf8') !== text)
+            rmSync(join(tileDir, 'fewer-planes'), { recursive: true, force: true });
+          writeFileSync(footprints, text);
           const dir = await rooferRun(
             'fewer-planes',
             footprints,
@@ -839,38 +1007,39 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
           for (const c of needing) verdicts.set(c.bid, verdictOf(c, fewer.get(c.bid) ?? null));
         }
         for (const c of tileCands) {
-          const v = verdicts.get(c.bid)!;
-          const s = stats.get(c.bid);
-          const { boxes: boxesError } = contexts.get(c.bid)!;
-          rows.push(
+          tileRows.push(
             rowOf(
               c,
-              s,
-              v,
+              stats.get(c.bid),
+              verdicts.get(c.bid)!,
               {
                 detailed: detailed.get(c.bid) ?? null,
                 fewerPlanes: fewer.get(c.bid) ?? null,
                 simpler: simpler.get(c.bid) ?? null
               },
-              boxesError
+              contexts.get(c.bid)!.boxes
             )
           );
-          tallyVerdict(tally, v, s, boxesError);
         }
+        if (!failedTiles.has(t)) keepRows(tileDir, rowsKeys.get(t)!, tileRows);
+        markUsed(tileDir);
+        for (const r of tileRows) rows.push(r);
       }
-      out(`roofs: tiles ${Math.min(at + BATCH_TILES, tiles.length)} of ${tiles.length}`);
+      doneTiles += batch.length;
+      out(`roofs: tiles ${doneTiles} of ${todo.length}`);
     }
+    for (const r of rows) tallyRow(tally, r);
     const counts = tallyCounts(tally);
     const fitsFile = await writeFitsParquet(rows, work);
     if (failedTiles.size > 0) {
       // Kept for inspection, never locked or indexed: a rerun retries the failed tiles.
-      const kept = join(keyDir, 'fits.parquet');
+      const kept = join(cache.roofsWork, 'fits.parquet');
       copyFileSync(fitsFile, kept);
       for (const k of Object.keys(counts).sort()) out(`${k} ${counts[k]}`);
       const failed = [...failedTiles].sort();
       err(
         `roofs: roofer failed on ${failed.length} tile${failed.length === 1 ? '' : 's'}: ` +
-          `${failed.join(', ')} (logs: roofer-*.log in each tile's folder under ${keyDir}); ` +
+          `${failed.join(', ')} (logs: roofer-*.log in each tile's folder under ${join(cache.roofsWork, 'tiles')}); ` +
           `wrote ${kept} for inspection; nothing locked: rerun to retry them`
       );
       return 1;
@@ -892,7 +1061,9 @@ export async function roofsCommand(o: RoofsCommandOpts): Promise<number> {
     out('roofs: complete');
     return 0;
   } finally {
+    await points.catch(() => {});
     rmSync(work, { recursive: true, force: true });
+    rmSync(runDir, { recursive: true, force: true });
   }
 }
 
@@ -955,8 +1126,9 @@ export async function roofsFixtureCommand(o: RoofsFixtureOpts): Promise<number> 
     let v = acceptFit(fits, ctx);
     const fewerPlanes = entry?.fewerPlanes ?? null;
     if (v.status === 'fallback' && v.needsFewerPlanes) v = acceptFit({ ...fits, fewerPlanes }, ctx);
-    rows.push(rowOf(c, undefined, v, { ...fits, fewerPlanes }, boxesError));
-    tallyVerdict(tally, v, undefined, boxesError);
+    const row = rowOf(c, undefined, v, { ...fits, fewerPlanes }, boxesError);
+    rows.push(row);
+    tallyRow(tally, row);
   }
   const counts = tallyCounts(tally);
   const work = mkdtempSync(join(tmpdir(), 'sfh-roofs-fixture-'));

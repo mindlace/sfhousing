@@ -55,15 +55,15 @@ A version nobody has called for 14 days is cleared when another is made, and a c
 
 ## The limits
 
-| what                  | limit                                      | past it                                                    |
-| --------------------- | ------------------------------------------ | ---------------------------------------------------------- |
-| a worker's one answer | 60 s of processor time, 180 s by the clock | the worker is stopped, and the command says so with code 2 |
-| a worker's memory     | 1 GB while it works, 0.9 GB after it       | stopped, or replaced before the next answer                |
-| making the city       | 600 s                                      | stopped                                                    |
-| points kept in memory | 3 GB a server                              | the ones used longest ago go                               |
-| meshes of today kept  | 50 buildings a server                      | the ones used longest ago go                               |
-| first drafts kept     | 1,000 buildings a server                   | the ones used longest ago go                               |
-| a shape file          | 16 MB                                      | refused                                                    |
+| what                  | limit                                      | past it                                                                  |
+| --------------------- | ------------------------------------------ | ------------------------------------------------------------------------ |
+| a worker's one answer | 60 s of processor time, 180 s by the clock | the worker is stopped, and the command says so with code 2               |
+| a worker's memory     | 1 GB while it works, 0.9 GB after it       | stopped, or replaced before the next answer (`score-stale`: from 0.8 GB) |
+| making the city       | 600 s                                      | stopped                                                                  |
+| points kept in memory | 3 GB a server                              | the ones used longest ago go                                             |
+| meshes of today kept  | 50 buildings a server                      | the ones used longest ago go                                             |
+| first drafts kept     | 1,000 buildings a server                   | the ones used longest ago go                                             |
+| a shape file          | 16 MB                                      | refused                                                                  |
 
 A server has three workers. The mesh check, the slowest thing they do, takes a median of 0.13 s, and 22 s for the slowest good file (`4d399567`, the transit centre). **Two limits**, because each stops another fault. A loop without an end uses up its 60 s of processor time however busy the machine is, and a sound check never does, since it is not charged for waiting: the same file takes 37 to 43 s by the clock when the machine is full. A check that waits for something that never comes uses no processor time, and the 180 s stop that one.
 
@@ -153,7 +153,7 @@ What a `WALL OFF` line is worth was read blind, on buildings that the numbers we
 
 **Several numbers in one argument** count as many, in `ask`, `walls` and the options that take numbers: zsh does not split a variable, so `ask $ID height $p` gives `10 20` as one. An id and the folder of `--work` are never split.
 
-**The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey, moved on to the mapped footprint. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
+**The evidence.** `evidence` in an answer names what it rests on. There is one kind today, `lidar`: the 2023 survey. A building's shift is 0 since the outlines stand at the survey ([outlines.md](outlines.md)), so the points are where they were measured. The City's photos are only drawn, never measured. Each answer has the `count` of points it rests on, and `null` where none tells it. A building that the survey does not cover is still checked: `try` says `no survey evidence (LiDAR)` in place of the measures.
 
 ## A packet to judge a model by
 
@@ -183,8 +183,10 @@ It takes its turns in [the line](#the-line) as `try` does, and gives them back w
 
 `scripts/assay score <id>… | --all | --stale [--dry-run]` holds today's shape and the file's to the same points and writes what it finds into the file's `comparison`, which decides whether the model is drawn ([the comparison](towers.md#the-comparison)). For a building with no shape file it prints today's shape alone.
 
-- The worker is asked twice. `score-hold` tells whether the comparison is out of date and which places the review lists, the trees apart; `score-write` takes the measures, works out the hashes and writes the file, or with `--dry-run` only gives the line.
-- `--stale` skips what is in date. For the others it prints why, then measures them.
+- For each file the worker is asked twice. `score-hold` tells which places the review lists, the trees apart; `score-write` takes the measures, works out the hashes and writes the file, or with `--dry-run` only gives the line.
+- `--stale` skips what is in date. For the others it prints why, then `<n> to score`, then measures them. The client asks once for all of them (`score [<id>…] --why`, its own word), and the server asks a worker about 50 files at a time (`score-stale`): all of the city's in one ask pass 1 GB. A batch at which the worker passes a limit or ends is asked again in halves, down to one file. A file that cannot be asked about is told as an error, the others are scored, and the exit code is 1: the worker failed at it alone, it does not parse, its name is not the one its building and lots make, or another file has or replaces its building. After 8 files in a row at which the worker fails, the rest are not asked about, which is told.
+- **The plain shapes.** A comparison is held to the shape that `solids` makes of the building and of those it replaces. The workers take these from the store that `solids` keeps, `kept/solids/` in the shared cache, under the same keys ([Kept results](pipeline.md#kept-results)), and keep there what they had to make. For all 2,375 files `--stale` took 23 to 32 s with every shape kept and under 3 minutes with none. The server's log says how many were kept and made. None is made again to be checked: each run of `solids` does that. When a kept one is damaged, the message names its file: remove it and run the same command again.
+- **After a change of the code or the lock** a server that runs answers no more: the change gives another version, and that one's server reads its own copy. The copy's code gives the same keys as the worktree's.
 - **Trees.** Where the review excuses any, the places are found on the shape and the cloud that `review` has (`commands/trees.rs`), and the points over them are taken out (`without_places`, `rust/measure`). The cloud without them is made anew and not kept. A tree that is not found again is an error: exit 1.
 - `try` measures by the same code but leaves nothing out: whoever makes a model has no review of it.
 

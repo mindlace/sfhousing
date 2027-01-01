@@ -13,7 +13,7 @@
       "why": "The building touches the ones on both sides, so no points show these walls."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53565.62,23834.49],"angle":4.9},
+  "frame": {"crs":"EPSG:7131","origin":[53565.465,23834.882],"angle":4.9},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[8.6,-50.9],[9.6,50.9],[-8.6,50.9],[-9.6,-50.9]]},{"z":7.85},{"z":10.1,"outline":[[-0.75,-50.9],[0.2,50.9],[0.1,50.9],[-0.85,-50.9]]}]}
@@ -21,21 +21,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "21476649f64b5fefb8ac6d21feb3e67cc2e537b2a5fe3e15ce413c52031c376d",
-      "today": "8425646d78de996256976bd778203b8a7d92e6641de056bf711789ffb1b3f813",
-      "points": "d093a70ffb8f1c7941cf5791a05aa3f80ad9a8c6fc39f2f51e2c414d5f94393a",
+      "shape": "f82a5b4bfef6667b5ac80c865a739840f8f360e82f2410101827e994ba305bf2",
+      "today": "e183a6efb8256b48d8261fd1a3bc173f955d2306109ca4db79e7b7c1d3a3f6a8",
+      "points": "8fe8915448606571f7bf7b2a25a1ed31c9f49f02462e14dd887d42358f6907b1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 121598,
+    "points": 126172,
     "trees": null,
     "today": {
-      "wallM": 0.286,
-      "roofM": 0.535,
+      "wallM": 0.373,
+      "roofM": 0.505,
       "triangles": 24
     },
     "model": {
-      "wallM": 0.246,
-      "roofM": 0.115,
+      "wallM": 0.292,
+      "roofM": 0.142,
       "triangles": 20
     }
   }

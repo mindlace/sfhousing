@@ -21,9 +21,24 @@
       "what": "parapet thickness",
       "value": "0.5 m",
       "why": "read to the nearest half metre from the roof heights"
+    },
+    {
+      "what": "outer edge of the street terraces",
+      "value": "y 36.6",
+      "why": "the points are cut off at y 35.8; the photos show the planted edge near y 36.8"
+    },
+    {
+      "what": "street terraces below their decks",
+      "value": "solid to the ground",
+      "why": "the points show the tops only"
+    },
+    {
+      "what": "ledges over the drives",
+      "value": "0.4 m thick",
+      "why": "the points show their tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52667.941,25886.914],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52669.181,25886.594],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-98.2,18.4],[-34.6,-36.4],[11.2,-36.4],[11.2,-34.4],[20.8,-34.4],[20.8,-27.6],[26.4,-27.6],[26.4,-36.4],[75.3,-36.4],[75.3,13],[73.7,13],[73.7,17.8],[75.3,17.8],[75.3,27.7],[41,27.7],[41,23.2],[39.4,23.2],[39.4,27.7],[8.6,27.7],[8.6,23.2],[6.8,23.2],[6.8,27.1],[-91,27.1]],"holes":[[[-61.2,15.5],[-26.3,-15.8],[-2.9,-15.8],[-2.9,6.5],[-43.5,6.5],[-43.5,15.5]],[[18.4,-24.9],[29.2,-24.9],[29.2,15.5],[18.4,15.5]],[[50.6,-24.9],[63.6,-24.9],[63.6,6.3],[50.6,6.3]]]},{"z":20.8}]},
@@ -40,115 +55,124 @@
       {"name":"penthouse middle","box":[-2.9,9.3,20,4.2,16,24.3]},
       {"name":"penthouse north","levels":[{"z":20,"outline":[[59.1,8.9],[75.3,8.9],[75.3,12.8],[65.4,12.8],[65.4,21.1],[59.1,21.1]]},{"z":24.4}]},
       {"name":"penthouse east","box":[10.1,-34.4,20,20.8,-27,24.2]},
-      {"name":"penthouse east top","box":[10.1,-34.4,20,13.5,-27,26]}
+      {"name":"penthouse east top","box":[10.1,-34.4,20,13.5,-27,26]},
+      {"name":"street terrace 1","box":[-61.8,27,0,-41.7,36.6,5.4]},
+      {"name":"street terrace 2","box":[-30.8,27,0,19.7,36.6,5.4]},
+      {"name":"street terrace 3","box":[27.6,27,0,37.9,36.6,5.4]},
+      {"name":"street terrace 4","box":[48.1,27,0,74.3,36.6,5.4]},
+      {"name":"deck in the first notch","box":[6.7,23,0,8.7,27.8,5.3]},
+      {"name":"deck in the second notch","box":[39.3,23,0,41.1,28.8,5.3]},
+      {"name":"ledge over the first drive","box":[-41.8,27,4.9,-30.7,29,5.3]},
+      {"name":"ledge over the second drive","box":[19.6,27.5,4.9,27.7,28.8,5.3]},
+      {"name":"ledge over the third drive","box":[37.8,27.5,4.9,48.2,28.8,5.3]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The outline, the three courts with their raised decks, the notches in the long sides and the roof houses match the photo and the points. All five patches are trees in the west court; the red bits along the walls are balconies and shallow bays.",
+    "date": "2026-12-31",
+    "why": "The wedge with its three courts, the notch and drive, the penthouses and the planted street terraces all match the points and both photos; the patches are the trees in the big court and one on the street. Only balconies and a small slot near the tip are left out.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 300.19,
+        "areaM2": 319.88,
         "bounds": [
-          -34.96,
-          -11.21,
-          -8.22,
-          2.79
+          -39.48,
+          -11.27,
+          -8.48,
+          2.98
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 21.5,
+        "areaM2": 22.38,
         "bounds": [
-          -49.96,
-          7.04,
-          -45.67,
-          12.54
+          -49.98,
+          6.98,
+          -45.48,
+          12.48
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.38,
+        "areaM2": 9.38,
         "bounds": [
-          -41.46,
-          -1.46,
-          -36.92,
-          3.29
+          75.52,
+          -30.02,
+          78.02,
+          -26.02
         ],
         "named": {
-          "share": 0.97,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.81,
+        "areaM2": 18.19,
         "bounds": [
-          -47.46,
-          1.79,
-          -42.71,
-          6.29
+          -47.28,
+          1.73,
+          -42.73,
+          6.23
         ],
         "named": {
-          "share": 0.93,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.86
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.25,
+        "areaM2": 9.06,
         "bounds": [
-          -8.46,
-          -13.73,
-          -5.46,
-          -10.71
+          -8.48,
+          -13.77,
+          -5.48,
+          -10.74
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.89
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "6d844ee3a528e64de2a4272f282996199f7c6bdff59065629eecdd7b6017e489",
+      "shape": "54d1cafcda75aabe1ff8a549bb46b6cdb57351197b997b57b6192dc840b80acb",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "3a30f345d983a437d43596e628443e5e16cd6e499ee17e8a78f36cf75daa8e5e"
+      "points": "a023def11486fbf4af524ba8e8d79936068c6e68939a01a7f68ec4908b749c1c"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6d844ee3a528e64de2a4272f282996199f7c6bdff59065629eecdd7b6017e489",
-      "today": "2928ae6985dd091bd4e966f3dc5e94de7203a8f2debfae0f31de4b0ffbc6227a",
-      "points": "3a30f345d983a437d43596e628443e5e16cd6e499ee17e8a78f36cf75daa8e5e",
-      "trees": "6a63c727f5681dabf373e7d193d0769a307470e713665749a9d9829fe1173dc5"
+      "shape": "54d1cafcda75aabe1ff8a549bb46b6cdb57351197b997b57b6192dc840b80acb",
+      "today": "8566afc8a792c6e8d9a171b251e81a068e1bfb5856f199a4e4e1f46bb8fef8cb",
+      "points": "a023def11486fbf4af524ba8e8d79936068c6e68939a01a7f68ec4908b749c1c",
+      "trees": "23d4e3a4258b4d91251010dde0de2efe37f90e252ce7387521df9b94f0c2c358"
     },
-    "points": 918350,
+    "points": 1026497,
     "trees": {
       "places": 5,
-      "points": 58400
+      "points": 59894
     },
     "today": {
-      "wallM": 0.939,
-      "roofM": 0.77,
-      "triangles": 1408
+      "wallM": 2.2,
+      "roofM": 1.201,
+      "triangles": 1452
     },
     "model": {
-      "wallM": 0.293,
-      "roofM": 0.398,
-      "triangles": 406
+      "wallM": 0.286,
+      "roofM": 0.403,
+      "triangles": 540
     }
   }
 }

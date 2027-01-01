@@ -47,7 +47,7 @@ describe('the committed mini building-roof-fits artifact', () => {
 
   // b04's gable (12 to 16 m over a flat 12 m roof) is 2.45 m RMSE from the LiDAR with 17% of its
   // cells within 1 m: the roof-error test refuses it (roof_error) before the boxes are compared.
-  it('fits b01, b02, b06 and b13, and gives b04 and broad their reasons', async () => {
+  it('fits b01, b02, b06 and b13, and gives the others their reasons', async () => {
     const rows = await parquetRows(
       join(MINI_RAW, 'building-roof-fits/fits.parquet'),
       'bid, status, rung, reason'
@@ -58,7 +58,8 @@ describe('the committed mini building-roof-fits artifact', () => {
       { bid: 'b04', status: 'fallback', rung: null, reason: 'roof_error' },
       { bid: 'b06', status: 'fitted', rung: 'detailed', reason: null },
       { bid: 'b13', status: 'fitted', rung: 'detailed', reason: null },
-      { bid: 'broad', status: 'fallback', rung: null, reason: 'no_output' }
+      { bid: 'broad', status: 'fallback', rung: null, reason: 'no_output' },
+      { bid: 'city-0000007', status: 'fallback', rung: null, reason: 'no_output' }
     ]);
   });
 });

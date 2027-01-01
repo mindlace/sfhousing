@@ -23,7 +23,7 @@
       "why": "The points show four clusters on the front face and a cap above each, not the piers' section"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48218.938,27210.356],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[48218.856,27210.398],"angle":9},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-12,9.6],[12.6,9.6],[12.6,18.3],[-12,18.3]]},{"z":11.5}]},
@@ -52,21 +52,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "82cf312ce0f82b28dfe410671d2e04c8e9cc09af8bf4be5504e9f9e495e8f367",
-      "today": "945eb3df896148f8b9998866f4e3d2d5aca46678bcb6de5a7481173d9694c663",
-      "points": "9c68f55d0769bd39c367754cec5c11a4a32f6f0f084e797b51957190e0a5f239",
+      "shape": "4f40a6dad288e4787d2a46a7634e8376a4ba960417d9d2753d0a4198ed70787c",
+      "today": "5fc31d0c2303867f66aea8e541b9595f83f46b6130eab10887a493ac91f769c3",
+      "points": "fd6c017cf46e2fdc5d5fe57ccc082bca746fb2028ba9d82daa6a9da6acfcd3be",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 125604,
+    "points": 125705,
     "trees": null,
     "today": {
-      "wallM": 0.611,
-      "roofM": 0.106,
-      "triangles": 406
+      "wallM": 0.614,
+      "roofM": 0.122,
+      "triangles": 468
     },
     "model": {
-      "wallM": 0.238,
-      "roofM": 0.065,
+      "wallM": 0.254,
+      "roofM": 0.061,
       "triangles": 522
     }
   }

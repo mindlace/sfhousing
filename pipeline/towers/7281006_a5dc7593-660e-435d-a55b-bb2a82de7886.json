@@ -34,7 +34,7 @@
       "why": "The points show clear ground under the gap; the underside of the deck is not seen."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43276.975,22084.588],"angle":31.7},
+  "frame": {"crs":"EPSG:7131","origin":[43276.378,22085.381],"angle":31.7},
   "shape": {
     "solids": [
       {"name":"terrace","levels":[{"z":0,"outline":[[1.434,-24.866],[17.063,-12.873],[12.558,-7.002],[6.449,-11.69],[9.31,-15.419],[3.915,-19.558],[-10.391,-0.914],[8.809,13.818],[11,10.962],[7.113,7.979],[13.2,0.045],[20.975,6.011],[23.654,2.52],[28.731,6.416],[19.965,17.841],[16.633,15.284],[9.815,24.169],[4.658,20.212],[3.197,22.116],[-0.928,18.951],[1.933,15.222],[-4.811,10.048],[-7.672,13.776],[-11.797,10.611],[-10.336,8.707],[-20.412,0.976],[-22.543,3.752],[-25.954,1.135],[-21.267,-4.974],[-18.014,-2.478],[-16.188,-4.858],[-14.76,-3.763],[-9.342,-10.823],[-12.912,-13.563],[-8.529,-19.275],[-4.958,-16.536]]},{"z":3.8}]},
@@ -77,91 +77,91 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The terraces, stepped tall block, pavilion with hipped roof, walkway and long stair match the points and photo. Patches 1, 2 and 4 are trees; patch 3 is the walkway span that both photos show in place, so the model is right to draw it. The outer steps by the east terrace are left out, which is minor.",
+    "date": "2026-12-30",
+    "why": "The stepped hall, the terrace round the planted court, the hipped pavilion, the stair and the west walkway are the place of both photos. Patches 1, 2 and 4 are trees; patch 3 is the walkway's span, which both photos show and the survey lacked, so the model is right to draw it.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 40.19,
+        "areaM2": 39.88,
         "bounds": [
           15.72,
-          11.08,
+          11.11,
           22.72,
-          18.08
+          18.11
         ],
         "named": {
-          "share": 0.92,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.9
         }
       },
       {
         "kind": "missing",
-        "areaM2": 15.56,
+        "areaM2": 13,
         "bounds": [
-          -39.03,
-          11.83,
-          -34.53,
-          17.58
+          -38.53,
+          12.11,
+          -34.28,
+          16.61
         ],
         "named": {
-          "share": 0.86,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.86
         }
       },
       {
         "kind": "missing",
-        "areaM2": 17.63,
+        "areaM2": 17.56,
         "bounds": [
-          -14.12,
-          -11.26,
+          -14.13,
+          -11.39,
           -8.78,
-          -4.92
+          -5.04
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.94
         }
       }
     ],
     "unexplained": [
       {
         "kind": "extra",
-        "areaM2": 38.63,
+        "areaM2": 38.94,
         "bounds": [
           -30.78,
-          2.08,
-          -23.61,
-          10.08
+          1.86,
+          -23.78,
+          10.11
         ]
       }
     ],
     "hashes": {
-      "shape": "e01cb20f7ee8888645ab81a2f5a3f8acddfb0465e0d0c36afb163aba60226201",
+      "shape": "e309fbd024ada0abdff8f646c2090edb1b311e048da9471f26a79700ddfdb1e8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "81ea1fd4585f7ea7013d9ae28dc74315247e7f7b786f9ea6807c46ac0404cfb4"
+      "points": "e756860276c1f57dfcbcf37cafc83a51b80bcd1053b81aa42fdea15686137d43"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e01cb20f7ee8888645ab81a2f5a3f8acddfb0465e0d0c36afb163aba60226201",
-      "today": "8fbcf9c4c5fbfb95a7c923a9606b8843e241b3dd45c445b49f6f679f9b67615d",
-      "points": "81ea1fd4585f7ea7013d9ae28dc74315247e7f7b786f9ea6807c46ac0404cfb4",
-      "trees": "ba0176c4082cba89fface192b224663897c0aa83ed6f943b0c42619b649068f9"
+      "shape": "e309fbd024ada0abdff8f646c2090edb1b311e048da9471f26a79700ddfdb1e8",
+      "today": "9920203ce0c232f2d41c6855fa9c6d6013f4a7f8c738d55fefb769d26434bea1",
+      "points": "e756860276c1f57dfcbcf37cafc83a51b80bcd1053b81aa42fdea15686137d43",
+      "trees": "5312d710c4b0844f88bdbeb55952aac951dd9ea7a659c3f87d0ab10927cf3369"
     },
-    "points": 160003,
+    "points": 159863,
     "trees": {
       "places": 3,
-      "points": 11391
+      "points": 10778
     },
     "today": {
-      "wallM": 1.163,
-      "roofM": 1.556,
-      "triangles": 424
+      "wallM": 1.19,
+      "roofM": 1.581,
+      "triangles": 422
     },
     "model": {
-      "wallM": 0.708,
-      "roofM": 1.123,
+      "wallM": 0.734,
+      "roofM": 1.149,
       "triangles": 670
     }
   }

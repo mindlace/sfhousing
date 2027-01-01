@@ -24,7 +24,7 @@
       "why": "the points show the edges only in part"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52858.573,26953.132],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[52859.813,26952.812],"angle":45},
   "shape": {
     "solids": [
       {"name":"concourse","box":[-13.9,-44.2,0,-6.4,25.9,6.1]},
@@ -38,22 +38,36 @@
       {"name":"station house roof deck","box":[-6.5,-16.1,4.3,17.1,26.7,4.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "aaeec7e32c3e31ae5c125e3cdfab5e4a2fbfea96138814351cd680c58f54a5bb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b9cee389d9621ba7d7e25626ccab499443c1afcbd76aedbf8256aca0fcb3822f"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "fa0dcd7c88c476ec3a579365f6fbdf47e6d9520ca51b73eff0a97c96ab5cd390",
-      "today": "80a07d9762b3e4acfe35d00d4b669405efb64081937b52c49e0f1a6819536b43",
-      "points": "0b6be8a1f3b8b0aeff035a5a096dea42c7267ff3b4b252100de490690571f7d9",
+      "shape": "aaeec7e32c3e31ae5c125e3cdfab5e4a2fbfea96138814351cd680c58f54a5bb",
+      "today": "dd2010b8143a0ac72b4b8dd01360f26879654f24ce493b8d9c2dd15927f1fbdd",
+      "points": "b9cee389d9621ba7d7e25626ccab499443c1afcbd76aedbf8256aca0fcb3822f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 120777,
+    "points": 121423,
     "trees": null,
     "today": {
-      "wallM": 0.416,
-      "roofM": 0.765,
-      "triangles": 48
+      "wallM": 0.249,
+      "roofM": 0.748,
+      "triangles": 52
     },
     "model": {
-      "wallM": 0.407,
+      "wallM": 0.462,
       "roofM": 0.068,
       "triangles": 162
     }

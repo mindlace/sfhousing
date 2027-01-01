@@ -18,7 +18,7 @@
       "why": "it stands against the lower building next door"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49003.075,27800.709],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49003.249,27801.01],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"block","box":[-11.3,-13,0,11.65,13,10.35]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a7fb5708c57e20d812fba5b8d7ec23194359f7b24cccbe56fa1830aef4919713",
-      "today": "5d50fa74301a2f4181a4d9bc3588ce7be52545c7f8b2fab6e970c1feebdfc5e8",
-      "points": "33e74fb6dc5106d21caabf5787e116261e119ff5aab6191f5cd0ea60fecd45de",
+      "shape": "362ed855dda2e5a56f508f3ec982104d94c5bff07b9ef291dfaecf0cd6dfac47",
+      "today": "8bdec803a320d7f60e3c58984812e7bef228ae356898e96450e17ec396ff6119",
+      "points": "290abb55f2878d22069eddb6f962d51d8880c74e340221efed61cc0649803e0d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 69194,
+    "points": 66797,
     "trees": null,
     "today": {
-      "wallM": 0.243,
-      "roofM": 0.102,
-      "triangles": 152
+      "wallM": 0.27,
+      "roofM": 0.105,
+      "triangles": 124
     },
     "model": {
-      "wallM": 0.176,
-      "roofM": 0.086,
+      "wallM": 0.175,
+      "roofM": 0.084,
       "triangles": 80
     }
   }

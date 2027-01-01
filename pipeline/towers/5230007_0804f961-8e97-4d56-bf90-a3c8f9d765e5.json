@@ -18,7 +18,7 @@
       "why": "Read from the width of the high points along the roof edge."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52419.789,23500.15],"angle":-35.7},
+  "frame": {"crs":"EPSG:7131","origin":[52419.789,23500.39],"angle":-35.7},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-27.35,-21.03],[-11.71,-27.45],[-10.91,-25.5],[-0.18,-29.9],[-0.56,-30.83],[17.5,-38.24],[17.5,-12.08],[8.53,-8.4],[14.87,7.05],[-11.41,17.83]]},{"z":10.3},{"z":10.3,"outline":[[-27.35,-21.03],[-11.71,-27.45],[-10.91,-25.5],[-0.18,-29.9],[-0.56,-30.83],[17.5,-38.24],[17.5,-12.08],[8.53,-8.4],[14.87,7.05],[-11.41,17.83]],"holes":[[[-26.29,-20.82],[-12.04,-26.66],[-11.24,-24.72],[0.6,-29.58],[0.22,-30.5],[16.9,-37.34],[16.9,-12.48],[7.75,-8.73],[14.08,6.72],[-10.8,16.93]]]},{"z":11.7}]},
@@ -40,28 +40,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",
+      "shape": "53c891a832c008030f71b1f8d834e2adfd692d541daa21fd9a2030eea8479019",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "179248bb52634fbefa80dc024751ac037ef614459a829e77ff311e7f23e0c11f"
+      "points": "6088f05381a7e9f56bf57445e2379681e74c69b1c728f41e7e0f94a81dfe0222"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "3d3b68e471ea432b85eee5d8730090bfe6cf5bbf9f3dde6d15dcb824faa32284",
-      "today": "d24f9b39306c72ef051b629ae54a38cba0f2da4bf832d0b5873f848dba93df86",
-      "points": "179248bb52634fbefa80dc024751ac037ef614459a829e77ff311e7f23e0c11f",
+      "shape": "53c891a832c008030f71b1f8d834e2adfd692d541daa21fd9a2030eea8479019",
+      "today": "1b8f1c2513950f45741e7f3e3861860792982a30cbd8f375be9f7a51e656ed38",
+      "points": "6088f05381a7e9f56bf57445e2379681e74c69b1c728f41e7e0f94a81dfe0222",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 254351,
+    "points": 253254,
     "trees": null,
     "today": {
-      "wallM": 0.647,
-      "roofM": 0.535,
-      "triangles": 1244
+      "wallM": 0.379,
+      "roofM": 0.507,
+      "triangles": 460
     },
     "model": {
-      "wallM": 0.274,
-      "roofM": 0.208,
+      "wallM": 0.269,
+      "roofM": 0.201,
       "triangles": 214
     }
   }

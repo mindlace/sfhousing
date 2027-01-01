@@ -23,7 +23,7 @@
       "why": "the points do not settle how open they are"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45769.766,21598.195],"angle":-1.5},
+  "frame": {"crs":"EPSG:7131","origin":[45771.523,21597.858],"angle":-1.5},
   "shape": {
     "solids": [
       {"name":"nave walls","levels":[{"z":0,"outline":[[-6.5,-23.4],[-2.8,-27.3],[1.8,-27.3],[5.5,-23.4],[5.5,0],[-6.5,0]]},{"z":6.1}]},
@@ -86,31 +86,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "58ccc9b2619fdd3c0189b0085c848665c3df578604d462415cad5f715693f7ce",
+      "shape": "12538d2b074ebf73ef534927e67d594da85b6ed5da3cc8be7a07333f9d03f341",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "7a5e99422868d310c8f56e9d63fda302f92e8a12111ee9ed30852fcba037900a"
+      "points": "c1e08794bf465a1650fcc016bba56363a2544efc8d120d78f33507578a243e02"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "58ccc9b2619fdd3c0189b0085c848665c3df578604d462415cad5f715693f7ce",
-      "today": "713a3be40c000a3e9188595018ce41c1d6b2663529ec5dec666d139323d3e5e6",
-      "points": "7a5e99422868d310c8f56e9d63fda302f92e8a12111ee9ed30852fcba037900a",
+      "shape": "12538d2b074ebf73ef534927e67d594da85b6ed5da3cc8be7a07333f9d03f341",
+      "today": "4abe9d78180e47c0b37cc46c932b8e50b3047d366f9ce2bdefd46c345d7acca3",
+      "points": "c1e08794bf465a1650fcc016bba56363a2544efc8d120d78f33507578a243e02",
       "trees": "fe896097e20ed96e132ab2c05bf94d74d299c926e28252ecb6f054eb0a6d4828"
     },
-    "points": 138253,
+    "points": 138103,
     "trees": {
       "places": 2,
-      "points": 5406
+      "points": 5436
     },
     "today": {
-      "wallM": 0.347,
-      "roofM": 0.088,
-      "triangles": 766
+      "wallM": 0.339,
+      "roofM": 0.077,
+      "triangles": 752
     },
     "model": {
       "wallM": 0.107,
-      "roofM": 0.136,
+      "roofM": 0.134,
       "triangles": 528
     }
   }

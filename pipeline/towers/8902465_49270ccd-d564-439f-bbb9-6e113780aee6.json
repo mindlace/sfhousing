@@ -18,34 +18,48 @@
       "why": "the points show its flat roof and the aerial its width; its sides are not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54848.198,31564.75],"angle":28},
+  "frame": {"crs":"EPSG:7131","origin":[54849.438,31564.43],"angle":28},
   "shape": {
     "solids": [
-      {"name":"nave","levels":[{"z":0,"outline":[[-5.9,-23.9],[10.7,-23.9],[10.7,12.2],[-5.9,12.2]]},{"z":4.3},{"z":10.5,"outline":[[2.35,-23.9],[2.45,-23.9],[2.45,12.2],[2.35,12.2]]}]},
-      {"name":"north hip","levels":[{"z":0,"outline":[[-5.9,8],[10.7,8],[10.7,18.6],[-5.9,18.6]]},{"z":4.3},{"z":9.25,"outline":[[0.73,8],[4.07,8],[4.07,12.2],[0.73,12.2]]}]},
-      {"name":"aisles","levels":[{"z":0,"outline":[[-7.7,-3.1],[12.5,-3.1],[12.5,13.2],[-7.7,13.2]]},{"z":3.4},{"z":3.4,"outline":[[-7.1,-3.1],[11.9,-3.1],[11.9,13.2],[-7.1,13.2]]},{"z":5,"outline":[[-4.95,-3.1],[9.75,-3.1],[9.75,13.2],[-4.95,13.2]]}]},
-      {"name":"transept","levels":[{"z":0,"outline":[[-14.7,1.9],[19.6,1.9],[19.6,9.7],[-14.7,9.7]]},{"z":3.5},{"z":6.3,"outline":[[-14.7,5.75],[19.6,5.75],[19.6,5.85],[-14.7,5.85]]}]},
-      {"name":"tower","levels":[{"z":0,"outline":[[-1.5,1.9],[6.3,1.9],[6.3,9.7],[-1.5,9.7]]},{"z":12.85},{"z":12.85,"outline":[[-0.4,3],[5.2,3],[5.2,8.6],[-0.4,8.6]]},{"z":13.7},{"z":15.7,"outline":[[2.35,5.75],[2.45,5.75],[2.45,5.85],[2.35,5.85]]}]},
-      {"name":"entrance porch","box":[-0.3,-26.9,0,5.1,-23.5,4.2]}
+      {"name":"nave","levels":[{"z":0,"outline":[[-5.9,-23.9],[10.7,-23.9],[10.7,12.2],[-5.9,12.2]]},{"z":4.25},{"z":10.45,"outline":[[2.35,-23.9],[2.45,-23.9],[2.45,12.2],[2.35,12.2]]}]},
+      {"name":"north hip","levels":[{"z":0,"outline":[[-5.9,8],[10.7,8],[10.7,18.6],[-5.9,18.6]]},{"z":4.25},{"z":9.2,"outline":[[0.73,8],[4.07,8],[4.07,12.2],[0.73,12.2]]}]},
+      {"name":"aisles","levels":[{"z":0,"outline":[[-7.7,-3.1],[12.5,-3.1],[12.5,13.2],[-7.7,13.2]]},{"z":3.35},{"z":3.35,"outline":[[-7.1,-3.1],[11.9,-3.1],[11.9,13.2],[-7.1,13.2]]},{"z":4.95,"outline":[[-4.95,-3.1],[9.75,-3.1],[9.75,13.2],[-4.95,13.2]]}]},
+      {"name":"transept","levels":[{"z":0,"outline":[[-14.7,1.9],[19.6,1.9],[19.6,9.7],[-14.7,9.7]]},{"z":3.45},{"z":6.25,"outline":[[-14.7,5.75],[19.6,5.75],[19.6,5.85],[-14.7,5.85]]}]},
+      {"name":"tower","levels":[{"z":0,"outline":[[-1.5,1.9],[6.3,1.9],[6.3,9.7],[-1.5,9.7]]},{"z":12.8},{"z":12.8,"outline":[[-0.4,3],[5.2,3],[5.2,8.6],[-0.4,8.6]]},{"z":13.65},{"z":15.65,"outline":[[2.35,5.75],[2.45,5.75],[2.45,5.85],[2.35,5.85]]}]},
+      {"name":"entrance porch","box":[-0.3,-26.9,0,5.1,-23.5,4.15]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The cross-shaped chapel with its hipped end, gabled arms, square tower with a pyramid cap and small flat-roofed entrance porch is as the points and both photos show it; today's shape lacks the porch and has torn faces. The east arm's wall stands half a metre out, under its eave, which nobody would see.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ef374eebf5d4909dba233a8987677b6563db361c3742f783f3546dfc58a4fe42",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "3f90915abd72950593a09b5f04126247f140f40c0210255f735326314d127576"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "dcaebc2101813b23df017e4f38c6b4ac8a4c1ccbdfe8b784e61ef6378db96c0f",
-      "today": "0cc07e58056d5953e9b3f6eac21c20f8e2448a731b93b5466c8a15d5faa37494",
-      "points": "8f36f1b8611b0b366e8252422748f6fc988ae1a4e82462782a696fbbd2e555b1",
+      "shape": "ef374eebf5d4909dba233a8987677b6563db361c3742f783f3546dfc58a4fe42",
+      "today": "76b4b6db6902e2127ecbcfefc3648a37640709d603e2049567610daa0c6bba05",
+      "points": "3f90915abd72950593a09b5f04126247f140f40c0210255f735326314d127576",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 80526,
+    "points": 73037,
     "trees": null,
     "today": {
-      "wallM": 0.291,
-      "roofM": 0.242,
-      "triangles": 356
+      "wallM": 0.212,
+      "roofM": 0.055,
+      "triangles": 208
     },
     "model": {
-      "wallM": 0.102,
-      "roofM": 0.066,
+      "wallM": 0.101,
+      "roofM": 0.065,
       "triangles": 214
     }
   }

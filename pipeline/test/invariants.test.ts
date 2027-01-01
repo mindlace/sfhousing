@@ -1247,8 +1247,8 @@ describe('V37 render boxes', () => {
   const without = (c: Record<string, number>) =>
     Object.fromEntries(Object.entries(c).filter(([k]) => !/^(boxes|render)\./.test(k)));
   const patched = (patch: Record<string, number>) => ({ ...counts, ...patch });
-  // The fixture's src counts (the golden report's counts); fallback 3 of 12, fit 9 of 11 clusters.
-  const FIXTURE_DETAIL = 'src box/base/front/step/part 3/8/1/5/9; fallback 25.0%; reg fit 81.8%';
+  // The fixture's src counts (the golden report's counts); fallback 3 of 13.
+  const FIXTURE_DETAIL = 'src box/base/front/step/part 3/9/1/5/9; fallback 23.1%; at the survey';
 
   it('V37 is OK without an artifact', async () => {
     const ok = { id: 'V37', ok: true, detail: 'no boxes artifact' };
@@ -1263,6 +1263,15 @@ describe('V37 render boxes', () => {
       id: 'V37',
       ok: true,
       detail: FIXTURE_DETAIL
+    });
+  });
+
+  it('V37 gives the share of fits when the outlines did not stand at the survey', () => {
+    const c = patched({ 'boxes.reg.fit': 9, 'boxes.reg.survey': 0 });
+    expect(checkV37(c, true)).toEqual({
+      id: 'V37',
+      ok: true,
+      detail: 'src box/base/front/step/part 3/9/1/5/9; fallback 23.1%; reg fit 75.0%'
     });
   });
 

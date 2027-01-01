@@ -71,7 +71,7 @@ const inFrame = (frame: Frame, polygonsOf: Ring[][]): Ring[] =>
 
 /**
  * The LiDAR building boxes (`building-boxes`, false fronts left out) as a shape adapter for the
- * given lots, all read at once. A lot's buildings are the Overture buildings sharing more than
+ * given lots, all read at once. A lot's buildings are the outlines sharing more than
  * 15 m² and more than 30% of themselves with it; each box (the whole footprint when its geometry
  * is NULL) is clipped to the lot, and boxes become columns tallest first. A lot none of whose
  * buildings has a box row has no shape. A lot is read from the map lot `outlineId` (itself when

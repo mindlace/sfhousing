@@ -13,10 +13,10 @@
       "why": "the points show the roof edges but few points on the walls below them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43470.025,21781.739],"angle":22.7},
+  "frame": {"crs":"EPSG:7131","origin":[43469.726,21782.56],"angle":22.7},
   "shape": {
     "solids": [
-      {"name":"west hall roof","levels":[{"z":0,"outline":[[-62.97,-34.96],[-38.03,-33.26],[-40.54,3.55],[-65.48,1.85]]},{"z":4},{"z":8.1,"outline":[[-51.4,-21.65],[-51.3,-21.64],[-52.11,-9.77],[-52.21,-9.77]]}]},
+      {"name":"west hall roof","levels":[{"z":0,"outline":[[-62.02,-34.9],[-38.03,-33.26],[-40.54,3.55],[-64.53,1.91]]},{"z":4.1},{"z":8.1,"outline":[[-51.4,-21.65],[-51.3,-21.64],[-52.11,-9.77],[-52.21,-9.77]]}]},
       {"name":"west hall skylight","levels":[{"z":7,"outline":[[-52.66,-23.03],[-49.86,-22.84],[-50.85,-8.38],[-53.64,-8.57]]},{"z":7.5},{"z":8.6,"outline":[[-51.36,-22.14],[-51.26,-22.14],[-52.14,-9.27],[-52.24,-9.27]]}]},
       {"name":"west hall north strip","levels":[{"z":0,"outline":[[-65.26,1.57],[-32.73,3.78],[-32.93,6.68],[-65.45,4.46]]},{"z":3.3}]},
       {"name":"link flat north","levels":[{"z":0,"outline":[[-39.72,-14.33],[-28.84,-13.59],[-30.24,6.86],[-41.11,6.12]]},{"z":3.3}]},
@@ -26,10 +26,10 @@
       {"name":"link flat south east","levels":[{"z":0,"outline":[[-30.28,-35.14],[-22.3,-34.6],[-23.5,-17.04],[-31.48,-17.58]]},{"z":4.2}]},
       {"name":"link flat south end","levels":[{"z":0,"outline":[[-27.72,-37.47],[-22.13,-37.09],[-22.31,-34.4],[-27.9,-34.78]]},{"z":4.2}]},
       {"name":"link step","levels":[{"z":0,"outline":[[-31.46,-17.78],[-28.57,-17.58],[-28.84,-13.59],[-31.74,-13.79]]},{"z":3.3}]},
-      {"name":"south hall roof","levels":[{"z":0,"outline":[[-22.38,-39.31],[7.75,-37.26],[6.06,-12.42],[-24.07,-14.47]]},{"z":5.45},{"z":8.8,"outline":[[-12.7,-28.33],[-3.32,-27.69],[-3.62,-23.4],[-13,-24.04]]}]},
+      {"name":"south hall roof","levels":[{"z":0,"outline":[[-22.38,-39.31],[7.75,-37.26],[6.12,-13.27],[-24.01,-15.32]]},{"z":5.45},{"z":8.8,"outline":[[-12.7,-28.33],[-3.32,-27.69],[-3.62,-23.4],[-13,-24.04]]}]},
       {"name":"south hall skylight","levels":[{"z":8.5,"outline":[[-12.7,-28.33],[-4.32,-27.76],[-4.61,-23.57],[-12.99,-24.14]]},{"z":9.1},{"z":9.9,"outline":[[-11.25,-26.18],[-6.06,-25.82],[-6.06,-25.72],[-11.25,-26.08]]}]},
-      {"name":"centre hall roof","levels":[{"z":0,"outline":[[-12.01,-12.04],[26,-9.45],[24.62,10.9],[-13.4,8.31]]},{"z":3.85},{"z":7.28,"outline":[[-2.26,-0.71],[14.8,0.46],[14.8,0.56],[-2.26,-0.61]]}]},
-      {"name":"north-west pavilion","levels":[{"z":0,"outline":[[-10.99,17.79],[7.07,19.03],[5.84,37.08],[-12.22,35.85]]},{"z":2.95},{"z":5.95,"outline":[[-2.62,27.39],[-2.52,27.39],[-2.53,27.49],[-2.63,27.49]]}]},
+      {"name":"centre hall roof","levels":[{"z":0,"outline":[[-11.01,-11.97],[25.4,-9.49],[24.02,10.86],[-12.4,8.38]]},{"z":3.85},{"z":7.28,"outline":[[-2.26,-0.71],[14.8,0.46],[14.8,0.56],[-2.26,-0.61]]}]},
+      {"name":"north-west pavilion","levels":[{"z":0,"outline":[[-10.39,17.83],[7.07,19.03],[5.84,37.08],[-11.62,35.89]]},{"z":3.05},{"z":5.95,"outline":[[-2.62,27.39],[-2.52,27.39],[-2.53,27.49],[-2.63,27.49]]}]},
       {"name":"entry flat","levels":[{"z":0,"outline":[[-4.2,8.63],[2.39,9.08],[1.56,21.16],[-5.02,20.71]]},{"z":3.3}]},
       {"name":"link wing roof","levels":[{"z":0,"outline":[[-0.63,1.96],[18.32,3.25],[16.34,32.29],[-2.61,30.99]]},{"z":2.6},{"z":5.78,"outline":[[8.79,2.6],[8.89,2.61],[7.57,22.07],[7.47,22.06]]}]},
       {"name":"link monitor","levels":[{"z":3.5,"outline":[[5.01,10.36],[11.39,10.8],[10.78,19.78],[4.39,19.34]]},{"z":5.9},{"z":6.87,"outline":[[8.15,10.58],[8.25,10.59],[7.64,19.56],[7.54,19.56]]}]},
@@ -39,171 +39,173 @@
       {"name":"north clerestory","levels":[{"z":3,"outline":[[17.26,26.13],[29.23,26.95],[28.96,31.04],[16.98,30.23]]},{"z":4.5},{"z":5.8,"outline":[[16.99,30.13],[28.96,30.94],[28.96,31.04],[16.98,30.23]]}]},
       {"name":"cross wing roof","levels":[{"z":0,"outline":[[27.52,9.49],[46.27,10.77],[44.42,38.01],[25.66,36.73]]},{"z":2.6},{"z":5.75,"outline":[[36.21,19.51],[36.31,19.51],[35.74,27.8],[35.64,27.79]]}]},
       {"name":"east wing roof","levels":[{"z":0,"outline":[[45.59,-4.21],[65.25,-2.87],[63.67,20.28],[44.01,18.94]]},{"z":2.6},{"z":5.78,"outline":[[54.76,6.14],[54.86,6.15],[54.61,9.84],[54.51,9.83]]}]},
-      {"name":"south-east wing roof","levels":[{"z":0,"outline":[[30.72,-8.03],[53.96,-6.44],[52.98,8.02],[29.73,6.44]]},{"z":2.65},{"z":4.72,"outline":[[37.12,-0.48],[46.7,0.18],[46.69,0.28],[37.11,-0.38]]}]}
+      {"name":"south-east wing roof","levels":[{"z":0,"outline":[[30.72,-8.03],[53.96,-6.44],[52.98,8.02],[29.73,6.44]]},{"z":2.65},{"z":4.72,"outline":[[37.12,-0.48],[46.7,0.18],[46.69,0.28],[37.11,-0.38]]}]},
+      {"name":"centre hall south lean-to","levels":[{"z":0,"outline":[[0.05,-14.88],[24.55,-13.21],[24.26,-8.97],[-0.24,-10.64]]},{"z":2.6},{"z":3.95,"outline":[[-0.23,-10.74],[24.27,-9.07],[24.26,-8.97],[-0.24,-10.64]]}]},
+      {"name":"link flat to the south hall","levels":[{"z":0,"outline":[[-2.11,-14.17],[5.39,-13.66],[5.17,-10.37],[-2.33,-10.88]]},{"z":3.2}]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The hipped roofs, flat links, courtyard and raised roof parts all stand where the photo and points show them. All nine patches are trees over the eaves; only a narrow strip of flat link roof near x 0, y -13 is a little low.",
+    "date": "2026-12-31",
+    "why": "Every hipped roof, the flat links between them, the raised skylights and the open court stand as the points and both photos show, where today's shape is flat slabs with boxes. All nine patches are trees over the roof edges; the slatted openings in the south porch roof are drawn closed, which is small.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 65.88,
+        "areaM2": 65.13,
         "bounds": [
-          -58.01,
-          2,
-          -40.51,
+          -58.16,
+          1.98,
+          -40.62,
           6.73
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 33.81,
+        "areaM2": 29.44,
         "bounds": [
-          2.74,
-          -38,
-          8.24,
-          -31.25
+          4.09,
+          -24.02,
+          7.34,
+          -13.77
         ],
         "named": {
-          "share": 0.96,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 25.19,
+        "areaM2": 32.44,
         "bounds": [
-          4.49,
-          -24,
-          7.49,
-          -16
+          2.84,
+          -38.02,
+          8.34,
+          -31.27
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.95
         }
       },
       {
         "kind": "missing",
-        "areaM2": 22.5,
+        "areaM2": 25.13,
         "bounds": [
-          2.04,
-          -30.25,
-          7.95,
-          -25.3
+          17.34,
+          -14.52,
+          25.09,
+          -10.52
         ],
         "named": {
-          "share": 0.95,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 18.38,
+        "areaM2": 28.88,
         "bounds": [
-          -64.76,
-          -28.29,
-          -61.51,
-          -22.47
+          2.09,
+          -30.52,
+          7.84,
+          -25.27
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.86
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13.88,
+        "areaM2": 11.56,
         "bounds": [
-          51.85,
-          -6.75,
-          55.74,
-          -2.5
+          8.59,
+          -15.02,
+          12.84,
+          -11.02
         ],
         "named": {
-          "share": 0.93,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.83
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.63,
+        "areaM2": 9.44,
         "bounds": [
-          -65.26,
-          -19.25,
-          -63.26,
-          -15
+          -63.66,
+          -27.27,
+          -61.66,
+          -22.77
         ],
         "named": {
-          "share": 0.98,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.19,
+        "areaM2": 8.13,
         "bounds": [
-          -66.51,
-          0.5,
-          -64.51,
-          5
+          55.84,
+          -4.02,
+          58.59,
+          -0.77
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.79
         }
       },
       {
         "kind": "missing",
-        "areaM2": 11.19,
+        "areaM2": 10.44,
         "bounds": [
-          20.74,
-          12.5,
-          25.49,
-          14.75
+          20.84,
+          12.48,
+          25.09,
+          14.98
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "09366f374c81458cb0aaff24abb0893739ac885e025683ba87ce817ec71f9fb4",
+      "shape": "332c6fbe2f72a843054007cf6b7ddd8f19652abe9d7db0fe6ad60dd8b890d8f2",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "d10379814718c53195215f7cd638f88d5453974f57e33072ff23c989162bfe68"
+      "points": "6114771c5c965d423164d3af331e25ab0a3f44788e472cec6adc49474d9ac91b"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "09366f374c81458cb0aaff24abb0893739ac885e025683ba87ce817ec71f9fb4",
-      "today": "66454913ab6a58941b9e3fb8a9d1325f3c6fb6bafe6a86e5c8a38eaf7ad9c7c1",
-      "points": "d10379814718c53195215f7cd638f88d5453974f57e33072ff23c989162bfe68",
-      "trees": "697645d55f03eeb32cdf27f534959bf3870f6ad0e849450e57d7ac73dfa323a4"
+      "shape": "332c6fbe2f72a843054007cf6b7ddd8f19652abe9d7db0fe6ad60dd8b890d8f2",
+      "today": "59dd78f9c60c34ce4702cbb18d12f3438313a4bf50f8d422ba9fa5bc5cf5b6c6",
+      "points": "6114771c5c965d423164d3af331e25ab0a3f44788e472cec6adc49474d9ac91b",
+      "trees": "cf85136b136b401bf1a240c16d63d2fd173e37172cb228c0638febe2b9cbe101"
     },
-    "points": 375606,
+    "points": 374619,
     "trees": {
       "places": 9,
-      "points": 25348
+      "points": 28610
     },
     "today": {
-      "wallM": 1.819,
-      "roofM": 0.939,
+      "wallM": 2.042,
+      "roofM": 0.947,
       "triangles": 1120
     },
     "model": {
-      "wallM": 1.723,
-      "roofM": 0.314,
-      "triangles": 568
+      "wallM": 2.01,
+      "roofM": 0.311,
+      "triangles": 606
     }
   }
 }

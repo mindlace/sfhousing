@@ -13,7 +13,7 @@
       "why": "The roof passes the walls by about 0.4 m, too little to draw apart"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53728.346,25120.373],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53729.611,25119.884],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"south bay","levels":[{"z":0,"rect":[-21.5,-18,21.5,-0.5]},{"z":15.12},{"z":19.38,"rect":[-21.5,-9.3,21.5,-9.2]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8bad6947064315b6bcbeb7618a37d7381e8d5b2f0f686c14dd96a422269f9bc7",
-      "today": "c209107ff52e8f6c1ae00e62fd64ee79c7e5918c7d8ae77d4f01008659c6904a",
-      "points": "688b4c93ddd94cf7ad98cb5f0ceb9e8aa30eebfe6d9ce4dac8442b6ab67ec4b5",
+      "shape": "6c21022e9f6b630957b48cb0cac5d012f9d5dad915a1cfd2a0fa8b0496336f32",
+      "today": "8527964b160ce93796192a7b72a62b31b76f8e6f096ffd6e88096b69cec64c56",
+      "points": "4b4c32f6f8fa380e848135b3998bddf538481a2f971219f0210abf05e8d00134",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 164728,
+    "points": 164207,
     "trees": null,
     "today": {
-      "wallM": 0.326,
-      "roofM": 0.61,
-      "triangles": 446
+      "wallM": 0.201,
+      "roofM": 0.605,
+      "triangles": 734
     },
     "model": {
-      "wallM": 0.185,
-      "roofM": 0.045,
+      "wallM": 0.184,
+      "roofM": 0.044,
       "triangles": 32
     }
   }

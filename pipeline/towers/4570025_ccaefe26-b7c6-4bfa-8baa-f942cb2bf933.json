@@ -30,7 +30,7 @@
       "why": "only the tops are seen well"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54076.814,22894.051],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54078.428,22893.871],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"main hall","box":[-108,-80,0,123,66.6,8.1]},
@@ -75,36 +75,22 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The large shed, its sloping edge roofs, five roof monitors, west office strips, triangular corner block and pergola match the points and photo. Patches 1 and 2 are trees, patch 3 is a duct unit on the roof and patch 4 a small light cover beside the pergola, none seen from the street.",
+    "date": "2026-12-30",
+    "why": "The great shed with its sloped dock roofs, raised strips, five butterfly roof lights, the west offices, the three-cornered wing and the pergola are as in the points and photos; the patches are a tree, a roof duct and a small canopy by the pergola.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 43.5,
+        "areaM2": 40.5,
         "bounds": [
-          -131.89,
+          -131.67,
           34.05,
-          -126.64,
-          43.1
+          -126.67,
+          43.05
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 10.94,
-        "bounds": [
-          -131.89,
-          61.58,
-          -129.39,
-          66.08
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
@@ -113,57 +99,57 @@
         "kind": "missing",
         "areaM2": 18.5,
         "bounds": [
-          -78.14,
-          26.83,
-          -75.64,
-          33.58
+          -78.17,
+          26.8,
+          -75.67,
+          33.55
         ],
         "named": {
-          "share": 0.93,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.9
         }
       },
       {
         "kind": "missing",
-        "areaM2": 13.06,
+        "areaM2": 12.75,
         "bounds": [
-          -113.39,
-          30.58,
-          -111.14,
-          35.83
+          -113.42,
+          30.55,
+          -111.17,
+          35.8
         ],
         "named": {
-          "share": 0.91,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.93
         }
       }
     ],
     "hashes": {
-      "shape": "7e988da5e54d7ceea41035c629194e36fc926b9353b5bd51369bb9f9450c6843",
+      "shape": "651e80c0ab0f65a5ef7693d53838198736b5cf04f96fc2820102024562b22dc8",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83"
+      "points": "d28c4201813c8b41912ba7d2bf0f6144275c7541d9f89e934a97f1c17127c86a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "7e988da5e54d7ceea41035c629194e36fc926b9353b5bd51369bb9f9450c6843",
-      "today": "9f9b583b6f0407bb6e025c845f60f34fb3579e08256a185e4078728ac679e975",
-      "points": "ec9197d7b2cfdd5646f9ed1a3fc68860e69a8b0fc78bc77675ac70aaf6dadb83",
-      "trees": "ef10f8d7634dcec0f9c1676a69b95c363b80ebfae47f2e8ad8dd5af72c658720"
+      "shape": "651e80c0ab0f65a5ef7693d53838198736b5cf04f96fc2820102024562b22dc8",
+      "today": "7ac6ec85274749d0a993355603a90bf0ad52351cdb010d8dbf842cbbaf317b96",
+      "points": "d28c4201813c8b41912ba7d2bf0f6144275c7541d9f89e934a97f1c17127c86a",
+      "trees": "5b70e17467042367874abbea37bb96de45c695b85f6adcb43e59f46edea9a478"
     },
-    "points": 3573460,
+    "points": 3572986,
     "trees": {
-      "places": 2,
-      "points": 8916
+      "places": 1,
+      "points": 6513
     },
     "today": {
-      "wallM": 0.564,
-      "roofM": 0.54,
-      "triangles": 6312
+      "wallM": 0.533,
+      "roofM": 0.539,
+      "triangles": 6370
     },
     "model": {
-      "wallM": 0.26,
-      "roofM": 0.135,
+      "wallM": 0.27,
+      "roofM": 0.137,
       "triangles": 694
     }
   }

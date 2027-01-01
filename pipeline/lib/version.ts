@@ -41,24 +41,33 @@ export function computeDatasetVersion(input: {
 /**
  * The derivation code of the `boxes` command, recorded in the building-boxes artifact (its stale
  * check warns when this hash moves): every module steps/boxes.ts runs to turn footprints, parts
- * and LiDAR tiles into boxes. That is lib/lidar, the thresholds, the cluster union-find, the
- * block expression (road-lots.ts `SQL_BLOCK_OF`) and the polygon helpers. Not covered: the
- * inputs the artifact records by their own hashes (sources, tiles) and the model's shared code
- * (normalisation, the SQL through 50_clip, the DuckDB, lock and raw-cache helpers).
+ * and LiDAR tiles into boxes. That is lib/lidar, lib/boxes and what they read tiles and find streets
+ * with, the thresholds, the cluster union-find, the
+ * block expression (road-lots.ts `SQL_BLOCK_OF`), the polygon helpers and the SQL that gives each
+ * building its outline and height. Not covered: the inputs the artifact records by their own
+ * hashes (outlines, sources, tiles) and the model's shared code (normalisation, the other SQL
+ * through 50_clip, the DuckDB, lock and raw-cache helpers).
  */
 export const BOXES_CODE_PATHS = [
   'pipeline/lib/lidar',
+  'pipeline/lib/boxes',
+  'pipeline/lib/lidar-named.ts',
+  'pipeline/lib/near-index.ts',
   'pipeline/steps/boxes.ts',
   'pipeline/boxes-config.ts',
   'pipeline/project-records/union-find.ts',
   'pipeline/lib/road-lots.ts',
-  'pipeline/geom.ts'
+  'pipeline/geom.ts',
+  'pipeline/sql/30_buildings.sql',
+  'pipeline/sql/35_outlines.sql',
+  'pipeline/sql/40_heights.sql'
 ];
 
 /**
  * The derivation code of the `solids` command, recorded in the building-solids artifact: the
- * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the hand-made towers and
- * their shape files (`pipeline/lib/towers`, `pipeline/towers`), the house fronts' kit and its join
+ * step, the solid builders (`pipeline/lib/solids`, `src/lib/solids`), the code of the hand-made
+ * towers (`pipeline/lib/towers`; their files are hashed apart, by what they say: `shapesHash`,
+ * lib/towers/shapes-hash.ts), the house fronts' kit and its join
  * (`pipeline/lib/front-kit`, the places, the index of outlines and the face codec they import), the
  * roof error and the LiDAR reader that choose a house's body, the thresholds, the load and SQL that
  * render the boxes (render-boxes.ts `loadRenderBoxes`, 76) with that SQL's variables, the z15 grid
@@ -70,7 +79,6 @@ export const SOLIDS_CODE_PATHS = [
   'pipeline/steps/solids.ts',
   'pipeline/lib/solids',
   'pipeline/lib/towers',
-  'pipeline/towers',
   'pipeline/solids-config.ts',
   'pipeline/lib/front-kit',
   'pipeline/front-kit-config.ts',
@@ -206,8 +214,55 @@ const FRONTS_NOT_CODE = [
   'pipeline/towers/README.md'
 ];
 
-/** The Python the point stream and the roofer decode run: what the roofs work cache is keyed on. */
+/**
+ * The derivation code of the `outlines` command, recorded in the building-outlines artifact: the
+ * step and its reuse, the outlines' library, the thresholds, the LiDAR reader and the fit it shares
+ * with `boxes`, the shapes and the points inside them, the reading of the sources and the land, and
+ * the SQL up to the clip with its settings, which makes the mapped outlines, their pieces and the
+ * lots. The answers and the moves are hashed apart, by what they say. version.test walks the step's
+ * imports and names what is not here.
+ */
+export const OUTLINES_CODE_PATHS = [
+  'pipeline/steps/outlines.ts',
+  'pipeline/steps/outlines-reuse.ts',
+  'pipeline/lib/outlines',
+  'pipeline/outlines-config.ts',
+  'pipeline/lib/lidar',
+  'pipeline/boxes-config.ts',
+  'pipeline/geom.ts',
+  'pipeline/project-records/union-find.ts',
+  'pipeline/lib/road-lots.ts',
+  'pipeline/lib/fronts/place.ts',
+  'pipeline/config/shared.ts',
+  'pipeline/lib/roofs/polygons.ts',
+  'pipeline/sources/normalise.ts',
+  'pipeline/sources/land.ts',
+  'pipeline/sql/05_macros.sql',
+  'pipeline/sql/10_parcels.sql',
+  'pipeline/sql/30_buildings.sql',
+  'pipeline/sql/35_outlines.sql',
+  'pipeline/sql/40_heights.sql',
+  'pipeline/sql/45_land.sql',
+  'pipeline/sql/50_clip.sql'
+];
+
+/**
+ * The Python that decides a tile's points and footprints, and the packages it runs with: what a
+ * tile's folder under roofs-work is keyed on. The decode (roofjson.py) is not here: a tile's kept
+ * rows are keyed on ROOF_FITS_CODE_PATHS, which has it. version.test follows the imports.
+ */
 export const ROOF_POINTS_CODE_PATHS = [
+  'pipeline/lidar-raster/sfh_lidar/__init__.py',
+  'pipeline/lidar-raster/sfh_lidar/roofpoints.py',
+  'pipeline/lidar-raster/sfh_lidar/rasterize.py',
+  'pipeline/lidar-raster/sfh_lidar/ept.py',
+  'pipeline/lidar-raster/sfh_lidar/canopy.py',
+  'pipeline/lidar-raster/pyproject.toml',
+  'pipeline/lidar-raster/uv.lock'
+];
+
+/** The Python of `roofs grade`: the whole package, as the grade reads its own module too. */
+const ROOF_GRADE_CODE_PATHS = [
   'pipeline/lidar-raster/sfh_lidar',
   'pipeline/lidar-raster/pyproject.toml',
   'pipeline/lidar-raster/uv.lock'
@@ -279,11 +334,11 @@ export async function boxesCodeHash(repoRoot: string): Promise<string> {
 }
 
 /**
- * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS less the
- * towers' README, uncommitted changes included. Recorded in the building-solids artifact.
+ * The solids derivation code: a full sha256 hex of the `treeHash` of SOLIDS_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-solids artifact.
  */
 export async function solidsCodeHash(repoRoot: string): Promise<string> {
-  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, ['pipeline/towers/README.md']));
+  return sha256(await treeHash(repoRoot, SOLIDS_CODE_PATHS, []));
 }
 
 /**
@@ -297,6 +352,11 @@ export async function roofFitsCodeHash(repoRoot: string): Promise<string> {
 /** The point stream's Python: a full sha256 hex of the `treeHash` of ROOF_POINTS_CODE_PATHS. */
 export async function roofPointsCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, ROOF_POINTS_CODE_PATHS, []));
+}
+
+/** The Python of `roofs grade`: a full sha256 hex of the `treeHash` of ROOF_GRADE_CODE_PATHS. */
+export async function roofGradeCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, ROOF_GRADE_CODE_PATHS, []));
 }
 
 /**
@@ -323,6 +383,14 @@ export async function decksCodeHash(repoRoot: string): Promise<string> {
  */
 export async function frontsCodeHash(repoRoot: string): Promise<string> {
   return sha256(await treeHash(repoRoot, FRONTS_CODE_PATHS, FRONTS_NOT_CODE));
+}
+
+/**
+ * The outlines derivation code: a full sha256 hex of the `treeHash` of OUTLINES_CODE_PATHS,
+ * uncommitted changes included. Recorded in the building-outlines artifact.
+ */
+export async function outlinesCodeHash(repoRoot: string): Promise<string> {
+  return sha256(await treeHash(repoRoot, OUTLINES_CODE_PATHS, []));
 }
 
 /**

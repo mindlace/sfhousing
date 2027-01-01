@@ -18,7 +18,7 @@
       "why": "the points show the roofs, with few on the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53110.557,23071.744],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53112.663,23071.716],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall, low gable behind the parapet","levels":[{"z":0,"rect":[-13.3,-43.8,10.3,41.7]},{"z":4.35},{"z":4.75,"rect":[-1.55,-43.8,-1.45,41.7]}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "ef7821b24d38c42de9b0882f7ccf3edbf8c614662947e337b8f5d1bb9fef2b95",
-      "today": "b5068b381077cae771cdfbe33462fbf308f2cacbb5a37f63a3268cbd785d2679",
-      "points": "eb7b2fdaa4a4d498f98c1f46f8e7d19c47a97ccc3ad72d3be53d0fdb7ab35b3a",
+      "shape": "ffe14d0f658dee40e8237e94ba6058ddae199bc6d5e65d0be63713cbe5d0ef31",
+      "today": "ae2e8eb7a5343065db2063cc844486f90d80feacd8bedd4b76339ffb178dcb50",
+      "points": "29c254c698b3b8a524b2a6cbca666513d7cc3cbfb18adeecbc961d31fa5fc7fe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 232193,
+    "points": 237110,
     "trees": null,
     "today": {
-      "wallM": 0.261,
-      "roofM": 0.364,
-      "triangles": 232
+      "wallM": 0.264,
+      "roofM": 0.386,
+      "triangles": 228
     },
     "model": {
-      "wallM": 0.105,
-      "roofM": 0.233,
+      "wallM": 0.192,
+      "roofM": 0.3,
       "triangles": 164
     }
   }

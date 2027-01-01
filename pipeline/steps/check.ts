@@ -382,7 +382,8 @@ export function maxOf(xs: readonly number[]): number {
  * project-records spec §4.9 V20 over a built dataset directory, then V21–V24 from
  * `extras.projectChecks`, V30 (T14) from the counts and V31–V33 (policy.bin), V36 (options.bin),
  * V37 (render boxes), V43 (solids and mesh tiles), V44 (ground), V38 (cars.bin), V39
- * (car-zones.json), V45 (the files the manifest names), V46 (bridge decks) and V47 (house fronts).
+ * (car-zones.json), V45 (the files the manifest names), V46 (bridge decks), V47 (house fronts) and
+ * V48 (building outlines).
  * Never throws.
  */
 export async function checkDataset(
@@ -921,6 +922,9 @@ export async function checkDataset(
 
   // V47 the house fronts in the zoom 15 mesh tiles, when the artifact has any.
   out.push(checkV47(c, tilesSkipped));
+
+  // V48 the chosen building outlines.
+  out.push(checkV48(c));
   return out;
 }
 
@@ -1084,7 +1088,7 @@ export function checkCars(
  * `boxes.step.over_cap` (buildings with more steps than their own cap: 4, or 32 once sliced) is 0
  * and, unless tiles were skipped, `tiles.buildings.drops_z14plus` is 0 (measured). The detail
  * summarises src counts, the fallback share of buildings and the fit share of registration
- * clusters, after any problems.
+ * clusters, or `at the survey` when the outlines already stood there, after any problems.
  */
 export function checkV37(c: Record<string, number>, tilesSkipped: boolean): InvariantResult {
   if (c['boxes.missing_buildings'] === undefined)
@@ -1107,10 +1111,13 @@ export function checkV37(c: Record<string, number>, tilesSkipped: boolean): Inva
     (s, f) => s + n(`boxes.fallback.${f}`),
     0
   );
+  const placed =
+    n('boxes.reg.survey') > 0
+      ? 'at the survey'
+      : `reg fit ${pct(ratio(c['boxes.reg.fit'], c['boxes.reg.clusters']))}`;
   const summary =
     `src ${srcs.join('/')} ${srcs.map((s) => n(`boxes.src.${s}`)).join('/')}; ` +
-    `fallback ${pct(ratio(fallback, c['boxes.buildings']))}; ` +
-    `reg fit ${pct(ratio(c['boxes.reg.fit'], c['boxes.reg.clusters']))}`;
+    `fallback ${pct(ratio(fallback, c['boxes.buildings']))}; ${placed}`;
   return { id: 'V37', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
 }
 
@@ -1433,4 +1440,25 @@ export function checkV47(c: Record<string, number>, tilesSkipped: boolean): Inva
     (asToday.length ? `; as today: ${asToday.join(', ')}` : '') +
     (isLive ? `; types guessed right ${guessed}%, worst mix ${mix} points` : '');
   return { id: 'V47', ok: problems.length === 0, detail: [...problems, summary].join('; ') };
+}
+
+/**
+ * V48: every building of the city has an outline, and no two stand on more of the same ground than
+ * SHARED_SQL_VARS.overlap_max_m2 (`outlines.missing` and `outlines.overlaps`, 35_outlines.sql),
+ * except two Overture outlines that already shared more than that as mapped. How many roofs outside
+ * every outline nobody has answered for is quoted, never a failure. A count that is absent is one.
+ */
+export function checkV48(c: Record<string, number>): InvariantResult {
+  const n = (k: string) => c[`outlines.${k}`] ?? 0;
+  const problems = ['missing', 'overlaps', 'roofs_unanswered']
+    .filter((k) => c[`outlines.${k}`] === undefined)
+    .map((k) => `outlines.${k} not measured`);
+  if (n('missing') !== 0) problems.push(`${n('missing')} buildings with no outline`);
+  if (n('overlaps') !== 0) problems.push(`${n('overlaps')} pairs of buildings on the same ground`);
+  const found = problems.length > 0 ? problems : ['every building has its own outline'];
+  return {
+    id: 'V48',
+    ok: problems.length === 0,
+    detail: `${found.join('; ')}; ${n('roofs_unanswered')} roofs with no answer`
+  };
 }

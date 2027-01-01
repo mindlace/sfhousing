@@ -18,7 +18,7 @@
       "why": "seen from above only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52339.022,27471.693],"angle":-44.4},
+  "frame": {"crs":"EPSG:7131","origin":[52338.08,27471.001],"angle":-44.4},
   "shape": {
     "solids": [
       {"name":"main block","levels":[{"z":0,"outline":[[-11.5,-7.1],[11.8,-7.1],[11.8,17.9],[-11.5,17.9]]},{"z":3.35},{"z":4.93,"outline":[[-5.6,-7.1],[5.6,-7.1],[5.6,12],[-5.6,12]]}]},
@@ -33,52 +33,34 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The hipped tile roof with its flat middle, the stepped gabled hall, the small walled court and the front porch are all there and in place; patch 1 is a tree. The porch is drawn solid and its corners are a little too full, which is slight.",
+    "date": "2026-12-30",
+    "why": "The long low hall with its hipped edges and flat middle, the raised stepped gable at the front, the small porch and the little open court stand as in the points and photos, much cleaner than today's shape. The strip past the outline on the south-east side is the building: the photo shows its tiles running out there.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "whose",
-        "areaM2": 9.63,
-        "bounds": [
-          8.2,
-          -17.83,
-          10.45,
-          -13.58
-        ],
-        "named": {
-          "share": 0.99,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "090e791d754b04164a31b73171f197f7d398dc20d52f510ee38df67c841b0fc3",
+      "shape": "6a2ff4397bbfa64fac7630ae8fc103dd6bd6d1822ded4d1f6c330f3a3450559d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "477cdfcb74ea2e14289d792970bb884fd5a65492bbc50ee3b2099878218c8607"
+      "points": "159dd4a409bbb57f985d7f60230328d6e2ebddc9a8905c61c4cf65ba7dfd351d"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "090e791d754b04164a31b73171f197f7d398dc20d52f510ee38df67c841b0fc3",
-      "today": "203c5827f9f6733bcbb7097c38bb97f6fee3cfb9c16d572b51927bbe527f5437",
-      "points": "477cdfcb74ea2e14289d792970bb884fd5a65492bbc50ee3b2099878218c8607",
-      "trees": "328a90df522e198abd7ebcc0750d4e518e5ab9e19258f8543f4897433444c03e"
+      "shape": "6a2ff4397bbfa64fac7630ae8fc103dd6bd6d1822ded4d1f6c330f3a3450559d",
+      "today": "4684728e7a7752ee2a77b87f7d1730c56ee609415bb2eea9ea000bf2b591d711",
+      "points": "159dd4a409bbb57f985d7f60230328d6e2ebddc9a8905c61c4cf65ba7dfd351d",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 104410,
-    "trees": {
-      "places": 1,
-      "points": 2245
-    },
+    "points": 102584,
+    "trees": null,
     "today": {
-      "wallM": 0.682,
-      "roofM": 0.246,
-      "triangles": 392
+      "wallM": 0.85,
+      "roofM": 0.254,
+      "triangles": 416
     },
     "model": {
-      "wallM": 0.489,
-      "roofM": 0.237,
+      "wallM": 0.66,
+      "roofM": 0.248,
       "triangles": 156
     }
   }

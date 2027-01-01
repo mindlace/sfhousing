@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "36c1442f-c0b2-4edc-9e2b-f88dda0f411a",
-  "lots": ["5590A002","5590A016","5590A017"],
+  "lots": ["5590A002","5590A016"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the points see little of the walls behind the neighbouring buildings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52440.747,22950.922],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52440.89,22951.179],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"north hall","box":[-20.2,-6.2,0,20.05,18.2,5.2]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "45e0b93457a92f3aa2d6190c33cec1ebc717a1ae468b2f1f500db8e86ba1e1fc",
-      "today": "31aadce2fdbd90fa43384fc95783f9e5f987d709d557ba2273b81172d1541a51",
-      "points": "74325ca841daebd1431ff64f41887f5df21318c9c22da1da88e8d9c0d14c1ddd",
+      "shape": "6954207e2ffbdfba4c38dc79faa21df51f79fc236e0a23445b17a778c03aab10",
+      "today": "44f7d95f3146b6b77c6ec2b6cd799ccad2ded6afa1ab29497a7e217f8f45c3dd",
+      "points": "61765b3604147139fb090677ee8541720559a55b49ab9c764b0cbdfbe5591cdf",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103135,
+    "points": 103299,
     "trees": null,
     "today": {
-      "wallM": 0.158,
-      "roofM": 0.145,
-      "triangles": 264
+      "wallM": 0.19,
+      "roofM": 0.173,
+      "triangles": 310
     },
     "model": {
-      "wallM": 0.136,
-      "roofM": 0.087,
+      "wallM": 0.177,
+      "roofM": 0.12,
       "triangles": 230
     }
   }

@@ -895,11 +895,12 @@ describe('scenario-data SQL rules on a synthetic copy of mini', () => {
       of: 44,
       sample: ['3512006:2025', '3512101:2025']
     });
-    // Lot 15 (0 stories on the roll) takes round(6 / 3.1) = 2 from bbay in both years.
+    // Lot 15 (0 stories on the roll) takes round(6 / 3.1) = 2 from bbay in both years, and lot 7
+    // 3 from the City's 8 m building.
     expect(await tally(s, 'sd.features.stories-height')).toEqual({
-      fired: 3,
+      fired: 5,
       of: 39, // + lot 21's (3512021) two parcel-years
-      sample: ['3512006:2025', '3512015:2024', '3512015:2025']
+      sample: ['3512006:2025', '3512007:2024', '3512007:2025', '3512015:2024', '3512015:2025']
     });
   });
 
@@ -1016,15 +1017,15 @@ describe('scenario-data SQL rules on a synthetic copy of mini', () => {
   });
 
   it('sd.roll.floor-area-missing takes the rounded chunk floor area and sets bit 6', async () => {
-    // Lot 11's chunk floor area is 600.6 m²; its 2024 roll area 6,000 sf is 557.4 m².
+    // Lot 11's chunk floor area is 616 m²; its 2024 roll area 6,000 sf is 557.4 m².
     const lot11 = await features(s, '3512011');
     expect(lot11.map((r) => [r.existing_floor_area_m2, r.imputed & BIT.floor])).toEqual([
       [557, 0],
-      [601, BIT.floor]
+      [616, BIT.floor]
     ]);
     const p = readParcelsBin(join(s.outDir, PARCELS_BIN));
     const i = p.index.get('3512011')!;
-    expect(p.existingFloorAreaM2[i]).toBe(601);
+    expect(p.existingFloorAreaM2[i]).toBe(616);
     expect(p.imputed[i] & BIT.floor).toBe(BIT.floor);
     // Lots 7, 15, 17, 19 and 21 (vacant) have no roll floor area in either year. The no-row
     // parcels (lots 9, 12, 13, 20 and 22-25, which have no 2025 row) also fire it (spec §4.5 step
@@ -1344,7 +1345,7 @@ describe('the cast, attrs, height and no-building rules on a synthetic copy of m
       const f = await feature(s, '3512005', y);
       expect(f.existing_stories).toBe(0);
       expect(f.imputed & BIT.stories).toBe(0);
-      expect((await feature(s, '3512007', y)).existing_stories).toBe(0);
+      expect((await feature(s, '3512021', y)).existing_stories).toBe(0);
     }
   });
 });

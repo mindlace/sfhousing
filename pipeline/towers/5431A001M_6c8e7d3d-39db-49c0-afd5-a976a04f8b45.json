@@ -13,7 +13,7 @@
       "why": "the points show only the landing at 6.2 m and the flight down to 3.5 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52780.961,21042.511],"angle":-16.7},
+  "frame": {"crs":"EPSG:7131","origin":[52781.171,21042.569],"angle":-16.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-11.4,-22.6],[24.3,-22.6],[24.3,23.3],[-11.4,23.3]]},{"z":11.05},{"z":11.05,"outline":[[-11.4,-22.6],[24.3,-22.6],[24.3,23.3],[-11.4,23.3]],"holes":[[[-10.6,22.6],[23.6,22.6],[23.6,-21.9],[-10.6,-21.9]]]},{"z":11.75}]},
@@ -25,21 +25,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "be95dabe9050c2ff9cceb7b9af03602bbddb105c05fbca6f03ba9ef6bec00f3d",
-      "today": "73aca81fdae57552a345436c288b1cc8821fc14f712fa82f62c29083d9f2a3cc",
-      "points": "5b97fa4b40572f19bcf552a3c97c4797744acf41bc2f0d48d6ecb194ff9f34cf",
+      "shape": "1f69f1590ba476c5c60719a92c412dfbadc86342cc1598df98a5a2524b9de88a",
+      "today": "5592e2e39c51ad7afbf65878f073d0e5916378d753332ea3b031e28b8209f9d4",
+      "points": "3edf66ead7afbbbef4314d6e44422a5296b9e00c2bc595d3d19eb15785564e60",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 203272,
+    "points": 202851,
     "trees": null,
     "today": {
-      "wallM": 0.862,
-      "roofM": 0.739,
+      "wallM": 0.81,
+      "roofM": 0.749,
       "triangles": 36
     },
     "model": {
-      "wallM": 0.184,
-      "roofM": 0.143,
+      "wallM": 0.169,
+      "roofM": 0.141,
       "triangles": 98
     }
   }

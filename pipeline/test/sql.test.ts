@@ -177,7 +177,8 @@ describe('30–70 buildings, clipping, attributes', () => {
     expect(c['buildings.input']).toBe(14);
     expect(c['buildings.underground_dropped']).toBe(1);
     expect(c['buildings.outside_nb_dropped']).toBe(1);
-    expect(c['buildings.kept']).toBe(12);
+    // 12 of Overture's and the City's one on lot 7
+    expect(c['buildings.kept']).toBe(13);
   });
 
   it('clips a spanning building into 2 pieces and keeps the pier without parcelId', async () => {
@@ -306,7 +307,7 @@ describe('40/50 edge cases on synthetic sources', () => {
       ['SFP1', '201006.0000002', 30],
       ['SFP1', '201006.0000001', 20]
     ]);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     expect(await d.all(`SELECT height_m, hs FROM buildings`)).toEqual([{ height_m: 20, hs: 1 }]);
   });
 
@@ -315,19 +316,19 @@ describe('40/50 edge cases on synthetic sources', () => {
       ['SFP1', '201006.0000001', 0],
       ['SFP1', '201006.0000002', -1]
     ]);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     expect(await d.all(`SELECT height_m, hs FROM buildings`)).toEqual([{ height_m: 7, hs: 3 }]);
   });
 
   it('rounds base_m to 0.1', async () => {
     const d = await synth(X0 + 1e-4, [], 3.14159);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     expect(await d.all(`SELECT base_m FROM buildings`)).toEqual([{ base_m: 3.1 }]);
   });
 
   it('counts a remainder under 2 m² and emits no NULL-parcel piece', async () => {
     const d = await synth(X0 + 1e-4 + 1e-6, []);
-    await runSql(d);
+    await runSql(d, undefined, 'mapped');
     const c = Object.fromEntries(
       (await d.all<{ key: string; value: number }>('SELECT key, value FROM report_counts')).map(
         (r) => [r.key, r.value]

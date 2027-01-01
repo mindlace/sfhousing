@@ -46,7 +46,7 @@ describe('normalise mini fixture', () => {
     // land use: 26 (lots 19-25's VACANT rows included); height: 8 districts; overture: 14 (lot
     // 22's broad); roll: 19 rows in 2025 + 20 in 2024 (lot 13 and 3512099 only in 2024, lot 3 not
     // in 2024; lots 19 and 21 in both) + 2 in 2023 (lots 3 and 4)
-    expect(counts).toEqual({ p: 31, l: 26, f: 3, n: 3, o: 14, h: 8, a: 31, r: 41 });
+    expect(counts).toEqual({ p: 31, l: 26, f: 6, n: 3, o: 14, h: 8, a: 31, r: 41 });
     const [ids] = await db.all<{ ok: boolean }>(
       `SELECT bool_and(mapblklot IS NULL OR typeof(mapblklot) = 'VARCHAR') ok FROM src_parcels`
     );

@@ -23,7 +23,7 @@
       "why": "few points reach the floors of the narrow wells; taken level with the terraces"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49019.47,20988.105],"angle":-26.3},
+  "frame": {"crs":"EPSG:7131","origin":[49019.47,20988.345],"angle":-26.3},
   "shape": {
     "solids": [
       {"name":"terraces","levels":[{"z":0,"outline":[[-17.1,-23.1],[0,-23.1],[0,-24.4],[14.7,-24.4],[14.7,24.4],[-7.8,24.4],[-7.8,8],[-17.1,8],[-17.1,0.6],[-9.2,0.6],[-9.2,-0.7],[-17.1,-0.7]]},{"z":2.2}]},
@@ -41,21 +41,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "eb9915dcdb1aae39a27453a6a1618e54e3864e394cbe66f87b1fd80c55583670",
-      "today": "a43151619bd0c7d9f8401f2eb24bef698ce7ab730a1cdf70e3b6139450aae9a1",
-      "points": "34eaf0d9b31edf44c66edee4eebf6fb7d1bd952ea6ee906f8f4ca9d4da1bce06",
+      "shape": "3d650aa27054578b115649cd237c1a7c1ff67c4230e428b0a15e9f00d8dea44c",
+      "today": "0910ee379aa7fdc7808e227bd292e10cf20d4e09ddab8741f3768d4efab92eb3",
+      "points": "ce996ddfc6cc5f2034921c4a146a2d61339c5e8d7ac9d4586d21e24b87fc1572",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 222967,
+    "points": 220469,
     "trees": null,
     "today": {
-      "wallM": 1.32,
-      "roofM": 1.586,
-      "triangles": 986
+      "wallM": 2.31,
+      "roofM": 2.154,
+      "triangles": 216
     },
     "model": {
-      "wallM": 0.129,
-      "roofM": 0.291,
+      "wallM": 0.131,
+      "roofM": 0.287,
       "triangles": 336
     }
   }

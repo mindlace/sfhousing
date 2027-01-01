@@ -17,7 +17,7 @@
       "why": "hidden from the points by the bridge deck above, which is not part of this building"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55793.08,31007.345],"angle":42.7},
+  "frame": {"crs":"EPSG:7131","origin":[55794.32,31007.025],"angle":42.7},
   "shape": {
     "solids": [
       {"name":"roof","levels":[{"z":6.2,"outline":[[-14.89,-8.21],[13.54,-10.14],[14.79,8.21],[-13.64,10.15]]},{"z":7.1}]},
@@ -66,23 +66,23 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "bc0e50255321da7c43c70f9ff91aeaf3647f70b2592ef30a0b1f226d3ab392a6",
+      "shape": "86425e4c79c1cba844e9d9f5c10f79512ddd3386d602be7bf33103e2c2779410",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f3c9d004f59dd6a5ce77ba580395b902403f0e19232f07e00095048a6413ef8f"
+      "points": "9450c4a1e3fa42a81087747feb6a93c6779fe1c7c18eab2e8f68add6f244dd52"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "bc0e50255321da7c43c70f9ff91aeaf3647f70b2592ef30a0b1f226d3ab392a6",
-      "today": "07dc5d1ef976b144507f316a074361eb7a2760e218728cc32d4199151f1db4cb",
-      "points": "f3c9d004f59dd6a5ce77ba580395b902403f0e19232f07e00095048a6413ef8f",
+      "shape": "86425e4c79c1cba844e9d9f5c10f79512ddd3386d602be7bf33103e2c2779410",
+      "today": "e0613d0afc6b5176cc232bf4c6ce6905916a4cc259c9de048e814cb3fe7b073d",
+      "points": "9450c4a1e3fa42a81087747feb6a93c6779fe1c7c18eab2e8f68add6f244dd52",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 50404,
     "trees": null,
     "today": {
-      "wallM": 0.435,
-      "roofM": 0.49,
+      "wallM": 0.416,
+      "roofM": 0.492,
       "triangles": 12
     },
     "model": {

@@ -23,7 +23,7 @@
       "why": "the building next door hides its lower part"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50672.057,26085.872],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[50673.023,26085.393],"angle":3.4},
   "outside": [
     {
       "part": "north ledge",
@@ -42,21 +42,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "82f6a46fb400f5330b115d5b82afbc2dd3eaed275476c8cdb6ed7bcca9edc829",
-      "today": "f9c8b060daae79e738b2ec4aafcbf2b4411fda16058f26211bda68bcc465e656",
-      "points": "11156dfdbb66f05903009335647f857e944d1ca083b380c5d53366ef9c81babb",
+      "shape": "8359b9f45a4cd1487f8b350198d6f0b5f98d9e4cb5704c47c06caad71b2a9098",
+      "today": "521ef5d9524ad33c5603cd7dff9236b44926d98e5f057377522441243a75b0a2",
+      "points": "366d84c56b55cd3ead169f2cd04f88a3717e25028311074974f29d983cdace33",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 71409,
+    "points": 71586,
     "trees": null,
     "today": {
-      "wallM": 0.604,
-      "roofM": 0.246,
-      "triangles": 274
+      "wallM": 0.625,
+      "roofM": 0.249,
+      "triangles": 342
     },
     "model": {
-      "wallM": 0.164,
-      "roofM": 0.138,
+      "wallM": 0.165,
+      "roofM": 0.136,
       "triangles": 158
     }
   }

@@ -18,7 +18,7 @@
       "why": "few points fall on them under the eaves, so some sides may be open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[54297.826,22784.396],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[54299.623,22783.943],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-21.8,-26.9,29.9,29.6]},{"z":6.7}]},
@@ -32,21 +32,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a2de60a34886069d62d608a0a549a75a6cdf075c34757b467de1c2574c8b42ec",
-      "today": "b579ed40bd82d2ceaaa955a44ad75cb73bfe5d89da3a863c9fe4fa58af699045",
-      "points": "0fdfa5657ef903f43914bbc46cff0b1633b12b6a306cd963771522a0ddc3ec4a",
+      "shape": "e6e1e856ac53fb5febbf3cf71c1e74f45290a1634cd18386169d955c1681c7b5",
+      "today": "a0e9779b38bc84097c3fcaa37d6a1d9182240b5eb81f841b0cf240a2e2efaec7",
+      "points": "c20aaf62d45e6db60208a83e42d85abad468b8ac21ca1a4a205ec06b9031f78f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 253394,
+    "points": 254321,
     "trees": null,
     "today": {
-      "wallM": 0.221,
+      "wallM": 0.213,
       "roofM": 0.306,
       "triangles": 44
     },
     "model": {
-      "wallM": 0.092,
-      "roofM": 0.085,
+      "wallM": 0.093,
+      "roofM": 0.086,
       "triangles": 120
     }
   }

@@ -34,7 +34,7 @@
       "why": "few points reach under its roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43525.948,27831.869],"angle":40.9},
+  "frame": {"crs":"EPSG:7131","origin":[43525.948,27832.109],"angle":40.9},
   "shape": {
     "solids": [
       {"name":"floor of the colonnades, side -","box":[2,-18,0,49.9,-14.6,2.7]},
@@ -181,9 +181,9 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "1385635ea734e8245a6005b784d4d20799037360311fab1fd6424e1402765b34",
-      "today": "679f2fa213d9b1930f5f5082e0fd9c3fb581c30a2260b07026414ad2cb34c035",
-      "points": "4cb208e9188922277f4e956c0ad0d47978ffc632b10b019b568f140bccb212c9",
+      "shape": "c7f14c9a3c5e1f77bba9f9843d8e325f9a3fcdea0d02eadc7f36c07af355631f",
+      "today": "6e37a99d3776b6004674452b0ecf1dea9eb28e9bd8d82b4f21705b44b4ea7304",
+      "points": "d9238e6d6ac8c9e53812ca3ad5147939ee216b18f937f1237dca84eb3fa81fc2",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 540134,
@@ -191,7 +191,7 @@
     "today": {
       "wallM": 1.173,
       "roofM": 1.325,
-      "triangles": 576
+      "triangles": 580
     },
     "model": {
       "wallM": 0.168,

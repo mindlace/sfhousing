@@ -1,0 +1,79 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "f4e2cd7f-ba43-46ba-830b-c88275129ce7",
+  "lots": ["3736094","3736098","3736099"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "side walls below the roof",
+      "value": "straight down from the parapets",
+      "why": "the neighbours stand against them and hide them from the LiDAR"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52626.201,28098.275],"angle":-44.8},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-25.1,-8.1,25.2,7.1]},{"z":11.5},{"z":12.35,"rect":[-0.05,-8.1,0.05,7.1]}]},
+      {"name":"south parapet","levels":[{"z":0,"rect":[-25.1,-8.1,25.2,-7.6]},{"z":12.6},{"z":13.3,"rect":[-0.05,-8.1,0.05,-7.6]}]},
+      {"name":"north parapet","levels":[{"z":0,"rect":[-25.1,6.6,25.2,7.1]},{"z":12.6},{"z":13.3,"rect":[-0.05,6.6,0.05,7.1]}]},
+      {"name":"west parapet","box":[-25.1,-8.1,0,-24.6,7.1,13]},
+      {"name":"east parapet","box":[24.8,-8.1,0,25.2,7.1,12.7]},
+      {"name":"roof house","box":[-20.8,1.6,11,-15.6,7.1,13.9]},
+      {"name":"roof house unit","box":[-19,4.6,13,-16.8,6.4,15.2]},
+      {"name":"north skylight","levels":[{"z":11,"rect":[-7.550000000000001,-1.9,-4.85,0.9]},{"z":12.3},{"z":13.1,"rect":[-6.6000000000000005,-1.2,-5.8,0.2]}]},
+      {"name":"south skylight","levels":[{"z":11,"rect":[4.75,-1.9,7.449999999999999,0.9]},{"z":12.3},{"z":13.1,"rect":[5.699999999999999,-1.2,6.5,0.2]}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-25",
+    "why": "accepted before there was a review",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 16.38,
+        "bounds": [
+          -13.33,
+          7.02,
+          -1.08,
+          8.02
+        ],
+        "named": {
+          "share": 0.93,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "67e3ffa4fbd9d72cfa65d56ebbeb3483d0af1afade86bcfa2510d24d57ec5690",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b2afbfacdc14a5dc14175e6609d660e139376bd76b8ce6e355d2511f6ee532ff"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "67e3ffa4fbd9d72cfa65d56ebbeb3483d0af1afade86bcfa2510d24d57ec5690",
+      "today": "6f699beb0817d34fb0fb7b463daadcc7f2074c18d99369f7ef34339595c530ad",
+      "points": "b2afbfacdc14a5dc14175e6609d660e139376bd76b8ce6e355d2511f6ee532ff",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 121957,
+    "trees": null,
+    "today": {
+      "wallM": 0.255,
+      "roofM": 0.332,
+      "triangles": 788
+    },
+    "model": {
+      "wallM": 0.214,
+      "roofM": 0.644,
+      "triangles": 156
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "5fae1f5b-313e-4dfe-84d0-cf4b67d52d8b",
-  "lots": ["3775004","3775005","3775106"],
+  "lots": ["3775004","3775005"],
   "sources": [
     "LiDAR",
     "City aerial 2023 (p2023_rgb8cm)"
@@ -13,14 +13,14 @@
       "why": "the neighbour hides the wall under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52997.948,27601.834],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52998.74,27600.653],"angle":44.8},
   "shape": {
     "solids": [
-      {"name":"walls and parapet","levels":[{"z":0,"rect":[-14.2,-10.6,15.9,10.4]},{"z":12.8},{"z":12.8,"rect":[-14.2,-10.6,15.9,10.4],"holes":[[[-13.5,-9.9],[15.3,-9.9],[15.3,9.8],[-13.5,9.8]]]},{"z":14.25}]},
-      {"name":"roof west","levels":[{"z":0,"rect":[-13.6,-10,2.5,9.9]},{"z":12.95},{"z":13.35,"rect":[-13.6,-10,-13.5,9.9]}]},
-      {"name":"roof east","levels":[{"z":0,"rect":[2.5,-10,15.4,9.9]},{"z":12.95},{"z":13.35,"rect":[15.3,-10,15.4,9.9]}]},
-      {"name":"west ledge","box":[-14.8,-10.6,0,-14.1,10.4,11.6]},
-      {"name":"stair head","box":[-1.2,6.6,12.8,2.6,10,16.45]}
+      {"name":"walls and parapet","levels":[{"z":0,"rect":[-14.2,-10.6,15.9,10.4]},{"z":12.72},{"z":12.72,"rect":[-14.2,-10.6,15.9,10.4],"holes":[[[-13.5,-9.9],[15.3,-9.9],[15.3,9.8],[-13.5,9.8]]]},{"z":14.17}]},
+      {"name":"roof west","levels":[{"z":0,"rect":[-13.6,-10,2.5,9.9]},{"z":12.87},{"z":13.27,"rect":[-13.6,-10,-13.5,9.9]}]},
+      {"name":"roof east","levels":[{"z":0,"rect":[2.5,-10,15.4,9.9]},{"z":12.87},{"z":13.27,"rect":[15.3,-10,15.4,9.9]}]},
+      {"name":"west ledge","box":[-14.8,-10.6,0,-14.1,10.4,11.52]},
+      {"name":"stair head","box":[-1.2,6.6,12.72,2.6,10,16.37]}
     ]
   },
   "review": {
@@ -32,28 +32,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6235b07c43f099f163cbefb87122160024aff393c11edf1a85da179e9a44d19e",
+      "shape": "89343f2fd18f7ddc4aecbb38f3c23a47779bc3d50dbf41c32302c17e70482368",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "76e579c8a741762fd1ca571c3606bf5d86db49c2222656661adce8e94bb6bb8a"
+      "points": "e898bacc4e9a8a69c7a4a6f66fab0f2c1a49684517a7842862cd438289e7dbbe"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6235b07c43f099f163cbefb87122160024aff393c11edf1a85da179e9a44d19e",
-      "today": "bdb159b04957d6b21186bcceb636a1df6024d0ac443c02a9928e2c7cc5ec7796",
-      "points": "76e579c8a741762fd1ca571c3606bf5d86db49c2222656661adce8e94bb6bb8a",
+      "shape": "89343f2fd18f7ddc4aecbb38f3c23a47779bc3d50dbf41c32302c17e70482368",
+      "today": "a288b4dd3eec0dfcfa200601f10e2e161e976d9c91b30db450fff267450bf6ab",
+      "points": "e898bacc4e9a8a69c7a4a6f66fab0f2c1a49684517a7842862cd438289e7dbbe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 93024,
+    "points": 94188,
     "trees": null,
     "today": {
-      "wallM": 0.393,
-      "roofM": 0.209,
-      "triangles": 326
+      "wallM": 0.28,
+      "roofM": 0.275,
+      "triangles": 416
     },
     "model": {
-      "wallM": 0.222,
-      "roofM": 0.173,
+      "wallM": 0.275,
+      "roofM": 0.211,
       "triangles": 64
     }
   }

@@ -13,7 +13,7 @@
       "why": "the points show the tops only as a thin line"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53751.695,23346.589],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[53752,23347.128],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"west part","levels":[{"z":0,"rect":[-22.7,-18.15,-5.2,15.1]},{"z":5.15},{"z":6.25,"rect":[-22.7,-4.5,-5.2,15.1]},{"z":6.7,"rect":[-22.7,15,-5.2,15.1]}]},
@@ -26,21 +26,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d17e07a4f0f9281cd09a94d5a738fded2aa0f53c613c8da8ab37abf914926a98",
-      "today": "9d40cdafa91f37f43454a8e7e4016bbb750dcc73cdd3443e35e33bd42fbb1fae",
-      "points": "ae48c77c6da7ab0921248af4399c21fef1899d88ec2f9a3fd1799a9b61705965",
+      "shape": "ddece276ab56832b6bd4f67714fc837e9a76ca6517519af381ec04aeed28be76",
+      "today": "94f9147a85907955571206a539a0a6829f1a0f1b498ee9da18e9cd02f186d3bc",
+      "points": "a7186930420817630319b56419e900a01466c3e3a551b702c66c9c2d55ff4a26",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 100919,
+    "points": 106476,
     "trees": null,
     "today": {
-      "wallM": 0.183,
-      "roofM": 0.147,
-      "triangles": 68
+      "wallM": 0.198,
+      "roofM": 0.18,
+      "triangles": 116
     },
     "model": {
-      "wallM": 0.099,
-      "roofM": 0.093,
+      "wallM": 0.098,
+      "roofM": 0.177,
       "triangles": 66
     }
   }

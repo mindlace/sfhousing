@@ -30,7 +30,7 @@
       "why": "no point lies on a wall there, the walls beside them are seen from the side, and a stair flight is seen inside at the top of the eastern one; how deep they are open lower down is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51080.1,27709.035],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[51081.292,27708.777],"angle":9},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-21.14,-13.05],[20.66,-13.05],[20.66,11.4],[18.9,11.4],[18.9,13.4],[-17.45,13.4],[-17.45,11.4],[-21.14,11.4]]},{"z":5.05}]},
@@ -94,21 +94,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f12b766e379fabf116311c7d7c34093462b19a82977f9bea39c299b7ab434735",
-      "today": "279ba55642659f5bb5d5123308cdf0c5d0d7421f6538697a9b433331ef4d7b0f",
-      "points": "d2de4962b9eaa322a5aaba234ee9c7fc7fd9f22d0778a1f5ebedd532b43873d3",
+      "shape": "c33fe09de2fc2c49c2cc73970354004c6bb69ebef42ffb4be80381b5f8dc412d",
+      "today": "2c354a3cc00e88fcebda1c075e06f03a8e679c2df1ebd89f5caf00cc921b5cf0",
+      "points": "0030f33d0ce6ce34e87201f3b3252b7ebd8c67280588c8668cde28c1bd4e8702",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 124299,
+    "points": 123095,
     "trees": null,
     "today": {
-      "wallM": 0.254,
-      "roofM": 0.479,
-      "triangles": 478
+      "wallM": 0.297,
+      "roofM": 0.475,
+      "triangles": 464
     },
     "model": {
-      "wallM": 0.144,
-      "roofM": 0.161,
+      "wallM": 0.14,
+      "roofM": 0.17,
       "triangles": 9388
     }
   }

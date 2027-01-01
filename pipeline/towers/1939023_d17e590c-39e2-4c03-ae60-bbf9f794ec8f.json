@@ -13,7 +13,7 @@
       "why": "The points give the top of the parapet, not its inner face."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55791.035,30506.116],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[55793.144,30506.243],"angle":3.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.5,-7.4,15.6,7.2]},{"z":10.15}]},
@@ -25,15 +25,15 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "60ccf2d3ae2789555bd78b1af6737f013a3075f77b3a34a8fadf8ba60b562f30",
-      "today": "185f5683879f0370d793d30a2eed6b131a50d6ee213c0863945e80a524d013b8",
-      "points": "a5f552a962e070424f7b4b45207528f825b2a36c8e8c1dd529297d68a394de17",
+      "shape": "a4297b4391e58dea4848715339cde0fb9aa432acb0e96668fa5005db37ebb823",
+      "today": "00fe404bde1afec37da49e63f99572c1f93295d0b236ac4333e19f2e2c2854ca",
+      "points": "9b0149c5b171c19fcbee1feb3882444512bb002194b86e4fafaec346d0c6a379",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 74485,
     "trees": null,
     "today": {
-      "wallM": 0.294,
+      "wallM": 0.29,
       "roofM": 0.247,
       "triangles": 28
     },

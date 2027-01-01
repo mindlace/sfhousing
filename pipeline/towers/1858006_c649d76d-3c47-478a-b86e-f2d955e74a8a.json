@@ -13,7 +13,7 @@
       "why": "the walls behind the eaves are hidden from the air"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46279.734,24971.133],"angle":2.9},
+  "frame": {"crs":"EPSG:7131","origin":[46282.083,24971.178],"angle":2.9},
   "shape": {
     "solids": [
       {"name":"west gallery 1","levels":[{"z":0,"outline":[[-8.1,-21],[-3.9,-21],[-3.9,-11.55],[-8.1,-11.55]]},{"z":8.3},{"z":10.2,"outline":[[-8.1,-21],[-3.9,-21],[-3.9,-20.9],[-8.1,-20.9]]}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8be7c4156e13b49f6815b04cfaccdf0ece95726b1aef7638a9774576994ab170",
-      "today": "cb81b4eb0f6eec335dd9f370607a7355a8e0c975ece515be81640881544f14d0",
-      "points": "76cffd4cab69485aba808d14564aa79e0fb2d29c61450b1e582a8be6cb724d0d",
+      "shape": "b02d5b0993ba02d54c410401cf5320ce402363b16604de6955379cf86161f9ee",
+      "today": "117fade400c6de67465c55154a87eb1022ca08eec508c01ca1a199f240e900f7",
+      "points": "cc8ce8fed24abb0768a2041bf1e7eebd65310b8f7f0799354878baad0b72d2bc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 73921,
+    "points": 73952,
     "trees": null,
     "today": {
-      "wallM": 0.328,
-      "roofM": 0.088,
-      "triangles": 312
+      "wallM": 0.327,
+      "roofM": 0.101,
+      "triangles": 388
     },
     "model": {
-      "wallM": 0.283,
-      "roofM": 0.083,
+      "wallM": 0.3,
+      "roofM": 0.084,
       "triangles": 244
     }
   }

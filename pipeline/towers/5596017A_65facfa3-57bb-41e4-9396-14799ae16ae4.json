@@ -1,0 +1,54 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "65facfa3-57bb-41e4-9396-14799ae16ae4",
+  "lots": ["5596017A","5596017C","5596038","5596041","5596042"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show the parapet but not its inner face clearly"
+    },
+    {
+      "what": "link and lean-to walls",
+      "value": "solid to the ground",
+      "why": "the points show their roofs; the sides are partly hidden"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51755.63,22906.671],"angle":-4.2},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-14.6,-20.9,16.05,32.7]},{"z":4.9}]},
+      {"name":"west parapet","box":[-14.6,-20.9,4.5,-14.3,32.7,5.5]},
+      {"name":"east parapet","box":[15.75,-20.9,4.5,16.05,32.7,5.5]},
+      {"name":"south parapet","box":[-14.6,-20.9,4.5,16.05,-20.6,5.5]},
+      {"name":"dividing wall","box":[-14.6,17.4,4.5,16.05,17.7,5.5]},
+      {"name":"link","box":[-6.3,-32.6,0,-0.2,-20.8,2.6]},
+      {"name":"office","levels":[{"z":0,"rect":[-8.1,-51,-0.2,-32.5]},{"z":3.95},{"z":3.95,"rect":[-8.1,-51,-0.2,-32.5],"holes":[[[-7.8,-50.7],[-0.5,-50.7],[-0.5,-32.8],[-7.8,-32.8]]]},{"z":4.4}]},
+      {"name":"office lean-to","box":[-10.4,-46,0,-8,-32.4,2.5]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "255a9d86fe0c695b99537e24a6b3ea9c693bc4418b2ba1f17d30a14d771205ed",
+      "today": "d6be72f4f1ba12cbeed0622f8510e965a76f936eab20de558ffe0b4081715b27",
+      "points": "afbae656598fe5f9da0546ae36d76aaca145f1a7167fbdf6ec673026c892b7ac",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 180700,
+    "trees": null,
+    "today": {
+      "wallM": 0.225,
+      "roofM": 0.164,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.178,
+      "roofM": 0.108,
+      "triangles": 108
+    }
+  }
+}

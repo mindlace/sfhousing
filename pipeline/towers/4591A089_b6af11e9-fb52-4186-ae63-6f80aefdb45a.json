@@ -13,7 +13,7 @@
       "why": "no point shows the underside of the eave"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55281.518,21934.086],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[55281.518,21934.326],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"rect":[-8.2,-23.5,7.1,24.1]},{"z":7.3}]},
@@ -29,28 +29,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "3c8d4bba8a8fa622722b47be3b0d936528e59bafd0dc492cb064e5bd9e43464a",
+      "shape": "3ba8c5538adbc304f09b7bb3779117cfd9ecfe31586b9756bf440409121b95d5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "64d80bd104b319f2a169072b37c496646692c817c9ac6f5e050860ae0a9d9072"
+      "points": "d47d5ba5eb7a0d38282e8f7dc65a4af4c9bc28bc0302a55dd772806fe1657eab"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "3c8d4bba8a8fa622722b47be3b0d936528e59bafd0dc492cb064e5bd9e43464a",
-      "today": "6391a536a0d7384d543772277dc7e1d98eacf50124ee5eaeeaf4d8a2c899f086",
-      "points": "64d80bd104b319f2a169072b37c496646692c817c9ac6f5e050860ae0a9d9072",
+      "shape": "3ba8c5538adbc304f09b7bb3779117cfd9ecfe31586b9756bf440409121b95d5",
+      "today": "338fab4863614622181da82d78ef6e4c56fc464c96a0d2c5b39b2cbd5881afc7",
+      "points": "d47d5ba5eb7a0d38282e8f7dc65a4af4c9bc28bc0302a55dd772806fe1657eab",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 64863,
+    "points": 64286,
     "trees": null,
     "today": {
-      "wallM": 0.38,
-      "roofM": 0.125,
-      "triangles": 42
+      "wallM": 0.281,
+      "roofM": 0.104,
+      "triangles": 58
     },
     "model": {
-      "wallM": 0.495,
-      "roofM": 0.06,
+      "wallM": 0.486,
+      "roofM": 0.058,
       "triangles": 36
     }
   }

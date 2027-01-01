@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "e03f1130-c5e8-4683-8939-3abf43d5ccba",
-  "lots": ["3702307","3702A002"],
+  "lots": ["3702307","3702A002","3702A005"],
   "name": {"text":"1188 Mission at Trinity Place","source":"https://www.openstreetmap.org/way/225384420"},
   "sources": [
     "LiDAR",
@@ -255,25 +255,10 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The slab, its window grids with the plain recessed panels and the open crown match the points and photos on every side. Patch 1 is a tree in the court; patch 2 is low roof plant 1.8 m high, not seen from the street.",
+    "date": "2026-12-30",
+    "why": "The slab, the shifted framed volumes with their recessed fields, the open crown over the east half and the penthouse all agree with the points and both photos, and the slices follow the walls. Patch 1 is a rooftop unit 1.8 m high behind the 5 m crown, not seen from the street.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 10,
-        "bounds": [
-          -35.41,
-          -10.25,
-          -33.16,
-          -6
-        ],
-        "named": {
-          "share": 0.85,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [
       {
         "kind": "missing",
@@ -285,37 +270,34 @@
           6.25
         ],
         "named": {
-          "share": 0.85,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.75
         }
       }
     ],
     "hashes": {
-      "shape": "b300bc5840fe01b015e136d87fa8b048dffaeb5f434dc067f00cbfb917b19901",
+      "shape": "2240ee87f7a80aaac3819dbef24ec82f2e5be81ca62b3ed570f5323b2c1d2b36",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0b1eb2af2765536972a079ad61b9dec6adb75948ceacaf472eb5529263a1c4f6"
+      "points": "1c0909e2274676736292ce087a3581161b2f3e175ce9968decaecfb7bdb9b086"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b300bc5840fe01b015e136d87fa8b048dffaeb5f434dc067f00cbfb917b19901",
-      "today": "9da686d84af9621444f05320bb9429fb6592ed86f39f66832e6226e4e1f10505",
-      "points": "0b1eb2af2765536972a079ad61b9dec6adb75948ceacaf472eb5529263a1c4f6",
-      "trees": "c9d0adf09d9295ab4a220dea5a2cdfc9ae8cfc7f685e2fef99fabd2de0e3c8ee"
+      "shape": "2240ee87f7a80aaac3819dbef24ec82f2e5be81ca62b3ed570f5323b2c1d2b36",
+      "today": "88202ab539bc762969a62e9ba5f02375c1b39385fa4ebd71a7cdd587a0fcc1f4",
+      "points": "1c0909e2274676736292ce087a3581161b2f3e175ce9968decaecfb7bdb9b086",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 163283,
-    "trees": {
-      "places": 1,
-      "points": 635
-    },
+    "points": 164358,
+    "trees": null,
     "today": {
-      "wallM": 0.532,
-      "roofM": 0.558,
-      "triangles": 554
+      "wallM": 0.468,
+      "roofM": 0.399,
+      "triangles": 1612
     },
     "model": {
-      "wallM": 0.114,
-      "roofM": 0.351,
+      "wallM": 0.112,
+      "roofM": 0.344,
       "triangles": 13982
     }
   }

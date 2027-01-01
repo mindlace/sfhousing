@@ -32,12 +32,14 @@ export interface KeptWork<I, R> {
   items: Iterable<{ id: string; input: I }> | AsyncIterable<{ id: string; input: I }>;
   /** Is given the input as it reads back from the text that was hashed. */
   work: (input: I) => R | Promise<R>;
+  /** False for a result that another run is to make again, as of an error that may pass. */
+  keeps?: (result: R) => boolean;
 }
 
 export interface KeptRun<R> {
   made: number;
   kept: number;
-  /** The result of `id`, always read from its file: the same whether it was made or kept. */
+  /** The result of `id`, always read from its text: the same whether it was made or kept. */
   read(id: string): R;
 }
 
@@ -68,11 +70,13 @@ function holds(file: string): boolean {
 
 /** The result of each item, from the folder where it is kept and else from `work`. */
 export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise<KeptRun<R>> {
-  const { step, code, items, work } = w;
+  const { step, code, items, work, keeps } = w;
   const fileOf = (key: string): string => join(keeper.dir, step, key.slice(0, 2), key);
   const make = async (text: string): Promise<string> =>
     JSON.stringify(await work(JSON.parse(text) as I));
   const keys = new Map<string, string>();
+  /** The results of this run that are not kept, by key. */
+  const passing = new Map<string, string>();
   const sample: Sampled[] = [];
   let made = 0;
   let kept = 0;
@@ -84,9 +88,15 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
     keys.set(id, key);
     if (keeper.force || !holds(file)) {
       const result = await make(text);
+      made++;
+      if (keeps && !keeps(JSON.parse(result) as R)) {
+        // one kept before, that `force` is to write over
+        rmSync(file, { force: true });
+        passing.set(key, result);
+        continue;
+      }
       mkdirSync(dirname(file), { recursive: true });
       writeFileAtomic(file, result);
-      made++;
       continue;
     }
     // A reservoir: each kept item is as likely as any other to be in the sample at the end.
@@ -95,7 +105,12 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
     if (slot < keeper.sample) sample[slot] = { at, id, file, text };
   }
   for (const { id, file, text } of sample.sort((a, b) => a.at - b.at)) {
-    if ((await make(text)) !== readFileSync(file, 'utf8')) {
+    const again = await make(text);
+    if (again !== readFileSync(file, 'utf8')) {
+      if (keeps && !keeps(JSON.parse(again) as R))
+        throw new Error(
+          `${step}: the check of ${id} failed, which says nothing of the result kept: ${again}`
+        );
       throw new Error(
         `${step}: the kept result of ${id} is not what its inputs give: run it again with --force`
       );
@@ -108,12 +123,13 @@ export async function keepEach<I, R>(keeper: Keeper, w: KeptWork<I, R>): Promise
     read(id) {
       const key = keys.get(id);
       if (key === undefined) throw new Error(`${step}: no result of ${id}`);
-      const text = readFileSync(fileOf(key), 'utf8');
+      const text = passing.get(key) ?? readFileSync(fileOf(key), 'utf8');
       try {
         return JSON.parse(text) as R;
       } catch (cause) {
         throw new Error(
-          `${step}: the kept result of ${id} does not parse: run it again with --force`,
+          `${step}: the kept result of ${id} does not parse: remove ${fileOf(key)} and run the ` +
+            'same command again, which makes it anew',
           { cause }
         );
       }

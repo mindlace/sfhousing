@@ -1,0 +1,142 @@
+<article>
+  <header>
+    <h1>Building outlines from the City</h1>
+    <p>Draw each building on the City's own outline, moved by a small local offset to where the laser survey found it. Keep Overture's outline only for newer and changed buildings.</p>
+  </header>
+
+  <aside data-kind="note"><strong>State</strong> The owner chose this direction on 29 December 2026. The trial is done and published nothing; its results are in this page. The owner approved the page on 29 December 2026, with the look at about 3,600 buildings.</aside>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>Buildings are drawn today from Overture, which here is mostly OpenStreetMap. Its outlines are off by different amounts, building by building. The build looks for one shift for each group of touching buildings; for about 8,300 buildings it finds none and guesses.</p>
+    <p>The City publishes its own building outlines (DataSF, Building Footprints). They come from a 3D model of 2010 and were split at the walls between buildings, with the lot lines as a guide. The project already downloads them, but uses them only for missing heights.</p>
+    <figure id="fig-north-beach">
+      <img src="assets/2026-12-29-city-outlines-design/north-beach.jpg" alt="A North Beach block twice: today's outlines, and the City's outlines moved by one offset">
+      <figcaption>North Beach. Left, today. Right, the City's outlines, all moved 1.15 m east and 0.28 m south. The local offset below puts them closer still.</figcaption>
+    </figure>
+    <figure id="fig-sunset">
+      <img src="assets/2026-12-29-city-outlines-design/sunset.jpg" alt="A Sunset block twice, in the same order">
+      <figcaption>Sunset. The City's outlines also have the rear extensions and the notches at the entries.</figcaption>
+    </figure>
+    <p>One offset for the whole city is not enough. The City's outlines drift over a few hundred metres, by 0.3 to 1.3 m east and from 0.65 m south to 0.18 m north. So each outline takes the median offset of the 150 nearest buildings whose place is sure.</p>
+    <table id="tbl-measured">
+      <caption>Distance of the City's outlines from the survey, on 4,000 sure buildings. For the local offset, all buildings in the same 150 m square were left out of the estimate</caption>
+      <thead><tr><th scope="col">Offset</th><th scope="col">Median</th><th scope="col">90th percentile</th><th scope="col">Over 1 m</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">One for the city</th><td>0.21 m</td><td>0.62 m</td><td>3.5%</td></tr>
+        <tr><th scope="row">Local</th><td>0.10 m</td><td>0.24 m</td><td>0.8%</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <ul>
+      <li><strong>The City's outlines, a local offset, Overture for the rest (picked).</strong> A steady place and better shapes. Some shapes change, so fronts, roofs and lots are worked out again.</li>
+      <li><strong>Overture's outlines, placed by the City's.</strong> Less changes, but the poorer shapes stay.</li>
+      <li><strong>Overture's outlines, placed by the laser points and the photo.</strong> The earlier plan. It left about 7,000 buildings without a sure place.</li>
+    </ul>
+  </section>
+
+  <section id="sec-design">
+    <h2>The design</h2>
+    <ol>
+      <li><strong>Place.</strong> A City outline moves by its local offset. After that its shift is 0: the boxes step makes no new fit for it, or the old errors come back. An Overture outline that is kept moves by the shift the build finds for it.</li>
+      <li><strong>Match.</strong> Two outlines belong together when they share half of the smaller one. City pieces under 10 m² do not count.</li>
+      <li><strong>Choose.</strong> The City's outline is the default. An outline's wrong ground is the building it misses plus the open ground it covers, in the 2023 survey. Overture's becomes a candidate when it has less wrong ground by at least 10 m² and 8% of the building.</li>
+      <li><strong>Look.</strong> Agents look at both outlines on the City's 2023 aerial photo and pick one, or say that they cannot tell; then the City's stays. The answers are kept as data, with the date and the outlines they saw. <a href="#tbl-look">The table</a> says which buildings are looked at.</li>
+      <li><strong>Ids stay.</strong> A building keeps its Overture id. Where one Overture outline is several City ones, pieces that touch and stand on the same lot are joined under the one id. The others are buildings of their own: the largest keeps the id. Large ones cut only by a lot line, with no step in height, are looked at. Where several Overture outlines share one City outline, Overture's stay. A building only the City has gets an id made from the City's number.</li>
+      <li><strong>Heights.</strong> Heights taken from the City's list are matched after the move. That gives 3,236 buildings a City height, not 2,926.</li>
+      <li><strong>Shore.</strong> The cut that keeps land under shore buildings dry stays on the original outlines.</li>
+    </ol>
+    <table id="tbl-look">
+      <caption>What was looked at: 3,581 buildings</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Count</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The two differ by over 40 m² and 30%, and the survey does not settle it</th><td>1,346</td><td>Of 100 looked at, the City's was better in 61, Overture's in 23; 4 were the same and 12 could not be told</td></tr>
+        <tr><th scope="row">The survey favours Overture</th><td>1,478</td><td>Of 25 looked at, 13 were right, 3 wrong, and 9 could not be told</td></tr>
+        <tr><th scope="row">Only the City has it, it stands in 2023, 50 m² or more</th><td>757</td><td>Not drawn today. Some are real buildings, some are drawn as part of a neighbour</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-answers">
+      <caption>What the agents said, 29 December 2026</caption>
+      <thead><tr><th scope="col">Answer</th><th scope="col">Buildings</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The City's outline</th><td>1,330</td></tr>
+        <tr><th scope="row">Overture's outline</th><td>1,318</td></tr>
+        <tr><th scope="row">Neither; the better one is used until somebody draws it</th><td>103</td></tr>
+        <tr><th scope="row">Both the same</th><td>35</td></tr>
+        <tr><th scope="row">The building is gone</th><td>34</td></tr>
+        <tr><th scope="row">Cannot tell</th><td>4</td></tr>
+        <tr><th scope="row">Only the City has it: add it</th><td>618</td></tr>
+        <tr><th scope="row">Only the City has it: a shed, drawn already, nothing there or cannot tell</th><td>139</td></tr>
+      </tbody>
+    </table>
+    <p>Two more readers saw 144 of these without the first answers: 134 answers were the same, 4 were opposite, and none was opposite where both were sure. The readers did not know which outline was whose.</p>
+    <figure id="fig-picks">
+      <img src="assets/2026-12-29-city-outlines-design/picks.jpg" alt="Twelve buildings with the picked and the rejected outline">
+      <figcaption>Twelve of the answers, drawn at random. Green, the outline that will be used; red, the one that will not, or what is drawn today.</figcaption>
+    </figure>
+    <p><strong>No two outlines on the same ground.</strong> A City outline cuts an Overture one that is kept beside it. The build fails when two outlines still share over 5 m², unless both are Overture's and share it there too.</p>
+    <p><strong>No roof on none.</strong> The rejected outline can hold ground that no chosen one does. Where the 2023 survey shows a roof there, 2 m wide and 20 m² or more (871 places in the trial), agents look and say whether it belongs to a building, is one, or is left out. Nothing is added without an answer, and the build says how many have none.</p>
+    <p>The other 152,820 groups take the City's outline without a look. Of 25 of those looked at, 11 were better than Overture's, 13 the same and 1 could not be told. Another 3,331 buildings have no City outline and keep Overture's.</p>
+    <figure id="fig-disagree">
+      <img src="assets/2026-12-29-city-outlines-design/disagree.jpg" alt="Six buildings with both outlines on the aerial photo">
+      <figcaption>Where the two disagree. Yellow and cyan are swapped at random, so that the reader does not know which is the City's. The most common case is the wall between joined houses, which the laser survey cannot see.</figcaption>
+    </figure>
+    <figure id="fig-undrawn">
+      <img src="assets/2026-12-29-city-outlines-design/undrawn.jpg" alt="Twelve buildings the City has and the map lacks, on the aerial photo">
+      <figcaption>Green, buildings the City has and the map does not draw as such; red, what it draws. Numbers 9, 11 and 12 are missing buildings. In 4 and 5 Overture's row stands half a house away. 1 to 3 are sheds and small additions; the 1,323 under 50 m² are left out.</figcaption>
+    </figure>
+    <aside data-kind="warning"><strong>What must be made again:</strong> boxes, roof fits, solids, the dataset and the history page's file. House fronts are not made: the live dataset no longer has them (<a href="2026-12-30-incremental-buildings-design.html">design of 30 December</a>). The build must refuse old ones; today it would not notice.</aside>
+  </section>
+
+  <section id="sec-hand">
+    <h2>Hand-made shapes</h2>
+    <p>They were built from the laser points, slid onto Overture's outline. Each moves back by the shift it was made with, and then stands at the survey. Sutro Tower, Salesforce Tower and the Transamerica Pyramid already stand there and do not move. A shape's lots are written again where they change. The shifts are the same in every version of the boxes since 14 November, so one shift is right for every file.</p>
+    <ul>
+      <li><strong>Place:</strong> 22 files were tried at their new place against the raw points. 18 are within about 0.2 m of their best place, one is truly 0.8 m off (<code>0329002_0f3b5437</code>), and three are unclear.</li>
+      <li><strong>Faults:</strong> of 4,084 files, 54 get a corner over 2 m outside their lots and the outline, and would not be drawn. None has that today. They are mended before the change lands, and so are overlaps between two shapes that are left, or new, once each has moved by its own shift.</li>
+      <li><strong>Splits:</strong> 395 stand on an Overture outline that is several City ones. Where the building is split, the shape's file also names the new ids as replaced, so nothing is drawn twice (about 207 files). 657 stand on one of several outlines that share a City one; Overture's stay there.</li>
+    </ul>
+  </section>
+
+  <section id="sec-trial">
+    <h2>What it does to the game</h2>
+    <p>Measured with the local offset, with the City's outline for every building still to be looked at.</p>
+    <table id="tbl-game">
+      <caption>The simulation today and with the new outlines</caption>
+      <thead><tr><th scope="col">Measure</th><th scope="col">Today</th><th scope="col">New</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Goal month, current law</th><td>February 2051</td><td>April 2051</td></tr>
+        <tr><th scope="row">Goal month, every policy</th><td>May 2044</td><td>April 2044</td></tr>
+        <tr><th scope="row">Homes by 2066, current law</th><td>121,018</td><td>120,396</td></tr>
+        <tr><th scope="row">Homes by 2066, every policy</th><td>157,097</td><td>156,620</td></tr>
+        <tr><th scope="row">Lots whose height changes by 3 m or more</th><td></td><td>3,151</td></tr>
+        <tr><th scope="row">Lots whose floor area changes by over 10%</th><td></td><td>1,917</td></tr>
+        <tr><th scope="row">Lots that lose every building, and that gain a first</th><td></td><td>210 and 169, mostly slivers</td></tr>
+      </tbody>
+    </table>
+    <p>Affordable homes in the first ten years do not change, and the record check has no miss. The effect audit was not run. The 757 missing buildings are not in these numbers.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order</h2>
+    <ol>
+      <li>The 54 hand-made shapes are mended.</li>
+      <li>The outlines change, and everything made from them is made again.</li>
+      <li>The waiting hand-made shapes are reviewed once, in their final place.</li>
+    </ol>
+  </section>
+
+  <section id="sec-done">
+    <h2>Done when</h2>
+    <ul>
+      <li>North Beach and the Sunset, drawn from the built data, look like the pictures on the right above, or better.</li>
+      <li>No building that stands in the 2023 survey is lost, and none that is gone comes back.</li>
+      <li>The three landmarks have not moved.</li>
+      <li>The game's changes are close to what the trial showed, and the owner has seen any larger one, and the three upload checks pass.</li>
+      <li>The credit for the City's outlines is on the About page.</li>
+    </ul>
+  </section>
+</article>

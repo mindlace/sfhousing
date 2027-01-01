@@ -18,7 +18,7 @@
       "why": "the east side touches the next building and has no points low down"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48938.094,27971.743],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[48938.246,27972.245],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"ward block","levels":[{"z":0,"outline":[[-16,-7],[-10.3,-7],[-9.95,-7.78],[-9.1,-8.1],[-8.25,-7.78],[-7.9,-7],[-3.7,-7],[-3.35,-7.78],[-2.5,-8.1],[-1.65,-7.78],[-1.3,-7],[2.9,-7],[3.25,-7.78],[4.1,-8.1],[4.95,-7.78],[5.3,-7],[10.1,-7],[10.1,-7.4],[10.27,-8.2],[10.74,-8.88],[11.46,-9.34],[12.3,-9.5],[13.14,-9.34],[13.86,-8.88],[14.33,-8.2],[14.5,-7.4],[14.5,9.3],[16.1,9.3],[16.1,13.1],[8.5,13.1],[8.5,9.3],[-16,9.3]]},{"z":26.8}]},
@@ -40,21 +40,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2a17d9db2a58ea2fcbecb6f411e0bbb0fc38b3407ec6cc8e83779cfa58fb8d59",
-      "today": "8271e3bcf108bb00e99451b987432cf5bf98166c5a13ae86b88b53fd2ddb1e3c",
-      "points": "1f6b4a82dda1c7c45bda9270bcfc52848f0f67c3a6a4f602820ece06d9280c6f",
+      "shape": "9d59eae805a832b5af959d609b79b6561e4d25464a02d10d5db89b030aa1a5cc",
+      "today": "fd854caf5b5ac1b90ac4f7db08f7726e19ac9961decdf5de72772b832a4d6999",
+      "points": "3861ceb35e8972fd4bfab6d2c446bf536fcd7cee7385bd7c951f4b1232191520",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 108105,
+    "points": 107023,
     "trees": null,
     "today": {
-      "wallM": 0.895,
-      "roofM": 0.951,
-      "triangles": 242
+      "wallM": 0.934,
+      "roofM": 0.954,
+      "triangles": 250
     },
     "model": {
-      "wallM": 0.182,
-      "roofM": 0.305,
+      "wallM": 0.185,
+      "roofM": 0.3,
       "triangles": 452
     }
   }

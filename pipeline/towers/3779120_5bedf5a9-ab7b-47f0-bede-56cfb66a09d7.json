@@ -13,30 +13,44 @@
       "why": "neighbours stand against them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52212.219,26810.825],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[52213.459,26810.505],"angle":45},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-26.2,-8.6],[22.6,-8.6],[22.6,13.4],[-26.2,13.9]]},{"z":9.98},{"z":10.91,"outline":[[-26.2,2.5],[22.6,2.5],[22.6,2.6],[-26.2,2.6]]}]},
       {"name":"south wing","levels":[{"z":0,"outline":[[-3.9,-16.6],[22.6,-16.6],[22.6,-8.6],[-3.9,-8.6]]},{"z":9.31},{"z":9.98,"outline":[[-3.9,-8.7],[22.6,-8.7],[22.6,-8.6],[-3.9,-8.6]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "3ff4baf7555455497d44f2f8638fe38b6f13442f3ea78f206f05282a0fc10f60",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1a66d6282604d8eebe62f915170c7e134c87ad8e3a940b82fd44d1fb8da8ebe4"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "e77a1896e01ccb7967fa52b3b9aa2a44eabde178ec648a8b4df042deb21adc95",
-      "today": "9fcab370cf58eb095f3e638f04e38c5e44b2e2b7dd3602b0d34199f0feee8908",
-      "points": "4509167f18cb13812a764fe651af009594aeea0a47f236797086e940f59cf28a",
+      "shape": "3ff4baf7555455497d44f2f8638fe38b6f13442f3ea78f206f05282a0fc10f60",
+      "today": "12d7c39ac7eaefe163fcb7062e66db273272cc80f6a00bffad1d1195a93fc911",
+      "points": "1a66d6282604d8eebe62f915170c7e134c87ad8e3a940b82fd44d1fb8da8ebe4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 113171,
+    "points": 112183,
     "trees": null,
     "today": {
-      "wallM": 0.241,
-      "roofM": 0.06,
-      "triangles": 152
+      "wallM": 0.152,
+      "roofM": 0.111,
+      "triangles": 162
     },
     "model": {
-      "wallM": 0.206,
-      "roofM": 0.033,
+      "wallM": 0.223,
+      "roofM": 0.095,
       "triangles": 34
     }
   }

@@ -35,7 +35,7 @@
       "why": "about 1.5 m tall in 2023 and gone in the 2025 aerial"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52488.997,28776.641],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52488.997,28776.881],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-14.95,-21.52,15,19.05]},{"z":4.65},{"z":4.65,"rect":[-14.95,-21.52,16.48,20.53]},{"z":9},{"z":9,"rect":[-15.55,-22.12,16.9,20.95]},{"z":10.5},{"z":10.7,"rect":[-15.13,-21.7,16.48,20.53]},{"z":59.45},{"z":59.45,"rect":[-15.55,-22.12,16.9,20.95]},{"z":60.8},{"z":61.05,"rect":[-15,-21.57,16.35,20.4]},{"z":67.4},{"z":67.4,"rect":[-15.55,-22.12,16.9,20.95]},{"z":68.5}]},
@@ -146,21 +146,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "42cb360ecc5f7afdba83bd63132fd48aae680477e4799e04cfa7d5ea593be6c6",
-      "today": "0fa846f2890295a2f86ea0a996dbea5feb142f371ead2a5394fb8574fc114c7c",
-      "points": "b0a41c056908ddaa5c2d9e510daf83283555d69e35727ab84f912bc6b564f6f5",
+      "shape": "49c3ea7be135baf9bf6bff86b8d4a843fa3e18f423919c86b902d0df7740d674",
+      "today": "117192a04ac0d6b826b1ecb0b4f8d79ed2d5648c113f2e356232ee7119082587",
+      "points": "d33c23f64990daa0ef16b9053bcc317040bd2fef19e715c0ddcc586184563e44",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 237347,
+    "points": 242093,
     "trees": null,
     "today": {
-      "wallM": 0.886,
-      "roofM": 0.32,
-      "triangles": 364
+      "wallM": 0.304,
+      "roofM": 0.225,
+      "triangles": 390
     },
     "model": {
-      "wallM": 0.089,
-      "roofM": 0.113,
+      "wallM": 0.091,
+      "roofM": 0.112,
       "triangles": 1976
     }
   }

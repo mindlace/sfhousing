@@ -13,7 +13,7 @@
       "why": "the points show its roof reaching both ends; no wall points settle the ends"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53297.028,23822.946],"angle":4.5},
+  "frame": {"crs":"EPSG:7131","origin":[53296.779,23822.869],"angle":4.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-18.4,-33.6,18.4,33.7]},{"z":7.3},{"z":12.9,"rect":[-1.65,-33.6,1.65,33.7]}]},
@@ -23,17 +23,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8628037cd7c91ad77fdb2b249a87744b28331a75325073a8ab701502bbed4d15",
-      "today": "e505cbd2cbfe4cab9ac09de6664216344da2651d97d5fd404f0b964cd81fda31",
-      "points": "2ffd4ac5698147fa208dcf6918ce6d984870fabf12103c1b898d5180958851f3",
+      "shape": "ece2df74075e1b0cf06a75b58b56da6abfa4ca6a25528902803a38b5c89325ca",
+      "today": "170c32aa4c768fd24b98775bc9f3a19b0c4417baaa5fdabce069a02f244a6b0f",
+      "points": "58fb9cc6bff5aed884c179754dd06d726d26c5c2dfb395ddb49126bc028e6c68",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 183293,
+    "points": 184416,
     "trees": null,
     "today": {
-      "wallM": 0.267,
-      "roofM": 0.94,
-      "triangles": 206
+      "wallM": 0.333,
+      "roofM": 0.95,
+      "triangles": 218
     },
     "model": {
       "wallM": 0.127,

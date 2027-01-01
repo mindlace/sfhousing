@@ -28,7 +28,7 @@
       "why": "trees hide the north end"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48284.372,27253.458],"angle":8.8},
+  "frame": {"crs":"EPSG:7131","origin":[48285.293,27253.265],"angle":8.8},
   "shape": {
     "solids": [
       {"name":"main block, ground floor","levels":[{"z":0,"outline":[[-21.8,-22.9],[15.7,-22.9],[15.7,-29.6],[32.6,-29.6],[32.6,-4.2],[-4.8,-4.2],[-4.8,17.2],[-3,17.2],[-0.7,39.2],[-21.8,39.2]]},{"z":3.5}]},
@@ -54,21 +54,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7733cc969f9c5bf518d69c80c935ade8811f87b9a883df28acf6c42325e3cfaf",
-      "today": "712b814884c5336183deb4b65a24a2448cd812a3e2c9453b6ed111e3949a63f4",
-      "points": "bf0820c7a9b34cb43233c9da484b248a6d96b81dc95bf49f476add05e1086ef8",
+      "shape": "105084f2083f93dc06f22d16da745207ec8f4f340ffd5a3374b426e996685c82",
+      "today": "0fdafc29be581160a55c84ded2f9d9ccc7cc82143d5ea71313d05dad577613f6",
+      "points": "bb3520c70a2c68863dbf16c99007b73ca4b45fc0f8b1cb3f1a3952e3327fd4d5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 319617,
+    "points": 319961,
     "trees": null,
     "today": {
-      "wallM": 0.861,
-      "roofM": 0.574,
-      "triangles": 780
+      "wallM": 0.811,
+      "roofM": 0.575,
+      "triangles": 880
     },
     "model": {
-      "wallM": 0.349,
-      "roofM": 0.211,
+      "wallM": 0.354,
+      "roofM": 0.214,
       "triangles": 580
     }
   }

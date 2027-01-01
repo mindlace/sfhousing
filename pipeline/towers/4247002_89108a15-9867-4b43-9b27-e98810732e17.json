@@ -13,7 +13,7 @@
       "why": "the roof edges stand up to 0.4 m past the walls, too little to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53360.594,24350.42],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53360.403,24350.873],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"rect":[-2,-23.2,20.8,8.1]},{"z":5.9,"rect":[-2,-23.2,20.8,8.1]},{"z":9.5,"rect":[6.8,-23.2,11.8,8.1]}]},
@@ -28,21 +28,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "55505285e29c10d1eab0bb4f1048f2dcf303e81d56432dfa1b904590751837c8",
-      "today": "d2c8d30620cb04a3afd82712287bc1299e1ec8a6fdd9c8803cfd0b723b627b3a",
-      "points": "618751931aed477366f15679156362557c8a8d7ad05feb1273d1eab7d0f03cac",
+      "shape": "63315f82b55b78f04ab3660e890c3bd1a866fb4c811f47bd3bc78df7132b5cd4",
+      "today": "cd4ffa622f78ce3a231a02cf7f4b44b5af9f738735ce9d6d675bbc792a14f9f2",
+      "points": "22919ceb1437c21c891fae80118d40ca768b71f96c282c3855212a56e1794961",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 182407,
+    "points": 184398,
     "trees": null,
     "today": {
-      "wallM": 0.394,
-      "roofM": 0.468,
+      "wallM": 0.392,
+      "roofM": 0.485,
       "triangles": 392
     },
     "model": {
-      "wallM": 0.248,
-      "roofM": 0.131,
+      "wallM": 0.249,
+      "roofM": 0.154,
       "triangles": 140
     }
   }

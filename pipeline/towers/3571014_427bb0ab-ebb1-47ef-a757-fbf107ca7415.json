@@ -19,19 +19,19 @@
       "why": "its inner face is only roughly measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50947.044,25620.822],"angle":6.1},
+  "frame": {"crs":"EPSG:7131","origin":[50948.284,25620.502],"angle":6.1},
   "shape": {
     "solids": [
-      {"name":"hall","levels":[{"z":0,"outline":[[-12,-30.5],[10.4,-30.5],[11.9,30.1],[-10.7,30.4]]},{"z":5.9},{"z":5.9,"outline":[[-11.6,-30.5],[9.4,-30.5],[10.6,28.8],[-10.4,28.8]]},{"z":6.7,"outline":[[-9.6,-30.5],[6.2,-30.5],[7.3,27.2],[-8.4,27.2]]},{"z":8.35,"outline":[[-1.2,-30.5],[-1.1,-30.5],[0,23.5],[-0.1,23.5]]}]},
-      {"name":"east parapet","levels":[{"z":0,"outline":[[9.7,-30.5],[10.4,-30.5],[11.9,30.1],[11.2,30.1]]},{"z":6.5}]},
-      {"name":"north roof house","box":[-4.5,26,5,0.7,30,8.3]},
-      {"name":"roof unit 1","box":[1,21.5,6,3,23.8,9.4]},
-      {"name":"roof unit 2","box":[0.5,13.1,6,2.4,16,9.7]},
-      {"name":"roof unit 3","box":[1.2,7.3,6,3.6,11.6,9.5]},
-      {"name":"roof unit 4","box":[-0.4,-24.3,6,1.3,-21.6,9.8]},
-      {"name":"roof unit 5","box":[5.5,2.2,6,7.4,4.4,8.3]},
-      {"name":"roof unit 6","box":[5.4,-4.3,6,7,-2,8.3]},
-      {"name":"roof unit 7","box":[6,-9.1,6,8,-6.9,8]}
+      {"name":"hall","levels":[{"z":0,"outline":[[-12,-30.5],[10.4,-30.5],[11.9,30.1],[-10.7,30.4]]},{"z":5.88},{"z":5.88,"outline":[[-11.6,-30.5],[9.4,-30.5],[10.6,28.8],[-10.4,28.8]]},{"z":6.68,"outline":[[-9.6,-30.5],[6.2,-30.5],[7.3,27.2],[-8.4,27.2]]},{"z":8.33,"outline":[[-1.2,-30.5],[-1.1,-30.5],[0,23.5],[-0.1,23.5]]}]},
+      {"name":"east parapet","levels":[{"z":0,"outline":[[9.7,-30.5],[10.4,-30.5],[11.9,30.1],[11.2,30.1]]},{"z":6.48}]},
+      {"name":"north roof house","box":[-4.5,26,4.98,0.7,30,8.28]},
+      {"name":"roof unit 1","box":[1,21.5,5.98,3,23.8,9.38]},
+      {"name":"roof unit 2","box":[0.5,13.1,5.98,2.4,16,9.68]},
+      {"name":"roof unit 3","box":[1.2,7.3,5.98,3.6,11.6,9.48]},
+      {"name":"roof unit 4","box":[-0.4,-24.3,5.98,1.3,-21.6,9.78]},
+      {"name":"roof unit 5","box":[5.5,2.2,5.98,7.4,4.4,8.28]},
+      {"name":"roof unit 6","box":[5.4,-4.3,5.98,7,-2,8.28]},
+      {"name":"roof unit 7","box":[6,-9.1,5.98,8,-6.9,7.98]}
     ]
   },
   "review": {
@@ -72,31 +72,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "ea5f2f90c17d9668c8bbb5e30f7e39627cb83058451aa602679284548d5e8e7e",
+      "shape": "07e3103015b72764918251a4a8aff8713ee6bc481a7158a0e30e0f648c3e4bb4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "9b0f846c17c3a9640b2d5446cb77a729980ddc736a637ff8b3a55c29e7d84a62"
+      "points": "d7aa7099da9f680d741e5aaca7d95ef7af62ead5516bc51c0c9f8999e53be8d2"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "ea5f2f90c17d9668c8bbb5e30f7e39627cb83058451aa602679284548d5e8e7e",
-      "today": "c4aab4fe017b7a3b5a7a053e48669e26fc90016188a451ad64eabb03d9ec7169",
-      "points": "9b0f846c17c3a9640b2d5446cb77a729980ddc736a637ff8b3a55c29e7d84a62",
+      "shape": "07e3103015b72764918251a4a8aff8713ee6bc481a7158a0e30e0f648c3e4bb4",
+      "today": "ef0150fbc7abcb5d801332456ec507f7eb9a4b99cbc696129a165674c4c92932",
+      "points": "d7aa7099da9f680d741e5aaca7d95ef7af62ead5516bc51c0c9f8999e53be8d2",
       "trees": "f2605953d9b3e70192d0a990d8789cc5b7c7060a76787fe3082431b3235f5f22"
     },
-    "points": 134787,
+    "points": 134866,
     "trees": {
       "places": 2,
-      "points": 8650
+      "points": 9230
     },
     "today": {
-      "wallM": 0.477,
-      "roofM": 0.651,
+      "wallM": 0.518,
+      "roofM": 0.657,
       "triangles": 44
     },
     "model": {
-      "wallM": 0.471,
-      "roofM": 0.254,
+      "wallM": 0.483,
+      "roofM": 0.247,
       "triangles": 198
     }
   }

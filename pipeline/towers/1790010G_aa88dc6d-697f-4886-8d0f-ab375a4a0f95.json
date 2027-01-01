@@ -13,7 +13,7 @@
       "why": "the eaves reach about 0.2 m past the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44041.928,25241.51],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[44042.398,25241.506],"angle":3.4},
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-11.3,-8.1],[7.4,-8.1],[7.4,9],[-11.3,9]]},{"z":12.4},{"z":16.4,"outline":[[-11.3,0.4],[7.4,0.4],[7.4,0.5],[-11.3,0.5]]}]},
@@ -37,20 +37,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8911bcf52ff3d8d2c10eba666b1e8713f60966b3522e9d420d72e2279b9e35bd",
-      "today": "9b2fe1002d7369b7f5f8bf8aa76aa7b33bbd70679a3ad971edcf62ec97307540",
-      "points": "dcf38e8e65438646e1e8e59d99fe3c9bcd2d749767a74b792df06e463f5cc9f6",
+      "shape": "78c5ae45ef2c0dcce49facb82a38ce914bd8b4764c41ab8e6a030c5c3b784767",
+      "today": "b5d0099dec931d7f7824dec644228b81fc3b8f0a8e6979b28874ac006e15a8c1",
+      "points": "a401dd1bc103807e69c06130e73218c0c3eafa17b66df13ace3e6303e3fbfb85",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 115283,
+    "points": 115125,
     "trees": null,
     "today": {
-      "wallM": 0.274,
-      "roofM": 0.104,
-      "triangles": 600
+      "wallM": 0.273,
+      "roofM": 0.105,
+      "triangles": 622
     },
     "model": {
-      "wallM": 0.178,
+      "wallM": 0.173,
       "roofM": 0.067,
       "triangles": 326
     }

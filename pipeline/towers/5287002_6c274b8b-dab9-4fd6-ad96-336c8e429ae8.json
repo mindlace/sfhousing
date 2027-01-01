@@ -18,7 +18,7 @@
       "why": "the points show only their tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52689.404,23065.766],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52689.404,23066.006],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-85.2,-30.6,86.4,30.7]},{"z":4.5},{"z":4.5,"rect":[-85.2,-31.2,86.4,31.2]},{"z":4.7,"rect":[-85.2,-31.2,86.4,31.2]},{"z":9.7,"rect":[-85.2,-0.05,86.4,0.05]}]},
@@ -32,21 +32,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "41d065e275399af52a69541d49f391c9f1d595bf9c33fbdfe965af63b17bff91",
-      "today": "ea0165c2c99862de8e3aab8abf5ce4c5f99bb5fd7dd501c66d9bca9bf9588a62",
-      "points": "9e4b0e600eb18578dfbe432a5d40425520a4d7e41299da0daa93f9cfd492630d",
+      "shape": "0e8dcdb571bb34f2252e853d989c55677ebfc566642a55af19f275e9dd60a860",
+      "today": "f987fe708e5d0ec093516b20986d34863c77a2238498692b864b5fcb576fda81",
+      "points": "87390354da763205fbe6e5516c776bb0f02c1b75c018a8fae7e7f021a32a708d",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 964122,
+    "points": 969492,
     "trees": null,
     "today": {
-      "wallM": 0.524,
-      "roofM": 0.693,
-      "triangles": 1754
+      "wallM": 0.213,
+      "roofM": 0.691,
+      "triangles": 1920
     },
     "model": {
-      "wallM": 0.14,
-      "roofM": 0.062,
+      "wallM": 0.139,
+      "roofM": 0.063,
       "triangles": 132
     }
   }

@@ -47,7 +47,7 @@
       "why": "the points see only the openings; the photo shows a wall behind the south arch"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52920.875,28615.079],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52922.115,28614.759],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"base","levels":[{"z":0,"outline":[[-16.1,-18.5],[16.1,-18.5],[16.1,18.65],[-16.1,18.65]]},{"z":16}]},
@@ -222,21 +222,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e80c3268d50c684ac6dc790bc5970447d47c3d1d670221175704240100f2c002",
-      "today": "046006ce8b058e69febf9c61c61ae9204838a3c8e68b6b960f7f45bbe0efca9e",
-      "points": "c1d0ca8a785b724dde2196e7a176c6c1855993eb712fbf8c37754699e0441f9c",
+      "shape": "90f969864508a56a2ab0c018c1ffa5053fc264dc5e97ea19e793ea49c940886f",
+      "today": "4969f0d64348bebd21a7076c04e509549124f644b97545fe462ca4a10b4b98bb",
+      "points": "6de0aa147d9ab22c49405d543c20d6a9453066676ea5be9a4913bb5ede9913bd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 314519,
+    "points": 318876,
     "trees": null,
     "today": {
-      "wallM": 0.218,
-      "roofM": 0.218,
-      "triangles": 944
+      "wallM": 0.655,
+      "roofM": 0.639,
+      "triangles": 866
     },
     "model": {
-      "wallM": 0.114,
-      "roofM": 0.099,
+      "wallM": 0.121,
+      "roofM": 0.144,
       "triangles": 8994
     }
   }

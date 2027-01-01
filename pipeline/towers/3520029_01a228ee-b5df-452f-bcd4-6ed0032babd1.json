@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "01a228ee-b5df-452f-bcd4-6ed0032babd1",
-  "lots": ["3520029","3520052"],
+  "lots": ["3520029"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,34 +13,34 @@
       "why": "the lower neighbour hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51214.978,26409.19],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51215.338,26408.542],"angle":44.8},
   "shape": {
     "solids": [
-      {"name":"building","levels":[{"z":0,"rect":[-6.95,-16.6,8,16.85]},{"z":9.8},{"z":10.55,"rect":[-6.95,-16.6,-6.85,16.85]}]},
-      {"name":"west parapet","box":[-6.95,-16.6,9,-6.15,16.85,11.25]},
-      {"name":"east parapet","box":[7.45,-16.6,9,8,16.85,10.8]},
-      {"name":"south parapet","box":[-6.95,-16.6,9,8,-15.95,10.7]},
-      {"name":"stair head","box":[4.3,-8.7,9,7.6,-6.9,13.05]},
-      {"name":"stair","levels":[{"z":9,"rect":[5.7,-11.4,7.6,-8.6]},{"z":10.4},{"z":12.95,"rect":[5.7,-8.7,7.6,-8.6]}]}
+      {"name":"building","levels":[{"z":0,"rect":[-6.95,-16.6,8,16.85]},{"z":9.77},{"z":10.52,"rect":[-6.95,-16.6,-6.85,16.85]}]},
+      {"name":"west parapet","box":[-6.95,-16.6,8.97,-6.15,16.85,11.22]},
+      {"name":"east parapet","box":[7.45,-16.6,8.97,8,16.85,10.77]},
+      {"name":"south parapet","box":[-6.95,-16.6,8.97,8,-15.95,10.67]},
+      {"name":"stair head","box":[4.3,-8.7,8.97,7.6,-6.9,13.02]},
+      {"name":"stair","levels":[{"z":8.97,"rect":[5.7,-11.4,7.6,-8.6]},{"z":10.37},{"z":12.92,"rect":[5.7,-8.7,7.6,-8.6]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "3f7f687b57f80cf3446e59673c1ff107725f95d05a9deb5a2b989b1dbb40dbd5",
-      "today": "f3f757773e885f7464df10f2fc17af0fe6acf71ba2e77cbb9859c602e75ac99f",
-      "points": "35331331a62ed5419f882d0fad2bc3af2d56cf3e9c904bbe649c08defe2329a6",
+      "shape": "22b2f13c8981c80786085d77bc61f9a6dcc01aae6845917cd8645d3b9d37657f",
+      "today": "0ddf79809f5a73f89184c2cb75dcfc74a234db4453e29330a938b0220a6f4ed5",
+      "points": "7bdbbbb16378949e6b9468fe10fe1b48d27bcc0fc57659a5c51ec62e8e678e7c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 55617,
+    "points": 51116,
     "trees": null,
     "today": {
-      "wallM": 0.425,
-      "roofM": 0.591,
-      "triangles": 62
+      "wallM": 0.239,
+      "roofM": 0.417,
+      "triangles": 108
     },
     "model": {
-      "wallM": 0.138,
-      "roofM": 0.43,
+      "wallM": 0.139,
+      "roofM": 0.393,
       "triangles": 72
     }
   }

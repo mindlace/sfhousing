@@ -70,7 +70,7 @@ describe('live raw layout (<rawDir>/<sha256>, no extension)', () => {
         // lot 22 an Overture building.
         'datasf-parcels': 31,
         'datasf-landuse-2023': 26,
-        'datasf-footprints': 3,
+        'datasf-footprints': 6,
         'datasf-neighborhoods': 3,
         'datasf-height-bulk': 8,
         'datasf-parcel-attrs': 31,

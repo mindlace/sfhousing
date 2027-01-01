@@ -23,7 +23,7 @@
       "why": "points show its face but not whether it is open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52799.974,23211.601],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52800.411,23211.608],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"outline":[[-77.2,-14.5],[77.3,-14.5],[77.3,16.1],[-77.2,16.1]]},{"z":6.1,"outline":[[-77.2,-14.5],[77.3,-14.5],[77.3,16.1],[-77.2,16.1]]},{"z":8.6,"outline":[[-77.2,-14.5],[77.3,-14.5],[77.3,-14.4],[-77.2,-14.4]]}]},
@@ -34,20 +34,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9738401c87210483c68205bc1574e3cd61ae5758c7e721c5400ce655a9c4629d",
-      "today": "e5a5aa50ef9fd900273eb20a290defe23deb1699ad7965d1b6906dbe66d98c3f",
-      "points": "47b72f9bee66a0d6b1abb53505d19d3143ac17b597cd5450329895ffc6b8b721",
+      "shape": "437ab0aa2a59163d42bf2fac9982664655f5386b131d25fe35c28ec1bd0644e3",
+      "today": "6c859afbfcd5bd0f4c2376298cb9b4bfeba8597ab94cdb1050096f7d9cac236a",
+      "points": "0bfe7b5abd7fc8217d5e10f64861762994fa893f859ca19b4fb48b232c4f093b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 358867,
+    "points": 357896,
     "trees": null,
     "today": {
-      "wallM": 0.346,
-      "roofM": 0.595,
-      "triangles": 86
+      "wallM": 0.286,
+      "roofM": 0.519,
+      "triangles": 94
     },
     "model": {
-      "wallM": 0.147,
+      "wallM": 0.146,
       "roofM": 0.056,
       "triangles": 56
     }

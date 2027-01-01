@@ -20,7 +20,7 @@
       "why": "the points show only their tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52791.908,27922.832],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52793.447,27922.711],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"north-west terrace","levels":[{"z":0,"outline":[[-40.6,17.8],[-26.4,31.8],[-19.4,38.8],[-40.6,60]]},{"z":12}]},
@@ -73,28 +73,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "74b151fecad9815663b279a29dfb9578c964879a096f5a2af5eaa7e659cae976",
+      "shape": "3f76c1a58ac0ff616a823a196a5538db86a7dc07cb21a18ad2c20fbb4678dfa4",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "dd919e6eb91b873757a0bd65db91070f1f0662c67410c0b25f9fc9e927d0fe55"
+      "points": "69c15aae8bbd613fae475fc4b0f924c8fc39a130e05350a3eb310856c9b07aa5"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "74b151fecad9815663b279a29dfb9578c964879a096f5a2af5eaa7e659cae976",
-      "today": "b5dcb1ce219fe5f759acce5b45cdf6ba10fe7c8327cdfacad09d43bc8d7e8062",
-      "points": "dd919e6eb91b873757a0bd65db91070f1f0662c67410c0b25f9fc9e927d0fe55",
+      "shape": "3f76c1a58ac0ff616a823a196a5538db86a7dc07cb21a18ad2c20fbb4678dfa4",
+      "today": "66759b6085e183eee58a371bdd95290bdb7428fffe0d90672c8f392817b942aa",
+      "points": "69c15aae8bbd613fae475fc4b0f924c8fc39a130e05350a3eb310856c9b07aa5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1444152,
+    "points": 1443192,
     "trees": null,
     "today": {
-      "wallM": 0.529,
-      "roofM": 0.968,
-      "triangles": 542
+      "wallM": 0.527,
+      "roofM": 0.974,
+      "triangles": 436
     },
     "model": {
-      "wallM": 0.183,
-      "roofM": 0.223,
+      "wallM": 0.185,
+      "roofM": 0.226,
       "triangles": 1076
     }
   }

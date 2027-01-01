@@ -34,7 +34,7 @@
       "why": "the plaza at 7.6 m covers it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53512.553,26084.527],"angle":5.1},
+  "frame": {"crs":"EPSG:7131","origin":[53513.793,26084.207],"angle":5.1},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-9.8,-11.2],[2.9,-11.2],[2.9,-11.8],[18.8,-11.8],[18.8,8.8],[-5.9,8.8],[-5.9,8],[-20,8],[-20,9.4],[-24.3,9.4],[-24.3,-2.2],[-20.3,-2.2],[-20.3,4.4],[-6,4.4]]},{"z":12.6}]},
@@ -49,17 +49,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f726e43b47460618ff2f3355238972e4ac6deee8bab3069ec7ff0d7ff88cf02f",
-      "today": "9ecd2f4f8acb85a0658519cadc1781455c98751d895db74f60ad805190769024",
-      "points": "2617b0c914dae8fa395830e1c4336b8dc388e9120989ca3fefb80ac60f47e905",
+      "shape": "fc5e5bb7f5900ed144272ea11a29b7852466880239e570bdf43e22911d38d856",
+      "today": "4457d55741220d9e162e6a263a959ab4777850d67e92f6f6eaedbc7569a09682",
+      "points": "1fd3c46ad17b173eadcb735a2194686ce329477d76a30c59a423819cf8997195",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 90721,
     "trees": null,
     "today": {
-      "wallM": 0.506,
-      "roofM": 0.265,
-      "triangles": 408
+      "wallM": 0.469,
+      "roofM": 0.262,
+      "triangles": 404
     },
     "model": {
       "wallM": 0.367,

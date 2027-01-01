@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "ee0821d7-9363-486f-a846-98d352313e3e",
-  "lots": ["5351001","5379053","5380016","5380017","5380024"],
+  "lots": ["5351001","5379053","5380024"],
   "name": {"text":"Thurgood Marshall Academic High School","source":"OpenStreetMap way 288638270, ODbL 1.0"},
   "sources": [
     "LiDAR",
@@ -25,42 +25,51 @@
       "why": "wall points at 3 m along its outer edge are sparse; it may be partly open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52252.026,22446.688],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52252.208,22446.865],"angle":-35.5},
+  "replaces": [
+    {
+      "bid": "city-0002343",
+      "alsoOn": [
+        "5380016",
+        "5380017"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"classroom walls","box":[-82.1,1.2,0,60,21.4,11]},
-      {"name":"lower south wall","box":[-77,0,0,57,2,5.2]},
-      {"name":"south sunshade west","box":[-77,-1.2,4.8,-44.4,1,5.2]},
-      {"name":"south sunshade middle","box":[-17,-1.2,3.9,32,1,4.3]},
-      {"name":"south sunshade east","box":[40.3,-1.2,3.9,57,1,4.3]},
-      {"name":"roof slab","box":[-83.9,-0.4,10.8,61.8,23.1,11.4]},
-      {"name":"north bay","box":[-77,21,0,-38,23.1,5.2]},
-      {"name":"low pavilion","levels":[{"z":0,"rect":[-44.4,-17.8,-17,0.5]},{"z":5.2},{"z":5.7,"rect":[-37,-12,-24,-4]}]},
-      {"name":"link","levels":[{"z":0,"outline":[[32,-17],[57,-17],[57,-11.7],[48.8,-11.7],[48.8,-8.5],[45.5,-8.5],[45.5,-11.7],[40.3,-11.7],[40.3,1],[32,1]]},{"z":5.2}]},
-      {"name":"hall walls","levels":[{"z":0,"outline":[[35.4,-50.2],[54,-50.2],[58.2,-16.4],[31.3,-16.4]]},{"z":9.4}]},
-      {"name":"hall roof slab","levels":[{"z":9.2,"outline":[[33.5,-52.2],[55.9,-52.2],[60.2,-14.3],[29,-14.3]]},{"z":9.8}]},
-      {"name":"penthouse","box":[-38,13,11,-28,19.8,14.8]},
-      {"name":"penthouse roof","box":[-39,11.8,14.6,-26.7,20.9,15.1]},
-      {"name":"stack","box":[-47.4,7.6,11,-44.3,9.5,15.2]}
+      {"name":"classroom walls","box":[-82.1,1.2,0,60,21.4,10.9]},
+      {"name":"lower south wall","box":[-77,0,0,57,2,5.1]},
+      {"name":"south sunshade west","box":[-77,-1.2,4.7,-44.4,1,5.1]},
+      {"name":"south sunshade middle","box":[-17,-1.2,3.8,32,1,4.2]},
+      {"name":"south sunshade east","box":[40.3,-1.2,3.8,57,1,4.2]},
+      {"name":"roof slab","box":[-83.9,-0.4,10.7,61.8,23.1,11.3]},
+      {"name":"north bay","box":[-77,21,0,-38,23.1,5.1]},
+      {"name":"low pavilion","levels":[{"z":0,"rect":[-44.4,-17.8,-17,0.5]},{"z":5.1},{"z":5.6,"rect":[-37,-12,-24,-4]}]},
+      {"name":"link","levels":[{"z":0,"outline":[[32,-17],[57,-17],[57,-11.7],[48.8,-11.7],[48.8,-8.5],[45.5,-8.5],[45.5,-11.7],[40.3,-11.7],[40.3,1],[32,1]]},{"z":5.1}]},
+      {"name":"hall walls","levels":[{"z":0,"outline":[[35.4,-50.2],[54,-50.2],[58.2,-16.4],[31.3,-16.4]]},{"z":9.3}]},
+      {"name":"hall roof slab","levels":[{"z":9.1,"outline":[[33.5,-52.2],[55.9,-52.2],[60.2,-14.3],[29,-14.3]]},{"z":9.7}]},
+      {"name":"penthouse","box":[-38,13,10.9,-28,19.8,14.7]},
+      {"name":"penthouse roof","box":[-39,11.8,14.5,-26.7,20.9,15]},
+      {"name":"stack","box":[-47.4,7.6,10.9,-44.3,9.5,15.1]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "392b3c470b4641b852c93a28a91df9f6df2e7bbffef12262b6d2e95b4df02e5d",
-      "today": "a3b6c698aad8f9942b9e94d4157b767b5a12e7b409e446a12ad8dd79f5ba3090",
-      "points": "dddb626e3fa37d7894204eec89733c7005f7259cc98bcf2b93795ec7c5ba2775",
+      "shape": "b9d07022bac06aee8103b5ff1420034813e481b06ac27f95c4c70c822740eab2",
+      "today": "d7bc2169cea9c35c066fe03b0eb637df8b35252ce37605424376279404c27676",
+      "points": "d6b4f170b0f1133b34b91874190534b343e0a0b2221dfa7518131dd33ffd9634",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 542768,
+    "points": 539922,
     "trees": null,
     "today": {
-      "wallM": 0.734,
-      "roofM": 0.689,
-      "triangles": 348
+      "wallM": 0.654,
+      "roofM": 0.863,
+      "triangles": 456
     },
     "model": {
-      "wallM": 0.547,
-      "roofM": 0.107,
+      "wallM": 0.528,
+      "roofM": 0.113,
       "triangles": 248
     }
   }

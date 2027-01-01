@@ -50,10 +50,28 @@
       "why": "the points show the beams, few points below"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52608.212,29186.571],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52609.452,29186.251],"angle":9.1},
   "replaces": [
     {
-      "bid": "88efd448-5f49-4606-a420-ef90251f8fae"
+      "bid": "city-0011626"
+    },
+    {
+      "bid": "city-0085374"
+    },
+    {
+      "bid": "city-0144175"
+    },
+    {
+      "bid": "city-0145012"
+    },
+    {
+      "bid": "city-0156530"
+    },
+    {
+      "bid": "city-0156953"
+    },
+    {
+      "bid": "city-0157246"
     }
   ],
   "shape": {
@@ -856,67 +874,81 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The slab with its balconies, eave and roof house, and the podium with its arches, stairs and pitched-roof houses match the points and photos. Patch 1 is a tree in a round planter; patch 2 is a small sloping thing on a terrace in shade, about 2 m high, most likely planting or an awning, too small to matter.",
+    "date": "2026-12-30",
+    "why": "The balconied slab, its deep roof edge, the arched podium and every gabled house on it match points and photos; patches 1 and 2 are trees in planters and 3 is a smooth round parasol on a terrace.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 9.81,
+        "areaM2": 9.31,
         "bounds": [
-          19.07,
-          -19.41,
-          22.04,
+          19.02,
+          -19.19,
+          22.02,
           -15.94
         ],
         "named": {
-          "share": 0.91,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.76
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 8.13,
+        "bounds": [
+          -16.48,
+          -27.19,
+          -13.48,
+          -24.44
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.9
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 9.81,
+        "areaM2": 10.19,
         "bounds": [
-          -30.43,
+          -30.48,
           21.81,
-          -27.21,
+          -27.23,
           25.06
         ],
         "named": {
-          "share": 0.49,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.92
         }
       }
     ],
     "hashes": {
-      "shape": "e937a0eb75f91eaa04266b46ea9483f82e59bafd710d917f3e86c1e4188de905",
+      "shape": "b40a1cca8f58e9f13846551a8ac75a4c7d9bcce08ab7f852da0644f04b91658b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "529aff5ff9c93455529349a93e72f6496f4a16717b5e36bb5737d65fb0330a8a"
+      "points": "c40e7e41086e1514414529db7f37e6d909d46fda873b792166b3dd53a69aef06"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e937a0eb75f91eaa04266b46ea9483f82e59bafd710d917f3e86c1e4188de905",
-      "today": "d864064365deed9cda605089e0dc93f8af0e7c60951ad0c4056f022d6ea124ca",
-      "points": "529aff5ff9c93455529349a93e72f6496f4a16717b5e36bb5737d65fb0330a8a",
-      "trees": "baf276ae5706261577cdcd2772e8587496d92f286a3ffed27277b7d04d6cec8b"
+      "shape": "b40a1cca8f58e9f13846551a8ac75a4c7d9bcce08ab7f852da0644f04b91658b",
+      "today": "34358826a66893d537a4791babb57dfd51940ee28ed29bd9360da83d720def05",
+      "points": "c40e7e41086e1514414529db7f37e6d909d46fda873b792166b3dd53a69aef06",
+      "trees": "5c52fc5f3686eefeca871d26d19c5bce2a7c857401c0a2104593f27e6ac729a3"
     },
-    "points": 856998,
+    "points": 857853,
     "trees": {
-      "places": 1,
-      "points": 1603
+      "places": 2,
+      "points": 3036
     },
     "today": {
-      "wallM": 0.361,
-      "roofM": 0.576,
-      "triangles": 3336
+      "wallM": 0.495,
+      "roofM": 0.629,
+      "triangles": 2714
     },
     "model": {
-      "wallM": 0.195,
-      "roofM": 0.196,
+      "wallM": 0.199,
+      "roofM": 0.199,
       "triangles": 23328
     }
   }

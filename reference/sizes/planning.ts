@@ -147,22 +147,35 @@ function columnsByRooms(b: BuildingInputs, byUse: UseFloor): UseFloor {
   return byUse;
 }
 
-/** The columns of a case that are floor, whole. */
+/**
+ * Whether the housing of a case of several buildings is of another that the history does not have:
+ * none of them names housing or states a home. It is given to none, so that the rest can be shared.
+ */
+const isHousingOfAnother = (sharers: BuildingInputs[]): boolean =>
+  sharers.length > 1 &&
+  !sharers.some((b) => b.uses.includes('housing') || figureOf(b.summary, 'homesPermitted'));
+
+/** The columns of a case that are floor of its buildings, whole. */
 interface CaseFloor {
   floor: PlanningFloor;
   /** Whether a column is set aside as no floor. */
   tooSmall: boolean;
+  /** Whether its housing is set aside as another building's (`isHousingOfAnother`). */
+  ofAnother: boolean;
   /** The uses that it states as none. Homes are none of them: 0 there is a figure left out. */
   none: Use[];
 }
 function floorOf({ planningCase, sharers }: InFigure): CaseFloor {
-  const figures = planningFigures(planningCase, 'after');
-  const isFloor = figures.filter((f) => f.squareFeet >= LEAST_COLUMN);
   const all = columnsOf(planningCase, 'after');
+  const ofAnother = (all.housing ?? 0) >= LEAST_COLUMN && isHousingOfAnother(sharers);
+  const isTheirs = (use: string): boolean => !(ofAnother && use === 'housing');
+  const isFloor = planningFigures(planningCase, 'after').filter(
+    (f) => f.squareFeet >= LEAST_COLUMN && isTheirs(f.use)
+  );
   const byUse = Object.fromEntries(
     usesOf(all).flatMap((use) => {
       const floor = all[use]!;
-      return floor >= LEAST_COLUMN ? [[use, floor]] : [];
+      return floor >= LEAST_COLUMN && isTheirs(use) ? [[use, floor]] : [];
     })
   );
   const parking = sum(isFloor.filter((f) => f.use === 'parking').map((f) => f.squareFeet));
@@ -174,6 +187,7 @@ function floorOf({ planningCase, sharers }: InFigure): CaseFloor {
       from: isFloor.map((f) => f.id)
     },
     tooSmall: usesOf(all).some((use) => all[use]! > 0 && all[use]! < LEAST_COLUMN),
+    ofAnother,
     none: usesOf(all).filter((use) => all[use] === 0 && use !== 'housing')
   };
 }
@@ -350,9 +364,10 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   const found = figureFor(b);
   if (!found) return nothing;
   const { planningCase, sharers, all } = found;
-  const { floor: stands, tooSmall, none } = floorOf(found);
-  const flags: Flag[] = tooSmall ? ['planning-set-aside'] : [];
-  if (usesOf(stands.byUse).length === 0) return { ...nothing, flags, why: 'no-floor-after' };
+  const { floor: stands, tooSmall, ofAnother, none } = floorOf(found);
+  const flags: Flag[] = tooSmall || ofAnother ? ['planning-set-aside'] : [];
+  if (usesOf(stands.byUse).length === 0)
+    return { ...nothing, flags, why: ofAnother ? 'no-floor-of-it' : 'no-floor-after' };
   const isMissing = isMissingFor(planningCase, all);
   const growth = isMissing && sharers.length === 1 ? growthOf(b, planningCase) : null;
   const whole = growth ?? stands;

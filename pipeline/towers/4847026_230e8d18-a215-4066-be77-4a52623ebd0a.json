@@ -13,7 +13,7 @@
       "why": "the neighbours touch both sides and hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53353.812,21228.478],"angle":-35.6},
+  "frame": {"crs":"EPSG:7131","origin":[53353.85,21228.89],"angle":-35.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-6,-30.5,6,30.5]},{"z":6.53},{"z":7.51,"rect":[5.9,-30.5,6,30.5]}]}
@@ -21,17 +21,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "16daeb91f46fd493cef8d820e48f1e6a0b404863e519a947570a01899b6aaf58",
-      "today": "cdfc57593b6dd438dd76094d14413ba9ccf72fbf1ad4e2c795c9970b757d6296",
-      "points": "6c9727e0c39c2361ee19a0dbb394e0f16d66782a880dabc96177b721f81e16f7",
+      "shape": "25a64bf4b0dd5a203bafe83a53260ca2cdf098d731f4e6303abe62646ae5eb9a",
+      "today": "53cd427dcbe243ad1b8cb4f0f90571817e1dc8e583fc3612ef9972a2f22a29ba",
+      "points": "7076851a5c8bd07ed0e3dcf46db2ef5a3207ceed36e666495243876fa4b7b6e0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 71669,
     "trees": null,
     "today": {
-      "wallM": 0.074,
+      "wallM": 0.06,
       "roofM": 0.08,
-      "triangles": 12
+      "triangles": 34
     },
     "model": {
       "wallM": 0.052,

@@ -18,7 +18,7 @@
       "why": "The points stop 1 m past the mapped footprint."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53220.576,23522.438],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53220.4,23522.488],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-17.6,-27.4,17.5,27.3]},{"z":6.45},{"z":7,"rect":[-15.5,-23,15.5,21.5]},{"z":7.3,"rect":[-0.05,-20.5,0.05,19]}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a48bea63676edbb9c8083838bd5abe7739158a17141266fa98484923582a551b",
-      "today": "45f80183c35c8338a68203ac6227639895fa43b100bb482a1d3fb7e0448181ad",
-      "points": "a04033a89f30b16fe23bf52e6ecae268bda89fa7e33b4984448d20a47a00509f",
+      "shape": "c29a68634adbf4d361d72ad6dcc7d2f898f1444e5f0e6ca603f0748c33c70352",
+      "today": "886101bdf2efc72a582f50bf77a953ebc16fd202f67d78ce77e9d87742ac37c5",
+      "points": "ffba14c40164a2a47e2cf6b2e8d9b44de350711e98775674989c0ff6ee39f098",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 130549,
+    "points": 134931,
     "trees": null,
     "today": {
-      "wallM": 0.25,
-      "roofM": 0.18,
-      "triangles": 36
+      "wallM": 0.14,
+      "roofM": 0.189,
+      "triangles": 40
     },
     "model": {
-      "wallM": 0.069,
-      "roofM": 0.101,
+      "wallM": 0.073,
+      "roofM": 0.14,
       "triangles": 68
     }
   }

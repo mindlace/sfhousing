@@ -23,7 +23,7 @@
       "why": "the points show the roof and little below it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52762.687,20607.172],"angle":-39.4},
+  "frame": {"crs":"EPSG:7131","origin":[52762.37,20607.263],"angle":-39.4},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-8.03,-28],[5.83,-26.93],[3.85,-1.11],[13.37,-0.38],[11.82,19.76],[-11.56,17.97],[-10.93,9.74],[-8.99,9.89],[-6.71,-19.62],[-8.66,-19.77]]},{"z":5.05}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9800edbea2224154fa529031b9860a714909f8574e0070237630be1e05ac2040",
-      "today": "67ab31d5ae0aa31a4bbc22434f575f6efd9585c207c018c51101143059eb5056",
-      "points": "22f041f712918ac6fc0ccad73295b9735333b4693a853cb3ebf240b328ef8406",
+      "shape": "e551363456df8a1e3d176d8ad93a1a4f86ba6f636bfa3f77a32c354d94231223",
+      "today": "73e4b7d19234de3f08620a9a3a0375d78f233b2983575057419e7a82f7cc66b2",
+      "points": "7de05d8550d6443563f8291c412287c92dbd953e4c5928a909013b4b21286b4b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 91835,
+    "points": 91565,
     "trees": null,
     "today": {
-      "wallM": 0.194,
-      "roofM": 0.048,
-      "triangles": 204
+      "wallM": 0.217,
+      "roofM": 0.053,
+      "triangles": 222
     },
     "model": {
-      "wallM": 0.064,
-      "roofM": 0.037,
+      "wallM": 0.109,
+      "roofM": 0.042,
       "triangles": 170
     }
   }

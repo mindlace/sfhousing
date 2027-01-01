@@ -13,7 +13,7 @@
       "why": "few points were measured under the roof edge there; the bays may be open or set back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52379.356,23835.804],"angle":5},
+  "frame": {"crs":"EPSG:7131","origin":[52379.356,23836.044],"angle":5},
   "shape": {
     "solids": [
       {"name":"north half, roof falling to the middle","levels":[{"z":0,"outline":[[-42.9,-0.4],[31,-0.4],[31,8.55],[-42.9,9.4]]},{"z":4.33},{"z":4.67,"outline":[[-42.9,9.3],[31,8.450000000000001],[31,8.55],[-42.9,9.4]]}]},
@@ -23,20 +23,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5fcde4b74a74055109b193bd91b01dd070455b9d63f96ee824225562fbbcf808",
-      "today": "a83b620539638457b2eb49f9b2e0a03b2db174c24d18baa6a4ede2c795b47201",
-      "points": "6eaf367380d93881f7f5b9ee224525de13aff3f2048b43d186a14bf5d9363d46",
+      "shape": "009a8f0995f1380dfdd5d5798bdcb22b8fd3477133de9fff89efa1860cd5eb4b",
+      "today": "0932f6e2c563843eb9b6ffa1b2661e72ebb1aa1f35fd58256c50d10d4df1797a",
+      "points": "6d2c7f79ac66c88a1bb70819a4581c8cacce23b56c8450b3505227714ac3bf36",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 155845,
+    "points": 155545,
     "trees": null,
     "today": {
-      "wallM": 0.075,
-      "roofM": 0.125,
+      "wallM": 0.064,
+      "roofM": 0.134,
       "triangles": 24
     },
     "model": {
-      "wallM": 0.041,
+      "wallM": 0.039,
       "roofM": 0.068,
       "triangles": 36
     }

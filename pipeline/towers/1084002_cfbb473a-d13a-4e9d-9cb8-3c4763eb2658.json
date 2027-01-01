@@ -14,7 +14,7 @@
       "why": "the points show the tops and edges, few of the undersides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47376.604,27402.548],"angle":44.1},
+  "frame": {"crs":"EPSG:7131","origin":[47377.75,27402.597],"angle":44.1},
   "shape": {
     "solids": [
       {"name":"rotunda","levels":[{"z":0,"outline":[[10.18,1.27],[9.48,3.88],[8.13,6.22],[6.22,8.13],[3.88,9.48],[1.27,10.18],[-1.43,10.18],[-4.04,9.48],[-6.38,8.13],[-8.29,6.22],[-9.64,3.88],[-10.34,1.27],[-10.34,-1.43],[-9.64,-4.04],[-8.29,-6.38],[-6.38,-8.29],[-4.04,-9.64],[-1.43,-10.34],[1.27,-10.34],[3.88,-9.64],[6.22,-8.29],[8.13,-6.38],[9.48,-4.04],[10.18,-1.43]]},{"z":6.75}],"curved":true},
@@ -38,17 +38,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9496d88491f6ab2dbf00ea6748f2973b335c0469cd6a2544d3c8c36df65ebd7d",
-      "today": "9e216c8fdcdc963d03940ea45902917293e744e823bb1d8d30bc4db590366b26",
-      "points": "29e137e142e82d5618860b4df6d0700c46c7a989a01121f241696ea500ebfdb5",
+      "shape": "01846b981cf8d9ffd31ffac362e7f5d111c113227803e86c379b39d742e81c80",
+      "today": "1ba71e515f54b2f1ea7d9379f62ced53f89ec26f99b391300d9f8fbf7630a2b7",
+      "points": "a10c6d586d36d05e4b6514b7127bbe5d4f89564f866fa09fad8747e6d2380804",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 53148,
+    "points": 53291,
     "trees": null,
     "today": {
-      "wallM": 0.357,
-      "roofM": 0.141,
-      "triangles": 746
+      "wallM": 0.363,
+      "roofM": 0.158,
+      "triangles": 794
     },
     "model": {
       "wallM": 0.186,

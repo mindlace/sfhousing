@@ -22,6 +22,7 @@ import { frontsReusing } from './steps/fronts-reuse';
 import { groundFixtureCommand } from './steps/ground';
 import { groundReusing } from './steps/ground-reuse';
 import { solidsReusing } from './steps/solids-reuse';
+import { outlinesReusing } from './steps/outlines-reuse';
 import { roofsReusing } from './steps/roofs-reuse';
 import { roofsGrade } from './steps/roofs-grade';
 import { roofsFixtureCommand } from './steps/roofs';
@@ -123,7 +124,7 @@ const steps: Record<string, Command> = {
     run: async () => reportDoctor(await doctor(), console.log)
   },
   boxes: {
-    help: 'derive the building boxes from the locked footprints, parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
+    help: 'derive the building boxes from the locked outlines, Overture parts and LiDAR tiles and lock the building-boxes artifact; reuses an earlier run with the same code, config and inputs, and else the result of each building that did not change [--force: run in full] [--lock <path>: a scratch lock] [--fixture: the mini fixture] [--probe <bid,bid,…|@file>: derive only those buildings, print per-part verdicts as JSON lines, write nothing]',
     refuse: ({ flags }) => {
       if (flags.probe === undefined || str(flags.probe)) return null;
       console.error('--probe needs building ids: --probe <bid,bid,…> or --probe @file');
@@ -132,13 +133,15 @@ const steps: Record<string, Command> = {
     run: async (args) => {
       const fixture = args.flags.fixture === true;
       const probe = str(args.flags.probe);
+      const lock = str(args.flags.lock);
       const cmd = {
-        lockPath: fixture ? join(MINI, 'sources.lock.json') : LOCK,
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
         lidarLockPath: fixture ? LIDAR_LOCK.fixture : LIDAR_LOCK.live,
         rawDir: fixture ? join(MINI, 'raw') : raw(),
         byName: fixture,
         repoRoot: ROOT,
-        fixture
+        fixture,
+        keptDir: fixture ? null : sharedCache().kept
       };
       // A probe writes nothing: never through the reuse path, which rewrites the lock on a hit.
       if (probe) return boxesCommand({ ...cmd, probe: probe.split(',').filter((b) => b !== '') });
@@ -149,8 +152,26 @@ const steps: Record<string, Command> = {
       });
     }
   },
+  outlines: {
+    help: "choose each building's outline, the City's or Overture's, by the LiDAR and the committed answers (pipeline/outlines/answers.tsv), place it at the survey or where a reader says (moves.tsv beside it) and lock the building-outlines artifact; writes what it did and what to look at to pipeline/.cache/outlines/report.json; reuses an earlier run with the same code, answers, moves and inputs [--force: run in full] [--lock <path>: a scratch lock] [--fixture: the mini fixture]",
+    run: async (args) => {
+      const fixture = args.flags.fixture === true;
+      const lock = str(args.flags.lock);
+      return outlinesReusing({
+        lockPath: fixture ? join(MINI, 'sources.lock.json') : lock ? resolve(lock) : LOCK,
+        lidarLockPath: fixture ? LIDAR_LOCK.fixture : LIDAR_LOCK.live,
+        rawDir: fixture ? join(MINI, 'raw') : raw(),
+        byName: fixture,
+        repoRoot: ROOT,
+        reportPath: join(ROOT, 'pipeline/.cache/outlines/report.json'),
+        fixture,
+        indexDir: fixture ? null : sharedCache().outlinesIndex,
+        force: args.flags.force === true
+      });
+    }
+  },
   solids: {
-    help: 'mesh every building on each lot from the locked building boxes, from its accepted roof fit where the lock has building-roof-fits, or from its hand-made shape (pipeline/towers: drawn when it is closer to the LiDAR than the plain shape, or the owner said draw, and never when its review says worse; its comparison must be in date), carve the front of each house where the lock has building-fronts, and lock the building-solids artifact; reuses an earlier run with the same code, config and inputs [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
+    help: 'mesh every building on each lot from the locked building boxes, from its accepted roof fit where the lock has building-roof-fits, or from its hand-made shape (pipeline/towers: drawn when it is closer to the LiDAR than the plain shape, or the owner said draw, and never when its review says worse; its comparison must be in date), carve the front of each house where the lock has building-fronts, and lock the building-solids artifact; reuses an earlier run with the same code, config, shapes and inputs, and else the plain shape of each building and each model that did not change [--force: run in full] [--fixture: the mini fixture] [--lock <path>: a scratch lock]',
     refuse: refuseLock,
     run: async (args) => {
       const fixture = args.flags.fixture === true;
@@ -161,6 +182,7 @@ const steps: Record<string, Command> = {
         byName: fixture,
         repoRoot: ROOT,
         fixture,
+        keptDir: fixture ? null : sharedCache().kept,
         indexDir: fixture ? null : sharedCache().solidsIndex,
         force: args.flags.force === true
       });

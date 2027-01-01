@@ -28,29 +28,29 @@
       "why": "points show it only near the west end; carried along the whole front"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53261.485,26123.913],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53262.725,26123.593],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"south slab","levels":[{"z":0,"rect":[-56.4,-9.8,39.5,-2.9]},{"z":20.8}]},
-      {"name":"ground floor front","levels":[{"z":0,"rect":[-29,-10.7,39.5,-9]},{"z":3.2}]},
-      {"name":"south slab roof","levels":[{"z":20.8,"rect":[-57.4,-11,40.6,-2.1]},{"z":21.1}]},
-      {"name":"roof south pitch","levels":[{"z":21.1,"outline":[[-57.4,-11],[40.6,-11],[40.6,-5.4],[-57.4,-5.4]]},{"z":21.6,"outline":[[-57.4,-11],[40.6,-11],[40.6,-10.9],[-57.4,-10.9]]}]},
-      {"name":"roof north pitch","levels":[{"z":21.1,"outline":[[-57.4,-5.4],[40.6,-5.4],[40.6,-2.1],[-57.4,-2.1]]},{"z":21.5,"outline":[[-57.4,-2.2],[40.6,-2.2],[40.6,-2.1],[-57.4,-2.1]]}]},
-      {"name":"north strip","levels":[{"z":0,"rect":[-47.6,-4,30.6,-0.7]},{"z":20.7}]},
-      {"name":"north block","levels":[{"z":0,"rect":[-29.6,-4,28.9,5.6]},{"z":20.8}]},
-      {"name":"parapet west","levels":[{"z":20,"rect":[-29.6,-0.7,-29.2,5.6]},{"z":21.7}]},
-      {"name":"parapet north","levels":[{"z":20,"rect":[-29.6,5.2,28.9,5.6]},{"z":21.7}]},
-      {"name":"parapet east","levels":[{"z":20,"rect":[28.5,-0.7,28.9,5.6]},{"z":21.7}]},
-      {"name":"penthouse","levels":[{"z":20,"rect":[-13,-1.7,-3.9,5.6]},{"z":24.5}]},
-      {"name":"east wing","levels":[{"z":0,"rect":[22.3,-4,37.4,17.1]},{"z":15}]},
-      {"name":"east wing roof","levels":[{"z":15,"outline":[[28,-2.4],[38.8,-2.4],[38.8,17.9],[21,17.9],[21,6.7],[28,6.7]]},{"z":16}]},
-      {"name":"east wing west pitch","levels":[{"z":16,"outline":[[21,6.7],[28.8,6.7],[28.8,17.9],[21,17.9]]},{"z":16.6,"outline":[[21,6.7],[21.1,6.7],[21.1,17.9],[21,17.9]]}]},
-      {"name":"east wing east pitch","levels":[{"z":16,"outline":[[28.8,-2.4],[38.8,-2.4],[38.8,17.9],[28.8,17.9]]},{"z":16.6,"outline":[[38.7,-2.4],[38.8,-2.4],[38.8,17.9],[38.7,17.9]]}]},
-      {"name":"west stair","levels":[{"z":0,"rect":[-54.8,-3.5,-47,-0.2]},{"z":17.6}]},
-      {"name":"front bay 1","levels":[{"z":3.2,"rect":[-49,-10.7,-41.8,-9]},{"z":17.8}]},
-      {"name":"front bay 2","levels":[{"z":3.2,"rect":[-24.3,-10.7,-17.1,-9]},{"z":17.8}]},
-      {"name":"front bay 3","levels":[{"z":3.2,"rect":[0.3,-10.7,7.5,-9]},{"z":17.8}]},
-      {"name":"front bay 4","levels":[{"z":3.2,"rect":[25,-10.7,32.2,-9]},{"z":17.8}]}
+      {"name":"south slab","levels":[{"z":0,"rect":[-56.4,-9.8,39.5,-2.9]},{"z":20.85}]},
+      {"name":"ground floor front","levels":[{"z":0,"rect":[-29,-10.7,39.5,-9]},{"z":3.25}]},
+      {"name":"south slab roof","levels":[{"z":20.85,"rect":[-57.4,-11,40.6,-2.1]},{"z":21.15}]},
+      {"name":"roof south pitch","levels":[{"z":21.15,"outline":[[-57.4,-11],[40.6,-11],[40.6,-5.4],[-57.4,-5.4]]},{"z":21.65,"outline":[[-57.4,-11],[40.6,-11],[40.6,-10.9],[-57.4,-10.9]]}]},
+      {"name":"roof north pitch","levels":[{"z":21.15,"outline":[[-57.4,-5.4],[40.6,-5.4],[40.6,-2.1],[-57.4,-2.1]]},{"z":21.55,"outline":[[-57.4,-2.2],[40.6,-2.2],[40.6,-2.1],[-57.4,-2.1]]}]},
+      {"name":"north strip","levels":[{"z":0,"rect":[-47.6,-4,30.6,-0.7]},{"z":20.75}]},
+      {"name":"north block","levels":[{"z":0,"rect":[-29.6,-4,28.9,5.6]},{"z":20.85}]},
+      {"name":"parapet west","levels":[{"z":20.05,"rect":[-29.6,-0.7,-29.2,5.6]},{"z":21.75}]},
+      {"name":"parapet north","levels":[{"z":20.05,"rect":[-29.6,5.2,28.9,5.6]},{"z":21.75}]},
+      {"name":"parapet east","levels":[{"z":20.05,"rect":[28.5,-0.7,28.9,5.6]},{"z":21.75}]},
+      {"name":"penthouse","levels":[{"z":20.05,"rect":[-13,-1.7,-3.9,5.6]},{"z":24.55}]},
+      {"name":"east wing","levels":[{"z":0,"rect":[22.3,-4,37.4,17.1]},{"z":15.05}]},
+      {"name":"east wing roof","levels":[{"z":15.05,"outline":[[28,-2.4],[38.8,-2.4],[38.8,17.9],[21,17.9],[21,6.7],[28,6.7]]},{"z":16.05}]},
+      {"name":"east wing west pitch","levels":[{"z":16.05,"outline":[[21,6.7],[28.8,6.7],[28.8,17.9],[21,17.9]]},{"z":16.65,"outline":[[21,6.7],[21.1,6.7],[21.1,17.9],[21,17.9]]}]},
+      {"name":"east wing east pitch","levels":[{"z":16.05,"outline":[[28.8,-2.4],[38.8,-2.4],[38.8,17.9],[28.8,17.9]]},{"z":16.65,"outline":[[38.7,-2.4],[38.8,-2.4],[38.8,17.9],[38.7,17.9]]}]},
+      {"name":"west stair","levels":[{"z":0,"rect":[-54.8,-3.5,-47,-0.2]},{"z":17.65}]},
+      {"name":"front bay 1","levels":[{"z":3.25,"rect":[-49,-10.7,-41.8,-9]},{"z":17.85}]},
+      {"name":"front bay 2","levels":[{"z":3.25,"rect":[-24.3,-10.7,-17.1,-9]},{"z":17.85}]},
+      {"name":"front bay 3","levels":[{"z":3.25,"rect":[0.3,-10.7,7.5,-9]},{"z":17.85}]},
+      {"name":"front bay 4","levels":[{"z":3.25,"rect":[25,-10.7,32.2,-9]},{"z":17.85}]}
     ]
   },
   "review": {
@@ -77,28 +77,28 @@
       }
     ],
     "hashes": {
-      "shape": "1c024307b1c270a9aec5414ab269dd68b20c928b25955b78915c5558167adad8",
+      "shape": "0de9ef6b60a23e75ed9268088ad5d18a27e8dc29bac90c94884bf61c9def58d2",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9"
+      "points": "f0277ef3ab653d992a40d8e509d4eae940e76c15eaeafbee5434c8da9c73e1f6"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "1c024307b1c270a9aec5414ab269dd68b20c928b25955b78915c5558167adad8",
-      "today": "d3fe035fe05ba67aaaec6a871f1f337a73df4fe879de3d8c49399807688681bd",
-      "points": "16a5c033fd670fb80c7d119757c3585d066a085187dec051f3dec7c889af70c9",
+      "shape": "0de9ef6b60a23e75ed9268088ad5d18a27e8dc29bac90c94884bf61c9def58d2",
+      "today": "3f5a0317a96cd819715f263adfd0736f68d6f6758908ac099690842f56eee7ee",
+      "points": "f0277ef3ab653d992a40d8e509d4eae940e76c15eaeafbee5434c8da9c73e1f6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 162553,
+    "points": 153498,
     "trees": null,
     "today": {
-      "wallM": 1.157,
-      "roofM": 0.868,
-      "triangles": 92
+      "wallM": 0.49,
+      "roofM": 0.685,
+      "triangles": 132
     },
     "model": {
-      "wallM": 0.373,
-      "roofM": 0.157,
+      "wallM": 0.293,
+      "roofM": 0.127,
       "triangles": 292
     }
   }

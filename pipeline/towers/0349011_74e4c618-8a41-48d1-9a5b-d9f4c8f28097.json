@@ -29,7 +29,7 @@
       "why": "trees hide its outer end"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51252.565,27512.693],"angle":9},
+  "frame": {"crs":"EPSG:7131","origin":[51253.805,27512.373],"angle":9},
   "shape": {
     "solids": [
       {"name":"nave walls","levels":[{"z":0,"outline":[[-20.8,-8],[21.9,-8],[25.5,-3.8],[25.5,1.1],[21.9,4.8],[-20.8,4.8]]},{"z":19.5}]},
@@ -71,20 +71,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cf0cf977d4bbae9308cd58643bc9fb581b968b396bcd4d58f2ab1ffe361b509c",
-      "today": "ee1dcf195e78b273f38208fac4227a5793a483af69dc2dc1c22ddb0f153c3f46",
-      "points": "e62c2b8184c445d71777a89d3a1f25cbc3e2cd2b9294fb83f39601ae06aa250b",
+      "shape": "71b0598c3f5d9ffe678adf765d073fea528b0087c5e7b250775602bf222e3292",
+      "today": "224d1f0be183f90365ec4599d8bf9ad27065b3cdf04218543381de6c9176f69b",
+      "points": "7c4ead6b9098ce3f9e8a2ded36e1ac022b14f7d7c51aec20ee98d4a60fc3862f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 86986,
+    "points": 87346,
     "trees": null,
     "today": {
-      "wallM": 0.868,
-      "roofM": 0.289,
-      "triangles": 450
+      "wallM": 0.787,
+      "roofM": 0.257,
+      "triangles": 492
     },
     "model": {
-      "wallM": 0.274,
+      "wallM": 0.275,
       "roofM": 0.216,
       "triangles": 1302
     }

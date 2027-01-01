@@ -13,7 +13,7 @@
       "why": "The points show the top, not the inner face clearly."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53275.993,21474.879],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53276.033,21475.482],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-15,-15.25],[15.1,-15.25],[15.1,15.1],[-15,15.1]]},{"z":6.55},{"z":7.8,"outline":[[-0.05,-15.25],[0.05,-15.25],[0.05,15.1],[-0.05,15.1]]}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e5da581fecda29b415e967d3a8567eeda8697f1674d609f1d8d272eccd42c508",
-      "today": "e22cd9c9af37b61a7f1135fbaf6f4998798be5dc590c667b978637644694457c",
-      "points": "3b8ec5810acf503e02afb21cebed80c34f12487415d6b7dee641df8a3575952f",
+      "shape": "f8272e366eec536c27bb5b90da413c3c2f15f1af27598647b19e193cd5d35c46",
+      "today": "fe386dffb447f189e17bfb08103a0a6e7952555d3fbe56d571fb4ad3e09ca68a",
+      "points": "aa1ea66ad1e2526ba73ca1c89b136581e0670c6989badabd094644ca06f28399",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 99372,
+    "points": 98958,
     "trees": null,
     "today": {
-      "wallM": 0.235,
-      "roofM": 0.175,
-      "triangles": 80
+      "wallM": 0.226,
+      "roofM": 0.138,
+      "triangles": 76
     },
     "model": {
-      "wallM": 0.213,
-      "roofM": 0.064,
+      "wallM": 0.202,
+      "roofM": 0.065,
       "triangles": 36
     }
   }

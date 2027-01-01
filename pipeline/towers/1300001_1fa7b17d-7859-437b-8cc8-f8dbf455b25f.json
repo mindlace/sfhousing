@@ -23,7 +23,7 @@
       "why": "the link hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45707.172,30338.381],"angle":40.3},
+  "frame": {"crs":"EPSG:7131","origin":[45708.827,30337.846],"angle":40.3},
   "shape": {
     "solids": [
       {"name":"long block","levels":[{"z":0,"rect":[-6.85,-51.1,5.35,7]},{"z":8.6},{"z":8.6,"rect":[-8.15,-52.45,6.75,8.05]},{"z":9.12},{"z":9.12,"rect":[-6.6,-51.2,5.3,6.5]},{"z":9.37}]},
@@ -47,24 +47,24 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "e1c7ab2e5dd5f68bf786bf8430e88a97826c23d1564cc117a53f59920952a11d",
+      "shape": "ee0ff14e22fe5d6ec3b6c507c320698c91c26e7f520e7ac7117a94b7f999de4a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4853c03f43422e1e92eb51a80647c13e8c164e732e68c8a18aa747bcd5b3902a"
+      "points": "aadff048db4bf9dec86ac4b0b423e0037ad9cf7027227c583827b45b9dc7d7bb"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e1c7ab2e5dd5f68bf786bf8430e88a97826c23d1564cc117a53f59920952a11d",
-      "today": "fdfbc765d5f56d8f791abdb7e8310e3fb21e98de6c76c2a96d6662e9b8412fb7",
-      "points": "4853c03f43422e1e92eb51a80647c13e8c164e732e68c8a18aa747bcd5b3902a",
+      "shape": "ee0ff14e22fe5d6ec3b6c507c320698c91c26e7f520e7ac7117a94b7f999de4a",
+      "today": "13f7c205ba9fe221f074ad339004366069742ccfea45c22b1972bc7644e652bd",
+      "points": "aadff048db4bf9dec86ac4b0b423e0037ad9cf7027227c583827b45b9dc7d7bb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 167546,
     "trees": null,
     "today": {
-      "wallM": 0.544,
-      "roofM": 0.329,
-      "triangles": 482
+      "wallM": 0.545,
+      "roofM": 0.331,
+      "triangles": 474
     },
     "model": {
       "wallM": 0.501,

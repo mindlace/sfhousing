@@ -48,7 +48,7 @@
       "why": "the eaves hide it; the photos show it dark and set back"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52328.764,28817.082],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[52329.621,28816.946],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"rect":[-19,-16.71,14.58,16.79]},{"z":13.5},{"z":13.5,"rect":[-19.42,-17.13,15,17.21]},{"z":91.45},{"z":91.45,"rect":[-20,-17.71,15.58,17.79]},{"z":93}]},
@@ -119,21 +119,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "189b1ec28136081edcbfbf0d2a7a4e73253e446c11137831277461e106794aca",
-      "today": "e07bb3cfc5c5f51e413d9d860f5177250d4233ad5069744be2ea0a33686ce0ea",
-      "points": "4bfe7ed705fcc067bef8e092ac5030cda077278290c144cde1a854015bb348b9",
+      "shape": "951c8d5da5361b28a6c543c785c8e67a27403c203c5af9b17b80e31f40128539",
+      "today": "9efc9387509dee82fbb6f423860d9c70c5f380d72ce5325030c19c6e3cbcb865",
+      "points": "cd043c940c1fce3d8e739e3b34a21030e17d3e674ed86a6444f8730e29bcf3ce",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 450386,
+    "points": 450480,
     "trees": null,
     "today": {
-      "wallM": 0.374,
-      "roofM": 0.498,
-      "triangles": 488
+      "wallM": 0.433,
+      "roofM": 0.501,
+      "triangles": 388
     },
     "model": {
-      "wallM": 0.075,
-      "roofM": 0.077,
+      "wallM": 0.079,
+      "roofM": 0.093,
       "triangles": 13270
     }
   }

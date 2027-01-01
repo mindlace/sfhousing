@@ -97,8 +97,8 @@ describe('housesOf', () => {
     expect(house.areaM2).toBeCloseTo(120, 0);
     // The building's ground is at 20 m and its roof 12 m above that.
     expect([house.roofM, house.topM, house.streetRoofM]).toEqual([13, 13, 13]);
-    expect(house.x).toBeCloseTo(50692.6, 1);
-    expect(house.y).toBeCloseTo(25125.4, 1);
+    expect(house.x).toBeCloseTo(50693.6, 1);
+    expect(house.y).toBeCloseTo(25125.1, 1);
   });
 
   it('is ordered by building, and leaves out one with no main side, as a tower is given none', async () => {
@@ -154,7 +154,7 @@ describe('housesOf', () => {
       expect(house.pitchedShare).toBe(1);
       expect(house.roofM).toBeCloseTo(6.9, 6);
       expect(house.topM).toBeCloseTo(9, 6);
-      expect(house.streetRoofM).toBeCloseTo(4.9, 6);
+      expect(house.streetRoofM).toBeCloseTo(4.8, 6);
     });
 
     it('are the false front at the street', async () => {

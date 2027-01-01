@@ -1,0 +1,98 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d31ca2ca-e9ce-4f17-bbd1-0d2068e9e423",
+  "lots": ["3701005","3701059","3701060","3701065"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "tower long walls",
+      "value": "one plane at y -5.2 and 14.6",
+      "why": "The points show floor edges about 0.8 m proud of recessed glass on every storey; the wall is drawn flat near the floor edges."
+    },
+    {
+      "what": "lift shaft below 10 m",
+      "value": "runs to the ground",
+      "why": "A lower roof hides its foot from the survey."
+    },
+    {
+      "what": "what stands under the west podium's roof",
+      "value": "solid to the ground",
+      "why": "the points show its roof and parapets, and few of its walls"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51152.102,27064.581],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"podium","levels":[{"z":0,"rect":[-42.1,-16.5,41.8,18.9]},{"z":9.87}]},
+      {"name":"terrace edge, south-east","box":[-42.1,-16.5,8.87,41.8,-15.2,11.37]},
+      {"name":"terrace edge, street","box":[39.8,-16.5,8.87,41.8,-5,11.37]},
+      {"name":"terrace edge, back","box":[-42.1,-16.5,8.87,-40.9,-5,11.37]},
+      {"name":"terrace edge, north-west","box":[-42.1,18.4,8.87,41.8,18.9,10.97]},
+      {"name":"tower","levels":[{"z":0,"rect":[-42.1,-5.2,41.4,14.6]},{"z":36.27}]},
+      {"name":"lift shaft","box":[-44.6,-1,0,-41.5,3.6,38.67]},
+      {"name":"lift shaft, lower part","box":[-44.6,3.6,0,-41.5,5.7,36.27]},
+      {"name":"penthouse","levels":[{"z":35.87,"outline":[[-1.2,-4.8],[12,-4.8],[12,0],[11.3,0],[11.3,4.4],[-0.5,4.4],[-0.5,0],[-1.2,0]]},{"z":41.97}]},
+      {"name":"street-side roof box","box":[38.8,5.5,35.87,41.4,10,38.87]},
+      {"name":"west podium","levels":[{"z":0,"rect":[-59,-3.8,-42.1,18.9]},{"z":9.87}]},
+      {"name":"west podium parapet, west","box":[-59,-3.8,8.87,-58.6,18.9,10.87]},
+      {"name":"west podium parapet, south","box":[-59,-3.8,8.87,-42.1,-3.4,10.87]},
+      {"name":"west podium parapet, north","box":[-59,18.5,8.87,-42.1,18.9,10.97]},
+      {"name":"west podium roof duct","levels":[{"z":8.87,"outline":[[-59,1.9],[-44.6,1.9],[-44.6,4.2],[-54.3,4.2],[-54.3,7.2],[-59,7.2]]},{"z":12.44}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long slab on its podium, with the roof house, the lift shaft at the west end and the parapets, lies on the points and has clean walls where today's are ragged. The patch is a tree on the podium's terrace, and the points outside the north-west wall are the neighbour's.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 20.5,
+        "bounds": [
+          -39.66,
+          -12.81,
+          -34.91,
+          -8.56
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.97
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d3a79bcfeabf08900722ae9d5b2dd2c02e46964ea41b3dd744ecadaf1b0bf89c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "19a5530e41e49116ea25238b8ea4e2700cc54661e85ca9606d0814c7e6a2953f"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d3a79bcfeabf08900722ae9d5b2dd2c02e46964ea41b3dd744ecadaf1b0bf89c",
+      "today": "0b90af4b34d9bf900bc289c8dd43c74130048eb61c7b13e5b58a91e6b59acfa4",
+      "points": "19a5530e41e49116ea25238b8ea4e2700cc54661e85ca9606d0814c7e6a2953f",
+      "trees": "d5846cfb50e6140713564e0e0efe0e569fdb91e0d4f37b03e74f85062f338c29"
+    },
+    "points": 316415,
+    "trees": {
+      "places": 1,
+      "points": 3858
+    },
+    "today": {
+      "wallM": 0.457,
+      "roofM": 0.342,
+      "triangles": 1694
+    },
+    "model": {
+      "wallM": 0.269,
+      "roofM": 0.192,
+      "triangles": 200
+    }
+  }
+}

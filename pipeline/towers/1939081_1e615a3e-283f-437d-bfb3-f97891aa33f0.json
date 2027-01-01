@@ -13,7 +13,7 @@
       "why": "Few points reach the walls, so an eave of up to 0.3 m would not show."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55295.449,32235.878],"angle":24.6},
+  "frame": {"crs":"EPSG:7131","origin":[55296.711,32236.29],"angle":24.6},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-51.87,-15.5],[53.34,-9.25],[51.88,15.3],[-53.33,9.05]]},{"z":3.7},{"z":4.17,"outline":[[-52.59,-3.38],[52.62,2.88],[52.62,2.98],[-52.6,-3.28]]}]}
@@ -21,16 +21,16 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "47d888182997a376eab1f0f077a633ffadedbb65fc061eee52dd6561b303a8b0",
-      "today": "9d34c84023bff3d4d3ad0dcd203f5e4325576e782e9c1abd959f8207509c9de9",
-      "points": "ba0207fb1d4d24f9835ecd91f44704fb7becbd02222a2e036f85a1e6e24e0763",
+      "shape": "d4b5b03e1a01e10507c1b3707e8119417252d06f43d56c0f958cc6db9a257153",
+      "today": "9189f81ce8953e05b755a9b50d527dc8681ef74bb59fac3ad825d2f2e8a1fadf",
+      "points": "997843a4a57195c77027537c723d5a2ef8c50b5c39e897f3aa3288da2f3846af",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 205477,
+    "points": 205711,
     "trees": null,
     "today": {
       "wallM": null,
-      "roofM": 0.216,
+      "roofM": 0.218,
       "triangles": 12
     },
     "model": {

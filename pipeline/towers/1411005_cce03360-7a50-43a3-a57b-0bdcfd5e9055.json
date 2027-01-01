@@ -23,7 +23,7 @@
       "why": "the points show only the top"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45137.124,27663.382],"angle":2.4},
+  "frame": {"crs":"EPSG:7131","origin":[45137.267,27663.597],"angle":2.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-10.4,-29.6],[-2,-29.6],[-1.9,-43.5],[11.6,-43.5],[10.9,42.5],[-12.1,42.5],[-11.2,-22],[-10.4,-22]]},{"z":11.5}]},
@@ -60,30 +60,30 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "7d5526401f076c0024daaf35e35f9abae4ef4aa5fcef69b08c0d9b3f7ae6e8f7",
+      "shape": "1614461664020bf1ae0dc3ebe1c198b0125bea185a52e2b23a526c18385d6d6e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "2f43d0c7612587e7a5d97ea19c4ae662f570b7e1a98d406fc32af44348508701"
+      "points": "cb891df46b85b33e94b5f021396cf387755c2fd78d42e440b957aa7645bb3b0c"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "7d5526401f076c0024daaf35e35f9abae4ef4aa5fcef69b08c0d9b3f7ae6e8f7",
-      "today": "4d041eee5a64889494ff62564b746c540da2b15e8579dccfc3987eaac87aec74",
-      "points": "2f43d0c7612587e7a5d97ea19c4ae662f570b7e1a98d406fc32af44348508701",
+      "shape": "1614461664020bf1ae0dc3ebe1c198b0125bea185a52e2b23a526c18385d6d6e",
+      "today": "324a433236f15971e83f729f7a6a11b243499235f8584fca71f3b551ef170e79",
+      "points": "cb891df46b85b33e94b5f021396cf387755c2fd78d42e440b957aa7645bb3b0c",
       "trees": "802862d17082e29dbbd3fa435e702342efcdcc0cc0f1316543cb7eb11c80e140"
     },
-    "points": 242385,
+    "points": 242387,
     "trees": {
       "places": 1,
-      "points": 2031
+      "points": 2040
     },
     "today": {
-      "wallM": 0.713,
-      "roofM": 0.408,
-      "triangles": 178
+      "wallM": 0.718,
+      "roofM": 0.41,
+      "triangles": 176
     },
     "model": {
-      "wallM": 0.203,
+      "wallM": 0.211,
       "roofM": 0.146,
       "triangles": 124
     }

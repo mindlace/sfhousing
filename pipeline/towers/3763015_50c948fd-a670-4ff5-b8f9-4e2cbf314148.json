@@ -1,0 +1,86 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "50c948fd-a670-4ff5-b8f9-4e2cbf314148",
+  "lots": ["3763015","3763015A","3763015B"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "long side walls",
+      "value": "straight, at the mapped lines",
+      "why": "both stand against the buildings next door and hold no wall points"
+    },
+    {
+      "what": "air units solid to the roof",
+      "value": "no gap",
+      "why": "the points show their tops only"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52840.689,27599.494],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"hall","box":[-7.7,-23.6,0,6.5,23.5,8.48]},
+      {"name":"hipped roof","levels":[{"z":8.06,"outline":[[-7.6,-18.6],[-4.5,-23.5],[2.4,-23.5],[5.5,-18.6],[5.5,18.6],[1.4,23.5],[-3.5,23.5],[-7.6,18.6]]},{"z":8.48},{"z":10.91,"outline":[[-1.35,-17.41],[-1.23,-17.6],[-0.82,-17.6],[-0.7,-17.41],[-0.7,17.46],[-0.82,17.6],[-1.23,17.6],[-1.35,17.46]]}]},
+      {"name":"east parapet and gutter","box":[6.4,-23.6,0,7.8,23.5,9.01]},
+      {"name":"street parapet south","box":[-7.7,-23.7,0,7.8,-23.3,9.61]},
+      {"name":"street parapet north","box":[-7.7,23.2,0,7.8,23.6,9.56]},
+      {"name":"roof unit middle","box":[-1.9,-1.9,9.06,0.6,-0.2,12.76]},
+      {"name":"air unit west","levels":[{"z":9.06,"rect":[-5.2,5.8,-1.7,9.3]},{"z":10.96},{"z":12.36,"rect":[-2.2,5.8,-1.7,9.3]}]},
+      {"name":"air unit west duct","box":[-7.7,5.8,8.06,-5,9.2,10.66]},
+      {"name":"air unit east","levels":[{"z":9.06,"rect":[-0.2,-15.3,3.7,-12]},{"z":10.76},{"z":12.36,"rect":[-0.2,-15.3,0.3,-12]}]},
+      {"name":"air unit east duct","box":[3.5,-15.3,8.06,6.2,-12,10.66]},
+      {"name":"parapet pier","box":[6.4,-23.7,8.06,7,-20.9,10.51]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 27.75,
+        "bounds": [
+          -9.91,
+          11.06,
+          -7.66,
+          22.81
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.81
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "6c7baf65b99ff59eaaa2120cc6bd8e968a61a9e7b571bf9234e6881c02168550",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "a055c04cdbded44ca3de7ab12706c1cab8fff5b1c10e11b8fce2696c63ed436b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "6c7baf65b99ff59eaaa2120cc6bd8e968a61a9e7b571bf9234e6881c02168550",
+      "today": "f9b8c489035e13f7c9cb45ba3accf688294db0e84226954e04449a740ce9d667",
+      "points": "a055c04cdbded44ca3de7ab12706c1cab8fff5b1c10e11b8fce2696c63ed436b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 105144,
+    "trees": null,
+    "today": {
+      "wallM": 0.299,
+      "roofM": 0.425,
+      "triangles": 506
+    },
+    "model": {
+      "wallM": 0.345,
+      "roofM": 0.425,
+      "triangles": 194
+    }
+  }
+}

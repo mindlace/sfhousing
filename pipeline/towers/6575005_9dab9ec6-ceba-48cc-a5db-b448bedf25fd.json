@@ -23,7 +23,7 @@
       "why": "open sides below the decks are not drawn"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50544.571,23639.926],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[50544.571,23640.166],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"west deck","levels":[{"z":0,"outline":[[-26.7,-14.7],[-21.4,-14.7],[-21.4,-20.9],[-11.5,-20.9],[-11.5,20.2],[-21,20.2],[-21,14.6],[-26.7,14.6]]},{"z":6.4}]},
@@ -108,16 +108,16 @@
       }
     ],
     "hashes": {
-      "shape": "1d551565966139f190dfd172d94ff0f58315c4027ad4e6d9f4695dc17e59e727",
+      "shape": "587ed93beda5c78541fb5fa3f6d31dd999f8a88d9c4469b36306dd32a6f44662",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc"
+      "points": "f2c59aff3f843cf81736173693c84aa248464108044da2de740eea87ad57aef5"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "1d551565966139f190dfd172d94ff0f58315c4027ad4e6d9f4695dc17e59e727",
-      "today": "d2935121d9d3efa59b1162b16a3395d1cf80c7a779513db3a9d07628aa5b0c40",
-      "points": "e875b513e020963d3d5ad0680652825cfcf6b9f1be104f8244883a47ca863fcc",
+      "shape": "587ed93beda5c78541fb5fa3f6d31dd999f8a88d9c4469b36306dd32a6f44662",
+      "today": "7bde9f9f98da987f6a4b3fd8cccc76c5279ae2fab1593f13899892acf2c49e30",
+      "points": "f2c59aff3f843cf81736173693c84aa248464108044da2de740eea87ad57aef5",
       "trees": "2a01901573dbe48bd5e2366df2cc0d3e2ec34bb7489c50c2107f6ace1e52bc53"
     },
     "points": 156231,

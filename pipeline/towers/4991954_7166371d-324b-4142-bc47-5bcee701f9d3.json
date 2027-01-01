@@ -18,7 +18,7 @@
       "why": "the points do not settle whether its sides are open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52737.037,19447.428],"angle":0.2},
+  "frame": {"crs":"EPSG:7131","origin":[52737.037,19447.668],"angle":0.2},
   "shape": {
     "solids": [
       {"name":"main shed","levels":[{"z":0,"rect":[-21.3,-6,16.4,10]},{"z":5.55},{"z":6.17,"rect":[-21.3,1.95,16.4,2.05]}]},
@@ -31,17 +31,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a3ecfa6065d73629ef4f1fdea951a016810091c81e00c2d116c5a6e5491ddcb1",
-      "today": "4563c5f1dc491da0e91c0e1d018f51cd045b9663d9a08406c1a0fa715bc6d351",
-      "points": "3e9119a0a5d106b0c1046dd000a68a08ece3885408f3b9826a3247507f689cfe",
+      "shape": "0cd3449e31b3fd917af204a1d0351ded75c2df744177214957e4059b306f03e4",
+      "today": "ec2a15d7ba61c6c6dd5ad80e2f937311a7e55d40a4220d296c288da8bdc17c4d",
+      "points": "c6fb916f002a7a37cf7177a406820b0e961a03862b47d8466d4825aa88ec4e63",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 156346,
+    "points": 156633,
     "trees": null,
     "today": {
-      "wallM": 0.265,
-      "roofM": 0.072,
-      "triangles": 168
+      "wallM": 0.212,
+      "roofM": 0.073,
+      "triangles": 164
     },
     "model": {
       "wallM": 0.175,

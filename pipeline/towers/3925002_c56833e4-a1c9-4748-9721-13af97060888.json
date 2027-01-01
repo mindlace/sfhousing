@@ -18,7 +18,7 @@
       "why": "The two buildings touch, so no points show it."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51261.248,25899.602],"angle":4.1},
+  "frame": {"crs":"EPSG:7131","origin":[51261.9,25897.234],"angle":4.1},
   "shape": {
     "solids": [
       {"name":"shop","levels":[{"z":0,"outline":[[-14.75,-25.6],[6.55,-25.6],[20.25,22.9],[-14.9,22.9]]},{"z":8.05}]},
@@ -62,17 +62,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "428890e18d3fd09a2e6b477c1d0974d6e20cce9255882d9cf3abf8a2fc32fde2",
-      "today": "44132ce40e7a23118cff7674c61273357ae3298548eea113a9d0579f2faa8f82",
-      "points": "8ffaeccbdd007994f2acfc68842bf871ef3db06a233dd622a35df7f4e877a0d6",
+      "shape": "8516e4eb19f57d71e158d4334ec4b2ee95c27d3dde9799061f8a097c9014e540",
+      "today": "ed9fe7d0c59d712eee41d4f9482ef1a6dad0d0b551a3f677d49bdc606224d5f1",
+      "points": "37eb55bd08ea7cc508b720dc8d6b997aa1bcf5918d78472a13483959fbd4b895",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 153661,
     "trees": null,
     "today": {
-      "wallM": 0.656,
-      "roofM": 0.32,
-      "triangles": 398
+      "wallM": 0.657,
+      "roofM": 0.319,
+      "triangles": 378
     },
     "model": {
       "wallM": 0.403,

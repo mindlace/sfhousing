@@ -23,7 +23,7 @@
       "why": "the points do not settle what is under its deck"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45371.985,20918.933],"angle":-16.3},
+  "frame": {"crs":"EPSG:7131","origin":[45371.985,20919.173],"angle":-16.3},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-53.33,17.27],[30.42,14.35],[31.08,33.24],[-52.67,36.16]]},{"z":8.7}]},
@@ -103,31 +103,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "65739efe3f3d96aaa98fa104215d4d5aec2deb117c6c6dfb0ea92d6b72187baf",
+      "shape": "8b3eddd18a164657e87be0ad3d01dbf41a5d91e2a3d11d4ef55d4a7f316a5531",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "992dfb9a365b7b46fe9fba12008b1388bc56d5bf995dc6fe6b1d144fd67c8665"
+      "points": "4b676692b699034f809ec2a18217ab1416b50613285a4fadaeb9e843960ca289"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "65739efe3f3d96aaa98fa104215d4d5aec2deb117c6c6dfb0ea92d6b72187baf",
-      "today": "4b59ab15edf7095499da9a4892af3befce224e40f5f8344caca6e29cb499dca3",
-      "points": "992dfb9a365b7b46fe9fba12008b1388bc56d5bf995dc6fe6b1d144fd67c8665",
+      "shape": "8b3eddd18a164657e87be0ad3d01dbf41a5d91e2a3d11d4ef55d4a7f316a5531",
+      "today": "74e11e0b59298febb4040384ebb99f7886a881a4c88b9fc54262e885ba332bff",
+      "points": "4b676692b699034f809ec2a18217ab1416b50613285a4fadaeb9e843960ca289",
       "trees": "9444e1019e15f4019596c8d27d4d240ea88355889e2efd3622b8caf1ea99e3cf"
     },
-    "points": 476784,
+    "points": 476124,
     "trees": {
       "places": 2,
-      "points": 4882
+      "points": 5225
     },
     "today": {
-      "wallM": 0.662,
-      "roofM": 0.953,
-      "triangles": 2308
+      "wallM": 0.661,
+      "roofM": 0.956,
+      "triangles": 2264
     },
     "model": {
-      "wallM": 0.224,
-      "roofM": 0.312,
+      "wallM": 0.222,
+      "roofM": 0.309,
       "triangles": 700
     }
   }

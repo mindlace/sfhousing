@@ -23,23 +23,83 @@
       {"name":"raised roof at the north wing","box":[-4.5,13.7,6.9,2.6,15.3,8.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The T-shaped main block with its parapet, the low wing on the street and the small stair shaft on the west are all right by the points and both photos. All three patches are street trees over the low wing's edge; only the light stair and its cover on the west side are left out.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 12,
+        "bounds": [
+          2.42,
+          22.91,
+          6.92,
+          25.66
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.94,
+        "bounds": [
+          -19.08,
+          23.16,
+          -14.83,
+          25.66
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 10.56,
+        "bounds": [
+          -10.33,
+          23.66,
+          -5.58,
+          25.66
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "cb521fe0c62f8a31f4ed608fdcec8ce1c441ba1a0a4384030ae904bda8a544f4",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "13ada8d91e51c491f8f55a3427df22845c16bea188dc3265fd71b1ba88806bc5"
+    }
+  },
   "comparison": {
     "hashes": {
       "shape": "cb521fe0c62f8a31f4ed608fdcec8ce1c441ba1a0a4384030ae904bda8a544f4",
-      "today": "f2abbc529c9ce40ff660ad36ffd34e012869f5aef6a15b6891b57e775c945f55",
-      "points": "4cd669a98c3a1c736ee069570fbc0e2ce05cda07fa8c2154e98f0fe768b09850",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "today": "5f92651c960de28f5e6c97f94bf7397792ea8d35d7f764e6e223eca8609382b6",
+      "points": "13ada8d91e51c491f8f55a3427df22845c16bea188dc3265fd71b1ba88806bc5",
+      "trees": "b3ec0008399c129f6f53257481c41f0c3cc2cc6b25c76f3abd00dafe756cdb44"
     },
-    "points": 131852,
-    "trees": null,
+    "points": 125418,
+    "trees": {
+      "places": 3,
+      "points": 3843
+    },
     "today": {
-      "wallM": 0.634,
-      "roofM": 0.414,
-      "triangles": 206
+      "wallM": 0.278,
+      "roofM": 0.254,
+      "triangles": 148
     },
     "model": {
-      "wallM": 0.368,
-      "roofM": 0.302,
+      "wallM": 0.203,
+      "roofM": 0.199,
       "triangles": 116
     }
   }

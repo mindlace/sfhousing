@@ -133,7 +133,7 @@ function fitSolid(
  * Runs `make` with the library's objects it keeps deleted after. Only the library's own error
  * (`ManifoldError`) gives null; any other exception is thrown on. After a wasm abort the module's
  * state cannot be trusted for the next call, so it has to stop the run: for a hand-made tower
- * `endsTheRun` (lib/towers/draw.ts) tells it from one file's own fault, which only that file pays for.
+ * `endsTheRun` (lib/towers/made.ts) tells it from one file's own fault, which only that file pays for.
  */
 function withLibrary<T>(
   wasm: Library,

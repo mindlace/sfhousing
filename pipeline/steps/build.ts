@@ -29,12 +29,7 @@ import { DECKS_ID, decksLockProblem, decksStaleWarnings } from '../lib/decks/art
 import { declaredLock } from '../lib/declared-lock';
 import { recordReads, undeclaredReads } from '../lib/file-reads';
 import { readFreewayLandSet } from '../lib/freeway-land';
-import {
-  FRONTS_ID,
-  frontsLiveProblem,
-  frontsLockProblem,
-  frontsStaleWarnings
-} from '../lib/fronts/artifact';
+import { frontsLiveProblem, frontsLockProblem, frontsStaleWarnings } from '../lib/fronts/artifact';
 import {
   GROUND_ID,
   groundFileOf,
@@ -48,6 +43,8 @@ import type { InvariantResult } from '../lib/invariant-result';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock';
 import { BOXES_ID, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
+import { outlinesStaleWarnings } from '../lib/outlines/artifact';
+import { answersNow, outlinesRefusal } from '../lib/outlines/gate';
 import { Report } from '../lib/report';
 import {
   ROOF_FITS_ID,
@@ -61,12 +58,14 @@ import {
   solidsLockProblem,
   solidsStaleWarnings
 } from '../lib/solids/artifact';
+import { shapesHashNow } from '../lib/towers/shapes-hash';
 import {
   boxesCodeHash,
   datasetVersion as versionOf,
   decksCodeHash,
   frontsCodeHash,
   groundCodeHash,
+  outlinesCodeHash,
   roofFitsCodeHash,
   solidsCodeHash
 } from '../lib/version';
@@ -125,44 +124,50 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
 /**
  * The warnings for an artifact whose non-gated inputs, code or config moved since it was derived:
- * the boxes, the roof fits, the decks, the ground, the fronts and the solids, as their commands
- * run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is left out: build
- * may run on a machine with another pin or none.
+ * the outlines, the boxes, the roof fits, the decks, the ground, the fronts and the solids, as
+ * their commands run, against the raster lock at `rasterLockPath`. The roof fits' roofer pin is
+ * left out: build may run on a machine with another pin or none. `fixture`: the lock is the
+ * mini's, whose outlines go by its own answers and moves.
  */
 export async function staleWarnings(
   lock: Lock,
   rasterLockPath: string,
-  repoRoot: string
+  repoRoot: string,
+  fixture = false
 ): Promise<string[]> {
   const lidarLock = readLidarLock(rasterLockPath);
   return [
+    ...outlinesStaleWarnings(
+      lock,
+      lidarLock,
+      answersNow(fixture),
+      await outlinesCodeHash(repoRoot)
+    ),
     ...boxesStaleWarnings(lock, lidarLock, await boxesCodeHash(repoRoot)),
     ...roofFitsStaleWarnings(lock, await roofFitsCodeHash(repoRoot), {
       rasterLock: readRasterLock(rasterLockPath)
     }),
     ...decksStaleWarnings(lock, lidarLock, await decksCodeHash(repoRoot)),
     ...groundStaleWarnings(lock, lidarLock, await groundCodeHash(repoRoot)),
-    ...(lock.sources.some((s) => s.id === FRONTS_ID)
-      ? frontsStaleWarnings(lock, await frontsCodeHash(repoRoot))
-      : [
-          `no ${FRONTS_ID} artifact: no house has a front ` +
-            '(run npm run pipeline -- fronts, then solids)'
-        ]),
-    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot))
+    ...frontsStaleWarnings(lock, await frontsCodeHash(repoRoot)),
+    ...solidsStaleWarnings(lock, lidarLock, await solidsCodeHash(repoRoot), shapesHashNow(fixture))
   ];
 }
 
 /**
  * Why the lock's artifacts cannot be built from, or null: the first that was made from another
  * input than the lock's or, for a dataset that ships, is not there or was made without what it
- * needs. Each comes before those made from it, so the message names the command to run first.
+ * needs. Each comes before those made from it, so the message names the command to run first. The
+ * outlines are wanted by every build. `byName`: the mini's lock.
  */
-function artifactProblem(lock: Lock, isShipped: boolean): string | null {
+function artifactProblem(lock: Lock, isShipped: boolean, byName: boolean): string | null {
   const missing = (id: string, command: string): string | null =>
     isShipped && !lock.sources.some((s) => s.id === id)
       ? `no ${id} in the lock: run npm run pipeline -- ${command}`
       : null;
   return (
+    // Everything else stands on the outlines.
+    outlinesRefusal(lock, byName) ??
     // Stale boxes would sit on the wrong footprints.
     missing(BOXES_ID, 'boxes') ??
     boxesLockProblem(lock) ??
@@ -173,8 +178,8 @@ function artifactProblem(lock: Lock, isShipped: boolean): string | null {
     // other decks its streets.
     missing(GROUND_ID, 'ground') ??
     groundLockProblem(lock) ??
-    // Fronts made for other footprints, lots, boxes or ground would not stand on their walls. Those
-    // that ship were made with every reading.
+    // Fronts made for other footprints, lots, boxes or ground would not stand on their walls. A
+    // dataset that ships has none, as the credit of their photos is gone.
     (isShipped ? frontsLiveProblem(lock) : null) ??
     frontsLockProblem(lock) ??
     // Solids derived from other footprints, parcels or boxes would draw the wrong buildings. Those
@@ -494,7 +499,7 @@ export async function build(
   const sampleProblem = roofFitsSampleProblem(lock, opts.scratch ?? false);
   if (sampleProblem) throw new BuildError(sampleProblem);
   // Before anything is written.
-  const problem = artifactProblem(lock, !fixtureMode && !opts.scratch);
+  const problem = artifactProblem(lock, !fixtureMode && !opts.scratch, byName);
   if (problem) throw new BuildError(problem);
   // The non-gated inputs, code and config only warn, and only off fixture builds (plan Decisions:
   // the golden report stays stable; a test re-deriving the mini artifact catches drift there).
