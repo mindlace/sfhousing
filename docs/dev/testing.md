@@ -167,6 +167,8 @@ See [accessibility.md](accessibility.md).
 
 `npm run signoff` runs the local gate with chreode: it merges `origin/main`, runs the checks the changes since the last signoff need (`chreode.config.ts`), pushes, and posts the `chreode/signoff` status that branch protection requires; `npm run signoff -- --dry-run` prints the plan without running it. See [deploy.md](deploy.md).
 
+A failed step does not stop the others; the last line names every one that failed. After the fix, run `npm run signoff` again: a step that passed on an earlier commit of the branch is skipped when nothing that triggers it changed since, for 24 hours. `-- --full` runs every step again.
+
 Signoff's `timing` step (`npx chreode timing-check`) fails when the branch adds a timing crutch to test code: a fixed wait (`waitForTimeout`, `sleep`), a raised timeout or retries above 1, or an unconditional skip. It reads only the branch's added lines, so legacy code never blocks. Fix the test with a readiness signal instead; the only exemptions are perf and bench tests by path and a reviewed `timing.allow` entry (with a `reason`) in `chreode.config.ts`.
 
 ## Flakes
