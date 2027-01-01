@@ -87,6 +87,8 @@ beforeAll(async () => {
       models: 2,
       replacing: 2
     },
+    // the mini has no bridge with a model
+    bridgeBuildings: [],
     say
   };
   before = readLock(o.lockPath);

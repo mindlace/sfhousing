@@ -62,6 +62,7 @@ import {
 } from '../pipeline/lib/towers/shape';
 import { replacedBy, sitesOf } from '../pipeline/lib/towers/site';
 import { LIDAR_LOCK } from '../pipeline/sources/lidar';
+import type { BridgeBuilding } from '../pipeline/lib/towers/bridges';
 import { loadSolidsDb, solidsWorkCode } from '../pipeline/steps/solids';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -113,6 +114,8 @@ export interface ProofOpts {
   /** The store that the runs use unless told of another. */
   keptDir: string;
   changes: Changes;
+  /** The buildings that a bridge's model stands for, in other data than the city's. */
+  bridgeBuildings?: readonly BridgeBuilding[];
   say: (line: string) => void;
 }
 
@@ -360,6 +363,7 @@ export async function run(
   const exit = await command({
     ...{ ...rawFiles(o, which), lockPath, repoRoot: root, out, err: out },
     shapesDir: shapesOf(o, which),
+    bridgeBuildings: o.bridgeBuildings,
     reportPath: join(dir, 'report.json'),
     // another tree's results are not put among this one's
     keptDir: kept ? resolve(kept) : code ? null : o.keptDir,
