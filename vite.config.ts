@@ -7,9 +7,10 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { datasetVersionPlugin } from './scripts/lib/dataset-version-plugin.js';
 import { clientTestConfig } from './vite.config.client-test.js';
+import { NODE_GROUPS, PIPELINE_GROUPS, TREE_SPECS } from './vite.config.spec-groups.js';
 import { TOWER_TESTS } from './vite.config.tower-tests.js';
 
-/** Server specs whose assertions are wall-clock budgets: project perf, not server. */
+/** Node specs whose assertions are wall-clock budgets: project perf, and in no group. */
 const SERVER_PERF_SPECS = ['src/**/*.bench.spec.ts', 'src/**/*.perf.spec.ts'];
 
 const SRC_LIB = fileURLToPath(new URL('./src/lib', import.meta.url));
@@ -29,9 +30,17 @@ const srcLibForSrc: Plugin = {
   }
 };
 
-/** The tower checks run apart from the other pipeline tests, only when a tower can change. */
+/**
+ * The pipeline's tests: the small groups and the tower checks run apart from the rest, only when a
+ * file they read changes.
+ */
 const PIPELINE_PROJECTS = [
-  { name: 'pipeline', include: ['pipeline/test/**/*.test.ts'], exclude: TOWER_TESTS },
+  {
+    name: 'pipeline',
+    include: ['pipeline/test/**/*.test.ts'],
+    exclude: [...TOWER_TESTS, ...TREE_SPECS, ...PIPELINE_GROUPS.flatMap((g) => g.include)]
+  },
+  ...PIPELINE_GROUPS.map(({ name, include }) => ({ name, include: [...include] })),
   { name: 'towers', include: TOWER_TESTS }
 ];
 
@@ -54,28 +63,28 @@ export default defineConfig({
   test: {
     expect: { requireAssertions: true },
     // Root-level only (vitest ignores project reporters). Records client retried-passes;
-    // server, pipeline and towers run with no retries, so they never record.
+    // the Node groups, pipeline and towers run with no retries, so they never record.
     reporters: ['default', new VitestFlakeReporter()],
     projects: [
       // Browser/client tests live in a standalone config that omits sveltekit() + tailwindcss().
       './vite.config.client-test.ts',
-      {
-        extends: './vite.config.ts',
+      // One project a Node group (vite.config.spec-groups.ts). They share `maxWorkers` and
+      // `groupOrder`, so that `test:unit` packs them together.
+      ...NODE_GROUPS.map(({ name, include }) => ({
+        extends: './vite.config.ts' as const,
         test: {
-          name: 'server',
+          name,
           maxWorkers: workers(8),
           sequence: { groupOrder: 1 },
-          environment: 'node',
-          include: [
-            'src/**/*.{test,spec}.ts',
-            'scripts/**/*.spec.ts',
-            'reference/**/*.spec.ts',
-            'massing/**/*.spec.ts',
-            'replay/**/*.spec.ts'
-          ],
-          exclude: ['src/**/*.svelte.{test,spec}.ts', ...SERVER_PERF_SPECS]
+          environment: 'node' as const,
+          include: [...include],
+          exclude: [
+            ...(name === 'tree' ? [] : TREE_SPECS),
+            'src/**/*.svelte.{test,spec}.ts',
+            ...SERVER_PERF_SPECS
+          ]
         }
-      },
+      })),
       // Wall-clock budgets (`npm run test:perf`): they measure the machine as much as the code,
       // so they run on an idle machine before a perf-sensitive merge, not in test:unit or signoff.
       {

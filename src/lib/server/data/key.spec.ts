@@ -76,7 +76,7 @@ describe('dataKey', () => {
   });
 
   it('every accepted key is under data/ and its own first segment, with no dot segments', () => {
-    // Wrapped in expect(...) because the server project sets expect.requireAssertions.
+    // Wrapped in expect(...) because the Node projects set expect.requireAssertions.
     expect(() =>
       fc.assert(
         fc.property(

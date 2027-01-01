@@ -2,20 +2,29 @@
 
 ## The test queue
 
-Test commands wait in [chreode](https://github.com/mindlace/chreode)'s machine-wide queue; `npx chreode status` shows what is running and why the rest wait. A run that starts the e2e server takes a free port of its own and holds its worktree (`E2E_LOCK`, `scripts/lib/e2e-lock.ts`): runs in different worktrees may overlap, two in one never do, as they share its build and local database. Run chosen files with `npm run test:unit -- <files>` (server and client), `npm run test:pipeline -- <files>`, `npm run test:towers -- <files>` or `npm run test:e2e -- <files>`. Claude Code is refused `vitest` and `playwright` typed directly (`mediate` in `chreode.config.ts`, the hooks in `.claude/settings.json`); run `vitest` or `playwright install` as `npx chreode run -- <command>`. Playwright specs go through `npm run test:e2e -- <files>`, which holds the worktree; a direct `npx chreode burn-in` does not (signoff's `burn-in` step does).
+Test commands wait in [chreode](https://github.com/mindlace/chreode)'s machine-wide queue; `npx chreode status` shows what is running and why the rest wait. A run that starts the e2e server takes a free port of its own and holds its worktree (`E2E_LOCK`, `scripts/lib/e2e-lock.ts`): runs in different worktrees may overlap, two in one never do, as they share its build and local database. Run chosen files with `npm run test:unit -- <files>` (the specs outside `pipeline/test/`), `npm run test:pipeline -- <files>`, `npm run test:towers -- <files>` or `npm run test:e2e -- <files>`. Claude Code is refused `vitest` and `playwright` typed directly (`mediate` in `chreode.config.ts`, the hooks in `.claude/settings.json`); run `vitest` or `playwright install` as `npx chreode run -- <command>`. Playwright specs go through `npm run test:e2e -- <files>`, which holds the worktree; a direct `npx chreode burn-in` does not (signoff's `burn-in` step does).
 
 ## Vitest
 
-`npm run test:unit` runs two projects (`vite.config.ts`):
+`npm run test:unit` runs six projects (`vite.config.ts`; the five Node ones are `NODE_GROUPS` in `vite.config.spec-groups.ts`). None holds a wall-clock budget (below):
 
-- **server** (Node): `src/**/*.{test,spec}.ts` and `scripts/**/*.spec.ts`, excluding `*.svelte.{test,spec}.ts` and the wall-clock budgets below.
+- **tree** (Node): the specs that scan whole folders of the tree (`TREE_SPECS`). Signoff runs it for every change that runs anything.
+- **app** (Node): `src/**/*.{test,spec}.ts` and `scripts/**/*.spec.ts`, excluding `*.svelte.{test,spec}.ts`.
+- **reference**, **replay** and **massing** (Node): the specs of each folder.
 - **client** (browser via Playwright, `vite.config.client-test.ts`): component tests named `*.svelte.spec.ts`, importing `page` from `vitest/browser`, excluding `*.perf.svelte.spec.ts`.
 
-Server files run up to 8 at once, then client files up to 4. The pipeline and towers projects each run up to 8 files and `test:e2e` up to 7 workers. `CHREODE_CORES`, the run's core allowance (80% of the machine when unset), lowers these (`workers` from `@mindlace/chreode/gate`); for `test:e2e`, `SFH_E2E_WORKERS` wins over it.
+Node files run up to 8 at once, then client files up to 4. The pipeline and towers projects run up to 8 files and `test:e2e` up to 7 workers. `CHREODE_CORES`, the run's core allowance (80% of the machine when unset), lowers these (`workers` from `@mindlace/chreode/gate`); for `test:e2e`, `SFH_E2E_WORKERS` wins over it.
 
 `npm run test:perf` runs the wall-clock budgets, one file at a time (and then the e2e budgets, see below): project **perf** (Node: `src/**/*.bench.spec.ts` and `src/**/*.perf.spec.ts`, e.g. `src/lib/sim/host.bench.spec.ts`, `src/lib/sim/world/world.bench.spec.ts`, `src/lib/map/height/height.bench.spec.ts`) and project **client-perf** (browser, no retry: `src/**/*.perf.svelte.spec.ts`, the C5 frame budgets in `src/lib/map/generated-controller.perf.svelte.spec.ts` and `src/lib/map/timeline.perf.svelte.spec.ts`). Their limits sit a few milliseconds above an idle M5 Pro, so any other load on the machine (another agent's test run, a preview server) fails them: they are not in `test:unit` or signoff. Run `npm run test:perf` on an idle machine before merging a change that could move them (the sim worker, the sim host, the generator, the map controllers, the height builds). A spec whose assertions are wall-clock budgets goes in a `*.bench.spec.ts` / `*.perf.spec.ts` / `*.perf.svelte.spec.ts` file; behaviour tests stay deterministic (count work, not milliseconds). The fixture checks inside the bench files (bench city size, every eligible lot built) run with them.
 
-The tests under `pipeline/test/` are two projects with the same settings. **towers** (`npm run test:towers`) holds the files in `vite.config.tower-tests.ts`, which check every hand-made tower; **pipeline** (`npm run test:pipeline`) holds the rest. Signoff runs `test:towers` only when a file its tests read changes: the rules in `chreode.config.ts` with the `towers` trigger. `pipeline/test/version-paths.test.ts` walks the tests' imports and fails when a rule misses one. A file they read without importing it goes in that test's `TOWER_DATA` too.
+The tests under `pipeline/test/` are five projects with the same settings. **towers** (`npm run test:towers`) holds the files in `vite.config.tower-tests.ts`, which check every hand-made tower. `npm run test:pipeline` runs the other four: three small ones (`PIPELINE_GROUPS` in `vite.config.spec-groups.ts`), **pipeline-sim** (the tests that run the simulation), **pipeline-fronts** (the house fronts) and **pipeline-python** (the Python projects' own tests), and **pipeline**, the rest.
+
+### Which specs signoff runs
+
+Each project but the wall-clock budgets is a signoff step of its own (`test:app`, `test:pipeline:sim` and so on), run when a change reaches a file its specs read: the rules in `chreode.config.ts`, whose triggers are `specs:<project>`, `pipeline`, `pipeline-sim`, `fronts`, `python` and `towers`. `pipeline/test/version-paths.test.ts` walks the imports of every project's specs and fails, naming the file, when a file's rule does not run a project that reads it. Then add the trigger to that file's rule, or give the file a rule of its own when the rule's other files do not need it. A file with no rule runs every step.
+
+- **A file read without an import.** The walk follows `import`, `import('…')` and `new URL('…', import.meta.url)`. What a spec opens by its path, or a program it starts reads, goes in `READS` in that test (`RUNS` for a module it imports by a path it puts together), and in `TOWER_DATA` for the towers.
+- **A new spec** falls into its folder's project; the same test holds that every spec is in exactly one. One that scans folders it does not import goes in `TREE_SPECS`.
 
 The assayer's Rust has its own tests, `sh rust/check.sh`, which signoff runs when `rust/` or `scripts/assay` changes; its Node side and its commands are `pipeline/test/assayer-*.test.ts`, in the pipeline project ([assayer.md](assayer.md#testing-the-tools)).
 
@@ -33,7 +42,7 @@ Three rules of the setup that a spec can trip on:
 
 The client project needs the Playwright chromium browser: run `npx chreode run -- npx playwright install chromium` once (the one download beyond npm; `test:e2e` needs it too).
 
-Cross-engine goldens (AC-11): `SFH_BROWSER=chromium|webkit|firefox` selects the client project's single browser (default `chromium`; anything else throws). Install the engines once with `npx chreode run -- npx playwright install webkit firefox`, then run for example `SFH_BROWSER=webkit npm run test:unit -- src/lib/timelapse/math.golden.svelte.spec.ts src/lib/timelapse/model.golden.svelte.spec.ts` (and `SFH_BROWSER=firefox` likewise). Vitest's own `--browser.name` only filters the configured instances, so it cannot switch engines here. The server project still runs in the same invocation; the engine run is the `client (webkit)` / `client (firefox)` lines.
+Cross-engine goldens (AC-11): `SFH_BROWSER=chromium|webkit|firefox` selects the client project's single browser (default `chromium`; anything else throws). Install the engines once with `npx chreode run -- npx playwright install webkit firefox`, then run for example `SFH_BROWSER=webkit npm run test:unit -- src/lib/timelapse/math.golden.svelte.spec.ts src/lib/timelapse/model.golden.svelte.spec.ts` (and `SFH_BROWSER=firefox` likewise). Vitest's own `--browser.name` only filters the configured instances, so it cannot switch engines here. The Node projects still run in the same invocation; the engine run is the `client (webkit)` / `client (firefox)` lines.
 
 In the client project, `$app/state` and `$app/navigation` are aliased to small stubs in `src/test-stubs/app/` (kept outside `$lib`) so route component specs (e.g. `src/routes/page.svelte.spec.ts`) can render pages: specs set `page.state` and read `replaceStateCalls`. Other `$app/*` modules and `$env/*` have no alias and still need `vi.mock(...)`. `src/lib/sharing/**` must not import `$app/*` at all; an ESLint `no-restricted-imports` rule enforces it so the stubs can't hide such an import.
 
@@ -175,8 +184,8 @@ Signoff's `timing` step (`npx chreode timing-check`) fails when the branch adds 
 
 The browser spec files of the `client` project share one page, and an emulated theme or motion setting outlives the file that set it. `src/test-stubs/client-setup.ts` puts the light theme and reduced motion back before each file; within a file, a test that changes them puts them back itself.
 
-Playwright runs with one retry and the vitest `client` project with `retry: 1`; the `server`
-project stays at 0, since pure logic must not flake. A test that fails and then passes on retry
+Playwright runs with one retry and the vitest `client` project with `retry: 1`; the Node
+projects stay at 0, since pure logic must not flake. A test that fails and then passes on retry
 still passes, but chreode's reporters record it in `.chreode/flakes.jsonl`, and signoff files
 or bumps one GitHub issue (label `flake`) per flaking test. From the third occurrence on, any signoff run that sees that flake again fails with the issue's URL, unless the issue is labelled `flake-snoozed`; runs that don't hit the flake are unaffected. Signoff's `burn-in` step
 runs every test file changed on the branch five times with retries off (Playwright: `chromium`
