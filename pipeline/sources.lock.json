@@ -81,10 +81,10 @@
           "url": "derived:building-outlines/outlines.parquet"
         },
         {
-          "archiveKey": "sources/286079a5c58d15438e8c5767c2257a8d2f7bd474445ce41d437cfcb98640c098.json",
+          "archiveKey": "sources/d33ab67d73c35300dfe54548e48071d7a4c4a95f27f4f36fa67076995c7d1797.json",
           "bytes": 695,
           "name": "building-outlines/inputs.json",
-          "sha256": "286079a5c58d15438e8c5767c2257a8d2f7bd474445ce41d437cfcb98640c098",
+          "sha256": "d33ab67d73c35300dfe54548e48071d7a4c4a95f27f4f36fa67076995c7d1797",
           "url": "derived:building-outlines/inputs.json"
         }
       ],
@@ -94,7 +94,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-12-31T21:01:37.737Z",
       "rowCount": 166025,
-      "upstreamVersion": "outlines/1 code=fca7680606ca answers=ef95a17688d0 overture-buildings=edc5682f2cd8 datasf-footprints=a51126f187a8 usgs-lidar-sf=75c8da13a523 datasf-parcels=508b9268da45 datasf-neighborhoods=ddd0f07a9a90 protomaps-basemap=286c277ffabd"
+      "upstreamVersion": "outlines/1 code=9aa8cd8e052e answers=ef95a17688d0 overture-buildings=edc5682f2cd8 datasf-footprints=a51126f187a8 usgs-lidar-sf=75c8da13a523 datasf-parcels=508b9268da45 datasf-neighborhoods=ddd0f07a9a90 protomaps-basemap=286c277ffabd"
     },
     {
       "files": [

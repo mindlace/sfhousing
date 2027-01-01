@@ -228,6 +228,7 @@ export const OUTLINES_CODE_PATHS = [
   'pipeline/lib/outlines',
   'pipeline/outlines-config.ts',
   'pipeline/lib/lidar',
+  'pipeline/lib/lidar-named.ts',
   'pipeline/boxes-config.ts',
   'pipeline/geom.ts',
   'pipeline/project-records/union-find.ts',

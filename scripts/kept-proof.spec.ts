@@ -10,7 +10,15 @@ import { OUTLINES_ID, outlinesFileOf } from '../pipeline/lib/outlines/artifact';
 import { ROOF_FITS_ID } from '../pipeline/lib/roofs/artifact';
 import { SOLIDS_FILES } from '../pipeline/lib/solids/artifact';
 import { formatShapeFile, readShapeFiles, shapeFileName } from '../pipeline/lib/towers/shape';
-import { compareRuns, main, prepare, run, type ProofOpts, type RunRecord } from './kept-proof';
+import {
+  compareRuns,
+  main,
+  prepare,
+  run,
+  storeName,
+  type ProofOpts,
+  type RunRecord
+} from './kept-proof';
 
 const ROOT = process.cwd();
 const MINI = join(ROOT, 'pipeline/test/fixtures/mini');
@@ -307,7 +315,18 @@ describe('the runs', () => {
   });
 });
 
+it('calls a folder filled for the step whose results it holds', () => {
+  const store = join(dir, 'outline-store');
+  expect(storeName(store, 'outlines')).toBe('empty-store');
+  mkdirSync(join(store, 'outline-fit/ab'), { recursive: true });
+  expect(storeName(store, 'outlines')).toBe('filled-store');
+  expect(storeName(store, 'boxes')).toBe('empty-store');
+});
+
 it('refuses a call it does not know', async () => {
+  // only outlines reads the answers
+  const other = ['--out', 'x', '--answers', 'y'];
+  expect(await main(['run', 'boxes', 'base', ...other], say)).toBe(2);
   expect(await main(['run', 'roofs', 'base', '--out', 'x'], say)).toBe(2);
   expect(await main(['compare', 'x'], say)).toBe(2);
   expect(await main(['prepare'], say)).toBe(2);

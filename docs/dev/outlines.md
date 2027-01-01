@@ -8,13 +8,23 @@ The design is `docs/superpowers/specs/2026-12-29-city-outlines-design.html`. The
 
 `npm run pipeline -- outlines [--force] [--lock <path>] [--fixture]` (`pipeline/steps/outlines.ts`)
 
-It locks `building-outlines`: `outlines.parquet`, one row a building with its outline, source, move and why, and `inputs.json`. A run with the same inputs as an earlier one is reused, and writes no report; `--force` runs in full. Nothing is kept of a single building, so any other run works through the whole city.
+It locks `building-outlines`: `outlines.parquet`, one row a building with its outline, source, move and why, and `inputs.json`. A run with the same inputs as an earlier one is reused, and writes no report; `--force` runs in full. Any other run makes only the slow work that changed (below).
 
 It writes `pipeline/.cache/outlines/report.json`, also when it fails: the counts, and lists of what somebody should look at. A `--fixture` run writes over the same file.
 
 It exits 1 and locks nothing when fewer than 150 buildings tell the City's offset, when a building has an empty outline, two or none, or when two outlines stand on the same ground.
 
 The numbers are `OUTLINES` in `pipeline/outlines-config.ts`; the code is `pipeline/lib/outlines/`.
+
+**What is kept.** Three works take most of the time, and each keeps its results ([Kept results](pipeline.md#kept-results); `pipeline/lib/outlines/kept.ts`):
+
+| step             | one result for                              | made again when                                                         |
+| ---------------- | ------------------------------------------- | ----------------------------------------------------------------------- |
+| `outline-fit`    | a group of touching buildings: its place    | an outline or height of the group, who is in it, or its laser tiles     |
+| `outline-match`  | an Overture outline and the City's under it | one of the two outlines                                                 |
+| `outline-ground` | the wrong ground of a group of both sources | a placed outline of it, or of another group on its ground, or its tiles |
+
+No answer and no reader's move is in any of them, so an edited row of `answers.tsv` or `moves.tsv` makes none again. The offset of its place is part of a placed City outline: a source outline that changes can shift its neighbours by a millimetre, and their ground is then made again. All else is made for the whole city in every run: the groups, the City's offsets, the choice, the readers' moves, the overlaps and the roofs left over. A change to the code of the three works, or to `OUTLINES`, makes all of them again.
 
 **What runs after it**: `boxes`, `roofs`, `scripts/assay score --stale`, `decks`, `ground`, `solids`, then `build`. `decks` and `ground` do not read the outlines and are reused when only those changed. When buildings that have a hand-made shape moved, `npx tsx scripts/move-shapes.ts` goes before `score` ([model-review.md](model-review.md#when-the-ground-moves)).
 
@@ -103,14 +113,15 @@ The artifacts made from the outlines record what was chosen, not how. A run that
 
 The City's offset is 1.13 m east and 0.28 m south at the median. Over the city it runs from 0.24 m west to 1.46 m east, and from 0.90 m south to 0.39 m north (1st to 99th percentile).
 
-| step, on 31 December 2026                      | time   |
-| ---------------------------------------------- | ------ |
-| `outlines`, always the whole city (about 5 GB) | 22 min |
-| `boxes`, the whole city                        | 18 min |
-| `boxes`, 35 outlines changed                   | 67 s   |
-| `roofs`, the whole city                        | 24 min |
-| `roofs`, 38 tiles                              | 11 min |
-| `solids`                                       | 9 min  |
+| step, on 31 December 2026               | time   |
+| --------------------------------------- | ------ |
+| `outlines`, the whole city (6.4 GB)     | 21 min |
+| `outlines`, one answer changed (6.6 GB) | 4 min  |
+| `boxes`, the whole city                 | 18 min |
+| `boxes`, 35 outlines changed            | 67 s   |
+| `roofs`, the whole city                 | 24 min |
+| `roofs`, 38 tiles                       | 11 min |
+| `solids`                                | 9 min  |
 
 ## Known, and left for later
 
@@ -124,7 +135,6 @@ The numbers are of dataset `2026-12-31-33121df4`, beside `2026-12-30-6c2c4397` b
 - **Trees drawn as boxes.** On 163 buildings a tall box stands mostly on vegetation; 54 of them are new.
 - **A stub beside lot 5262009.** The hand-made shape `b899e1b3` holds a covered walk and a duct that led to a building that is gone (`58b486d9`). They now end in the open.
 - **Buildings newer than the survey.** The readers looked at Overture's outlines of 60 m² or more on open ground that had lost over 50 m². Those that lost less were not looked at.
-- **`outlines` runs for the whole city**, 22 minutes for one answer. Making it work through only what changed is next: `docs/superpowers/specs/2026-12-30-incremental-buildings-design.html`.
 - **Small buildings too tall.** About 19 small buildings on open ground are probably drawn over 6 m too high, at the height the City or Overture gives; `314dc9a3`, `27b06880` and `6f7a5ced`, near the southeast shore, are 28 to 31 m where they were under 3.
 - **Shape files.** `f5ac83ee`'s garage deck ends at y 17.3; the garage it replaces (`6ba1c1ba`) runs to about y 20.
 - **The tools.** Empty `moved-shapes.json` before the next move of the outlines: else `move` counts every file as moved already and carries no review over. `scripts/import-outline-answers.ts` writes `answers.tsv` anew and would drop the later answers. `boxes` and `solids` write back the lock as they read it at the start, so run no other step that locks beside them. The `outlines` step tests the lot rule on lots cut to dry land, the build on whole lots, so a building at the shore can be reported as left out and still be drawn.
