@@ -8,12 +8,12 @@
     {
       "bucket": "lots",
       "items": 153686,
-      "sha256": "3d5d8a4d2b757976174e3b3eaf6a05dc1f6b48ce4214f7bcaef044cfa39277ac"
+      "sha256": "75095a06ebab05068d33c55aee2536dd35fc0e58caf40d9c5aabc0744122de07"
     },
     {
       "bucket": "state",
       "items": 1,
-      "sha256": "1ef8665961892762bc30ae19f2f96693c0b667b767705b7a2b3008634a11facd"
+      "sha256": "aa5bd1b141db1b1e268273e2ed5d92cd4ffbd5b83db4de4eac532dbf1d1e1ae5"
     },
     {
       "bucket": "under-way",
@@ -23,7 +23,7 @@
   ],
   "inputs": {
     "day": "2005-01-01",
-    "floor": "ea869dac3be2c502",
+    "floor": "25be1da5f0601c09",
     "history": {
       "projects": "4e092936f43c1fd6",
       "things": "21099b6b3f417316"
@@ -80,6 +80,6 @@
       }
     ]
   },
-  "key": "3beed1e2d43512a1",
+  "key": "ef340412dc1e0c0f",
   "schema": 1
 }
