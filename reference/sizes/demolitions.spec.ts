@@ -400,6 +400,34 @@ describe("Planning's floor before the work", () => {
   });
 });
 
+describe('a garage that is taken down', () => {
+  const form = { formUses: { [A]: { before: ['prkng garage/private'], after: [null] } } };
+  const total = { squareFeet: 0, low: 0, high: 0, source: 'form', from: [`form:${A}`] };
+
+  it('is parking and no floor, by what its form says of the building before the work', () => {
+    const garage = sizesOf([demolition({ uses: '' })], form)[A];
+    expect(garage).toMatchObject({ total, parking: { squareFeet: 8_000, source: 'roll' } });
+    expect(garage).toMatchObject({ byUse: {}, flags: [] });
+    const bare = sizesOf([demolition({ uses: '' })], { ...form, rolls: [] })[A];
+    expect(bare).toMatchObject({ total, parking: null });
+    expect(bare).not.toHaveProperty('none');
+    const homes = demolition({ uses: '', figures: { homesRemoved: 1 } });
+    expect(sizesOf([homes], form)[A].total?.source).toBe('roll');
+    // What the form says of the lot after the work is of no garage that stood.
+    const after = { formUses: { [A]: { before: [null], after: ['prkng garage/private'] } } };
+    expect(sizesOf([demolition({ uses: '' })], after)[A].total?.source).toBe('roll');
+  });
+
+  it('has its share of a cleared lot as parking, and leaves the other its own', () => {
+    const rolls = [run(LOT, 9_000, { ...old, last: 2012 }), run(LOT, 60_000, { first: 2016 })];
+    const two = [demolition({ uses: '' }), demolition({ id: '201201010002' })];
+    const [without, sizes] = [sizesOf(two, { rolls }), sizesOf(two, { rolls, ...form })];
+    expect(without[A].total?.squareFeet).toBe(4_500);
+    expect(sizes[A]).toMatchObject({ total, byUse: {}, parking: without[A].total });
+    expect(sizes[OTHER]).toEqual(without[OTHER]);
+  });
+});
+
 it('gives every demolition a size or a reason, a given up one too, and no other thing', () => {
   const ended = demolition({ id: '201201010009', state: 'ended', lots: '0001009' });
   const sizes = sizesOf([demolition(), ended, building(), alteration({ id: '201001010001' })]);

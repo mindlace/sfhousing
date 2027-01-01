@@ -50,6 +50,14 @@ describe('the sizes of buildings with work space', () => {
     expect(cellOf(got, 'work/largest-share', '1%')).toMatchObject({ value: 1, n: 3, unsized: 1 });
   });
 
+  it('is of buildings with floor: one of none, as a garage, is in no group and no count', () => {
+    const garage: FloorIn = { uses: [], total: exactly(0), byUse: {}, known: null };
+    const got = readings([authorised(floorOf({ office: 2000 })), authorised(garage)]);
+    const cell = { low: 0, high: 0, n: 1, unsized: 0 };
+    expect(cellOf(got, 'work/buildings-by-size', 'under 1,000')).toMatchObject(cell);
+    expect(cellOf(got, 'work/buildings-by-size', '1,000-4,999')).toMatchObject({ value: 1, n: 1 });
+  });
+
   it('ranges the shares by where chance would put the buildings with no total', () => {
     const none: FloorIn = { uses: ['office'], total: null, byUse: {}, known: null };
     const things = [2000, 3000, 6000, 7000].map((office) => authorised(floorOf({ office })));

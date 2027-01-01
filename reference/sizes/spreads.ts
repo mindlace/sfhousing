@@ -169,6 +169,31 @@ export function columnsOf(planningCase: ThingSummary, side: 'before' | 'after'):
   return Object.fromEntries(own.map((f) => [f.use, f.squareFeet]));
 }
 
+/**
+ * The columns of a case after its work that can be floor of the buildings that share it. Where they
+ * are several, and none of them names housing or states a home, its housing is `ofAnother`: of a
+ * building that the history does not have. It goes to none of them, so that the rest can be shared.
+ * A building of no stated use is taken to have no housing, though nothing says that it has none.
+ */
+export function theirColumns(
+  planningCase: ThingSummary,
+  sharers: { summary: ThingSummary; uses: string[] }[]
+): { columns: UseFloor; ofAnother: boolean } {
+  const columns = columnsOf(planningCase, 'after');
+  const { housing = 0, ...others } = columns;
+  const ofAnother =
+    housing >= LEAST_COLUMN &&
+    sharers.length > 1 &&
+    !sharers.some((b) => b.uses.includes('housing') || figureOf(b.summary, 'homesPermitted'));
+  return { columns: ofAnother ? others : columns, ofAnother };
+}
+
+/** A building of a case, with the uses that the history lists for it. */
+const withUses = (summary: ThingSummary): { summary: ThingSummary; uses: Use[] } => ({
+  summary,
+  uses: listOf(summary.thing.values.usesAfter) as Use[]
+});
+
 /** The homes a permit states; none where its uses are known and hold no housing. */
 function homesOf(s: ThingSummary): number | null {
   const uses = listOf(s.thing.values.usesAfter);
@@ -509,7 +534,8 @@ function plannedFor(
 ): number | null {
   const uses = [...new Set(buildings.flatMap((s) => listOf(s.thing.values.usesAfter)))];
   if (!planningCase || uses.length === 0 || isBuildingMissing(planningCase, buildings)) return null;
-  const columns: Partial<Record<string, number>> = columnsOf(planningCase, 'after');
+  const sharers = buildings.map(withUses);
+  const columns: Partial<Record<string, number>> = theirColumns(planningCase, sharers).columns;
   if (uses.some((use) => (columns[use] ?? 0) < LEAST_COLUMN)) return null;
   return sum(Object.values(columns).map((n) => n ?? 0));
 }
@@ -634,9 +660,12 @@ function sharedProjects(from: SizeSources, clean: Clean[]): SharedProject[] {
     );
     if (sized.length < own.length) continue;
     if (isFarTogether(planning, sized, height)) continue;
-    const sharers = own.map((s) => ({ s, uses: listOf(s.thing.values.usesAfter) as Use[] }));
-    const byUse = columnsOf(planningCase, 'after');
-    const { shares, unshared } = shareByUse(byUse, sharers, ({ s }, use) => statedWeight(s, use));
+    const sharers = own.map(withUses);
+    const { shares, unshared } = shareByUse(
+      theirColumns(planningCase, sharers).columns,
+      sharers,
+      ({ summary }, use) => statedWeight(summary, use)
+    );
     const stated =
       unshared.size > 0 ? null : sharers.map((b) => sum(Object.values(shares.get(b) ?? {})));
     out.push({ planning, stated, buildings: sized });

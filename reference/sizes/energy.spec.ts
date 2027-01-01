@@ -85,6 +85,10 @@ describe('energyFar', () => {
     expect(energyFar(size, floors(30_000), 1)).toBe(true);
   });
 
+  it('calls nothing far from no floor', () => {
+    expect(energyFar({ ...size, squareFeet: 0 }, floors(350_000), 1)).toBe(false);
+  });
+
   it('takes the lean off the reports first', () => {
     expect(energyFar(size, floors(350_000), 1.2)).toBe(false);
     expect(energyFar(size, floors(35_000), 1.2)).toBe(true);

@@ -622,3 +622,56 @@ describe('the band of floor a home beside a roll and a shape', () => {
     expect(planned.flags).not.toContain('lot-outside-band');
   });
 });
+
+describe('a garage', () => {
+  const S2 = { codes: { [A]: ['S-2'] }, texts: { [A]: ['prkng garage/public'] } };
+  const form = { formUses: { [A]: { before: ['retail sales'], after: ['prkng garage/public'] } } };
+  const total = { squareFeet: 0, low: 0, high: 0, source: 'form', from: [`form:${A}`] };
+
+  it('is parking and no floor, by what its form says of the building after the work', () => {
+    const o = { uses: 'industrial' };
+    expect(sizeOf(o, null, S2)).toMatchObject({
+      byUse: { unknown: { squareFeet: 11_000 } },
+      flags: ['code-only-use']
+    });
+    const garage = sizeOf(o, null, { ...S2, ...form });
+    expect(garage).toMatchObject({ total, parking: { squareFeet: 11_000, source: 'roll' } });
+    expect(garage).toMatchObject({ byUse: {}, flags: [] });
+    const bare = sizeOf(o, null, { ...S2, ...form, rolls: [], shapes: [] });
+    expect(bare).toMatchObject({ total, parking: null });
+    expect(bare).not.toHaveProperty('none');
+  });
+
+  it('is none with homes, or with floor of a use by Planning', () => {
+    expect(sizeOf({ uses: '', homes: 2 }, null, form).total?.source).toBe('roll');
+    const shops = sizeOf({ uses: '' }, { 'floorAreaAfter:retail': 5_000 }, form);
+    expect(shops).toMatchObject({ total: { squareFeet: 5_000 }, parking: null });
+  });
+
+  it('that repeats another permit still names that one alone', () => {
+    const sizes = sizesOf([building({ uses: '' }), building({ id: '201301010002', uses: '' })], {
+      cases: {},
+      repeated: [[A, B]],
+      formUses: { [A]: form.formUses[A], [B]: form.formUses[A] }
+    });
+    expect(sizes[A]).toEqual({
+      ...{ thing: A, side: 'after', total: null, byUse: {}, parking: null, flags: [] },
+      sameAs: B
+    });
+    expect(sizes[B].total?.source).toBe('form');
+  });
+
+  it('leaves the building beside it the share of their case that it had', () => {
+    const both = [
+      building({ uses: '' }),
+      building({ id: '201301010002', lots: '0001002', uses: 'office' }),
+      planning({ 'floorAreaAfter:office': 30_000 })
+    ];
+    const o: Options = {
+      cases: { [A]: [CASE], [B]: [CASE] },
+      rolls: [],
+      shapes: [piece('0001001'), piece('0001002')]
+    };
+    expect(sizesOf(both, { ...o, ...form })[B]).toEqual(sizesOf(both, o)[B]);
+  });
+});

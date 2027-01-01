@@ -13,7 +13,7 @@ import type { BuildingInputs } from './planning';
 import { amountFrom, reach, SQUARE_FEET, squareFeetOf } from './range';
 import { usesByRooms, type Rooms } from './rooms';
 import { partsOf, shareByUse, type UseFloor } from './shares';
-import { codeOnlyUses, splitByUse } from './split';
+import { asGarage, codeOnlyUses, isGarage, splitByUse } from './split';
 import {
   classOf,
   columnsOf,
@@ -330,7 +330,10 @@ function partsOfCases(
   return out;
 }
 
-/** A demolition's size, and what each source gave of it, in the order they are taken. */
+/**
+ * A demolition's size, and what each source gave of it, in the order they are taken: of a garage,
+ * what each gave of its parking.
+ */
 export interface DemolitionRead {
   size: ThingSize;
   looked: Looked[];
@@ -349,8 +352,28 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     const listed = (usesBefore ?? '').split(',').filter(Boolean) as Use[];
     return usesByRooms(listed, from.roomsBefore.get(key) ?? 'not-said');
   };
+  /** What its words state. All that stood before it is what a demolition takes. */
+  const wordsOf = (s: ThingSummary) =>
+    statedFigures(s)
+      .map((f) => ({ ...f, side: from.role(f).side }))
+      .flatMap((f) =>
+        f.side === 'removed' || f.side === 'before' ? [{ ...f, side: 'removed' as const }] : []
+      );
+  /** Its uses that only an occupancy code names, and the others. */
+  const splitUses = (key: string, s: ThingSummary): { own: Use[]; codeOnly: Use[] } => {
+    const uses = usesOf(key);
+    const { texts, codes } = from.wordsOf(key);
+    const sized = [
+      ...wordsOf(s).flatMap((f) => (f.use === 'unknown' ? [] : [f.use as Use])),
+      ...(figureOf(s, 'homesRemoved') ? ['housing' as const] : [])
+    ];
+    const codeOnly = from.usesRead.has(key) ? [] : codeOnlyUses(uses, { codes, texts, sized });
+    return { own: uses.filter((use) => !codeOnly.includes(use)), codeOnly };
+  };
   /** The parts of a case's floor that a demolition's own lots could not hold. */
   const tooMuch = new Map<string, CasePart>();
+  /** By demolition, its uses that more than an occupancy code names. */
+  const ownUses = new Map<string, Use[]>();
   /**
    * Where no other source sizes it: `share` is its part of its case's floor, else `part` is that
    * of what was cleared off its lots.
@@ -364,21 +387,10 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     const isBeside = isShared(key);
     const flags: Flag[] = isBeside ? ['lot-shared'] : [];
     const rooms = from.roomsBefore.get(key) ?? 'not-said';
-    const uses = usesOf(key);
-    // All that stood before it is what a demolition takes.
-    const words = statedFigures(s)
-      .map((f) => ({ ...f, side: from.role(f).side }))
-      .flatMap((f) =>
-        f.side === 'removed' || f.side === 'before' ? [{ ...f, side: 'removed' as const }] : []
-      );
+    const words = wordsOf(s);
     const byUse = words.filter((f) => f.use !== 'unknown');
-    const { texts, codes } = from.wordsOf(key);
-    const sized = [
-      ...byUse.map((f) => f.use as Use),
-      ...(figureOf(s, 'homesRemoved') ? ['housing' as const] : [])
-    ];
-    const codeOnly = from.usesRead.has(key) ? [] : codeOnlyUses(uses, { codes, texts, sized });
-    const own = uses.filter((use) => !codeOnly.includes(use));
+    const { own, codeOnly } = splitUses(key, s);
+    ownUses.set(key, own);
     const of = { class: classOf(own), spreads };
 
     const [filed, completed] = [filedOn(s, 'permit-filed'), completedOn(s)];
@@ -553,5 +565,15 @@ export function readDemolitions(from: DemolitionSources, spreads: Spreads): Demo
     const parts = partsOfLots(own, { ...cleared, floor: left }, spreads);
     unsized.forEach((key, i) => sizes.set(key, sizeOf(key, own[i], { part: parts[i] })));
   }
-  return [...sizes.values()].sort((a, b) => cmp(a.size.thing, b.size.thing));
+  // Laid over the shares once all are given out, so that nothing beside a garage moves.
+  const withGarage = ([key, read]: [string, DemolitionRead]): DemolitionRead => {
+    const s = things.get(key)!;
+    const formUses = from.formUsesOf(key, 'before');
+    const { byUse } = read.size;
+    const isOne = isGarage({
+      ...{ formUses, uses: ownUses.get(key)!, byUse, homes: homesTaken(s) > 0 }
+    });
+    return isOne ? { ...read, size: asGarage(read.size) } : read;
+  };
+  return [...sizes].map(withGarage).sort((a, b) => cmp(a.size.thing, b.size.thing));
 }

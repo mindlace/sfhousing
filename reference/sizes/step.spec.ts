@@ -50,6 +50,21 @@ describe('the sizes of a made history', () => {
     expect(things.get(DEMOLITION)).toEqual(made().things.get(DEMOLITION));
   });
 
+  it('leaves a garage one with Planning hidden, and asks no energy report of it', () => {
+    const city = allSources(
+      [building({ uses: '' }), planning({ 'floorAreaAfter:parking': 9_000 })],
+      {
+        energy: [{ lot: '0001001', yearBuilt: 2015, squareFeet: 60_000, type: 'Parking' }],
+        formUses: { [BUILDING]: { after: ['prkng garage/public'] } }
+      }
+    );
+    for (const hide of ['planning', undefined] as const)
+      expect(sizesFrom(city, spreads, { hide }).things.get(BUILDING), hide).toMatchObject({
+        ...{ total: { squareFeet: 0, source: 'form' }, byUse: {}, flags: [] },
+        parking: { squareFeet: 11_000, source: 'roll' }
+      });
+  });
+
   it('lays the sizes read by hand over the others, and flags the energy reports after that', () => {
     const energy = [{ lot: '0001001', yearBuilt: 2015, squareFeet: 60_000 }];
     const city = madeCity();
