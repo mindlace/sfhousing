@@ -10,7 +10,7 @@
     },
     "energy": "6c424993f79ce39a319047c0dcad476fbeb0f1d55545b704ba82b13df8e92f45",
     "evidence": "4798fdd5e0b9d879",
-    "extract": "de36e7948422af2e",
+    "extract": "29ed97a145ea8047",
     "files": [
       {
         "path": "pipeline/lib/atomic.ts",
@@ -438,7 +438,7 @@
       },
       {
         "path": "reference/sizes/buildings.ts",
-        "sha256": "7af8368d64a12fb1a0d8d4bba3ff446472759affa084d48666ca8237a1afad41"
+        "sha256": "416044197c4acc531f412faaf0231840caa158f3678f3f32470029b46fd30572"
       },
       {
         "path": "reference/sizes/by-hand.ts",
@@ -462,7 +462,7 @@
       },
       {
         "path": "reference/sizes/demolitions.ts",
-        "sha256": "5a220e51ce0f1c64b60787000be8dddf010582a2ff1c0e82c530c240d27651f4"
+        "sha256": "5d4a89b7735427585ca4351b922b5baa5e84f6aa6c2330aef36b5c4c4bd7db72"
       },
       {
         "path": "reference/sizes/energy.ts",
@@ -478,7 +478,7 @@
       },
       {
         "path": "reference/sizes/form.ts",
-        "sha256": "f7a59b6775f015afa4fb7d327eff7f1fea4ec22ca2364da1b13de3d0a4026814"
+        "sha256": "3049fb3bb2d733bbe95ccb7349a8acce5c29931afea404b19e6548158084b98b"
       },
       {
         "path": "reference/sizes/hand-document.ts",
@@ -550,7 +550,7 @@
       },
       {
         "path": "reference/sizes/roll-runs.ts",
-        "sha256": "0c117270dc28bc532c3ebae01bdbe16729f3f0733aa3572a9952cab4339a1753"
+        "sha256": "4160510738c2af03ef385e5601c4ee354cbb9e88f021e573e2aa0ca23ad5deda"
       },
       {
         "path": "reference/sizes/rooms.ts",
@@ -578,7 +578,7 @@
       },
       {
         "path": "reference/sizes/spreads.ts",
-        "sha256": "41bc7b9576d85787930cc6e69d2a3b0d5e5fc2618bd75d4a98622f937c6ed70b"
+        "sha256": "2386b65f1263b948d97256d0d49d695b9ef056e363e0f4482c11a5c2b396812c"
       },
       {
         "path": "reference/sizes/step.ts",
@@ -598,7 +598,7 @@
       },
       {
         "path": "reference/sizes/whole-moves.ts",
-        "sha256": "2a70bd9bd4b50089721b225b887b1bef5aeb17c7223e4e505886792733eaf7c6"
+        "sha256": "9bb35e91ee845cd4c660810109dd202f07aff12e69962975b6f7044d302e7d33"
       }
     ],
     "form": 1,
@@ -771,7 +771,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "40c802cd1c94f33d",
+  "key": "98522d563d517159",
   "lots": [
     {
       "bucket": "0",
@@ -1061,7 +1061,7 @@
     {
       "bucket": "2000",
       "items": 735,
-      "sha256": "8a7351a2011fc7dfc63caf95066306e7801fd3bd08d5ef52703920c37433dfab"
+      "sha256": "3f6cb1a68e1e7b38bd3ca06391e13e676ddd366c7a3e1cbe1d547e450511119e"
     },
     {
       "bucket": "2001",
@@ -1071,7 +1071,7 @@
     {
       "bucket": "2002",
       "items": 416,
-      "sha256": "3b3de28754e8769c715f6743448bb9df1cc5c2dfbfb14f4cf389b891d94072e0"
+      "sha256": "0b72b8c56bae0af0aacc5311285f0131f0fefb8a7e25ca0264f175bd479e2af5"
     },
     {
       "bucket": "2003",
@@ -1086,7 +1086,7 @@
     {
       "bucket": "2005",
       "items": 496,
-      "sha256": "e10ce8a3185bdd78d3f2fc720ce0bfffa41f5351509f136387c888db8cc77b3e"
+      "sha256": "8e80e94c36235cd68c434714c28ee3f0740d1713e09221e6d700e48c34a4d06b"
     },
     {
       "bucket": "2006",
@@ -1146,7 +1146,7 @@
     {
       "bucket": "2017",
       "items": 229,
-      "sha256": "8a4bcfaaf9c947409d8cc2379b5124e4a27ee75870fd900304b616d3493e0486"
+      "sha256": "6577424b2271620c465df0c93776f92fb32bac66787f04bbfbd9689c02e8bc7f"
     },
     {
       "bucket": "2018",
@@ -1196,7 +1196,7 @@
     {
       "bucket": "other",
       "items": 11189,
-      "sha256": "6016c0f12fab97427e5cd3b1f88dcb380eb65d9ae0781dd384f1e8d1326e5fbc"
+      "sha256": "1d185bbe8be2ded9149763cd275d8473878476858c3c06c041c6e195cb9be61d"
     }
   ]
 }
