@@ -31,10 +31,10 @@
   },
   "costPerFoot": {
     "all": {
-      "high": 629.5,
+      "high": 629.4,
       "holds": 0.98,
-      "low": 45.59,
-      "n": 559
+      "low": 45.65,
+      "n": 560
     },
     "decades": {
       "2000": {
@@ -44,10 +44,10 @@
         "n": 231
       },
       "2010": {
-        "high": 635.1,
+        "high": 634.8,
         "holds": 0.98,
-        "low": 77.93,
-        "n": 303
+        "low": 77.98,
+        "n": 304
       }
     }
   },
@@ -60,11 +60,11 @@
   },
   "footprint": {
     "homes-only": {
-      "high": 1.906,
-      "low": 0.772,
-      "middle": 1.186,
-      "n": 292,
-      "truthOverSizes": 0.9022
+      "high": 1.915,
+      "low": 0.775,
+      "middle": 1.188,
+      "n": 293,
+      "truthOverSizes": 0.8987
     },
     "other": {
       "high": 1.867,
@@ -82,7 +82,7 @@
     "truthOverSizes": 1.054
   },
   "heightPerFloor": {
-    "homes-only": 3.517,
+    "homes-only": 3.523,
     "other": 4.258
   },
   "housingPerHome": {
@@ -92,11 +92,11 @@
     "n": 162
   },
   "lotShare": {
-    "high": 1.564,
-    "low": 0.4102,
-    "middle": 0.7483,
+    "high": 1.568,
+    "low": 0.41,
+    "middle": 0.7476,
     "n": 18,
-    "truthOverSizes": 1.321
+    "truthOverSizes": 1.322
   },
   "moved": {
     "rollChange": {
@@ -109,7 +109,7 @@
   },
   "planning": {
     "homes-only": {
-      "ownError": 0.2198
+      "ownError": 0.2184
     },
     "other": {
       "ownError": 0.1652
@@ -117,27 +117,27 @@
   },
   "roll": {
     "homes-only": {
-      "high": 1.358,
-      "low": 0.6238,
-      "middle": 0.9156,
-      "n": 270,
-      "truthOverSizes": 1.072
+      "high": 1.357,
+      "low": 0.6222,
+      "middle": 0.9128,
+      "n": 271,
+      "truthOverSizes": 1.074
     },
     "other": {
-      "high": 1.209,
+      "high": 1.192,
       "low": 0.6498,
-      "middle": 0.9466,
+      "middle": 0.9433,
       "n": 166,
-      "truthOverSizes": 1.102
+      "truthOverSizes": 1.103
     }
   },
   "shape": {
     "homes-only": {
-      "high": 1.564,
-      "low": 0.6807,
-      "middle": 1,
-      "n": 283,
-      "truthOverSizes": 0.9338
+      "high": 1.568,
+      "low": 0.6816,
+      "middle": 0.9999,
+      "n": 284,
+      "truthOverSizes": 0.9224
     },
     "other": {
       "high": 1.357,
@@ -148,17 +148,17 @@
     }
   },
   "share": {
-    "high": 1.564,
-    "low": 0.6807,
+    "high": 1.568,
+    "low": 0.6816,
     "middle": 1.125,
     "n": 15,
-    "truthOverSizes": 0.8545
+    "truthOverSizes": 0.7598
   },
   "statedShare": {
     "high": 1.577,
-    "low": 0.6807,
+    "low": 0.6816,
     "middle": 1.044,
     "n": 15,
-    "truthOverSizes": 0.8545
+    "truthOverSizes": 0.7598
   }
 }
