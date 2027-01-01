@@ -62,7 +62,10 @@ export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
       .some((id) => id === 'sf-irg-2023' || (id === 'usgs-lidar-sf' && flags['dry-run'] !== true))
 };
 
-/** The rest, which mostly wait for the network or read a file. */
+/**
+ * The rest, which mostly wait for the network or read a file. `towers` starts `npm run test:towers`,
+ * which waits for its own turn, and nothing when a pass is recorded.
+ */
 export const LIGHT: readonly string[] = [
   'version',
   'doctor',
@@ -71,7 +74,8 @@ export const LIGHT: readonly string[] = [
   'cache',
   'upload',
   'verify',
-  'quality-doc'
+  'quality-doc',
+  'towers'
 ];
 
 const HELP = /^(-h|--help(=.*)?)$/;

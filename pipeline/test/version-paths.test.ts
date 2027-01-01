@@ -13,10 +13,9 @@ import {
   type SpecGroup
 } from '../../vite.config.spec-groups';
 import { TOWER_TESTS } from '../../vite.config.tower-tests';
-import { importClosure } from '../lib/import-closure';
 import { keyFiles } from '../lib/version';
 import { checksFiles } from '../steps/checks';
-import { CITY_CODE_PATHS } from '../steps/towers-building';
+import { TOWER_DATA, towerCheckFiles } from '../steps/tower-checks';
 import { runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -64,6 +63,7 @@ describe('the files the dataset version covers', () => {
       'pipeline/lib/r2.ts',
       'pipeline/steps/checks.ts',
       'pipeline/steps/compare.ts',
+      'pipeline/steps/tower-checks.ts',
       'pipeline/steps/upload.ts',
       'pipeline/steps/verify.ts',
       'pipeline/test/version.test.ts'
@@ -114,14 +114,6 @@ describe('the files the dataset version covers', () => {
 const filesOf = (globs: readonly string[]): string[] =>
   globSync(globs, { cwd: REPO_ROOT }).filter((f) => statSync(join(REPO_ROOT, f)).isFile());
 
-/** What the tower tests read without importing it. */
-const TOWER_DATA = [
-  'pipeline/outlines/answers.tsv',
-  'pipeline/outlines/moves.tsv',
-  'pipeline/sources.lock.json',
-  'pipeline/towers/*.json'
-];
-
 describe('a release', () => {
   const planned = (releasing: boolean, trigger: string) =>
     browserSteps(releasing)
@@ -146,16 +138,20 @@ describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {
     const tests = filesOf(TOWER_TESTS);
     expect(tests).toHaveLength(10);
-    const setup = 'pipeline/test/setup-cache-root.ts';
-    const modules = importClosure(REPO_ROOT, [...tests, setup]);
-    expect(modules).toContain('src/lib/solids/piece.ts');
-    const cityCode = CITY_CODE_PATHS.flatMap((path) => filesOf([path, `${path}/**`]));
-    const data = TOWER_DATA.flatMap((glob) => {
-      const files = filesOf([glob]);
-      expect(files, glob).not.toEqual([]);
-      return files;
-    });
-    const read = [...new Set([...modules, ...cityCode, ...data])];
+    const read = towerCheckFiles(REPO_ROOT);
+    expect(read).toEqual(
+      expect.arrayContaining([
+        ...tests,
+        'pipeline/test/setup-cache-root.ts',
+        'pipeline/sql/10_parcels.sql',
+        'src/lib/solids/piece.ts'
+      ])
+    );
+    for (const glob of TOWER_DATA)
+      expect(
+        read.filter((f) => matches(glob, f)),
+        glob
+      ).not.toEqual([]);
     const config = ['vite.config.ts', 'vite.config.spec-groups.ts', 'vite.config.tower-tests.ts'];
     expect([...read, ...config].filter((f) => !triggersOf(f)?.includes('towers'))).toEqual([]);
   });

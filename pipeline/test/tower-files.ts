@@ -4,9 +4,10 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { farFaults } from '../assayer/check';
-import { cacheRoot, sharedCache } from '../lib/cache-root';
 import { openDuck, type Duck } from '../lib/duck';
+import { liveCache } from '../lib/live-cache';
 import { boundaryFindings, spaceOf } from '../lib/towers/boundary';
+import { solidFaults } from '../lib/towers/check';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults';
 import { fewestTriangles, joinSolids, shapeMesh } from '../lib/towers/join';
 import { modelFit, modelLngLat, snapModel } from '../lib/towers/pieces';
@@ -26,11 +27,9 @@ import { openCity } from '../steps/towers-building';
 import { FAR, heightOf, rounded, SIDES, silhouetteShare } from './tower-outlines';
 
 const ROOT = resolve(import.meta.dirname, '../..');
-/** The machine's own cache, only read: a test's setup points the shared one at an empty folder. */
-const LIVE_CACHE = sharedCache(cacheRoot({ ...process.env, SFH_CACHE_DIR: undefined }));
 export const CITY: SolidsCommandOpts = {
   lockPath: join(ROOT, 'pipeline/sources.lock.json'),
-  rawDir: LIVE_CACHE.raw,
+  rawDir: liveCache().raw,
   byName: false,
   repoRoot: ROOT
 };
@@ -85,6 +84,10 @@ function filesOf(part: number, parts: number): ShapeFile[] {
 export function describeTowerFiles(part: number, parts: number): void {
   const files = filesOf(part, parts).map((f) => [shapeFileName(f), f] as const);
   const joined = files.filter(([, f]) => f.join !== false);
+
+  it.each(files)('%s: every solid is closed and has size', (_, file) => {
+    expect(solidFaults(solidMeshes(file.shape))).toEqual([]);
+  });
 
   describe.skipIf(!joined.length)('the joined files', () => {
     it.each(joined)('%s is cleaned, and nothing moved', async (_, file) => {

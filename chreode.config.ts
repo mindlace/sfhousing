@@ -265,6 +265,7 @@ export default defineConfig({
         'pipeline/groups/list-problems.ts',
         'pipeline/steps/checks.ts',
         'pipeline/steps/compare.ts',
+        'pipeline/steps/tower-checks.ts',
         'pipeline/steps/upload.ts',
         'pipeline/steps/verify.ts'
       ],
@@ -392,6 +393,7 @@ export default defineConfig({
         'pipeline/lib/lidar/mosaic.ts',
         'pipeline/lib/lidar/raster.ts',
         'pipeline/lib/lidar/tile.ts',
+        'pipeline/lib/live-cache.ts',
         'pipeline/lib/manifest-sources.ts',
         'pipeline/lib/mesh-weld-check.ts',
         'pipeline/lib/near-index.ts',
@@ -752,10 +754,11 @@ export default defineConfig({
       const label = `test:${name.replace('-', ':')}`;
       return { label, run: vitest(label, name), when: [trigger] };
     }),
-    // The ceiling allows for a small core allowance: fewer workers than the step can use.
+    // Runs `npm run test:towers` unless a pass of every tower is recorded for this tree, as after a
+    // dataset's upload. The ceiling allows for a small core allowance: fewer workers than it can use.
     {
       label: 'test:towers',
-      run: 'npm run test:towers',
+      run: 'npm run pipeline -- towers',
       when: ['towers'],
       timeoutMs: 20 * 60_000
     },
