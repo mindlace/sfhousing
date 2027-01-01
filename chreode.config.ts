@@ -1,8 +1,6 @@
 import { burnInStep, defineConfig, timingStep } from '@mindlace/chreode';
+import { E2E_LOCK } from './scripts/lib/e2e-lock';
 import { TOWER_TESTS } from './vite.config.tower-tests';
-
-// The preview server's port, as playwright.config.ts reads it: steps that start it never overlap.
-const previewPort = `port:${process.env.SFH_E2E_PORT ?? '4173'}`;
 
 export default defineConfig({
   rules: [
@@ -368,11 +366,11 @@ export default defineConfig({
       when: ['e2e'],
       policeStderr: true,
       timeoutMs: 15 * 60_000,
-      holds: [previewPort]
+      holds: [E2E_LOCK]
     },
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
     // The ceiling also allows for a small core allowance, as little as one Playwright worker.
-    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 40 * 60_000 }), holds: [previewPort] },
+    { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 40 * 60_000 }), holds: [E2E_LOCK] },
     { label: 'lint:workflows', run: 'npm run lint:workflows', when: ['workflows'] }
   ],
   // Retried-then-passed tests become `flake` issues; the third occurrence fails signoff.
@@ -479,7 +477,7 @@ export default defineConfig({
     // its test. Only the "recovered" line is allowed, not a failure.
     {
       pattern:
-        /^\[WebServer\] ▲ \[WARNING\] ProxyWorker: (GET|HEAD) http:\/\/localhost:4173\/\S+ recovered on attempt \d+ after a dropped connection to the UserWorker\s*$/,
+        /^\[WebServer\] ▲ \[WARNING\] ProxyWorker: (GET|HEAD) http:\/\/localhost:\d+\/\S+ recovered on attempt \d+ after a dropped connection to the UserWorker\s*$/,
       reason: "wrangler dev's proxy recovered a GET after a dropped local connection under load"
     },
     // e2e/cache-headers.spec.ts and e2e/pages-a11y.spec.ts request /no-such-page on purpose;

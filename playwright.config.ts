@@ -1,8 +1,11 @@
 import { gate, workers } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
 import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
+import { E2E_LOCK } from './scripts/lib/e2e-lock';
 
-const port = process.env.SFH_E2E_PORT ?? '4173';
+// Unset in the main process until the server is up, unless a fixed port was asked for. The workers,
+// which read this file again after that, get the port the server took (`wait` below).
+const port = process.env.SFH_E2E_PORT;
 
 // The history page's fixture, loaded into local R2 and named by HISTORY_KEY. Without it the server
 // starts without them, and only the specs that open /history fail, saying how to write it.
@@ -29,8 +32,8 @@ const mobile = {
   hasTouch: true
 };
 
-// A direct run waits its turn in chreode's queue, and never beside another on this port.
-gate({ label: 'e2e', holds: [`port:${port}`] });
+// A direct run waits its turn in chreode's queue, and never beside another in this worktree.
+gate({ label: 'e2e', holds: [E2E_LOCK] });
 
 export default defineConfig({
   testDir: 'e2e',
@@ -48,7 +51,7 @@ export default defineConfig({
     ? [['github'], ['list'], ['@mindlace/chreode/reporters/playwright']]
     : [['list'], ['@mindlace/chreode/reporters/playwright']],
   // A failed first attempt keeps its trace, so a recorded flake has evidence to diagnose.
-  use: { baseURL: `http://localhost:${port}`, trace: 'retain-on-failure' },
+  use: { baseURL: port && `http://localhost:${port}`, trace: 'retain-on-failure' },
   projects: perfRun
     ? [
         { name: 'chromium-perf', testMatch: perf, use: desktop },
@@ -67,8 +70,10 @@ export default defineConfig({
     // and a run never sends real mail, whatever provider keys .dev.vars holds. HISTORY_KEY names the
     // history page's fixture file, loaded into local R2 beside fixture-0 and fixture-1, the same
     // dataset stored by content (e2e/dataset-forms.spec.ts).
-    command: `npm run data:fixture && npm run data:fixture:content && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && wrangler dev --port ${port} --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000 --var BETTER_AUTH_URL:http://localhost:${port}`,
-    url: `http://localhost:${port}/about`,
+    command: `npm run data:fixture && npm run data:fixture:content && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && npx tsx scripts/e2e-server.ts --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000`,
+    // scripts/e2e-server.ts picks a free port and prints this once /about answers; Playwright puts the
+    // named group in the environment as SFH_E2E_PORT. No `url`: whichever came first would win.
+    wait: { stdout: /e2e server ready on port (?<sfh_e2e_port>\d+)\./ },
     // Since 4.177 every wrangler command an agent runs warns on stderr to use the `cf` CLI, and
     // signoff fails on stderr. This is wrangler's own switch for that banner; it also hides
     // wrangler's update, Node version and deprecation notices.
@@ -76,8 +81,6 @@ export default defineConfig({
     // them. On a busy disk macOS delivers the build's own notices half a minute late, and the
     // restart cut off the pages under test; polling goes by the files' times, which have not moved.
     env: { WRANGLER_HIDE_BANNER: 'true', CHOKIDAR_USEPOLLING: 'true' },
-    // A reused :4173 server may be a stale build from another worktree, which silently tests the wrong code; Playwright now fails loudly if the port is busy.
-    reuseExistingServer: false,
     timeout: 180_000
   }
 });
