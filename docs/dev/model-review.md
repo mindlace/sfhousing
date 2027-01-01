@@ -198,7 +198,7 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 - **The files tell nothing**: all are written in the cases' order and have one time. The command names a case whose text has the building's id or lot or a word such as "damage" or "owner"; look at those by eye.
 - **A call that is broken off** leaves `<dir>.parts`, and the same call goes on from there. When the set or the tools have changed it says so: take a new folder, for each run too.
 
-**The readers**: fresh agents, five for sets 1 and 2 and four for set 3, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. In CLAUDE.md that is the row of `assay-faults`, those of `review-cases.ts` and the entry of this page: take them out before a new set is read, and put them back afterwards. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
+**The readers**: fresh agents, five for sets 1 and 2 and four for set 3, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows most agents the latest commit titles and CLAUDE.md, which speaks of this test, as the session read it at its start: to take those lines out of the file changes nothing for the agents of a session that runs. So send agents of the type `Explore`, with the model named: they get neither. They write no file but their crops: have each give the JSON as its last message, and take it out of the transcript. Look in the transcripts afterwards that they opened nothing else and were shown no word of a test; when one was, new readers do those cases.
 
 `npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, what was said of the outlines that no mark holds, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four, no answer on its outline, or no place where that does not fit. The marks of sets 1 and 2:
 
@@ -245,7 +245,7 @@ What is said of the outlines of the 8 changed ones is printed and not marked.
 
 ### The result
 
-Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today's instructions. **Set 2 passed; set 3 met three of its four marks.**
+Sets 2 and 3, on 31 December 2026, judged by nine agents of Opus 5.6 under today's instructions, on the outlines of `building-outlines`. **Both passed.**
 
 | Set 2                                    | Bar               | Found |
 | ---------------------------------------- | ----------------- | ----- |
@@ -254,18 +254,20 @@ Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today
 | 3. damaged, `fix` or `worse`             | at least 17 of 20 | 19    |
 | 4. sound and accepted, `fix` or `unsure` | at most 6 of 19   | 0     |
 
-| Set 3                                     | Bar               | Found         |
-| ----------------------------------------- | ----------------- | ------------- |
-| 1. outline wrong, `misses`                | at least 10 of 12 | 11            |
-| 2. outline fits, `misses` or `unsure`     | at most 2 of 12   | **3, missed** |
-| 3. changed by 2025, `fix` or `worse`      | at least 6 of 8   | 7             |
-| 4. outline fits, `fix`, `unsure`, `worse` | at most 4 of 12   | 0             |
+| Set 3                                     | Bar               | Found |
+| ----------------------------------------- | ----------------- | ----- |
+| 1. outline wrong, `misses`                | at least 10 of 12 | 12    |
+| 2. outline fits, `misses` or `unsure`     | at most 2 of 12   | 0     |
+| 3. changed by 2025, `fix` or `worse`      | at least 6 of 8   | 8     |
+| 4. outline fits, `fix`, `unsure`, `worse` | at most 4 of 12   | 0     |
 
-- **The mark that was missed.** The 12 that fit were picked by eye on the photo alone. Of the three that came out as `misses`, two do miss, so the key was wrong and not the reader: `48ad98fe` has a wing 3 m outside its outline, `a75d2e12` two low blocks 2.5 m outside. The third, `0b32dd3a`, can be read both ways: the wall is 2.7 m inside the outline at the ground, and the storeys above reach out to it. The marks and the key stay as they were set.
-- **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
-- **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
-- **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
-- **The result above is of other cases.** It is of Overture's outlines and of instructions that called the plain shape by another name. Since then `building-outlines` took their place and the lists were picked anew (see [set 3](#set-3-the-outline-and-the-newest-photo)); nobody has judged the new ones yet. Two that were not found then are no cases now, so a better result on marks 1 and 3 would say nothing of better instructions: `3f775a1d`, whose outline `to-draw.tsv` does not name, and `45fa2b2f`, whose steel frame was never in its model. In set 2 the thin wall of `bebcf9a0` is 0.3 m shorter than it was: the outline moved 1.1 m, and the old one went over 2 m past the lots, which is a fault.
+- **What was not found**: `1cd3b2e7` in set 2, an arch whose sloping ends were cut off, which hardly shows. The readers of the day before missed it too.
+- **Set 3 was easier than the day before.** Its cases were picked anew as plain ones, and two that were not found then are no cases now: `3f775a1d`, whose outline `to-draw.tsv` does not name, and `45fa2b2f`, whose steel frame was never in its model. So the better result does not show that the instructions are better, and says nothing of outlines that are off by 1 to 2 m.
+- **Five readers of set 2 do not count.** They were shown CLAUDE.md with its lines on this test. They had met the marks as well (19 of 20 and 1 of 19); five new ones, who were shown nothing, judged the same packets.
+- **How often it says `misses`.** Of 6 of the 40 outlines in set 2. That is a list to look through, the largest first, and no count of wrong outlines.
+- **One case of set 2 was made again.** The thin wall of `bebcf9a0` is 0.3 m shorter than it was: the outline moved 1.1 m, and the old wall went over 2 m past the lots, which is a fault.
+
+The day before, on Overture's outlines, with other cases in set 3 and instructions that called the plain shape by another name, nine agents found 19 of the 20 damaged ones and sent back none of 19; of set 3 they met three of the four marks. Of the 12 outlines that fit, 3 came out as `misses` where 2 were allowed. Those had been picked by eye on the photo alone, and two of the three do miss: the key was wrong and not the reader.
 
 What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 
