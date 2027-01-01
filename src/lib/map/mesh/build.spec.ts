@@ -229,16 +229,17 @@ describe('meshTile on the fixture', () => {
 
   it('gives the fixture tile its exact vertex and index counts', async () => {
     const mesh = meshTile(await fixtureTile(ref), ref);
-    // 27 polygon features: 20 single rectangles (5-point rings: 16 wall + 4 roof vertices,
+    // 28 polygon features: 21 single rectangles (5-point rings: 16 wall + 4 roof vertices,
     // 8 + 2 triangles), 2 rectangles with a rectangular courtyard (features 6 and 8: 32 + 8
-    // vertices, 16 + 8 triangles) and 5 twelve-sided steps (13-point rings: 48 + 12 vertices,
-    // 24 + 10 triangles).
+    // vertices, 16 + 8 triangles), 4 twelve-sided steps (13-point rings: 48 + 12 vertices,
+    // 24 + 10 triangles) and an eight-sided step (3512011's 26 m box, a 9-point ring: 32 + 8
+    // vertices, 16 + 6 triangles).
     expect(mesh.parts).toHaveLength(1);
     const [p] = mesh.parts;
-    expect(p.vertices.byteLength / STRIDE).toBe(20 * 20 + 2 * 40 + 5 * 60);
-    expect(p.indices.length).toBe(3 * (20 * 10 + 2 * 24 + 5 * 34));
+    expect(p.vertices.byteLength / STRIDE).toBe(21 * 20 + 2 * 40 + 4 * 60 + 40);
+    expect(p.indices.length).toBe(3 * (21 * 10 + 2 * 24 + 4 * 34 + 22));
     expect(p.indices).toBeInstanceOf(Uint16Array);
-    expect(mesh.triangles).toBe(20 * 10 + 2 * 24 + 5 * 34);
+    expect(mesh.triangles).toBe(21 * 10 + 2 * 24 + 4 * 34 + 22);
   });
 
   it("lists each lot with its tallest box's height and hs", async () => {
@@ -247,34 +248,35 @@ describe('meshTile on the fixture', () => {
     expect(
       mesh.parts[0].lots.map((l) => [l.key, l.parcelId, l.heightM, l.hs, l.boxes.length])
     ).toEqual([
-      ['3512001', '3512001', 12, 0, 1],
       ['3512002', '3512002', 16.5, 0, 2],
-      ['8711023C', '8711023C', 7, 3, 1],
-      ['0026T001A', '0026T001A', 12, 2, 1],
+      ['3512001', '3512001', 12, 0, 1],
       ['3512022', '3512022', 4, 0, 1],
+      ['0026T001A', '0026T001A', 12, 2, 1],
+      ['8711023C', '8711023C', 7, 3, 1],
       ['3512006', '3512006', 9, 0, 2],
       [`${t}/8`, null, 9, 0, 1],
+      ['3512007', '3512007', 8, 1, 1],
       ['3512011', '3512011', 26, 0, 2],
       ['3512010', '3512010', 18, 0, 1],
-      ['3512013', '3512013', 7.9, 1, 1],
       ['3512014', '3512014', 60, 0, 8],
-      [`${t}/21`, null, 60, 0, 1],
-      [`${t}/22`, null, 48, 0, 1],
-      [`${t}/23`, null, 12, 0, 1],
+      ['3512013', '3512013', 7.9, 1, 1],
+      [`${t}/22`, null, 12, 0, 1],
+      [`${t}/23`, null, 24, 0, 1],
       [`${t}/24`, null, 36, 0, 1],
-      [`${t}/25`, null, 24, 0, 1],
+      [`${t}/25`, null, 48, 0, 1],
+      [`${t}/26`, null, 60, 0, 1],
       ['3512015', '3512015', 6, 0, 1]
     ]);
     // Boxes are [heightM, baseM] in tile order.
-    expect(mesh.parts[0].lots[1].boxes).toEqual([
+    expect(mesh.parts[0].lots[0].boxes).toEqual([
       [15, 0],
       [16.5, 15]
     ]);
-    // The centre is the mean of the boxes' bbox centres: 3512002's two boxes span x 481–507
-    // and y 851–936 and 934–936, so (494, 893.5) and (494, 935).
-    expect(mesh.parts[0].lots[1]).toMatchObject({ cx: 494, cy: 914.25 });
+    // The centre is the mean of the boxes' bbox centres: 3512002's two boxes span x 485–511
+    // and y 852–937 and 935–937, so (498, 894.5) and (498, 936).
+    expect(mesh.parts[0].lots[0]).toMatchObject({ cx: 498, cy: 915.25 });
     // A lot drawn in the tile's buffer keeps its centre outside 0–4096.
-    expect(mesh.parts[0].lots[16]).toMatchObject({ key: '3512015', cx: 4117 });
+    expect(mesh.parts[0].lots[17]).toMatchObject({ key: '3512015', cx: 4117 });
   });
 });
 
@@ -355,7 +357,7 @@ describe('decodeFeatures', () => {
 
   it('every fixture feature has a finite height and base', async () => {
     const { features } = decodeFeatures(await fixtureTile(ref), ref);
-    expect(features).toHaveLength(27);
+    expect(features).toHaveLength(28);
     for (const f of features) {
       expect(Number.isFinite(f.heightM)).toBe(true);
       expect(Number.isFinite(f.baseM)).toBe(true);
@@ -458,7 +460,7 @@ describe('meshTile where no feature has stored ground', () => {
   it('stands every feature of a real z12 buildings tile, which has no ground values, on groundUnder its footprint', async () => {
     const t = lngLatToTile(AT, 12);
     const { extent, stands } = standsIn(await fixtureTile(t), t);
-    expect(stands.size).toBe(18);
+    expect(stands.size).toBe(19);
     const levels = new Set<number>();
     for (const [f, { roof, feet }] of stands) {
       expect([f.groundM, f.groundMinM], f.key).toEqual([null, null]);

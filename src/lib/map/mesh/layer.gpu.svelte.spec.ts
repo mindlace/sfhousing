@@ -339,21 +339,29 @@ describe('MeshLotsLayer on the GPU', () => {
   });
 
   it('the fog band thins buildings with noise, not a 4×4 grid', async () => {
-    const s = await fogShots({ center: [AT[0], AT[1] - 0.005], zoom: 17, pitch: 80, bearing: 0 });
+    // The tower stands near the middle of the band, where about half the pixels are kept and two
+    // kept or dropped by chance agree half the time.
+    const s = await fogShots({ center: [AT[0], AT[1] - 0.0056], zoom: 17, pitch: 80, bearing: 0 });
     const w = Math.sqrt(s.on.length / 4);
     // A 4×4 matrix repeats every 4 px: where the band's level barely changes over 4 px, a pixel
     // and the one 4 px to its right are kept or dropped together. Noise agrees about by chance.
     const kept = (i: number) => diff(rgbAt(s.on, i), rgbAt(s.ground, i)) > 3;
+    let building = 0;
+    let shown = 0;
     let pairs = 0;
     let same = 0;
     for (let i = 0; i < s.on.length; i += 4) {
       const j = i + 16;
-      if ((i / 4) % w >= w - 4) continue;
       const inBuilding = (k: number) => diff(rgbAt(s.off, k), rgbAt(s.ground, k)) > 8;
-      if (!inBuilding(i) || !inBuilding(j)) continue;
+      if (!inBuilding(i)) continue;
+      building++;
+      if (kept(i)) shown++;
+      if ((i / 4) % w >= w - 4 || !inBuilding(j)) continue;
       pairs++;
       if (kept(i) === kept(j)) same++;
     }
+    expect(shown / building, `${shown} of ${building} kept`).toBeGreaterThan(0.4);
+    expect(shown / building, `${shown} of ${building} kept`).toBeLessThan(0.6);
     expect(pairs).toBeGreaterThan(50);
     expect(same / pairs, `${same} of ${pairs} pairs agree`).toBeLessThan(0.8);
   });
@@ -1845,6 +1853,24 @@ function seen(m: MeshMap, faces: Face[], minMargin: number, pick = true) {
     .filter(({ probe }) => !pick || lotOf(m, probe.px) === LOT)
     .sort((p, q) => q.probe.area - p.probe.area);
 }
+/** Whether another of the faces is drawn over `face` at its probed pixel. */
+function covered(m: MeshMap, faces: Face[], face: Face, px: [number, number]): boolean {
+  /** One over the clip w of a face at the pixel (larger is nearer); null where it is not drawn. */
+  const nearness = (f: Face): number | null => {
+    const at = f.corners.map((k) => tilePointLngLat(f.tile, k.x, k.y));
+    const s = f.corners.map((k, i) => m.screen(at[i], k.zM));
+    const cross = (p: number[], q: number[], r: number[]) =>
+      (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const area = cross(s[0], s[1], s[2]);
+    if (area <= 0) return null;
+    const w = [cross(s[1], s[2], px), cross(s[2], s[0], px), cross(s[0], s[1], px)];
+    if (w.some((v) => v < 0)) return null;
+    return w.reduce((sum, v, i) => sum + v / area / m.clipW(at[i], f.corners[i].zM), 0);
+  };
+  const own = nearness(face);
+  if (own === null) throw new Error('the face is not drawn at the pixel');
+  return faces.some((f) => f !== face && (nearness(f) ?? 0) > own);
+}
 const lotOf = (m: MeshMap, [x, y]: [number, number]) => {
   const hit = m.layer!.pick(x, y, null);
   return hit?.kind === 'lot' ? hit.parcelId : null;
@@ -2155,7 +2181,8 @@ describe('MeshLotsLayer face lighting', () => {
         m.map.jumpTo({ center: mid, zoom: 18, pitch: 80, bearing });
         await m.settle();
         const [hit] = seen(m, [wall], 1);
-        if (hit) {
+        // The lot's 10 m box by the tower stands before the east wall seen from the north.
+        if (hit && !covered(m, faces, wall, hit.probe.px)) {
           GRAZING_CONTROLS = [[hit.probe, expectedAt(wall, existing, bearing)]];
           break;
         }
