@@ -76,7 +76,7 @@ describe('the pieces of the building solids', () => {
     const { shapes } = await read(was);
     const wrong = shapes.map((p) => (p.lot === '3' ? { ...p, volume: p.volume + 1 } : p));
     const before = { pieces: was, shapes: wrong };
-    expect((await read(was, before)).shapes).toEqual(wrong);
+    expect(await read(was, before)).toMatchObject({ shapes: wrong, checked: 0 });
     // each in its turn takes the place of the one drawn before it
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await expect(read(was, before, 1)).rejects.toThrow(
@@ -84,7 +84,8 @@ describe('the pieces of the building solids', () => {
     );
     // none does
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
-    expect((await read(was, before, 1)).kept).toBe(3);
+    const { kept, checked } = await read(was, before, 1);
+    expect([kept, checked]).toEqual([3, 1]);
   });
 
   it('are after the flight by the boxes, but not where they hold a part of a model', async () => {

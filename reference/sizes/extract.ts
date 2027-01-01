@@ -168,39 +168,51 @@ export function rollAt(runs: RollRun[], year: number): RollRun | null {
   return runs.find((r) => r.first <= year && year <= r.last) ?? null;
 }
 
+/** The rows of a committed part; null where a file of it is missing or not as `extract.json` says. */
+function rowsIn<T>(read: (dataDir: string) => Map<string, T[]>, dataDir: string): T[] | null {
+  try {
+    return [...read(dataDir).values()].flat();
+  } catch (e) {
+    if (e instanceof CannotRun) return null;
+    throw e;
+  }
+}
+
 /** Why the roll is to be read again, or null where the committed runs are what it gives. */
 function rollMoved(
   before: ExtractManifest | null,
-  now: Pick<ExtractManifest, 'sources' | 'lots'> & { code: string }
+  now: Pick<ExtractManifest, 'sources' | 'lots'> & { code: string },
+  dataDir: string
 ): string | null {
   if (!before) return 'there were none';
   const rollIn = (sources: SourceFiles[]) => sources.filter((s) => s.id === ROLL);
   if (canonicalJson(rollIn(before.sources)) !== canonicalJson(rollIn(now.sources)))
     return 'the roll changed';
   if (canonicalJson(before.lots) !== canonicalJson(now.lots)) return 'the lots changed';
-  return before.rolls.code === now.code ? null : 'its code changed';
+  if (before.rolls.code !== now.code) return 'its code changed';
+  return rowsIn(readRolls, dataDir) === null ? 'its files are damaged' : null;
 }
 
 /**
- * The committed shapes with the file they were made from, by its hash in the raw cache: null where
- * it is not there as it was, or other code measured them.
+ * The file that the committed shapes were made from, by its hash in the raw cache: null where it
+ * is not there as it was, or other code measured them.
  */
-async function shapesBefore(
-  before: ExtractManifest | null,
-  o: { code: string; solids: LockEntry; rawDir: string; dataDir: string }
-): Promise<{ pieces: string; shapes: ShapePiece[] } | null> {
-  if (!before || before.shapes.code !== o.code) return null;
+async function piecesBefore(
+  before: ExtractManifest,
+  o: { code: string; solids: LockEntry; rawDir: string }
+): Promise<string | null> {
+  if (before.shapes.code !== o.code) return null;
   const was = before.sources.flatMap((s) => s.files).find((f) => f.name === PIECES);
   if (!was) return null;
   const file = { ...o.solids.files[0], ...was };
   const problems = await verifyRaw({ sources: [{ ...o.solids, files: [file] }] }, o.rawDir);
-  if (problems.length > 0) return null;
-  return { pieces: rawPath(o.rawDir, file), shapes: [...readShapes(o.dataDir).values()].flat() };
+  return problems.length > 0 ? null : rawPath(o.rawDir, file);
 }
 
 /**
  * `sizes lots`: makes the extract from the raw files, and only what moved since the committed one
- * was made; `--force` makes all of it. CannotRun (exit 2) when a file it reads is missing.
+ * was made, or has a damaged file; `--force` makes all of it. CannotRun (exit 2) when a file it
+ * reads is missing.
  */
 export async function lotsCommand(
   args: string[],
@@ -221,7 +233,7 @@ export async function lotsCommand(
   const wanted = lotsOfHistory(dataDir);
   const lots = lotsState(dataDir, wanted);
   const before = readJson<ExtractManifest>(manifestPath(dataDir));
-  const moved = force ? '--force' : rollMoved(before, { sources, lots, code: code.rolls });
+  const moved = force ? '--force' : rollMoved(before, { sources, lots, code: code.rolls }, dataDir);
   await checkRaw(moved === null ? [solids, boxes] : [roll, solids, boxes], rawDir, BUILD_RESTORE);
 
   const runs =
@@ -229,30 +241,27 @@ export async function lotsCommand(
       ? null
       : await readRollRuns(roll, rawDir, await cityLots(lock, rawDir), new Set(wanted));
   const [pieces, buildings] = solids.files.map((f) => rawPath(rawDir, f));
-  const { shapes, measured, kept } = await readPieces({
-    ...{ pieces, buildings, roofs: rawPath(rawDir, boxes.files[0]) },
-    before: force
-      ? null
-      : await shapesBefore(before, { code: code.shapes, solids, rawDir, dataDir }),
+  const older =
+    force || !before ? null : await piecesBefore(before, { code: code.shapes, solids, rawDir });
+  const committed = older === null ? null : rowsIn(readShapes, dataDir);
+  const { shapes, measured, kept, checked } = await readPieces({
+    pieces,
+    buildings,
+    roofs: rawPath(rawDir, boxes.files[0]),
+    before: older && committed && { pieces: older, shapes: committed },
     sample: CHECKED_AGAIN
   });
-  console.log(
-    `pieces: ${kept} kept, ${measured} measured, ${Math.min(kept, CHECKED_AGAIN)} checked again`
-  );
+  const why = older !== null && committed === null ? ' (their files are damaged)' : '';
+  console.log(`pieces: ${kept} kept, ${measured} measured, ${checked} checked again${why}`);
   console.log(moved === null ? 'rolls: kept' : `rolls: read (${moved})`);
 
+  // A part made whole writes every file again, a listed one too: it may be damaged.
   const write = <T>(
     folder: 'rolls' | 'shapes',
     found: T[],
-    idOf: (row: T) => string
-  ): FileEntry[] =>
-    // With --force a file is written again though it is listed: it may be damaged.
-    writeRows(
-      join(sizesDir(dataDir), folder),
-      found,
-      idOf,
-      force ? [] : (before?.[folder].files ?? [])
-    );
+    idOf: (row: T) => string,
+    sound: FileEntry[] = []
+  ): FileEntry[] => writeRows(join(sizesDir(dataDir), folder), found, idOf, sound);
   const count = (found: { lot: string }[]): number => new Set(found.map((r) => r.lot)).size;
   const manifest: ExtractManifest = {
     form: 1,
@@ -271,7 +280,12 @@ export async function lotsCommand(
       code: code.shapes,
       lots: count(shapes),
       pieces: shapes.length,
-      files: write('shapes', shapes, (p) => `${p.lot}:${p.building}`)
+      files: write(
+        'shapes',
+        shapes,
+        (p) => `${p.lot}:${p.building}`,
+        committed ? before!.shapes.files : []
+      )
     }
   };
   writeJson(manifestPath(dataDir), manifest);

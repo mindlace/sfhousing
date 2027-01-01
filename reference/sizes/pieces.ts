@@ -73,7 +73,7 @@ export async function readPieces(o: {
   buildings: string;
   before: { pieces: string; shapes: ShapePiece[] } | null;
   sample: number;
-}): Promise<{ shapes: ShapePiece[]; measured: number; kept: number }> {
+}): Promise<{ shapes: ShapePiece[]; measured: number; kept: number; checked: number }> {
   const { pieces, roofs, buildings, sample } = o;
   const db = await DuckDBInstance.create();
   const conn = await db.connect();
@@ -85,7 +85,11 @@ export async function readPieces(o: {
         `${AFTER_FLIGHT} AS after_flight, ${before ? SAME : 'false'} AS same ` +
         'FROM read_parquet($pieces) p WHERE parcel_id IS NOT NULL',
       {
-        ...{ pieces, roofs, buildings, flown: 'new_building', modelled: 'modelled' },
+        pieces,
+        roofs,
+        buildings,
+        flown: 'new_building',
+        modelled: 'modelled',
         ...(before && { before: before.pieces })
       }
     );
@@ -116,7 +120,7 @@ export async function readPieces(o: {
       const first = holder.get(mesh) ?? piece.lot;
       return first === piece.lot ? piece : { ...piece, sameAs: first };
     });
-    return { shapes, measured: out.length - kept, kept };
+    return { shapes, measured: out.length - kept, kept, checked: again.length };
   } finally {
     conn.closeSync();
     db.closeSync();

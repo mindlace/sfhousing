@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { brotliCompressSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { writeLock, type Lock } from '../../pipeline/lib/lock';
 import { storeBytes } from '../../pipeline/lib/raw';
@@ -16,10 +17,11 @@ import type { DerivedItem } from '../lib/claim';
 import { CannotRun } from '../lib/cannot-run';
 import { BUILD_LOCK_PATH } from '../lib/catalogue';
 import { writeBuckets, writeJson } from '../lib/store';
-import { eachOnce, extractBehind, lotsCommand, readRolls, readShapes } from './extract';
+import { eachOnce, extractBehind, lotsCommand, readRolls, readShapes, rollAt } from './extract';
 import type { RollRun, ShapePiece } from './form';
 import { box } from './mesh-fixture';
 import { buildingsOf, parquet, piecesOf, type PieceMade } from './pieces-fixture';
+import { run } from './sources-fixture';
 import { writeRows } from './store';
 
 const spans = (r: RollRun[]) => r.map((x) => [x.first, x.last, x.floor]);
@@ -45,6 +47,17 @@ describe('eachOnce', () => {
   it('keeps the cuts of one building, though their volumes are equal', () => {
     const cuts = [at('1'), at('2'), at('1', { building: 'b' })];
     expect(eachOnce(cuts)).toEqual(cuts);
+  });
+});
+
+describe('the run of a year', () => {
+  it('is the one the year lies in, and none for a year the roll does not list', () => {
+    const runs = [
+      run('0001001', 1000, { first: 2008, last: 2010 }),
+      run('0001001', 2000, { first: 2012, last: 2012 })
+    ];
+    const floors = [2007, 2008, 2009, 2010, 2011, 2012, 2013].map((y) => rollAt(runs, y)?.floor);
+    expect(floors).toEqual([undefined, 1000, 1000, 1000, undefined, 2000, undefined]);
   });
 });
 
@@ -380,6 +393,45 @@ describe('sizes lots', () => {
     for (const folder of ['rolls', 'shapes'])
       writeFileSync(join(at.dataDir, 'sizes', folder, '0.ndjson.br'), 'damaged');
     await lotsCommand(['--force'], at);
+    expect(made(at)).toEqual(first);
+  });
+
+  it.each<[string, (file: string) => void]>([
+    ['gone', (file) => rmSync(file)],
+    ['damaged', (file) => writeFileSync(file, 'damaged')],
+    ['of other rows', (file) => writeFileSync(file, brotliCompressSync('{}\n'))]
+  ])('makes a part again whole where a file of it is %s, and says so', async (_, harm) => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    const first = made(at);
+    const fileOf = (folder: string) => join(at.dataDir, 'sizes', folder, '0.ndjson.br');
+    harm(fileOf('rolls'));
+    expect(await told(at)).toEqual([
+      'pieces: 8 kept, 0 measured, 8 checked again',
+      'rolls: read (its files are damaged)'
+    ]);
+    expect(made(at)).toEqual(first);
+    harm(fileOf('shapes'));
+    expect(await told(at)).toEqual([
+      'pieces: 0 kept, 8 measured, 0 checked again (their files are damaged)',
+      KEPT_ROLLS
+    ]);
+    expect(made(at)).toEqual(first);
+  });
+
+  it('mends a damaged file of a part that is made again for another reason', async () => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    const first = made(at);
+    const { path, json } = manifestOf(at);
+    writeJson(path, {
+      ...json,
+      rolls: { ...json.rolls, code: 'other' },
+      shapes: { ...json.shapes, code: 'other' }
+    });
+    for (const folder of ['rolls', 'shapes'])
+      writeFileSync(join(at.dataDir, 'sizes', folder, '0.ndjson.br'), 'damaged');
+    await lotsCommand([], at);
     expect(made(at)).toEqual(first);
   });
 

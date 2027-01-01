@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { rollAt } from './extract';
 import type { RollRun } from './form';
 import { runsOf, type LotYears, type RollRow } from './roll-runs';
 
@@ -135,17 +134,7 @@ describe('the runs of a lot on the roll', () => {
     expect([r.builtFirst, r.built]).toEqual([1920, 1950]);
   });
 
-  it('gives the run of a year, and none for a year the roll does not list', () => {
-    const r = runs({ 2010: [unit()], 2012: [unit({ floor: 2000 })] });
-    expect(rollAt(r, 2010)?.floor).toBe(1000);
-    expect(rollAt(r, 2011)).toBeNull();
-    expect(rollAt(r, 2012)?.floor).toBe(2000);
-    expect(rollAt(r, 2013)).toBeNull();
-  });
-
-  it('gives the run on both sides for a year the roll leaves out between two that are the same', () => {
-    const r = runs({ 2010: [unit()], 2012: [unit()] });
-    expect(spans(r)).toEqual([[2010, 2012, 1000]]);
-    expect(rollAt(r, 2011)?.floor).toBe(1000);
+  it('joins two years that are the same over one that the roll leaves out', () => {
+    expect(spans(runs({ 2010: [unit()], 2012: [unit()] }))).toEqual([[2010, 2012, 1000]]);
   });
 });
