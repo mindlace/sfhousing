@@ -22,7 +22,7 @@ You model one building, whose id you are given. Someone who did not make the mod
 | `scripts/assay new <id>`            | a file to start from, with its frame, and the building's space. Never writes over one               |
 | `scripts/assay try <id>`            | one round: what is wrong with the file and how it stands against the points                         |
 | `scripts/assay ask <id> height 0 0` | one question to the points, answered in one line                                                    |
-| `scripts/assay score <id>`          | the errors of today's shape and of the file's, written into the file, and which is drawn            |
+| `scripts/assay score <id>`          | the errors of the plain shape and of the file's, written into the file, and which is drawn          |
 
 **The steps**
 
@@ -32,7 +32,7 @@ You model one building, whose id you are given. Someone who did not make the mod
 4. `try`. Read what it says and open `sheet.png`. Fix the biggest difference first, and `try` again. Add the relief when the big forms are right, and then the bays, piers, floors and windows of each front, where they have depth (Style). `try` does not look at whether points stand by the walls past the mapped footprint. When yours has such walls, look for the points beside them (`ask <id> near`, `look <id> slices`): the reviewer is told how far off they are.
 5. Hold the model against a photo from the street: open `3d.png` beside it. Is what is seen first in the photo what is seen first in the model? The errors do not tell: rows of windows that are not there change them by millimetres. Take out what hides it.
 6. Stop after about 6 rounds, or sooner when what is left may be left standing.
-7. `score`, last: a later edit makes it old. Its line says `draws the model`, or `draws today's shape` and why.
+7. `score`, last: a later edit makes it old. Its line says `draws the model`, or `draws the plain shape` and why.
 8. Report. You do not review your own model, nor write a verdict.
 
 **Sources.** Sizes come from the LiDAR; photos only say what a form is. Use the City's photos (`photo`) and openly licensed ones: public domain, CC0, CC BY or CC BY-SA, each in `sources` with its page, author and licence. No Google Earth, Google Maps or Street View, and no photo without an open licence.
@@ -41,10 +41,10 @@ You model one building, whose id you are given. Someone who did not make the mod
 
 - `try` has no `FAULT`: closed solids, 25,000 triangles at most, nothing outside the space that `outside` does not name.
 - It is the building: whoever knows it would take the shape for it from across the street. The reviewer judges that, by pictures and by the places where the shape and the points are apart.
-- It is closer to the points than today's shape, on its walls and on its roofs (`score`). Never add a corner only to win that. It may lose by a tree in the points: say so. Once a reviewer has named the tree, its points no longer count.
+- It is closer to the points than the plain shape (the one a program made from the same points), on its walls and on its roofs (`score`). Never add a corner only to win that. It may lose by a tree in the points: say so. Once a reviewer has named the tree, its points no longer count.
 - Walls within 0.3 m of the points: `try` names a wall that is further off as `WALL OFF`, where the points show one. The points also hold trees, cranes and neighbours, so a shape may be right where it differs from them: say what stands there.
 - Every guess is in `guesses`. `name` is given only with an open source.
-- When the shape cannot meet the bar, leave the file at its best and say so: today's shape then stays on the map.
+- When the shape cannot meet the bar, leave the file at its best and say so: the plain shape then stays on the map.
 
 **Report** the line of `score`, the last lines of `try`, the triangles, the rounds, the guesses, what was left out, what you left standing and why, and what still looks wrong.
 
@@ -147,7 +147,7 @@ The answers come one a line, in the questions' order. A question asked wrongly h
 | `join`       | Optional, only `false`: the solids are drawn as they are, not joined into one. Only for a landmark on one lot that the owner has reviewed, with no `cut`.                                                                                                                                            |
 | `shape`      | The building: its `solids` (see Solids and Items) and, if you give them, its `floors`.                                                                                                                                                                                                               |
 | `review`     | What the reviewer said: the verdict, by whom, when and why, the places where the shape and the points were apart, and hashes of what was judged. Written by `scripts/assay verdict`, never by hand ([the verdicts](../../docs/dev/model-review.md#the-verdicts)). An edit of the shape makes it old. |
-| `comparison` | The wall and roof errors of today's shape and of this one on the same points, how many were left out as trees, and hashes of what was compared. Written by `scripts/assay score`, never by hand ([what it means](../../docs/dev/towers.md#the-comparison)).                                          |
+| `comparison` | The wall and roof errors of the plain shape and of this one on the same points, how many were left out as trees, and hashes of what was compared. Written by `scripts/assay score`, never by hand ([what it means](../../docs/dev/towers.md#the-comparison)).                                        |
 
 ## Solids
 
