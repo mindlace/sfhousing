@@ -115,6 +115,30 @@ describe('the runs of a lot on the roll', () => {
     ]);
   });
 
+  it('gives the floor by the year built, 0 for none, only where it is of more than one', () => {
+    const old = unit({ floor: 5000, built: 1920 });
+    const now = [unit({ built: 2011 }), unit({ built: 2011 })];
+    const byYear = (rows: RollRow[]) => runs({ 2012: rows })[0].floorByYear;
+    expect(byYear([old, ...now, unit({ floor: 300, built: 0 })])).toEqual({
+      0: 300,
+      1920: 5000,
+      2011: 2000
+    });
+    expect(byYear([...now, unit({ floor: 300, built: 0 })])).toEqual({ 0: 300, 2011: 2000 });
+    // a parcel with no floor is of no year
+    for (const rows of [now, [...now, unit({ floor: 0, built: 1920 })], [unit({ floor: 0 })]])
+      expect(runs({ 2012: rows })[0]).not.toHaveProperty('floorByYear');
+  });
+
+  it('starts a new run when floor goes from one year built to another', () => {
+    const [less, more] = [unit({ built: 1920 }), unit({ built: 1920, floor: 2000 })];
+    const r = runs({ 2010: [less, unit({ floor: 2000 })], 2011: [more, unit()] });
+    expect(r.map((x) => [x.first, x.floor, x.floorByYear])).toEqual([
+      [2010, 3000, { 1920: 1000, 1990: 2000 }],
+      [2011, 3000, { 1920: 2000, 1990: 1000 }]
+    ]);
+  });
+
   it('joins a year with the floor left blank to the run before it', () => {
     const blank = [unit({ floor: 0 })];
     expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: [unit()] }))).toEqual([

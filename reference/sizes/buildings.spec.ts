@@ -363,6 +363,27 @@ describe('a building that is not finished', () => {
     expect(roll(2018)).toMatchObject({ total: null, none: 'no-source' });
   });
 
+  it('sizes none by a roll that also lists an older building there', () => {
+    const of = (floorByYear: Record<string, number>) =>
+      sizeOf({ ...open, uses: 'office', filed: '2019-10-07' }, null, {
+        rolls: [run('0001001', 319_000, { first: 2021, built: 2021, floorByYear })]
+      });
+    const beside = { 1906: 104_000, 2021: 215_000 };
+    expect(of(beside)).toMatchObject({ total: null, none: 'no-source' });
+    expect(of({ 0: 300, 2021: 318_700 }).total).toMatchObject({ squareFeet: 319_000 });
+    // the older building on a lot of its own
+    const lots = { ...open, uses: 'office', filed: '2019-10-07', lots: '0001001,0001002' };
+    const two = (built: number) =>
+      sizeOf(lots, null, {
+        rolls: [
+          run('0001001', 9_000, { built: 2021 }),
+          run('0001002', 4_000, { built, builtFirst: built })
+        ]
+      }).total;
+    expect(two(1906)).toBeNull();
+    expect(two(2021)).toMatchObject({ squareFeet: 13_000, source: 'roll' });
+  });
+
   it('takes Planning, then its words, before the roll', () => {
     const words = { ...open, uses: 'office', words: [['after', 'office', 12_000]] } as MadeBuilding;
     expect(sizeOf(words, { 'floorAreaAfter:office': 9_000 }).total).toMatchObject({

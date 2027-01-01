@@ -304,22 +304,41 @@ export function lastRolled(
 }
 
 /**
- * The floor on the first roll after the completion that shows the new building: one whose year
- * built is no earlier than the year before the filing. It says nothing of a building that is not
- * alone on its lots.
+ * The first roll after the completion that shows the new building: one with a year built no earlier
+ * than the year before the filing. `floor` is that of the parcels of such a year and of those with
+ * none, `older` that of the rest, which stood before.
  */
-export function rollAfter(
+export function firstRollWith(
   rolls: SizeSources['rolls'],
   lots: string[],
   completed: number,
   filed: number
-): number | null {
+): { floor: number; older: number } | null {
+  const isOlder = (built: number): boolean => built > 0 && built < filed - 1;
   for (let year = completed + 1; year <= lastRoll(rolls, lots); year++) {
     const roll = rollOf(rolls, lots, year);
-    if (roll && roll.built >= filed - 1) return roll.floor;
+    if (!roll || roll.built < filed - 1) continue;
+    const older = sum(
+      lots
+        .flatMap((lot) => rollAt(rolls.get(lot) ?? [], year) ?? [])
+        .flatMap((r) => Object.entries(r.floorByYear ?? { [r.built]: r.floor }))
+        .map(([built, floor]) => (isOlder(Number(built)) ? floor : 0))
+    );
+    return { floor: roll.floor - older, older };
   }
   return null;
 }
+
+/**
+ * The floor built with a building by the first roll that shows it (`firstRollWith`). It says
+ * nothing of a building that is not alone on its lots.
+ */
+export const rollAfter = (
+  rolls: SizeSources['rolls'],
+  lots: string[],
+  completed: number,
+  filed: number
+): number | null => firstRollWith(rolls, lots, completed, filed)?.floor ?? null;
 
 /** `rollAfter` of a finished building; null where no source gives its days. */
 export function rollOfFinished(rolls: SizeSources['rolls'], s: ThingSummary): number | null {
@@ -601,7 +620,7 @@ export function lotSharedOf(from: SizeSources): LotShared[] {
       Math.max(...shown.map((b) => yearIn(completedOn(b)!))),
       filedOn(s, 'permit-filed')
     ];
-    const roll = filed === null ? null : rollAfter(from.rolls, lots, last, yearIn(filed));
+    const roll = filed === null ? null : firstRollWith(from.rolls, lots, last, yearIn(filed));
     const part = volume / shapeOf(from.shapes, lots, completedOn(s)).volume!;
     const homes = homesOf(s) ?? 0;
     const { housing = 0 } = columnsOf(planningCase, 'after');
@@ -609,7 +628,8 @@ export function lotSharedOf(from: SizeSources): LotShared[] {
       {
         ...{ thing: key, planning, volume, summary: s, cost: from.costs.get(key) ?? null },
         class: classOf(listOf(s.thing.values.usesAfter)),
-        roll: roll === null ? null : roll * part,
+        // The shape is of all that stands on the lots, so the roll is too.
+        roll: roll === null ? null : (roll.floor + roll.older) * part,
         perHome: homes >= MANY_HOMES && housing >= LEAST_COLUMN ? housing / homes : null
       }
     ];

@@ -808,17 +808,15 @@ The counts of sizes here that no command prints are of the sizes of key `e897fc5
 - **Two buildings told as one.** `permit:201606149952` repeats `permit:201606149954`, whose size
   holds both Mission Bay towers. They count as two buildings and one floor, so the lines of size see
   one very large one.
-- **Some sizes hold floor that they should not.** Two kinds are known:
-  - **A case's figure for a whole site where an older building stays.** Reading cases found 18, and
-    five more whose size was wrong in another way; all 23 are given by hand
-    ([reference-record.md](reference-record.md#sizes-read-by-hand)). That is no full count: no field
-    tells such a case, so others may be left. 1727 Wallace Avenue (`permit:202408289673`) may be
-    one: nobody can tell what 3,850 of its 9,100 square feet are.
-  - **A roll that sums an older building on the lot.** 63 sizes, 2.0 million square feet, of which
-    about 0.7 million is the older floor; 16 of them were finished in 2005 to 2025, about 138,000 of
-    310,000. 720 Mission Street (`permit:200308202605`) has 167,176: the roll adds an older building
-    of 104,176 (1906) to 63,000 of 2008. The permit's own building has no completion in the record,
-    so it too is in the lines of floor authorised alone.
+- **Some sizes hold floor that they should not**: a case's figure for a whole site where an older
+  building stays. Reading cases found 18, and five more whose size was wrong in another way; all 23
+  are given by hand ([reference-record.md](reference-record.md#sizes-read-by-hand)). That is no full
+  count: no field tells such a case, so others may be left. 1727 Wallace Avenue
+  (`permit:202408289673`) may be one: nobody can tell what 3,850 of its 9,100 square feet are.
+- **A size by the roll goes by the year built.** A roll counts for a building the parcels built no
+  earlier than the year before its permit was filed, and those with no year. So a building is too
+  small where the roll has an old year for some of its own units, as at `permit:200504059216`: three
+  homes, of which the roll has two as of 1900.
 - **Some approvals have a day that misleads.** 654 Minnesota Street may be of 2007 or 2008. 1455
   Third Street and two more (373,487 square feet) and 5M (633,500) are of several buildings, and
   count as built with the first; the low of the share built goes by the last.

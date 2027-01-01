@@ -22,13 +22,13 @@ import {
   classOf,
   columnsOf,
   figureOf,
+  firstRollWith,
   holdersOf,
   isAgreed,
   isTooLow,
   LEAST_COLUMN,
   partOf,
   readSources,
-  rollAfter,
   rollOfFinished,
   shapeAmong,
   shownWith,
@@ -147,8 +147,11 @@ export function buildingInputs(
     if (stateOf(s) === 'delivered') return rollOfFinished(from.rolls, s);
     const day = filedOn(s, 'permit-filed');
     const filed = day === null ? null : yearIn(day);
-    // It has to show an open one standing: a year built no earlier than the filing itself.
-    return filed === null ? null : rollAfter(from.rolls, lotsOf(s), filed, filed + 1);
+    if (filed === null) return null;
+    // It has to show an open one standing: a year built no earlier than the filing itself. Where an
+    // older building stands there too, nothing says that the newer floor is this permit's.
+    const roll = firstRollWith(from.rolls, lotsOf(s), filed, filed + 1);
+    return roll && roll.older === 0 ? roll.floor : null;
   };
 
   const out = new Map<string, BuildingInputs>();

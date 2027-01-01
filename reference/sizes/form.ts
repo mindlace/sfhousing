@@ -144,6 +144,11 @@ export interface RollRun {
   floor: number;
   built: number;
   builtFirst: number;
+  /**
+   * The floor of the parcels by the year each was built, `0` where the roll has none; only where
+   * the run's floor is of more than one.
+   */
+  floorByYear?: Record<string, number>;
   stories: number;
   homes: number;
   parcels: number;
@@ -332,6 +337,7 @@ export const rollRunSchema: z.ZodType<RollRun> = z.strictObject({
   floor: number,
   built: z.number(),
   builtFirst: z.number(),
+  floorByYear: z.record(z.string(), number).optional(),
   stories: number,
   homes: number,
   parcels: number,

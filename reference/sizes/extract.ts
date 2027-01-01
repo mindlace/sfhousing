@@ -248,7 +248,7 @@ export async function lotsCommand(
     pieces,
     buildings,
     roofs: rawPath(rawDir, boxes.files[0]),
-    before: older && committed && { pieces: older, shapes: committed },
+    before: older !== null && committed ? { pieces: older, shapes: committed } : null,
     sample: CHECKED_AGAIN
   });
   const why = older !== null && committed === null ? ' (their files are damaged)' : '';

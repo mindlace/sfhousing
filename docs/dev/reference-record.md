@@ -1856,13 +1856,13 @@ The first source that applies is used. The others are held to it: where the rang
 **A finished building:**
 
 1. Planning's columns after the work, whole, or the building's share of them by the shapes of the buildings they are for.
-2. The tax roll: the first one after the completion that lists floor and a year built no earlier than the year before the filing. Only for a building alone on its lots. The rolls run from 2007 to 2025.
+2. The tax roll: the first one after the completion that lists floor and a year built no earlier than the year before the filing. It counts the floor of the parcels of such a year and of those with no year, and no older one's. Only for a building alone on its lots. The rolls run from 2007 to 2025.
 3. The building's shape: its volume by the LiDAR flight of spring 2023, over 3.52 m a floor for homes only and 4.26 m for others. On a lot of several finished buildings it is a part of the shape there, by stories (`shape-share`). Only for one finished by the end of 2022.
 4. A share of Planning's columns by the homes or stories that the permits state (`planning-share-stated`).
 5. Its footprint times its stories, over the middle spread (`footprint`, `footprint-share`).
 6. Its words, where they give the whole.
 
-**An open building:** Planning, its words, the roll where it already shows the building, a stated share. **One given up:** Planning, its words, a stated share; it is in no total.
+**An open building:** Planning, its words, the roll where it already shows the building and lists nothing older beside it, a stated share. **One given up:** Planning, its words, a stated share; it is in no total.
 
 **A demolition,** by what stood before: Planning's columns before the work, where the case is of nothing else there; the last roll before, where it stood alone; its words or the inventory of offices lost; a part of what a case with several demolitions had before; a part of the last roll of a lot that they cleared together. The two parts are by the homes taken where all state them, else even, and have a low of 0 and a high of at least the whole.
 

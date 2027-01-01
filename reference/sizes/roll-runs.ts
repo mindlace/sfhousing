@@ -46,13 +46,17 @@ function rowsOnce(years: LotYears): [year: number, rows: RollRow[]][] {
 }
 
 function sumOf(rows: RollRow[]): LotYear {
-  const years = rows.filter((r) => r.floor > 0 && r.built > 0).map((r) => r.built);
+  const withFloor = rows.filter((r) => r.floor > 0);
+  const years = withFloor.filter((r) => r.built > 0).map((r) => r.built);
+  const floorByYear: Record<string, number> = {};
+  for (const r of withFloor) floorByYear[r.built] = (floorByYear[r.built] ?? 0) + r.floor;
   const useCodes: Record<string, number> = {};
   for (const r of rows) useCodes[r.useCode] = (useCodes[r.useCode] ?? 0) + r.floor;
   return {
     floor: rows.reduce((sum, r) => sum + r.floor, 0),
     built: Math.max(0, ...years),
     builtFirst: years.length > 0 ? Math.min(...years) : 0,
+    ...(Object.keys(floorByYear).length > 1 && { floorByYear }),
     stories: Math.max(...rows.map((r) => r.stories)),
     homes: rows.reduce((sum, r) => sum + r.homes, 0),
     parcels: rows.length,
