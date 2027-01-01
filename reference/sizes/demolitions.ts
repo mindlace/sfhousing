@@ -5,7 +5,7 @@ import type { BuildingSources } from './buildings';
 import { lotsOf } from './case-of-work';
 import { cmp, inOrder, yearIn } from './common';
 import { filedOn } from './days';
-import { eachOnce, rollAt } from './extract';
+import { rollAt } from './extract';
 import { onceEach, statedFigures } from './figures';
 import type { Amount, ByUse, Flag, RollRun, SizeClass, Spreads, ThingSize } from './form';
 import type { Looked, LookedAt, Why } from './looked';
@@ -15,11 +15,11 @@ import { usesByRooms, type Rooms } from './rooms';
 import { partsOf, shareByUse, type UseFloor } from './shares';
 import { asGarage, codeOnlyUses, isGarage, splitByUse } from './split';
 import {
+  buildingsShown,
   classOf,
   columnsOf,
   completedOn,
   figureOf,
-  footprintOf,
   holdersOf,
   isFlown,
   LAST_BEFORE_FLIGHT,
@@ -63,7 +63,7 @@ export const idsOfColumns = (
 
 /**
  * The rolls of the lots as they were before a permit's own building. A new one is on the roll from
- * the year before the filing on, as `rollAfter` has it.
+ * the year before the filing on, as `rollsWith` has it.
  */
 const rollsOfOld = (
   rolls: SizeSources['rolls'],
@@ -84,13 +84,6 @@ export function runsBefore(rolls: SizeSources['rolls'], lots: string[], upTo: nu
 }
 /** The floor of what a roll shows; null where it shows none. */
 export const floorOf = (runs: RollRun[]): number | null => sum(runs.map((r) => r.floor)) || null;
-
-/** How many buildings the flight of 2023 shows on the lots; a strip or a shed's corner is none. */
-export function buildingsShown(shapes: SizeSources['shapes'], lots: string[]): number {
-  const pieces = eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? []));
-  const own = pieces.filter((p) => !p.afterFlight && footprintOf(p.footprint) !== null);
-  return new Set(own.map((p) => p.building)).size;
-}
 
 /**
  * Whether another building stood on a demolition's lots too: another was taken down there, one of

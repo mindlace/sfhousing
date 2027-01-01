@@ -6,6 +6,7 @@ import {
   alteration,
   building,
   buildingSources,
+  byYear,
   piece,
   planning,
   run,
@@ -82,6 +83,17 @@ describe('the roll before the work', () => {
       parking: null,
       flags: []
     });
+  });
+
+  it('counts all the floor of that roll, whenever it was built', () => {
+    const rolls = [
+      run(LOT, 8_000, {
+        built: 1950,
+        builtFirst: 1906,
+        byYear: byYear({ 1906: 3_000, 1950: 5_000 })
+      })
+    ];
+    expect(sizesOf([demolition()], { rolls })[A].total).toMatchObject({ squareFeet: 8_000 });
   });
 
   it('passes over a year whose floor is blank, and never reads the new building', () => {

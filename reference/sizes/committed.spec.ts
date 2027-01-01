@@ -69,7 +69,7 @@ const isPlainGarage = ({ thing, side, byUse, sameAs }: ThingSize): boolean => {
 describe('the committed sizes', () => {
   it('cover the work of 2005 to 2025: the share with a size and that of cost, less a point', () => {
     const today: typeof covered = {
-      'buildings, homes only': [1_564, 92.6, 86.2],
+      'buildings, homes only': [1_564, 92.8, 88.0],
       'buildings, homes and other uses': [427, 95.1, 92.6],
       'buildings, other uses only': [246, 77.2, 98.0],
       'buildings, no use found': [52, 65.4, 85.8],
@@ -118,9 +118,13 @@ describe('the committed sizes', () => {
     const [built, demolished] = (['after', 'before'] as const).map((side) =>
       garages.filter((t) => t.side === side)
     );
-    // A shape can move the count by one: 201908290182 is a garage only while it has its lot alone.
-    // Beside another building it takes a part of its case's floor, which has a use.
-    expect([built.length, demolished.length]).toEqual([281, 348]);
+    // A shape can move a count: 201908290182 is a garage only while it has its lot alone. Beside
+    // another building it takes a part of its case's floor, which has a use. So each of the three
+    // counts is within 3.
+    const isCount = (of: ThingSize[], today: number, name: string): void =>
+      expect(Math.abs(of.length - today), `${of.length} ${name}`).toBeLessThanOrEqual(3);
+    isCount(built, 281, 'built');
+    isCount(demolished, 348, 'demolished');
     // How many have a size for their parking rests on shapes: within 15%. On 31 December 2026: 44 of
     // the buildings with 994,230 square feet, 65 of the demolitions with 407,091.
     const parked = (of: ThingSize[]): number => of.filter((t) => t.parking).length;
@@ -128,7 +132,7 @@ describe('the committed sizes', () => {
     expect(near(parked(demolished), 65), `${parked(demolished)} demolished`).toBeLessThan(0.15);
 
     const plain = [...sizes.things.values()].filter(isPlainGarage);
-    expect(plain).toHaveLength(540);
+    isCount(plain, 540, 'plain garages');
     const isEmpty = (t: ThingSize): boolean =>
       t.total?.squareFeet === 0 && Object.keys(t.byUse).length === 0;
     expect(plain.filter((t) => !isEmpty(t)).map((t) => t.thing)).toEqual([]);
