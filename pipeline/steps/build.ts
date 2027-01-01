@@ -24,6 +24,7 @@ import { moveIntoPlace } from '../lib/atomic';
 import { BuildError } from '../lib/build-error';
 import { run, which } from '../lib/exec';
 import { buildMode, type BuildMode } from '../lib/build-mode';
+import { sharedCache } from '../lib/cache-root';
 import { addressFiles, namesUnder } from '../lib/content-address';
 import { DECKS_ID, decksLockProblem, decksStaleWarnings } from '../lib/decks/artifact';
 import { declaredLock } from '../lib/declared-lock';
@@ -40,9 +41,11 @@ import { fileHashes, groupKey } from '../lib/group-key';
 import { treeReader } from '../lib/import-closure';
 import { installedPackages, otherVersions } from '../lib/installed-packages';
 import type { InvariantResult } from '../lib/invariant-result';
+import { keptCodeHash } from '../lib/kept-code';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock';
 import { BOXES_ID, boxesLockProblem, boxesStaleWarnings } from '../lib/lidar/artifact';
 import { lockSha256, readLock, sortKeys, verifyRaw, type Lock } from '../lib/lock';
+import { NEAR_TILES_SAMPLE, NEAR_TILES_WORK_CODE } from '../lib/mesh-tile-work';
 import { outlinesStaleWarnings } from '../lib/outlines/artifact';
 import { answersNow, outlinesRefusal } from '../lib/outlines/gate';
 import { Report } from '../lib/report';
@@ -712,9 +715,21 @@ export async function build(
       }
       let map = taken.map?.list.part as MapPart | undefined;
       if (!map) {
+        // Its hash is of files that the map's key covers; taken here, where no read is recorded.
+        const near = keeps('map')
+          ? {
+              keeper: {
+                dir: sharedCache().kept,
+                force: opts.fresh || (opts.force ?? []).includes('map'),
+                sample: NEAR_TILES_SAMPLE,
+                out: log
+              },
+              code: keptCodeHash(REPO_ROOT, NEAR_TILES_WORK_CODE)
+            }
+          : undefined;
         map = await runPart(
           { ...guard, name: 'map', sources: GROUPS.map.sources, files: keys.map.files },
-          (declared, own) => runMap({ ...input, ...own, lock: declared }, shared!)
+          (declared, own) => runMap({ ...input, ...own, lock: declared, near }, shared!)
         );
         await finish('map', map);
       }

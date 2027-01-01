@@ -17,7 +17,7 @@ import { solidsFilesOf } from '../lib/solids/artifact';
 import { ROADS_ID, readRoadSegments } from '../sources/overture-roads';
 import { writeDeckFiles } from '../steps/deck-files';
 import { readGroundBin, writeGroundFiles } from '../steps/ground-files';
-import { writeMeshTiles, type MeshTilesResult } from '../steps/mesh-tiles';
+import { writeMeshTiles, type MeshTilesResult, type NearTilesKept } from '../steps/mesh-tiles';
 import { writeRenderBoxes } from '../steps/render-boxes';
 import {
   BUILDINGS_INPUT,
@@ -31,7 +31,12 @@ import { MAP } from './declare/map';
 import type { GroupInput, MapPart, SharedPart } from './part';
 import { takeOver } from './tables';
 
-export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart> {
+export interface MapInput extends GroupInput {
+  /** Where the near mesh tiles are kept; without it every one is made. */
+  near?: NearTilesKept;
+}
+
+export async function runMap(i: MapInput, shared: SharedPart): Promise<MapPart> {
   const { lock, rawDir, byName, outDir } = i;
   const live = i.mode === 'live';
   // The basemap archive's raw path: the build copies it to basemap.pmtiles.
@@ -86,9 +91,11 @@ export async function runMap(i: GroupInput, shared: SharedPart): Promise<MapPart
           outDir,
           buildingsInput: join(i.scratch, BUILDINGS_INPUT),
           profile: MAP_PROFILE[i.mode],
-          fixture: !live
+          fixture: !live,
+          near: i.near
         })
       );
+      if (meshTiles.nearMs !== undefined) report.timings['mesh-tiles.near'] = meshTiles.nearMs;
       if (solidsFiles) Object.assign(meshTiles.counts, frontsRecordCounts(lock));
       if (live && 'solids.fronts' in meshTiles.counts)
         Object.assign(meshTiles.counts, frontsReportCounts(lock, rawDir, byName));
