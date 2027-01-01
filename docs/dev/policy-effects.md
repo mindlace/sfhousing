@@ -80,7 +80,8 @@ the flags' keys. The checks run again all the same, since their recorded pass co
 
 The owner's ruling closing-30 (2026-12-04) makes three classes stated limits, rules of the model at
 the grain of whole projects and yearly money; ruling closing-33 covers a site of the yearly call on
-any lot of its size. Each is tier 4 and a group in the verdicts file. A flag is classed by the traced
+any lot of its size. The ruling of 2026-12-31 adds a fourth, the last open lot of a size. Each is
+tier 4 and a group in the verdicts file. A flag is classed by the traced
 mechanism that carries its drop. A flag whose drop has parts in more than one class is of each, and
 is covered only when every class that carries a part of it has the owner's ruling; it is listed under
 the class carrying most. A flag in no class is traced further and, where its cause is no artifact,
@@ -91,6 +92,7 @@ put to the owner by a question of its own.
 | The yearly call ([finance-engine.md](finance-engine.md)) | A set with more money can open a July call with a smaller pot, more of the City's money having been committed to gaps; the call stops one site sooner and that site is bought a July later. A site is the same in two runs when it has the same number in the queue. The two runs' queues hold the same size at every number bought by the horizon in either |
 | The order of the City's commitments                      | A row is committed when the pot holds its whole gap, in order of the day it was ready, and a row the pot cannot cover does not stop those behind it; added money that lets other rows commit sooner can leave a large row, or one ready later, waiting for a later July                                                                                      |
 | The State caps                                           | A State housing programme added to a run shuts out fewer buildings, so a site can take a larger size; the larger site can be over a call's budget and wait a July, and the two runs' queues then hold other lots                                                                                                                                             |
+| The last open lot of a size                              | A lot holds one site. When an earlier site of one run has taken the last lot of a size that the caps leave open, a later site that draws that size takes a smaller one, and the two runs' queues then hold other lots                                                                                                                                        |
 
 On `2026-12-31-3901806e`:
 
@@ -99,33 +101,32 @@ On `2026-12-31-3901806e`:
 | The yearly call                     | 358   | 355           | -1,115, `money:state-bond-next+regional-bond>federal-support:money-drop:net-2060`                              | `housing-bond:below-comparison:2066-11`, -313: site n139 (171 homes) bought July 2062 against July 2061                   |
 | The order of the City's commitments | 129   | 126           | -723, `money:state-bond-next>housing-bond:money-drop:net-2060`                                                 | `public-bank:below-comparison:2040-12`, -68: site n38 (68 homes) committed May 2038 against July 2037                     |
 | The State caps                      | 218   | 218           | -1,154, `money:housing-bond+general-revenue+federal-support+regional-bond>state-bond-next:money-drop:net-2060` | `money:>state-bond-next:money-drop:net-2045`, -458: site n1 takes lot 3780007A (195 homes), bought July 2028 against 2027 |
-| No class                            | 3     | 0             | -747, `money:general-revenue+regional-bond>federal-support:money-drop:net-2060`                                | see "Flags that wait for a ruling"                                                                                        |
+| The last open lot of a size         | 3     | 9             | -747, `money:general-revenue+regional-bond>federal-support:money-drop:net-2060`                                | both runs draw 174 homes at site n154; n149 has taken lot 0856003 in one of them, and n154 falls to 35                    |
 
 The order's 126 hold Potrero's phase 4 at December 2030 under general revenue, the SB 423 clock and
 round 1; under the last two, market projects that start construction sooner, and so demolish sooner,
 are a smaller part (-14 and -19) that market gains outweigh. The audit reads 709 flags: 1 by a
-verdict, 699 by a stated limit, 9 without either. 229 of the 699 are `affordable` keys, read under
-the tiers' rule (closing-34): the yearly call 116, the order 39, the State caps 74 (worst -1,106,
--635 and -1,146). In 18 of the State caps' flags the money added is federal support or the housing
+verdict, 708 by a stated limit. 232 of the 708 are `affordable` keys, read under
+the tiers' rule (closing-34): the yearly call 116, the order 39, the State caps 74, the last open
+lot 3 (worst -1,106, -635, -1,146 and -742). In 18 of the State caps' flags the money added is federal support or the housing
 bond, not a State programme: a site is reached in another July, when the caps shut out other lots.
-A follow-up package takes up the three classes (closing-30).
+A follow-up package takes up the first three classes (closing-30).
 
-### Flags that wait for a ruling
+### The last open lot of a size
 
-Nine flags have no entry, so the audit exits 1. All are at December 2060, on the keys `net`, `funded`
-and `affordable`:
+The owner's ruling of 2026-12-31 makes this the fourth stated limit, and its group holds nine flags.
+All are at December 2060, on the keys `net`, `funded` and `affordable`:
 
-| Edge                                                                               | Homes            | Class carrying most      | Part in no class |
-| ---------------------------------------------------------------------------------- | ---------------- | ------------------------ | ---------------- |
-| `money:general-revenue+regional-bond>federal-support`                              | -747, -747, -742 | none                     | -528, -528, -524 |
-| `money:housing-bond+general-revenue+state-bond-next+regional-bond>federal-support` | -78, -78, -77    | the yearly call          | -124, -124, -123 |
-| `money:general-revenue+regional-bond>public-bank`                                  | -151, -151, -150 | the order of commitments | -39, -39, -39    |
+| Edge                                                                               | Homes            | Class carrying most      | Part of this limit |
+| ---------------------------------------------------------------------------------- | ---------------- | ------------------------ | ------------------ |
+| `money:general-revenue+regional-bond>federal-support`                              | -747, -747, -742 | this limit               | -528, -528, -524   |
+| `money:housing-bond+general-revenue+state-bond-next+regional-bond>federal-support` | -78, -78, -77    | the yearly call          | -124, -124, -123   |
+| `money:general-revenue+regional-bond>public-bank`                                  | -151, -151, -150 | the order of commitments | -39, -39, -39      |
 
 In each, the two runs' queues take other sizes from site n154 on. Both draw 174 homes there; one lot
 of that size is left that the caps leave open, 0856003, and in one of the two runs site n149
 has taken it, so the site falls to 35 homes. The lots of a size ran out. The yearly call's ruling asks
-for the same size at every number, and the caps did not shut that lot out, so no ruling covers it. The
-owner has been asked.
+for the same size at every number, and the caps did not shut that lot out, so neither covers it.
 
 ### Found while tracing
 
@@ -167,7 +168,7 @@ and 40 of current law's 153 sites stand on another lot. It is not the only lot t
 kept from the calls, other changed lots part the runs later. The start model's refit moves few flags
 (main's lots with the new start model give 655, 643 of them main's).
 
-381 of the 709 keys were flags before. Of these 82 moved between the three classes and 3 are in none,
+381 of the 709 keys were flags before. Of these 82 moved between the first three classes and 3 are in the fourth,
 so the entries were written anew from a trace of every flag, not carried over by key. The flags are no
 clear sign of a more uneven model: keeping one lot from the calls on main's dataset gave 610 to 761
 flags in seven trials.

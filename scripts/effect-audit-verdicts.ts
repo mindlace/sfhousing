@@ -50,9 +50,8 @@ export function verdictList(list: readonly Verdict[]): readonly Verdict[] {
 /**
  * The key of the simulation the groups answer (`npm run pipeline -- build` prints it). The flags
  * were traced on 2026-12-31-3901806e, whose lots have other floor areas and heights than the
- * simulation before it (2d3a618a1e74cc49): the outlines moved to the City's footprints. Of its 709
- * flags, 700 are here. Nine have no entry and wait for the owner's ruling (docs/dev/policy-effects.md,
- * "Flags that wait for a ruling").
+ * simulation before it (2d3a618a1e74cc49): the outlines moved to the City's footprints. All
+ * 709 of its flags are here (docs/dev/policy-effects.md).
  */
 const SIMULATION = 'b0e3673c901b423a';
 
@@ -853,6 +852,37 @@ const GROUPS: readonly VerdictGroup[] = [
       'money:regional-bond>state-bond-next:money-drop:funded-2045',
       'money:regional-bond>state-bond-next:money-drop:net-2035',
       'money:regional-bond>state-bond-next:money-drop:net-2045'
+    ]
+  },
+  // Ruling of 2026-12-31, the last open lot of a size: 9 flags on 2026-12-31-3901806e, all at
+  // December 2060. 3 have most of their drop from it (worst -747, about -528 of it from this cause);
+  // the other 6 have most from the yearly call or the order of commitments, whose rulings cover
+  // that part, and are here for the part those do not cover (-124 of -78 net, -39 of -151).
+  {
+    mechanism:
+      "A lot holds one site, so a size's lots can run out: when an earlier site of one run has " +
+      "taken the last lot of a size that the State's caps leave open, a later site that draws " +
+      "that size takes a smaller one, and the two runs' queues then hold other lots.",
+    evidence:
+      "the owner's ruling of 2026-12-31, that the last open lot of a size being already taken is " +
+      'a limit of the model: 9 flags, worst -747 homes; e.g. federal support added to general ' +
+      'revenue and the regional bond at December 2060: both runs draw 174 homes at site n154, ' +
+      'lot 0856003 is the last of that size left open, site n149 has taken it in one of them, ' +
+      'and n154 falls to 35 homes there.',
+    tier: 4,
+    limit: true,
+    ruled: '2026-12-31',
+    simulation: SIMULATION,
+    keys: [
+      'money:general-revenue+regional-bond>federal-support:money-drop:affordable-2060',
+      'money:general-revenue+regional-bond>federal-support:money-drop:funded-2060',
+      'money:general-revenue+regional-bond>federal-support:money-drop:net-2060',
+      'money:general-revenue+regional-bond>public-bank:money-drop:affordable-2060',
+      'money:general-revenue+regional-bond>public-bank:money-drop:funded-2060',
+      'money:general-revenue+regional-bond>public-bank:money-drop:net-2060',
+      'money:housing-bond+general-revenue+state-bond-next+regional-bond>federal-support:money-drop:affordable-2060',
+      'money:housing-bond+general-revenue+state-bond-next+regional-bond>federal-support:money-drop:funded-2060',
+      'money:housing-bond+general-revenue+state-bond-next+regional-bond>federal-support:money-drop:net-2060'
     ]
   }
 ];
