@@ -8,7 +8,7 @@
 
   <section id="sec-why">
     <h2>Why</h2>
-    <p>Signoff is the only check before a merge, and several agents wait on it. Today's rules, replayed over the 45 merges since 20 December with each step's usual time, give a median of 19 minutes and never less than 5. The owner wants about 5, and wants it to stay there.</p>
+    <p>Signoff is the only check before a merge, and several agents wait on it. Working out which steps today's rules pick for each of the 45 merges since 20 December, and adding up those steps' usual times, gives a median of 19 minutes and never less than 5. The owner wants about 5, and wants it to stay there.</p>
     <p>Five readers went through the tests on 1 January. They found:</p>
     <ul>
       <li><strong>The tests are mostly worth having.</strong> Few are weak, and most of those are cheap.</li>
@@ -168,7 +168,7 @@
   <section id="sec-proof">
     <h2>How we know it works</h2>
     <ul>
-      <li><strong>The rules:</strong> the 45 merges replayed through the new rules, with the steps and time for each.</li>
+      <li><strong>The rules:</strong> a small script reads the file list of each of the 45 merges from git, lists the steps the new rules would pick, and adds up those steps' usual times. It takes seconds: no test and no signoff is run for it.</li>
       <li><strong>The guard:</strong> it fails when one real dependency is taken out of a rule.</li>
       <li><strong>The upload:</strong> it is refused with no tower pass.</li>
       <li><strong>The release:</strong> on the open release branch, a dry run lists the full browser set, and a second one does too after <code>main</code> brings a change under <code>src</code>.</li>
