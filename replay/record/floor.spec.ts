@@ -657,23 +657,23 @@ describe('the floor of the committed record', () => {
       spreads
     ).value / 1e6;
 
-  it('holds 72.49 million square feet of buildings finished from 2005 to 2025', () => {
+  it('holds 71.97 million square feet of buildings finished from 2005 to 2025', () => {
     const totals = history.projects
       .flatMap((p) => p.things)
       .filter((t) => t.kind === 'building' && finishedInWindow(t))
       .map((t) => t.floor!.total)
       .filter((total) => !total?.from.includes('estimate:homes'));
-    expect(Math.abs(million(totals) - 72.49)).toBeLessThan(0.1);
+    expect(Math.abs(million(totals) - 71.97)).toBeLessThan(0.1);
   });
 
-  it('holds 8.50 million added and 5.00 million moved between uses, parking apart', () => {
+  it('holds 8.53 million added and 5.00 million moved between uses, parking apart', () => {
     const jobs = history.jobs!.filter(finishedInWindow);
     const added = jobs.flatMap((j) => Object.values(j.added));
     const moved = jobs
       .flatMap((j) => j.moved)
       .filter((m) => m.from !== 'parking' && m.to !== 'parking')
       .map((m) => m.size);
-    expect(Math.abs(million(added) - 8.5)).toBeLessThan(0.1);
+    expect(Math.abs(million(added) - 8.53)).toBeLessThan(0.1);
     expect(Math.abs(million(moved) - 5.0)).toBeLessThan(0.1);
   });
 

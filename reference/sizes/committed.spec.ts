@@ -71,12 +71,12 @@ describe('the committed sizes', () => {
     const today: typeof covered = {
       'buildings, homes only': [1_564, 92.6, 86.2],
       'buildings, homes and other uses': [427, 95.1, 92.6],
-      'buildings, other uses only': [246, 75.6, 96.7],
-      'buildings, no use found': [52, 50.0, 29.9],
+      'buildings, other uses only': [246, 77.2, 98.0],
+      'buildings, no use found': [52, 65.4, 85.8],
       'demolitions, homes only': [524, 47.9, 39.5],
       'demolitions, homes and other uses': [34, 58.8, 43.3],
       'demolitions, other uses only': [610, 53.1, 57.4],
-      'demolitions, no use found': [171, 39.2, 70.0]
+      'demolitions, no use found': [171, 73.7, 73.6]
     };
     expect(Object.keys(covered)).toEqual(Object.keys(today));
     for (const [name, [number, sized, ofCost]] of Object.entries(today)) {
@@ -118,15 +118,17 @@ describe('the committed sizes', () => {
     const [built, demolished] = (['after', 'before'] as const).map((side) =>
       garages.filter((t) => t.side === side)
     );
-    expect([built.length, demolished.length]).toEqual([281, 347]);
+    // A shape can move the count by one: 201908290182 is a garage only while it has its lot alone.
+    // Beside another building it takes a part of its case's floor, which has a use.
+    expect([built.length, demolished.length]).toEqual([281, 348]);
     // How many have a size for their parking rests on shapes: within 15%. On 31 December 2026: 44 of
-    // the buildings with 1,008,759 square feet, 59 of the demolitions with 341,610.
+    // the buildings with 994,230 square feet, 65 of the demolitions with 407,091.
     const parked = (of: ThingSize[]): number => of.filter((t) => t.parking).length;
     expect(near(parked(built), 44), `${parked(built)} built`).toBeLessThan(0.15);
-    expect(near(parked(demolished), 59), `${parked(demolished)} demolished`).toBeLessThan(0.15);
+    expect(near(parked(demolished), 65), `${parked(demolished)} demolished`).toBeLessThan(0.15);
 
     const plain = [...sizes.things.values()].filter(isPlainGarage);
-    expect(plain).toHaveLength(539);
+    expect(plain).toHaveLength(540);
     const isEmpty = (t: ThingSize): boolean =>
       t.total?.squareFeet === 0 && Object.keys(t.byUse).length === 0;
     expect(plain.filter((t) => !isEmpty(t)).map((t) => t.thing)).toEqual([]);
@@ -216,7 +218,7 @@ describe('the rules that made them, run again without the sizes read by hand', (
   }, 120_000);
 
   it('have a known size of the large buildings in the low and high, but for two or three', () => {
-    // On 30 December 2026 all 15 but 201112090400 (1,019,848) and 201211093897 (101,710).
+    // On 31 December 2026 all 15 but 201112090400 (1,019,848) and 201211093897 (101,710).
     expect(known.buildings).toHaveLength(15);
     expect(known.buildings.filter((b) => b.inside).length).toBeGreaterThanOrEqual(12);
   });
@@ -226,8 +228,9 @@ describe('the rules that made them, run again without the sizes read by hand', (
   it('have the most of the 80 buildings and jobs that were read in the low and high', () => {
     const inside = (kind: 'building' | 'job'): number =>
       known.blind.filter((b) => b.of === kind && b.result === 'inside').length;
-    // 28 on 30 December 2026. Outside: 200604149027, 200607207084, 201206122368, 201211284976. Of
-    // no size: 200504200398, 200609142299, 200804169818, 201508285547, 201804095869, 201909121446.
+    // 27 on 31 December 2026. Outside: 200411199736, 200604149027, 200607207084, 201206122368,
+    // 201211284976. Of no size: 200504200398, 200609142299, 200804169818, 201508285547,
+    // 201804095869, 201909121446.
     expect(inside('building')).toBeGreaterThanOrEqual(26);
     // 17. Outside: 200507147542, 201201242756, 201308073757, 201904188411. Of no size: 200601051530,
     // 200601091718, 200603106439, 200702164399, 200804078999, 200905077868, 201203216549,
