@@ -118,10 +118,13 @@ export const LAST_BEFORE_FLIGHT = '2022-12-31';
 const LEAST_HEIGHT = 1.7;
 /**
  * A tower on a wide base has a low mean, and its highest point tells: at this many metres a story,
- * from this many stories on. Both are chosen, not measured: of the 12 towers sized so that another
- * source sizes too, 7 have it in the shape's low and high, where 8 in 10 is usual.
+ * from `TOWER` stories on. Measured on the 65 finished buildings of so many stories, alone on their
+ * lots, whose shape is theirs by its mean: the 2.5th centile of their highest point over their
+ * stories, 2.907, rounded down to a tenth. `TOWER` is chosen. Of the 13 towers alone on their lots
+ * that are let in so and that another source sizes too, 8 have it in the shape's low and high,
+ * where 8 in 10 is usual.
  */
-const LEAST_TOP = 3;
+const LEAST_TOP = 2.9;
 const TOWER = 10;
 /** Square metres: under it a shape is a strip of a neighbour's mesh. */
 const LEAST_FOOTPRINT = 20;
@@ -342,8 +345,10 @@ export const firstRollWith = (...of: Parameters<typeof rollsWith>): ShownRoll | 
  * The floor of a finished building by the first roll that shows it: of the parcels built with it.
  * Or of all of them, where the roll has an old year for some of its own units: where those built
  * with it hold fewer homes than the permit states, all together hold just as many, and one building
- * stands there. Then no home on the lots is another building's. Null where no source gives its
- * days. It says nothing of a building that is not alone on its lots.
+ * stands there. Then no home on the lots is another building's. It reads one roll: where that still
+ * lists a building since taken down and lacks a new home, the sum could fit by chance; no committed
+ * case does. Null where no source gives its days. It says nothing of a building that is not alone on
+ * its lots.
  */
 export function rollOfFinished(
   { rolls, shapes }: Pick<SizeSources, 'rolls' | 'shapes'>,

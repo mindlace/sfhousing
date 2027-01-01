@@ -45,8 +45,9 @@ function rowsOnce(years: LotYears): [year: number, rows: RollRow[]][] {
   });
 }
 
-/** The use code of a house or a condominium; of most of these the roll has no count of homes. */
+/** The use code of a house or a condominium; of many condominiums the roll has no count of homes. */
 const ONE_HOME = 'SRES';
+/** The homes of a parcel. One of `ONE_HOME` with no count is a home, also with no floor or year. */
 const homesIn = (r: RollRow): number => r.homes || (r.useCode === ONE_HOME ? 1 : 0);
 
 /** The floor and homes by year built; a parcel with neither is of no year. */

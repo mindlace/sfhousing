@@ -332,12 +332,14 @@ describe('what the rolls and shapes say of a building', () => {
     expect(heightFits({ volume: 1_700, footprint: 100 }, null)).toBe(false);
   });
 
-  it('holds a tower on a wide base to its highest point, 3 m a story', () => {
+  it('holds a tower on a wide base to its highest point, 2.9 m a story', () => {
     // 5 m on the mean, where 10 stories need 17.
     const of = (top: number | null, stories: number | null, tallest?: number) =>
       heightFits({ volume: 500, footprint: 100, top }, stories, tallest);
-    expect(of(30, 10)).toBe(true);
-    expect(of(29, 10)).toBe(false);
+    expect(of(29, 10)).toBe(true);
+    expect(of(28.9, 10)).toBe(false);
+    // As 355 1st Street: 28 stories, 82.3 m.
+    expect(of(82.3, 28)).toBe(true);
     expect(of(null, 10)).toBe(false);
     // On a low building a peak or a tree's height says nothing of the rest.
     expect(of(40, 9)).toBe(false);
