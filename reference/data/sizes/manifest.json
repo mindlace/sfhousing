@@ -550,7 +550,7 @@
       },
       {
         "path": "reference/sizes/roll-runs.ts",
-        "sha256": "4160510738c2af03ef385e5601c4ee354cbb9e88f021e573e2aa0ca23ad5deda"
+        "sha256": "02bf3a19af8f21bc0e11871ae189265c684894cdc4746d61510ca6b03bdab214"
       },
       {
         "path": "reference/sizes/rooms.ts",
@@ -578,7 +578,7 @@
       },
       {
         "path": "reference/sizes/spreads.ts",
-        "sha256": "2386b65f1263b948d97256d0d49d695b9ef056e363e0f4482c11a5c2b396812c"
+        "sha256": "3f464cf7cf845a656cee508414ebe0740a45332bc434b9ea36495b97cfb1ce51"
       },
       {
         "path": "reference/sizes/step.ts",
@@ -771,7 +771,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "98522d563d517159",
+  "key": "31b4422d2eba4c1a",
   "lots": [
     {
       "bucket": "0",
@@ -1061,7 +1061,7 @@
     {
       "bucket": "2000",
       "items": 735,
-      "sha256": "3f6cb1a68e1e7b38bd3ca06391e13e676ddd366c7a3e1cbe1d547e450511119e"
+      "sha256": "205f2b444fca53fb40ffd88a7a6c691c395c75be0d1a91c7f669fa62e49eddbc"
     },
     {
       "bucket": "2001",

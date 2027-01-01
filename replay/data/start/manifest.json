@@ -13,7 +13,7 @@
     {
       "bucket": "state",
       "items": 1,
-      "sha256": "0c7a03d1fd3b6b648a285ef60241c9cd15958edd5e65da35691fb8871da878a2"
+      "sha256": "f49d4650531cca0f2a9b5dc6160727583d4f0406751d78c9256515fab6b67368"
     },
     {
       "bucket": "under-way",
@@ -23,7 +23,7 @@
   ],
   "inputs": {
     "day": "2005-01-01",
-    "floor": "ef45a0230c149807",
+    "floor": "49dbb88426aaed6a",
     "history": {
       "projects": "4e092936f43c1fd6",
       "things": "21099b6b3f417316"
@@ -80,6 +80,6 @@
       }
     ]
   },
-  "key": "20b5b4896ee75e3b",
+  "key": "e98e7a0755699f1f",
   "schema": 1
 }

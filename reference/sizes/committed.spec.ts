@@ -69,7 +69,7 @@ const isPlainGarage = ({ thing, side, byUse, sameAs }: ThingSize): boolean => {
 describe('the committed sizes', () => {
   it('cover the work of 2005 to 2025: the share with a size and that of cost, less a point', () => {
     const today: typeof covered = {
-      'buildings, homes only': [1_564, 92.6, 86.2],
+      'buildings, homes only': [1_564, 92.8, 88.0],
       'buildings, homes and other uses': [427, 95.1, 92.6],
       'buildings, other uses only': [246, 77.2, 98.0],
       'buildings, no use found': [52, 65.4, 85.8],
