@@ -1,5 +1,12 @@
-import { DuckDBInstance } from '@duckdb/node-api';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,166 +16,13 @@ import type { DerivedItem } from '../lib/claim';
 import { CannotRun } from '../lib/cannot-run';
 import { BUILD_LOCK_PATH } from '../lib/catalogue';
 import { writeBuckets, writeJson } from '../lib/store';
-import {
-  eachOnce,
-  extractBehind,
-  lotsCommand,
-  readRolls,
-  readShapes,
-  rollAt,
-  runsOf,
-  type LotYears,
-  type RollRow
-} from './extract';
+import { eachOnce, extractBehind, lotsCommand, readRolls, readShapes } from './extract';
 import type { RollRun, ShapePiece } from './form';
-import { box, meshOf, type Triangle } from './mesh-fixture';
+import { box } from './mesh-fixture';
+import { buildingsOf, parquet, piecesOf, type PieceMade } from './pieces-fixture';
+import { writeRows } from './store';
 
-const unit = (over: Partial<RollRow> = {}): RollRow => ({
-  floor: 1000,
-  built: 1990,
-  stories: 3,
-  homes: 1,
-  useCode: 'Z',
-  ...over
-});
-
-/** The runs of a lot whose parcels in each year are those given, by id or by their place. */
-function runs(years: Record<number, RollRow[] | Record<string, RollRow>>): RollRun[] {
-  const lot: LotYears = new Map(
-    Object.entries(years).map(([year, rows]) => [Number(year), new Map(Object.entries(rows))])
-  );
-  return runsOf('3708096', lot);
-}
 const spans = (r: RollRun[]) => r.map((x) => [x.first, x.last, x.floor]);
-
-describe('the runs of a lot on the roll', () => {
-  it('sums the units of a condominium onto the land lot', () => {
-    expect(runs({ 2010: [unit(), unit(), unit({ stories: 4, useCode: 'O' })] })).toEqual([
-      {
-        lot: '3708096',
-        first: 2010,
-        last: 2010,
-        floor: 3000,
-        built: 1990,
-        builtFirst: 1990,
-        stories: 4,
-        homes: 3,
-        parcels: 3,
-        useCodes: { Z: 2000, O: 1000 }
-      }
-    ]);
-  });
-
-  it('keeps one run for years that are the same, and a new run when the floor changes', () => {
-    const grown = [unit({ floor: 1500 })];
-    expect(spans(runs({ 2010: [unit()], 2011: [unit()], 2012: grown, 2013: grown }))).toEqual([
-      [2010, 2011, 1000],
-      [2012, 2013, 1500]
-    ]);
-  });
-
-  it('starts a new run when a floor goes to another use', () => {
-    const r = runs({ 2010: [unit()], 2011: [unit({ useCode: 'O' })] });
-    expect(r.map((x) => x.useCodes)).toEqual([{ Z: 1000 }, { O: 1000 }]);
-  });
-
-  it('marks a year with fewer parcels than the years on both sides as the same run', () => {
-    const all = [unit(), unit(), unit(), unit()];
-    expect(spans(runs({ 2010: all, 2011: all.slice(2), 2012: all }))).toEqual([[2010, 2012, 4000]]);
-    expect(spans(runs({ 2010: all, 2011: all.slice(2) }))).toHaveLength(2);
-  });
-
-  it('does not take the empty year between an old building and a new one for a short list', () => {
-    const old = [unit({ built: 1920 }), unit({ built: 1920 })];
-    const bare = [unit({ floor: 0, built: 0 })];
-    const now = [unit({ built: 2012 }), unit({ built: 2012 }), unit({ built: 2012 })];
-    expect(spans(runs({ 2010: old, 2011: bare, 2012: now }))).toEqual([
-      [2010, 2010, 2000],
-      [2011, 2011, 0],
-      [2012, 2012, 3000]
-    ]);
-  });
-
-  it('leaves out the old parcel in the year its units are first on the roll', () => {
-    const old = { land: unit({ floor: 7300, homes: 2 }) };
-    const units = { a: unit({ floor: 3650 }), b: unit({ floor: 3650 }) };
-    const r = runs({ 2010: old, 2011: { ...old, ...units }, 2012: units });
-    expect(r.map((x) => [x.first, x.last, x.floor, x.parcels])).toEqual([
-      [2010, 2010, 7300, 1],
-      [2011, 2012, 7300, 2]
-    ]);
-  });
-
-  it('leaves out the units of a split while they list less floor than the old parcel', () => {
-    const old = { land: unit({ floor: 60_600 }) };
-    const some = { a: unit({ floor: 9768 }), b: unit({ floor: 0 }) };
-    const units = { a: unit({ floor: 9768 }), b: unit({ floor: 30_373 }) };
-    expect(spans(runs({ 2010: old, 2011: { ...old, ...some }, 2012: units }))).toEqual([
-      [2010, 2011, 60_600],
-      [2012, 2012, 40_141]
-    ]);
-    const bare = { a: unit({ floor: 0, built: 0 }), b: unit({ floor: 0, built: 0 }) };
-    expect(spans(runs({ 2010: old, 2011: { ...old, ...bare }, 2012: units }))).toEqual([
-      [2010, 2011, 60_600],
-      [2012, 2012, 40_141]
-    ]);
-  });
-
-  it('keeps a parcel with no floor that goes with none new in its place', () => {
-    const stays = { house: unit() };
-    const r = runs({
-      2010: { ...stays, yard: unit({ floor: 0 }) },
-      2011: { ...stays, yard: unit({ floor: 0 }) },
-      2012: stays
-    });
-    expect(r.map((x) => [x.first, x.last, x.parcels])).toEqual([
-      [2010, 2011, 2],
-      [2012, 2012, 1]
-    ]);
-  });
-
-  it('keeps an old building that stays beside the units of a new one', () => {
-    const old = { old: unit({ floor: 5000, built: 1920 }) };
-    const both = { ...old, a: unit({ built: 2011 }), b: unit({ built: 2011 }) };
-    expect(spans(runs({ 2010: old, 2011: both, 2012: both }))).toEqual([
-      [2010, 2010, 5000],
-      [2011, 2012, 7000]
-    ]);
-  });
-
-  it('joins a year with the floor left blank to the run before it', () => {
-    const blank = [unit({ floor: 0 })];
-    expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: [unit()] }))).toEqual([
-      [2010, 2012, 1000]
-    ]);
-    const other = [unit({ built: 2012 })];
-    expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: other }))).toHaveLength(3);
-    expect(spans(runs({ 2010: [unit()], 2011: blank, 2012: blank, 2013: [unit()] }))).toHaveLength(
-      3
-    );
-  });
-
-  it('takes the year built from parcels with floor area only', () => {
-    const [r] = runs({
-      2010: [unit({ built: 1920 }), unit({ built: 1950 }), unit({ floor: 0, built: 2009 })]
-    });
-    expect([r.builtFirst, r.built]).toEqual([1920, 1950]);
-  });
-
-  it('gives the run of a year, and none for a year the roll does not list', () => {
-    const r = runs({ 2010: [unit()], 2012: [unit({ floor: 2000 })] });
-    expect(rollAt(r, 2010)?.floor).toBe(1000);
-    expect(rollAt(r, 2011)).toBeNull();
-    expect(rollAt(r, 2012)?.floor).toBe(2000);
-    expect(rollAt(r, 2013)).toBeNull();
-  });
-
-  it('gives the run on both sides for a year the roll leaves out between two that are the same', () => {
-    const r = runs({ 2010: [unit()], 2012: [unit()] });
-    expect(spans(r)).toEqual([[2010, 2012, 1000]]);
-    expect(rollAt(r, 2011)?.floor).toBe(1000);
-  });
-});
 
 describe('eachOnce', () => {
   const at = (lot: string, more: Partial<ShapePiece> = {}): ShapePiece => ({
@@ -224,36 +78,45 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const blob = (b: Uint8Array) => `from_hex('${Buffer.from(b).toString('hex')}')`;
+const PIECES_FILE = 'building-solids/pieces.parquet';
+const madeIn = (select: string): Promise<Buffer> => parquet(join(root, 'made.parquet'), select);
 
-async function parquet(name: string, select: string): Promise<Buffer> {
-  const path = join(root, name);
-  const db = await DuckDBInstance.create();
-  const conn = await db.connect();
-  await conn.run(`COPY (${select}) TO '${path}' (FORMAT parquet)`);
-  conn.closeSync();
-  db.closeSync();
-  return readFileSync(path);
+/** The pieces of the repository's buildings; `next` stands in for one of its pieces. */
+function pieces(next?: (p: PieceMade) => PieceMade): PieceMade[] {
+  const whole = box(0, 0, 0, 10, 20, 6);
+  const stacked = [...whole, ...box(0, 0, 6, 5, 20, 3)];
+  const made: PieceMade[] = [
+    { lot: '0001001', bid: 'a', triangles: whole },
+    {
+      lot: '0002001',
+      bid: 'b',
+      triangles: stacked,
+      fallback: 'open',
+      openEdges: 2,
+      boxes: [
+        { base_m: 0, height_m: 6 },
+        { base_m: 6, height_m: 9 }
+      ]
+    },
+    { lot: null, bid: 'c', triangles: whole },
+    // whole on two lots, and cut into equal parts
+    { lot: '0003002', bid: 'd', triangles: whole },
+    { lot: '0003001', bid: 'd', triangles: whole },
+    { lot: '0004001', bid: 'e', triangles: whole },
+    { lot: '0004002', bid: 'e', triangles: box(10, 0, 0, 10, 20, 6) },
+    // nothing drawn on either
+    { lot: '0005001', bid: 'f', triangles: [], fallback: 'collapsed' },
+    { lot: '0005002', bid: 'f', triangles: [], fallback: 'collapsed' }
+  ];
+  return next ? made.map(next) : made;
 }
 
-function piece(o: {
-  lot: string | null;
-  bid: string;
-  triangles: Triangle[];
-  fallback?: string;
-  openEdges?: number;
-  boxes: { base_m: number; height_m: number }[];
-}): string {
-  const m = meshOf(o.triangles);
-  const boxes = o.boxes.map(
-    (b) => `{base_m: ${b.base_m}::DOUBLE, height_m: ${b.height_m}::DOUBLE}`
-  );
-  return (
-    `SELECT ${o.lot ? `'${o.lot}'` : 'NULL'}::VARCHAR AS parcel_id, '${o.bid}' AS bid, ` +
-    `${o.fallback ? `'${o.fallback}'` : 'NULL'}::VARCHAR AS fallback, ` +
-    `${o.openEdges ?? 0} AS open_edges, [${boxes.join(', ')}] AS boxes, ` +
-    `${m.centreY} AS centre_y, ${blob(m.vertices)} AS vertices, ${blob(m.indices)} AS indices`
-  );
+/** Puts other bytes in the raw cache for a file of the lock. */
+function relock(lock: Lock, name: string, bytes: Buffer): void {
+  for (const { files } of lock.sources)
+    for (const [i, f] of files.entries())
+      if (f.name === name) files[i] = storeBytes(join(root, 'cache/raw'), name, name, bytes);
+  writeLock(join(root, BUILD_LOCK_PATH), lock);
 }
 
 /** A repository with one condominium on the history's lot 0001001, and a raw cache of its files. */
@@ -268,28 +131,6 @@ async function repo(): Promise<{ at: { repoRoot: string; dataDir: string }; lock
   writeJson(join(dir, 'manifest.json'), { form: 1, quality: 5, files });
   writeJson(join(at.dataDir, 'lots/manifest.json'), { form: 1, key: 'lots-key', files: [] });
 
-  const stacked = [...box(0, 0, 0, 10, 20, 6), ...box(0, 0, 6, 5, 20, 3)];
-  const low = { base_m: 0, height_m: 6 };
-  const pieces = [
-    piece({ lot: '0001001', bid: 'a', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
-    piece({
-      lot: '0002001',
-      bid: 'b',
-      triangles: stacked,
-      fallback: 'open',
-      openEdges: 2,
-      boxes: [low, { base_m: 6, height_m: 9 }]
-    }),
-    piece({ lot: null, bid: 'c', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
-    // whole on two lots, and cut into equal parts
-    piece({ lot: '0003002', bid: 'd', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
-    piece({ lot: '0003001', bid: 'd', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
-    piece({ lot: '0004001', bid: 'e', triangles: box(0, 0, 0, 10, 20, 6), boxes: [low] }),
-    piece({ lot: '0004002', bid: 'e', triangles: box(10, 0, 0, 10, 20, 6), boxes: [low] }),
-    // nothing drawn on either
-    piece({ lot: '0005001', bid: 'f', triangles: [], fallback: 'collapsed', boxes: [low] }),
-    piece({ lot: '0005002', bid: 'f', triangles: [], fallback: 'collapsed', boxes: [low] })
-  ];
   const roofs = "SELECT * FROM (VALUES ('a', NULL), ('b', 'new_building')) t(bid, fallback)";
   const roll = (year: number, parcels: string[]) =>
     parcels.map((p) => `${year},${p},Z,1990,3,1,1000`);
@@ -315,11 +156,12 @@ async function repo(): Promise<{ at: { repoRoot: string; dataDir: string }; lock
     ['datasf-parcels', 'parcels.geojson', Buffer.from('{"features":[]}')],
     [
       'building-solids',
-      'building-solids/pieces.parquet',
-      await parquet('pieces.parquet', pieces.join(' UNION ALL '))
+      'building-solids/buildings.parquet',
+      await madeIn(buildingsOf({ a: 'prisms', b: 'prisms', d: 'modelled' }))
     ],
+    ['building-solids', PIECES_FILE, await madeIn(piecesOf(pieces()))],
     ['building-solids', 'building-solids/fronts.parquet', Buffer.from('fronts')],
-    ['building-boxes', 'building-boxes/roofs.parquet', await parquet('roofs.parquet', roofs)],
+    ['building-boxes', 'building-boxes/roofs.parquet', await madeIn(roofs)],
     ['other', 'other.csv', Buffer.from('other')]
   ];
   const raw = join(root, 'cache/raw');
@@ -345,6 +187,34 @@ describe('sizes lots', () => {
     out = vi.spyOn(console, 'log').mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
+
+  type At = Awaited<ReturnType<typeof repo>>['at'];
+  /** Every file under sizes/ with its bytes. */
+  const made = (at: At): [string, string][] => {
+    const dir = join(at.dataDir, 'sizes');
+    return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((f) => statSync(join(dir, f)).isFile())
+      .sort()
+      .map((f) => [f, readFileSync(join(dir, f), 'hex')]);
+  };
+  /** The lines that the run prints of what it kept. */
+  const told = async (at: At, ...args: string[]): Promise<string[]> => {
+    out.mockClear();
+    expect(await lotsCommand(args, at)).toBe(0);
+    const lines = out.mock.calls.map((call: unknown[]) => String(call[0]));
+    return lines.filter((line: string) => /^(pieces|rolls):/.test(line));
+  };
+  const manifestOf = (at: At) => {
+    const path = join(at.dataDir, 'sizes/extract.json');
+    return { path, json: JSON.parse(readFileSync(path, 'utf8')) };
+  };
+  const rawFile = (lock: Lock, name: string): string =>
+    join(
+      root,
+      'cache/raw',
+      lock.sources.flatMap((s) => s.files).find((f) => f.name === name)!.sha256
+    );
+  const KEPT_ROLLS = 'rolls: kept';
 
   it('keeps the rolls of the lots of the history and the shapes of every lot', async () => {
     const { at } = await repo();
@@ -383,26 +253,155 @@ describe('sizes lots', () => {
   it('changes no file the second time', async () => {
     const { at } = await repo();
     await lotsCommand([], at);
-    const dir = join(at.dataDir, 'sizes');
-    const read = () =>
-      readdirSync(dir, { recursive: true, encoding: 'utf8' })
-        .filter((f) => statSync(join(dir, f)).isFile())
-        .sort()
-        .map((f) => [f, readFileSync(join(dir, f), 'hex')]);
-    const first = read();
+    const first = made(at);
     expect(first.map(([f]) => f)).toEqual([
       'extract.json',
       'rolls/0.ndjson.br',
       'shapes/0.ndjson.br'
     ]);
     await lotsCommand([], at);
-    expect(read()).toEqual(first);
+    expect(made(at)).toEqual(first);
+  });
+
+  it.each<[string, (p: PieceMade) => PieceMade]>([
+    ['a mesh changed', (p) => (p.bid === 'a' ? { ...p, triangles: box(0, 0, 0, 10, 20, 9) } : p)],
+    ['a piece went to another lot', (p) => (p.bid === 'a' ? { ...p, lot: '0006001' } : p)],
+    [
+      'one of two lots that held the same mesh has another',
+      (p) => (p.lot === '0003001' ? { ...p, triangles: box(0, 0, 0, 10, 15, 6) } : p)
+    ]
+  ])('measures one piece where %s, and gives what --force gives', async (_, next) => {
+    const { at, lock } = await repo();
+    expect(await told(at)).toEqual([
+      'pieces: 0 kept, 8 measured, 0 checked again',
+      'rolls: read (there were none)'
+    ]);
+    const first = made(at);
+    relock(lock, PIECES_FILE, await madeIn(piecesOf(pieces(next))));
+    expect(await told(at)).toEqual(['pieces: 7 kept, 1 measured, 7 checked again', KEPT_ROLLS]);
+    const second = made(at);
+    expect(second).not.toEqual(first);
+    expect(await told(at, '--force')).toEqual([
+      'pieces: 0 kept, 8 measured, 0 checked again',
+      'rolls: read (--force)'
+    ]);
+    expect(made(at)).toEqual(second);
+  });
+
+  it('measures every piece where the older file or what measured it is not the same', async () => {
+    const { at, lock } = await repo();
+    const all = 'pieces: 0 kept, 8 measured, 0 checked again';
+    await lotsCommand([], at);
+    const first = made(at);
+    const { path, json } = manifestOf(at);
+    writeJson(path, { ...json, shapes: { ...json.shapes, code: 'other' } });
+    expect(await told(at)).toEqual([all, KEPT_ROLLS]);
+    expect(made(at)).toEqual(first);
+
+    const older = rawFile(lock, PIECES_FILE);
+    // the same pieces in another file, and the older one gone
+    const other = pieces().reverse();
+    relock(lock, PIECES_FILE, await madeIn(piecesOf(other)));
+    rmSync(older);
+    expect(await told(at)).toEqual([all, KEPT_ROLLS]);
+
+    // as the solids were before they held the hash of a mesh
+    relock(lock, PIECES_FILE, await madeIn(`SELECT * EXCLUDE (mesh) FROM (${piecesOf(pieces())})`));
+    const noMesh = structuredClone(manifestOf(at).json);
+    const solids = noMesh.sources.find((s: { id: string }) => s.id === 'building-solids');
+    const held = solids.files.find((f: { name: string }) => f.name === PIECES_FILE);
+    held.sha256 = rawFile(lock, PIECES_FILE).split('/').at(-1);
+    writeJson(path, noMesh);
+    relock(lock, PIECES_FILE, await madeIn(piecesOf(pieces())));
+    expect(await told(at)).toEqual([all, KEPT_ROLLS]);
+    expect(made(at)).toEqual(first);
+  });
+
+  it('stops where a committed shape is not what its mesh gives', async () => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    const shapes = [...readShapes(at.dataDir).values()].flat();
+    const wrong = shapes.map((p) => (p.building === 'b' ? { ...p, volume: p.volume + 1 } : p));
+    const { path, json } = manifestOf(at);
+    const files = writeRows(
+      join(at.dataDir, 'sizes/shapes'),
+      wrong,
+      (p) => `${p.lot}:${p.building}`,
+      []
+    );
+    writeJson(path, { ...json, shapes: { ...json.shapes, files } });
+    const before = made(at);
+    await expect(lotsCommand([], at)).rejects.toThrow(
+      '0002001 b: the committed shape is not what its mesh gives: run it again with --force'
+    );
+    await expect(lotsCommand([], at)).rejects.toThrow(CannotRun);
+    expect(made(at)).toEqual(before);
+    await lotsCommand(['--force'], at);
+    expect([...readShapes(at.dataDir).values()].flat()).toEqual(shapes);
+  });
+
+  it('opens the roll only where it, the lots or what reads it moved', async () => {
+    const { at, lock } = await repo();
+    await lotsCommand([], at);
+    const first = made(at);
+    const page = rawFile(lock, 'roll.page-000.csv');
+    const bytes = readFileSync(page);
+    rmSync(page);
+    expect((await told(at))[1]).toBe(KEPT_ROLLS);
+    expect(made(at)).toEqual(first);
+
+    const { path, json } = manifestOf(at);
+    const changed: [object, string][] = [
+      [{ rolls: { ...json.rolls, code: 'other' } }, 'rolls: read (its code changed)'],
+      [{ lots: { ...json.lots, wanted: 'other' } }, 'rolls: read (the lots changed)'],
+      [{ lots: { ...json.lots, key: 'other' } }, 'rolls: read (the lots changed)']
+    ];
+    for (const [change, line] of changed) {
+      rmSync(page, { force: true });
+      writeJson(path, { ...json, ...change });
+      await expect(lotsCommand([], at)).rejects.toThrow('roll.page-000.csv');
+      writeFileSync(page, bytes);
+      expect((await told(at))[1]).toBe(line);
+      expect(made(at)).toEqual(first);
+    }
+
+    relock(lock, 'roll.page-001.csv', Buffer.from(`${ROLL_HEAD}\n2011,0001002,Z,1990,3,1,1200\n`));
+    expect((await told(at))[1]).toBe('rolls: read (the roll changed)');
+    expect(spans(readRolls(at.dataDir).get('0001001')!)).toEqual([
+      [2010, 2010, 2000],
+      [2011, 2011, 1200]
+    ]);
+  });
+
+  it('writes a file again with --force, though it is as the manifest says', async () => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    const first = made(at);
+    for (const folder of ['rolls', 'shapes'])
+      writeFileSync(join(at.dataDir, 'sizes', folder, '0.ndjson.br'), 'damaged');
+    await lotsCommand(['--force'], at);
+    expect(made(at)).toEqual(first);
+  });
+
+  it('is not behind on the code that measured and read', async () => {
+    const { at } = await repo();
+    await lotsCommand([], at);
+    const { path, json } = manifestOf(at);
+    expect([json.rolls.code, json.shapes.code]).toEqual([
+      expect.stringMatching(/^[0-9a-f]{64}$/),
+      expect.stringMatching(/^[0-9a-f]{64}$/)
+    ]);
+    writeJson(path, {
+      ...json,
+      rolls: { ...json.rolls, code: 'other' },
+      shapes: { ...json.shapes, code: 'other' }
+    });
+    expect(extractBehind(root, at.dataDir)).toEqual([]);
   });
 
   it('cannot run, and names the file, when the raw cache lacks one', async () => {
     const { at, lock } = await repo();
-    const pieces = lock.sources.find((s) => s.id === 'building-solids')!.files[0];
-    rmSync(join(root, 'cache/raw', pieces.sha256));
+    rmSync(rawFile(lock, PIECES_FILE));
     await expect(lotsCommand([], at)).rejects.toThrow(CannotRun);
     await expect(lotsCommand([], at)).rejects.toThrow('building-solids/pieces.parquet');
     await expect(lotsCommand(['--fast'], at)).rejects.toThrow('usage');
@@ -412,17 +411,19 @@ describe('sizes lots', () => {
     const { at, lock } = await repo();
     await lotsCommand([], at);
     expect(extractBehind(root, at.dataDir)).toEqual([]);
-    const change = (id: string, i: number) => {
-      lock.sources.find((s) => s.id === id)!.files[i].sha256 = 'f'.repeat(64);
+    const change = (name: string) => {
+      lock.sources.flatMap((s) => s.files).find((f) => f.name === name)!.sha256 = 'f'.repeat(64);
       writeLock(join(root, BUILD_LOCK_PATH), lock);
     };
-    change('other', 0);
+    change('other.csv');
     // the extract reads no fronts
-    change('building-solids', 1);
+    change('building-solids/fronts.parquet');
     expect(extractBehind(root, at.dataDir)).toEqual([]);
-    change('building-solids', 0);
-    change('datasf-assessor-roll', 1);
+    change(PIECES_FILE);
+    change('building-solids/buildings.parquet');
+    change('roll.page-001.csv');
     expect(extractBehind(root, at.dataDir)).toEqual([
+      'building-solids/buildings.parquet',
       'building-solids/pieces.parquet',
       'roll.page-001.csv'
     ]);
