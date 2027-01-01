@@ -15,6 +15,7 @@ import { runSql } from '../lib/sql';
 import { OUTLINES } from '../outlines-config';
 import { lidarTilesOf, readLidarLock } from '../sources/lidar';
 import { MINI, openMiniDuck } from './helpers';
+import { withSurvey } from './outlines-survey';
 
 const a: OutlineMove = {
   source: 'overture',
@@ -170,14 +171,14 @@ async function derive(
   let isPlacing = true;
   const isBlind = (b: Parameters<LidarMosaic['window']>[0]): boolean =>
     Math.hypot((b.x0 + b.x1) / 2 - at.x, (b.y0 + b.y1) / 2 - at.y) < 0.5;
-  const survey = {
-    window: (box: Parameters<LidarMosaic['window']>[0]) =>
-      isPlacing && isBlind(box) ? null : lidar.window(box)
-  } as LidarMosaic;
-  const derived = await deriveOutlines(db, survey, answers, moves, () => {
-    isPlacing = false;
-    return true;
-  });
+  const derived = await withSurvey(
+    (box) => (isPlacing && isBlind(box) ? null : lidar.window(box)),
+    (survey) =>
+      deriveOutlines(db, survey, answers, moves, () => {
+        isPlacing = false;
+        return true;
+      })
+  );
   return derived!;
 }
 

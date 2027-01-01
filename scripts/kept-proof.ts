@@ -3,14 +3,15 @@
 //
 //   npx tsx scripts/kept-proof.ts prepare --out <dir>
 //   npx tsx scripts/kept-proof.ts run boxes|solids|outlines base|changed --out <dir>
-//       [--code <root>] [--kept <dir>]
+//       [--code <root>] [--kept <dir>] [--answers <tsv>]
 //   npx tsx scripts/kept-proof.ts compare <runA> <runB> [--without <column,…>]
 //
 // `prepare` writes base.lock.json, changed.lock.json, shapes/ and shapes-changed/ into <dir>: the
 // live lock without house fronts, and the same with an outline cut, two joined and one removed, and
 // with one hand-made model gone, one new and one with a corner moved. It puts the changed outlines
 // into the raw cache. `run` runs one step on one of them, `--code` with another tree's step,
-// `--kept` with another folder of kept results, and leaves <dir>/runs/<name>/ with its lock, its
+// `--kept` with another folder of kept results, `--answers` with another table of the readers' answers
+// (for `outlines`), and leaves <dir>/runs/<name>/ with its lock, its
 // files and what it said; `changed` needs `run boxes changed` before `run solids changed`.
 // `compare` holds two runs' files to each other by sha256 and then row by row; exit 1 on a
 // difference, each told by building, column and both values, and on columns of another type or in
@@ -324,9 +325,13 @@ async function commandOf(step: Step, root: string): Promise<Command> {
   return ((await import(url)) as Record<string, Command>)[`${step}Command`];
 }
 
-/** What a folder of kept results is for a step: a run is a full one only on an empty one. */
-function storeName(kept: string, step: Step): string {
-  const own = (name: string) => name === step || name.startsWith(`${step}-`);
+/**
+ * What a folder of kept results is for a step: a run is a full one only on an empty one. `outlines`
+ * keeps its work as `outline-fit`, `outline-match` and `outline-ground`.
+ */
+export function storeName(kept: string, step: Step): string {
+  const of = step === 'outlines' ? 'outline' : step;
+  const own = (name: string) => name === of || name.startsWith(`${of}-`);
   const filled =
     existsSync(kept) &&
     readdirSync(kept).some((name) => own(name) && readdirSync(join(kept, name)).length > 0);
@@ -338,11 +343,12 @@ export async function run(
   o: ProofOpts,
   step: Step,
   which: Which,
-  { code, kept }: { code?: string; kept?: string } = {}
+  { code, kept, answers }: { code?: string; kept?: string; answers?: string } = {}
 ): Promise<number> {
   const name = [
     step,
     which,
+    ...(answers ? ['other-answers'] : []),
     ...(kept ? [storeName(resolve(kept), step)] : []),
     ...(code ? ['other-code'] : [])
   ];
@@ -365,6 +371,7 @@ export async function run(
     shapesDir: shapesOf(o, which),
     bridgeBuildings: o.bridgeBuildings,
     reportPath: join(dir, 'report.json'),
+    answersPath: answers && resolve(answers),
     // another tree's results are not put among this one's
     keptDir: kept ? resolve(kept) : code ? null : o.keptDir,
     // also of one that is not drawn, which the step's own lines leave out
@@ -382,8 +389,8 @@ export async function run(
   };
   writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2) + '\n');
   o.say(`${dir}: ${seconds} s, at most ${record.peakGb} GB`);
-  if (step !== 'solids' && !code) {
-    // what the next step stands on
+  // what the next step stands on, which takes no outlines chosen by other answers
+  if (step !== 'solids' && !code && !answers) {
     copyFileSync(lockPath, lockOf(o, which));
     if (step === 'boxes') await readyForSolids(o, which);
   }
@@ -575,6 +582,7 @@ function tell(f: FileComparison, without: string[], say: (line: string) => void)
 
 const USAGE = `usage: kept-proof.ts prepare --out <dir>
        kept-proof.ts run boxes|solids|outlines base|changed --out <dir> [--code <root>] [--kept <dir>]
+         [--answers <tsv>]
        kept-proof.ts compare <runA> <runB> [--without <column,…>]`;
 
 export async function main(argv: string[], say: (line: string) => void): Promise<number> {
@@ -582,7 +590,7 @@ export async function main(argv: string[], say: (line: string) => void): Promise
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { out: text, code: text, kept: text, without: text }
+    options: { out: text, code: text, kept: text, answers: text, without: text }
   });
   const [what, one, two, ...more] = positionals;
   const live = (out: string): ProofOpts => ({
@@ -601,7 +609,8 @@ export async function main(argv: string[], say: (line: string) => void): Promise
   }
   const step = STEPS.find((s) => s === one);
   const which = LOCKS.find((s) => s === two);
-  if (what === 'run' && step && which && !more.length && values.out)
+  const fits = !values.answers || step === 'outlines';
+  if (what === 'run' && step && which && fits && !more.length && values.out)
     return run(live(values.out), step, which, values);
   if (what === 'compare' && one && two && !more.length) {
     const without = values.without?.split(',') ?? [];

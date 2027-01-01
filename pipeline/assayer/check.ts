@@ -28,7 +28,9 @@ import {
 } from '../lib/towers/join.js';
 import { curvedFallback } from '../lib/towers/pieces.js';
 import {
+  lotsOfReplaced,
   toFrame,
+  type DrawnBy,
   type Point2,
   type Shape,
   type ShapeFile,
@@ -106,21 +108,37 @@ function originOff(
   );
 }
 
+/** The building whose row draws the file's piece on the lot, as `partsOnReplaced` (draw.ts) has it. */
+const rowOf = ({ bid, lots, replaces = [] }: DrawnBy, lot: string): string =>
+  (!lots.includes(lot) && replaces.find(({ alsoOn }) => alsoOn?.includes(lot))?.bid) || bid;
+
 /**
  * What the grids of the far zooms lose of a building's finished pieces, as V43 judges it once the
- * city's tiles are built: its top, or all of a lot's piece.
+ * city's tiles are built: its top, or all of a lot's piece. V43 goes by the building of each row, so
+ * what a replaced building's rows draw has a top of its own.
  */
-export function farFaults(pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
+export function farFaults(file: DrawnBy, pieces: ReadonlyMap<string, SolidMesh>): Fault[] {
   const drawn = [...pieces].filter(([, piece]) => piece.indices.length);
   return FAR_ZOOMS.toReversed().flatMap((z) => {
     const kept = drawn.map(([lot, piece]) => ({ lot, ...onFarGrid(piece, z) }));
-    const tops = kept.reduce((most, piece) => higherOf(most, piece.tops), NO_TOPS);
-    const short =
-      `the top at ${tops.near / 10} m is lost at zoom ${z}: the map would draw the shape ` +
-      `${tops.far / 10} m high there (make the part wider, or leave it out)`;
+    const rows = Map.groupBy(kept, ({ lot }) => rowOf(file, lot));
+    const short = [...rows].flatMap(([bid, own]) => {
+      const tops = own.reduce((most, piece) => higherOf(most, piece.tops), NO_TOPS);
+      if (!isCutShort(tops)) return [];
+      const [where, what] =
+        bid === file.bid
+          ? ['', 'shape']
+          : [` of the part on lot ${own.map(({ lot }) => lot).join(', ')}`, 'part'];
+      return [
+        oneFault(
+          `the top at ${tops.near / 10} m${where} is lost at zoom ${z}: the map would draw the ` +
+            `${what} ${tops.far / 10} m high there (make the part wider, or leave it out)`
+        )
+      ];
+    });
     const lost = kept.filter(({ isLost }) => isLost);
     return [
-      ...(isCutShort(tops) ? [oneFault(short)] : []),
+      ...short,
       ...fewOf(
         lost,
         ({ lot }) =>
@@ -271,8 +289,13 @@ export async function checkShape(
       try {
         const cut = await onLots(db, file, mesh, site);
         if (!('fallback' in cut.built)) drawn = { pieces: [...cut.built.pieces.values()], mesh };
-        ofPieces = pieceFaults(file.lots, allMeshes(shape), mesh, cut);
-        if (!('fallback' in cut.built)) ofPieces.push(...farFaults(cut.built.pieces));
+        ofPieces = pieceFaults(
+          [...file.lots, ...lotsOfReplaced(file)],
+          allMeshes(shape),
+          mesh,
+          cut
+        );
+        if (!('fallback' in cut.built)) ofPieces.push(...farFaults(file, cut.built.pieces));
       } catch (error) {
         throwOfRun(error);
         fault((error as Error).message);

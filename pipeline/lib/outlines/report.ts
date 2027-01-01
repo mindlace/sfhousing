@@ -3,11 +3,12 @@
 import { OUTLINES } from '../../outlines-config.js';
 import type { Duck } from '../duck.js';
 import { lngLatOf } from '../fronts/place.js';
-import type { LidarMosaic } from '../lidar/mosaic.js';
+import type { NamedLidar } from '../lidar-named.js';
 import { answerKey } from './answers.js';
 import type { Derived } from './derive.js';
 import { builtShare, groundOfGroup } from './ground.js';
 import type { OutlineGroup } from './groups.js';
+import { windowAt } from './kept.js';
 import type { Vec } from './offset.js';
 import { pieceBid, type RoofLeft } from './leftover.js';
 import type { OutlineMove } from './moves.js';
@@ -40,7 +41,7 @@ export interface OutlinesReport {
 }
 
 /** City buildings nobody answered about that stand in the city, half built or more. */
-async function cityOnlyToLook(db: Duck, lidar: LidarMosaic | null, d: Derived) {
+async function cityOnlyToLook(db: Duck, lidar: NamedLidar | null, d: Derived) {
   const ids = d.choice.notAdded.filter(({ why }) => why === 'no answer').map(({ city }) => city);
   await db.run(`
     CREATE OR REPLACE TEMP TABLE rp_open AS
@@ -53,7 +54,7 @@ async function cityOnlyToLook(db: Duck, lidar: LidarMosaic | null, d: Derived) {
   return inTileOrder(inCity, ({ id }) => d.placed.city.get(id)!)
     .flatMap(({ id }) => {
       const outline = d.placed.city.get(id)!;
-      const share = builtShare(lidar?.window(extentOf([outline])) ?? null, outline);
+      const share = builtShare(windowAt(lidar, extentOf([outline])), outline);
       if (share === null || share < OUTLINES.openShare) return [];
       const { at, areaM2 } = d.city.get(id)!;
       return [
@@ -77,11 +78,11 @@ async function outsideTheCity(db: Duck): Promise<string[]> {
 }
 
 /** Overture outlines with no City one beside them, on much open ground, that nobody looked at. */
-function overtureOnlyToLook(lidar: LidarMosaic | null, d: Derived) {
+function overtureOnlyToLook(lidar: NamedLidar | null, d: Derived) {
   const kept = d.outlines.filter((o) => o.source === 'overture' && o.why === 'overture-kept');
   return inTileOrder(kept, (o) => o.geom!)
     .flatMap(({ bid, geom }) => {
-      const w = lidar?.window(extentOf([geom!])) ?? null;
+      const w = windowAt(lidar, extentOf([geom!]));
       const none = { city: [], overture: [] };
       const ground = groundOfGroup(w, { city: [], overture: [geom!] }, none);
       const { overtureM2, overtureWrongM2 } = ground;
@@ -104,7 +105,7 @@ function overtureOnlyToLook(lidar: LidarMosaic | null, d: Derived) {
  */
 export async function outlinesReport(
   db: Duck,
-  lidar: LidarMosaic | null,
+  lidar: NamedLidar | null,
   d: Derived
 ): Promise<OutlinesReport> {
   const { choice, overlaps, roofs, placed, input, moves } = d;

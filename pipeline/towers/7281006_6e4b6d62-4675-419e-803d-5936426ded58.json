@@ -50,44 +50,58 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-31",
+    "why": "the owner on 2026-12-31: yes, their approval is to be recorded again, which had lapsed when the building moved onto the new outlines; readers of that day say draw too",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 45.44,
+        "areaM2": 41.13,
         "bounds": [
-          -15.16,
-          -24.05,
-          -9.91,
-          -15.8
+          -14.62,
+          -24.07,
+          -9.87,
+          -15.82
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 20.19,
+        "areaM2": 33.5,
         "bounds": [
-          9.59,
-          21.45,
-          13.34,
-          26.95
+          26.38,
+          -22.82,
+          34.63,
+          -18.32
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 23.94,
+        "bounds": [
+          9.63,
+          20.68,
+          13.38,
+          27.18
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "96cc0c227b46ee2853d2ad67e430aab7396a6eb060bcadd5e6ea79200136c31f",
+      "shape": "8284f56bb07b9f806a6cb281d062a5f8231d18b5edf0d85a1ba8de5ca75a511b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4b63e4cee33a9186c27be843655be2e27b103b28ddb17ab8b555b7a0e6621e93"
+      "points": "e8f87d053acf719fe7a33b8dbc02da1cb0443ebdc5f4ee35ed10130218874e6a"
     }
   },
   "comparison": {
@@ -95,18 +109,21 @@
       "shape": "8284f56bb07b9f806a6cb281d062a5f8231d18b5edf0d85a1ba8de5ca75a511b",
       "today": "e99f39b37a43d1d8f24bde414e656acdea34994ac1a64a3d80d7181f5c731fda",
       "points": "e8f87d053acf719fe7a33b8dbc02da1cb0443ebdc5f4ee35ed10130218874e6a",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "cfabc097e5e1595cd50bd130159261a851e5752b2734b20737ab58dcd3c0a26b"
     },
-    "points": 164185,
-    "trees": null,
+    "points": 150369,
+    "trees": {
+      "places": 3,
+      "points": 13993
+    },
     "today": {
-      "wallM": 1.46,
-      "roofM": 0.897,
+      "wallM": 0.974,
+      "roofM": 0.836,
       "triangles": 284
     },
     "model": {
-      "wallM": 1.807,
-      "roofM": 0.485,
+      "wallM": 0.313,
+      "roofM": 0.203,
       "triangles": 238
     }
   }

@@ -29,30 +29,30 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-30",
-    "why": "The owner, 2026-12-30, of the four models still drawn plain: \"I suspect all of them are better than the default boxes, so let's go for handmade on all\". Since then the small east shed was added, which the new outline takes in. The low open racks on the north are left out.",
+    "date": "2026-12-31",
+    "why": "the owner on 2026-12-31: yes, their approval is to be recorded again, which had lapsed when the building moved onto the new outlines; readers of that day say draw too",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 13,
+        "areaM2": 11,
         "bounds": [
-          26.54,
+          26.31,
           9.38,
-          29.79,
-          13.63
+          29.81,
+          12.63
         ],
         "named": {
           "what": "tree",
-          "share": 1
+          "share": 0.99
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "3c7a1fe48e2734019d24d6b98e845ccd6f43ef58ddb6f7b42dcb6bdeb1308180",
+      "shape": "8af3c915bbb518e07732641e48455c5d2a9618a6bd782bae0668906835dac3e0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "598814b89c11138b96e3f0d092fa12d1881ae4dd8f0d6e4f056067e64ca017cd"
+      "points": "edbf88b7708bb695a1e9d6118301596e0b1f4dc80926a3b694133a20f8493865"
     }
   },
   "comparison": {
@@ -60,18 +60,21 @@
       "shape": "8af3c915bbb518e07732641e48455c5d2a9618a6bd782bae0668906835dac3e0",
       "today": "f1e796038595e755479097bdb0f842877f6707172ea0e660f4629976f4cc3ae2",
       "points": "edbf88b7708bb695a1e9d6118301596e0b1f4dc80926a3b694133a20f8493865",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "trees": "71542fb9ccd0c5964de914a8a5a9b190a7c3c6f597b439b9f1ce39e3bd3dcb3c"
     },
-    "points": 167673,
-    "trees": null,
+    "points": 166399,
+    "trees": {
+      "places": 1,
+      "points": 1272
+    },
     "today": {
-      "wallM": 0.398,
-      "roofM": 0.092,
+      "wallM": 0.389,
+      "roofM": 0.062,
       "triangles": 74
     },
     "model": {
-      "wallM": 0.294,
-      "roofM": 0.087,
+      "wallM": 0.285,
+      "roofM": 0.056,
       "triangles": 168
     }
   }

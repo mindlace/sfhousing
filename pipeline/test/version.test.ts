@@ -449,6 +449,9 @@ describe('outlinesCodeHash', () => {
       'pipeline/lib/boxes-index.ts',
       'pipeline/lib/derived-entry.ts',
       'pipeline/lib/duck.ts',
+      // What is kept of earlier runs: the same whether it was made or kept.
+      'pipeline/lib/kept-code.ts',
+      'pipeline/lib/kept.ts',
       'pipeline/lib/key-lock.ts',
       'pipeline/lib/lock.ts',
       // Reads the bytes of the basemap's file for `land.ts`.

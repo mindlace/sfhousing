@@ -32,16 +32,18 @@ import {
 } from '../lib/outlines/artifact';
 import { roofSources } from '../lib/outlines/derive';
 import type { Chosen } from '../lib/outlines/choose';
+import { OUTLINES_WORK_CODE } from '../lib/outlines/kept';
 import { placeOutlines } from '../lib/outlines/placing';
 import { publishedOutlines, readOutlines, type Outlines } from '../lib/outlines/sources';
 import { outlinesParquet, outlinesProblem } from '../lib/outlines/table';
 import { runSql } from '../lib/sql';
 import { OUTLINES } from '../outlines-config';
-import { openLidarMosaic, type LidarMosaic } from '../lib/lidar/mosaic';
+import { openLidarMosaic } from '../lib/lidar/mosaic';
 import { lidarTilesOf, readLidarLock } from '../sources/lidar';
 import { outlinesCommand, type OutlinesCommandOpts } from '../steps/outlines';
 import { outlinesReusing } from '../steps/outlines-reuse';
 import { MINI, openMiniDuck } from './helpers';
+import { withSurvey } from './outlines-survey';
 
 /** Run on what the command wrote before it looks for a problem; a test sets it. */
 const harm = vi.hoisted(() => ({ sql: '' }));
@@ -55,6 +57,8 @@ vi.mock('../lib/outlines/table', async (importActual) => {
 });
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
+/** b13's City outline. */
+const B13 = '201006.0000013';
 let dir: string;
 let db: Duck;
 let mapped: { overture: Outlines; city: Outlines };
@@ -90,6 +94,7 @@ function mini(at = `mini-${made++}`): OutlinesCommandOpts & { fixture: true } {
     repoRoot: REPO_ROOT,
     reportPath: join(home, 'cache/report.json'),
     fixture: true,
+    keptDir: null,
     out: (l) => void lines.out.push(l),
     err: (l) => void lines.err.push(l)
   };
@@ -213,6 +218,34 @@ describe('outlines --fixture', () => {
     const first = await sha();
     expect(await sha()).toEqual(first);
     expect(first).toEqual(readLock(o.lockPath).sources.find((s) => s.id === OUTLINES_ID)!.files);
+  });
+
+  it('keeps its work where it is told to, makes only an edited answer, and all with --force', async () => {
+    const o = mini();
+    const keptDir = join(dir, 'kept');
+    const answersPath = join(dirname(o.lockPath), 'answers.tsv');
+    writeFileSync(answersPath, formatAnswers([await answerOf({ overture: ['b13'], city: [B13] })]));
+    const said = async (more: Partial<OutlinesCommandOpts>) => {
+      lines = { out: [], err: [] };
+      expect(await outlinesCommand({ ...o, keptDir, ...more })).toBe(0);
+      const counts = lines.out.flatMap((l) => l.match(/^outline-\w+: .*(?=, \d+ checked)/) ?? []);
+      return {
+        counts,
+        files: readLock(o.lockPath).sources.find((s) => s.id === OUTLINES_ID)!.files
+      };
+    };
+    const first = await said({});
+    expect(first.counts).toEqual([
+      expect.stringMatching(/^outline-fit: 0 kept, [1-9]\d* made$/),
+      expect.stringMatching(/^outline-match: 0 kept, [1-9]\d* made$/),
+      expect.stringMatching(/^outline-ground: 0 kept, [1-9]\d* made$/)
+    ]);
+    const turned = first.counts.map((l) => l.replace(/0 kept, (\d+) made/, '$1 kept, 0 made'));
+    const edited = await said({ answersPath });
+    expect(edited.counts).toEqual(turned);
+    expect(edited.files).not.toEqual(first.files);
+    expect(edited.files).toEqual((await said({ answersPath, keptDir: null })).files);
+    expect(await said({ force: true })).toEqual(first);
   });
 
   it('writes its rows by id, in whatever order they come', async () => {
@@ -394,7 +427,7 @@ describe('the place of an outline', () => {
   it('is at the start offset for one with no sure building of another group', async () => {
     const lidar = openLidarMosaic(
       lidarTilesOf(readLidarLock(join(MINI, 'lidar.lock.json')), join(MINI, 'raw'), true)
-    );
+    )!;
     // with a looser rule b13 is the one sure building here, so its own City outline has no other
     const id = '201006.0000001';
     const small = { ...mapped.city.get(id)!, shape: mapped.city.get('201006.0000002')!.shape };
@@ -404,11 +437,9 @@ describe('the place of an outline', () => {
     ]);
     const { sureRatioMax } = OUTLINES;
     Object.assign(OUTLINES, { sureRatioMax: 0.8 });
-    const { offsets, city, moves, sure } = await placeOutlines(
-      db,
-      lidar,
-      mapped.overture,
-      few
+    const { offsets, city, moves, sure } = await withSurvey(
+      (box) => lidar.window(box),
+      (survey) => placeOutlines(db, survey, mapped.overture, few)
     ).finally(() => Object.assign(OUTLINES, { sureRatioMax }));
     expect(sure).toBe(1);
     expect(offsets.get('201006.0000013')).toEqual(OUTLINES.startOffsetM);
@@ -428,12 +459,6 @@ describe('the place of an outline with no fit of its own', () => {
     )!;
     // the survey says nothing of b01, whose City outline is its own, mapped 0.4 m east, 0.2 north
     const { at: b01 } = mapped.overture.get('b01')!;
-    const blind = {
-      window: (box: Parameters<LidarMosaic['window']>[0]) =>
-        box.x0 < b01[0] && b01[0] < box.x1 && box.y0 < b01[1] && b01[1] < box.y1
-          ? null
-          : lidar.window(box)
-    } as LidarMosaic;
     const own = mapped.overture.get('b01')!;
     const id = '201006.0000001';
     const city = new Map(mapped.city).set(id, {
@@ -444,9 +469,13 @@ describe('the place of an outline with no fit of its own', () => {
     });
     const { sureRatioMax } = OUTLINES;
     Object.assign(OUTLINES, { sureRatioMax: 0.8 });
-    const placed = await placeOutlines(db, blind, mapped.overture, city).finally(() =>
-      Object.assign(OUTLINES, { sureRatioMax })
-    );
+    const placed = await withSurvey(
+      (box) =>
+        box.x0 < b01[0] && b01[0] < box.x1 && box.y0 < b01[1] && b01[1] < box.y1
+          ? null
+          : lidar.window(box),
+      (survey) => placeOutlines(db, survey, mapped.overture, city)
+    ).finally(() => Object.assign(OUTLINES, { sureRatioMax }));
     // b13 is the one sure building, mapped alike on both sides: its fit is the City's offset here
     const fit = placed.moves.get('b13')!;
     expect(fit.source).toBe('fit');
@@ -590,7 +619,7 @@ describe('a run with other code', () => {
   it('names the code it started with, also when somebody edits it meanwhile', async () => {
     const { repo, step } = repoOf('edited');
     const versionOf = async (o: OutlinesCommandOpts) => {
-      expect(await outlinesCommand({ ...o, repoRoot: repo })).toBe(0);
+      expect(await outlinesCommand({ ...o, repoRoot: repo, code: 'c' })).toBe(0);
       return readLock(o.lockPath).sources.find((s) => s.id === OUTLINES_ID)!.upstreamVersion;
     };
     const plain = await versionOf(mini());
@@ -605,7 +634,7 @@ describe('a run with other code', () => {
     const { repo, step } = repoOf('repo');
     const runWithCode = async (text: string, now: Date) => {
       writeFileSync(step, `export const a = '${text}';\n`);
-      expect(await outlinesCommand({ ...o, repoRoot: repo, now })).toBe(0);
+      expect(await outlinesCommand({ ...o, repoRoot: repo, now, code: 'c' })).toBe(0);
       return readLock(o.lockPath);
     };
     const a = await runWithCode('a', new Date('2027-01-01T00:00:00Z'));
@@ -618,6 +647,18 @@ describe('a run with other code', () => {
 });
 
 describe('outlinesReusing', () => {
+  it('stops when the code of the work changed after the process started', async () => {
+    const repoRoot = join(dir, 'changed');
+    for (const file of OUTLINES_WORK_CODE) {
+      mkdirSync(dirname(join(repoRoot, file)), { recursive: true });
+      writeFileSync(join(repoRoot, file), 'export const a = 1;\n');
+    }
+    const o = { ...mini(), repoRoot, indexDir: join(dir, 'index-changed') };
+    const run = vi.fn(async () => 0);
+    await expect(outlinesReusing(o, run)).rejects.toThrow(/changed since this command started/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('runs once for the same inputs, and again for other answers, moves or --force', async () => {
     const o = { ...mini('reuse'), indexDir: join(dir, 'index') };
     const answersPath = join(dir, 'reuse/answers.tsv');

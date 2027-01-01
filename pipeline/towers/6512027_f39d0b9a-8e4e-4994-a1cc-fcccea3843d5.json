@@ -30,30 +30,15 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-30",
-    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "date": "2026-12-31",
+    "why": "the owner on 2026-12-31: yes, their approval is to be recorded again, which had lapsed when the building moved onto the new outlines; readers of that day say draw too",
     "evidence": "lidar",
     "excused": [],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 351.75,
-        "bounds": [
-          -6.78,
-          -43.99,
-          7.97,
-          -8.24
-        ],
-        "named": {
-          "what": "open_ground",
-          "share": 0.61
-        }
-      }
-    ],
+    "unexplained": [],
     "hashes": {
-      "shape": "e3192130767d656821a80a754e23ffa136210893d355e8a994bc39e4dfd50cb0",
+      "shape": "c9875547e9bdbbb6c2b6130903c092670c00a37f03147b8975a766f3b929b413",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "69fac3d9085df77febe0ccfaa84d6d8d927ffcab185590bc26f2a4e60ff7c48b"
+      "points": "fed880c477262a7e1c51a4d7d6baea129bc0cabb1f26882682dbf53f9dc256de"
     }
   },
   "comparison": {

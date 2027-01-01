@@ -89,6 +89,7 @@ import {
 } from '../lib/towers/bridges.js';
 import {
   modelInputs,
+  noTowers,
   reviewNotes,
   towerProblems,
   towersOf,
@@ -655,7 +656,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       db,
       new Map([...shapes].map(([bid, file]) => [bid, replacedBy(file)]))
     );
-    let towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
+    let towers = noTowers();
     let reviews: string[] = [];
     const bridgeProblems = await bridgeBuildingProblems(db, bridgeBuildings, shapes);
     for (const problem of bridgeProblems) err(problem);
@@ -664,9 +665,8 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
       // the buildings that the files name first, so that a file out of order stops the run early
       const named = [...shapes].flatMap(([bid, file]) => [bid, ...replacedBy(file)]);
       const theirs = await plain(named);
-      const problems = await towerProblems(db, o, shapes, sites, (bid) =>
-        unpackPieces(theirs.read(bid))
-      );
+      const plainOf = (bid: string) => unpackPieces(theirs.read(bid));
+      const problems = await towerProblems(db, o, shapes, sites, plainOf);
       if (problems.length)
         err(`the hand-made towers are not in order:\n  ${problems.join('\n  ')}`);
       if (problems.length || bridgeProblems.length) return 1;
@@ -676,7 +676,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
         cutter,
         err
       });
-      towers = towersOf(shapes, (bid) => models.read(bid));
+      towers = towersOf(shapes, (bid) => models.read(bid), plainOf);
       const failed = [...shapes].filter(([bid]) => hasFailed(models.read(bid)));
       if (failed.length) o.onFailedModels?.(failed.map(([, file]) => shapeFileName(file)));
     }
