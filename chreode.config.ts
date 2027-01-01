@@ -317,6 +317,9 @@ export default defineConfig({
   // prettier alone: neither file feeds the dataset version (pipeline/lib/version.ts).
   versionBumpTriggers: ['format'],
   steps: [
+    // Fails on timing crutches (fixed waits, raised timeouts/retries, unconditional skips) that the
+    // branch adds to tests. Reads the diff only, so it runs first: a failure costs seconds.
+    timingStep({ when: ['unit', 'e2e', 'pipeline', 'towers'] }),
     { label: 'dataset', run: 'npx tsx scripts/dataset-version.ts --check', when: ['dataset'] },
     { label: 'format', run: 'npx prettier --check .', when: ['format'], supersededBy: ['lint'] },
     { label: 'lint', run: 'npm run lint', when: ['lint'] },
@@ -370,9 +373,6 @@ export default defineConfig({
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
     // The ceiling also allows for a small core allowance, as little as one Playwright worker.
     { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 40 * 60_000 }), holds: [previewPort] },
-    // Fails on timing crutches (fixed waits, raised timeouts/retries, unconditional skips) that the
-    // branch adds to tests. Reads the diff only; runs no tests.
-    timingStep({ when: ['unit', 'e2e', 'pipeline', 'towers'] }),
     { label: 'lint:workflows', run: 'npm run lint:workflows', when: ['workflows'] }
   ],
   // Retried-then-passed tests become `flake` issues; the third occurrence fails signoff.
