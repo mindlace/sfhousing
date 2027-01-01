@@ -13,7 +13,7 @@
       "why": "the points give the parapet's top and outer face, not its inner face exactly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51430.347,25812.551],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51431.826,25812.025],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-30.3,-16.2,30.8,16.2]},{"z":11.25},{"z":11.25,"rect":[-30.3,-16.2,30.8,16.2],"holes":[[[-29.9,-15.8],[30.4,-15.8],[30.4,15.8],[-29.9,15.8]]]},{"z":12.3}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d536d63519ac6c69c6028f01c7216fce9e20ac6ee7d809002cd99d5daa8d4e62",
-      "today": "92901a265c036411dccdbb1e601fcd865bd2e509420b24bfc1195defc2416125",
-      "points": "e53545fed47ce0bc07ead36b0c272a2f25a6fac76dab93bc854d63b81b8e0c32",
+      "shape": "b37fd6bdc2c32c2747a2e362a5497c817b3ecfe677d4eb759561b69fa2b91164",
+      "today": "986a18c97241d86cd4ccbe16f9ac91b71ff16620ea4a771cf4b1b70dfd952e33",
+      "points": "3b17a330d0e34af4aba51cc3d66abec78317fb263091afaf80c52f2f2e8438fb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 189871,
+    "points": 193548,
     "trees": null,
     "today": {
-      "wallM": 0.213,
-      "roofM": 0.187,
-      "triangles": 144
+      "wallM": 0.223,
+      "roofM": 0.196,
+      "triangles": 142
     },
     "model": {
-      "wallM": 0.124,
-      "roofM": 0.101,
+      "wallM": 0.146,
+      "roofM": 0.105,
       "triangles": 68
     }
   }

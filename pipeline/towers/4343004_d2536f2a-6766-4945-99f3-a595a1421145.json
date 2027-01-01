@@ -18,7 +18,7 @@
       "why": "It stands inside this footprint, on the line shared with the taller shed beside it; the points do not say whose it is."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52408.4,23684.166],"angle":23},
+  "frame": {"crs":"EPSG:7131","origin":[52408.347,23684.033],"angle":23},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-15.5,-39.3,15.4,40.2]},{"z":6.15},{"z":7.5,"rect":[-0.25,-39.3,-0.15,40.2]}]},
@@ -28,21 +28,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "61db44dfa00ec989711b4c14ebe7a994c756ee574353a09375156a518ae899b4",
-      "today": "9e481e35aae200930401aef82996c855fb66454e107b75a2c14af2d0ec2289fb",
-      "points": "8124b661711038c270be6c169bd610fadaf4feba9c08a77047be5fadd4e785a4",
+      "shape": "6d41656f99173b3d21a5415cd01c3a03ffd0c998ff8ad60ce6629f2f17b7ac8d",
+      "today": "f018fe4eed4b7ac4fbc02b5715b639751c04e71edf1c7992c1ef96e759780e7a",
+      "points": "70131ea707b0ac022610a0f4934080676c80e72d2fba883626f97869b397e060",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 241466,
+    "points": 240734,
     "trees": null,
     "today": {
-      "wallM": 0.311,
-      "roofM": 0.358,
-      "triangles": 40
+      "wallM": 0.312,
+      "roofM": 0.352,
+      "triangles": 24
     },
     "model": {
-      "wallM": 0.11,
-      "roofM": 0.118,
+      "wallM": 0.106,
+      "roofM": 0.112,
       "triangles": 44
     }
   }

@@ -42,11 +42,14 @@ beforeAll(async () => {
     'bid, ground_m',
     'ground_m IS NOT NULL'
   );
-  rows = roofs.map((r) => ({
-    bid: r.bid as string,
-    ground_m: r.ground_m as number,
-    rings: rings.get(r.bid as string)!
-  }));
+  // Overture has none of the building only the City has
+  rows = roofs
+    .filter((r) => rings.has(r.bid as string))
+    .map((r) => ({
+      bid: r.bid as string,
+      ground_m: r.ground_m as number,
+      rings: rings.get(r.bid as string)!
+    }));
 });
 
 describe('the mini ground', () => {

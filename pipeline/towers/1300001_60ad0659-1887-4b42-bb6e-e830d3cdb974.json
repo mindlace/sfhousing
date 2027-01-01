@@ -28,7 +28,7 @@
       "why": "The points show its roof and some ground under it; how far it is closed is not known."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47989.69,29760.438],"angle":-40},
+  "frame": {"crs":"EPSG:7131","origin":[47991.289,29760.05],"angle":-40},
   "shape": {
     "solids": [
       {"name":"west part","levels":[{"z":0,"outline":[[-29.8,-11.431],[10.45,-11.254],[10.352,10.946],[-29.898,10.769]]},{"z":3.46},{"z":4.05,"outline":[[-29.808,-9.761],[10.442,-9.584],[10.352,10.946],[-29.898,10.769]]},{"z":7.645,"outline":[[-29.852,0.429],[10.398,0.606],[10.397,0.706],[-29.853,0.529]]}]},
@@ -39,16 +39,16 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e800f1d53649a6212dc4e38e65f9664a2f6b2593ede7decc5e5ccaf11a7152d8",
-      "today": "bbf65fb96a84b4ee5f9ab343ff87bae1aafbf5fd56b5f66f4518718a3bcdbe1b",
-      "points": "61201107243c77017974ec865596f8d96aed19fa4b944997b641b467839474d5",
+      "shape": "1ff324e654c8f238ec5657e4e4d8990f276bdb6d85dd5527eac12bdeab8858e3",
+      "today": "208a6ee0d572329090a11f0fbae0c7632a92b43cdcfe7caf8997bbc63273c83f",
+      "points": "2431aa883b8dbb45c8760f8cd75a86142be71570d5e9bf5e5d0a5408862e303f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 134702,
     "trees": null,
     "today": {
-      "wallM": 0.263,
-      "roofM": 0.054,
+      "wallM": 0.27,
+      "roofM": 0.051,
       "triangles": 56
     },
     "model": {

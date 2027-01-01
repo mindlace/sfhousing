@@ -7,9 +7,18 @@ import type { GroupName } from '../groups/declare/types';
 import { groupKey } from '../lib/group-key';
 import { importClosure, treeReader, type ReadFile } from '../lib/import-closure';
 import { canonicalJson, readLock, type Lock } from '../lib/lock';
+import { MINI } from './helpers';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
-const lock = readLock(join(REPO_ROOT, 'pipeline/sources.lock.json'));
+/** The live lock with the mini's house fronts: the live one may have none, and a key counts them. */
+const lock: Lock = {
+  sources: [
+    ...readLock(join(REPO_ROOT, 'pipeline/sources.lock.json')).sources.filter(
+      (s) => s.id !== 'building-fronts'
+    ),
+    ...readLock(join(MINI, 'sources.lock.json')).sources.filter((s) => s.id === 'building-fronts')
+  ].sort((a, b) => (a.id < b.id ? -1 : 1))
+};
 const tree = treeReader(REPO_ROOT);
 const anyShape = readdirSync(join(REPO_ROOT, 'pipeline/towers')).filter((f) =>
   f.endsWith('.json')

@@ -558,12 +558,12 @@ describe('fixture-0 scenario known answers (spec §4.11, with rulings)', () => {
     expect(counts['scenario.height.dbl_non_r4']).toBe(2);
   });
 
-  it('the RA1 mask: no-row lots 9, 12 and 13 are 95, lots 7 and 19 (no roll floor area) are 64', () => {
+  it('the RA1 mask: no-row lots 9, 12 and 13 are 95, lots 7 and 19 have no roll floor area', () => {
     for (const n of [9, 12, 13]) expect(L(n).imputed, `lot ${n}`).toBe(95);
     for (const id of ['3512020', '3512022', '3512023', '3512024', '3513001'])
       expect(row(id).imputed, id).toBe(95);
     expect(row('3512021').imputed, 'lot 21').toBe(64);
-    expect(L(7).imputed).toBe(64);
+    expect(L(7).imputed, 'lot 7').toBe(66);
     expect(L(19).imputed, 'lot 19').toBe(64);
     expect(L(11).imputed).toBe(4);
     expect(L(3).imputed).toBe(8);
@@ -579,8 +579,9 @@ describe('fixture-0 scenario known answers (spec §4.11, with rulings)', () => {
     }).toEqual({
       // The no-row counts each gain lots 20 and 22-25 (no roll row).
       year_built: 8,
-      // + lot 15, whose only building (bbay, h=6, in its water part) gives 2 stories (bit 1).
-      existing_stories: 9,
+      // + lot 15, whose only building (bbay, h=6, in its water part) gives 2 stories (bit 1), and
+      // lot 7, whose building only the City has.
+      existing_stories: 10,
       improvement_share: 9,
       existing_units: 9,
       no_roll: 8,
@@ -609,7 +610,7 @@ describe('fixture-0 scenario known answers (spec §4.11, with rulings)', () => {
       'sd.features.no-building': [0, 37],
       'sd.features.share-median': [2, 28],
       // Lot 15 (0 stories on the roll) takes 2 stories from bbay in both roll years.
-      'sd.features.stories-height': [2, 37],
+      'sd.features.stories-height': [4, 37],
       'sd.features.vacant-share': [0, 38],
       'sd.features.vacant-year-built': [0, 38],
       'sd.features.year-built-median': [0, 28],
@@ -923,7 +924,7 @@ describe('fixture-0 project records report (project-records spec §4.9)', () => 
       createHash('sha256')
         .update(readFileSync(join(e2e, 'scenarios/fzp/parcels.bin')))
         .digest('hex')
-    ).toBe('5a493cf3ef5bdcf0a351d0a047555bff1123e036fe776f6b66eb85398bf900c3');
+    ).toBe('fc448f28cbdb14058afab83132355188258ffbe8ba1dddcbcd0b0b767c0ffe12');
   });
 
   it('fixture-0 has no less-cars output', () => {

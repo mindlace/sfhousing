@@ -40,7 +40,7 @@
       "why": "the points show only their fronts"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53033.526,28507.265],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[53034.462,28506.31],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"ground floor","levels":[{"z":0,"outline":[[-19.6,-23.3],[20.95,-23.3],[20.95,-17.9],[21.97,-17.9],[21.97,24],[-19.6,24]]},{"z":7}]},
@@ -93,17 +93,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "af37c7cbe7c231af7215e90a871b944948efd4641f443916933b883d0ce8bf3c",
-      "today": "33889d71c80b0904221106cf845382e4812c3eb86f791193cb9ccaf0dbaff6e4",
-      "points": "d9e6dfff43c620c4376cd774c8b30311f4d6cdf58277df889dbeb361ca4d252a",
+      "shape": "9f5b0a25887ccc3c28b6bd51c7498a7d9ae9f2d2cf4a0d40c752d00618da9687",
+      "today": "fe5b20914ca376a4a9e01a7fbb5554e09b55eb3aa68bc97e7349758a6bd346ef",
+      "points": "9821c930292b9cc9169c88307352b22216d96c7e2a7c11c5235d04a7eb501c17",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 395540,
     "trees": null,
     "today": {
-      "wallM": 0.28,
-      "roofM": 0.431,
-      "triangles": 1232
+      "wallM": 0.275,
+      "roofM": 0.43,
+      "triangles": 1298
     },
     "model": {
       "wallM": 0.167,

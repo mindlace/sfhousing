@@ -18,7 +18,7 @@
       "why": "the points are few under it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45619.121,27471.268],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[45619.437,27471.579],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-12.95,7.5],[11.9,7.5],[11.9,16],[-4,16],[-4,14.55],[-12.95,14.55]]},{"z":3.94}]},
@@ -47,21 +47,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e443300f323045a02ff838b3e82c275f09e8e5da370211dae44c051882ad6823",
-      "today": "4a759e028af43ae6ecac24eabebc5c8cc8d2c493400d76d0c503b62c1791ac75",
-      "points": "31e6a8ee7aea8ca77b3fa4173883f11f80e287049e14b2fe85cf9df23fe34f99",
+      "shape": "a0f2577bea96f97bd878f2a1408a10594dc384bd80a2674e1f93e267083a4cc3",
+      "today": "622aa39b0b270919a1999332788f2ff2fa3a488dcb2ab74eb608b02db6d1f984",
+      "points": "04550f51836ac808cae407d2fec8e3ad46c47c4817a8571125b39e8c01a33f24",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 98289,
+    "points": 98776,
     "trees": null,
     "today": {
-      "wallM": 0.291,
-      "roofM": 0.31,
-      "triangles": 454
+      "wallM": 0.22,
+      "roofM": 0.314,
+      "triangles": 482
     },
     "model": {
       "wallM": 0.147,
-      "roofM": 0.136,
+      "roofM": 0.138,
       "triangles": 332
     }
   }

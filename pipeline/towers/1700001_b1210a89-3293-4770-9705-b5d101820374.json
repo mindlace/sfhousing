@@ -19,7 +19,7 @@
       "why": "the points show the ground floor openings only as gaps"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[42694.79,26162.282],"angle":5.3},
+  "frame": {"crs":"EPSG:7131","origin":[42695.935,26162.112],"angle":5.3},
   "shape": {
     "solids": [
       {"name":"walls","box":[-8.5,-15.9,0,8.5,15.8,6.9]},
@@ -28,19 +28,33 @@
       {"name":"roof dormer north","levels":[{"z":7,"rect":[-0.1,2.3,5,4.7]},{"z":10.12},{"z":10.67,"rect":[-0.1,3.45,5,3.55]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c730e9adaacfff1a4c2a205978ec4beb8dfb5e93414ff48769279aa44a9574d0",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "6feb88b5f707cf3c1bc56436b274486c697cee7e0da09aaaea99a25faecf2f58"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "ca73cf592fb084b142b4f7644843081938789c53ef6002655e643a1886e4c280",
-      "today": "1dd271da4cbd87dd8b9af38338fd9d425f42615878bb9a8c32773b7c73c2aedb",
-      "points": "1ec100b36f9a5e6d6f270f8d90c066fea8e34880c508e3862c69db167a85aac6",
+      "shape": "c730e9adaacfff1a4c2a205978ec4beb8dfb5e93414ff48769279aa44a9574d0",
+      "today": "fa6fb64f6152c39ecd65f333784d7bb90bbb81d54eb30c224cc61f9cd3abe31f",
+      "points": "6feb88b5f707cf3c1bc56436b274486c697cee7e0da09aaaea99a25faecf2f58",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 66223,
+    "points": 66246,
     "trees": null,
     "today": {
-      "wallM": 0.4,
-      "roofM": 0.108,
-      "triangles": 60
+      "wallM": 0.443,
+      "roofM": 0.095,
+      "triangles": 74
     },
     "model": {
       "wallM": 0.278,

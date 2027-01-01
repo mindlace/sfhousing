@@ -23,7 +23,7 @@
       "why": "only its top is in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49006.178,27972.109],"angle":9.5},
+  "frame": {"crs":"EPSG:7131","origin":[49006.33,27972.611],"angle":9.5},
   "shape": {
     "solids": [
       {"name":"street wing","levels":[{"z":0,"outline":[[4.5,-30.1],[15.7,-30.1],[15.7,15.4],[4.5,15.4],[4.5,13.9],[-0.8,13.9],[-0.8,2],[4.5,2]]},{"z":10.8}]},
@@ -42,21 +42,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b7fa13bd5898229541873c427e63081312393c5071659d301861b2c669734197",
-      "today": "a5c13a38d68b6e63a69ef786039f04705f1b116fca50a4c6a1547c80be0844d3",
-      "points": "7002646a47068909005e3bef061c027cc276304f97d64b17007ca88ee33d50c9",
+      "shape": "4f2b094d1f565e01ae72d6b7fbb4f91e0847ea3a237cfe5fdb55ce7fe68a9038",
+      "today": "d896e2cf35d28992479a3fb9735d972037bdd25ebe79c9ea097f067168792772",
+      "points": "c9d58d14dbb3ba49f08c44c2836b53f8a2ef3bb49e32086b473d2e3d2e3ab9ef",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 122888,
+    "points": 119401,
     "trees": null,
     "today": {
-      "wallM": 0.395,
-      "roofM": 0.624,
-      "triangles": 162
+      "wallM": 0.247,
+      "roofM": 0.302,
+      "triangles": 462
     },
     "model": {
-      "wallM": 0.195,
-      "roofM": 0.367,
+      "wallM": 0.189,
+      "roofM": 0.29,
       "triangles": 194
     }
   }

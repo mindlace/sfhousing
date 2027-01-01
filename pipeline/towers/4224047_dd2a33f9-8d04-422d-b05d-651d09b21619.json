@@ -13,30 +13,30 @@
       "why": "The points show only the top of the eave."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52988.806,24369.466],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[52988.338,24369.924],"angle":4.3},
   "shape": {
     "solids": [
-      {"name":"walls","box":[-15.3,-8.9,0,15.2,9.2,11.2]},
-      {"name":"roof","levels":[{"z":11,"outline":[[-15.6,-8.9],[15.45,-8.9],[15.45,9.2],[-15.6,9.2]]},{"z":11.3},{"z":12.6,"outline":[[-0.05,-8.9],[0.05,-8.9],[0.05,9.2],[-0.05,9.2]]}]}
+      {"name":"walls","box":[-15.3,-8.9,0,15.2,9.2,11.18]},
+      {"name":"roof","levels":[{"z":10.98,"outline":[[-15.6,-8.9],[15.45,-8.9],[15.45,9.2],[-15.6,9.2]]},{"z":11.28},{"z":12.58,"outline":[[-0.05,-8.9],[0.05,-8.9],[0.05,9.2],[-0.05,9.2]]}]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "2a9620d22086a8fcd76f401968f7df0e84d6b708f196a9fe5f70a1d2ce674fa1",
-      "today": "0b05e29ac20413134ff4cb982923d06e853897bf5c7d84dc7c63a164ab4aea49",
-      "points": "2192521083ef084a8f756d77d3aadc6c74a73a582a26bcb8e9bd232f2d6616b0",
+      "shape": "c359ada93b8d549cdcfd4f483d93dc882db02591a46671d93919675d17b2b3bf",
+      "today": "e43fd9dc77ca49608046d1c76783fa98e833254b61998c0cdfececdf43208f55",
+      "points": "8ec0ac278cb92a48c8b8384949166646cb348f7853262c34d7a67956a386af4b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 42178,
+    "points": 42175,
     "trees": null,
     "today": {
-      "wallM": 0.162,
-      "roofM": 0.192,
-      "triangles": 70
+      "wallM": 0.191,
+      "roofM": 0.121,
+      "triangles": 110
     },
     "model": {
-      "wallM": 0.113,
-      "roofM": 0.179,
+      "wallM": 0.11,
+      "roofM": 0.114,
       "triangles": 36
     }
   }

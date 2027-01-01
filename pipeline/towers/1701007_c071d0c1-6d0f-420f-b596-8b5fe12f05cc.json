@@ -13,7 +13,7 @@
       "why": "the points show its top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[42757.538,25390.61],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[42757.681,25391.066],"angle":3.2},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-5.5,-29.9],[6,-29.9],[6,31.3],[-1.4,31.3],[-1.4,28.2],[-6.2,28.2],[-6.2,-21],[-5.5,-21]]},{"z":8.72}]},
@@ -23,23 +23,37 @@
       {"name":"roof edge past the south wall","box":[-5.6,-30.4,8.42,6.7,-27.4,8.72]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "91c1368396f06d2b9012768019377527af1d8a8bbaae5551b9623345cc56526c",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "815db3976681481fef49f5591d0e14034e3c9dec2899105209062e9a2c0647aa"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "784751e737529cf109a179be4fad80846378ab970d233504d516e26e3d691c15",
-      "today": "a8ff6e95b77966e3a7201b6cef94a4e765813b1a93e88cade3d2bc1c9c39db03",
-      "points": "4fc76f9ec878b59ee00e19cc92ba6ae81440137cad80051cb7b0c2a9095d56db",
+      "shape": "91c1368396f06d2b9012768019377527af1d8a8bbaae5551b9623345cc56526c",
+      "today": "0edd678812f506e15ebc8b0b827160dee37ab7763fc27fd59a1ceaf03126b8bb",
+      "points": "815db3976681481fef49f5591d0e14034e3c9dec2899105209062e9a2c0647aa",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 85559,
+    "points": 85390,
     "trees": null,
     "today": {
-      "wallM": 0.186,
-      "roofM": 0.06,
-      "triangles": 176
+      "wallM": 0.215,
+      "roofM": 0.053,
+      "triangles": 152
     },
     "model": {
       "wallM": 0.163,
-      "roofM": 0.056,
+      "roofM": 0.055,
       "triangles": 88
     }
   }

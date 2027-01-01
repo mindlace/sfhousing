@@ -2,7 +2,16 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { openDuck } from '../../pipeline/lib/duck';
 import type { Lock, LockEntry } from '../../pipeline/lib/lock';
+import {
+  OUTLINES_FILES,
+  OUTLINES_ID,
+  outlinesInputsOf,
+  outlinesUpstreamVersion
+} from '../../pipeline/lib/outlines/artifact';
+import { answersNow } from '../../pipeline/lib/outlines/gate';
+import { OUTLINES_COLUMNS } from '../../pipeline/lib/outlines/mapped';
 import { rasterize } from '../geom/grid';
 import { area, boundsNear, boundsOf, intersect, region } from '../geom/rings';
 import { CannotRun } from '../lib/cannot-run';
@@ -12,7 +21,7 @@ import { DETAIL, boxesToMassing } from '../geom/massing';
 import { writeJsonGz } from '../lib/gz';
 import { podiumTower, courtBuilding, cornerLot, skewLot, slab } from '../test/fixtures';
 import { buildPopulation, loadPopulation, populationDir, populationKey, tableOf } from './build';
-import { POPULATION_SOURCES } from './sources';
+import { loadFootprints, POPULATION_SOURCES } from './sources';
 import { BANDS, type RealBuilding } from './types';
 
 const hex = (c: string) => c.repeat(64);
@@ -35,12 +44,19 @@ function entry(id: string, shas: string[]): LockEntry {
   };
 }
 
-const lockWith = (change: Record<string, string[]> = {}): Lock => ({
-  sources: [
-    ...POPULATION_SOURCES.map((id, i) => entry(id, change[id] ?? [hex(String(i))])),
-    entry('datasf-streets', change['datasf-streets'] ?? [hex('f')])
-  ]
-});
+/** The entries of the population's sources, the outlines recorded as chosen from them. */
+function lockWith(change: Record<string, string[]> = {}): Lock {
+  const lock: Lock = {
+    sources: [
+      ...POPULATION_SOURCES.map((id, i) => entry(id, change[id] ?? [hex(String(i))])),
+      entry('datasf-streets', change['datasf-streets'] ?? [hex('f')])
+    ]
+  };
+  const inputs = outlinesInputsOf(lock, null, answersNow(false), hex('c'));
+  for (const e of lock.sources)
+    if (e.id === OUTLINES_ID) e.upstreamVersion = outlinesUpstreamVersion(inputs);
+  return lock;
+}
 
 describe('the population key', () => {
   it("keys the population by the sources' sha256 and the rules version", () => {
@@ -49,6 +65,7 @@ describe('the population key', () => {
     expect(populationKey(lockWith(), 1)).toBe(key);
     expect(populationKey(lockWith({ 'datasf-parcels': [hex('a')] }), 1)).not.toBe(key);
     expect(populationKey(lockWith({ 'building-boxes': [hex('5'), hex('b')] }), 1)).not.toBe(key);
+    expect(populationKey(lockWith({ [OUTLINES_ID]: [hex('d')] }), 1)).not.toBe(key);
     expect(populationKey(lockWith(), 2)).not.toBe(key);
     // another detail level gives another key
     expect(populationKey(lockWith(), 1, 'flat-1m-5m2')).not.toBe(key);
@@ -68,6 +85,56 @@ describe('building the population', () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  const refusalOf = async (lock: Lock): Promise<unknown> => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-population-'));
+    dirs.push(dir);
+    const lockPath = join(dir, 'sources.lock.json');
+    writeFileSync(lockPath, JSON.stringify(lock));
+    return buildPopulation({ rawDir: dir, lockPath, cacheDir: join(dir, 'cache') }).catch((e) => e);
+  };
+
+  it('refuses a lock with no outlines, naming the command', async () => {
+    const lock = lockWith();
+    lock.sources = lock.sources.filter((s) => s.id !== OUTLINES_ID);
+    const refusal = await refusalOf(lock);
+    expect(refusal).toBeInstanceOf(CannotRun);
+    expect(String(refusal)).toContain(
+      'no building-outlines in the lock: run npm run pipeline -- outlines'
+    );
+  });
+
+  it('refuses outlines made from other sources', async () => {
+    const lock = lockWith();
+    lock.sources.push(entry('overture-buildings', [hex('e')]));
+    const refusal = await refusalOf(lock);
+    expect(refusal).toBeInstanceOf(CannotRun);
+    expect(String(refusal)).toMatch(/derived from overture-buildings .* pipeline -- outlines$/);
+  });
+
+  it('takes the placed outlines as footprints, none for a building taken off', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'massing-population-'));
+    dirs.push(dir);
+    const db = await openDuck();
+    try {
+      const square = 'POLYGON((10 20, 14 20, 14 23, 10 23, 10 20))';
+      await db.run(`CREATE TABLE made(${OUTLINES_COLUMNS});
+        INSERT INTO made (bid, source, geom) VALUES
+          ('kept', 'city', ST_AsWKB(ST_GeomFromText('${square}'))::BLOB),
+          ('off', 'none', NULL);
+        COPY made TO '${join(dir, hex('7'))}' (FORMAT parquet)`);
+      const outlines = entry(OUTLINES_ID, [hex('7')]);
+      outlines.files[0].name = OUTLINES_FILES.outlines;
+      await loadFootprints(db, { sources: [outlines] }, dir);
+      const rows = await db.all<{ bid: string; x0: number; y0: number; m2: number }>(
+        `SELECT bid, ST_XMin(geom) AS x0, ST_YMin(geom) AS y0, ST_Area(geom) AS m2
+         FROM footprints ORDER BY bid`
+      );
+      expect(rows).toEqual([{ bid: 'kept', x0: 10, y0: 20, m2: 12 }]);
+    } finally {
+      await db.close();
+    }
   });
 
   it('refuses a raw file that does not match the lock', async () => {

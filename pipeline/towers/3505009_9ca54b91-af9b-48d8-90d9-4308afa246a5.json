@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "9ca54b91-af9b-48d8-90d9-4308afa246a5",
-  "lots": ["3505009","3505023","3505024","3505041","3505054","3505084"],
+  "lots": ["3505009","3505084"],
   "name": {"text":"Chorus","source":"https://www.openstreetmap.org/way/939462517"},
   "sources": [
     "LiDAR",
@@ -45,7 +45,7 @@
       "why": "the canopy hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50701.028,26555.458],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[50702.095,26554.7],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"tower ground floor","levels":[{"z":0,"outline":[[7.6,-20.2],[35.2,-20.2],[35.2,8],[12.5,8],[12.5,4],[7.6,4]]},{"z":9.4}]},
@@ -212,28 +212,28 @@
       }
     ],
     "hashes": {
-      "shape": "d28573c61e919fda278e5a5160d2704a53229c7829e3b5a1aceaca7c0cc3dc27",
+      "shape": "3863f909b5fdbe280c8ee625d7e568bdd99ef61bdd194402ed8d4f3726bc878a",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e066a6ea9280a63419d478171c2d60bc7027a328d15a55d5a4880ab588de667b"
+      "points": "53d83fb83dcdbaf5e6ad3df8f1b3ac9bf5ecad549c0a97971cd669548e87d062"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "d28573c61e919fda278e5a5160d2704a53229c7829e3b5a1aceaca7c0cc3dc27",
-      "today": "3f0529a9f48391d23755b12e38ace07292a5d4308f647cc4ae91a071a9d0cc94",
-      "points": "e066a6ea9280a63419d478171c2d60bc7027a328d15a55d5a4880ab588de667b",
+      "shape": "3863f909b5fdbe280c8ee625d7e568bdd99ef61bdd194402ed8d4f3726bc878a",
+      "today": "41e02fba6f0c9adc8e258d02a184ae4d0ed2aa6a032bf97448c6512cafb6bde1",
+      "points": "53d83fb83dcdbaf5e6ad3df8f1b3ac9bf5ecad549c0a97971cd669548e87d062",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 405510,
+    "points": 409223,
     "trees": null,
     "today": {
-      "wallM": 1.624,
-      "roofM": 2.287,
-      "triangles": 732
+      "wallM": 1.583,
+      "roofM": 2.316,
+      "triangles": 746
     },
     "model": {
-      "wallM": 0.175,
-      "roofM": 0.425,
+      "wallM": 0.179,
+      "roofM": 0.434,
       "triangles": 2762
     }
   }

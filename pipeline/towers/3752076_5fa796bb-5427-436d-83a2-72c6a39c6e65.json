@@ -33,52 +33,34 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-25",
-    "why": "accepted before there was a review",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "whose",
-        "areaM2": 10.44,
-        "bounds": [
-          2.18,
-          22.6,
-          6.68,
-          25.6
-        ],
-        "named": {
-          "share": 0.79,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [],
     "hashes": {
       "shape": "0b3bd9b403ff139a2750f9a6add7806f837c0455998eddcbcebd033546c17873",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "31ce220451226790897cdd948d22ea561cfddac94165469f12c2d65dd462f296"
+      "points": "effb4ccdc9eec38777bb88cc2ebb9cae6157f3a3cb2259ec8998558144b4b19b"
     }
   },
   "comparison": {
     "hashes": {
       "shape": "0b3bd9b403ff139a2750f9a6add7806f837c0455998eddcbcebd033546c17873",
-      "today": "35e0813bbd7d77002a0bfa730e0f8126980c7a1dbd748a106580d78a73cd9fd4",
-      "points": "31ce220451226790897cdd948d22ea561cfddac94165469f12c2d65dd462f296",
-      "trees": "1463b475f1d3c799cccee9999d24239cafed612bae7f20aef40182384d21b289"
+      "today": "a5139a9fc51330375bafcecaf7a98da313fa663bb712bd22d7f9e2d60c56c268",
+      "points": "effb4ccdc9eec38777bb88cc2ebb9cae6157f3a3cb2259ec8998558144b4b19b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 52464,
-    "trees": {
-      "places": 1,
-      "points": 1221
-    },
+    "points": 59369,
+    "trees": null,
     "today": {
-      "wallM": 0.288,
-      "roofM": 0.209,
-      "triangles": 236
+      "wallM": 0.433,
+      "roofM": 0.341,
+      "triangles": 436
     },
     "model": {
-      "wallM": 0.229,
-      "roofM": 0.161,
+      "wallM": 0.58,
+      "roofM": 0.372,
       "triangles": 166
     }
   }

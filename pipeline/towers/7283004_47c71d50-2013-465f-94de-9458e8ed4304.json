@@ -18,34 +18,66 @@
       "why": "too thin for the points to settle"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43488.264,21841.999],"angle":26.3},
+  "frame": {"crs":"EPSG:7131","origin":[43488.264,21842.239],"angle":26.3},
   "shape": {
     "solids": [
-      {"name":"low wing walls","levels":[{"z":0,"outline":[[-19.3,-8],[0,-8],[0,8.5],[-19.3,8.5]]},{"z":4}]},
-      {"name":"low wing roof","levels":[{"z":3.5,"outline":[[-19.95,-8.6],[0,-8.6],[0,9.1],[-19.95,9.1]]},{"z":3.76},{"z":6.7,"outline":[[-11.2,0.2],[0,0.2],[0,0.3],[-11.2,0.3]]}]},
-      {"name":"high wing walls","levels":[{"z":0,"outline":[[-0.3,-8],[21.9,-8],[21.9,8.5],[-0.3,8.5]]},{"z":7.4}]},
-      {"name":"high wing roof","levels":[{"z":6.95,"outline":[[-1.1,-8.6],[22.5,-8.6],[22.5,9.1],[-1.1,9.1]]},{"z":7.22},{"z":10.1,"outline":[[7.5,0.2],[14,0.2],[14,0.3],[7.5,0.3]]}]},
-      {"name":"lantern walls","levels":[{"z":5,"outline":[[-2,-4.8],[1.9,-4.8],[1.9,0.9],[-2,0.9]]},{"z":8.7}]},
-      {"name":"lantern roof","levels":[{"z":8.4,"outline":[[-2.65,-5.4],[2.5,-5.4],[2.5,1.5],[-2.65,1.5]]},{"z":8.65},{"z":9.95,"outline":[[-0.1,-3.1],[0,-3.1],[0,-0.8],[-0.1,-0.8]]}]}
+      {"name":"low wing walls","levels":[{"z":0,"outline":[[-19.3,-8],[0,-8],[0,8.5],[-19.3,8.5]]},{"z":4.02}]},
+      {"name":"low wing roof","levels":[{"z":3.52,"outline":[[-19.95,-8.6],[0,-8.6],[0,9.1],[-19.95,9.1]]},{"z":3.78},{"z":6.72,"outline":[[-11.2,0.2],[0,0.2],[0,0.3],[-11.2,0.3]]}]},
+      {"name":"high wing walls","levels":[{"z":0,"outline":[[-0.3,-8],[21.9,-8],[21.9,8.5],[-0.3,8.5]]},{"z":7.42}]},
+      {"name":"high wing roof","levels":[{"z":6.97,"outline":[[-1.1,-8.6],[22.5,-8.6],[22.5,9.1],[-1.1,9.1]]},{"z":7.24},{"z":10.12,"outline":[[7.5,0.2],[14,0.2],[14,0.3],[7.5,0.3]]}]},
+      {"name":"lantern walls","levels":[{"z":5.02,"outline":[[-2,-4.8],[1.9,-4.8],[1.9,0.9],[-2,0.9]]},{"z":8.72}]},
+      {"name":"lantern roof","levels":[{"z":8.42,"outline":[[-2.65,-5.4],[2.5,-5.4],[2.5,1.5],[-2.65,1.5]]},{"z":8.67},{"z":9.97,"outline":[[-0.1,-3.1],[0,-3.1],[0,-0.8],[-0.1,-0.8]]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The two stepped hipped tile roofs and the small hipped lantern between them stand as the points and both photos show them; patch 1 is the tree at the east end. Today's shape has flat roofs and a wall that is only the garden walk.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 17.94,
+        "bounds": [
+          21,
+          -9.24,
+          23.25,
+          -1.1
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.96
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "dbd0559f504e7f2750db9c24047bcc80382a4a1253d0d748b40659ba647121fa",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2843f043328a4a1d84e5622f1f584766779c4b85d69db68844901943c9cb5a01"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "31aa734a6ae4ac6888b4ab3f7efb23e69ac052a88335d8add09301adcfa5cedb",
-      "today": "5dc47cf4687ae634191b36690249c3f17aefb22313119324a6d1de8a1445df34",
-      "points": "b030e30fe3b6a4fde205fa62d54b1c35bba406212fcec214789590cc013a5b93",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "shape": "dbd0559f504e7f2750db9c24047bcc80382a4a1253d0d748b40659ba647121fa",
+      "today": "320bd7e9600925b341a125da3dbcfa700f0ed1a4e806bbdf0493c5afafba72ea",
+      "points": "2843f043328a4a1d84e5622f1f584766779c4b85d69db68844901943c9cb5a01",
+      "trees": "77cb52d849c4ed5b768cde2ce726c334a607975649e575f275189ac0c550ba7e"
     },
-    "points": 66628,
-    "trees": null,
+    "points": 63372,
+    "trees": {
+      "places": 1,
+      "points": 2565
+    },
     "today": {
-      "wallM": 2.323,
-      "roofM": 0.198,
-      "triangles": 342
+      "wallM": 0.466,
+      "roofM": 0.606,
+      "triangles": 312
     },
     "model": {
-      "wallM": 2.292,
-      "roofM": 0.189,
+      "wallM": 0.336,
+      "roofM": 0.09,
       "triangles": 164
     }
   }

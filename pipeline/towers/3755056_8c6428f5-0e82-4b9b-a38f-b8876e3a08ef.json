@@ -13,7 +13,7 @@
       "why": "the neighbours hide them from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51576.15,26758.881],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51577.39,26758.561],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-18.5,-14.9],[18.1,-14.9],[18.1,14.9],[-18.5,14.9]]},{"z":9.6},{"z":9.6,"outline":[[-18,-14.7],[18,-14.7],[18,14.7],[-18,14.7]]},{"z":10.8,"outline":[[-14.9,-11.76],[15.1,-11.76],[15.1,11.76],[-14.9,11.76]]},{"z":12.4,"outline":[[-10.9,-7.84],[15.1,-7.84],[15.1,7.84],[-10.9,7.84]]},{"z":15.6,"outline":[[-10.9,-0.05],[15.1,-0.05],[15.1,0.05],[-10.9,0.05]]}]},
@@ -22,21 +22,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "81cb07a7961c276e8717af17875930d618bf8b186c9dc54f0cac06bd7ae88ea6",
-      "today": "bbeff0253d025d8b16253b343c425832f7fbac4e88e89ec222b10b9f07ff845e",
-      "points": "ab0afa70f7b4e4f70495c2b21be86839283b1c1bbeac658ad0f6abe33f8f9648",
+      "shape": "df3f54f7882cf95f616b9f3a2f2cec7f8456c25eb0c1debff1d7730a7fd75232",
+      "today": "b7de636d5033988ffb558c3076a1d6b2cefb5a07e260bbe0f435f83a566e4639",
+      "points": "278e443f7defb0174227e4ce878271415daf4aa85f78133019c9fed2e3f6b0c6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 98917,
+    "points": 99266,
     "trees": null,
     "today": {
-      "wallM": 0.374,
-      "roofM": 0.112,
-      "triangles": 134
+      "wallM": 0.203,
+      "roofM": 0.122,
+      "triangles": 170
     },
     "model": {
-      "wallM": 0.155,
-      "roofM": 0.088,
+      "wallM": 0.183,
+      "roofM": 0.1,
       "triangles": 52
     }
   }

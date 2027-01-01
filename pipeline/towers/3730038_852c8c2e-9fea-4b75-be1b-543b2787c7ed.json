@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "852c8c2e-9fea-4b75-be1b-543b2787c7ed",
-  "lots": ["3730038","3730039"],
+  "lots": ["3730038"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,7 +18,7 @@
       "why": "Few points fall below its roof, so whether it is open is not known."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51420.491,26918.658],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51421.173,26918.309],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-20.5,-10.9],[21.3,-10.9],[21.3,10.7],[-20.5,10.7]]},{"z":8.3}]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f4d53393b88cac524a0eda94ee24fe7a9b7c51c45cdf395e3b64306cbc5b8943",
-      "today": "770bae8bf59f244fb1aa868598cd0628cf9bd41854f2626f343bfb19163a58de",
-      "points": "1b30097d66d187eb0ec0071525d4c7fea2910080331aeb26e0188064225d1d9f",
+      "shape": "85a543787e11505d3230af68c4141bbda870a65ca8ffee98a3b06d2035fd2b0c",
+      "today": "98edad8892938df2f994aaec2472e5b4a252a25062f8201c1260173c582ecb81",
+      "points": "060b663780499be1a234f69a68dd8f873b3251895bc35d62c351559bb9cbb52c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 68898,
+    "points": 67113,
     "trees": null,
     "today": {
-      "wallM": 0.29,
-      "roofM": 0.199,
-      "triangles": 464
+      "wallM": 0.206,
+      "roofM": 0.252,
+      "triangles": 450
     },
     "model": {
-      "wallM": 0.181,
-      "roofM": 0.195,
+      "wallM": 0.202,
+      "roofM": 0.202,
       "triangles": 82
     }
   }

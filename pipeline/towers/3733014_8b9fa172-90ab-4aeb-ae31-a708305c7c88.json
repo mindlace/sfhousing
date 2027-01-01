@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "8b9fa172-90ab-4aeb-ae31-a708305c7c88",
-  "lots": ["3733014","3733105","3733148"],
+  "lots": ["3733014","3733093","3733105"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the units in the valley between the roofs are small and stand close together"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52240.269,27531.687],"angle":-44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52241.509,27531.367],"angle":-44.7},
   "shape": {
     "solids": [
       {"name":"hall","box":[-11.9,-15.1,0,12.7,15.6,4.8]},
@@ -31,21 +31,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b38d2ce09292f93cb2596fb6297d506ac9633a27e9fadc8a8103c84f847d5532",
-      "today": "d2eb61c85a172a967a7dc5af4267bae327d278cf5ea1eea899fc24f50f370cb2",
-      "points": "35387710b4dada7b2f508552a41f7e0d64aa4c79e333d136aefc3f5f545556c4",
+      "shape": "6ee9cffc391934645a8091d45abdff42f3945ae8dc7f695c9178ca7b7ac72167",
+      "today": "72e4e71c86d94030bee9bc664d84beead9bd58078505d6852b723f971a5e8a37",
+      "points": "2faf188dbf447f4402b4117a4fc93cf4b9f7635d75b975805b465317753b11f5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 79915,
+    "points": 78889,
     "trees": null,
     "today": {
-      "wallM": 0.292,
-      "roofM": 0.277,
-      "triangles": 526
+      "wallM": 0.213,
+      "roofM": 0.214,
+      "triangles": 550
     },
     "model": {
-      "wallM": 0.204,
-      "roofM": 0.224,
+      "wallM": 0.143,
+      "roofM": 0.195,
       "triangles": 542
     }
   }

@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { SOLIDS, TOWERS } from '../../solids-config.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
-import { entryHash } from '../lidar/artifact.js';
+import { OUTLINES_ID, sourceHash } from '../outlines/artifact.js';
 
 export const SOLIDS_ID = 'building-solids';
 export const SOLIDS_FILES = {
@@ -17,6 +17,7 @@ export const SOLIDS_FILES = {
 } as const;
 /** Inputs a solid sits on: a mismatch stops `build`. */
 export const SOLIDS_GATED = [
+  OUTLINES_ID,
   'building-boxes',
   'overture-buildings',
   'datasf-parcels',
@@ -37,7 +38,6 @@ const LIDAR_SOURCE = 'usgs-lidar-sf';
 export const SOLIDS_RECORDED = [
   ...SOLIDS_GATED,
   'overture-building-parts',
-  'datasf-footprints',
   'datasf-landuse-2023',
   'datasf-neighborhoods',
   LIDAR_SOURCE
@@ -46,14 +46,16 @@ export const SOLIDS_LICENSE = 'ODbL-1.0';
 export const SOLIDS_LABEL = 'Building solids (from the building boxes)';
 export const SOLIDS_HOMEPAGE = 'https://www.usgs.gov/3d-elevation-program';
 
-const SCHEMA = 'solids/3';
+const SCHEMA = 'solids/5';
 const HINT = 'run npm run pipeline -- solids';
 
 /** Full sha256 hex of every recorded input; '' = the source is absent from the lock. */
 export interface SolidsInputs {
-  schema: 1;
+  schema: 5;
   code: string;
   config: string;
+  /** `shapesHash` (lib/towers/shapes-hash.ts) of the hand-made shapes. */
+  shapes: string;
   sources: Record<string, string>;
 }
 
@@ -67,24 +69,28 @@ export function solidsConfigHash(): string {
 const entryOf = (lock: Lock, id: string): LockEntry | undefined =>
   lock.sources.find((s) => s.id === id);
 
-/** The inputs of a run on `lock`, the survey's hash from `lidarLock`. */
-export function solidsInputsOf(lock: Lock, lidarLock: Lock | null, code: string): SolidsInputs {
+/** The inputs of a run on `lock`, the survey's hash from `lidarLock`; `shapes`: `shapesHash`. */
+export function solidsInputsOf(
+  lock: Lock,
+  lidarLock: Lock | null,
+  code: string,
+  shapes: string
+): SolidsInputs {
   const sources: Record<string, string> = {};
-  for (const id of SOLIDS_RECORDED) {
-    const from = id === LIDAR_SOURCE ? lidarLock : lock;
-    sources[id] = from ? entryHash(entryOf(from, id)) : '';
-  }
-  return { schema: 1, code, config: solidsConfigHash(), sources };
+  for (const id of SOLIDS_RECORDED)
+    sources[id] = sourceHash(id === LIDAR_SOURCE ? lidarLock : lock, id);
+  return { schema: 5, code, config: solidsConfigHash(), shapes, sources };
 }
 
 const prefix = (h: string): string => (h === '' ? '-' : h.slice(0, 12));
 
 /**
- * 'solids/3 code=<12> config=<12> building-boxes=<12> overture-buildings=<12> …' in
- * SOLIDS_RECORDED order ('-' when absent).
+ * 'solids/5 code=<12> config=<12> shapes=<12> building-outlines=<12> …' in SOLIDS_RECORDED order
+ * ('-' when absent).
  */
 export function solidsUpstreamVersion(i: SolidsInputs): string {
   const parts = [`code=${prefix(i.code)}`, `config=${prefix(i.config)}`];
+  parts.push(`shapes=${prefix(i.shapes)}`);
   for (const id of SOLIDS_RECORDED) parts.push(`${id}=${prefix(i.sources[id] ?? '')}`);
   return `${SCHEMA} ${parts.join(' ')}`;
 }
@@ -93,6 +99,7 @@ export function solidsUpstreamVersion(i: SolidsInputs): string {
 export function parseSolidsUpstreamVersion(s: string): {
   code: string;
   config: string;
+  shapes: string;
   sources: Record<string, string>;
 } {
   const [schema, ...fields] = s.split(' ');
@@ -103,16 +110,15 @@ export function parseSolidsUpstreamVersion(s: string): {
     if (!m) throw new Error(`${SOLIDS_ID} upstreamVersion has a bad field '${f}'`);
     kv.set(m[1], m[2]);
   }
-  // an artifact locked before the survey was recorded reads as made without one
-  for (const k of ['code', 'config', ...SOLIDS_RECORDED])
-    if (!kv.has(k) && k !== LIDAR_SOURCE)
-      throw new Error(`${SOLIDS_ID} upstreamVersion lacks '${k}'`);
+  for (const k of ['code', 'config', 'shapes', ...SOLIDS_RECORDED])
+    if (!kv.has(k)) throw new Error(`${SOLIDS_ID} upstreamVersion lacks '${k}'`);
   const sources: Record<string, string> = {};
   for (const id of SOLIDS_RECORDED) {
-    const hash = kv.get(id) ?? '-';
+    const hash = kv.get(id)!;
     if (hash !== '-') sources[id] = hash;
   }
-  return { code: kv.get('code')!, config: kv.get('config')!, sources };
+  const [code, config, shapes] = ['code', 'config', 'shapes'].map((k) => kv.get(k)!);
+  return { code, config, shapes, sources };
 }
 
 /** A recorded prefix, '-' for a source the artifact was derived without. */
@@ -135,7 +141,7 @@ export function solidsLockProblem(lock: Lock): string | null {
   }
   const clauses: string[] = [];
   for (const id of SOLIDS_GATED) {
-    const now = prefix(entryHash(entryOf(lock, id)));
+    const now = prefix(sourceHash(lock, id));
     if (recorded(rec, id) !== now)
       clauses.push(
         `${SOLIDS_ID} were derived from ${id} ${recorded(rec, id)}, the lock has ${now}`
@@ -165,10 +171,15 @@ export function solidsLiveProblem(lock: Lock): string | null {
 
 /**
  * One warning per differing non-gated source, code or config, each ending `: run npm run
- * pipeline -- solids to refresh`. [] without a building-solids entry; a malformed entry is
- * solidsLockProblem's to report.
+ * pipeline -- solids to refresh`, and one when the hand-made shapes are others (`shapes`). []
+ * without a building-solids entry; a malformed entry is solidsLockProblem's to report.
  */
-export function solidsStaleWarnings(lock: Lock, lidarLock: Lock | null, code: string): string[] {
+export function solidsStaleWarnings(
+  lock: Lock,
+  lidarLock: Lock | null,
+  code: string,
+  shapes: string
+): string[] {
   const entry = entryOf(lock, SOLIDS_ID);
   if (!entry) return [];
   let rec: ReturnType<typeof parseSolidsUpstreamVersion>;
@@ -177,7 +188,7 @@ export function solidsStaleWarnings(lock: Lock, lidarLock: Lock | null, code: st
   } catch {
     return [];
   }
-  const now = solidsInputsOf(lock, lidarLock, code);
+  const now = solidsInputsOf(lock, lidarLock, code, shapes);
   const out: string[] = [];
   const tail = `: ${HINT} to refresh`;
   for (const id of SOLIDS_RECORDED) {
@@ -197,6 +208,8 @@ export function solidsStaleWarnings(lock: Lock, lidarLock: Lock | null, code: st
     out.push(
       `${SOLIDS_ID} were derived from SOLIDS and TOWERS config ${rec.config}, this tree has ${prefix(now.config)}${tail}`
     );
+  if (rec.shapes !== prefix(now.shapes))
+    out.push(`${SOLIDS_ID} was made with other hand-made shapes: ${HINT}`);
   return out;
 }
 

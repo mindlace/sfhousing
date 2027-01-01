@@ -18,7 +18,7 @@
       "why": "The points show its top and one side only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44758.651,24786.619],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[44759.438,24786.286],"angle":3.2},
   "shape": {
     "solids": [
       {"name":"gym vault","levels":[{"z":0,"rect":[-3.1,-16.3,24.1,23.3]},{"z":3.2,"rect":[-2.6,-16.3,23.65,23.3]},{"z":5,"rect":[-2,-16.3,22.9,23.3]},{"z":6.52,"rect":[-1,-16.3,21.9,23.3]},{"z":8.66,"rect":[1,-16.3,19.85,23.3]},{"z":10.57,"rect":[3.95,-16.3,17,23.3]},{"z":11.66,"rect":[7,-16.3,13.9,23.3]},{"z":12.07,"rect":[10.2,-16.3,10.7,23.3]}]},
@@ -39,17 +39,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6f2d9ccff42a13b368ab99cd9f5ca789b0eaa2ffcb6f2774080a8c996f7a0f52",
-      "today": "820cb75d00f1c95b29d4e2ebd373d3903f819a2d19d768ea4bd1f6a292bb3a82",
-      "points": "a2066d936eb53c038771f572060d0913be8ffe7e8099045d85077eb10ae7e13e",
+      "shape": "96b76c771b60cd7918d94a8ad02b7993be4ed74f0d0a1f87caf19ce8ef3879c6",
+      "today": "ce92961b06e2e20cc657a4b9b8851c9bdf3fe5921af2b74ab4db89057a85d0bd",
+      "points": "827653012f89b8db101415d5f919cc5e43df73312e7ff86475dc69f6f902822f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 155409,
     "trees": null,
     "today": {
-      "wallM": 0.425,
-      "roofM": 0.755,
-      "triangles": 302
+      "wallM": 0.42,
+      "roofM": 0.756,
+      "triangles": 334
     },
     "model": {
       "wallM": 0.076,

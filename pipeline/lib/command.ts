@@ -41,6 +41,7 @@ export interface Command {
  * is here or in `LIGHT` (pipeline/test/cli.test.ts).
  */
 export const HEAVY: Readonly<Record<string, NonNullable<Command['heavy']>>> = {
+  outlines: true,
   boxes: true,
   solids: true,
   roofs: true,

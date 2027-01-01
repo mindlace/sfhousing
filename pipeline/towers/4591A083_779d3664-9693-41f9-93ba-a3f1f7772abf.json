@@ -13,7 +13,7 @@
       "why": "The points show the top of the roof edge and the wall behind it, not its underside."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55194.716,20975.26],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55194.3,20976.48],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"rect":[-37.3,-26.4,37.4,26.5]},{"z":4.9},{"z":4.9,"rect":[-37.3,-27,37.4,27]},{"z":5.3}]},
@@ -24,21 +24,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d65f22d3e453dc9dc345e509b64873c8c6b7a96d1c3e26ac670cd03f6aba305d",
-      "today": "cf8ace72290ef393fe30cb68f08ecd9aa7fb711880c55eb128134403d76caa3c",
-      "points": "61d6a08c6448d45e7dd4fbdf4e0e03c73be3628ef4972916b9f90ddf281c0569",
+      "shape": "807ac2958954f4f202add948f0bac2c190622db9b846d8b7f08bee9b18aea141",
+      "today": "7972603fddb955101d93295eb8d30357fc8114bcbdcab506cdf2eac04618bda7",
+      "points": "50facc336d8bac0ce045bef473d18be1db9ecf2c27779fe292d19048251758b5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 393150,
+    "points": 393060,
     "trees": null,
     "today": {
-      "wallM": 0.216,
-      "roofM": 0.632,
+      "wallM": 0.215,
+      "roofM": 0.633,
       "triangles": 12
     },
     "model": {
-      "wallM": 0.145,
-      "roofM": 0.091,
+      "wallM": 0.15,
+      "roofM": 0.092,
       "triangles": 76
     }
   }

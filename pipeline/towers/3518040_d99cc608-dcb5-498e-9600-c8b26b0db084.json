@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "d99cc608-dcb5-498e-9600-c8b26b0db084",
+  "lots": ["3518040","3518042"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west and south walls below the neighbours' roofs",
+      "value": "straight down from the parapet",
+      "why": "they stand against other buildings and no points reach them"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51258.978,26626.24],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"block","levels":[{"z":0,"outline":[[-11.65,-11.75],[11.1,-11.75],[11.1,11.75],[-11.65,11.75]]},{"z":9.65}]},
+      {"name":"parapet","levels":[{"z":9,"outline":[[-11.65,-11.75],[11.1,-11.75],[11.1,11.75],[-11.65,11.75]],"holes":[[[-11.3,-11],[10.6,-11],[10.6,11],[-11.3,11]]]},{"z":10.5}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "c97d677027caf032e9fb0d146abc08dc4ddb7ed6d7efb65e7746a600c072f800",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "4f3ddf3a212a3ce07909afd29280dcd886b03467471e65f79c3f43a84f93c7c1"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "c97d677027caf032e9fb0d146abc08dc4ddb7ed6d7efb65e7746a600c072f800",
+      "today": "3464da4778cb687faf9cf846c1904504270b096ada124f1d83cefbb705c44ef3",
+      "points": "4f3ddf3a212a3ce07909afd29280dcd886b03467471e65f79c3f43a84f93c7c1",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 51651,
+    "trees": null,
+    "today": {
+      "wallM": 0.134,
+      "roofM": 0.224,
+      "triangles": 44
+    },
+    "model": {
+      "wallM": 0.231,
+      "roofM": 0.105,
+      "triangles": 28
+    }
+  }
+}

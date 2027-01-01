@@ -18,6 +18,9 @@ const FROM_PIPELINE_FILES = [
   'pipeline/lib/raw-rows.ts',
   'pipeline/lib/build-error.ts',
   'pipeline/lib/road-lots.ts',
+  // the chosen outlines the boxes stand on, and their gate
+  'pipeline/lib/outlines/artifact.ts',
+  'pipeline/lib/outlines/gate.ts',
   'pipeline/sources/normalise.ts'
 ];
 

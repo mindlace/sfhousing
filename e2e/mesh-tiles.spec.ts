@@ -56,8 +56,8 @@ test.describe('mesh tiles', () => {
     // of its middle and a flight of stairs that stands 2 m out before the wall at its west end.
     // Seen from the south; 3512008, three lots with no building on, has the same ground.
     const HOUSE = '3512001';
-    const BAY: LngLat = [-122.4194355, 37.760047];
-    const STAIRS: LngLat = [-122.419466, 37.760033];
+    const BAY: LngLat = [-122.4194241, 37.7600443];
+    const STAIRS: LngLat = [-122.4194546, 37.7600303];
     const BARE: LngLat = [-122.4186488, 37.760047];
     await gotoEditor(page);
     await jumpAndIdle(page, { center: BAY, zoom: 17, pitch: 60, bearing: 0 });

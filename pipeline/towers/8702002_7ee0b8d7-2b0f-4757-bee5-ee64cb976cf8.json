@@ -35,7 +35,7 @@
       "why": "thin, and a few points at the top only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52933.266,27020.396],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52934.109,27019.908],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"podium","levels":[{"z":0,"outline":[[-53.5,-37.9],[-20,-37.9],[-19.1,-37.9],[-19.1,-30.9],[-14.2,-30.9],[-14.2,-38.7],[50.4,-38.7],[50.4,-35.1],[55.05,-35.1],[55.05,-15.05],[54.2,-15.05],[54.2,21.85],[57.05,21.85],[57.05,25.8],[53.3,25.8],[53.3,33.75],[57.05,33.75],[57.05,39.35],[48.6,39.35],[48.6,38.8],[4.75,38.8],[4.75,39.25],[0.65,39.25],[0.65,38.7],[-52.2,38.7],[-52.2,34.6],[-53.6,34.6]]},{"z":11.75}]},
@@ -998,16 +998,16 @@
       }
     ],
     "hashes": {
-      "shape": "d972afffca3056c98a0b0b0cdb93c089df272a06be56c44b542182eef39e24d5",
+      "shape": "c70dedc247ff6aebdae2fea38cbfd78b0770407183c1d11618c7ac080a372823",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "585e443c3b73dec5c3a5eb8aabf750533e4d855a359160c0a4be4018e51057fb"
+      "points": "9e418513a73f2e32c8be223f2bcf28e4991ea1400bfa49638ab58b94dc66406b"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "d972afffca3056c98a0b0b0cdb93c089df272a06be56c44b542182eef39e24d5",
-      "today": "2022853a265c8fc3f7cddf911132af47549d91a30ba095b177ce188ad4b2ba56",
-      "points": "585e443c3b73dec5c3a5eb8aabf750533e4d855a359160c0a4be4018e51057fb",
+      "shape": "c70dedc247ff6aebdae2fea38cbfd78b0770407183c1d11618c7ac080a372823",
+      "today": "ca402e43ddef97aed880f9bd16681424f4319d88b2bfdf7a352a459f33a2e7b0",
+      "points": "9e418513a73f2e32c8be223f2bcf28e4991ea1400bfa49638ab58b94dc66406b",
       "trees": "702bf982f05bf5a6a0a16faf5d87b0be6f5b34ca0773430a8a38daf7b62e7bae"
     },
     "points": 914665,
@@ -1016,9 +1016,9 @@
       "points": 21751
     },
     "today": {
-      "wallM": 1.292,
-      "roofM": 1.531,
-      "triangles": 3256
+      "wallM": 1.276,
+      "roofM": 1.552,
+      "triangles": 3448
     },
     "model": {
       "wallM": 0.161,

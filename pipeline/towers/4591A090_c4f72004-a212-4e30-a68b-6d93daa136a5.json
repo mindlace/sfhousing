@@ -28,7 +28,7 @@
       "why": "the cap hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55631.103,21341.269],"angle":-36.4},
+  "frame": {"crs":"EPSG:7131","origin":[55632.343,21340.949],"angle":-36.4},
   "shape": {
     "solids": [
       {"name":"main walls, open at both ends","levels":[{"z":0,"outline":[[-3.1,-21.3],[-2.8,-21.3],[-2.8,-18.3],[8.9,-18.3],[8.9,-21.3],[9.2,-21.3],[9.2,18.4],[8.9,18.4],[8.9,15.4],[-2.8,15.4],[-2.8,18.4],[-3.1,18.4]]},{"z":9.9},{"z":9.9,"rect":[-3.1,-21.3,9.2,18.4]},{"z":12.6}]},
@@ -42,17 +42,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "934ca2c732cf84579359a1ff3cdb7e3e8b7c89c77fb39d679ca7ac0c6e80d88b",
-      "today": "72ce50f34d07aa2c23dd34f34b1e36d8e1e4e081cdd10374e3850adc105aa075",
-      "points": "ac80fa004a5398714de8af9d72da80652dc87e80c91b6b381e7147aff6e44af6",
+      "shape": "274888cb6b6fb59a9c6905d055490570961c8e292306f99163f6b41b77ea71ca",
+      "today": "7daf658e39b806e742011cabbcdee2aeb95aed15f719ed42fca0d137380b2b23",
+      "points": "4fce67cefd11c952875f7b93a9f5e0978734c80254c616ff0eed09a6d376a8d9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 103537,
+    "points": 98249,
     "trees": null,
     "today": {
-      "wallM": 1.267,
-      "roofM": 1.096,
-      "triangles": 28
+      "wallM": 0.303,
+      "roofM": 0.041,
+      "triangles": 100
     },
     "model": {
       "wallM": 0.101,

@@ -28,7 +28,7 @@
       "why": "The points show its top and outer face only."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47828.236,26943.015],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[47828.165,26943.023],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"north block","levels":[{"z":0,"outline":[[-32.9,-3.3],[29.3,-3.3],[29.3,27.1],[-32.9,27.1]]},{"z":11.8}]},
@@ -94,28 +94,28 @@
       }
     ],
     "hashes": {
-      "shape": "e31eaf70ac1ff23851a695305772153a76f36e1313d513f763a47673d960f4da",
+      "shape": "04d0e520f33641f4fb88c98baacc791023680068036dae1533c08e2c90570a58",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "45ac4d063d4eeb252c043d0cc3932f7358f89a31ca0e40e9955e2a54de4dab34"
+      "points": "83384b9ca12ef02c9bfc9bb9e538df3e5904089e2fcb09a2f6986658f857602a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "e31eaf70ac1ff23851a695305772153a76f36e1313d513f763a47673d960f4da",
-      "today": "2fb9f99bf64a7058b7162d33dd89e5875c6e3f269c149f0c169340505b30b711",
-      "points": "45ac4d063d4eeb252c043d0cc3932f7358f89a31ca0e40e9955e2a54de4dab34",
+      "shape": "04d0e520f33641f4fb88c98baacc791023680068036dae1533c08e2c90570a58",
+      "today": "d60d09bc6925cb323a820e685d7b4f3649acfd6310692fa0c42638f1ef057c72",
+      "points": "83384b9ca12ef02c9bfc9bb9e538df3e5904089e2fcb09a2f6986658f857602a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 402755,
+    "points": 402896,
     "trees": null,
     "today": {
-      "wallM": 0.562,
-      "roofM": 0.589,
-      "triangles": 624
+      "wallM": 0.554,
+      "roofM": 0.59,
+      "triangles": 650
     },
     "model": {
-      "wallM": 0.301,
-      "roofM": 0.158,
+      "wallM": 0.313,
+      "roofM": 0.16,
       "triangles": 516
     }
   }

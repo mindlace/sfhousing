@@ -13,8 +13,7 @@ import {
 } from '../../../src/lib/data/decks-codec.js';
 import { DECKS } from '../../decks-config.js';
 import { GROUND } from '../../ground-config.js';
-import { entryHash } from '../lidar/artifact.js';
-import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
+import { canonicalJson, entryHash, rawPath, type Lock, type LockEntry } from '../lock.js';
 
 export const DECKS_ID = 'bridge-decks';
 export const DECKS_FILES = {

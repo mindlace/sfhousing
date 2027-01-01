@@ -23,7 +23,7 @@
       "why": "read from the roof heights"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51428.544,30761.161],"angle":24.5},
+  "frame": {"crs":"EPSG:7131","origin":[51430.017,30760.794],"angle":24.5},
   "shape": {
     "solids": [
       {"name":"middle","levels":[{"z":0,"outline":[[-16.4,0],[-11.5,-8],[4.8,-8],[4.8,-5],[18.8,-5],[18.8,7],[2.7,13.2],[-12,13.2],[-16.4,8.8]]},{"z":8.4}]},
@@ -58,17 +58,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f72a818b8c75c8f40c5cd95999ca8b845dfdc32e16211036496dfb7ec307896b",
-      "today": "9776a78f1c9dc90af0c610c30dd3c18c4b6775a99bf00d33d0c640d0dca16e91",
-      "points": "59037f1b32eda05e3bd67dde8e984d52384c55ca0c0d920d4c973f5bacb53702",
+      "shape": "675ef08573f56f0135d8fed94a2ae85174aad37ac41c1787553f5fcf6d59330a",
+      "today": "526469ddb56008412cdb31a8384fd4a5099e485a9cac30da436756a2164d0dc6",
+      "points": "8866e7a5bc5c90c3ea0062088c5dc6d9bef29f8350cd697d4ad6a03c33930567",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 131646,
     "trees": null,
     "today": {
-      "wallM": 0.365,
-      "roofM": 0.136,
-      "triangles": 710
+      "wallM": 0.368,
+      "roofM": 0.137,
+      "triangles": 742
     },
     "model": {
       "wallM": 0.215,

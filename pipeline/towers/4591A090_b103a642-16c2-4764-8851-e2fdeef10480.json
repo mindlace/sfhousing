@@ -18,7 +18,7 @@
       "why": "Few points fall between the door jambs at the west end; a closed door is drawn flush with the wall."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55794.35,21413.285],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55795.59,21412.965],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-91.7,-11.95,92.4,12.6]},{"z":26.2}]},
@@ -32,21 +32,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f07af647888d826b02a25c60d277ab1a5cadb4000152a5f1ac55797ddbc1c275",
-      "today": "4110b657cff798aed9304f2cefb67c2120a9068a976d9f0a81ef43b415467e48",
-      "points": "e225030c87d6be40c1ff624ef1000fd69678c82c80f794aa25c2c5f5c37ac262",
+      "shape": "57f3a34ca4643f73ce82f893d8c97c89bb4d3653f4dc15a4cecd281494e46896",
+      "today": "c71e8dd78d5b2128fc637fa8c49d87dd0972af8181920388a088f4d083bdee00",
+      "points": "8c54ab4d4221daa3028198c07ec2162fd38348148b94d338432cc7fb000c306c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 386685,
+    "points": 389089,
     "trees": null,
     "today": {
-      "wallM": 0.299,
-      "roofM": 0.226,
-      "triangles": 76
+      "wallM": 0.41,
+      "roofM": 0.229,
+      "triangles": 64
     },
     "model": {
-      "wallM": 0.13,
-      "roofM": 0.135,
+      "wallM": 0.129,
+      "roofM": 0.136,
       "triangles": 108
     }
   }

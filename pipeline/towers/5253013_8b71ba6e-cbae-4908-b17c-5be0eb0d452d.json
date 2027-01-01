@@ -18,7 +18,7 @@
       "why": "the points show only the outer edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53327.428,23028.181],"angle":-35.3},
+  "frame": {"crs":"EPSG:7131","origin":[53328.542,23028.411],"angle":-35.3},
   "shape": {
     "solids": [
       {"name":"gabled shed","levels":[{"z":0,"outline":[[-25.8,0.9],[-10.4,0.9],[-10.4,31.6],[-25.8,31.6]]},{"z":3.4},{"z":6.35,"outline":[[-18,0.9],[-17.9,0.9],[-17.9,31.6],[-18,31.6]]}]},
@@ -41,17 +41,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c3b16cd80133c71b392ee78c08c57b2a477e097695444ed32c8a8b33f6c1dc97",
-      "today": "92cb42a9e52d26e905281a14147deea1331e33d8b5de85cdb7e4946790f6856e",
-      "points": "b16fcd52e5aebd690831a37e23b143c98616f1c83e764f8ea546d341aee59fae",
+      "shape": "21f32effca2eff37c622a2b297192b85b36f53ffce6b881759eec634b344d060",
+      "today": "9dba7bfd72eff2d4954883d707b9e3614f18acf060cd32ab21847a0424ae1d3f",
+      "points": "db80f348df01a95d69bc85503d16210fbf8089c3f67a130f6816e56b8feca7d3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 205290,
     "trees": null,
     "today": {
-      "wallM": 0.268,
-      "roofM": 0.826,
-      "triangles": 1164
+      "wallM": 0.263,
+      "roofM": 0.827,
+      "triangles": 1130
     },
     "model": {
       "wallM": 0.133,

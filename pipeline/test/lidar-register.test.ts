@@ -5,6 +5,7 @@ import { createTableFromRows, openDuck } from '../lib/duck.js';
 import { clusterBuildings } from '../lib/lidar/clusters.js';
 import {
   analysePeak,
+  hasHeights,
   registerCluster,
   registrationBbox,
   scoreGrid,
@@ -148,6 +149,21 @@ describe('registerCluster', () => {
     expect(s.source).toBe('zero');
     expect(s.score).toBeGreaterThan(0);
     expect([s.dx, s.dy, s.flagged]).toEqual([0, 0, true]);
+  });
+
+  it('finds a height under an outline only where the fit would', () => {
+    const members = [fp('a', rect(100, 200, 112, 220))];
+    const seen = (scene: SynthScene) => hasHeights(windowFor(scene, members), members);
+    expect(seen({ ground, boxes: [] })).toBe(true);
+    expect(seen({ ground, boxes: [], nodata: [rect(80, 180, 132, 240)] })).toBe(false);
+    // only a tree is seen there
+    expect(seen({ ground, boxes: [], veg: [{ ring: rect(80, 180, 132, 240), top: 8 }] })).toBe(
+      false
+    );
+    // a neighbour with no heights takes nothing from the one that has them
+    const pair = [fp('b', rect(110, 230, 115, 235)), ...members];
+    const scene: SynthScene = { ground, boxes: [], nodata: [rect(108, 228, 118, 238)] };
+    expect(hasHeights(windowFor(scene, pair), pair)).toBe(true);
   });
 
   it('no LiDAR coverage gives no shift', () => {

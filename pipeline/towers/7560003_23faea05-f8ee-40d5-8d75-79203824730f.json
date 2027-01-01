@@ -18,7 +18,7 @@
       "why": "trees hide its front wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47995.848,23438.233],"angle":18.3},
+  "frame": {"crs":"EPSG:7131","origin":[47995.733,23438.657],"angle":18.3},
   "shape": {
     "solids": [
       {"name":"auditorium","levels":[{"z":0,"outline":[[-28.2,-15.3],[-3.8,-15.3],[-3.8,14.6],[-28.2,14.6],[-28.2,10.3],[-30.2,2.7],[-32.4,2.7],[-32.4,-3.3],[-30.2,-3.3],[-28.2,-10.8]]},{"z":8.2}]},
@@ -32,17 +32,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "292bca5440e779198fa03d62ef678f63daa35ec192fb1e84505005bf177180db",
-      "today": "0242a385fc8dcec8215acdfd5037fa16eedbafcf6bfd38158a29eabc81320587",
-      "points": "ae2fd952195c51b4a8cb1789cdf8c7c5870d19dddc86b4fa04fa3fb26edb53e7",
+      "shape": "e8fa9e137b22f239a0cca3803da5ed897a16759aefadf929b80866e87fdfd0c0",
+      "today": "3b3e0b9605f5d63acd5ee4f6864f42bcb46b544ce1928a806086ec1599a9646f",
+      "points": "202dac25a2a8426aaf631fb34873f2a0b78802055bc3d4310c11b87849bc0f32",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 218959,
     "trees": null,
     "today": {
-      "wallM": 0.734,
-      "roofM": 0.835,
-      "triangles": 248
+      "wallM": 0.718,
+      "roofM": 0.836,
+      "triangles": 266
     },
     "model": {
       "wallM": 0.517,

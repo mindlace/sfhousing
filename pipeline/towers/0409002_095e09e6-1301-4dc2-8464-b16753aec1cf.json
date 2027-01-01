@@ -18,7 +18,7 @@
       "why": "The roofs hide the monitor walls from the survey."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49550.335,30424.456],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49550.335,30424.696],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-8.3,-65],[9.45,-65],[9.45,65.5],[-8.3,65.5]]},{"z":11.8},{"z":14.5,"outline":[[0.5199999999999999,-65],[0.62,-65],[0.62,65.5],[0.5199999999999999,65.5]]}]},
@@ -33,21 +33,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "47a0d8c943f83a0a89208c0c16f6710798e21c741e461dfd0704225580cb853a",
-      "today": "7fe504f65f7c768a3d061873c66cb2ae28f6431ae8f0aac15d0a896def649f42",
-      "points": "6180353012d3511679e00e069c9b748b40c77e0e94432912cd8cec7e207f9e6f",
+      "shape": "e8425fc4d1c57c46bc25a51781cee8927a7252c34ee7e35c8e69cee690e4809f",
+      "today": "545c11b4253668df11f400121f1dfca99a8b182663451d7cae61d6e5ef4e092f",
+      "points": "c811e6a4f091440bf220bb97b23c1aafe9d84aca0c681549c40b0ef29796fe6b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 189371,
+    "points": 190099,
     "trees": null,
     "today": {
-      "wallM": 0.531,
-      "roofM": 0.389,
-      "triangles": 738
+      "wallM": 0.443,
+      "roofM": 0.386,
+      "triangles": 774
     },
     "model": {
-      "wallM": 0.113,
-      "roofM": 0.064,
+      "wallM": 0.112,
+      "roofM": 0.069,
       "triangles": 156
     }
   }

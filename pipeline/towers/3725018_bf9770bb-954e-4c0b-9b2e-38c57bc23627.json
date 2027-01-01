@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "bf9770bb-954e-4c0b-9b2e-38c57bc23627",
-  "lots": ["3725018","3725019","3725029"],
+  "lots": ["3725018","3725019","3725020","3725029"],
   "sources": [
     "LiDAR 2023",
     "City and County of San Francisco aerial, 2023"
@@ -23,36 +23,50 @@
       "why": "the neighbour hides it from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51830.212,27412.611],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51832.01,27412.419],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"outline":[[-9.65,-22.55],[11.25,-22.55],[11.25,23.85],[-11.15,23.85],[-11.15,0],[-9.65,0]]},{"z":11.7}]},
-      {"name":"street front","levels":[{"z":0,"rect":[-11.15,23,11.25,24.7]},{"z":7.1}]},
-      {"name":"rear ledge","levels":[{"z":0,"rect":[-12,-24,9.3,-22]},{"z":3.85}]},
-      {"name":"west ledge","levels":[{"z":0,"rect":[-12,-24,-9,-12.5]},{"z":3.85}]},
-      {"name":"side annex","levels":[{"z":0,"rect":[-12.1,-4.5,-9,-0.2]},{"z":3.95}]},
-      {"name":"side annex upper part","levels":[{"z":0,"rect":[-11,-4.5,-9,-1.2]},{"z":5.55}]},
-      {"name":"roof house","levels":[{"z":11,"rect":[3.9,14.2,9.25,17.25]},{"z":14.9}]},
-      {"name":"roof house, stair end","levels":[{"z":11,"rect":[2.8,14.2,4.5,16.3]},{"z":14.9}]}
+      {"name":"main block","levels":[{"z":0,"outline":[[-9.65,-22.55],[11.25,-22.55],[11.25,23.85],[-11.15,23.85],[-11.15,0],[-9.65,0]]},{"z":11.73}]},
+      {"name":"street front","levels":[{"z":0,"rect":[-11.15,23,11.25,24.7]},{"z":7.13}]},
+      {"name":"rear ledge","levels":[{"z":0,"rect":[-12,-24,9.3,-22]},{"z":3.88}]},
+      {"name":"west ledge","levels":[{"z":0,"rect":[-12,-24,-9,-12.5]},{"z":3.88}]},
+      {"name":"side annex","levels":[{"z":0,"rect":[-12.1,-4.5,-9,-0.2]},{"z":3.98}]},
+      {"name":"side annex upper part","levels":[{"z":0,"rect":[-11,-4.5,-9,-1.2]},{"z":5.58}]},
+      {"name":"roof house","levels":[{"z":11.03,"rect":[3.9,14.2,9.25,17.25]},{"z":14.93}]},
+      {"name":"roof house, stair end","levels":[{"z":11.03,"rect":[2.8,14.2,4.5,16.3]},{"z":14.93}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The main block, the setback over the street front, the rear ledge, the side court with its low annex and the roof house are as the points and both photos have them. The west wall stands about 0.9 m in and the side ledge about 1.3 m short of the lot line, but both lie in the gap against the neighbour and hardly show from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "8a7bd029ac02091b7c51fca0835133c4871d586d7853292a2901366072bb9fe5",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b4cf3a5650db32c4d170fef2bc44cb881e4b3dcb5d223163d16fc18a43ee23be"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "7fe85f3ea4faecb788b27c09920b253bc0fc9bae601d7ead410cffc9c140d84e",
-      "today": "f4db7f440dba28ca8c3029d008573b53b79ae008032d852f742f796ed8f373d9",
-      "points": "60fe8683713b50787d9d3698151d29e65c8ec852dfa4e8b4eebff846e4eea15b",
+      "shape": "8a7bd029ac02091b7c51fca0835133c4871d586d7853292a2901366072bb9fe5",
+      "today": "f36cab1fd52cc797e7f050ed754ef7093117ce4f449abb81994390477a28a5dc",
+      "points": "b4cf3a5650db32c4d170fef2bc44cb881e4b3dcb5d223163d16fc18a43ee23be",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 108455,
+    "points": 108565,
     "trees": null,
     "today": {
-      "wallM": 0.4,
-      "roofM": 0.078,
-      "triangles": 288
+      "wallM": 0.39,
+      "roofM": 0.164,
+      "triangles": 370
     },
     "model": {
-      "wallM": 0.173,
-      "roofM": 0.072,
+      "wallM": 0.35,
+      "roofM": 0.149,
       "triangles": 100
     }
   }

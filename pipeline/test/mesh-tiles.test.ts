@@ -1423,7 +1423,7 @@ describe('parcelIdsByTile', () => {
       ['13/1310/3166', 6, 0]
     ]);
     // eight z15 grid steps a unit
-    expect(polygons[1].rings[0][0]).toEqual([(1310 * 4096 + 1174) * 8, (3166 * 4096 + 3345) * 8]);
+    expect(polygons[1].rings[0][0]).toEqual([(1310 * 4096 + 1175) * 8, (3166 * 4096 + 3346) * 8]);
   });
 });
 
@@ -1640,8 +1640,8 @@ describe('writeMeshTiles on the mini with towers', () => {
     counts[kept] = 0;
     expect(counts).toMatchObject({
       // as `solids` counts them: a building once, a replaced one as nothing else
-      'solids.buildings': 12,
-      'solids.buildings.prisms': 6,
+      'solids.buildings': 13,
+      'solids.buildings.prisms': 7,
       'solids.buildings.parts': 1,
       'solids.buildings.fitted': 2,
       'solids.buildings.fit_fell_back': 0,
@@ -1807,8 +1807,8 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(existsSync(join(outDir, MESH_TILES_PMTILES))).toBe(true);
     expect(result.warnings).toEqual([]);
     expect(result.counts).toMatchObject({
-      'solids.buildings': 12,
-      'solids.pieces': 14,
+      'solids.buildings': 13,
+      'solids.pieces': 15,
       'solids.pieces.fallback': 0,
       'solids.pieces.open': 0,
       'solids.pieces.outside': 0,
@@ -1852,13 +1852,12 @@ describe('writeMeshTiles on the mini fixture', () => {
     // `build` adds how many records the lock has
     expect(checkV47({ ...result.counts, 'fronts.records': 7 }, false).ok).toBe(true);
     expect(result.counts['mesh_tiles.vertices']).toBeGreaterThan(0);
+    // a narrow triangle beside a front: its corners' rounding to the grid turns it by more than
+    // 3°, which V43 quotes and never fails on
+    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(1);
     // every mini wall is vertical and every roof flat but b13's gable, whose slopes the tile
-    // keeps; the mini mesher leaves two slivers in bpier and the front strip's union three in
-    // b02, where the strip's face meets the fit's wall (the cut's faces merged, b06 has none)
-    // two narrow triangles beside a front, on b10's wall and b13's slope: their corners' rounding
-    // to the grid turns them by more than 3°, which V43 quotes and never fails on
-    expect(result.counts['mesh_tiles.triangles.normal_differs']).toBe(2);
-    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(5);
+    // keeps, and none leaves a sliver with no area
+    expect(result.counts['mesh_tiles.triangles_degenerate']).toBe(0);
     expect(result.counts['mesh_tiles.pieces.emptied']).toBe(0);
     // the mini fixture's pieces sit inside their tiles or reach a little past
     expect(result.counts['mesh_tiles.max_overhang']).toBeGreaterThanOrEqual(0);
@@ -2146,7 +2145,7 @@ describe('writeMeshTiles with an artifact that has nothing to draw', () => {
       expect(result.warnings).toEqual([
         'building-solids artifact has no piece to draw: mesh-tiles.pmtiles not written'
       ]);
-      expect(result.counts['mesh_tiles.pieces.collapsed']).toBe(14);
+      expect(result.counts['mesh_tiles.pieces.collapsed']).toBe(15);
       expect(checkV47(result.counts, false).detail).toBe('no house fronts');
       // with houses in it, the check needs the ground
       await expect(

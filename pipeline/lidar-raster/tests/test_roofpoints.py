@@ -141,6 +141,21 @@ def test_a_tile_is_written_whole_with_its_stats_and_skipped_once_done(tmp_path):
   assert roofpoints_tile(args, tx, ty, None) == 0
 
 
+def test_a_folder_of_candidates_gives_the_same_tile_under_the_name_asked_for(tmp_path):
+  _, args, source, tx, ty = _tile_scene(tmp_path, 'raster')
+  roofpoints_tile(args, tx, ty, source)
+  each = tmp_path / 'each'
+  each.mkdir()
+  (each / f'{tx}_{ty}.ndjson').write_text((tmp_path / 'c.ndjson').read_text())
+  args.candidates = str(each)
+  roofpoints_tile(args, tx, ty, source, 'named')
+  one, other = tmp_path / 'out' / f'{tx}_{ty}', tmp_path / 'out' / 'named'
+  for name in ('footprints.geojson', 'stats.ndjson'):
+    assert (one / name).read_text() == (other / name).read_text()
+  a, b = laspy.read(str(one / 'points.laz')), laspy.read(str(other / 'points.laz'))
+  assert np.array_equal(a.xyz, b.xyz)
+
+
 @pytest.mark.parametrize('canopy', ['raster', 'none'])
 def test_only_classes_1_and_2_are_written(tmp_path, canopy):
   s, args, source, tx, ty = _tile_scene(tmp_path, canopy, extra_classes=(5, 6, 17))

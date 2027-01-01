@@ -2,9 +2,10 @@
  * Writes the mini fixture's hand-made roof fits, `roof-fits.json`, which `npm run pipeline --
  * roofs --fixture` reads in place of roofer (so no test runs roofer). One entry a bid: its LoD 2.2
  * fit (`detailed`) and its LoD 1.3 (`simpler`, null when it has none), each a DecodedFit as
- * sfh_lidar.roofjson decodes one. Faces are drawn in the mini's local metres from O (as
- * make-fixture.ts places the footprints) and converted to EPSG:7131 and lng/lat by the same
- * projection. Deterministic: re-running yields byte-identical output.
+ * sfh_lidar.roofjson decodes one. Faces are drawn in the mini's local metres from O, as
+ * make-fixture.ts places Overture's footprints, moved to where its LiDAR has the buildings (roofer
+ * fits the points) and converted to EPSG:7131 and lng/lat by the same projection. Deterministic:
+ * re-running yields byte-identical output.
  * Run: `npx tsx pipeline/test/fixtures/mini/make-roof-fits.ts`.
  */
 import fs from 'node:fs';
@@ -22,12 +23,16 @@ proj4.defs(
 );
 const [OX, OY] = proj4('EPSG:4326', 'EPSG:7131', [-122.4195, 37.76]);
 
+/** From Overture's footprints to the LiDAR scene of make-fixture.ts. */
+const SHIFT = [1.0, -0.3];
+
 type P = [number, number, number];
 
 const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
 
-/** A local point (metres from O) as EPSG:7131 metres and its lng/lat. */
-function placed([x, y, z]: readonly number[]): { at: P; lngLat: [number, number] } {
+/** A local point (metres from O), moved by SHIFT, as EPSG:7131 metres and its lng/lat. */
+function placed([localX, localY, z]: readonly number[]): { at: P; lngLat: [number, number] } {
+  const [x, y] = [localX + SHIFT[0], localY + SHIFT[1]];
   const [lng, lat] = proj4('EPSG:7131', 'EPSG:4326', [OX + x, OY + y]);
   return {
     at: [round(OX + x, 6), round(OY + y, 6), z],

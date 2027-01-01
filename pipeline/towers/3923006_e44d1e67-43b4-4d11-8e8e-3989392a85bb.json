@@ -24,7 +24,7 @@
       "why": "The points are sparse under the raised plant."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51420.867,25948.801],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51420.867,25949.041],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"northeast terrace","levels":[{"z":0,"outline":[[-4.6,-5],[31.25,-5],[31.25,18.48],[-4.6,18.38]]},{"z":19.1},{"z":19.1,"outline":[[-4.6,-5],[31.25,-5],[31.25,18.48],[-4.6,18.38]],"holes":[[[-4.25,-4.65],[30.9,-4.65],[30.9,18.13],[-4.25,18.03]]]},{"z":19.6}]},
@@ -51,20 +51,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d04257d57b059fb5b661309304a7e0c7816e555e207401ccdd871733dae7ce09",
-      "today": "517b7e29ab42e060ba1f980d9bad1810a42af93bd73f45f8fc3cdcd958eb53d1",
-      "points": "35ea8af43d030ce0fd7d7240b7fdc636ac5348cb30e52d1013d59d04d604397e",
+      "shape": "f5a9a00728fb0904a3e8d3b8562c1da8fa7767e6cc8f6a9f355316bfa8c5e809",
+      "today": "dae7f59759c889ac87ec385f8df8129254a27f0531a36ddeffcc21e88795bb8e",
+      "points": "7fa32efeaf06495acace38420e3c2dd79ad0b606ae4450bc6ae3c231dc46c024",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 239316,
+    "points": 238328,
     "trees": null,
     "today": {
-      "wallM": 0.873,
-      "roofM": 0.735,
-      "triangles": 1022
+      "wallM": 0.711,
+      "roofM": 0.712,
+      "triangles": 1212
     },
     "model": {
-      "wallM": 0.141,
+      "wallM": 0.134,
       "roofM": 0.249,
       "triangles": 454
     }

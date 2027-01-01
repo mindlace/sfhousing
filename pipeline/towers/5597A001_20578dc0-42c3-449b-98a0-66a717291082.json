@@ -1,0 +1,49 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "20578dc0-42c3-449b-98a0-66a717291082",
+  "lots": ["5597A001","5597A002","5597A005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west parapet thickness",
+      "value": "0.3 m",
+      "why": "The points show its top only as one narrow line."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52263.937,23035.261],"angle":-35.5},
+  "shape": {
+    "solids": [
+      {"name":"west bay","levels":[{"z":0,"rect":[-15.9,-8.1,-8.4,14.5]},{"z":6.5},{"z":6.8,"rect":[-8.5,-8.1,-8.4,14.5]}]},
+      {"name":"middle gable","levels":[{"z":0,"rect":[-8.4,-14.5,3.7,14.5]},{"z":4.7},{"z":6.7,"rect":[-2.4,-14.5,-2.3,14.5]}]},
+      {"name":"east gable","levels":[{"z":0,"rect":[3.7,-14.5,16.1,14.5]},{"z":4.65},{"z":6.75,"rect":[9.8,-14.5,9.9,14.5]}]},
+      {"name":"street corner roof","box":[-15.9,-14.5,0,-4.6,-8.1,5.95]},
+      {"name":"north parapet","box":[-15.9,14.1,0,-8.4,14.5,7.4]},
+      {"name":"west parapet","box":[-15.9,-8.1,0,-15.6,7,7.3]},
+      {"name":"street parapet","box":[-15.9,-14.5,0,16.1,-14.1,6.9]},
+      {"name":"east parapet","box":[15.7,-14.5,0,16.1,-8.3,6.9]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "dc39eb4e3a13fa2c4fb4176a9fd3079e5abb3cfe1864049b452f4b56e07ad01b",
+      "today": "453a6875eee864db0ae8e76e6739467f29599aaea3dc2e4b20f0cb352e4ec054",
+      "points": "d76fdbceac8c7fa5be60c8b596b07b383d3b4a162df1306892a1ace71a26f2d2",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 74183,
+    "trees": null,
+    "today": {
+      "wallM": 0.157,
+      "roofM": 0.128,
+      "triangles": 160
+    },
+    "model": {
+      "wallM": 0.078,
+      "roofM": 0.103,
+      "triangles": 94
+    }
+  }
+}

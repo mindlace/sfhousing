@@ -18,7 +18,7 @@
       "why": "read off the roof heights to about 0.2 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51733.321,26677.92],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51733.321,26678.16],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-11.2,-15.1,11.7,15.4]},{"z":9.15}]},
@@ -31,21 +31,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "26544f6ccf89950cb9e4c4ac89c6c8310c8066ca46d19841a70e321d8bebab1f",
-      "today": "c20c60d92c309504228a6c55099d97451dca5ff911fd3e98e70932bb83ef024b",
-      "points": "6801a66091adf80f3c6456748c218a3399036c91370bdb5866b5afa2d709212a",
+      "shape": "03c63fc0c24cd4ca140eae9a0d0bed915e7e1458f1257123381e2c8f5e9df90a",
+      "today": "06be151f326c89521fcffe7094720f9e4f3d9810d25978f7cd919ce3ee0d26f8",
+      "points": "e2142e52945aa7f5d22878481a1fb5b979288188cc795a6dcd48fec21c4706c5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 72900,
+    "points": 73435,
     "trees": null,
     "today": {
-      "wallM": 0.217,
-      "roofM": 0.38,
-      "triangles": 374
+      "wallM": 0.119,
+      "roofM": 0.395,
+      "triangles": 490
     },
     "model": {
-      "wallM": 0.104,
-      "roofM": 0.354,
+      "wallM": 0.103,
+      "roofM": 0.332,
       "triangles": 160
     }
   }

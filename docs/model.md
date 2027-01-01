@@ -42,7 +42,7 @@ start-model hold-out, the car back-cast and, for the whole city, the replay
 | Check                  | Compares                                                          | Kind                       | Result today                                                       |
 | ---------------------- | ----------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------ |
 | Record check (gate)    | The simulated next decade with the recorded last decade, one seed | In-sample shape matching   | 15 pass, 11 accepted misses, 91 lines printed and judged by nobody |
-| Effect audit (gate)    | A policy run with the current-law run                             | Self-consistency           | 658 flags: 1 answered with evidence, 657 closed as stated limits   |
+| Effect audit (gate)    | A policy run with the current-law run                             | Self-consistency           | 709 flags: 1 answered with evidence, 708 closed as stated limits   |
 | Reach check (gate)     | Each policy with the game's goal                                  | Game rule, not evidence    | not run for this page; passed at the last upload                   |
 | Start-model hold-out   | Fit to 2022, predict 2023 to 2025                                 | Out of sample, report only | 206 predicted, 125 recorded ([market.md](dev/market.md):172)       |
 | Car back-cast          | Car model from 2000 on recorded inputs with each ACS release      | Out of sample, report only | 31.9% predicted, 30.2% recorded ([cars.md](dev/cars.md))           |
@@ -50,7 +50,7 @@ start-model hold-out, the car back-cast and, for the whole city, the replay
 | Goldens, rules 1 to 22 | The engine with its own stored runs                               | Regression                 | pass                                                               |
 
 The two gates stay green by lengthening lists: the accepted misses went 10, 9, 11 and the audit
-verdicts 188 to 658 across three commits. On other seeds the record check passes on 2 of 12
+verdicts 188 to 709 across four commits. On other seeds the record check passes on 2 of 12
 (verifiable-sim run records, `surveys/record-seeds.md`).
 
 The start-model hold-out is the one test of housing production on years it was not fitted on, and it

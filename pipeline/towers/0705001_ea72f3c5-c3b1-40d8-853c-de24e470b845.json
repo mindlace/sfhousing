@@ -20,7 +20,7 @@
       "why": "Read from the half-metre roof heights only."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49126.901,27677.975],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49127.669,27678.001],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"west wing","levels":[{"z":0,"rect":[-33.2,-33.1,-17.9,47.8]},{"z":14.35}]},
@@ -59,21 +59,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f3bb5a00fac725bae6f8133c726b2971aeff376c730ca4ef8746766950d7e82d",
-      "today": "4b7cbc3b1fc7c9e4a92a6932c494677262e5b956a76c9dc76b428fb7a8ce8d00",
-      "points": "b189f67a412c4771c5548ff5e0300fac4c09e9d4ec73e075804759b8380f5115",
+      "shape": "40a5fc20fad76f2bc79ac0ae39c1ec982141e343e7884898a40911b330a9b752",
+      "today": "bd1a6d985df14e66450dc2f214c0bfe1d1c0d748fd6d30da5f671a72da6d9092",
+      "points": "31ae04615f5fd91930703a18a3612a54d900efe0760c2cc9cc0fc8098a626fe6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 343846,
+    "points": 339309,
     "trees": null,
     "today": {
-      "wallM": 0.724,
-      "roofM": 0.627,
-      "triangles": 88
+      "wallM": 0.651,
+      "roofM": 0.582,
+      "triangles": 90
     },
     "model": {
-      "wallM": 0.25,
-      "roofM": 0.138,
+      "wallM": 0.246,
+      "roofM": 0.139,
       "triangles": 456
     }
   }

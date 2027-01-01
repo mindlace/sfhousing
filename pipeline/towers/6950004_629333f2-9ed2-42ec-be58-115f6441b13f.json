@@ -18,7 +18,7 @@
       "why": "its lowest points are at 6.7 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48538.991,20962.469],"angle":-26.2},
+  "frame": {"crs":"EPSG:7131","origin":[48538.797,20962.623],"angle":-26.2},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-16.9,-24.7],[-10.7,-24.7],[-10.7,-26.1],[16.85,-26.1],[16.85,32.8],[9.3,32.8],[-11.5,18.8],[-11.5,14.5],[-16.9,14.5],[-16.9,9.3],[-17.7,9.3],[-17.7,-19.3],[-16.9,-19.3]]},{"z":7.85}]},
@@ -31,20 +31,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "36092fdf3509c993648c49f5381b8baf23d68fc376d19cde1968725b08e4f36f",
-      "today": "fb8e82c571b75e7d3e0cd19e72458b4f7e9025afaa91e381a20c2b955b669d81",
-      "points": "9ed1732f5618035a1f2674620ce61bd20a46d1280225f3af486073699423cb22",
+      "shape": "4b6ddef5fa0685ed957b19a905501afeea9373dc3f884378272f522aa70730c3",
+      "today": "d88a563537fac90084363fc27c26122607fd0488199f8ff22d9cdab554d3bb52",
+      "points": "ed81b02a5c007dffb80db5c2e7807f1cc085e344579c1fae17e72e05a68af7b3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 200693,
+    "points": 199679,
     "trees": null,
     "today": {
-      "wallM": 0.368,
-      "roofM": 0.161,
-      "triangles": 48
+      "wallM": 0.292,
+      "roofM": 0.157,
+      "triangles": 44
     },
     "model": {
-      "wallM": 0.093,
+      "wallM": 0.092,
       "roofM": 0.077,
       "triangles": 216
     }

@@ -13,7 +13,7 @@
       "why": "The points give only the tops."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53925.816,24005.386],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53925.932,24005.849],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-15.65,-30.7,15.45,30.9]},{"z":8.4},{"z":8.95,"rect":[-9,-6,9,30.9]}]},
@@ -45,31 +45,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "bf487864c61ed3f586ea70525a6af31464dd33016b8aa952a532d4afd1816abb",
+      "shape": "d0afb85ff907d5a86882e0d7cf1c462b6ac6faab2e0fe124ee4c812c602671b3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "7e02eafe050cfb6a29a7db8cca39a751eee642fc9d85c7cc55dcd287e2ed0481"
+      "points": "e670a9e40c400eabb40b7e6b9f48fbe0ef3a2adc9ba4b4778d1d3f188a580632"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "bf487864c61ed3f586ea70525a6af31464dd33016b8aa952a532d4afd1816abb",
-      "today": "b3db606286f668d9af755473f770663fea4cbdb9597421e4fe0ead4c206ed2ef",
-      "points": "7e02eafe050cfb6a29a7db8cca39a751eee642fc9d85c7cc55dcd287e2ed0481",
+      "shape": "d0afb85ff907d5a86882e0d7cf1c462b6ac6faab2e0fe124ee4c812c602671b3",
+      "today": "e65afbf5731e7d310f718601a104b39fb75b6919d30967362f3c02c73d6bd159",
+      "points": "e670a9e40c400eabb40b7e6b9f48fbe0ef3a2adc9ba4b4778d1d3f188a580632",
       "trees": "66de063f7fee2b77c4efe83e829c64fbd9d8853cac2e8ccbfa217166fe1db913"
     },
-    "points": 156410,
+    "points": 159282,
     "trees": {
       "places": 1,
-      "points": 2682
+      "points": 2996
     },
     "today": {
-      "wallM": 0.411,
-      "roofM": 0.275,
-      "triangles": 12
+      "wallM": 0.462,
+      "roofM": 0.263,
+      "triangles": 66
     },
     "model": {
-      "wallM": 0.369,
-      "roofM": 0.216,
+      "wallM": 0.491,
+      "roofM": 0.234,
       "triangles": 52
     }
   }

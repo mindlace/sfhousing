@@ -9,6 +9,7 @@ import {
 } from '../lib/boxes-index.js';
 import { withKeyLock, type KeyLockDeps } from '../lib/key-lock.js';
 import { readLock, verifyRaw, writeLock } from '../lib/lock.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { ROOF_FITS_ID, roofFitsInputsOf, rooferPinSha256 } from '../lib/roofs/artifact.js';
 import { roofFitsCodeHash } from '../lib/version.js';
 import { LIDAR_LOCK, readRasterLock } from '../sources/lidar.js';
@@ -33,6 +34,8 @@ export async function roofsReusing(
   if (indexDir === null || !existsSync(o.lockPath) || sampleLockProblem(o)) return run(cmd);
   const out = o.out ?? ((l: string) => console.log(l));
   const lock = readLock(o.lockPath);
+  // Outlines the command refuses are never built on: let it print the refusal.
+  if (outlinesRefusal(lock, o.byName)) return run(cmd);
   const main = { sources: lock.sources.filter((s) => s.id !== ROOF_FITS_ID) };
   // Let the command print its usual errors.
   if ((await verifyRaw(main, o.rawDir, { byName: o.byName })).length > 0) return run(cmd);

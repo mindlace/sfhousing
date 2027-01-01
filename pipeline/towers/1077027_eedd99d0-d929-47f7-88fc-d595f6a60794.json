@@ -18,7 +18,7 @@
       "why": "the points do not show the glass walls clearly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48951.053,27860.049],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[48951.657,27860.391],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"south wing","box":[-38.1,-28.9,0,50.1,-13,25.3]},
@@ -123,28 +123,28 @@
       }
     ],
     "hashes": {
-      "shape": "fa352e3226bc61cad6677a5ae2f282fb84af1f31586a6df0d8443d3ebc66fca5",
+      "shape": "889a8be4e50a5001ec8fd023750d2ecd8113b1edd76af087380a97138742939d",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "66ab4093f9e69443f1782247bd9da6fdaca28a2cb50aabc169f1420a9262560b"
+      "points": "b640ca8c3afb0ae896a1e14649bd0bef54c49efd979d527f5781394cb852b0de"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "fa352e3226bc61cad6677a5ae2f282fb84af1f31586a6df0d8443d3ebc66fca5",
-      "today": "9175a9391825b2393450855746f1c051e2a841e84b3df6e6ec4850d8df78a0a8",
-      "points": "66ab4093f9e69443f1782247bd9da6fdaca28a2cb50aabc169f1420a9262560b",
+      "shape": "889a8be4e50a5001ec8fd023750d2ecd8113b1edd76af087380a97138742939d",
+      "today": "5a510bc81ee7f267890033d19d9f160202ddeaa9064420382b47c4a92f435bdb",
+      "points": "b640ca8c3afb0ae896a1e14649bd0bef54c49efd979d527f5781394cb852b0de",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 445623,
+    "points": 446222,
     "trees": null,
     "today": {
-      "wallM": 0.991,
-      "roofM": 1.531,
-      "triangles": 502
+      "wallM": 0.989,
+      "roofM": 1.534,
+      "triangles": 494
     },
     "model": {
-      "wallM": 0.219,
-      "roofM": 0.617,
+      "wallM": 0.226,
+      "roofM": 0.619,
       "triangles": 316
     }
   }

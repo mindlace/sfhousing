@@ -6,6 +6,10 @@ import { WALL_LIGHT_FLOOR } from '../../src/lib/solids/wall-light';
 import { pointInRing, ringOps, type Ring } from '../../src/lib/solids/rings';
 import { farFaults } from '../assayer/check';
 import { openDuck, type Duck } from '../lib/duck';
+import { joinedSpace } from '../lib/towers/boundary';
+import { distancePast, pastRings } from '../lib/towers/check';
+import { shapeMesh } from '../lib/towers/join';
+import { replacedBy, siteOf } from '../lib/towers/site';
 import { signedVolume6 } from '../lib/solids/assemble';
 import { createCutter, type Cutter } from '../lib/solids/cut';
 import { snapFit, type LocalFit } from '../lib/solids/fitted';
@@ -23,6 +27,7 @@ import {
 import { flatTriangles, pieceFaults } from '../lib/towers/faults';
 import {
   readShapeFiles,
+  toFrame,
   TOWERS_DIR,
   type Point2,
   type ShapeFile,
@@ -123,6 +128,22 @@ const TWO_LOTS = new Map([
   ['west', WEST],
   ['east', EAST]
 ]);
+
+/** A turn that leaves the lots' corners off clipper's rounding. */
+const SKEW = Math.PI / 6;
+const skewed = (x: number, y: number): Point2 => [
+  x * Math.cos(SKEW) - y * Math.sin(SKEW),
+  x * Math.sin(SKEW) + y * Math.cos(SKEW)
+];
+const skewRect = (...[x0, y0, x1, y1]: Box): Ring[] => [
+  [skewed(x0, y0), skewed(x1, y0), skewed(x1, y1), skewed(x0, y1)].map((p) => onGrid(...p))
+];
+const SKEW_LOTS = new Map([
+  ['west', skewRect(-40, 0, 0, 20)],
+  ['east', skewRect(0, 0, 6, 20)]
+]);
+/** Past the lots' line on the north by 0.7 m, and inside the others. */
+const PAST_SKEW: Box = [-39, 1, 5, 20.7];
 
 let cutter: Cutter;
 beforeAll(async () => {
@@ -241,6 +262,27 @@ describe('lotRegions', () => {
     expect(sum - ops.area(ops.union(...both))).toBeLessThan(0.1);
   });
 
+  it.each<[string, ReadonlyMap<string, Ring[]>, Box]>([
+    ['two lots', SKEW_LOTS, PAST_SKEW],
+    [
+      'three in a row',
+      new Map([...SKEW_LOTS, ['far', skewRect(6, 0, 30, 20)]]),
+      [-39, 1, 29, 20.7]
+    ],
+    // a lane of 2 m that no lot holds runs between the third and the other two
+    ['three in a T', new Map([...SKEW_LOTS, ['top', skewRect(-40, 22, 6, 40)]]), [-39, 1, 5, 39]]
+  ])('joins what a lot grows over to its own ground, past a skew line too: %s', (_, lots, box) => {
+    const plan = skewRect(...box);
+    const regions = lotRegions(lots, plan, step);
+    expect(regions.size).toBe(lots.size);
+    for (const [lot, rings] of regions) expect(ops.polygons(rings), lot).toHaveLength(1);
+    // no more than clipper's rounding along the lines, and nothing left out
+    const both = [...regions.values()];
+    const sum = both.reduce((total, rings) => total + ops.area(rings), 0);
+    expect(sum - ops.area(ops.union(...both))).toBeLessThan(0.1);
+    expect(ops.area(ops.difference(ops.region(plan), ops.union(...both)))).toBeLessThan(0.1);
+  });
+
   it('gives lots that hold the whole plan back as they are', () => {
     const regions = lotRegions(TWO_LOTS, rect(-12, 4, 12, 14), step);
     for (const [lot, own] of TWO_LOTS)
@@ -269,6 +311,29 @@ describe('the cut', () => {
     const [west, east] = ['west', 'east'].map((lot) => b.pieces.get(lot)!);
     expect(maxX(west)).toBe(minX(east));
     expect(planAreaM2([west, east]) / (24 * 17)).toBeCloseTo(1, 2);
+  });
+
+  it('leaves no wall inside a piece where the model passes a skew line', () => {
+    const [x0, y0, x1, y1] = PAST_SKEW;
+    const { pieces } = drawn({
+      fit: placed(boxMesh(...PAST_SKEW), skewed),
+      lots: SKEW_LOTS,
+      footprint: skewRect(...PAST_SKEW)
+    });
+    const inside: string[] = [];
+    for (const [lot, m] of pieces)
+      for (let t = 0; t < m.indices.length; t += 3) {
+        const corners = [...m.indices.subarray(t, t + 3)];
+        if (Math.abs(m.normals[3 * corners[0] + 2]) > 20) continue; // a roof or the ground
+        const mean = (of: ArrayLike<number>) => corners.reduce((s, v) => s + of[v], 0) / 3;
+        const [east, north] = [(mean(m.x) - X0) * UNIT, (Y0 - mean(m.y)) * UNIT];
+        const x = east * Math.cos(SKEW) + north * Math.sin(SKEW);
+        const y = north * Math.cos(SKEW) - east * Math.sin(SKEW);
+        const deep = Math.min(x - x0, x1 - x, y - y0, y1 - y);
+        // the line between the two lots is at x = 0, and rounding moves a wall by under 0.2 m
+        if (deep > 0.3 && Math.abs(x) > 0.3) inside.push(`${lot} ${x.toFixed(1)}, ${y.toFixed(1)}`);
+      }
+    expect(inside).toEqual([]);
   });
 
   it('a lot the model does not reach gets an empty mesh, not a fault', () => {
@@ -819,11 +884,25 @@ describe.skipIf(!hasRaw)(`two files on the live lots (needs ${CITY.rawDir})`, ()
   afterAll(() => db?.close());
 
   it('181 Fremont keeps every wall past its lot line', async () => {
-    const { built: b, whole } = await modelled(db, fileOn('3719450'));
+    const file = fileOn('3719450');
+    const { lots } = await siteOf(db, file.bid, replacedBy(file));
+    // by the two lots it was built on: how far past its footprint it stands goes by the outline
+    const lines = lots
+      .filter(({ id }) => ['3719003', '3719450'].includes(id))
+      .map((lot) => lot.rings.map((ring) => ring.map((p) => toFrame(file.frame, p))));
+    const own = joinedSpace([], lines);
+    const { furthestM } = pastRings(await shapeMesh(file), own);
+    expect(furthestM).toBeGreaterThan(0.2); // more than a step of the grid
+    const { built: b, whole } = await modelled(db, file);
     if ('fallback' in b) throw new Error(`${b.fallback}: ${b.why}`);
-    expect(b.pastFootprintM).toBeGreaterThan(4);
-    expect(b.pastFootprintM).toBeLessThanOrEqual(8);
-    expect(planAreaM2(b.pieces.values()) / planAreaM2([whole])).toBeCloseTo(1, 2);
+    const pieces = [...b.pieces.values()];
+    expect(planAreaM2(pieces) / planAreaM2([whole])).toBeCloseTo(1, 2);
+    // the area alone would not tell so narrow a strip
+    const corners = await gridCorners(db, pieces, file.frame);
+    let kept = 0;
+    for (let c = 0; c < corners.length; c += 3)
+      kept = Math.max(kept, distancePast(own, [corners[c], corners[c + 1]]));
+    expect(Math.abs(kept - furthestM)).toBeLessThan(0.12); // a step
   });
 
   it('comes out the same each time', async () => {

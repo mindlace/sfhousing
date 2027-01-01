@@ -26,13 +26,13 @@ not download them. `lidar.lock.json` (the synthetic LiDAR) sits beside the lock.
 
 | lot | id(s)                                            | parcel rows                                                     | land use rows                                                | buildings (Overture unless noted)                                                                | exercises                                                                                                                                                    | zoning    | height district                | roll (use/class, built, stories, units, area, land/impr)                                 |
 | --- | ------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
-| 1   | `3512001`                                        | 1, Mission                                                      | RESIDENT, resunits 2, res 2000, totalcomm 0                  | b01 h=12 (`hs=0`)                                                                                | basic; colliding orphan target                                                                                                                               | RH-2      | `40//65-R-4`                   | SRES/F 1912, 2 st, 2 u, 2000 sf, 400k/300k; 2025+2024                                    |
+| 1   | `3512001`                                        | 1, Mission                                                      | RESIDENT, resunits 2, res 2000, totalcomm 0                  | b01 h=12 (`hs=0`), drawn with the City's outline                                                 | basic; colliding orphan target                                                                                                                               | RH-2      | `40//65-R-4`                   | SRES/F 1912, 2 st, 2 u, 2000 sf, 400k/300k; 2025+2024                                    |
 | 2   | map lot `3512002`                                | 3 condo rows `3512101/102/103`; `3512103` polygon 0.2 m shorter | RESIDENT, 6 units                                            | b02 h=15                                                                                         | condo dedupe (smallest blklot), sub-lot warning                                                                                                              | RH-2 (x3) | `40//65-R-4`                   | 3 condo rows `3512101/102/103` SRES/Z 1975, 3 st, 1 u, 800 sf, 200k/300k each; 2025+2024 |
 | 3   | `8711023C`                                       | 1                                                               | MIXRES 4 u res 3000 comm 500; RETAIL/ENT 0 u res 0 comm 4000 | b03 no height, num_floors 0 -> `hs=3`                                                            | duplicate rows summed; default height                                                                                                                        | NCT       | `40//65-R-4`                   | `8711023C` COMH/H1 hotel 1920, 3 st, 5000 u, 3000 sf, 500k/500k; 2025+2023 (no 2024)     |
 | 4   | `0026T001A`                                      | 1                                                               | MIXED 3 units                                                | b04 no height, num_floors 4 -> `hs=2`                                                            | 9-char id; floors rule                                                                                                                                       | NC-1      | `40//65-R-4`                   | `0026T001A` MRES/A 1925, 3 st, 3 u (2024: 900 u), 3000 sf, 300k/600k; 2025+2024+2023     |
 | 5   | `3512005`                                        | 1 MultiPolygon: A x[40,50] y[0,18], B x[40,50] y[22,30]         | RESIDENT 1 unit                                              | none                                                                                             | multipart ring order                                                                                                                                         | RH-1      | 40% `40//65-R-4`, 60% `65-X`   | SRES/D 1950 (2024: `"0"`), 1 st, 1 u, 1000 sf, 300k/100k; 2025+2024                      |
 | 6   | `3512006`                                        | polygon with hole x[53,57] y[10,20]                             | RESIDENT 2 units                                             | b06 courtyard h=9 (outer x[51,59] y[5,25], hole x[54,56] y[12,18]); besri 1.2 m x 1.2 m h=4      | holed parcel; sliver dropped                                                                                                                                 | RM-1      | `65-X`                         | MRES/F 1940, 2 st, 2 u, 2200 sf, 350k/250k; 2025+2024                                    |
-| 7   | `3512007`                                        | 1                                                               | OPENSPACE 0 units                                            | none                                                                                             | ineligible                                                                                                                                                   | P         | `65-X`                         | MISC/V built empty, 0 st, 0 u, 0 sf, 100k/0; 2025+2024                                   |
+| 7   | `3512007`                                        | 1                                                               | OPENSPACE 0 units                                            | the City's 6 x 10 m x[62,68] y[8,18] h=8 (`city-0000007`, `hs=1`; Overture has none)             | ineligible; a building only the City has                                                                                                                     | P         | `65-X`                         | MISC/V built empty, 0 st, 0 u, 0 sf, 100k/0; 2025+2024                                   |
 | 8   | `3512008` (x 70-80, straddles Mission/Noe at 75) | 1, analysis_neighborhood explicit Mission                       | landuse null, resunits 12, res 0, comm 0                     | none                                                                                             | `UNKNOWN` eligible; floor-area rule 3 (12x80)                                                                                                                | RH-2      | `65-X`                         | MRES/A 1960, 4 st, 12 u, 10000 sf, 800k/1.2M; 2025+2024                                  |
 | 9   | `3512009`                                        | 1, analysis_neighborhood null (lies in Noe Valley)              | none                                                         | none                                                                                             | `NONE` ineligible; rule 4 (0); nhood spatial fallback                                                                                                        | P         | `65-X`                         | none                                                                                     |
 | 10  | `3512010`                                        | 1                                                               | RESIDENT 3 units                                             | b10 x[95,105] y[5,25] h=18 (shared with 11)                                                      | spanning building -> 2 pieces                                                                                                                                | RH-3      | 70% `65-X`, 30% `85//120-R-4`  | MRES/F 1930, 2 st, 3 u, 3000 sf, 400k/400k; 2025+2024                                    |
@@ -104,7 +104,7 @@ Point` x[E−50, E+50] y[-100,100].
 | -------------------- | ---- | --------------------------------------------------------------------------------------------------------------- |
 | `src_parcels`        | 31   | 25 lots, lot 2 has 3 rows (27), + 3 retired + 1 null-id                                                         |
 | `src_landuse`        | 26   | lots 1, 2, 3 (x2), 4, 5, 6, 7, 8, 10, 11, 13, 14, 15–25 = 24, + 2 orphans                                       |
-| `src_footprints`     | 3    | SF3512013, SF3512001, CN0000001                                                                                 |
+| `src_footprints`     | 6    | SF3512013, SF3512001, SF3512002 (x2), SF3512007, CN0000001                                                      |
 | `src_neighborhoods`  | 3    | Bayview Hunters Point, Mission, Noe Valley                                                                      |
 | `src_overture`       | 14   | b01 b02 b03 b04 b06 b10 b13 b14 broad + bpier bunder bmarin besri bbay                                          |
 | `src_overture_parts` | 6    | p10, p14a, p14b, p14c, p14leg, ppier (see Parts)                                                                |
@@ -122,14 +122,14 @@ Point` x[E−50, E+50] y[-100,100].
 `overture-building-parts` (optional source; same release as `overture-buildings`, both `fixture` here) has
 six parts. Local metres, as the lots:
 
-| part     | building | extent              | height | other                                                      | exercises                                                  |
-| -------- | -------- | ------------------- | ------ | ---------------------------------------------------------- | ---------------------------------------------------------- |
-| `p14a`   | `b14`    | x[132,138] y[5,25]  | 20     |                                                            | podium over the whole footprint                            |
-| `p14b`   | `b14`    | x[133,137] y[15,24] | 60     | `roof_shape` `pyramidal`, `roof_height` 8, `min_height` 20 | tower with a roof                                          |
-| `p14c`   | `b14`    | x[132,134] y[5,7]   | none   |                                                            | a part without a height (not counted)                      |
-| `p14leg` | `b14`    | x[139,140] y[26,27] | 10     |                                                            | outside the footprint, inside lot 14                       |
-| `p10`    | `b10`    | x[95,100] y[5,25]   | 18     |                                                            | covers half of `b10`: x[100,105] is uncovered              |
-| `ppier`  | `bpier`  | x[20,40] y[-40,-32] | 20     | `roof_shape` `skillion`, `roof_height` 10 (drawn top 15)   | under the LiDAR (median 36): disputed and rejected (boxes) |
+| part     | building | extent                  | height | other                                                      | exercises                                                        |
+| -------- | -------- | ----------------------- | ------ | ---------------------------------------------------------- | ---------------------------------------------------------------- |
+| `p14a`   | `b14`    | x[132,138] y[5,25]      | 20     |                                                            | podium over the whole footprint                                  |
+| `p14b`   | `b14`    | x[133,137] y[15,24]     | 60     | `roof_shape` `pyramidal`, `roof_height` 8, `min_height` 20 | tower with a roof                                                |
+| `p14c`   | `b14`    | x[132,134] y[5,7]       | none   |                                                            | a part without a height (not counted)                            |
+| `p14leg` | `b14`    | x[138.1,139.1] y[26,27] | 10     |                                                            | outside the footprint, inside lot 14, where b14's move leaves it |
+| `p10`    | `b10`    | x[95,99.87] y[5,25]     | 18     |                                                            | covers the half of `b10` on lot 10, once moved                   |
+| `ppier`  | `bpier`  | x[20,40] y[-40,-32]     | 20     | `roof_shape` `skillion`, `roof_height` 10 (drawn top 15)   | under the LiDAR (median 36): disputed and rejected (boxes)       |
 
 ## LiDAR
 
@@ -137,7 +137,8 @@ six parts. Local metres, as the lots:
 `raw/usgs-lidar-sf/101_50.sfhl`, which holds the whole window x[-70,300] y[-110,120] around O (written by
 `synthTile`; `E` is about 866 m east, so no tile holds the shoreline lots and `bbay` has no LiDAR: the
 `no_lidar` fallback). The scene is in absolute EPSG:7131 metres, with the LiDAR sitting at footprint +
-(1.0, -0.3) m. Heights are above local ground.
+(1.0, -0.3) m; b10's at (0.05, -0.3), so that it stays half on lot 10 and half on lot 11. Heights are above
+local ground, extents as the footprints are mapped.
 
 | what    | scene                                                                                                                                                                                |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -150,6 +151,7 @@ six parts. Local metres, as the lots:
 | `b10`   | 18 m, with a 4 x 9 m region (36 m2) at 26 m over x[100.5,104.5] y[10,19], inside the uncovered half                                                                                  |
 | `b13`   | gable: eave 6 m, ridge 10 m, ridge along y (x = 125)                                                                                                                                 |
 | `b14`   | drawn as its parts: 20 m podium, tower body 52 m under an 8 m pyramidal roof (apex 60 m)                                                                                             |
+| lot 7   | 8 m, the building only the City has                                                                                                                                                  |
 | `broad` | 4 m                                                                                                                                                                                  |
 | `bpier` | Salesforce in small: 12 m over its footprint x[20,40] y[-40,-32], then 24, 36, 48 and 60 m over x[22,38], [24,36], [26,34] and [28,32], full depth: four terraces 2 m per side apart |
 
@@ -214,16 +216,38 @@ MR, b10 AP). `npm run pipeline -- fronts --fixture` makes the `building-fronts` 
 tower, so it has no record. Rerun it after the boxes or the ground change, or after a change to
 `FRONTS_CODE_PATHS` or `pipeline/fronts-config.ts`; `fronts-artifact.test.ts` checks that it is current.
 
+## Outlines
+
+`raw/building-outlines/` (`outlines.parquet`, `inputs.json`) is the fixture's locked `building-outlines` artifact: the
+outline of each building, chosen and placed at the LiDAR by `npm run pipeline -- outlines --fixture` with the answers
+in `outlines/answers.tsv` (`outlines/moves.tsv` has no row). The mini has too few sure buildings for an offset of its own, so the City's outlines move by
+`OUTLINES.startOffsetM`, (1.15, -0.28); b01's and b02's are published so that they come to stand on the LiDAR.
+
+| building       | outline                                                                         |
+| -------------- | ------------------------------------------------------------------------------- |
+| `b01`          | the City's, by the rules                                                        |
+| `b02`          | the City's two halves, joined, by the rules                                     |
+| `b13`          | the City's, by an answer (the rules alone would keep Overture's)                |
+| `city-0000007` | the City's alone, on lot 7, by an answer (`add`)                                |
+| `b03` `bbay`   | Overture's as mapped: the LiDAR has neither, so their place is a guess of (0,0) |
+| `bpier`        | Overture's, moved by a guess, (1.24, -0.32)                                     |
+| the others     | Overture's, moved onto the LiDAR: about (0.9, -0.36), b10 (0.125, -0.37)        |
+
+An answer names the outlines it was given for by a hash of their published corners, so it goes stale when
+`make-fixture.ts` moves them.
+
 ## Building boxes
 
 `raw/building-boxes/` (`boxes.parquet`, `roofs.parquet`, `inputs.json`) is the fixture's locked
 `building-boxes` artifact, derived from the files above by `npm run pipeline -- boxes --fixture` and listed
 in `sources.lock.json` with `retrievedAt` 2026-10-10 (the fixture's date, so `builtAt` stays put). The
 derivation is deterministic: rerunning on the same inputs gives the same bytes. Regenerate in this order
-whenever a raw file, the boxes code (`BOXES_CODE_PATHS` in `pipeline/lib/version.ts`) or `BOXES` changes:
+whenever a raw file, the outlines' answers, code or `OUTLINES`, the boxes code (`BOXES_CODE_PATHS` in
+`pipeline/lib/version.ts`) or `BOXES` changes:
 
 ```
 npx tsx pipeline/test/fixtures/mini/make-fixture.ts   # only when the raw files change
+npm run pipeline -- outlines --fixture
 npm run pipeline -- boxes --fixture
 npm run pipeline -- roofs --fixture
 npx tsx pipeline/test/fixtures/mini/make-towers.ts
@@ -234,19 +258,19 @@ npm run pipeline -- solids --fixture
 npm run pipeline -- fixture --update-golden
 ```
 
-`boxes-command.test.ts` ("the committed mini artifact is current") fails when the committed artifact no
+`boxes-command.test.ts` ("the committed mini artifact") fails when the committed artifact no
 longer matches a fresh derivation.
 
 `tiles-no-boxes/` holds main's buildings tiles from before the boxes work: `buildings.geojsonseq` (the
 tippecanoe input) and `buildings.pmtiles` (byte-identical to main's `e2e/fixtures/data/fixture-0` copy,
-tippecanoe 2.79.0). `tiles.test.ts` checks that a build without the artifact still writes exactly these
-bytes. Never regenerate them: a difference means the no-artifact path moved.
+tippecanoe 2.79.0). `tiles.test.ts` checks that the outlines as mapped, with no boxes, still give exactly
+these bytes. Never regenerate them: a difference means the no-artifact path moved.
 
 ## Roof fits
 
 `roof-fits.json` holds hand-made roof fits in place of roofer, so no test runs it; `make-roof-fits.ts`
 writes it deterministically (faces drawn in local metres from O and converted to EPSG:7131 and lng/lat by
-`make-fixture.ts`'s projection), one entry a bid with its LoD 2.2 fit (`detailed`) and its LoD 1.3
+`make-fixture.ts`'s projection, then moved to where the outlines stand), one entry a bid with its LoD 2.2 fit (`detailed`) and its LoD 1.3
 (`simpler`, or null):
 
 ```
@@ -261,14 +285,15 @@ exits 2. Rerun it after the building boxes (the order above) whenever the roofs 
 (`ROOF_FITS_CODE_PATHS` in `pipeline/lib/version.ts`), `ROOF_FITS` or `roof-fits.json` changes;
 `make-fixture.ts` drops the entry with the others. `roofs-fixture.test.ts` checks it is current.
 
-| Building | Hand fit                                                                                                                                                              | Verdict                                                                                                                            |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `b01`    | flat box 6 x 20 m at 12 m                                                                                                                                             | fitted, rung `detailed`                                                                                                            |
-| `b02`    | LoD 2.2: a faceted roof of 1,046 triangles (eaves 15 and 15.5 m), over the 1,024 budget; LoD 1.3: 15 m with the 1.2 m band at 16.5 m along y = 5, as the LiDAR has it | fitted, rung `simpler` (no fewer-planes fit)                                                                                       |
-| `b04`    | a gable 12 to 16 m, ridge along y, over its flat 12 m roof                                                                                                            | fallback `roof_error` (2.45 m RMSE, 17% of cells within 1 m)                                                                       |
-| `b06`    | the flat 9 m courtyard x[51,59] y[5,25] round x[54,56] y[12,18]                                                                                                       | fitted, rung `detailed`; solids cuts it through lot 6's hole x[53,57] y[10,20] into the lot's piece and the no-lot ring (`~b06/0`) |
-| `b13`    | gable over x[122,128] y[5,25], eave 6 m, ridge 10 m along y at x = 125                                                                                                | fitted, rung `detailed`: the fixture's pitched roof                                                                                |
-| `broad`  | none                                                                                                                                                                  | fallback `no_output`                                                                                                               |
+| Building       | Hand fit                                                                                                                                                              | Verdict                                                                                                                            |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `b01`          | flat box 6 x 20 m at 12 m                                                                                                                                             | fitted, rung `detailed`                                                                                                            |
+| `b02`          | LoD 2.2: a faceted roof of 1,046 triangles (eaves 15 and 15.5 m), over the 1,024 budget; LoD 1.3: 15 m with the 1.2 m band at 16.5 m along y = 5, as the LiDAR has it | fitted, rung `simpler` (no fewer-planes fit)                                                                                       |
+| `b04`          | a gable 12 to 16 m, ridge along y, over its flat 12 m roof                                                                                                            | fallback `roof_error` (2.45 m RMSE, 17% of cells within 1 m)                                                                       |
+| `b06`          | the flat 9 m courtyard x[51,59] y[5,25] round x[54,56] y[12,18]                                                                                                       | fitted, rung `detailed`; solids cuts it through lot 6's hole x[53,57] y[10,20] into the lot's piece and the no-lot ring (`~b06/0`) |
+| `b13`          | gable over x[122,128] y[5,25], eave 6 m, ridge 10 m along y at x = 125                                                                                                | fitted, rung `detailed`: the fixture's pitched roof                                                                                |
+| `city-0000007` | none                                                                                                                                                                  | fallback `no_output`                                                                                                               |
+| `broad`        | none                                                                                                                                                                  | fallback `no_output`                                                                                                               |
 
 ## Building solids
 

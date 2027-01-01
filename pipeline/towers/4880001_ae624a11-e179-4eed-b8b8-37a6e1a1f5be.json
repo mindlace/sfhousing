@@ -18,7 +18,7 @@
       "why": "it stands against the neighbours and has few points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53154.975,21161.75],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53156.376,21160.963],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-22.5,-29.6],[22.6,-29.6],[22.6,29.8],[-22.5,29.8]]},{"z":6.57},{"z":7.13,"outline":[[-22.5,-6.05],[22.6,-6.05],[22.6,-5.95],[-22.5,-5.95]]}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a79b5bda4590c72356f3a1bed76ae3efdd28a3dfdc2b436b3ac07894483b5017",
-      "today": "e003f5c877bb51652c3599c9387ce94cca4cfcf9a10e90eb5c2322a1d2e85e97",
-      "points": "fee12f90efbc799ace52a5fc1ab5b03dceea3200f28a53df8b7c4b2f03b6a2e1",
+      "shape": "3eab61eab2effb4eab561579c380afbd57ade092a78cb9af69c801da9674aed4",
+      "today": "3acdc5b250f92c517628f88bfa15bb27cdf6a63fc87ec5d43bca4d5ffaa39fb6",
+      "points": "b487e9c39020d22cab2089d3859d75d65416433d018ed57be9952f6eb63dc961",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 237965,
+    "points": 238130,
     "trees": null,
     "today": {
-      "wallM": 0.186,
-      "roofM": 0.169,
+      "wallM": 0.131,
+      "roofM": 0.163,
       "triangles": 24
     },
     "model": {
       "wallM": 0.111,
-      "roofM": 0.051,
+      "roofM": 0.048,
       "triangles": 36
     }
   }

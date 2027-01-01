@@ -13,7 +13,7 @@
       "why": "the points put the walls 0.3 to 0.5 m behind the roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52475.403,23113.553],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[52475.467,23113.339],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-85.8,-30.7,85.9,31.2]},{"z":4.95,"rect":[-85.8,-30.7,85.9,31.2]},{"z":10,"rect":[-85.8,0.35,85.9,0.45]}]}
@@ -21,21 +21,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cb2c1e2b31bf39183e97bb0dd8c51a6fb4c297a2d7c9344d73c3af2122d6493c",
-      "today": "056a2dd53dada7e2f322a236ec5f775bd01e8e3f609d4a437aad4aa031cb53ec",
-      "points": "c3a2fb167f53d535b23c6f622300f0cacf0363f111d29ce1587062999f6e257a",
+      "shape": "2fc5ad5d27dfcd2957083bbed414eaee9cc5fae11f0a5a1ff7a0c0691fcde584",
+      "today": "c7938577af9636e8b7313bca1140e2d3807cd1f315085b7a0191b6a838ff4b58",
+      "points": "7940bded854f6fb3268dd575537ebe91028436943ff9eda8802656c33f085f43",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 908653,
+    "points": 912237,
     "trees": null,
     "today": {
-      "wallM": 0.309,
-      "roofM": 0.688,
-      "triangles": 1624
+      "wallM": 0.274,
+      "roofM": 0.685,
+      "triangles": 1690
     },
     "model": {
-      "wallM": 0.214,
-      "roofM": 0.064,
+      "wallM": 0.227,
+      "roofM": 0.067,
       "triangles": 20
     }
   }

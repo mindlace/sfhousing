@@ -18,7 +18,7 @@
       "why": "the points give the tops and only a rough inner edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53339.273,24504.429],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53338.787,24505.065],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"hall base","levels":[{"z":0,"rect":[-25,-15.15,18,15.1]},{"z":5.36}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b97d1626a9074ac89e1c1785b80cdaf879ed743df575eb59e46f21c55165ce90",
-      "today": "faedbd910721037148c5d621f823515ec04e1d15c308d3ae50b38fda8e6aa337",
-      "points": "968491036e8997d10ad06ae459635f7c9c4500f3d969cd7f5303f2bdb8570cf2",
+      "shape": "97f023a19c2a565209b4aeb5baa1db7d02964f98644ef70707885df33c6768a3",
+      "today": "c6771c5baf6a4165f1bd24bd108b21782a2aca509f2523e874f0217b2fc63d33",
+      "points": "4e88d786904f76ead03185ba8cfa85e7abc2bb254e24cf20207aec7ef0ccbff4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 176625,
+    "points": 179817,
     "trees": null,
     "today": {
-      "wallM": 0.308,
-      "roofM": 0.5,
-      "triangles": 44
+      "wallM": 0.269,
+      "roofM": 0.504,
+      "triangles": 60
     },
     "model": {
-      "wallM": 0.125,
-      "roofM": 0.087,
+      "wallM": 0.134,
+      "roofM": 0.097,
       "triangles": 130
     }
   }

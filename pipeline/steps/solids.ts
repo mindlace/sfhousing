@@ -1,6 +1,7 @@
 // `npm run pipeline -- solids [--fixture]`: mesh every building's render boxes on each lot into one
 // closed solid and lock them as the `building-solids` artifact. The render boxes are build's own
 // (the locked building-boxes artifact through 76_render_boxes.sql); `build` only reads the solids.
+import { createHash } from 'node:crypto';
 import {
   closeSync,
   existsSync,
@@ -29,6 +30,8 @@ import { readRoofSurvey } from '../lib/front-kit/roof-survey.js';
 import { FRONTS_ID, frontsLockProblem, readFronts } from '../lib/fronts/artifact.js';
 import { withKeptDay } from '../lib/derived-entry.js';
 import { openDuck, type Duck } from '../lib/duck.js';
+import { keepEach, keeperFor, type Keeper, type KeptRun } from '../lib/kept.js';
+import { keptCodeHash } from '../lib/kept-code.js';
 import { BOXES_ID, boxesFilesOf, boxesLockProblem } from '../lib/lidar/artifact.js';
 import { openLidarMosaic } from '../lib/lidar/mosaic.js';
 import {
@@ -40,8 +43,9 @@ import {
   type Lock,
   type LockEntry
 } from '../lib/lock.js';
+import { loadOutlines } from '../lib/outlines/artifact.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeDerivedFile } from '../lib/raw.js';
-import type { RoofFitReason } from '../lib/roofs/fit-solid.js';
 import {
   ROOF_FITS_ID,
   parseRoofFitsUpstreamVersion,
@@ -50,8 +54,6 @@ import {
 } from '../lib/roofs/artifact.js';
 import { solidToBlobs } from '../lib/solids/blob.js';
 import {
-  assembleBuildings,
-  assemblePiecesCounting,
   type ArtifactBuilding,
   FIT_PIECE_FALLBACKS,
   fitCounts,
@@ -68,9 +70,16 @@ import {
   solidsInputsOf,
   solidsUpstreamVersion
 } from '../lib/solids/artifact.js';
-import { createCutter, createFrontsUnion, type Cutter } from '../lib/solids/cut.js';
-import type { FitRow } from '../lib/solids/fitted.js';
-import { fitsOf, lotsOf, renderRows } from '../lib/solids/read.js';
+import type { Cutter } from '../lib/solids/cut.js';
+import { joinBuilding } from '../lib/solids/join.js';
+import { lotsOf } from '../lib/solids/read.js';
+import {
+  TODAY_WORK_CODE,
+  unpackPieces,
+  type Assemble,
+  type TodayResult
+} from '../lib/solids/today.js';
+import { BATCH_BUILDINGS, todayOf } from '../lib/solids/today-inputs.js';
 import { runSql } from '../lib/sql.js';
 import {
   BRIDGE_BUILDINGS,
@@ -79,28 +88,45 @@ import {
   type BridgeBuilding
 } from '../lib/towers/bridges.js';
 import {
-  modelTowers,
+  modelInputs,
   reviewNotes,
   towerProblems,
-  withTowers,
+  towersOf,
   type Towers
 } from '../lib/towers/draw.js';
-import { replacedBy, surveyLock } from '../lib/towers/site.js';
-import { readShapeFiles, TOWERS_DIR, type ShapeFile } from '../lib/towers/shape.js';
+import {
+  MODEL_WORK_CODE,
+  modelTools,
+  modelWork,
+  type ModelInput,
+  type ModelResult
+} from '../lib/towers/made.js';
+import { shapesDirOf, shapesHash, shapesIn } from '../lib/towers/shapes-hash.js';
+import { shapeFileName, type ShapeFile } from '../lib/towers/shape.js';
+import { replacedBy, sitesOf, surveyLock } from '../lib/towers/site.js';
 import { solidsCodeHash } from '../lib/version.js';
 import { lidarTilesOf } from '../sources/lidar.js';
-import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
+import { STEP_SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise.js';
 import { loadRenderBoxes } from './render-boxes.js';
 
-/** The mini fixture's shape files. */
-const FIXTURE_TOWERS = join(import.meta.dirname, '../test/fixtures/mini/towers');
 /** The mini fixture's fixed retrieval date, as `boxes --fixture` stamps it (make-fixture.ts). */
 const FIXTURE_RETRIEVED_AT = '2026-10-10T00:00:00.000Z';
-/** Buildings read and meshed at a time (an engineering batch size, not a data parameter). */
-const BATCH_BUILDINGS = 2000;
+/** Kept models made again in each run: one takes many times a plain shape's time. */
+const MODELS_SAMPLE = 100;
 /** Repaired polygons that gained a hole named in the output, to look at on the map. */
 const HOLED_SHOWN = 20;
-type Assemble = typeof assemblePiecesCounting;
+
+/** The hashes of the two works' code (`solidsWorkCode`). */
+export interface SolidsWorkCode {
+  today: string;
+  models: string;
+}
+
+/** `keptCodeHash` of what makes a plain shape and of what makes a model. */
+export const solidsWorkCode = (repoRoot: string): SolidsWorkCode => ({
+  today: keptCodeHash(repoRoot, TODAY_WORK_CODE),
+  models: keptCodeHash(repoRoot, MODEL_WORK_CODE)
+});
 
 export interface SolidsCommandOpts {
   /** The lock read and written: the committed one, the mini's, or a scratch lock (`--lock`). */
@@ -131,6 +157,17 @@ export interface SolidsCommandOpts {
   bridgeBuildings?: readonly BridgeBuilding[];
   /** The lock that names the survey (default the live one; the mini's with `byName`). */
   lidarLockPath?: string;
+  /**
+   * Where each building's plain shape and each model are kept (`sharedCache().kept`); without it,
+   * and with `assemble` or `cutter` given, nothing outlives the run.
+   */
+  keptDir?: string | null;
+  /** Make every shape and model again, and write over what was kept. */
+  force?: boolean;
+  /** `solidsWorkCode`, from a caller that reads or waits before this starts. */
+  code?: SolidsWorkCode;
+  /** Told the shape files whose model threw: the run goes on, and is not one to use again. */
+  onFailedModels?: (files: string[]) => void;
 }
 
 const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
@@ -155,7 +192,8 @@ const PIECE_COLUMNS = `{parcel_id: 'VARCHAR', bid: 'VARCHAR', ordinal: 'INTEGER'
   centre_x: 'INTEGER', centre_y: 'INTEGER', tile_x: 'INTEGER', tile_y: 'INTEGER',
   open_edges: 'INTEGER', outside_vertices: 'INTEGER', triangles: 'INTEGER',
   prism_triangles: 'INTEGER', prism_triangles_no_ground: 'INTEGER',
-  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR'}`;
+  stage1_triangles: 'INTEGER', replaced: 'BOOLEAN', vertices: 'VARCHAR', indices: 'VARCHAR',
+  mesh: 'VARCHAR'}`;
 const BUILDING_COLUMNS = `{bid: 'VARCHAR', method: 'VARCHAR', fit_reason: 'VARCHAR',
   model_reason: 'VARCHAR', model_past_m: 'DOUBLE',
   model_overlaps: 'STRUCT(bid VARCHAR, area_m2 DOUBLE)[]',
@@ -193,7 +231,8 @@ function pieceRow(p: ArtifactPiece): Record<string, unknown> {
     stage1_triangles: p.stage1Triangles,
     replaced: p.replaced,
     vertices: vertices.toString('base64'),
-    indices: indices.toString('base64')
+    indices: indices.toString('base64'),
+    mesh: createHash('sha256').update(vertices).update(indices).digest('hex')
   };
 }
 
@@ -275,22 +314,55 @@ export function holedRepairLines(repairs: readonly HoledRepair[]): string[] {
     );
 }
 
+/** Whether the making threw, by an error that may pass. */
+const hasFailed = (made: ModelResult): boolean => 'fallback' in made && made.fallback === 'failed';
+
 /**
- * Mesh render_pieces a batch of buildings at a time into the three NDJSON files (blobs as base64),
- * so only one batch's meshes are in memory, the batch's roof fits read beside its render rows
- * (none without `fitsParquet`), and the cutter for buildings with several pieces and the false
- * fronts' union made once when there are fits; the hand-made `towers` then take their buildings'
- * and the replaced ones' places, and the houses of `city` get their fronts, beside the pieces as
- * they were; returns the counts and the repaired polygons that
- * gained a hole (the largest 20).
+ * The models of the shape files, from the store or made and kept: all of them, drawn or not. A file
+ * that throws is not kept, as its error may pass. An error that ends the run is thrown on, once
+ * `err` has the file's name.
+ */
+export async function modelsOf(
+  db: Duck,
+  shapes: ReadonlyMap<string, ShapeFile>,
+  sites: Awaited<ReturnType<typeof sitesOf>>,
+  keeper: Keeper,
+  o: { code: string; cutter?: Cutter; err: (line: string) => void }
+): Promise<KeptRun<ModelResult>> {
+  const tools = await modelTools();
+  const model = modelWork({ db: tools.db, cutter: o.cutter ?? tools.cutter });
+  try {
+    return await keepEach<ModelInput, ModelResult>(
+      { ...keeper, sample: MODELS_SAMPLE },
+      {
+        step: 'solids-models',
+        code: `${o.code} spatial ${tools.projects}`,
+        items: modelInputs(db, shapes, sites),
+        work: (input) =>
+          model(input).catch((error: unknown) => {
+            // one file's own fault can look like memory running out
+            o.err(`${shapeFileName(input.file)}: the run stopped while this tower was modelled`);
+            throw error;
+          }),
+        keeps: (made) => !hasFailed(made)
+      }
+    );
+  } finally {
+    tools.close();
+  }
+}
+
+/**
+ * Joins each building's plain shape (`today`) with the hand-made `towers`, a batch at a time so
+ * that only one batch's meshes are in memory, and writes the rows of the three files (blobs as
+ * base64), the houses of `city` with their fronts, beside the pieces as they are. Returns the
+ * counts and the repaired polygons that gained a hole (the largest 20).
  */
 async function writeSolidRows(
   db: Duck,
   files: { pieces: string; buildings: string; fronts: string },
-  assemble: Assemble,
-  fitsParquet: string | null,
+  today: KeptRun<TodayResult>,
   towers: Towers,
-  cutter: Cutter,
   city: CityFronts | null
 ): Promise<{ counts: SolidsCounts; holed: HoledRepair[] }> {
   const counts = emptyCounts();
@@ -298,43 +370,32 @@ async function writeSolidRows(
   const bids = (
     await db.all<{ bid: string }>('SELECT DISTINCT bid FROM render_pieces ORDER BY bid')
   ).map((r) => r.bid);
-  const unionFronts = fitsParquet ? await createFrontsUnion() : undefined;
   const pieceOut = new Ndjson(files.pieces);
   const buildingOut = new Ndjson(files.buildings);
   const frontOut = new Ndjson(files.fronts);
   try {
     for (let at = 0; at < bids.length; at += BATCH_BUILDINGS) {
       const batch = bids.slice(at, at + BATCH_BUILDINGS);
-      const [first, last] = [batch[0], batch[batch.length - 1]];
-      const rows = await renderRows(db, first, last);
-      const { fits, reasons } = fitsParquet
-        ? await fitsOf(db, fitsParquet, first, last)
-        : { fits: new Map<string, FitRow>(), reasons: new Map<string, RoofFitReason>() };
-      const lots = await lotsOf(db, first, last);
-      const assembled = assemble(rows, lots, undefined, undefined, fits, cutter, unionFronts);
-      const pieces = withTowers(assembled.pieces, towers);
-      const { dropped, lotMissing, ringsCleaned, ringsRepaired } = assembled;
-      counts['solids.pieces.dropped'] += dropped;
-      counts['solids.rings.cleaned'] += ringsCleaned;
-      counts['solids.rings.repaired'] += ringsRepaired;
-      counts['solids.rings.crossed_kept'] += assembled.crossedKept;
-      counts['solids.rings.repaired_holed'] += assembled.repairedHoled.length;
-      counts['solids.rings.simplified'] += assembled.ringsSimplified;
-      counts['solids.rings.simplify_kept'] += assembled.simplifyKept;
-      counts['solids.corners.before'] += assembled.cornersBefore;
-      counts['solids.corners.after'] += assembled.cornersAfter;
-      for (const [rung, n] of Object.entries(assembled.rungs))
-        counts[`solids.pieces.simplify_rung.${rung}`] += n;
-      counts['solids.pieces.fallback_simplified'] += assembled.fallbackSimplified;
-      counts['solids.pieces.hole_filled'] += assembled.holeFilled;
+      const pieces: ArtifactPiece[] = [];
+      for (const bid of batch) {
+        const plain = today.read(bid);
+        for (const [key, n] of Object.entries(plain.counts)) counts[key] += n;
+        holed = [...holed, ...plain.holed].sort(byHole).slice(0, HOLED_SHOWN);
+        const { pieces: own, building } = joinBuilding(bid, plain, towers);
+        pieces.push(...own);
+        counts['solids.buildings']++;
+        if (building.model?.reason) counts['solids.buildings.model_fallback']++;
+        // a fitted building is counted fitted or fit_fell_back from its pieces
+        if (towers.replaced.has(bid)) counts['solids.buildings.replaced']++;
+        else if (building.method !== 'fitted') counts[`solids.buildings.${building.method}`]++;
+        buildingOut.push(buildingRow(building));
+      }
       const fitted = fitCounts(pieces);
       counts['solids.pieces.fitted'] += fitted.fittedPieces;
       counts['solids.buildings.fitted'] += fitted.fittedBuildings;
       counts['solids.buildings.fit_fell_back'] += fitted.fitFellBack;
       for (const f of FIT_PIECE_FALLBACKS)
         counts[`solids.pieces.fit_fallback.${f}`] += fitted.fitFallbacks[f];
-      holed = [...holed, ...assembled.repairedHoled].sort(byHole).slice(0, HOLED_SHOWN);
-      counts['solids.pieces.lot_missing'] += lotMissing;
       for (const p of pieces) {
         const triangles = solidTriangles(p.mesh);
         counts['solids.pieces']++;
@@ -351,14 +412,9 @@ async function writeSolidRows(
         );
         pieceOut.push(pieceRow(p));
       }
-      if (city) for (const row of frontRows(city, pieces, lots, counts)) frontOut.push(row);
-      for (const b of assembleBuildings(rows, pieces, fits, reasons, towers.audits)) {
-        counts['solids.buildings']++;
-        if (b.model?.reason) counts['solids.buildings.model_fallback']++;
-        // a fitted building is counted fitted or fit_fell_back from its pieces
-        if (towers.replaced.has(b.bid)) counts['solids.buildings.replaced']++;
-        else if (b.method !== 'fitted') counts[`solids.buildings.${b.method}`]++;
-        buildingOut.push(buildingRow(b));
+      if (city) {
+        const lots = await lotsOf(db, batch[0], batch[batch.length - 1]);
+        for (const row of frontRows(city, pieces, lots, counts)) frontOut.push(row);
       }
     }
   } finally {
@@ -378,18 +434,22 @@ const readRows = (path: string, columns: string): string =>
 
 /**
  * A database holding `render_pieces` and `parcels` as `solids` meshes them: the lock's sources
- * less building-solids normalised and loaded, the SQL through 50_clip.sql and the render boxes
- * (76). Checks nothing: the caller verifies the lock and the raw cache first. The normalised files
- * go in a temporary folder removed once loaded.
+ * less building-solids normalised and loaded, the chosen outlines, the SQL through 50_clip.sql and
+ * the render boxes (76). Checks nothing: the caller verifies the lock and the raw cache first. The
+ * normalised files go in a temporary folder removed once loaded. `lock`: the one at `lockPath`, from
+ * a caller that has read it.
  */
-export async function loadSolidsDb(o: SolidsCommandOpts): Promise<Duck> {
-  const lock = readLock(o.lockPath);
+export async function loadSolidsDb(
+  o: SolidsCommandOpts,
+  lock: Lock = readLock(o.lockPath)
+): Promise<Duck> {
   const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
   const norm = mkdtempSync(join(tmpdir(), 'sfh-solids-norm-'));
   const db = await openDuck({ vars: MAP_SQL_VARS });
   try {
-    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: SOURCE_IDS });
-    await loadNormalised(db, norm, SOURCE_IDS);
+    await normaliseAll(db, main, o.rawDir, norm, { byName: o.byName, ids: STEP_SOURCE_IDS });
+    await loadNormalised(db, norm, STEP_SOURCE_IDS);
+    await loadOutlines(db, main, o.rawDir, o.byName);
     await runSql(db, '50_clip.sql');
     await loadRenderBoxes(db, boxesFilesOf(main, o.rawDir, o.byName)!);
     return db;
@@ -489,15 +549,16 @@ async function cityOf(
  * Refuse without a current building-boxes entry, or with a building-roof-fits entry it cannot draw
  * (`roofFitsProblem`), or a building-fronts entry made on other inputs or with a record of a
  * building that a shape file names; verify the raw cache (the lock minus building-solids);
- * normalise, run the SQL through 50_clip and the render boxes (76); mesh the render pieces into
- * buildings.parquet and pieces.parquet, and the houses with a front into fronts.parquet, beside
- * inputs.json; store them and replace the lock's building-solids entry.
+ * normalise, run the SQL through 50_clip and the render boxes (76); take each building's plain
+ * shape and each hand-made model from the store, or make and keep it (`todayOf`, `modelsOf`); join
+ * them into buildings.parquet and pieces.parquet, and the houses with a front into fronts.parquet,
+ * beside inputs.json; store them and replace the lock's building-solids entry.
  * A building with an accepted roof fit is drawn from it where the assembly can
  * (`assemblePiecesCounting`); without a building-roof-fits entry every building is meshed from
  * its boxes, as the step says. Prints one line a count, the bytes and the seconds. A piece naming
  * a lot the parcel read lacks stops it: nothing is written.
  *
- * A building with a shape file (`shapesDir`) is drawn from it where `modelBuilding` lets it. Every
+ * A building with a shape file (`shapesDir`) is drawn from it where `towersOf` lets it. Every
  * file is checked first (`towerProblems`), and any problem stops the command with all of them
  * printed; how many of them are not reviewed is a line. They hold their comparison with today's
  * shape, so the LiDAR is not read for them. A building of `bridgeBuildings` draws nothing, and its
@@ -510,11 +571,17 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
   const out = o.out ?? ((l: string) => console.log(l));
   const err = o.err ?? ((l: string) => console.error(l));
   const t0 = Date.now();
+  const workCode = o.code ?? solidsWorkCode(o.repoRoot);
   if (!existsSync(o.lockPath)) {
     err(`no ${o.lockPath}: run npm run pipeline -- fetch first`);
     return 1;
   }
   const lock = readLock(o.lockPath);
+  const refused = outlinesRefusal(lock, o.byName);
+  if (refused) {
+    err(refused);
+    return 1;
+  }
   if (!lock.sources.some((s) => s.id === BOXES_ID)) {
     err(`no ${BOXES_ID} artifact: run npm run pipeline -- boxes`);
     return 1;
@@ -534,10 +601,9 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     err(frontsProblem);
     return 1;
   }
-  const shapesDir = o.shapesDir ?? (o.fixture ? FIXTURE_TOWERS : TOWERS_DIR);
-  let shapes = new Map<string, ShapeFile>();
+  let shapes: Map<string, ShapeFile>;
   try {
-    if (existsSync(shapesDir)) shapes = readShapeFiles(shapesDir);
+    shapes = shapesIn(o.shapesDir ?? shapesDirOf(o.fixture));
   } catch (error) {
     err((error as Error).message);
     return 1;
@@ -576,35 +642,54 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
 
   const fitsParquet = roofFitsFileOf(lock, o.rawDir, o.byName);
   if (!fitsParquet) out(`no ${ROOF_FITS_ID}: every building is meshed from its boxes`);
-  const db = await loadSolidsDb(o);
+  const db = await loadSolidsDb(o, lock);
   // made once the load has returned, so a failed load leaves no work folder behind
   const work = mkdtempSync(join(tmpdir(), 'sfh-solids-'));
+  const { cutter, assemble } = o;
+  const keptDir = cutter || assemble ? null : (o.keptDir ?? null);
+  const keeper = keeperFor({ keptDir, force: o.force, out });
   try {
-    const problems = await towerProblems(db, o, shapes);
-    if (problems.length) err(`the hand-made towers are not in order:\n  ${problems.join('\n  ')}`);
+    const plain = (bids?: string[]) =>
+      todayOf(db, { fitsParquet, code: workCode.today }, keeper, bids, { cutter, assemble });
+    const sites = await sitesOf(
+      db,
+      new Map([...shapes].map(([bid, file]) => [bid, replacedBy(file)]))
+    );
+    let towers: Towers = { drawn: new Map(), audits: new Map(), replaced: new Set(), notes: [] };
+    let reviews: string[] = [];
     const bridgeProblems = await bridgeBuildingProblems(db, bridgeBuildings, shapes);
     for (const problem of bridgeProblems) err(problem);
-    if (problems.length || bridgeProblems.length) return 1;
-    const cutter = o.cutter ?? (await createCutter());
-    const reviews = await reviewNotes(db, o, shapes);
-    const towers = await modelTowers(db, shapes, cutter, err);
+    if (!shapes.size && bridgeProblems.length) return 1;
+    if (shapes.size) {
+      // the buildings that the files name first, so that a file out of order stops the run early
+      const named = [...shapes].flatMap(([bid, file]) => [bid, ...replacedBy(file)]);
+      const theirs = await plain(named);
+      const problems = await towerProblems(db, o, shapes, sites, (bid) =>
+        unpackPieces(theirs.read(bid))
+      );
+      if (problems.length)
+        err(`the hand-made towers are not in order:\n  ${problems.join('\n  ')}`);
+      if (problems.length || bridgeProblems.length) return 1;
+      reviews = reviewNotes(o, shapes, sites);
+      const models = await modelsOf(db, shapes, sites, keeper, {
+        code: workCode.models,
+        cutter,
+        err
+      });
+      towers = towersOf(shapes, (bid) => models.read(bid));
+      const failed = [...shapes].filter(([bid]) => hasFailed(models.read(bid)));
+      if (failed.length) o.onFailedModels?.(failed.map(([, file]) => shapeFileName(file)));
+    }
     for (const { bid } of bridgeBuildings) towers.replaced.add(bid);
     if (!fronts) out(`no ${FRONTS_ID}: no house has a front`);
+    const today = await plain();
     const city = fronts && lidar && (await cityOf(db, fronts, lidar, out));
     const rows = {
       pieces: join(work, 'pieces.ndjson'),
       buildings: join(work, 'buildings.ndjson'),
       fronts: join(work, 'fronts.ndjson')
     };
-    const { counts, holed } = await writeSolidRows(
-      db,
-      rows,
-      o.assemble ?? assemblePiecesCounting,
-      fitsParquet,
-      towers,
-      cutter,
-      city
-    );
+    const { counts, holed } = await writeSolidRows(db, rows, today, towers, city);
     // no front was held clear of these
     if (city)
       counts['solids.fronts.not_polygons'] = city.neighbours.notPolygons + city.lots.notPolygons;
@@ -619,7 +704,8 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     // a run that could not read the survey says so: a build that ships refuses it, and it is not
     // indexed as one that did
     const survey = city && !city.roofs ? null : surveyLock(o);
-    const inputs = solidsInputsOf(lock, survey, await solidsCodeHash(o.repoRoot));
+    const code = await solidsCodeHash(o.repoRoot);
+    const inputs = solidsInputsOf(lock, survey, code, shapesHash(shapes));
     const art = join(work, 'artifact');
     mkdirSync(art, { recursive: true });
     const local = {
@@ -673,6 +759,7 @@ export async function solidsCommand(o: SolidsCommandOpts): Promise<number> {
     out(`wrote the ${SOLIDS_ID} entry of ${o.lockPath}`);
     return 0;
   } finally {
+    keeper.close();
     db.close();
     rmSync(work, { recursive: true, force: true });
   }

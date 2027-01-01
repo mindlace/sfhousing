@@ -13,29 +13,43 @@
       "why": "the neighbouring sheds hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53413.626,21290.726],"angle":-34.9},
+  "frame": {"crs":"EPSG:7131","origin":[53413.682,21291.114],"angle":-34.9},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-7.85,-30.47],[7.28,-30.47],[7.92,30.55],[-7.15,30.55]]},{"z":4.36},{"z":6.88,"outline":[[-0.29,-30.47],[-0.19,-30.47],[0.47,30.55],[0.37,30.55]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "5238826c8b1c17e22023283b275bfbc34bd23e752ed75c57225bc72e49b767ae",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "880368264c5550a3b8920c3c05e6a9c27ade5ae6bc5c3086be67fb7221fb1c28"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "8809cf7ffa4f2ae1231ed37cf6b01dfb30209ad3d9f9e7731998697798a6e4bd",
-      "today": "8473ffe8f5d4bb029dc328d4e7afd634dbbbceb846887fca69376f1a7ec7973f",
-      "points": "4cb13d1b2d281ed116fc95b4f7c691cc1ea6a554efb02d09143ff115f0081756",
+      "shape": "5238826c8b1c17e22023283b275bfbc34bd23e752ed75c57225bc72e49b767ae",
+      "today": "b13d4fe489f8dd84e7e767f73df325cc771d53c6f591726483edd1174a048087",
+      "points": "880368264c5550a3b8920c3c05e6a9c27ade5ae6bc5c3086be67fb7221fb1c28",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 81004,
+    "points": 82071,
     "trees": null,
     "today": {
-      "wallM": 0.082,
-      "roofM": 0.035,
-      "triangles": 50
+      "wallM": 0.092,
+      "roofM": 0.037,
+      "triangles": 86
     },
     "model": {
-      "wallM": 0.081,
-      "roofM": 0.034,
+      "wallM": 0.082,
+      "roofM": 0.038,
       "triangles": 20
     }
   }

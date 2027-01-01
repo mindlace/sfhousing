@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "ae0f110f-6605-440c-b7fc-fe54a75dc2e7",
-  "lots": ["3738011","3738012"],
+  "lots": ["3738011"],
   "name": {"text":"301 Howard Street","source":"https://en.wikipedia.org/wiki/301_Howard_Street"},
   "sources": [
     "LiDAR",
@@ -143,28 +143,28 @@
       }
     ],
     "hashes": {
-      "shape": "8d7f13ab1b9e765170bf9d9003ca3d32b1b32619a444bced6dc38a6191186a38",
+      "shape": "065095c4d80db2a87476f7775de30fcef7ceb2cf3f6803eb78d1c5f74eb2d11b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "329862546162f64b047b4cd0fc7b490af03d6b023b476ca1c45581e3dab3b4c9"
+      "points": "401f0ef599c05b099021d45f835ec3fd142e4c089c156ff74d30b8d7cd9d7aed"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "8d7f13ab1b9e765170bf9d9003ca3d32b1b32619a444bced6dc38a6191186a38",
-      "today": "73d69504cd1612ae6fd373f6f55968392466d2f7cc36968d9529cc7f248e917b",
-      "points": "329862546162f64b047b4cd0fc7b490af03d6b023b476ca1c45581e3dab3b4c9",
+      "shape": "065095c4d80db2a87476f7775de30fcef7ceb2cf3f6803eb78d1c5f74eb2d11b",
+      "today": "2d102edb943967606dbf36d5f7e8a324f2d64692af0845021ab9cd5c0ba81967",
+      "points": "401f0ef599c05b099021d45f835ec3fd142e4c089c156ff74d30b8d7cd9d7aed",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 387387,
+    "points": 383734,
     "trees": null,
     "today": {
-      "wallM": 0.966,
-      "roofM": 3.152,
-      "triangles": 900
+      "wallM": 1.038,
+      "roofM": 3.308,
+      "triangles": 114
     },
     "model": {
-      "wallM": 0.171,
-      "roofM": 0.426,
+      "wallM": 0.148,
+      "roofM": 0.262,
       "triangles": 4554
     }
   }

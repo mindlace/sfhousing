@@ -1,0 +1,65 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "3cc96a8c-0efd-444b-9ba5-55383da617f2",
+  "lots": ["3996016","3996017","3996018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "door canopy thickness",
+      "value": "0.2 m",
+      "why": "The points show only its top."
+    },
+    {
+      "what": "north and south walls",
+      "value": "straight down to the ground",
+      "why": "The neighbours touch them, so no points show them."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53247.661,25496.596],"angle":4.5},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"rect":[-15.2,-16.6,15.2,13.6]},{"z":10.23},{"z":10.23,"outline":[[9.5,-16.5],[13.3,-13.5],[13.6,-9],[13.6,6],[13.2,11],[10.5,13.2],[-10.5,13.2],[-13.2,11],[-13.6,6],[-13.6,-9],[-13.3,-13.5],[-9.5,-16.5]]},{"z":10.48,"outline":[[7.2,-16.4],[9.6,-12.3],[11.4,-9],[11.4,6],[8.5,10.3],[4.5,12.6],[-4.5,12.6],[-8.5,10.3],[-11.4,6],[-11.4,-9],[-9.6,-12.3],[-7.2,-16.4]]},{"z":10.75,"outline":[[1.5,-15],[6.8,-12.4],[9.1,-9],[9.1,6],[6,10.2],[1.5,11.9],[-1.5,11.9],[-6,10.2],[-9.1,6],[-9.1,-9],[-6.8,-12.4],[-1.5,-15]]},{"z":11.25,"outline":[[1,-12.6],[3.9,-11],[5.8,-9],[5.8,5.5],[4,7.7],[1,9.1],[-1,9.1],[-4,7.7],[-5.8,5.5],[-5.8,-9],[-3.9,-11],[-1,-12.6]]},{"z":11.83,"outline":[[0.1,-9.2],[0.2,-9],[0.2,-8.8],[0.2,5.4],[0.2,5.7],[0.1,5.9],[-0.1,5.9],[-0.2,5.7],[-0.2,5.4],[-0.2,-8.8],[-0.2,-9],[-0.1,-9.2]]}]},
+      {"name":"north parapet","box":[-15.2,13.4,0,15.2,14,11.13]},
+      {"name":"west parapet","box":[-15.2,-16.6,8.98,-14.85,14,10.98]},
+      {"name":"east parapet","box":[14.85,-16.6,8.98,15.2,14,10.98]},
+      {"name":"door canopy","box":[-16.3,-11.3,4.58,-15,-8.8,4.78]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "A plain block in a row with a low vaulted roof, side parapets and a door canopy, as in the points and both photos. The red band 1 m wide along the south is the higher parapet of the next building in the row, which throws its shadow on this roof.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ccdb66ab1716ab24bd2f9f815da3aa580219a2e54e623c1827bddeedf202a583",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d87fcda8bcbbe7941b1f0de870bd6f26cdd14dfb280a69af4e87e79306eb913a"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "ccdb66ab1716ab24bd2f9f815da3aa580219a2e54e623c1827bddeedf202a583",
+      "today": "bf40184a8bf5c59959f9c588896a8c04aaaec0de8a3b1f98d4cbdccba7f44359",
+      "points": "d87fcda8bcbbe7941b1f0de870bd6f26cdd14dfb280a69af4e87e79306eb913a",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 92589,
+    "trees": null,
+    "today": {
+      "wallM": 0.152,
+      "roofM": 0.199,
+      "triangles": 354
+    },
+    "model": {
+      "wallM": 0.256,
+      "roofM": 0.168,
+      "triangles": 168
+    }
+  }
+}

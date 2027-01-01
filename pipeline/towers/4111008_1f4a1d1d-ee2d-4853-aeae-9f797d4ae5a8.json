@@ -18,7 +18,7 @@
       "why": "the raised flaps may be open along their eaves"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53637.501,25063.655],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53638.565,25063.512],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-30.4,-8.8,30.2,8]},{"z":14},{"z":17.5,"rect":[-30.4,-0.5,30.2,-0.4]}]},
@@ -35,16 +35,16 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a664ae0b0b7632ff4299f07d5ee5030f00beb8f39086f94484b47cc0f1c584fd",
-      "today": "25bfb7f6084e3edc3dd0b57eac02219f1eb3420e72c0466b3e1a0fc0e50caade",
-      "points": "c23ff1fba2340f0352f0a0ef76c8a22950ca7b5c49667f941ad65093e9b08dd9",
+      "shape": "08611f5cb93f0bf0ed632fb05ae0cac1c85c8a0e24f7f23812db36714bb10eec",
+      "today": "927ec591e14120fd9741d5ada7c360b90ac316bc18cee004d8d42e09e0893a31",
+      "points": "8b3688c7ddfc4b8d9e9bf93daa55a9d3db1e384085d690716485e7311678f420",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 105060,
     "trees": null,
     "today": {
-      "wallM": 0.278,
-      "roofM": 0.069,
+      "wallM": 0.273,
+      "roofM": 0.064,
       "triangles": 160
     },
     "model": {

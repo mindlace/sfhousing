@@ -38,6 +38,7 @@ import type { AddressInfo } from 'node:net';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { filesUnder, INPUTS_FILE } from '../pipeline/assayer/inputs.js';
+import { shortBid } from '../pipeline/lib/towers/drawn.js';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -95,6 +96,11 @@ export interface Cases {
   outlineFits: string[];
   /** By the photo of 2025 gone, replaced, or with a part more or less than in 2023. */
   changed: string[];
+  /**
+   * Of the lists above, those with no model any more, as the building is gone or is part of another
+   * now. They stay in their lists, since the sets are drawn from them. The study leaves them out.
+   */
+  gone: string[];
 }
 
 /**
@@ -268,11 +274,13 @@ interface Result {
 
 const soundName = (bid: string) => `sound/${bid}`;
 
-function casesOf({ sound, accepted, copies }: Cases) {
+export function casesOf({ sound, accepted, copies, gone }: Cases) {
   const slug = (what: string) => what.replaceAll(' ', '-');
   return {
     sound: sound.slice(0, STUDIED).map((bid): Case => ({ name: soundName(bid), bid })),
-    accepted: accepted.map((bid): Case => ({ name: `accepted/${bid}`, bid })),
+    accepted: accepted
+      .filter((bid) => !gone.includes(bid))
+      .map((bid): Case => ({ name: `accepted/${bid}`, bid })),
     copies: copies.map(({ bid, damage }): Case => ({
       name: `copy/${bid}-${slug(damage.what)}`,
       bid,
@@ -389,7 +397,7 @@ export function told(cases: ReturnType<typeof casesOf>, resultOf: (name: string)
     });
     for (const [kind, of] of [...kinds].sort((a, b) => b[1].length - a[1].length)) {
       say(`- ${kind}: ${of.length} on ${new Set(of.map(({ one }) => one)).size} models`);
-      for (const { one, patch } of of) say(`  - ${one.bid.slice(0, 8)}: ${oneLine(patch)}`);
+      for (const { one, patch } of of) say(`  - ${shortBid(one.bid)}: ${oneLine(patch)}`);
     }
     for (const one of all.filter((one) => !patchesOf(one)))
       say(`- ${one.name}: a fault, no packet`);
@@ -698,7 +706,7 @@ export function blindSet(which: Which): BlindCase[] {
 /** What a reader would know the building by, or that it is a test. A word may be there by chance. */
 export function wordsThatTell(text: string, { bid, lots }: Pick<ShapeFile, 'bid' | 'lots'>) {
   const ofLots = lots.flatMap((lot) => [lot, `${lot.slice(0, 4)}/${lot.slice(4)}`]);
-  const words = [bid.slice(0, 8), ...ofLots, 'damage', 'owner', 'accepted', 'blind', 'SFH_ASSAY'];
+  const words = [shortBid(bid), ...ofLots, 'damage', 'owner', 'accepted', 'blind', 'SFH_ASSAY'];
   return words.filter((word) => text.toLowerCase().includes(word.toLowerCase()));
 }
 
@@ -999,7 +1007,7 @@ export function toldOfCases(key: Key, verdicts: Verdicts): string[] {
       const { one, verdict, why, outline, where } = of;
       const silent = isDamaged(one) && !one.told ? ', not in the text' : '';
       const what = `${one.damage?.what ?? one.outline?.what ?? one.was}${silent}`;
-      const cells = [one.case, one.bid.slice(0, 8), what, verdict, inCell(why), outline];
+      const cells = [one.case, shortBid(one.bid), what, verdict, inCell(why), outline];
       return `| ${isRight(of) ? '' : 'MISS'} | ${[...cells, inCell(where)].join(' | ')} |`;
     })
   ];

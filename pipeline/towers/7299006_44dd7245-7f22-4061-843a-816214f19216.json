@@ -28,7 +28,7 @@
       "why": "hidden from the points by the vaults"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45643.426,20898.032],"angle":-18.6},
+  "frame": {"crs":"EPSG:7131","origin":[45643.426,20898.272],"angle":-18.6},
   "shape": {
     "solids": [
       {"name":"side aisles","levels":[{"z":0,"rect":[-8.8,-43.2,9.8,43.9]},{"z":9.4}]},
@@ -47,21 +47,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "f408332fb6b6a85e8aefe6333b450317fa25977d752db77aafe9ad4bfb8b3c4f",
-      "today": "ce44484615dca27e9f6c696675807919ac53429ae96b82338ba9b78c6b238ab6",
-      "points": "8ad4e4cc827003b645b0aee381fd8263d7a8604ac269acde49a5de3956622235",
+      "shape": "300989d639654921b329119a51c251087811d10f683e8cb758e1fd41a92407cf",
+      "today": "08250d494108acc46f69504c5dbad969623e75edfd4d69cee3a00431e882801c",
+      "points": "dcc4c0f1ab3131870dc3de489668c9f1382520bee9341365de0607b3dfd33852",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 231831,
+    "points": 227601,
     "trees": null,
     "today": {
-      "wallM": 1.569,
-      "roofM": 0.601,
-      "triangles": 100
+      "wallM": 1.636,
+      "roofM": 0.627,
+      "triangles": 80
     },
     "model": {
-      "wallM": 0.731,
-      "roofM": 0.324,
+      "wallM": 0.7,
+      "roofM": 0.321,
       "triangles": 348
     }
   }

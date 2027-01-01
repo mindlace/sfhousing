@@ -18,41 +18,55 @@
       "why": "the points show its top edge, not its underside"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53240.5,27359.855],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[53241.74,27359.535],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"block","box":[-13.6,-18.8,0,13.8,18.4,13.25]},
-      {"name":"roof","box":[-13.6,-18.8,13,8.8,18.4,13.8]},
-      {"name":"roof north","box":[8.7,7.8,13,13.8,18.4,13.8]},
-      {"name":"parapet west","box":[-13.6,-18.8,13,-13.1,18.4,14.8]},
-      {"name":"cornice north","box":[-13.6,18.1,14,14.3,18.8,14.8]},
-      {"name":"cornice east","box":[13.4,-18.8,14,14.3,18.8,14.8]},
-      {"name":"parapet north","box":[-13.6,18.1,13,13.8,18.4,14.4]},
-      {"name":"parapet east","box":[13.4,-18.8,13,13.8,18.4,14.4]},
-      {"name":"penthouse north","levels":[{"z":13,"outline":[[-0.3,8.6],[6.4,8.6],[6.4,12.5],[-0.3,12.5]]},{"z":16.1},{"z":16.9,"outline":[[-0.3,8.6],[2.6,8.6],[2.6,12.5],[-0.3,12.5]]}]},
-      {"name":"stair low","box":[-4.6,5,13,-2.5,8.5,16.8]},
-      {"name":"stair high","levels":[{"z":13,"outline":[[-2.6,5],[0.6,5],[0.6,8.5],[-2.6,8.5]]},{"z":18},{"z":18.8,"outline":[[-2.6,5],[-2.5,5],[-2.5,8.5],[-2.6,8.5]]}]},
-      {"name":"penthouse middle","box":[-1.4,-7.9,13,3.5,1.8,16.7]},
-      {"name":"penthouse south","box":[-2.8,-15.1,13,3.4,-11.4,16.9]}
+      {"name":"block","box":[-13.6,-18.8,0,13.8,18.4,13.27]},
+      {"name":"roof","box":[-13.6,-18.8,13.02,8.8,18.4,13.82]},
+      {"name":"roof north","box":[8.7,7.8,13.02,13.8,18.4,13.82]},
+      {"name":"parapet west","box":[-13.6,-18.8,13.02,-13.1,18.4,14.82]},
+      {"name":"cornice north","box":[-13.6,18.1,14.02,14.3,18.8,14.82]},
+      {"name":"cornice east","box":[13.4,-18.8,14.02,14.3,18.8,14.82]},
+      {"name":"parapet north","box":[-13.6,18.1,13.02,13.8,18.4,14.42]},
+      {"name":"parapet east","box":[13.4,-18.8,13.02,13.8,18.4,14.42]},
+      {"name":"penthouse north","levels":[{"z":13.02,"outline":[[-0.3,8.6],[6.4,8.6],[6.4,12.5],[-0.3,12.5]]},{"z":16.12},{"z":16.92,"outline":[[-0.3,8.6],[2.6,8.6],[2.6,12.5],[-0.3,12.5]]}]},
+      {"name":"stair low","box":[-4.6,5,13.02,-2.5,8.5,16.82]},
+      {"name":"stair high","levels":[{"z":13.02,"outline":[[-2.6,5],[0.6,5],[0.6,8.5],[-2.6,8.5]]},{"z":18.02},{"z":18.82,"outline":[[-2.6,5],[-2.5,5],[-2.5,8.5],[-2.6,8.5]]}]},
+      {"name":"penthouse middle","box":[-1.4,-7.9,13.02,3.5,1.8,16.72]},
+      {"name":"penthouse south","box":[-2.8,-15.1,13.02,3.4,-11.4,16.92]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "19d8eba07020953610010a40a4a8fcd1af5121b3f41865d4c79bfe8eb0ac6825",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "faf4435ae6c622034d675381a284bd1766c67c7c88ff29439b168dc7b4d20d96"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "bc8335a2d584313cffaa9090630f0a4c50497e9fd746e2167a8ee72d633c2c18",
-      "today": "2d3363cb6806e4df498cbca7e9d940a35743d7fce77ca91ec2494498d9b6ad46",
-      "points": "2a220e7d2ca9337a7ba6085f4cd562a2bd99e3e7283a380a06fa778cc4584e56",
+      "shape": "19d8eba07020953610010a40a4a8fcd1af5121b3f41865d4c79bfe8eb0ac6825",
+      "today": "d6fbe5402762ba68c0b49c04be2e2c2aa9f27c6426d5611deb7f366926a47c54",
+      "points": "faf4435ae6c622034d675381a284bd1766c67c7c88ff29439b168dc7b4d20d96",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 77679,
+    "points": 83061,
     "trees": null,
     "today": {
-      "wallM": 0.243,
-      "roofM": 0.247,
-      "triangles": 384
+      "wallM": 0.288,
+      "roofM": 0.216,
+      "triangles": 436
     },
     "model": {
-      "wallM": 0.176,
-      "roofM": 0.189,
+      "wallM": 0.259,
+      "roofM": 0.222,
       "triangles": 134
     }
   }

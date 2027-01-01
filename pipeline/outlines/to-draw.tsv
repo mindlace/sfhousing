@@ -1,0 +1,146 @@
+kind	outline	lot	at	missing_m2	extra_m2	with	note
+draw	b5f8f2bb-c485-4173-903e-5b35a4082270	3943001	-122.389736,37.765653	1107	304		Strip x -16 to -7, y 19 to 91 (6.8 m high) and the entrance canopy missing; open edges on the east. City piece 0000967 is replaced by the model: `join` is an option
+draw	8db4a1f8-baec-4d64-a061-a02c70546a23	3833006	-122.396804,37.767099	794	529		Raised terraces y 29 to 36.6 (6 m high) missing; court, strips on the east and north-west are open ground
+draw	8e7b0a8c-37f2-4a6e-ab21-1c8b9f82d791	6954018	-122.438085,37.723158	896	284		The white roof runs on west for about 800 m2, 6 m north too. 688 m2 of that ground is under no outline; the rest under 2c2e3b1e and bd65acbe
+draw	ca129160-259e-4f51-8a3b-4dfec0d9891f	6312010	-122.417652,37.710495	62	970		Open court and paving inside; the City has only old small outlines
+draw	city-0119759		-122.403278,37.745552	1000	0		A scrap of a hall of about 1,000 m2 that has no outline
+draw	b8dc24de-d9ea-482e-8f8c-abdf8bae93e3	6949011	-122.447460,37.721754	35	814		Station platform at ground level round a small roof; glass canopy on the south missing
+draw	0ead09d3-5dc9-4b5c-ad3e-6d4762d5a131	1095005	-122.443011,37.782339	86	758		Open yard triangle x 57 to 99
+draw	ef3f1299-8766-4680-b2f9-b5c221bd37e3	0255001	-122.409298,37.791484	746	34		The hole is a low roof, 5.6 m: fill it, sides to the walls
+draw	c3e57d30-4fff-4b26-bb03-9c15e208fb6b	3179010	-122.449316,37.726714	0	689		Garden, chillers and yard south of the terrace
+draw	655077b8-fcc4-4075-8474-974b3d77f88e	3748028	-122.393486,37.786888	639	34		Terrace ring round the towers
+draw	4f8c9a05-80e6-4cf6-9276-02e6d58c4802	0232016	-122.397313,37.794931	420	209		North strip of the podium missing, y 17 to 22.7. The footbridge (99 m2) is right
+draw	4f3c97d9-edf4-42c0-8c91-3a8f14030dc4	0268008	-122.402252,37.791331	613	9		Two court floors, 12 m high, are holes: fill them; 28 m2 open in the north-west
+draw	54afbf65-d677-4b2a-903e-a28a10119938	8709020	-122.395290,37.768282	181	381		West end missing, open ground on the east and south; its model replaces 201006.0018435
+draw	92dbc6fb-11c4-435c-8c3d-82e931418fc2	0022010	-122.416213,37.806709	471	57		Low court roofs; their pieces are answered `leave` with `draw:`
+draw	83955c81-eb25-4662-823b-4624374e30ea	3706096	-122.404478,37.785367	468	21		Court floor 16 m high (357 m2) and a terrace (75 m2); two of three readers say it fits
+draw	8c7efd5d-51be-4d0a-9e18-ec3c71a67ce6	3712025	-122.395505,37.792998	174	279		Both long sides 1.5 to 2 m short; open strip and gaps between fins on the north taken in. The model replaces 7ceefedc, the heights show two buildings, so no join
+draw	242bdda8-a7bb-48fc-9f30-661d2cc7058e	0230028	-122.398141,37.794793	328	107		North strip of the podium; the left-over piece holds as much pavement as roof
+draw	ea9e3c99-e1aa-472e-973f-00e0e2a694b2	4991277	-122.391751,37.716936	0	425		Road and lawn in the west and south; the north terrace is 3 m high and stays
+draw	1b0f3c5f-7fff-4b73-a192-df8bd37a22a9	1145003	-122.448690,37.777091	0	414		Paved terrace on the east, 2.4 m high
+draw	83ba8221-bb95-41a9-b205-510a56083b1c	1300001	-122.459113,37.797423	67	342		Open courts and terrace; south-west wing missing
+draw	1129ccae-01f8-4258-b2ca-812ee6525782		-122.424424,37.771465	0	392		Open court of 392 m2; the City outline has the court but takes in ground next door
+draw	e3aa12fd-0994-4f75-9cae-4fdbef1aefcb	1300001	-122.460067,37.799464	370	0		Court pavilion (x -23 to -4, y -10 to 10), in no outline and not in the model
+draw	98915fe7-045c-41e4-a85b-7ead49b70093	0289001	-122.401283,37.790395	367	0		Low passage round the tower; the left-over piece brings only 99 of its 166 m2
+draw	6145bd6d-d287-4872-916d-8c1de4dbc496	0258003	-122.404824,37.792335	0	315		Overture's has the podium, and an open parking yard too
+draw	e6dccec4-5204-4f7e-9165-1eb1eec13413	3507040	-122.417352,37.775766	130	184		Tower corner missing, open strips on the west
+draw	85e973b6-83c3-4483-bfcf-164998d91d54	3922A001A	-122.410196,37.767822	312	0		North-east of the shed (111 m2) and gaps of the dock canopy (201 m2)
+draw	a07994a8-82a0-47d0-82c8-8e83003d6dc4	4846003	-122.387312,37.724005	205	87		Roof between the halls 92, canopy 85, shed 28 missing; 57 to 87 m2 of storage taken in
+draw	e40a56ca-f557-4066-80a9-43380122e1bc	3506001	-122.417761,37.774476	275	0		Side of the wing 1 m short; the City piece that holds the strip holds a street too
+draw	c600cad6-fd72-421e-a953-9ecfd9c9d057	3709011	-122.398254,37.790698	266	6		North end 3 m short
+draw	971e5242-27f4-4f7c-9894-234d5e920f70	3506012	-122.418277,37.773872	201	53		Canopy with a ragged edge
+draw	bef22f5a-eba2-457a-8bf5-bf11d7dacfe2	0322012	-122.415168,37.785204	17	235		Open yard in the south-west
+draw	7ee3cdd3-083d-47d5-8683-bcc3bafea799	4845002	-122.385925,37.722906	0	250		Two yard strips on the north with stored goods
+draw	20bca018-9162-4801-9841-fdc42809fdd5	7283004	-122.501340,37.730006	161	87		South strip of the middle hall missing, open walled yard in the north-east
+draw	2634680c-5d3f-4d3a-8d82-40c35c23ed32	3702015	-122.412267,37.779458	215	17		Low parts at the foot of the tower; one of three readers says it fits
+draw	8e2445a7-19f2-41a3-936b-395253ad3d58	0204019	-122.399235,37.795648	212	14		South side 1.5 m short of the podium edge
+draw	0b32dd3a-3fa6-4367-9705-9819b80a3206	8711008	-122.390365,37.768256	211	13		Ends inside the sun screens in the south
+draw	3c3994cd-20ea-4e08-a09e-c34fba5a6bfc	0239012	-122.402621,37.793598	198	20		Old bank storeys at the foot of the tower
+draw	5f5f27bf-9fb6-4c36-bf54-1508f5fd4dfb	7281006	-122.501846,37.732026	118	90		Thin yard walls taken in, 2 m of the south side missing
+draw	ced20573-e851-4295-b002-e30fc55e0de6	3515019	-122.416792,37.770581	157	31		North-west addition seen in the photo of 2025 only
+draw	a5dc7593-660e-435d-a55b-bb2a82de7886	7281006	-122.503621,37.732735	165	16		Low roofs on the north-east and south-east, 4 m high
+draw	9f16f204-431b-4876-969e-34a5432c72b8	3949005	-122.396100,37.765813	173	7		1 m short in the west and over the wall in the east; no move mends both
+draw	b3c5e6af-1d38-499e-95c4-bd47647fe9c6	3748005	-122.392934,37.787053	0	180		A garden is in it
+draw	b5ca1a3e-f72a-4c66-b526-ec87b4429a45	0765003	-122.417921,37.781045	165	0		Entrance strip and corner bay on the north and east
+draw	83b4f26e-ba14-4b7b-a780-57ac91114559	5423A012	-122.398870,37.728868	0	162		The strip that is 18f0c080's (103 m2) and an open yard in the west (59 m2)
+draw	9963c5c7-bed3-45d3-8911-dbaf17990977	4032001	-122.400362,37.762026	0	162		2 m outside the hall on the east and north
+draw	a75d2e12-4cdd-4da1-b3d3-b53c45080db5	0764023	-122.418099,37.781953	159	0		Two low blocks on the north, in neither source
+draw	40e7583e-154c-4678-a997-9ea32659e0e7	9900200	-122.392377,37.795749	155	0		Raised walk behind the hall; one of three readers says it fits
+draw	57565fd5-e59f-4e30-9ca0-ec79912feb0e	3759042	-122.404872,37.775265	24	128		The City's has the stair tower and the plant in the yard; Overture's lacks the footbridge
+draw	fbf4bc56-3ae9-4b5b-847b-b0239bfe7bde	0269001	-122.402880,37.791447	113	39		Street front 2 m short
+draw	44329e30-8f17-4970-b01a-bc7e5ea2c649	0291007	-122.401869,37.789779	145	0		Low block behind the north wing, x 15 to 36, y 6 to 12
+draw	b0972789-39a6-49f9-b00e-003310cb1f83	3707002	-122.401406,37.788659	135	0		Low arcade on the east, 3 m
+draw	528c09e0-f913-4ce4-afd8-4176fdef5add	0005001	-122.416045,37.808817	38	88		Stalls of f2c37503 (71 m2) came with a `part` piece; as `leave` the building's own street front goes too
+draw	25a7e2b7-e6e7-42c3-b03d-1a7a07268864	7381067	-122.483090,37.712942	67	57		Low front wings in the north
+draw	a4b96e54-1a7d-4a61-bc1e-e08ba052dcfe	4700052	-122.375541,37.729251	0	121		Open terrace at the back
+draw	655e20a0-ec5c-455f-bcb4-b82fa59c89ba	3711013	-122.396278,37.791932	80	40		1.3 m too far north; the City's move would put it under the tower
+draw	427a817b-21d0-42dd-8047-3f83bec3dd90		-122.402005,37.790754	109	0		The low roof in the south runs on 7.5 m, to y -26, under no outline; whose it is is not shown. The area is from those lengths
+draw	50bf921b-30b0-457d-8059-d88093cb69e8	1313023	-122.504986,37.782280	108	0		End wall and a corner missing; the low courts are built, 4 to 5 m, so there it is right
+draw	c31b1396-72fc-4d8d-974f-8c1b8e74ecd9	1300001	-122.460536,37.798896	108	0		North wing (y 21 to 24), two pavilions and their links are missing; f9eb9177 is its south-west pavilion, 2.5 m too far west
+draw	bce5ab92-0c09-4baa-a7cd-bb3004961c18	3507040	-122.416768,37.775673	68	36		North and west strips (38 m2) lie under e6dccec4, a strip of 36 m2 in the south-east is open. The annex of 79 m2 that the model leaves out is a low roof and an answer gave it: right
+draw	18f0c080-b871-4987-b9c1-07b6bd8c8d88	5423A012	-122.398722,37.729145	103	0		The line to 83b4f26e slants; the seam is straight at y -18.3
+draw	ff8b94cb-c326-4fc3-ae08-cb1580759e49	1300001	-122.459879,37.790591	37	64		Porches missing, lawn taken in
+draw	62df1082-77e3-4cd8-af6a-c77777e6a3f5	5559009	-122.403178,37.745406	29	70		Open yard, 59 m2; low roof over the west gap
+draw	d872a0e3-548c-4f24-9325-6b1cfd1d898a	3763006	-122.394085,37.783056	0	99		Holds a strip of e580452d: one straight line between the two, 1.85 m south
+draw	03dbded1-e83c-45e4-b716-d6b14704656b	5217004	-122.389259,37.744651	96	0		The vaulted roof goes on 4 m under e973906b: move the line
+draw	49b3458d-bb68-420b-8dbb-648702d16862	0296005	-122.408734,37.788678	96	0		Part of the west wing is missing, a third of it in Overture's only
+draw	5a981d00-1373-4680-83b4-e7c169dbe506	0071014B	-122.419300,37.801639	0	89		Takes in the paved yard behind, 4 to 5 m past the rear galleries (x 2 to 6.7), over the full width
+draw	9d25dac5-92bd-4203-8d2b-318208c1519f	4224179	-122.393520,37.754400	0	88		Corner of the taller building in the north
+draw	058d4212-81ea-4ed9-9396-7c080d54fc0e	1312026	-122.493626,37.786827	12	74		Takes in an open terrace in the north, 12 by 7 m (y 8 to 15.6)
+draw	75576361-87f1-4d7d-be8f-6c62cf34ea02	6796024	-122.435250,37.726726	15	68		Open ground in the west (x -16 to -11.2, y 9.75 to 27.5); the small entrance in the east is missing (x 10.7 to 12.8, y -26 to -18.4)
+draw	b768d39e-299e-429d-a33d-c14b4c28ceb0		-122.368172,37.728368	0	81		Overture's shape is wrong, not its place; 7 m2 of it lie in the street lot 4591C180. The City's five pieces are worse
+draw	5aaf1d37-65d0-4453-9839-ee50f6636734	5985001	-122.407061,37.727416	4	76		Takes in the southern neighbour's lift tower and stair (x -33 to -18, y -38 to -33) and the north shaft of e5650d25
+draw	e580452d-0c2a-4269-bd88-b1ca21505cf8	3763006	-122.394276,37.783207	76	0		The strip of it that d872a0e3 holds, 1.85 m wide
+draw	782f0f3b-8a30-4f3f-ae7c-47c36c28c7a8	3564095	-122.431896,37.764057	0	75		Patio in the south; 60% of it reads as 12 m high, trees by the photo
+draw	c24babc5-af3a-4148-875b-fbad3ad8a108	3719020	-122.395825,37.790672	21	52		A wedge of pavement before the slanted podium wall (x -25 to -4, y 23 to 27.7)
+draw	4b76fff5-4b80-43d4-9e15-82075248a154	4994003	-122.396355,37.719814	72	0		The flat entrance roof is missing (x 24.5 to 31.5, y -6.3 to 4)
+draw	887829a7-bb0b-4f25-8bb3-fc4bc8fbdc94	4059001C	-122.388944,37.761213	72	0		Shed of 2025, 8 by 9 m
+draw	265b821e-8ddb-4ee1-a569-fb03d15cb394	4912006	-122.394555,37.723183	0	71		A strip 37 m long of the taller white building is inside: move the line between it and 8d29e304
+draw	b5b15b9b-d601-4162-a996-afccafa911b8	3752001	-122.401038,37.781622	0	68		3 m of the taller neighbour along the north-east side, 23 m long (y 12.8 to 15.7)
+draw	a400c267-9f82-4eda-95e6-c64f78089595		-122.399587,37.793537	64	0		Three strips are missing; no model
+draw	db5c4ecc-04fc-4965-a644-bf4c59829205		-122.375561,37.732624	63	0		Holds both parts of the new building but is too narrow, 1 to 2 m off; part of the south-west roof is in no outline
+draw	fe3edacc-2299-4431-8b72-d8aafd0e5252	1313023	-122.505698,37.783003	61	2		A lower part in the south corner is missing (x -20 to -8, y -10 to -6)
+draw	44b9f6aa-216f-4d38-929c-d24dd3ce4ad7		-122.402460,37.786238	61	0		1.7 m short on the street; no model
+draw	52f77ab9-2a60-4367-9d7e-7d18537d023a		-122.401408,37.788878	60	0		The east edge is 2.5 m short of the shared wall
+draw	aac70e8d-2d11-4db8-a07a-e999bb55f195	0564070	-122.434070,37.794809	36	20		The half-round garden room in the north is outside, in both sources
+draw	e5650d25-b5af-4cbb-b3b7-3868cbeaa592	5985001	-122.407496,37.727016	36	20		Its north shaft is in the outline of 5aaf1d37 (x -4 to 1.5, y 16.5 to 20)
+draw	9c2bc79f-23d2-4dec-9468-4f224bc42889	3735005	-122.398257,37.786471	0	53		1.4 m too far out in the west, and 3 m of open passage (y -3 to 0)
+draw	dbe3a5a9-6191-42bb-9e6a-5be0c4b28836	0409002	-122.426441,37.806065	0	52		A paved car pad in the west (x -32 to -25, y -10.5 to -1)
+draw	06ff15f2-94e4-42e1-9cd8-cde86d19a3eb	4991277	-122.392582,37.717370	0	50		Open strip on the south. The north terrace (165 m2) is 3.2 m high and stays
+draw	3f8183e4-2fc3-40bb-aed4-b4ed77b59b7c	5368035	-122.403575,37.737213	40	10		The link to the south building is missing (x -3.6 to 2.6, y -22.4 to -15.4), in neither source
+draw	34e55310-7309-460c-b1e1-ab90b59a93ec	3774013	-122.391734,37.783505	0	49		The west side is 2 m too far out, over the taller neighbour (x -15 to -12.8)
+draw	929d1e7d-621c-45da-8640-19c756ff6c43	4591C754	-122.371316,37.725564	0	49		A strip 3.4 m wide of a low slab is left in the east; most of the east end is gone
+draw	28aea329-8bd3-4993-a479-88866aedf924	4327A007	-122.400430,37.750068	47	0		The south end of the side aisle is missing (x 24.6 to 29.7, y -22.3 to -14.1)
+draw	5200c3fb-db09-44c1-8db0-849345905210	0053001	-122.411029,37.804366	46	0		North low part under 381e6a1f. The 202 m2 too much are real low roofs, 2.8 to 3.6 m, that the model leaves out
+draw	47c71d50-2013-465f-94de-9458e8ed4304	7283004	-122.501162,37.730557	0	45		An outdoor walk or ramp with low walls in the west (x -26 to -19.5)
+draw	b11d379a-1d1d-4ccf-80d7-99f5fa147601	4288003	-122.394095,37.750909	42	0		The low room in the east is missing (x 46.6 to 50.4, y -3 to 8.3)
+draw	d783e6c0-0120-4b71-99bb-a901ace6e5ca	3518001	-122.413089,37.774409	42	0		The east strip of its roof is missing (x 7.6 to 9.3, y -28 to 13.9)
+draw	db01da09-3b48-4560-9d3a-a9a87394f73a		-122.427394,37.778070	41	0		Both outlines stand 3 to 4 m off
+draw	d57c3729-196b-4d11-a4f4-3ea57ffce725	4020001	-122.412249,37.761193	0	40		East edge 0.8 m past the wall; one of three readers says it fits
+draw	6e4b6d62-4675-419e-803d-5936426ded58	7281006	-122.505128,37.733694	38	0		2 m too far in on the north, 19 m long (y 24.3 to 26.2); may be an open porch. The area is from those lengths
+draw	df867d70-69b7-45e6-ab55-e46e8eac7b5f	3950039	-122.396579,37.765382	0	38		Parking yard in the north-east corner, 5.5 by 8 m
+draw	48ad98fe-2955-48ad-b435-ced269d332dc	2540009	-122.473599,37.736273	37	0		The south-east wing goes on 3 m, in neither source
+draw	bf78db3d-a2df-4c4b-8910-19b13305b2e5	6309B006	-122.406001,37.708492	13	20		Two sheds of the neighbours in the west; the lean-to in the south-west corner is 2.5 m outside
+draw	ad57f187-6ed3-4d56-b939-6213f5489c21	5370052	-122.405474,37.737085	0	31		Two pieces of sidewalk in the west (x -21 to -18.5, y 11 to 17 and -13 to -7)
+draw	169e0a88-ac60-4f27-85b1-df574c34c5e2	7530037	-122.437973,37.741060	27	0		The stair tower in the south is missing (x -11 to -5, y -24 to -19.6)
+draw	2fb179dd-0fad-4dfb-9377-ca08fdc9292d	3530002	-122.416081,37.769156	0	27		A wedge of the taller neighbour's wall; the south edge is straight at y -10.2 from x -11.6 to 27.4
+draw	85278773-5027-4705-ac8e-60e7cd65d136	3794010	-122.390664,37.780113	25	0		East edge 0.6 to 1.1 m short; two of three readers say it fits
+draw	f48592ba-1418-4e44-aefd-e8fd5e05f95c	7083010	-122.470273,37.715101	15	8		A room is missing (x 4.5 to 9.8, y -10.2 to -4.5)
+draw	73d1f8d7-2b15-4db3-b3c2-845a2326010f	3762021	-122.397355,37.780453	0	22		West edge 0.95 m past the wall; one of three readers says it fits
+draw	96c0a36c-8e83-40cb-810b-80af0004daca	3515022	-122.417167,37.770522	14	5		The north end of the low east wing is missing (x 10.5 to 19, y 14.5 to 20); Overture's outline has it
+draw	45fa2b2f-4d6c-4ce5-bc17-c56a9a263e0e	2634A011	-122.459008,37.762631	11	0		Link to the north building missing; the 51 m2 too much are a roof 4.8 m high that the model leaves out
+draw	2924d2f8-e397-4fe5-b381-7dfe3915b8e7		-122.393024,37.722607				Half on the hall, half on a yard; not measured
+draw	3eeea670-c74c-46fc-b9b5-f2eff77138f2	0453013A	-122.422393,37.805177				The photo of 2025 shows another building in its place: two of four storeys
+draw	48ddf6d2-7c5d-4fed-a5c1-811d2b4f60d1		-122.417355,37.769371				1.5 m short in the south; the City has one outline for it and 18f716b4
+draw	640f58b5-06e8-41eb-b32d-af9bab281848	3737042	-122.394504,37.787744				120 m2 wrong after its move: bulges up to 5 m over pavement before the tower (y -18 to -22.9)
+draw	7a20d8d5-dc9b-4069-a436-e607cdabb64e	3179010	-122.451513,37.723922				The photo of 2025 shows another building in its place
+draw	cba99e53-5637-4956-bd71-cb4f556defc4		-122.403455,37.790641				An open grid; takes in a strip of the 22 m building south-west of it; not measured
+draw	cbad2bd6-9ec5-4b6d-943c-daacd9b305cf	0244001	-122.410021,37.792447				98 m2 wrong after its move: 1.7 to 1.9 m outside the main block's walls in the west and at the corner bays
+draw	d77f9066-bc97-45da-9508-fa6bd3cb5dd9	3765023	-122.392367,37.786095				195 m2 wrong after its move: 2.3 m of open ground at the street end of the north-east tower (x 24 to 44, wall at y 35.7)
+draw	f39d0b9a-8e4e-4994-a1cc-fcccea3843d5	6512027	-122.423664,37.751674				The west block's south-east corner is 1.5 m outside it (y -24 to -13)
+draw	f9eb9177-73c0-4e6f-9f52-cf4b44a94286		-122.460806,37.798854				Pavilion of c31b1396, 2.5 m too far west; counted there
+join	b8447594-b6ac-4c2c-bc5b-361154fa6767	9900031H	-122.404580,37.807898	195	170	city-0004928	City piece 0004928 is the west half of the same bulkhead; roofs missing in the south; takes in open apron in the east (y 105 to 122 and -34 to -23)
+join	32bceb43-f7d6-4dc9-ab42-e039c9b68a6d	5370061	-122.405568,37.737729	0	45	1daf4e37-42cb-4989-900d-3ffb560b2ddb	The ridged roof runs on past y -23 into 1daf4e37; holds 45 m2 of the wall of aa941a62
+join	745c5cf4-83ea-4c97-987e-5800fb42550c	7531096	-122.436976,37.741342	39	3	3e405c6c-934f-4bde-a36a-9b23f83aa111	A link 9.5 m high (x -9 to -3, y 12.5 to 19), in neither source; whether the two are one building is not shown
+join	41936e39-3d14-407a-8976-0c49a3ee1a64	0304006	-122.413978,37.787128	16	6	e4e3c0d8-28f3-4dfc-8b6c-c919a6ff9b2f	Tower on a terrace that runs on to e4e3c0d8; 1.9 m step at the line, so not sure
+join	0500324f-e488-467c-aa93-fec1fc71a4d4	7299006	-122.481120,37.726354	0	0	city-0015538	The north hall city-0015538 is built on under the same kind of roof
+join	0af63cfc-31b7-4270-8e03-62a552cd35ae	4912006	-122.394020,37.722912	0	0	8d29e304-ab1f-46e9-b6c9-034ada052dc7	One roof with 8d29e304: no line in the photo, no step on 63 m. `city` would join all five of the group
+gap	8b476208-1176-49ee-a35d-94c02fcc6aa9		-122.421826,37.783467	69	0		A larger outline took ground from this one, which somebody kept; no answer can say so
+gap	4595a1a0-e8e7-49da-a0c6-b38e79396ae4		-122.404303,37.764910	55	0		An added City outline took ground from this one, which somebody kept; no answer can say so
+missing			-122.393494,37.754814	2010			A large roof north of 9d25dac5
+missing			-122.404306,37.745884	980			A large roof north of 62df1082
+missing		3995163	-122.389528,37.764141	300			36 homes, 18.6 m high; a strip of the neighbours stands for it, so the lot reads as nearly empty
+missing		2885020	-122.463296,37.744808	114			Dark roof beside the house, clear in 2025
+missing		3521093	-122.413989,37.771240	89			Long shed
+missing			-122.429399,37.756228				A new house beside bf23f24d, seen in the photo of 2025
+missing		2690008	-122.442216,37.759861				House
+missing		3514029	-122.419078,37.770808				Yard sheds; the City has small outlines of them
+missing		3736184	-122.395918,37.787533				Low roofs in deep shadow
+missing		4108003F	-122.388722,37.758941				Building
+missing		4730018	-122.386309,37.732571				House
+missing		5557022	-122.406159,37.745002				Part of a terrace row
+missing		5858052	-122.409308,37.732740				House
+missing		5896062	-122.421651,37.729026				House
+missing		6243009	-122.414495,37.714723				House
+missing		7107063	-122.458028,37.713463				House
+missing		7114056	-122.461968,37.712874				House

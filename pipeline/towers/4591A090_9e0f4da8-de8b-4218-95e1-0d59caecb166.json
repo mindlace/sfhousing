@@ -23,7 +23,7 @@
       "why": "no wall points under its roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55592.458,21712.65],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[55592.14,21712.884],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"high hall","box":[-25.6,-22.8,0,40.7,7.75,12.6]},
@@ -47,17 +47,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7603626d80826fa7cf2a02d4c3c4a126de916c30d905cc7591c99c38a6c09742",
-      "today": "6ac4d72c9068bf71bff25e2f111ba2e86952957ebe96cf553acae5a17595eb44",
-      "points": "ca18c36820249422e008c85a579de4901b1d7005da5fabe2034537c3dd00789c",
+      "shape": "a131f304ff0b10226b4227663cacd46e32aef50adbe3b4cb14d0f74db0fc3137",
+      "today": "480cb4360eda1cc0f103148148c266334076d0e47a94a189892b4c230f93e714",
+      "points": "806e5dc6cad0579acb000908381e113cddef41e25caa2e1093fbd34188e82abe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 396350,
+    "points": 396030,
     "trees": null,
     "today": {
-      "wallM": 0.686,
-      "roofM": 0.43,
-      "triangles": 1478
+      "wallM": 0.708,
+      "roofM": 0.435,
+      "triangles": 1392
     },
     "model": {
       "wallM": 0.081,

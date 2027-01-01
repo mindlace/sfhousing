@@ -5,6 +5,7 @@ import { openDuck, type Duck } from '../lib/duck';
 import { FREEWAY_LAND_JSON, MAP_SQL_VARS, SIMULATION_SQL_VARS } from '../config';
 import { readFreewayLandSet } from '../lib/freeway-land';
 import { readLock, verifyRaw } from '../lib/lock';
+import { loadOutlines } from '../lib/outlines/artifact';
 import { loadRoadLotInputs, readRoadLots, ROAD_LOTS_JSON } from '../lib/road-lots';
 import { loadCensus, normaliseCensus } from '../sources/census';
 import { SOURCE_IDS, loadNormalised, normaliseAll } from '../sources/normalise';
@@ -32,9 +33,9 @@ export const SUPERSEDED_SCENARIO_COUNTS = [
 let memo: Promise<Duck> | undefined;
 
 /**
- * A database with both groups' SQL variables and every mini source normalised and loaded, then
- * (unless `roadLotInputs` is false) the fixture's road-lot inputs: the freeway-land catalog and
- * the road-lots override file. Not memoised.
+ * A database with both groups' SQL variables, every mini source normalised and loaded and the
+ * mini's chosen outlines, then (unless `roadLotInputs` is false) the fixture's road-lot inputs: the
+ * freeway-land catalog and the road-lots override file. Not memoised.
  */
 export async function openMiniDuck(opts: { roadLotInputs?: boolean } = {}): Promise<Duck> {
   const lock = readLock(path.join(MINI, 'sources.lock.json'));
@@ -48,6 +49,7 @@ export async function openMiniDuck(opts: { roadLotInputs?: boolean } = {}): Prom
   const db = await openDuck({ vars: { ...SIMULATION_SQL_VARS, ...MAP_SQL_VARS } });
   await normaliseAll(db, lock, rawDir, normDir, { byName: true, ids: SOURCE_IDS });
   await loadNormalised(db, normDir, SOURCE_IDS);
+  await loadOutlines(db, lock, rawDir, true);
   await loadAddresses(db, lock, rawDir, normDir, true);
   await normaliseSimulationSources(db, lock, rawDir, normDir, {
     byName: true,

@@ -33,7 +33,7 @@
       "why": "the beams reached one side only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51983.626,27561.087],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51984.796,27560.439],"angle":44.9},
   "outside": [
     {
       "part": "canopy 3",
@@ -277,21 +277,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0354b7d79d9a243f3579c397adcc44494a936ed29d53697c72cdd381ee63ec83",
-      "today": "5868a37c9e543af83d8eb5136da62ad1080aa1c3ba44d0b1d3bca195a49a477c",
-      "points": "17c201d82a88665f93609683101710c4a60edc2ef374f2ad77dec0cccf4477ff",
+      "shape": "a8d6e74a4856665f90e7ecbe2a50c5f49b6a25fd0bcd8bc63fde7ec7fa99d5d5",
+      "today": "0f773b42167b8b0a1da22a70d2f8421fbd66c387e3926875359075a77cff88be",
+      "points": "1b37f6e4a2774aa110d5dd5fae142864252e039c2cde648382fd163d3399b478",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 525641,
+    "points": 543491,
     "trees": null,
     "today": {
-      "wallM": 0.872,
-      "roofM": 1.894,
-      "triangles": 2218
+      "wallM": 0.875,
+      "roofM": 1.955,
+      "triangles": 2376
     },
     "model": {
-      "wallM": 0.164,
-      "roofM": 0.55,
+      "wallM": 0.17,
+      "roofM": 0.641,
       "triangles": 6962
     }
   }

@@ -34,7 +34,7 @@
       "why": "only its ends have points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52334.573,28919.543],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52335.813,28919.223],"angle":9.1},
   "outside": [
     {
       "part": "loggia canopy",
@@ -99,21 +99,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "cc9aec3bb24fe9b19ff0797a555a2db0dc060184ebbc2d24508cddb817f7ac8e",
-      "today": "26b1eb4b6e7caad99e140812134482dab4b186657bf5bae29fb9eda84e6f9180",
-      "points": "17930eee9d2738703ac633125bed2e0da533e8146cb4481b500bec347da62fb2",
+      "shape": "5822ee52f4e45bed5b475b030ea1049b9dfd74bf5174fc33e5112d2667e2bd4f",
+      "today": "09a46054169d449b60cd23992a90e98bd5f0be0d44ae13783fe6aba8b07b9de1",
+      "points": "97732fb259f015c8816a4b0129e613a75d34c7e679870c536fcca5113fc09d4f",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 539799,
+    "points": 537021,
     "trees": null,
     "today": {
-      "wallM": 1.854,
-      "roofM": 1.756,
-      "triangles": 40
+      "wallM": 1.845,
+      "roofM": 1.812,
+      "triangles": 68
     },
     "model": {
-      "wallM": 0.224,
-      "roofM": 0.243,
+      "wallM": 0.214,
+      "roofM": 0.241,
       "triangles": 1538
     }
   }

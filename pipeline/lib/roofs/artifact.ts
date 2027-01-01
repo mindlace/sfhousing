@@ -4,8 +4,8 @@
 // checks need only the locks.
 import { createHash } from 'node:crypto';
 import { ROOF_FITS } from '../../roof-fits-config.js';
-import { entryHash } from '../lidar/artifact.js';
 import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
+import { OUTLINES_ID, sourceHash } from '../outlines/artifact.js';
 import { readRooferPin, rooferPlatform } from './roofer.js';
 
 export const ROOF_FITS_ID = 'building-roof-fits';
@@ -14,7 +14,7 @@ export const ROOF_FITS_FILES = {
   inputs: 'building-roof-fits/inputs.json'
 } as const;
 /** Inputs a fit sits on (the main lock): a mismatch stops the solids step. */
-export const ROOF_FITS_GATED = ['building-boxes', 'overture-buildings'] as const;
+export const ROOF_FITS_GATED = [OUTLINES_ID, 'building-boxes', 'overture-buildings'] as const;
 /** The raster lock's entries the fits read: they only warn. */
 export const ROOF_FITS_RASTER = ['usgs-lidar-sf', 'sf-irg-2023'] as const;
 export const ROOF_FITS_RECORDED = [...ROOF_FITS_GATED, ...ROOF_FITS_RASTER] as const;
@@ -22,12 +22,12 @@ export const ROOF_FITS_LICENSE = 'ODbL-1.0';
 export const ROOF_FITS_LABEL = 'Building roof fits (roofer on the USGS 3DEP LiDAR)';
 export const ROOF_FITS_HOMEPAGE = 'https://github.com/3DBAG/roofer';
 
-const SCHEMA = 'roof-fits/1';
+const SCHEMA = 'roof-fits/2';
 const HINT = 'run npm run pipeline -- roofs';
 
 /** Full sha256 hex of every recorded input; '' = absent. */
 export interface RoofFitsInputs {
-  schema: 1;
+  schema: 2;
   code: string;
   config: string;
   /** The roofer archive's pinned sha256 for the platform that ran. */
@@ -57,10 +57,10 @@ export function roofFitsInputsOf(
   o: { code: string; roofer: string; sample: boolean }
 ): RoofFitsInputs {
   const sources: Record<string, string> = {};
-  for (const id of ROOF_FITS_GATED) sources[id] = entryHash(entryOf(lock, id));
-  for (const id of ROOF_FITS_RASTER) sources[id] = entryHash(entryOf(rasterLock, id));
+  for (const id of ROOF_FITS_GATED) sources[id] = sourceHash(lock, id);
+  for (const id of ROOF_FITS_RASTER) sources[id] = sourceHash(rasterLock, id);
   return {
-    schema: 1,
+    schema: 2,
     code: o.code,
     config: roofFitsConfigHash(),
     roofer: o.roofer,
@@ -72,7 +72,7 @@ export function roofFitsInputsOf(
 const prefix = (h: string): string => (h === '' ? '-' : h.slice(0, 12));
 
 /**
- * 'roof-fits/1 code=<12> config=<12> roofer=<12> sample=0|1 building-boxes=<12> …' in
+ * 'roof-fits/2 code=<12> config=<12> roofer=<12> sample=0|1 building-outlines=<12> …' in
  * ROOF_FITS_RECORDED order ('-' when absent).
  */
 export function roofFitsUpstreamVersion(i: RoofFitsInputs): string {
@@ -137,7 +137,7 @@ export function roofFitsLockProblem(lock: Lock): string | null {
   }
   const clauses: string[] = [];
   for (const id of ROOF_FITS_GATED) {
-    const now = prefix(entryHash(entryOf(lock, id)));
+    const now = prefix(sourceHash(lock, id));
     if (recorded(rec, id) !== now)
       clauses.push(
         `${ROOF_FITS_ID} were derived from ${id} ${recorded(rec, id)}, the lock has ${now}`
@@ -169,7 +169,7 @@ export function roofFitsStaleWarnings(
   const out: string[] = [];
   if (also.rasterLock !== undefined)
     for (const id of ROOF_FITS_RASTER) {
-      const is = prefix(entryHash(entryOf(also.rasterLock, id)));
+      const is = prefix(sourceHash(also.rasterLock, id));
       if (recorded(rec, id) !== is)
         out.push(
           `${ROOF_FITS_ID} were derived from ${id} ${recorded(rec, id)}, the raster lock has ${is}${tail}`

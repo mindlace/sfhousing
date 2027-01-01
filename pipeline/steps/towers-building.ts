@@ -19,6 +19,7 @@ import { openDuck, type Duck } from '../lib/duck.js';
 import { withKeyLock } from '../lib/key-lock.js';
 import { boxesLockProblem } from '../lib/lidar/artifact.js';
 import { canonicalJson, rawPath, readLock, verifyRaw } from '../lib/lock.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
 import { toFrame, type Point2, type ShapeFile } from '../lib/towers/shape.js';
 import { roofFitsFileOf } from '../lib/roofs/artifact.js';
@@ -36,7 +37,8 @@ const CITY_TABLES = {
   buildings: 'bid, geom',
   parcels: 'id, geom',
   render_pieces: '*',
-  bx_roofs: 'bid, ground_m, shift_dx, shift_dy, reg_flagged, sliced'
+  bx_roofs: 'bid, ground_m, shift_dx, shift_dy, sliced',
+  src_outlines: 'bid, source, shift_source'
 };
 /**
  * Every module that decides what the tables hold, this file with its list of them among the rest;
@@ -61,6 +63,9 @@ export const CITY_CODE_PATHS = [
   'pipeline/lib/key-lock.ts',
   'pipeline/lib/lidar/artifact.ts',
   'pipeline/lib/lock.ts',
+  'pipeline/lib/outlines/artifact.ts',
+  'pipeline/lib/outlines/heights.ts',
+  'pipeline/lib/outlines/mapped.ts',
   'pipeline/lib/pmtiles-file.ts',
   'pipeline/lib/quality-tables.ts',
   'pipeline/lib/raw.ts',
@@ -76,7 +81,8 @@ const q = (s: string): string => `'${s.replaceAll("'", "''")}'`;
 async function cityProblem(o: SolidsCommandOpts): Promise<string | null> {
   if (!existsSync(o.lockPath)) return `no ${o.lockPath}: run npm run pipeline -- fetch first`;
   const lock = readLock(o.lockPath);
-  const problem = boxesLockProblem(lock) ?? roofFitsProblem(lock, o);
+  const problem =
+    outlinesRefusal(lock, o.byName) ?? boxesLockProblem(lock) ?? roofFitsProblem(lock, o);
   if (problem) return problem;
   const main = { sources: lock.sources.filter((s) => s.id !== SOLIDS_ID) };
   const bad = await verifyRaw(main, o.rawDir, { byName: o.byName });
@@ -230,6 +236,9 @@ export const cityFile = async (o: SolidsCommandOpts, dir: string): Promise<strin
  */
 export async function openCity(o: SolidsCommandOpts, dir: string): Promise<Duck> {
   if (!existsSync(o.lockPath)) throw new Error((await cityProblem(o))!);
+  // each time: the kept tables do not say which answers their outlines were chosen by
+  const refused = outlinesRefusal(readLock(o.lockPath), o.byName);
+  if (refused) throw new Error(refused);
   const file = await cityFile(o, dir);
   for (let tries = 1; ; tries++) {
     // one process makes it and the others wait for it: the live city takes about 5 GB to read

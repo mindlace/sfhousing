@@ -25,7 +25,7 @@
       "why": "the points show its top edge and little below"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50778.338,30543.057],"angle":-2.1},
+  "frame": {"crs":"EPSG:7131","origin":[50778.407,30543.229],"angle":-2.1},
   "shape": {
     "solids": [
       {"name":"west wing, gable","levels":[{"z":0,"rect":[-43.8,-0.6,-36,5.6]},{"z":3.4},{"z":4.12,"rect":[-43.8,-0.6,-36,3.65]},{"z":4.95,"rect":[-43.8,1.5,-36,1.6]}]},
@@ -55,17 +55,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "67d51eda106b9bbe0c631b5b627c5c6ecec916882a7340c5f4970ab97a13b5cb",
-      "today": "833b232f96b17c44a0860684af58c74439f3ddbf7426ea6b2931887027972f2b",
-      "points": "12f2be984ae0ae4af4d20656f29929bd2c62399771620a97940881eba76751a7",
+      "shape": "9b128b457da2538fe8e6ae0db00715a8a7080b45bc4652e0101a0d0079a1fe43",
+      "today": "1803320fbd5a19c6d7f16f0c59b4f33c7587c61b9f80c3d8e88a345595ea1c4f",
+      "points": "bd6dcfee2e43750803c7c8dca1d1eac72ec7f15f35b7815901b4562b22f5026b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 116283,
+    "points": 116254,
     "trees": null,
     "today": {
-      "wallM": 0.244,
-      "roofM": 0.189,
-      "triangles": 606
+      "wallM": 0.267,
+      "roofM": 0.187,
+      "triangles": 644
     },
     "model": {
       "wallM": 0.083,

@@ -36,6 +36,8 @@ pub struct WorkerLimits {
     pub bytes: u64,
     /// A worker that has more after its answer is replaced before the next ask.
     pub soft_bytes: u64,
+    /// One that has this much is replaced already before an ask that needs room.
+    pub roomy_bytes: u64,
     /// How often a busy worker is looked at.
     pub look_every: Duration,
 }
@@ -48,6 +50,7 @@ impl Default for WorkerLimits {
             time: Duration::from_secs(180),
             bytes: 1_000_000_000,
             soft_bytes: 900_000_000,
+            roomy_bytes: 800_000_000,
             look_every: Duration::from_secs(1),
         }
     }
@@ -109,6 +112,8 @@ struct Worker {
     output: ChildStdout,
     /// How many asks it has had.
     asked: u64,
+    /// The memory it had after the last.
+    rss_bytes: u64,
 }
 
 #[derive(Serialize)]
@@ -159,7 +164,7 @@ impl Workers {
     ) -> Result<(T, Vec<u8>), WorkerError> {
         loop {
             let came = Instant::now();
-            let taken = self.take();
+            let taken = self.take(ask.needs_room());
             *waited += came.elapsed();
             let mut taken = taken?;
             let has_worked = taken.worker().asked > 0;
@@ -191,6 +196,7 @@ impl Workers {
                     )));
                 }
             };
+            taken.worker().rss_bytes = answer.rss_bytes;
             if stopped.is_none() && answer.rss_bytes < self.limits.soft_bytes {
                 taken.keep();
             }
@@ -221,15 +227,16 @@ impl Workers {
         }
     }
 
-    fn take(&self) -> Result<Lent<'_>, WorkerError> {
+    fn take(&self, needs_room: bool) -> Result<Lent<'_>, WorkerError> {
         let mut pool = self.pool();
         loop {
             while let Some(worker) = pool.idle.pop() {
                 let mut lent = Lent::new(self, worker);
-                if matches!(lent.worker().child.try_wait(), Ok(None)) {
+                let has_room = !needs_room || lent.worker().rss_bytes < self.limits.roomy_bytes;
+                if has_room && matches!(lent.worker().child.try_wait(), Ok(None)) {
                     return Ok(lent);
                 }
-                // it ended while it had nothing to do; to drop it takes the pool
+                // it ended while it had nothing to do, or ends now; to drop it takes the pool
                 drop(pool);
                 drop(lent);
                 pool = self.pool();
@@ -271,6 +278,7 @@ impl Workers {
                 input: input.expect("it is piped"),
                 output: output.expect("it is piped"),
                 asked: 0,
+                rss_bytes: 0,
             },
         ))
     }

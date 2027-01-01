@@ -18,7 +18,7 @@
       "why": "read from a band of points one or two cells wide"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52489.282,23399.976],"angle":-35.7},
+  "frame": {"crs":"EPSG:7131","origin":[52488.981,23400.046],"angle":-35.7},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-22.4,-15.4],[23.5,-15.4],[23.5,15.1],[-22.4,15.1]]},{"z":5.55},{"z":6.05,"outline":[[-16,0.9],[18,0.9],[18,1],[-16,1]]}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6397be6d1b9ab00d20b29691b3c6d8eba80412c8124a0975957a8e6b225ed4ea",
-      "today": "b6f3c4bdcea377426a7ba73d7773a2e84fee7a3e73a3b7292419f4023333d04b",
-      "points": "245c2a5eb305087612c4808c000e009e0dc44c8a26c3e5fd508c457269ee9a73",
+      "shape": "e5975f34dca3c65b490264094fba12bc3045e2cc7a5b0dcb6b8cbea8cac45573",
+      "today": "27bc3764f895d60338af52a89cccb5b1ae35b7197f01bc297b995e1df0736866",
+      "points": "2b20fdc4a967a76d30f707b5e329784a37eb022ab587e9213d2ac6f65142be13",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 139371,
+    "points": 139683,
     "trees": null,
     "today": {
-      "wallM": 0.391,
+      "wallM": 0.399,
       "roofM": 0.221,
       "triangles": 40
     },
     "model": {
-      "wallM": 0.092,
-      "roofM": 0.126,
+      "wallM": 0.094,
+      "roofM": 0.127,
       "triangles": 58
     }
   }

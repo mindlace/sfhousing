@@ -140,7 +140,11 @@ export async function roofCandidates(
   });
 }
 
-/** One JSON line per candidate, for the point stream. */
-export function writeCandidatesNdjson(path: string, c: RoofCandidate[]): void {
-  writeFileSync(path, c.map((x) => JSON.stringify(x) + '\n').join(''));
+/** One JSON line per candidate. */
+export const candidatesNdjson = (c: readonly RoofCandidate[]): string =>
+  c.map((x) => JSON.stringify(x) + '\n').join('');
+
+/** `candidatesNdjson` as a file, for the point stream and the decode. */
+export function writeCandidatesNdjson(path: string, c: readonly RoofCandidate[]): void {
+  writeFileSync(path, candidatesNdjson(c));
 }

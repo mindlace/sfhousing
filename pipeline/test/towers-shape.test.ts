@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { canonicalJson } from '../lib/lock.js';
+import { shortBid } from '../lib/towers/drawn.js';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -489,6 +490,18 @@ describe('the shape file', () => {
   it('keeps two towers on one lot apart', () => {
     expect(shapeFileName({ lots: ['0001'], bid: 'a' })).not.toBe(
       shapeFileName({ lots: ['0001'], bid: 'b' })
+    );
+  });
+
+  it('shortens an Overture id and keeps a City one', () => {
+    expect(shortBid('626a57f8-ccf3-497d-a764-266e91e9253d')).toBe('626a57f8');
+    expect(shortBid('city-0143795')).toBe('city-0143795');
+    expect(shortBid('piece-0a1b2c3d')).toBe('piece-0a1b2c3d');
+  });
+
+  it('names the shape file of a City building', () => {
+    expect(shapeFileName({ lots: ['0123004'], bid: 'city-0143795' })).toBe(
+      '0123004_city-0143795.json'
     );
   });
 

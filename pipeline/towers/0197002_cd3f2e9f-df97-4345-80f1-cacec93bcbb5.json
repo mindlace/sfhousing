@@ -42,7 +42,7 @@
       "why": "few points reach their undersides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52277.326,29133.024],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52277.326,29133.264],"angle":9.1},
   "outside": [
     {
       "part": "loading canopy",
@@ -429,28 +429,28 @@
       }
     ],
     "hashes": {
-      "shape": "815f23674a93481ec9c1a7b0406480d1743648c9792f2953fa67fb8dbab22f98",
+      "shape": "df451d9f8e32d89018a8f4fccb05a99db53b0aae9da42e0153578a324ca64475",
       "outside": "5c92a8581f325f179a0d5442559862ceb592a022684f97297e902b9b40088fdb",
-      "points": "4087095bb70cbcd257989867fdb03523fc763256135ad6b03a228cdbe48959ac"
+      "points": "6373a5c1987717fd8b2b7dd1e422bad40efe99161f4e38361e9a75117f7a3b7c"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "815f23674a93481ec9c1a7b0406480d1743648c9792f2953fa67fb8dbab22f98",
-      "today": "49d8d71afb295bdc56f57ef46794d6f8bf1d384232149c2ea75430fc1332d4ce",
-      "points": "4087095bb70cbcd257989867fdb03523fc763256135ad6b03a228cdbe48959ac",
+      "shape": "df451d9f8e32d89018a8f4fccb05a99db53b0aae9da42e0153578a324ca64475",
+      "today": "142dba0cfa9a2b76fae565c4d4776ed23e472989eaae01352e4852292c782196",
+      "points": "6373a5c1987717fd8b2b7dd1e422bad40efe99161f4e38361e9a75117f7a3b7c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 611433,
+    "points": 611446,
     "trees": null,
     "today": {
-      "wallM": 0.797,
-      "roofM": 0.866,
-      "triangles": 2938
+      "wallM": 0.393,
+      "roofM": 0.598,
+      "triangles": 3974
     },
     "model": {
-      "wallM": 0.07,
-      "roofM": 0.244,
+      "wallM": 0.071,
+      "roofM": 0.248,
       "triangles": 14852
     }
   }

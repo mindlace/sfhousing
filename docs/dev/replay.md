@@ -478,10 +478,10 @@ The roll gives the floor of 142,687 lots. Where it gives none, the floor is **ca
 | A source that states it, where the shape misleads or is not that of the day                                                                  | 4     | 1.7           |
 | **An estimate**: the usual floor of lots of the same use and stories and about as much ground. 579 lots are in use (16.1), 453 vacant (11.4) | 1,032 | 27.5          |
 
-- **The estimates are weak.** All floor carried back has one range: a figure is taken to be 0.62 to
-  1.87 times the truth. That holds for 80% of them together, but for 89% of the shapes, 79% of the
-  demolitions and 52% of the estimates. The demolitions were held to the roll of 2007, and 237 of
-  the 514 have their size from a tax roll themselves, so theirs flatters.
+- **The estimates are weak.** All floor carried back has one range: a figure is taken to be 0.61 to
+  1.80 times the truth. That holds for 80% of them together, but for 89% of the shapes, 79% of the
+  demolitions and 53% of the estimates. The demolitions were held to the roll of 2007, and 245 of
+  the 538 have their size from a tax roll themselves, so theirs flatters.
 - **A shape can leak what came later.** A lot takes none where a building or a demolition was
   finished since the day, where a building was authorised and is not finished, where the roll of
   2015 has a building of 2005 or later, where a job has added floor since, or where the roll of 2007

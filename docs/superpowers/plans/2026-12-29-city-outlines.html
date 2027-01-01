@@ -1,0 +1,1046 @@
+<article>
+  <header>
+    <h1>Building outlines from the City: Implementation Plan</h1>
+    <p>One new step chooses and places every building's outline once; every later step reads that choice and refuses anything made from another.</p>
+    <aside data-kind="note"><strong>For agentic workers</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> the map and the game use the City's outlines at their surveyed place, with Overture's only where the City's is missing or worse.</p>
+    <p><strong>Architecture:</strong> a new command, <code>outlines</code>, reads the locked Overture and City outlines, the LiDAR and the committed answers of the look. It fits the Overture outlines itself, works out the local offset, chooses, removes overlaps, and locks the artifact <code>building-outlines</code>: one placed outline a building. A new SQL file, <code>35_outlines.sql</code>, puts these in place of Overture's shapes for every step. <code>boxes</code> no longer fits anything.</p>
+    <p><strong>Tech stack:</strong> TypeScript, DuckDB spatial, the LiDAR reader of <code>pipeline/lib/lidar</code>, Vitest. No new dependency and no new Python.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2026-12-29-city-outlines-design.html">docs/superpowers/specs/2026-12-29-city-outlines-design.html</a>. Read it with your task. Where this plan and the spec differ on the look's results, on pieces that are joined or on overlaps, this plan is the later one.</p>
+    <figure id="fig-flow">
+      <svg class="diagram" viewBox="0 0 760 170" role="img" aria-labelledby="fig-flow-t">
+        <title id="fig-flow-t">Outlines are chosen once, before the boxes, and every later step reads the choice</title>
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
+        <g class="node" id="n-sources"><rect x="10" y="20" width="150" height="50"/><text x="85" y="45">sources, LiDAR</text></g>
+        <g class="node" id="n-answers"><rect x="10" y="100" width="150" height="50"/><text x="85" y="125">answers.tsv</text></g>
+        <g class="node missing" id="n-outlines"><rect x="210" y="60" width="140" height="50"/><text x="280" y="85">outlines</text></g>
+        <g class="node" id="n-boxes"><rect x="400" y="20" width="140" height="50"/><text x="470" y="45">boxes</text></g>
+        <g class="node" id="n-build"><rect x="400" y="100" width="140" height="50"/><text x="470" y="125">build, simulation</text></g>
+        <g class="node" id="n-later"><rect x="590" y="20" width="160" height="50"/><text x="670" y="45">roofs, solids</text></g>
+        <g class="edge" data-from="n-sources" data-to="n-outlines"><path d="M160 45L208 75"/></g>
+        <g class="edge" data-from="n-answers" data-to="n-outlines"><path d="M160 125L208 95"/></g>
+        <g class="edge" data-from="n-outlines" data-to="n-boxes"><path d="M350 75L398 45"/></g>
+        <g class="edge" data-from="n-outlines" data-to="n-build"><path d="M350 95L398 125"/></g>
+        <g class="edge" data-from="n-boxes" data-to="n-later"><path d="M540 45H588"/></g>
+      </svg>
+      <figcaption>The fit of Overture's outlines moves from <code>boxes</code> into <code>outlines</code>. So nothing that reads the chosen outlines also makes them.</figcaption>
+    </figure>
+    <aside data-kind="decision"><strong>Builder's call: a locked artifact, not a committed one</strong> 160,000 outlines are too large to review in git, and the other derived steps already have a lock entry, an index for reuse and a gate. Only the answers of the look are committed, since nobody can make those again from the sources.</aside>
+  </section>
+
+  <section id="sec-decided">
+    <h2>What the owner decided</h2>
+    <p>On 29 December 2026: a hand-made shape that is no longer closer to the survey than the plain shape stops being drawn, and the owner gets the list with pictures (Tasks 13 and 15). <code>accepted</code> stays the owner's to give. No question is open.</p>
+  </section>
+
+  <section id="sec-found">
+    <h2>What the design does not say, and what this plan does</h2>
+    <p>The counts of cuts and splits below were measured for this plan with the look's answers applied to the trial's outlines. Task 12 gives the final ones.</p>
+    <ul>
+      <li><strong>Outlines from two sources overlap.</strong> With all answers applied, about 1,100 pairs share over 5 m²; today there are 91. A kept Overture outline is cut by the City's (Task 4): 1,843 are cut, most by under 10%, 160 are dropped, 76 need a look. After that, two pairs with a City outline are left, and the same step cuts those too. The rest are Overture's own.</li>
+      <li><strong>Choosing one outline can leave a roof of the other with no building.</strong> After the cuts, 1,017 pieces of rejected City outlines (185,340 m²) and 1,890 pieces of Overture outlines (195,227 m²) lie in no final outline; pieces under 20 m² and strips under 2 m wide are not counted. With ground on both lists counted once that is 2,829 pieces. Most are yards, light wells and gaps. In 871 the 2023 survey shows a structure (434 from the City, 437 from Overture). These are looked at, and nothing is added without an answer (Tasks 4 and 12).</li>
+      <li><strong>Pieces of one Overture outline are joined only when they touch and stand mainly on the same lot.</strong> Of 3,646 buildings with several City pieces, 1,055 are joined and 2,282 are split, which adds 2,667 buildings. In about 2,000 of the 2,282 the pieces touch, and only the lot line parts them. This rule is settled: of 16 such splits drawn at random with heights, about 13 are really separate buildings, 2 are one building cut in half and 1 is a shed. The large ones of even height (about 140) are looked at one by one, and the answer <code>join</code> keeps such a building whole (Tasks 3 and 12).</li>
+      <li><strong>Splits touch hand-made shapes.</strong> 111 shapes on main (207 with those waiting) model a building that is split. Without more, the split-off pieces would be drawn inside the model. The move adds them to the file's <code>replaces</code> (Task 10).</li>
+      <li><strong>Building parts must move too.</strong> 210 buildings are drawn from Overture's parts, which are "never shifted" (<code>docs/dev/building-boxes.md</code>). Each part moves by the shift found for its building's Overture outline, also where the City's outline is used (Task 7).</li>
+      <li><strong>The road list stops the build.</strong> <code>runShared</code> throws when <code>road-lots.json</code> does not fit the new cover (<code>pipeline/groups/shared.ts:41</code>). The trial switched this off. About 11 lots become road-like and 1 stops being so; each needs a look (Task 14).</li>
+      <li><strong>Mending comes after the boxes, not before the outlines change.</strong> The assayer reads the space of a building from the boxes and refuses old ones. All of it is on this branch, so nothing broken is ever published. The trial's 54 files with faults (15 on main, 39 on <code>worktree-more-buildings</code>) were counted before the look, the cuts and the splits, so expect more.</li>
+      <li><strong>Every hand-made shape must be scored again.</strong> The hash of its points covers the shift, the outline and the neighbours (<code>pointsHash</code>, <code>pipeline/lib/towers/scores.ts</code>).</li>
+      <li><strong>A City answer about several Overture outlines</strong> (52 groups) contradicts "Overture's outlines stay". The answer wins: the City's outline goes under the id that shares the most ground with it, and the other ids are taken in.</li>
+      <li><strong>An Overture outline with no sure fit</strong> (about 8,300) moves by its match to the City's outline plus the local offset, as in the trial. With no City outline either, it keeps the guess of today.</li>
+    </ul>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Work only in the worktree of branch <code>worktree-outlines-at-survey</code>. Do not merge <code>scratch/outline-trial</code>; read it with <code>git show</code>.</li>
+      <li>The trial's folder is <code>/Users/mindlace/Projects/sfhousing/pipeline/.cache/civic/more/outline-trial/</code>, its numbers in <code>CITY-FINDINGS.md</code>. Nothing in the repository may read that folder, except the import of Task 1, which is given its path.</li>
+      <li>Rules, with the spec's values: shared ground of half of the smaller outline joins two; City pieces under 10 m² do not count; the local offset is the median over the 150 nearest sure buildings; Overture's is better from 10 m² and 8% of the building; a look is needed over 40 m² and 30%; a building only the City has is added from 50 m², and only when an answer says so.</li>
+      <li>All placed geometry is EPSG:7131 metres. The survey is Overture's outline plus its shift.</li>
+      <li>Lots do not move. The land kept dry under shore buildings (<code>45_land.sql</code>) uses the original Overture outlines.</li>
+      <li>Ids stay. A building only the City has, or one split off, gets <code>city-</code> and the digits after the point of its <code>sf16_bldgid</code>: <code>201006.0143795</code> becomes <code>city-0143795</code>. All 177,023 numbers are unique and start with <code>201006.</code>; another start is an error. A left-over roof that is a building of its own gets <code>piece-</code> and 8 hex digits (Task 4).</li>
+      <li>Sutro Tower (<code>c5cbfced-fe3d-43ce-9d7a-63302127f0f9</code>), Salesforce Tower (<code>626a57f8-ccf3-497d-a764-266e91e9253d</code>) and the Transamerica Pyramid (<code>f2170db5-bfaf-4473-8ff6-b7e858d2a1b5</code>) do not move.</li>
+      <li>The move of hand-made shapes touches only fields outside <code>shape</code>. If shape format version 3 lands first, merge it before Task 10.</li>
+      <li>The same inputs give the same bytes: one thread for writing, an <code>ORDER BY</code>, every aggregate ordered.</li>
+      <li>2-space indent, single quotes, no trailing commas, 100 columns. Every test calls <code>expect</code>. Docs and comments short and plain, saying what is true now.</li>
+      <li>Tests through the queue: <code>npm run test:pipeline -- &lt;files&gt;</code>, <code>npm run test:unit -- &lt;files&gt;</code>; other heavy commands with <code>npx chreode run --</code>. No full suite before signoff. Never stop what holds port 4173. Never use bare <code>git stash</code>.</li>
+      <li>Conventional Commits with <code>-m</code>; no attribution to an AI anywhere.</li>
+      <li>No upload before the owner has seen the pictures and numbers of Task 15.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>An artifact of before this change, still in the lock or in the reuse index: every step refuses it and names the command to run; none reuses it (Task 8).</li>
+      <li>A house drawn twice, by a City outline and what is left of Overture's: the rest is cut or dropped, and the build fails on any pair left (Tasks 4 and 8).</li>
+      <li>An outline that changed upstream after somebody looked at it: the answer is not used, the rule decides, and the report names it (Tasks 1 and 3).</li>
+      <li>The shape script run twice, or stopped half way: no file moves twice (Task 10).</li>
+      <li>A place with no LiDAR or with fewer than 150 sure buildings: a building still gets an outline, nothing is dropped as "open" where the survey cannot say so, and a live run with too few sure buildings stops (Tasks 2, 4 and 6).</li>
+    </ul>
+  </section>
+
+  <section id="sec-files">
+    <h2>File Structure</h2>
+    <table id="tbl-files">
+      <caption>New files, and the main ones that change</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">What it is for</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>pipeline/outlines-config.ts</code></th><td>the numbers of the rules (<code>OUTLINES</code>)</td></tr>
+        <tr><th scope="row"><code>pipeline/outlines/answers.tsv</code>, <code>README.md</code></th><td>the answers of the look, and what each column means</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/answers.ts</code></th><td>reads the answers; the hash of what was seen</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/groups.ts</code></th><td>which outlines belong together, and which pieces are one building</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/offset.ts</code></th><td>the match of two outlines and the local offset</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/ground.ts</code></th><td>built and open ground in the survey</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/choose.ts</code></th><td>the rule and the answers together</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/overlaps.ts</code></th><td>cuts and drops, until no two chosen outlines share ground</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/leftover.ts</code></th><td>roofs that no chosen outline holds, and their answers</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/heights.ts</code>, <code>mapped.ts</code></th><td>the City's height for a building; the outlines as Overture has them</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/outlines/artifact.ts</code></th><td>the locked artifact, its gate, its load</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/outlines.ts</code>, <code>outlines-reuse.ts</code></th><td>the command</td></tr>
+        <tr><th scope="row"><code>pipeline/sql/35_outlines.sql</code></th><td>puts the chosen outlines in <code>b_base</code>, and counts overlaps</td></tr>
+        <tr><th scope="row"><code>scripts/import-outline-answers.ts</code></th><td>the readers' answers into <code>answers.tsv</code></td></tr>
+        <tr><th scope="row"><code>scripts/move-shapes.ts</code>, <code>pipeline/outlines/moved-shapes.json</code></th><td>moves hand-made shapes, and the record of what moved</td></tr>
+        <tr><th scope="row"><code>scripts/shape-overlaps.ts</code></th><td>shapes that stand on the same ground</td></tr>
+        <tr><th scope="row"><code>pipeline/sql/30, 40, 45</code>, <code>pipeline/lib/sql.ts</code></th><td>read the chosen outlines</td></tr>
+        <tr><th scope="row"><code>pipeline/steps/boxes.ts</code></th><td>no fit; parts moved</td></tr>
+        <tr><th scope="row"><code>pipeline/lib/{lidar,roofs,fronts,solids}/artifact.ts</code></th><td>refuse other outlines</td></tr>
+      </tbody>
+    </table>
+    <table id="tbl-tasks">
+      <caption>Tasks and what each needs first</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Needs</th><th scope="col">Can run beside</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1. Answers as data</th><td>none</td><td>2, 5, 9</td></tr>
+        <tr><th scope="row">2. Groups, pieces and local offset</th><td>none</td><td>1, 5, 9</td></tr>
+        <tr><th scope="row">3. Ground and choice</th><td>1, 2</td><td>5, 9</td></tr>
+        <tr><th scope="row">4. Overlaps and roofs left over</th><td>3</td><td>5, 9</td></tr>
+        <tr><th scope="row">5. The SQL reads chosen outlines</th><td>none</td><td>1 to 4, 9</td></tr>
+        <tr><th scope="row">6. The <code>outlines</code> command</th><td>4, 5</td><td>7, 9, 10</td></tr>
+        <tr><th scope="row">7. Boxes without a fit, parts moved</th><td>5</td><td>6, 9, 10</td></tr>
+        <tr><th scope="row">8. The switch: gates and fixtures</th><td>6, 7</td><td>10</td></tr>
+        <tr><th scope="row">9. Ids of City buildings</th><td>none</td><td>1 to 7</td></tr>
+        <tr><th scope="row">10. Moving hand-made shapes</th><td>5</td><td>6, 7, 8</td></tr>
+        <tr><th scope="row">11. Massing's reader and the credit</th><td>6</td><td>7, 10</td></tr>
+        <tr><th scope="row">12. The live outlines</th><td>8, 9</td><td>none</td></tr>
+        <tr><th scope="row">13. Live boxes, roofs and shapes</th><td>10, 12</td><td>none</td></tr>
+        <tr><th scope="row">14. Solids, build, road lots</th><td>13</td><td>none</td></tr>
+        <tr><th scope="row">15. Checks, numbers, pictures</th><td>14</td><td>none</td></tr>
+        <tr><th scope="row">16. History file, docs, upload, hand-over</th><td>11, 15 and the owner's yes</td><td>none</td></tr>
+      </tbody>
+    </table>
+    <p>Tasks 1 to 11 are proved on made shapes and on the mini fixture. The long live runs begin with Task 12, so none waits on untested code.</p>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: The answers of the look as data</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/outlines/answers.ts</code>, <code>pipeline/outlines/answers.tsv</code>, <code>pipeline/outlines/README.md</code>, <code>scripts/import-outline-answers.ts</code></li>
+      <li>Test: <code>pipeline/test/outlines-answers.test.ts</code>, <code>scripts/import-outline-answers.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>MultiPoly</code> (<code>pipeline/geom.ts</code>)</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export type Choice = 'city' | 'overture' | 'same' | 'neither' | 'gone' | 'unclear'
+  | 'add' | 'not-add'            // a building only the City has
+  | 'drop'                       // an Overture outline that is no building of its own
+  | 'join' | 'split'             // the City's, its touching pieces one building, or one a lot
+  | 'part' | 'own' | 'leave';    // a roof left over: part of `to`, a building of its own, neither
+export interface OutlineAnswer {
+  overture: string[];            // ids, sorted; [] for a building only the City has
+  city: string[];                // sf16_bldgid, sorted, those of 10 m2 or more
+  choice: Choice;
+  better: 'city' | 'overture' | '';  // with 'neither'
+  sure: 'high' | 'medium' | 'low';
+  reason: string; date: string; reader: string; seen: string;
+  piece: string;                 // 'lon,lat,m2' of a roof left over, a point inside it; else ''
+  to: string;                    // with 'part': the building's id; else ''
+}
+export interface SourceOutline { id: string; shape: MultiPoly }  // EPSG:4326, as published
+export const ANSWERS_TSV: { live: string; fixture: string };
+export function parseAnswers(tsv: string): OutlineAnswer[];
+export function formatAnswers(answers: readonly OutlineAnswer[]): string;
+export function answerKey(overture: readonly string[], city: readonly string[]): string;
+export function seenHash(overture: readonly SourceOutline[], city: readonly SourceOutline[]): string;
+export function answersHash(tsv: string): string;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t1-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('reads back what it writes, sorted by key', () =&gt; {
+  expect(parseAnswers(formatAnswers([b, a]))).toEqual([a, b]);
+});
+it('hashes the outlines as published, whatever their order', () =&gt; {
+  expect(seenHash([o1, o2], [c1])).toBe(seenHash([o2, o1], [c1]));
+  expect(seenHash([o1], [c1])).not.toBe(seenHash([c1], [o1]));
+  expect(seenHash([moved(o1, 1e-6)], [c1])).not.toBe(seenHash([o1], [c1]));
+  expect(seenHash([moved(o1, 1e-9)], [c1])).toBe(seenHash([o1], [c1]));
+});
+it.each([
+  ['a choice it does not know', { choice: 'maybe' }],
+  ['neither without the better one', { choice: 'neither', better: '' }],
+  ['add with an Overture building', { choice: 'add', overture: ['x'] }],
+  ['city for a building only the City has', { choice: 'city', overture: [] }],
+  ['join with one City piece', { choice: 'join', city: ['201006.0000001'] }],
+  ['part with no building named', { ...roofLeft, choice: 'part', to: '' }],
+  ['own with no piece', { ...roofLeft, choice: 'own', piece: '' }],
+  ['a piece of two outlines', { ...roofLeft, overture: ['o1'], city: ['201006.0000001'] }]
+])('refuses %s, naming the line', (_, change) =&gt; {
+  expect(() =&gt; parseAnswers(tsvOf({ ...a, ...change }))).toThrow(/^answers.tsv line 2: /);
+});
+it('takes answers for two pieces of one outline', () =&gt; {
+  const two = [roofLeft, { ...roofLeft, piece: '-122.410001,37.790001,31' }];
+  expect(parseAnswers(formatAnswers(two))).toHaveLength(2);
+});
+it('refuses two answers for the same outlines', () =&gt; {
+  expect(() =&gt; parseAnswers(formatAnswers([a, a]))).toThrow(/line 3: .* answered on line 2/);
+});
+it.each([['City', 'city'], ['Overture', 'overture'], ['missing', 'add'], ['misplaced', 'add'],
+  ['shed', 'not-add'], ['drawn', 'not-add'], ['none', 'not-add']])('takes %s as %s', (from, to) =&gt; {
+  expect(answerOf(lookRow({ choice: from }), outlines).choice).toBe(to);
+});
+it('takes unclear as not-add for a building only the City has', () =&gt; {
+  expect(answerOf(lookRow({ choice: 'unclear', bids: [] }), outlines).choice).toBe('not-add');
+});</code></pre>
+      </li>
+      <li id="t1-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-answers.test.ts</code> and <code>npm run test:unit -- scripts/import-outline-answers.spec.ts</code>. Expected: FAIL, the modules are missing.</li>
+      <li id="t1-s3"><input type="checkbox"> Implement the module. Coordinates are hashed at 7 decimals of a degree with <code>canonicalJson</code>, each side sorted by id and under its own name. An answer about a roof left over names the one outline it is a piece of; its key also holds <code>piece</code>. <em>Builder's call:</em> the hash is of the published coordinates, not the placed ones, so a small change of the offset does not void 3,581 answers.</li>
+      <li id="t1-s4"><input type="checkbox"> Write <code>scripts/import-outline-answers.ts &lt;look36.json&gt; --date &lt;day&gt;</code>, which exports <code>answerOf</code>. A row there has <code>bids</code>, <code>city</code>, <code>choice</code> (yellow and cyan are decoded already), <code>better</code>, <code>sure</code>, <code>why</code> and <code>reader</code>. City pieces under 10 m² are left out. The first word stays in <code>reason</code> when the choice was another: <code>misplaced: …</code>, <code>shed: …</code>. The file has no hashes: the script makes <code>seen</code> from the locked raw outlines, and exits 1 when the lock's <code>overture-buildings</code> or <code>datasf-footprints</code> entry differs from the one in commit <code>0636b5e8a</code>, which the readers saw.</li>
+      <li id="t1-s5"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t1-s6"><input type="checkbox"> Import <code>look36.json</code> of the trial's folder. Expected: 3,581 rows: 1,330 <code>city</code>, 1,318 <code>overture</code>, 103 <code>neither</code> (76 <code>overture</code> the better), 35 <code>same</code>, 34 <code>gone</code>, 4 <code>unclear</code>, 618 <code>add</code>, 139 <code>not-add</code>. Read ten rows against their sheets in <code>look36/</code>.</li>
+      <li id="t1-s7"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): the answers about building outlines as data"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Which outlines belong together, and the local offset</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/outlines-config.ts</code>, <code>pipeline/lib/outlines/groups.ts</code>, <code>pipeline/lib/outlines/offset.ts</code></li>
+      <li>Test: <code>pipeline/test/outlines-groups.test.ts</code>, <code>pipeline/test/outlines-offset.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>UnionFind</code> (<code>pipeline/project-records/union-find.ts</code>), <code>MultiPoly</code>, <code>Shift</code> (<code>pipeline/lib/lidar/register.ts</code>)</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const OUTLINES = {
+  startOffsetM: [1.15, -0.28], linkShare: 0.5, smallCityM2: 10, touchM: 0.1,
+  nearest: 150, sureShare: 0.8, matchShareMin: 0.5, sureRatioMax: 0.6,
+  builtM: 2.5, clearM2: 10, clearShare: 0.08, lookM2: 40, lookShare: 0.3,
+  addMinM2: 50, joinLookM2: 500, joinLookStepM: 0.5,
+  cutFromM2: 1, stripM: 1, restMinM2: 10, cutLookShare: 0.3, openShare: 0.5, rowGapM: 1.5,
+  roofMinM2: 20, roofWideM: 2, roofSameShare: 0.1,
+  overlapMaxM2: 5
+} as const;
+
+export type GroupKind = 'one' | 'split' | 'shared' | 'several' | 'overture-only' | 'city-only';
+export interface OutlineGroup {
+  id: number; kind: GroupKind;
+  overture: string[]; city: string[];  // sorted; city holds every piece, the small ones too
+}
+export function groupOutlines(
+  overture: readonly { id: string; areaM2: number }[],
+  city: readonly { id: string; areaM2: number }[],
+  common: readonly { overture: string; city: string; m2: number }[]
+): OutlineGroup[];
+
+/** City pieces of one group as buildings: joined when they touch and have the same main lot.
+ *  The first shares the most ground with the group's Overture outline. A building under
+ *  smallCityM2 that is not the first is left out. `acrossLots` joins touching pieces whatever
+ *  their lots. */
+export interface CityPiece { id: string; areaM2: number; lot: string | null; sharedM2: number }
+export function buildingsOf(pieces: readonly CityPiece[],
+  touching: readonly (readonly [string, string])[], acrossLots?: boolean): string[][];
+
+export type Vec = [east: number, north: number];
+/** The move of `overture` that gives the most common ground with `city`, and the shares (common
+ *  over united ground) before and after; null when the first share is under matchShareMin. */
+export function matchOutlines(overture: MultiPoly, city: MultiPoly):
+  { move: Vec; shareBefore: number; share: number } | null;
+export interface SurePlace { at: Vec; group: number; offset: Vec }   // offset: fit less match
+export function isSure(kind: GroupKind, shift: Shift | null, share: number): boolean;
+/** By City outline: the median, east and north apart, of the nearest sure places of other groups. */
+export function localOffsets(
+  city: readonly { id: string; at: Vec; group: number }[],
+  sure: readonly SurePlace[], nearest: number): Map&lt;string, Vec&gt;;</code></pre>
+      </li>
+    </ul>
+    <ol>
+      <li id="t2-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('joins at half of the smaller outline', () =&gt; {
+  const kinds = (m2: number) =&gt; groupOutlines([{ id: 'o', areaM2: 100 }],
+    [{ id: 'c', areaM2: 60 }], [{ overture: 'o', city: 'c', m2 }]).map((g) =&gt; g.kind);
+  expect(kinds(30)).toEqual(['one']);
+  expect(kinds(29.9)).toEqual(['overture-only', 'city-only']);
+});
+it('does not call a group split for a piece under 10 m2, but keeps the piece', () =&gt; {
+  const [g] = groupOutlines(oneOverture, [large, { id: 'shed', areaM2: 9.9 }], bothInside);
+  expect([g.kind, g.city]).toEqual(['one', ['large', 'shed']]);
+});
+it('makes a corner building and the garage building beside it two', () =&gt; {
+  const house = { id: 'a', areaM2: 200, lot: '1', sharedM2: 190 };
+  const garage = { id: 'b', areaM2: 60, lot: '1', sharedM2: 55 };
+  expect(buildingsOf([garage, house], [])).toEqual([['a'], ['b']]);
+  expect(buildingsOf([garage, house], [['a', 'b']])).toEqual([['a', 'b']]);
+  expect(buildingsOf([{ ...garage, lot: '2' }, house], [['a', 'b']])).toEqual([['a'], ['b']]);
+  expect(buildingsOf([{ ...garage, lot: '2' }, house], [['a', 'b']], true)).toEqual([['a', 'b']]);
+  expect(buildingsOf([garage, house], [], true)).toEqual([['a'], ['b']]);
+  expect(buildingsOf([{ ...garage, areaM2: 9.9 }, house], [])).toEqual([['a']]);
+});
+it('finds a move of 0.8 m east and 0.35 m south to 5 cm', () =&gt; {
+  const { move, share } = matchOutlines(lShape, movedBy(lShape, 0.8, -0.35))!;
+  expect(Math.hypot(move[0] - 0.8, move[1] + 0.35)).toBeLessThanOrEqual(0.05);
+  expect(share).toBeGreaterThan(0.98);
+});
+it('takes the median of the nearest, without the building itself', () =&gt; {
+  const sure = [place(0, 0, 1, [9, 9]), place(1, 0, 2, [1, 0]), place(2, 0, 3, [1.2, 0]),
+    place(3, 0, 4, [1.1, 0]), place(500, 0, 5, [-5, 0])];
+  expect(localOffsets([{ id: 'c', at: [0, 0], group: 1 }], sure, 3).get('c')).toEqual([1.1, 0]);
+});
+it('uses the sure places there are when there are fewer than asked for', () =&gt; {
+  expect(localOffsets([far], [place(0, 0, 9, [1, 0])], 150).get('far')).toEqual([1, 0]);
+});
+it('is sure only of a confident fit, one to one, that the City confirms', () =&gt; {
+  expect(isSure('one', fitOf({ ratio: 0.5 }), 0.8)).toBe(true);
+  expect(isSure('split', fitOf({ ratio: 0.5 }), 0.8)).toBe(false);
+  expect(isSure('one', fitOf({ ratio: 0.6 }), 0.8)).toBe(false);
+  expect(isSure('one', fitOf({ ratio: 0.5 }), 0.79)).toBe(false);
+  expect(isSure('one', { ...fitOf({ ratio: 0.5 }), source: 'zero' }, 0.9)).toBe(false);
+});</code></pre>
+      </li>
+      <li id="t2-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-groups.test.ts pipeline/test/outlines-offset.test.ts</code>. Expected: FAIL, the modules are missing.</li>
+      <li id="t2-s3"><input type="checkbox"> Implement them. <code>matchOutlines</code> climbs as the trial's <code>city.py</code> does: steps of 0.8 m, halved down to 0.05 m, each taken when the common ground grows. The nearest places come from a grid of 100 m squares searched ring by ring; equal distances are ordered by group number, so the answer never depends on the input's order. Equal <code>sharedM2</code> is settled by id.</li>
+      <li id="t2-s4"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t2-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): match the City's outlines and find their local offset"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: Wrong ground, the rule and the answers</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/outlines/ground.ts</code>, <code>pipeline/lib/outlines/choose.ts</code></li>
+      <li>Test: <code>pipeline/test/outlines-ground.test.ts</code>, <code>pipeline/test/outlines-choose.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 1 and 2; <code>RasterWindow</code> (<code>pipeline/lib/lidar/mosaic.ts</code>), <code>cellMask</code> (<code>raster.ts</code>)</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface GroupGround {
+  cityM2: number; overtureM2: number;
+  cityWrongM2: number; overtureWrongM2: number; differsM2: number;
+}
+/** `placed`: both sides at the survey. `others`: the outlines of other groups in the window. */
+export function groundOfGroup(w: RasterWindow | null,
+  placed: { city: MultiPoly[]; overture: MultiPoly[] },
+  others: { city: MultiPoly[]; overture: MultiPoly[] }): GroupGround;
+/** Built cells over the cells that can be read; null when none can. */
+export function builtShare(w: RasterWindow | null, outline: MultiPoly): number | null;
+/** Median height above ground of the cells with a height, 0.6 m or more inside; null when none. */
+export function medianHeight(w: RasterWindow | null, outline: MultiPoly): number | null;
+
+export type Rule = 'city-alike' | 'city-clearly' | 'overture-clearly' | 'look' | 'overture-kept'
+  | 'city-only';
+export function ruleOf(kind: GroupKind, g: GroupGround): Rule;
+
+export type OutlineSource = 'city' | 'city-joined' | 'overture' | 'city-only' | 'none'
+  | 'piece' | 'unanswered';      // Task 4: a roof left over, as a building or not answered yet
+export interface Chosen {
+  bid: string; source: OutlineSource;
+  why: Rule | `answer:${Choice}` | 'split' | 'taken-in' | 'cut:rest' | 'cut:open' | 'cut:row';
+  cityIds: string[];
+  splitFrom: string | null;      // the Overture id whose group a split-off building comes from
+}
+export interface ChoiceReport {
+  rules: Record&lt;Rule, number&gt;; staleAnswers: string[]; unanswered: string[]; toDraw: string[];
+  notAdded: { city: string; why: string }[]; low: string[];
+  splitsToLook: string[];        // answer keys
+}
+export function chooseOutlines(i: {
+  groups: readonly OutlineGroup[]; ground: ReadonlyMap&lt;number, GroupGround&gt;;
+  answers: readonly OutlineAnswer[]; seen: (g: OutlineGroup) =&gt; string;
+  buildings: (g: OutlineGroup, acrossLots: boolean) =&gt; string[][];   // buildingsOf, Task 2
+  heightM: (cityId: string) =&gt; number | null;          // medianHeight
+  mostShared: (g: OutlineGroup) =&gt; string;             // the Overture id with the most common ground
+  cityAreaM2: ReadonlyMap&lt;string, number&gt;;
+}): { chosen: Chosen[]; report: ChoiceReport };
+export function cityBid(sf16: string): string;   // '201006.0143795' -&gt; 'city-0143795'</code></pre>
+      </li>
+    </ul>
+    <p>Ground is counted in the survey's 0.25 m cells. A cell is <em>built</em> over 2.5 m, and cannot be read with no height or with vegetation. The City's wrong ground is its own cells that are not built plus the built cells only Overture has; Overture's is the reverse. <code>differsM2</code> adds the cells only one has that cannot be read and the cells one gives to another group. The smaller of the two areas is the building's size in the rule.</p>
+    <table id="tbl-choice">
+      <caption>What is chosen (first row that fits)</caption>
+      <thead><tr><th scope="col">Case</th><th scope="col">Outline</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Answer <code>gone</code> or <code>drop</code></th><td>none: every Overture id of the group is taken off</td></tr>
+        <tr><th scope="row">No City outline, or the answer is <code>overture</code>, or <code>neither</code> with <code>overture</code> the better</th><td>Overture's</td></tr>
+        <tr><th scope="row">Any other answer</th><td>the City's</td></tr>
+        <tr><th scope="row">No answer or a stale one, several Overture outlines</th><td>Overture's</td></tr>
+        <tr><th scope="row">No answer or a stale one, one Overture outline</th><td>Overture's for <code>overture-clearly</code>, else the City's</td></tr>
+        <tr><th scope="row">Only the City has it</th><td>added when answered <code>add</code> and 50 m² or more</td></tr>
+      </tbody>
+    </table>
+    <p>"The City's" means: the first building of <code>buildingsOf</code> goes under the Overture id (<code>city</code>, or <code>city-joined</code> for several pieces), or under <code>mostShared</code> when there are several ids, and the other ids get <code>none</code>, <code>taken-in</code>. Every further building gets its own id from its largest piece, source <code>city-only</code>, why <code>split</code>. Every <code>neither</code> is listed in <code>toDraw</code>.</p>
+    <p><strong>One building over several lots.</strong> The answer <code>join</code> asks <code>buildings</code> with <code>acrossLots</code>, so pieces that touch stay one building under the Overture id; pieces that stand apart are still split off. <code>split</code> is the City's as the rule has it, and records that somebody looked. <code>splitsToLook</code> lists each group that takes the City's outlines, has a split between touching pieces, covers over 500 m² with its pieces of 10 m² or more, and whose two largest pieces differ by under 0.5 m in median height. A group with a fresh <code>join</code> or <code>split</code> is not listed; any other stays split and listed.</p>
+    <p><em>Builder's call:</em> an answer counts whatever <code>sure</code> says, as in the counts the look was judged by. The 275 low ones are listed in <code>low</code>.</p>
+    <ol>
+      <li id="t3-s1"><input type="checkbox"> Write the failing tests: one for each row of the table on made groups, and
+        <pre><code data-lang="ts">it('counts the built cells missed and the open cells covered', () =&gt; {
+  // 10 x 10 m house; City 10 x 10 right; Overture 10 x 10, 2 m too far east.
+  const g = groundOfGroup(houseAt(0, 0, 10, 10), { city: [sq(0, 0)], overture: [sq(2, 0)] }, none);
+  expect(g).toMatchObject({ cityWrongM2: 0, overtureWrongM2: 40, differsM2: 40 });
+});
+it('needs both 10 m2 and 8%', () =&gt; {
+  expect(ruleOf('one', wrong({ size: 100, city: 10, overture: 0 }))).toBe('overture-clearly');
+  expect(ruleOf('one', wrong({ size: 100, city: 9.9, overture: 0 }))).toBe('city-alike');
+  expect(ruleOf('one', wrong({ size: 200, city: 15.9, overture: 0 }))).toBe('city-alike');
+});
+it('asks for a look over 40 m2 and 30%', () =&gt; {
+  expect(ruleOf('one', differs({ size: 100, m2: 40.1 }))).toBe('look');
+  expect(ruleOf('one', differs({ size: 200, m2: 59 }))).toBe('city-alike');
+});
+it('does not use an answer about outlines that changed, and names it', () =&gt; {
+  const { chosen, report } = chooseOutlines({ ...lookGroup, seen: () =&gt; 'other' });
+  expect(chosen[0]).toMatchObject({ source: 'city', why: 'look' });
+  expect(report.staleAnswers).toEqual([answerKey(['o1'], ['c1'])]);
+});
+it('splits a garage building off and says where it comes from', () =&gt; {
+  expect(chooseOutlines(houseAndGarage).chosen).toEqual([
+    { bid: 'o1', source: 'city', why: 'city-alike', cityIds: ['201006.0000001'], splitFrom: null },
+    { bid: 'city-0000002', source: 'city-only', why: 'split', cityIds: ['201006.0000002'], splitFrom: 'o1' }
+  ]);
+});
+it('keeps a building over two lots whole when somebody says so', () =&gt; {
+  expect(chooseOutlines(twoLots({ answer: 'join' })).chosen).toEqual([
+    { bid: 'o1', source: 'city-joined', why: 'answer:join',
+      cityIds: ['201006.0000001', '201006.0000002'], splitFrom: null }]);
+});
+it('lists a large split of even height, and splits it until somebody answers', () =&gt; {
+  const listed = (o: object) =&gt; chooseOutlines(twoLots(o)).report.splitsToLook.length;
+  expect(chooseOutlines(twoLots({ m2: 501, heights: [12, 12.4] })).chosen).toHaveLength(2);
+  expect(listed({ m2: 501, heights: [12, 12.4] })).toBe(1);
+  expect(listed({ m2: 500, heights: [12, 12.4] })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.5] })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, null] })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.4], touching: false })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.4], answer: 'split' })).toBe(0);
+  expect(listed({ m2: 501, heights: [12, 12.4], answer: 'city' })).toBe(1);
+});
+it('takes the other ids in when the City was picked over several', () =&gt; {
+  expect(chooseOutlines(cityOverThree).chosen.map((c) =&gt; [c.bid, c.source, c.why])).toEqual([
+    ['o1', 'none', 'taken-in'], ['o2', 'city', 'answer:city'], ['o3', 'none', 'taken-in']]);
+});
+it('gives every Overture id exactly one row', () =&gt; {
+  expect(chooseOutlines(everyKind).chosen.map((c) =&gt; c.bid).filter((b) =&gt; !b.startsWith('city-')).sort())
+    .toEqual(everyOvertureId);
+});
+it('uses no survey where there is none', () =&gt; {
+  expect(ruleOf('one', groundOfGroup(null, pair, none))).toBe('city-alike');
+  expect(builtShare(null, sq(0, 0))).toBeNull();
+});
+it('refuses a City number of another form', () =&gt; {
+  expect(() =&gt; cityBid('201606.0000001')).toThrow(/201606.0000001/);
+});</code></pre>
+      </li>
+      <li id="t3-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-ground.test.ts pipeline/test/outlines-choose.test.ts</code>. Expected: FAIL.</li>
+      <li id="t3-s3"><input type="checkbox"> Implement both. An answer whose ids no longer form one group counts as stale too. Answers with a <code>piece</code> are Task 4's: leave them out here.</li>
+      <li id="t3-s4"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t3-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): choose each building's outline"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: No two chosen outlines on the same ground, and no roof on none</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/outlines/overlaps.ts</code>, <code>pipeline/lib/outlines/leftover.ts</code></li>
+      <li>Test: <code>pipeline/test/outlines-overlaps.test.ts</code>, <code>pipeline/test/outlines-leftover.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>Chosen</code>, <code>builtShare</code> (Task 3), <code>Duck</code></li>
+      <li>Produces:
+        <pre><code data-lang="ts">export interface PlacedOutline extends Chosen { geom: MultiPoly | null; cutM2: number }
+export interface OverlapReport {
+  cut: number; dropped: { bid: string; why: 'cut:rest' | 'cut:open' | 'cut:row' }[];
+  toLook: { bid: string; cutShare: number }[];
+}
+export async function settleOverlaps(db: Duck, placed: readonly PlacedOutline[], o: {
+  /** Pairs of Overture ids that share over overlapMaxM2 as mapped. */
+  mappedPairs: ReadonlySet&lt;string&gt;;
+  built: (outline: MultiPoly) =&gt; Promise&lt;number | null&gt;;
+  /** Ids with a fresh answer that keeps Overture's; they are cut but never dropped. */
+  kept: ReadonlySet&lt;string&gt;;
+  misplaced: ReadonlySet&lt;string&gt;;   // added City ids whose reason starts 'misplaced'
+}): Promise&lt;{ placed: PlacedOutline[]; report: OverlapReport }&gt;;
+
+export interface RoofLeft {
+  from: { overture: string } | { city: string };   // the outline it is a piece of
+  under: string;                 // that Overture id, or the group's mostShared: becomes splitFrom
+  geom: MultiPoly; piece: string; areaM2: number;
+  roofM2: number;                // the largest built patch
+  touches: string[];             // ids of chosen outlines at its edge
+}
+/** `sources`: every placed outline whose ground may be lost. */
+export async function roofsLeft(db: Duck, placed: readonly PlacedOutline[],
+  sources: readonly Pick&lt;RoofLeft, 'from' | 'under' | 'geom'&gt;[],
+  window: (outline: MultiPoly) =&gt; Promise&lt;RasterWindow | null&gt;): Promise&lt;RoofLeft[]&gt;;
+export function applyRoofs(placed: readonly PlacedOutline[], left: readonly RoofLeft[],
+  answers: readonly OutlineAnswer[], seen: (from: RoofLeft['from']) =&gt; string):
+  { placed: PlacedOutline[]; unanswered: RoofLeft[]; staleAnswers: string[]; toDraw: string[] };</code></pre>
+      </li>
+    </ul>
+    <p>The City's outlines come from one map and never overlap there, so their walls stand and Overture's give way. In order:</p>
+    <ol>
+      <li>Each Overture outline loses the ground of every City outline (chosen, split off or added) that shares over 1 m² with it. What is left is opened by half of <code>stripM</code> (in by 0.5 m, out by 0.5 m, corners kept square), so no strip under 1 m wide stays.</li>
+      <li>The rest under 10 m²: dropped, <code>cut:rest</code>.</li>
+      <li>Cut by 30% or more, and the rest under half built: dropped, <code>cut:open</code>. This is the yard end of a row that stood half a house away.</li>
+      <li>Cut by 30% or more, and the rest built or not readable: stays as cut, in <code>toLook</code> unless it is in <code>kept</code>.</li>
+      <li>An uncut Overture outline within 1.5 m of a misplaced building or of a dropped one, under half built: dropped, <code>cut:row</code>.</li>
+      <li>Two City outlines that share over 1 m² (their local offsets differ), and two Overture outlines that share over 5 m² now but not as mapped: the smaller loses the shared ground. Overture's own overlaps stay.</li>
+    </ol>
+    <p>Little cut but open is no reason to drop: 56 such outlines are building sites of 2023 or low roofs.</p>
+    <p><strong>Roofs left over.</strong> <code>roofsLeft</code> takes what the final outlines do not hold of each source: the City outlines of every group that keeps Overture's, and every Overture outline, replaced, taken in, cut or dropped. Outlines with an answer <code>gone</code> or <code>drop</code> are not sources, nor are buildings only the City has, which have their own answers. Strips under 2 m wide and pieces under 20 m² fall away. Ground that both sources claim is the City's piece; Overture's loses it.</p>
+    <p>A piece stays when the survey has a built patch in it at least 2 m wide and of 20 m² or more: cells over <code>builtM</code> that are not vegetation, opened with a disc of 2 m. That is the size and width a piece itself must have. <em>Builder's call</em>, from pictures of 48 pieces. A share of built ground alone does not work: of 16 pieces that are over half built but have no such patch, nearly all were light wells, gaps and edges of walls, and 86 large pieces under half built do hold such a patch, often a roof beside a yard. Vegetation is not built, so a tree the survey marks as one is no roof; the few it does not mark are for the reader.</p>
+    <p><code>applyRoofs</code> uses an answer when its outline is unchanged (<code>seen</code>), its point lies in a piece of that outline, the area is within 10%, and the building in <code>to</code> is still drawn. Otherwise it is stale.</p>
+    <table id="tbl-roofs">
+      <caption>What an answer does with the piece</caption>
+      <thead><tr><th scope="col">Answer</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>part</code></th><td>joined to the outline of <code>to</code></td></tr>
+        <tr><th scope="row"><code>own</code></th><td>a building: source <code>piece</code>, id <code>piece-</code> and the first 8 hex digits of the sha256 of the outline's id, <code>|</code> and the answer's <code>piece</code>; <code>splitFrom</code> is <code>under</code>, so a hand-made shape over it replaces it (Task 10)</td></tr>
+        <tr><th scope="row"><code>leave</code></th><td>nothing; listed in <code>toDraw</code> when the reason starts <code>draw:</code>, for a roof in a piece that is mostly yard</td></tr>
+        <tr><th scope="row">None, or a stale one</th><td>nothing is drawn; a row with source <code>unanswered</code>, for the count</td></tr>
+      </tbody>
+    </table>
+    <ol>
+      <li id="t4-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('cuts a kept Overture outline at the City wall and leaves no strip', async () =&gt; {
+  const [o] = (await settle([overture('o', rect(9, 0, 20, 10)), city('c', rect(0, 0, 10, 10))])).placed;
+  expect(areaOf(o.geom)).toBeCloseTo(100, 1);
+  expect(o).toMatchObject({ source: 'overture', cutM2: 10 });
+});
+it.each([
+  ['a rest under 10 m2', rect(0, 0, 11, 9), 1, 'cut:rest'],
+  ['the open end of a row', rect(5, 0, 15, 10), 0.49, 'cut:open']
+])('drops %s', async (_, shape, built, why) =&gt; {
+  const { placed, report } = await settle([overture('o', shape), city('c', rect(0, 0, 10, 10))], { built });
+  expect(placed[0]).toMatchObject({ source: 'none', geom: null, why });
+  expect(report.dropped).toEqual([{ bid: 'o', why }]);
+});
+it('keeps a built rest for a look', async () =&gt; {
+  expect((await settle(halfCut, { built: 0.5 })).report.toLook).toEqual([{ bid: 'o', cutShare: 0.5 }]);
+});
+it('never drops where the survey cannot say, or where somebody kept it', async () =&gt; {
+  expect((await settle(halfCut, { built: null })).report.dropped).toEqual([]);
+  expect((await settle(halfCut, { built: 0, kept: ['o'] })).report.dropped).toEqual([]);
+});
+it('drops the leftover at the other end of a misplaced row, and no open house elsewhere', async () =&gt; {
+  const { report } = await settle([misplacedCity, leftoverBeside, openHouseFarOff], { built: 0.2 });
+  expect(report.dropped).toEqual([{ bid: 'leftover', why: 'cut:row' }]);
+});
+it('leaves what Overture itself overlaps', async () =&gt; {
+  expect((await settle(twoOverture, { mappedPairs: ['o1|o2'] })).report.cut).toBe(0);
+  expect((await settle(twoOverture, { mappedPairs: [] })).report.cut).toBe(1);
+});</code></pre>
+      </li>
+      <li id="t4-s2"><input type="checkbox"> Write the failing tests for the roofs left over
+        <pre><code data-lang="ts">it('finds the wing the chosen outline lacks, from either side', async () =&gt; {
+  // An L-shaped house, all built; the chosen outline has only its 10 x 10 m main part.
+  for (const from of [{ city: '201006.0000001' }, { overture: 'o2' }])
+    expect(await left({ chosen: [rect(0, 0, 10, 10)], sources: [{ from, geom: wingTo(10, 15) }] }))
+      .toMatchObject([{ from, areaM2: 50, touches: ['o1'] }]);
+});
+it('counts ground that both sources claim once, as the City piece', async () =&gt; {
+  expect((await left(sameWingFromBoth)).map((p) =&gt; p.from)).toEqual([{ city: '201006.0000001' }]);
+});
+it.each([
+  ['a yard', { heightM: 0 }], ['a tree', { heightM: 9, veg: true }],
+  ['a wall 1.5 m wide', { heightM: 9, builtWidthM: 1.5 }], ['no survey', { window: null }]
+])('leaves out %s', async (_, ground) =&gt; { expect(await left(wingWith(ground))).toEqual([]); });
+it('keeps a roof of 20 m2 in a yard of 400', async () =&gt; {
+  expect(await left(yardWithRoof({ yardM2: 400, roof: [5, 4.5] }))).toHaveLength(1);
+});
+it('adds nothing without an answer', () =&gt; {
+  const { placed, unanswered } = applyRoofs([house], [wing], [], seen);
+  expect([areaOf(placed[0].geom), unanswered.length]).toEqual([100, 1]);
+});
+it('joins, stands alone or is left out, as answered', () =&gt; {
+  expect(areaOf(withAnswer({ choice: 'part', to: 'o1' }).placed[0].geom)).toBeCloseTo(150, 1);
+  expect(withAnswer({ choice: 'own' }).placed[1])
+    .toMatchObject({ bid: expect.stringMatching(/^piece-[0-9a-f]{8}$/), source: 'piece', splitFrom: 'o1' });
+  expect(withAnswer({ choice: 'leave' })).toMatchObject({ placed: [house], unanswered: [] });
+});
+it.each([['another outline', { seen: 'other' }], ['another size', { areaM2: 56 }],
+  ['a building that is not drawn', { to: 'gone' }]])('does not use an answer about %s', (_, change) =&gt; {
+  expect(withAnswer({ choice: 'part', to: 'o1' }, change)).toMatchObject({
+    placed: [house], unanswered: [{}], staleAnswers: [expect.any(String)] });
+});</code></pre>
+      </li>
+      <li id="t4-s3"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-overlaps.test.ts pipeline/test/outlines-leftover.test.ts</code>. Expected: FAIL.</li>
+      <li id="t4-s4"><input type="checkbox"> Implement with DuckDB's spatial join; a pair's key is the two ids sorted and joined by <code>|</code>. Work by id, so the result does not depend on the order. For the roofs, first sum the ground each source shares with the final outlines, and cut only sources with 20 m² or more left: that took 8 seconds for the whole city, not 3 minutes.</li>
+      <li id="t4-s5"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t4-s6"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): chosen outlines share no ground and leave no roof unseen"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: The SQL reads chosen outlines</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/sql/35_outlines.sql</code>, <code>pipeline/lib/outlines/heights.ts</code>, <code>pipeline/lib/outlines/mapped.ts</code></li>
+      <li>Modify: <code>pipeline/sql/30_buildings.sql</code>, <code>40_heights.sql</code>, <code>45_land.sql:88</code>, <code>pipeline/lib/sql.ts</code>, <code>pipeline/groups/declare/shared.ts</code> (add the SQL file), and the callers of <code>runSql</code>: <code>pipeline/groups/shared.ts:39</code>, <code>pipeline/steps/boxes.ts:549</code>, <code>pipeline/steps/solids.ts:379</code></li>
+      <li>Test: <code>pipeline/test/outlines-sql.test.ts</code>, <code>pipeline/test/sql.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: the table every reader gets,
+        <pre><code data-lang="sql">src_outlines(bid VARCHAR, source VARCHAR, why VARCHAR, city_ids VARCHAR[],
+  split_from VARCHAR,            -- NULL unless split off an Overture building
+  cut_m2 DOUBLE,
+  dx DOUBLE, dy DOUBLE,          -- the move of the Overture outline, and of its parts; NULL for city-only and piece
+  shift_source VARCHAR,          -- 'fit', 'city-match', 'guess'; NULL for city-only and piece
+  city_height_m DOUBLE,          -- the City's median height, NULL when none matches
+  geom BLOB)                     -- WKB, EPSG:7131, placed; NULL for source 'none'</code></pre>
+        <pre><code data-lang="ts">/** 'mapped': every outline as Overture has it, unmoved, with heights matched there. */
+export async function runSql(db: Duck, upTo?: string, outlines?: 'loaded' | 'mapped'): Promise&lt;void&gt;;
+export async function writeMappedOutlines(db: Duck): Promise&lt;void&gt;;   // fills src_outlines
+/** City outline with the most common over united ground, iou_min or more; ties as before. */
+export function cityHeightsSql(buildings: string, footprints: string): string;</code></pre>
+      </li>
+      <li>Produces: table <code>buildings_mapped(bid, geom)</code>, Overture's own outlines in EPSG:7131, written by <code>30_buildings.sql</code> for <code>45_land.sql</code> and the count of overlaps.</li>
+      <li>Produces: counts <code>outlines.source.&lt;source&gt;</code>, <code>outlines.missing</code>, <code>outlines.split</code>, <code>outlines.cut</code>, <code>outlines.roofs_unanswered</code> (rows with source <code>unanswered</code>) and <code>outlines.overlaps</code>: pairs in <code>b_base</code> that share over 5 m², without two Overture outlines that share that as mapped.</li>
+    </ul>
+    <ol>
+      <li id="t5-s1"><input type="checkbox"> Write the failing tests, on the mini's sources
+        <pre><code data-lang="ts">it('gives the tables of before when every outline is as mapped', async () =&gt; {
+  expect(await rows(db, 'SELECT bid, height_m, base_m, hs, ST_AsText(geom) FROM buildings ORDER BY bid'))
+    .toEqual(before.buildings);   // read from the tree before this task and pinned in the test
+});
+it('draws the chosen outline, and keeps the land under the mapped one', async () =&gt; {
+  await load([chosen('b01', movedBy(b01, 1, -0.3)), ...rest]);
+  await runSql(db);
+  expect(await centre(db, 'buildings', 'b01')).toEqual(near(centreOf(b01), [1, -0.3]));
+  expect(await landOf(db)).toEqual(before.land);
+});
+it('takes a gone building off and adds a City one with its height', async () =&gt; {
+  await load([gone('b02'), cityOnly('city-0000007', { heightM: 8.4 }), ...rest]);
+  await runSql(db);
+  expect(await one(db, "SELECT count(*) FROM buildings WHERE bid = 'b02'")).toBe(0);
+  expect(await rows(db, "SELECT height_m, hs, datasets FROM buildings WHERE bid = 'city-0000007'"))
+    .toEqual([{ height_m: 8.4, hs: 1, datasets: [] }]);
+});
+it('counts a pair with a City outline, and not one Overture has itself', async () =&gt; {
+  expect(await overlapsWith([cityOver('b01', { m2: 5.1 })])).toBe(1);
+  expect(await overlapsWith([cityOver('b01', { m2: 4.9 })])).toBe(0);
+  expect(await overlapsWith(overlappingAsMapped)).toBe(0);
+});
+it('stops without outlines, and names a building that has none', async () =&gt; {
+  await expect(runSql(db)).rejects.toThrow('no chosen outlines are loaded');
+  await load(rest);
+  await expect(runSql(db)).rejects.toThrow('no outline for b01');
+});</code></pre>
+      </li>
+      <li id="t5-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-sql.test.ts</code>. Expected: FAIL.</li>
+      <li id="t5-s3"><input type="checkbox"> Implement. <code>35_outlines.sql</code> joins <code>src_outlines</code> to <code>b_base</code> by <code>bid</code>, drops <code>source = 'none'</code> and adds the <code>city-only</code> and <code>piece</code> rows whose point on surface lies in a neighborhood. <code>unanswered</code> rows are only counted. <code>40_heights.sql</code> takes <code>city_height_m</code> where Overture has no height and no longer reads <code>src_footprints</code>. A City building's <code>datasets</code> is empty, or <code>70_export.sql</code> would credit DataSF as an Overture source. <code>'loaded'</code> is the default; the three callers and existing tests pass <code>'mapped'</code> for now.</li>
+      <li id="t5-s4"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-sql.test.ts pipeline/test/sql.test.ts pipeline/test/golden.test.ts pipeline/test/road-lots-sql.test.ts pipeline/test/guards.test.ts</code>. Expected: PASS, with no golden file changed but the counts in <code>report.json</code>.</li>
+      <li id="t5-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): the shared SQL takes each building's chosen outline"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: The <code>outlines</code> command</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/lib/outlines/artifact.ts</code>, <code>pipeline/steps/outlines.ts</code>, <code>pipeline/steps/outlines-reuse.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts</code>, <code>pipeline/lib/command.ts</code> (<code>HEAVY</code>), <code>pipeline/lib/version.ts</code>, <code>pipeline/lib/boxes-index.ts</code> (the artifact ids it can hold), <code>pipeline/steps/cache-import.ts</code> where it lists them</li>
+      <li>Test: <code>pipeline/test/outlines-command.test.ts</code>, <code>pipeline/test/outlines-artifact.test.ts</code>, <code>pipeline/test/version-paths.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: Tasks 1 to 5; <code>registerCluster</code>, <code>registrationBbox</code> (<code>register.ts</code>), <code>clusterBuildings</code> (<code>clusters.ts</code>), <code>LidarMosaic</code>, <code>withKeptDay</code> (<code>derived-entry.ts</code>), <code>withKeyLock</code> and the index as <code>boxes-reuse.ts</code> uses them</li>
+      <li>Produces:
+        <pre><code data-lang="ts">export const OUTLINES_ID = 'building-outlines';
+export const OUTLINES_FILES = { outlines: 'building-outlines/outlines.parquet',
+  inputs: 'building-outlines/inputs.json' } as const;
+/** A mismatch stops every later step; so do other answers. */
+export const OUTLINES_GATED = ['overture-buildings', 'datasf-footprints'] as const;
+/** These only warn: usgs-lidar-sf, datasf-parcels, datasf-neighborhoods, protomaps-basemap. */
+export function outlinesInputsOf(lock: Lock, lidarLock: Lock | null, answers: string, code: string): OutlinesInputs;
+export function outlinesLockProblem(lock: Lock, answers: string): string | null;
+export function outlinesStaleWarnings(lock: Lock, lidarLock: Lock | null, answers: string, code: string): string[];
+/** Hash of outlines.parquet alone, so a new run with the same outlines makes nothing old. */
+export function outlinesHash(lock: Lock): string;
+export function outlinesFileOf(lock: Lock, rawDir: string, byName: boolean): string;
+export async function loadOutlines(db: Duck, lock: Lock, rawDir: string, byName: boolean): Promise&lt;void&gt;;
+export async function outlinesCommand(o: OutlinesCommandOpts): Promise&lt;number&gt;;
+export async function outlinesReusing(o: OutlinesReuseOpts): Promise&lt;number&gt;;</code></pre>
+      </li>
+      <li>CLI: <code>npm run pipeline -- outlines [--force] [--lock &lt;path&gt;] [--fixture]</code></li>
+    </ul>
+    <p>The run, in order: normalise; <code>runSql(db, '50_clip.sql', 'mapped')</code>; fit every cluster of mapped outlines as <code>boxes</code> does today; match each Overture outline to its City one; group once with every City outline at <code>startOffsetM</code>, only to find the sure buildings; the local offsets; group again with each City outline at its own offset; count ground; choose; settle overlaps; find the roofs left over and apply their answers; match heights at the survey; write. An Overture outline moves by its fit, else by its match plus the local offset, else by the guess. A piece's main lot is the one with the most of its ground.</p>
+    <ol>
+      <li id="t6-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('places every outline of the mini at the survey', async () =&gt; {
+  expect(await outlinesCommand(mini())).toBe(0);
+  const b13 = await outline('b13');
+  expect(b13).toMatchObject({ source: 'city', shift_source: 'fit', city_height_m: 21.3 });
+  expect(centre(b13)).toEqual(near(centreOf(mapped.b13), [1.0, -0.3], 0.15));
+});
+it('writes the same bytes twice', async () =&gt; { expect(await sha()).toBe(await sha()); });
+it('refuses a live run with fewer sure buildings than it takes the median of', async () =&gt; {
+  expect(await outlinesCommand({ ...mini(), fixture: false })).toBe(1);
+  expect(err).toContain('sure buildings, 150 are needed');
+});
+it('is stopped by other sources or answers, and only warned of other code', () =&gt; {
+  expect(outlinesLockProblem(withOther(lock, 'datasf-footprints'), answers))
+    .toMatch(/datasf-footprints .* run npm run pipeline -- outlines$/);
+  expect(outlinesLockProblem(lock, 'other')).toMatch(/other answers/);
+  expect(outlinesLockProblem(lock, answers)).toBeNull();
+  expect(outlinesStaleWarnings(lock, lidar, answers, 'f'.repeat(64))).toHaveLength(1);
+});
+it('keeps outlinesHash and the day when only the code changed', async () =&gt; {
+  expect(outlinesHash(await runWithCode('b'))).toBe(outlinesHash(await runWithCode('a')));
+});</code></pre>
+      </li>
+      <li id="t6-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-command.test.ts pipeline/test/outlines-artifact.test.ts</code>. Expected: FAIL.</li>
+      <li id="t6-s3"><input type="checkbox"> Implement. Add <code>OUTLINES_CODE_PATHS</code> and <code>outlinesCodeHash(repoRoot)</code> to <code>version.ts</code>: the step, its reuse, <code>pipeline/lib/outlines</code>, <code>outlines-config.ts</code>, <code>pipeline/lib/lidar</code>, <code>boxes-config.ts</code>, <code>geom.ts</code>, <code>union-find.ts</code> and the SQL files 05, 10, 30, 35, 40, 45 and 50. The walk in <code>version-paths.test.ts</code> covers the step. The lock entry: license <code>ODbL-1.0</code>, label <code>Building outlines (DataSF and Overture, placed by the 2023 LiDAR)</code>, homepage <code>https://data.sfgov.org/d/ynuv-fyni</code>.</li>
+      <li id="t6-s4"><input type="checkbox"> Write the reports of Tasks 3 and 4, with each roof left over (its <code>piece</code>, outline, ids it touches and corners), to <code>pipeline/.cache/outlines/report.json</code>, not into the artifact, where a changed list would move the dataset version. Print one line for each count, the sure buildings and the offsets' 1st to 99th percentile. Exit 1 and lock nothing when an outline is empty, a <code>bid</code> comes twice, an Overture building in the city has no row, or a pair of outlines breaks the overlap rule of <code>35_outlines.sql</code>.</li>
+      <li id="t6-s5"><input type="checkbox"> Run the tests of step 2 and <code>pipeline/test/version-paths.test.ts</code>. Expected: PASS.</li>
+      <li id="t6-s6"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): the outlines command and its locked artifact"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Boxes without a fit, and parts that move with their building</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/steps/boxes.ts</code> (<code>loadClusters</code>, <code>readCluster</code>), <code>pipeline/lib/lidar/register.ts</code> (<code>ShiftSource</code>), <code>pipeline/lib/lidar/artifact.ts</code> (<code>REG</code>), <code>pipeline/steps/check.ts:1113</code> (V37's summary)</li>
+      <li>Test: <code>pipeline/test/boxes-command.test.ts</code>, <code>pipeline/test/lidar-derive.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>src_outlines</code> (Task 5)</li>
+      <li>Produces: <code>export const AT_SURVEY: Shift</code> in <code>register.ts</code>, with <code>dx</code> and <code>dy</code> 0, <code>source: 'survey'</code>, <code>flagged: false</code>, <code>ratio</code> 0; <code>ShiftSource</code> gains <code>'survey'</code>. The columns of <code>roofs.parquet</code> stay, so <code>roofs</code>, <code>roofgrade.py</code>, <code>roof-survey.ts</code> and <code>towers/site.ts</code> read a shift of 0 and need no change. It must be 0 and not null: <code>siteOf</code> throws on null.</li>
+    </ul>
+    <ol>
+      <li id="t7-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('gives every building with LiDAR a shift of 0 from the survey', async () =&gt; {
+  await boxesWith(placedOutlines);
+  expect(await rows("SELECT DISTINCT shift_dx, shift_dy, shift_source, reg_flagged FROM bx_roofs WHERE shift_source IS NOT NULL"))
+    .toEqual([{ shift_dx: 0, shift_dy: 0, shift_source: 'survey', reg_flagged: false }]);
+});
+it('moves the parts with the Overture outline, also under a City outline', async () =&gt; {
+  await boxesWith([cityOutline('b14', { dx: 1, dy: -0.3 }), ...rest]);
+  expect(await centreOfPart('b14')).toEqual(near(mappedCentre('p14a'), [1, -0.3]));
+});
+it('does not call a building unreliable for want of a fit', async () =&gt; {
+  expect(await fallbackOf(outlineThatNeverFitted)).toBeNull();
+});</code></pre>
+      </li>
+      <li id="t7-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/boxes-command.test.ts pipeline/test/lidar-derive.test.ts</code>. Expected: the new tests FAIL.</li>
+      <li id="t7-s3"><input type="checkbox"> Implement. With loaded outlines <code>readCluster</code> returns <code>AT_SURVEY</code> and does not read the registration window; a cluster with no LiDAR still has none. The parts query joins <code>src_outlines</code> and translates by <code>dx, dy</code>. V37 prints <code>at the survey</code> in place of the share of fits.</li>
+      <li id="t7-s4"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t7-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): boxes take outlines that already stand at the survey"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The switch, the gates and the fixtures</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/lidar/artifact.ts</code>, <code>pipeline/lib/roofs/artifact.ts</code>, <code>pipeline/lib/fronts/artifact.ts</code>, <code>pipeline/lib/solids/artifact.ts</code> (gates); <code>pipeline/groups/declare/shared.ts</code>, <code>pipeline/groups/shared.ts</code>, <code>pipeline/steps/boxes.ts</code>, <code>solids.ts</code> (load); <code>pipeline/steps/build.ts</code> (<code>artifactProblem</code>, <code>staleWarnings</code>), <code>doctor.ts</code>, <code>check.ts</code> (V48); <code>pipeline/lib/version.ts</code> (<code>BOXES_CODE_PATHS</code>), <code>pipeline/steps/towers-building.ts</code> (<code>CITY_CODE_PATHS</code>), <code>pipeline/assayer/inputs.txt</code>, <code>chreode.config.ts</code></li>
+      <li>Modify: <code>pipeline/test/fixtures/mini/make-fixture.ts</code>, its <code>README.md</code>, locks, raw artifacts and goldens; <code>e2e/fixtures/data/fixture-0</code></li>
+      <li>Test: <code>pipeline/test/outlines-gates.test.ts</code> and the artifact tests of each step</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>outlinesHash</code>, <code>outlinesLockProblem</code>, <code>loadOutlines</code> (Task 6); the counts of Task 5</li>
+      <li>Produces: <code>'building-outlines'</code> in <code>BOXES_GATED</code>, <code>ROOF_FITS_GATED</code>, <code>FRONTS_GATED</code> and <code>SOLIDS_GATED</code>, each recorded by <code>outlinesHash</code>. The schemas become <code>boxes/3</code>, <code>roof-fits/2</code>, <code>fronts/2</code> and <code>solids/4</code>, so every artifact and index record of today is refused. In <code>SHARED.sources</code> it takes the place of <code>datasf-footprints</code>.</li>
+      <li>Produces: <code>checkV48(counts)</code>, which fails the build when <code>outlines.missing</code> or <code>outlines.overlaps</code> is over 0. Its <code>detail</code> always says how many roofs have no answer (<code>outlines.roofs_unanswered</code>); that does not fail the build.</li>
+    </ul>
+    <ol>
+      <li id="t8-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it.each([
+  ['boxes', boxesLockProblem], ['roofs', roofFitsLockProblem],
+  ['fronts', frontsLockProblem], ['solids', solidsLockProblem]
+])('%s of before the outlines are refused', (command, problem) =&gt; {
+  expect(problem(lockOfToday)).toContain(`run npm run pipeline -- ${command}`);  // a copy of today's entries
+});
+it.each(steps)('%s made from other outlines are refused', (command, problem) =&gt; {
+  expect(problem(withOtherOutlines(lock))).toMatch(
+    new RegExp(`derived from building-outlines .* run npm run pipeline -- ${command}$`));
+});
+it('no run of before is taken from the reuse index', async () =&gt; {
+  const { ran } = await boxesReusingWith({ index: indexOfToday });
+  expect(ran).toBe(true);
+});
+it('build names outlines first', async () =&gt; {
+  await expect(build(withoutOutlines)).rejects.toThrow('no building-outlines in the lock: run npm run pipeline -- outlines');
+});
+it('V48 fails on a building with no outline, and on two on the same ground', () =&gt; {
+  expect(checkV48({ 'outlines.missing': 1, 'outlines.overlaps': 0 }).ok).toBe(false);
+  expect(checkV48({ 'outlines.missing': 0, 'outlines.overlaps': 1 }).ok).toBe(false);
+  const v = checkV48({ 'outlines.missing': 0, 'outlines.overlaps': 0, 'outlines.roofs_unanswered': 7 });
+  expect([v.ok, v.detail]).toEqual([true, expect.stringContaining('7 roofs with no answer')]);
+});</code></pre>
+      </li>
+      <li id="t8-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/outlines-gates.test.ts</code>. Expected: FAIL.</li>
+      <li id="t8-s3"><input type="checkbox"> Implement the gates; load the artifact and drop <code>'mapped'</code> in the three callers. <code>boxes</code>, <code>roofs</code>, <code>fronts</code>, <code>solids</code> and <code>scripts/assay</code> check <code>outlinesLockProblem</code> before anything else. Add <code>pipeline/sql/30_buildings.sql</code>, <code>35_outlines.sql</code> and <code>40_heights.sql</code> to <code>BOXES_CODE_PATHS</code>: today an edit there makes no artifact old. Take <code>datasf-footprints</code> out of <code>SOLIDS_RECORDED</code>. <code>build</code> warns on stale code of <code>outlines</code>. Run <code>npx tsx pipeline/assayer/inputs.ts --write</code>.</li>
+      <li id="t8-s4"><input type="checkbox"> Give the mini its outlines. In <code>make-fixture.ts</code>: a City outline for <code>b01</code> in place of the odd half one (keep its height, so <code>hs</code> does not change), two touching halves for <code>b02</code> on its one lot, and a building only the City has on lot 7 (<code>rect(62, 8, 68, 18)</code>, 8 m, in the LiDAR scene too, since that lot is open space and never eligible). Write <code>pipeline/test/fixtures/mini/outlines/answers.tsv</code> with one <code>add</code>. Add <code>building-outlines</code> to the entries it drops and to its message.</li>
+      <li id="t8-s5"><input type="checkbox"> Make the mini again, in this order:
+        <pre><code data-lang="sh">npx tsx pipeline/test/fixtures/mini/make-fixture.ts
+npm run pipeline -- outlines --fixture
+npm run pipeline -- boxes --fixture
+npm run pipeline -- roofs --fixture
+npx tsx pipeline/test/fixtures/mini/make-towers.ts
+npm run pipeline -- decks --fixture
+npm run pipeline -- ground --fixture
+npm run pipeline -- fronts --fixture
+npm run pipeline -- solids --fixture
+npm run pipeline -- fixture --update-golden</code></pre>
+        Expected: each exits 0. Read the golden diff: buildings move about 1 m east and 0.3 m south, <code>b02</code> is one building, <code>city-0000007</code> is there, lots do not move, no home changes.</li>
+      <li id="t8-s6"><input type="checkbox"> Run <code>npm run test:pipeline</code> and <code>npm run test:e2e -- e2e/map.spec.ts e2e/dataset-forms.spec.ts</code>. Expected: PASS. Correct a pinned coordinate only where the move explains it.</li>
+      <li id="t8-s7"><input type="checkbox"> Commit: <code>git commit -m "feat(pipeline): every step reads the chosen outlines and refuses others"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Ids of buildings made from the City's numbers</h2>
+    <p>A search for places that take an id's form for granted found these: <code>scripts/tower-views.ts:82</code> and <code>scripts/building-review.ts:96</code> cut an id to 8 characters, which would give <code>city-014</code> to thousands of buildings. File names split at the first <code>_</code> (<code>pipeline/assayer/buildings.ts:112</code>, <code>rust/assay/src/shape_file.rs:134</code>), which <code>city-0143795</code> does not have. Nothing holds an id to 36 characters or to a uuid.</p>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>pipeline/lib/towers/drawn.ts</code>, <code>scripts/tower-views.ts</code>, <code>scripts/building-review.ts</code></li>
+      <li>Test: <code>pipeline/test/towers-shape.test.ts</code>, <code>rust/assay/src/shape_file.rs</code> (its tests)</li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Produces: <code>export const shortBid = (bid: string): string</code> in <code>drawn.ts</code>: a <code>city-</code> or <code>piece-</code> id whole, any other its first 8 characters</li>
+    </ul>
+    <ol>
+      <li id="t9-s1"><input type="checkbox"> Write the tests
+        <pre><code data-lang="ts">it('shortens an Overture id and keeps a City one', () =&gt; {
+  expect(shortBid('626a57f8-ccf3-497d-a764-266e91e9253d')).toBe('626a57f8');
+  expect(shortBid('city-0143795')).toBe('city-0143795');
+  expect(shortBid('piece-0a1b2c3d')).toBe('piece-0a1b2c3d');
+});
+it('names the shape file of a City building', () =&gt; {
+  expect(shapeFileName({ lots: ['0123004'], bid: 'city-0143795' })).toBe('0123004_city-0143795.json');
+});</code></pre>
+        and in Rust the same name read back by the function around <code>shape_file.rs:134</code>.</li>
+      <li id="t9-s2"><input type="checkbox"> Run <code>npm run test:pipeline -- pipeline/test/towers-shape.test.ts</code>. Expected: the <code>shortBid</code> test FAILS.</li>
+      <li id="t9-s3"><input type="checkbox"> Implement <code>shortBid</code> and use it in both scripts. Search once more for <code>slice(0, 8)</code> and <code>[0-9a-f-]</code> beside an id, in Python too.</li>
+      <li id="t9-s4"><input type="checkbox"> Run the test again and <code>sh rust/check.sh</code>. Expected: PASS.</li>
+      <li id="t9-s5"><input type="checkbox"> Commit: <code>git commit -m "feat: building ids made from the City's numbers"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: The script that moves hand-made shapes</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Create: <code>scripts/move-shapes.ts</code>, <code>pipeline/outlines/moved-shapes.json</code> (<code>{}</code>), <code>scripts/shape-overlaps.ts</code></li>
+      <li>Test: <code>scripts/move-shapes.spec.ts</code>, <code>scripts/shape-overlaps.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>parseShapeFile</code>, <code>formatShapeFile</code>, <code>shapeFileName</code>; <code>sharedGround</code>, <code>shapesIn</code> (<code>pipeline/assayer</code>); the city's tables of <code>towers-building.ts</code>; <code>src_outlines.split_from</code> (Task 5)</li>
+      <li>Produces:
+        <pre><code data-lang="ts">/** roofs.parquet of the boxes the shapes were made with. */
+export const OLD_ROOFS_SHA256 = '7ec0410b2205488e283b9850a0945437fabe2d93bc2d2d3df1a271e4a69bcbb9';
+export const STAYS: ReadonlySet&lt;string&gt;;   // the three landmarks' ids
+export type Moved = Record&lt;string, { from: Point2; to: Point2 }&gt;;   // by bid
+export function moveShape(file: ShapeFile, shift: Point2, record: Moved):
+  { file: ShapeFile; state: 'moved' | 'already' | 'stays' };
+/** Split-off buildings with over half of their ground under the shape's plan join `replaces`. */
+export function withSplits(file: ShapeFile,
+  splits: readonly { bid: string; from: string; underPlan: number }[]): ShapeFile;
+export function withLots(file: ShapeFile, lotsOf: ReadonlyMap&lt;string, readonly string[]&gt;): ShapeFile;</code></pre>
+      </li>
+      <li>CLI: <code>npx tsx scripts/move-shapes.ts place [--not-in &lt;git ref&gt;]</code> moves the files (with <code>--not-in</code> only those the ref does not have); <code>npx tsx scripts/move-shapes.ts lots</code> applies <code>withSplits</code> and <code>withLots</code> from the new boxes and renames files; <code>npx tsx scripts/shape-overlaps.ts [--against &lt;json&gt;]</code></li>
+    </ul>
+    <ol>
+      <li id="t10-s1"><input type="checkbox"> Write the failing tests
+        <pre><code data-lang="ts">it('moves the origin by the old shift, to 1 mm, and nothing else', () =&gt; {
+  const { file } = moveShape(tower, [1.45, -0.83], {});   // tower stands at [1000, 2000]
+  expect(file.frame.origin).toEqual([1001.45, 1999.17]);
+  expect({ ...file, frame: null }).toEqual({ ...tower, frame: null });
+});
+it('moves no file twice', () =&gt; {
+  const record: Moved = {};
+  const once = moveShape(tower, [1, 0], record).file;
+  expect(moveShape(once, [1, 0], record)).toEqual({ file: once, state: 'already' });
+});
+it('refuses a file that stands at neither recorded place', () =&gt; {
+  expect(() =&gt; moveShape(movedByHand, [1, 0], recordOf(tower))).toThrow(/stands at neither/);
+});
+it('leaves the three landmarks', () =&gt; { expect(moveShape(sutro, [1, 1], {}).state).toBe('stays'); });
+it('stands in for the split-off pieces it is built over, once', () =&gt; {
+  const splits = [{ bid: 'city-0000002', from: tower.bid, underPlan: 0.9 },
+    { bid: 'city-0000003', from: tower.bid, underPlan: 0.1 },
+    { bid: 'city-0000004', from: 'other', underPlan: 0.9 }];
+  const once = withSplits(tower, splits);
+  expect(once.replaces).toEqual([{ bid: 'city-0000002' }]);
+  expect(withSplits(once, splits)).toEqual(once);
+});
+it('writes the lots of the building and of those it replaces', () =&gt; {
+  const file = withLots(replacing, new Map([['a', ['2', '1']], ['b', ['1', '3']]]));
+  expect([file.lots, file.replaces]).toEqual([['1', '2'], [{ bid: 'b', alsoOn: ['3'] }]]);
+});
+it('stops on a building that has no lot or is gone, naming the file', () =&gt; {
+  expect(() =&gt; withLots(tower, new Map())).toThrow(shapeFileName(tower));
+});</code></pre>
+      </li>
+      <li id="t10-s2"><input type="checkbox"> Run <code>npm run test:unit -- scripts/move-shapes.spec.ts scripts/shape-overlaps.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t10-s3"><input type="checkbox"> Implement. Hold <code>shape</code> to deep equality before writing. The record is written before each file, so a run that stops half way goes on where it stopped. The rename goes through <code>git mv</code>. The space of a shape includes the footprints it replaces (<code>siteOf</code>), so a split leaves the space as it was. <code>shape-overlaps</code> prints each pair that shares ground (from 4 m² and 0.3 m wide, the limits of <code>shared-ground.ts</code>) as JSON, and with <code>--against</code> only the pairs that are new or grew by over 2 m².</li>
+      <li id="t10-s4"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t10-s5"><input type="checkbox"> Commit: <code>git commit -m "feat(scripts): move hand-made shapes to the survey"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The massing study's reader, and the credit</h2>
+    <p><strong>Files</strong></p>
+    <ul>
+      <li>Modify: <code>massing/population/sources.ts</code> (<code>POPULATION_SOURCES</code>, the <code>footprints</code> table), <code>src/lib/about/AboutData.svelte:145</code></li>
+      <li>Test: <code>massing/population/build.spec.ts</code>, <code>src/lib/about/AboutParts.svelte.spec.ts:77</code></li>
+    </ul>
+    <p><strong>Interfaces</strong></p>
+    <ul>
+      <li>Consumes: <code>outlinesFileOf</code> (Task 6)</li>
+    </ul>
+    <ol>
+      <li id="t11-s1"><input type="checkbox"> Write the failing tests: <code>footprints</code> has the placed outline of <code>building-outlines</code> and no row for <code>source = 'none'</code>; the About page says
+        <pre><code data-lang="html">Building outlines from DataSF Building Footprints (datasf.org), placed by the 2023 USGS LiDAR; Overture Maps where the City has none or the City's is out of date.</code></pre>
+        with the link <code>https://data.sfgov.org/d/ynuv-fyni</code> on "DataSF Building Footprints". The line of DataSF sources no longer names building footprints.</li>
+      <li id="t11-s2"><input type="checkbox"> Run <code>npm run test:unit -- massing/population/build.spec.ts src/lib/about/AboutParts.svelte.spec.ts</code>. Expected: FAIL.</li>
+      <li id="t11-s3"><input type="checkbox"> Implement. The boxes now stand on the placed outlines, so <code>massing</code> would else measure them against Overture's. Its committed picks and reports are of dated versions and stay.</li>
+      <li id="t11-s4"><input type="checkbox"> Run the tests again. Expected: PASS.</li>
+      <li id="t11-s5"><input type="checkbox"> Commit: <code>git commit -m "feat: credit the City's building outlines"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-live">
+    <h2>The live run: what runs when</h2>
+    <table id="tbl-chain">
+      <caption>The chain. <code>decks</code> and <code>ground</code> read no outline and stay as they are</caption>
+      <thead><tr><th scope="col">Step</th><th scope="col">Waits for</th><th scope="col">Beside it</th><th scope="col">What is known of its time</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>outlines</code></th><td>Task 8</td><td>nothing heavy</td><td>not measured; it takes over the fit from <code>boxes</code></td></tr>
+        <tr><th scope="row"><code>boxes</code></th><td><code>outlines</code></td><td><code>move-shapes place</code></td><td>54 minutes on a busy machine, with the fit</td></tr>
+        <tr><th scope="row"><code>roofs</code></th><td><code>boxes</code></td><td>lots, faults and mending of shapes</td><td>hours</td></tr>
+        <tr><th scope="row"><code>scripts/assay score</code></th><td><code>roofs</code>, mended shapes</td><td>nothing heavy</td><td>not measured for all; time 50 first</td></tr>
+        <tr><th scope="row"><code>solids</code></th><td>all above</td><td>nothing heavy</td><td>not written down</td></tr>
+        <tr><th scope="row"><code>build</code></th><td><code>solids</code></td><td>nothing</td><td>about 13 minutes</td></tr>
+        <tr><th scope="row"><code>checks</code></th><td><code>build</code></td><td>pictures</td><td>about 4 minutes</td></tr>
+      </tbody>
+    </table>
+    <p>While <code>roofs</code> runs, shapes are checked with a scratch lock that has no <code>building-roof-fits</code> entry: the assayer reads a city without roof fits, and only <code>score</code> needs them. Run everything in the foreground, and note each step's time for the docs.</p>
+  </section>
+
+  <section id="sec-task-12">
+    <h2>Task 12: The live outlines</h2>
+    <p><strong>Files:</strong> Modify <code>pipeline/outlines/answers.tsv</code>, <code>pipeline/sources.lock.json</code>.</p>
+    <ol>
+      <li id="t12-s1"><input type="checkbox"> Merge <code>origin/main</code>. Ask the coordinator whether shape format version 3 has landed.</li>
+      <li id="t12-s2"><input type="checkbox"> Look at the 34 <code>gone</code> places on the City's 2025 photo (its tiles are in the <code>imagery/</code> cache, <code>docs/dev/assayer.md</code>). They stand in no 2023 data; this finds only what was built since. Where a building stands in 2025, set the answer to <code>overture</code> with the reason <code>built after 2023</code>. The six building sites of 2023 have that answer already.</li>
+      <li id="t12-s3"><input type="checkbox"> Run <code>npm run pipeline -- outlines</code>. Expected: exit 0, no stale answer, <code>unanswered</code> under 50, and close to:
+        <table id="tbl-expected">
+          <caption>Counts of the trial, and of the look applied to it</caption>
+          <thead><tr><th scope="col">Count</th><th scope="col">Expected</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">city-alike, city-clearly</th><td>148,235 and 4,585</td></tr>
+            <tr><th scope="row">overture-clearly, look</th><td>1,478 and 1,346</td></tr>
+            <tr><th scope="row">no City outline</th><td>3,331</td></tr>
+            <tr><th scope="row">City buildings added</th><td>618</td></tr>
+            <tr><th scope="row">Overture buildings split, buildings that adds</th><td>2,282 and 2,667</td></tr>
+            <tr><th scope="row">gone</th><td>34, less those built since</td></tr>
+            <tr><th scope="row">Overture outlines cut</th><td>1,843</td></tr>
+            <tr><th scope="row">dropped: rest, open, row</th><td>37, 123 and 8</td></tr>
+            <tr><th scope="row">to look at after the cut</th><td>76</td></tr>
+            <tr><th scope="row">splits to look at</th><td>about 140, estimated from a sample of 400</td></tr>
+            <tr><th scope="row">roofs left over, from the City's and from Overture's</th><td>434 and 437</td></tr>
+          </tbody>
+        </table>
+        A count over 1,000 that is off by over 2%, or a smaller one by over 15%, is a difference between the two programs: find it before going on.</li>
+      <li id="t12-s4"><input type="checkbox"> Compare each outline with the trial's <code>chosen-field.csv</code> where no answer, cut or split decides: the middle of the building within 0.05 m for 99%. Say in the report what the rest are.</li>
+      <li id="t12-s5"><input type="checkbox"> Look by eye, on the 2023 photo with the outlines drawn, at all of <code>toLook</code>, all of <code>cut:row</code>, 40 of <code>cut:open</code>, and all of <code>splitsToLook</code>, these with the heights beside the photo. An outline of <code>toLook</code> that is a building of its own gets the answer <code>overture</code>, one that is not gets <code>drop</code>. A wrong drop gets <code>overture</code>. A split gets <code>join</code> when its touching pieces are one building, else <code>split</code>; either takes the place of an earlier answer for the group. When over 4 of the 40 drops are wrong, stop and tell the coordinator: the rule needs a change. Run <code>outlines</code> again. Expected: <code>splitsToLook</code> is empty, and the splits are fewer by the joined ones.</li>
+      <li id="t12-s6"><input type="checkbox"> Then look at every roof left over in the new report, about 871, in the same way: the piece in red, the final outlines in green, the photo and the heights side by side. Answer <code>part</code> with the building it belongs to, <code>own</code>, or <code>leave</code>. A light well, a gap, a tree or an open deck is <code>leave</code>. A piece that is mostly yard with a roof in it is <code>leave</code> with a reason that starts <code>draw:</code>. When unsure, <code>leave</code>. Run <code>outlines</code> once more. Expected: no stale answer and no roof unanswered. Say how many of each answer there are.</li>
+      <li id="t12-s7"><input type="checkbox"> Commit the answers and the lock: <code>git commit -m "data(pipeline): the chosen outline of every building"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-13">
+    <h2>Task 13: Live boxes and roofs, and the 2,375 shapes in their new place</h2>
+    <p><strong>Files:</strong> Modify <code>pipeline/towers/*.json</code>, <code>pipeline/outlines/moved-shapes.json</code>, <code>pipeline/sources.lock.json</code>.</p>
+    <ol>
+      <li id="t13-s1"><input type="checkbox"> Before anything moves, run <code>npx tsx scripts/shape-overlaps.ts</code> and keep its output, and <code>npx tsx scripts/tower-report.ts &lt;main's lock&gt; --json</code>, as the state of today.</li>
+      <li id="t13-s2"><input type="checkbox"> Run <code>npm run pipeline -- boxes</code>, and beside it <code>npx tsx scripts/move-shapes.ts place</code>. Expected: boxes exit 0 with <code>boxes.outside_footprint 0</code>; 2,372 files moved, 3 stay.</li>
+      <li id="t13-s3"><input type="checkbox"> Start <code>npm run pipeline -- roofs</code>; run it again until it prints <code>roofs: complete</code>. Beside it, with a scratch lock without roof fits, run <code>npx tsx scripts/move-shapes.ts lots</code>, then <code>scripts/assay try</code> on every file. Expected: about 111 files gain a <code>replaces</code>. A file whose building was taken in stops <code>lots</code> (two were found): give it the id that stays. List the files with a fault; the trial had 15 on main.</li>
+      <li id="t13-s4"><input type="checkbox"> Commit the move alone, so that a reviewer sees that <code>shape</code> did not change: <code>git commit -m "data(towers): hand-made shapes stand at the survey"</code></li>
+      <li id="t13-s5"><input type="checkbox"> Mend each fault by hand, as <code>pipeline/towers/README.md</code> says, against the points and the photo. A corner that is right and only leaves the outline is named in <code>outside</code> with why. Look also at <code>0329002_0f3b5437</code>, which the trial found 0.8 m off. Then run <code>shape-overlaps --against</code> the first list and settle each pair it prints: the shape that has the shared wall right by the points keeps it.</li>
+      <li id="t13-s6"><input type="checkbox"> With the roofs done, time <code>scripts/assay score</code> on 50 files, then run <code>scripts/assay score --stale</code>. Expected: exit 0, no file left.</li>
+      <li id="t13-s7"><input type="checkbox"> List the files that were drawn before and lose now, and those that win now, with a picture of each loser. The list goes to the owner in Task 15.</li>
+      <li id="t13-s8"><input type="checkbox"> Run <code>npm run test:towers</code>. Expected: PASS, the test of the landmarks unchanged.</li>
+      <li id="t13-s9"><input type="checkbox"> Commit: <code>git commit -m "data(towers): shapes mended and scored in their new place"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-14">
+    <h2>Task 14: Solids, the build and the road lots</h2>
+    <p><strong>Files:</strong> Modify <code>pipeline/sources.lock.json</code>, <code>pipeline/enrichment/road-lots.json</code>, <code>docs/dev/road-lots.md</code>.</p>
+    <ol>
+      <li id="t14-s1"><input type="checkbox"> Do not run <code>fronts</code>: <code>build</code> refuses a live lock that has <code>building-fronts</code>. Check that <code>pipeline/sources.lock.json</code> has no such entry, and take it out if it has.</li>
+      <li id="t14-s2"><input type="checkbox"> Run <code>npm run pipeline -- solids</code>, then <code>npm run pipeline -- build</code>. Expected: the build stops at <code>road lots: …</code> if a <code>keep</code> row no longer fits.</li>
+      <li id="t14-s3"><input type="checkbox"> Take out only the rows it names. After a build that passes, compare its <code>road-lots.csv</code> (<code>pipeline/.cache/derived/&lt;v&gt;/</code>) with that of main's version. Look at every lot that became road-like (about 11) on the 2023 photo and give each a verdict as in <code>docs/dev/road-lots.md</code>; one that is not a road gets a <code>keep</code> row. Build again.</li>
+      <li id="t14-s4"><input type="checkbox"> Every invariant must pass, V48 included. For a quality rule or a pinned share that fails (V5, V11, V37, V43, V44 and the thresholds of <code>pipeline/lib/quality-rules/</code>), write down the old value, the new one and the cause. Move a limit only when the cause is a better outline, in a commit of its own that says so.</li>
+      <li id="t14-s5"><input type="checkbox"> Run <code>npx tsx scripts/tower-report.ts pipeline/sources.lock.json</code>. Expected: only <code>score</code> and <code>support</code> among the reasons that a file is not drawn.</li>
+      <li id="t14-s6"><input type="checkbox"> Commit: <code>git commit -m "data(pipeline): solids and road lots on the new outlines"</code></li>
+    </ol>
+  </section>
+
+  <section id="sec-task-15">
+    <h2>Task 15: The checks, the game and the pictures</h2>
+    <p><strong>Files:</strong> Modify <code>scripts/effect-audit-verdicts.ts</code>; <code>scripts/record-check-accepted.ts</code> only by the owner's ruling.</p>
+    <ol>
+      <li id="t15-s1"><input type="checkbox"> Run <code>npm run pipeline -- checks &lt;v&gt;</code>. The verdicts answer one simulation's key, so every flag needs its verdict for the new key. Give the same verdict where flag, direction and mechanism are as before; a new flag is explained from the model and goes to the owner. A miss in the record check that the accepted list does not hold also goes to the owner.</li>
+      <li id="t15-s2"><input type="checkbox"> Compare with the trial, using <code>scripts/reach-check.ts</code>, <code>scripts/ten-year-homes.ts</code> and <code>npx tsx scripts/scenario-diff.ts pipeline/out/&lt;v&gt; --against &lt;main's version&gt;</code>:
+        <table id="tbl-compare">
+          <caption>What the owner is told of</caption>
+          <thead><tr><th scope="col">Measure</th><th scope="col">Trial</th><th scope="col">Say so when off by over</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Goal month, current law</th><td>April 2051</td><td>2 months</td></tr>
+            <tr><th scope="row">Goal month, every policy</th><td>April 2044</td><td>2 months</td></tr>
+            <tr><th scope="row">Homes by 2066, current law</th><td>120,396</td><td>0.5%</td></tr>
+            <tr><th scope="row">Homes by 2066, every policy</th><td>156,620</td><td>0.5%</td></tr>
+            <tr><th scope="row">Affordable homes in ten years</th><td>no change</td><td>any</td></tr>
+            <tr><th scope="row">Lots with a height changed by 3 m</th><td>3,151</td><td>15%</td></tr>
+            <tr><th scope="row">Lots with a floor area changed by 10%</th><td>1,917</td><td>15%</td></tr>
+            <tr><th scope="row">Lots that lose every building, or gain a first</th><td>210 and 169</td><td>15%, after taking off the gone, dropped and added ones</td></tr>
+          </tbody>
+        </table>
+        <em>Builder's call</em> on the margins: the answers, the added buildings, the splits and the cuts were not in the trial.</li>
+      <li id="t15-s3"><input type="checkbox"> Check "none lost, none back": of the buildings drawn on main, list each that is not drawn now. Each is <code>gone</code>, <code>drop</code>, <code>taken-in</code> or <code>cut:…</code> in <code>outlines.parquet</code>. For each lot that lost its last building of 20 m² or more and is over half built there in 2023, look at the photo; a house that stands is a fault.</li>
+      <li id="t15-s4"><input type="checkbox"> Load the dataset with <code>npm run pipeline -- upload &lt;v&gt; --local</code> and take pictures from the running app of the North Beach and Sunset blocks of the design (its two figures; the places are in <code>nbex.py</code> and <code>citypic.py</code> of the trial's folder), from above, before and after, on the same view. Add tilted views of both, of the three landmarks, of 12 added buildings, of 3 misplaced rows from end to end, of 6 that are split (one with a hand-made shape), of 6 that are gone, of 6 roofs added to a building and 6 that stand alone, and of a building drawn from parts. Look at every picture yourself first.</li>
+      <li id="t15-s5"><input type="checkbox"> Commit the verdicts: <code>git commit -m "data(checks): the effect audit's verdicts on the new outlines"</code>. Then <strong>stop</strong>: give the coordinator the pictures, the two tables, the list of shapes that lost with a picture of each, the list <code>toDraw</code>, and how many roofs were left over, how each was answered and how many have no answer, with a picture of every unanswered one, for the owner. Nothing is uploaded before the owner has seen them.</li>
+    </ol>
+  </section>
+
+  <section id="sec-task-16">
+    <h2>Task 16: The history page, the docs, the upload and the hand-over</h2>
+    <p><strong>Files:</strong> Modify <code>src/lib/history/published.ts</code>, <code>CLAUDE.md</code>, <code>docs/dev/pipeline.md</code>, <code>building-boxes.md</code>, <code>roof-fits.md</code>, <code>lot-solids.md</code>, <code>house-fronts.md</code>, <code>towers.md</code>, <code>assayer.md</code>, <code>history-page.md</code>, <code>about.md</code>, <code>pipeline/towers/README.md</code>. Create <code>docs/dev/outlines.md</code>.</p>
+    <ol>
+      <li id="t16-s1"><input type="checkbox"> Write <code>docs/dev/outlines.md</code>: the command, the rule, the answers and how to add one, joining and splitting, overlaps, roofs left over and V48, the artifact and what it stops, City ids, what is still to draw, the times measured. Put it in <code>CLAUDE.md</code>'s list and commands. In the others: the order is now <code>outlines</code>, <code>boxes</code>, <code>roofs</code>, <code>scripts/assay score --stale</code>, <code>decks</code>, <code>ground</code>, <code>solids</code>; parts move with their building; boxes make no fit; a new shape is made at the survey. Run <code>npm run test:unit -- scripts/docs-index.spec.ts</code>. Expected: PASS.</li>
+      <li id="t16-s2"><input type="checkbox"> Merge <code>origin/main</code>. If the version moved, run <code>build</code> and <code>checks</code> again. Then <code>npm run pipeline -- upload &lt;v&gt;</code> and <code>verify &lt;v&gt; --origin &lt;staging&gt;</code>. Expected: both exit 0.</li>
+      <li id="t16-s3"><input type="checkbox"> Build the history page's file on <code>pipeline/out/&lt;v&gt;</code>, read its <code>report.md</code> against the last one (only shapes copied from the dataset may differ), look at three projects on <code>/history</code>, upload with <code>--really-upload</code> and set <code>PUBLISHED</code>.</li>
+      <li id="t16-s4"><input type="checkbox"> Commit: <code>git commit -m "docs: building outlines from the City"</code>. Then <code>npm run signoff</code>, the pull request and the merge, by the coordinator.</li>
+      <li id="t16-s5"><input type="checkbox"> After the merge, tell the sessions <code>worktree-more-buildings</code>, <code>model-assayer</code> and <code>structure-modeling</code>. The first merges main and runs, for its 1,709 files, <code>move-shapes.ts place --not-in origin/main</code>, then <code>lots</code>, mends its faults (39 in the trial), checks overlaps with main's shapes too, and scores. A shape begun on the new boxes stands at the survey already and must not be moved, so that branch starts none before it has moved the old ones.</li>
+    </ol>
+  </section>
+</article>

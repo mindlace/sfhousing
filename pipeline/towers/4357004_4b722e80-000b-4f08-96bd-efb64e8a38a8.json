@@ -18,7 +18,7 @@
       "why": "the points show its top and one face only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53646.384,24016.629],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53646.1,24017.447],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"south slope","levels":[{"z":0,"outline":[[-19.55,-2.07],[-4.9,-14.6],[17,-14.6],[17,-1],[-19.55,-1]]},{"z":7.7},{"z":8.21,"outline":[[-19.55,-2.07],[-19.45,-2.07],[17,-2.07],[17,-1],[-19.55,-1]]},{"z":8.25,"outline":[[-19.55,-1.1],[-19.45,-1.1],[17,-1.1],[17,-1],[-19.55,-1]]}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "e08c6268646469ed0a68f7d33e163e5ae64a13f3234228d07ec0fe82dec3c1e2",
-      "today": "62f6be8c5c56eb64cd5f92cc51bd04922d2b573f68e6e12a33e301129a42e365",
-      "points": "8db97684cc95432b8922a92a8e2c9b5d9a503de0400f661a9107294e745a387a",
+      "shape": "7c7e892449e393ca669008fafaa4ba445077cab80fa5e1ce08c233d120025885",
+      "today": "f9602af635b8d145a3c12a9c9e2caa52d009e39cf15846b5a65a4c7074dd4524",
+      "points": "44f54ce0bd43d55af2d4e80fe69850ec1f1eac740ede2becc574af0a78145726",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 69983,
+    "points": 70669,
     "trees": null,
     "today": {
-      "wallM": 0.209,
-      "roofM": 0.206,
-      "triangles": 110
+      "wallM": 0.278,
+      "roofM": 0.182,
+      "triangles": 398
     },
     "model": {
-      "wallM": 0.187,
-      "roofM": 0.166,
+      "wallM": 0.172,
+      "roofM": 0.162,
       "triangles": 244
     }
   }

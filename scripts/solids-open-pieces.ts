@@ -12,12 +12,13 @@ import { pieceSolid, solidEdgeUse, type GridBox, type SolidMesh } from '../src/l
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { openDuck } from '../pipeline/lib/duck';
 import { readLock } from '../pipeline/lib/lock';
+import { outlinesRefusal } from '../pipeline/lib/outlines/gate';
 import {
   assemblePiecesCounting,
   boxesUnitMetres,
   pieceGrid
 } from '../pipeline/lib/solids/assemble';
-import { solidsFilesOf } from '../pipeline/lib/solids/artifact';
+import { solidsFilesOf, solidsLockProblem } from '../pipeline/lib/solids/artifact';
 import {
   loopAreaM2,
   openLoops,
@@ -121,7 +122,15 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   const rawDir = sharedCache().raw;
-  const files = solidsFilesOf(readLock(lockPath), rawDir, false);
+  const lock = readLock(lockPath);
+  // Pieces made from other outlines or solids than the lock's would be explained by geometry they
+  // were not made from.
+  const refused = outlinesRefusal(lock, false) ?? solidsLockProblem(lock);
+  if (refused) {
+    console.error(refused);
+    return 2;
+  }
+  const files = solidsFilesOf(lock, rawDir, false);
   if (!files || !existsSync(files.pieces)) {
     console.error(
       `no building-solids pieces for ${lockPath}: run npm run pipeline -- fetch --restore`

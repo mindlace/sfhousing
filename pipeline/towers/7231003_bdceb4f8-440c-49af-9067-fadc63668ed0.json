@@ -23,7 +23,7 @@
       "why": "mostly the tops are seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45948.88,21701.073],"angle":6.8},
+  "frame": {"crs":"EPSG:7131","origin":[45950.509,21700.381],"angle":6.8},
   "shape": {
     "solids": [
       {"name":"gymnasium","levels":[{"z":0,"outline":[[-13.27,-15.52],[18.47,-17.46],[20.34,13.18],[-11.4,15.12]]},{"z":7.7,"outline":[[-13.27,-15.52],[18.47,-17.46],[20.34,13.18],[-11.4,15.12]]},{"z":9.4,"outline":[[-13.01,-11.23],[18.73,-13.17],[20.34,13.18],[-11.4,15.12]]},{"z":10.9,"outline":[[-12.73,-6.64],[19.01,-8.58],[20.34,13.18],[-11.4,15.12]]},{"z":11.6,"outline":[[-12.54,-3.54],[19.2,-5.48],[20.34,13.18],[-11.4,15.12]]},{"z":12.15,"outline":[[-12.34,-0.25],[19.4,-2.19],[20.11,9.39],[-11.63,11.33]]},{"z":12.5,"outline":[[-11.98,5.64],[19.76,3.7],[19.77,3.8],[-11.97,5.74]]}]},
@@ -56,24 +56,24 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "68268481777341fcce7dbbdeede8218867a0e3c7361b58a7b70c1f5b3b26cd0f",
+      "shape": "30e1e39bc00cb3c1c9c8c44e0337a8454c0c019c146a27952a0a586a12e287d0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c9dc0b686ae35195d72792366df1367379a382c87be37067c3dceccad4e347e3"
+      "points": "fe9757d7da496f21ab262e8547aea4887ea16f88196c18e1fb3ad98d5c680850"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "68268481777341fcce7dbbdeede8218867a0e3c7361b58a7b70c1f5b3b26cd0f",
-      "today": "93f4fd55279ab5db8e76b40f172e7e79ee16b7b90c96d99593b8c5bbfd701341",
-      "points": "c9dc0b686ae35195d72792366df1367379a382c87be37067c3dceccad4e347e3",
+      "shape": "30e1e39bc00cb3c1c9c8c44e0337a8454c0c019c146a27952a0a586a12e287d0",
+      "today": "e58e29aa13cd4bd665352137159c1aae4677cab6e8e5c24e4a7cbd632dc6ba91",
+      "points": "fe9757d7da496f21ab262e8547aea4887ea16f88196c18e1fb3ad98d5c680850",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 221814,
+    "points": 221900,
     "trees": null,
     "today": {
-      "wallM": 0.263,
+      "wallM": 0.274,
       "roofM": 0.558,
-      "triangles": 436
+      "triangles": 426
     },
     "model": {
       "wallM": 0.17,

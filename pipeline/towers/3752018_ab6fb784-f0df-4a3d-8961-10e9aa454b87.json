@@ -1,13 +1,13 @@
 {
   "format": "sfh-shape/2",
   "bid": "ab6fb784-f0df-4a3d-8961-10e9aa454b87",
-  "lots": ["3752018"],
+  "lots": ["3752018","3752028"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[52290.617,27325.13],"angle":43.4},
+  "frame": {"crs":"EPSG:7131","origin":[52290.617,27325.37],"angle":43.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-9.3,-24.45],[9.1,-24.45],[8.3,24.2],[-9.4,24.2]]},{"z":5.25},{"z":6.6,"outline":[[-7,-19.8],[6.1,-19.8],[5,18.6],[-7,18.6]]},{"z":6.98,"outline":[[-0.4,-19],[0.4,-19],[0.2,18],[-0.6,18]]}]},
@@ -21,23 +21,37 @@
       {"name":"roof unit 8","box":[-3.1,9.7,6,-1.6,11.2,7.85]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f2f59fef890334150e1eb1552163a1958c129785e0b8614eafa2031b540ba847",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "1ba1da5e7c367899e3fb6ccb56df6e33515ecc5fe71f26a6ae9ea7bd808afaed"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "31265cfcbea7d31f312355eca82a3f9206fa64531ff30feb635ceb9e73942cb1",
-      "today": "639627ca216b77100fc88f0bdc8a41071b307929572629408cacdf2505902d4f",
-      "points": "73ef754b30d380097a93cbcb236e4a52739a756aff5a4be67827d2cba9cdd96f",
+      "shape": "f2f59fef890334150e1eb1552163a1958c129785e0b8614eafa2031b540ba847",
+      "today": "95859d3e3f1086927b35158e18f2e87313a376354e01d0153338abc770c6adcd",
+      "points": "1ba1da5e7c367899e3fb6ccb56df6e33515ecc5fe71f26a6ae9ea7bd808afaed",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 64197,
+    "points": 65318,
     "trees": null,
     "today": {
-      "wallM": 0.346,
-      "roofM": 0.332,
-      "triangles": 244
+      "wallM": 0.217,
+      "roofM": 0.319,
+      "triangles": 348
     },
     "model": {
-      "wallM": 0.183,
-      "roofM": 0.324,
+      "wallM": 0.222,
+      "roofM": 0.331,
       "triangles": 178
     }
   }

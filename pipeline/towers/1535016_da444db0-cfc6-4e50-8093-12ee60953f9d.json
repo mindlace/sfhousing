@@ -18,7 +18,7 @@
       "why": "seen from above only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46449.567,27245.225],"angle":2.2},
+  "frame": {"crs":"EPSG:7131","origin":[46450.027,27245.327],"angle":2.2},
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-6.19,-17.3],[5.46,-17.3],[4.95,10.4],[-6.7,10.4]]},{"z":7.959999999999999},{"z":7.959999999999999,"outline":[[-6.69,-17.3],[6.11,-17.3],[5.6,10.4],[-7.2,10.4]]},{"z":8.11},{"z":13.5,"outline":[[-0.34,-17.3],[-0.24,-17.3],[-0.75,10.4],[-0.85,10.4]]}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "000d335bfb5dfa0af29870f9f3df5f90177b220c1938a2b3c15a5705a6e02d05",
-      "today": "204fd7d9b41c4354a170bc3f1bc49e41a2f2088b0218d57045d3f94eecfb4442",
-      "points": "16e89a209c0fbce93d2a5910a06def4538aafa481c73ba33645444b847267126",
+      "shape": "29816ffc46c97900f73db7ef79b24f64f22ae9e6c18b5016e9613a8476b53f27",
+      "today": "d87140c4c8840a3de75efa291f22cb8f69ff381228405607c386acfac3f4003b",
+      "points": "1e22147c2d312c2d633b1cf1d4544b1acf0f8e565b73cfc6d934a2243563b712",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 44834,
+    "points": 45487,
     "trees": null,
     "today": {
-      "wallM": 0.261,
-      "roofM": 0.061,
-      "triangles": 234
+      "wallM": 0.257,
+      "roofM": 0.067,
+      "triangles": 320
     },
     "model": {
-      "wallM": 0.146,
-      "roofM": 0.053,
+      "wallM": 0.159,
+      "roofM": 0.062,
       "triangles": 268
     }
   }

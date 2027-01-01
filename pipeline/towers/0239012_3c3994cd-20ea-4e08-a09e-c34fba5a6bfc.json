@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "3c3994cd-20ea-4e08-a09e-c34fba5a6bfc",
-  "lots": ["0239012","0239013","0239014"],
+  "lots": ["0239012","0239013","0239014","0239026"],
   "name": {"text":"456 Montgomery Plaza","source":"https://en.wikipedia.org/wiki/456_Montgomery_Plaza"},
   "sources": [
     "LiDAR",
@@ -57,6 +57,12 @@
     }
   ],
   "frame": {"crs":"EPSG:7131","origin":[52172.111,28840.206],"angle":9},
+  "outside": [
+    {
+      "part": "bank, cornice",
+      "why": "the points show the cornice's top at 10.9 m out to x -16.7, 1.6 m in front of the bank's wall; it hangs over the pavement"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"Italian American Bank, body","box":[-14.5,4.65,0,14.95,17,11.3]},
@@ -219,23 +225,52 @@
       {"name":"roof plant, core","box":[11.2,-9.4,113.6,12.8,-7.5,115]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tower with its open floor under the crown, the lower shaft to the south and the two old bank fronts at its foot are as in the points and both photos; today's shape is a bare block without the banks. Patch 1 is a strip of low roof behind the building, between it and the neighbours, not seen from the street.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 11.5,
+        "bounds": [
+          5.63,
+          -26.78,
+          10.88,
+          -24.78
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.71
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "5c324ed6f46bb8969dd112f95cf0cdb5864363794db25c693f34bdefe5ae04f1",
+      "outside": "b704e0f9c215c7816afaf023ab486ee5d4e33353df5171bb2bdfed3c17598c4b",
+      "points": "9d212d684e1958b054c81b1a90d8bc7fb72352e909dcedb1fcc5d65eae57cf17"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "f790e335bb5681c5c930ca3bd7beae1c55f1c845d40bb6c639a74235202a5d0d",
-      "today": "07692a67296821c374a5fa469e9af0e4952fa11be324ee648ea80d28bf66f96c",
-      "points": "862f066135434c77e7d748c62fd7110f82eed9f566f218c50e78d0e7361f1f6d",
+      "shape": "5c324ed6f46bb8969dd112f95cf0cdb5864363794db25c693f34bdefe5ae04f1",
+      "today": "7c8bce6738723e3f47dd8316dacaacc05bebf691fdd63fde0d079c0d7b1c3150",
+      "points": "9d212d684e1958b054c81b1a90d8bc7fb72352e909dcedb1fcc5d65eae57cf17",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 238206,
+    "points": 261914,
     "trees": null,
     "today": {
-      "wallM": 0.451,
-      "roofM": 0.906,
-      "triangles": 710
+      "wallM": 0.416,
+      "roofM": 0.948,
+      "triangles": 532
     },
     "model": {
-      "wallM": 0.077,
-      "roofM": 0.179,
+      "wallM": 0.08,
+      "roofM": 0.222,
       "triangles": 13396
     }
   }

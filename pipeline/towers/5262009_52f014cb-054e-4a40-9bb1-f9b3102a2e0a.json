@@ -18,7 +18,7 @@
       "why": "some walls were not yet built when the points were taken"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53174.32,23365.577],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53176.174,23365.21],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-10.6,-7.7],[-6,-7.7],[-6,-10.9],[33.8,-10.9],[33.8,0.8],[40.5,0.8],[40.5,15.5],[-10.6,15.5]]},{"z":7.6}]},
@@ -237,24 +237,24 @@
       }
     ],
     "hashes": {
-      "shape": "3312cb8992c68b99f70499099dd43a6517b5305e3b7275d256fbaca268e7cc75",
+      "shape": "a07f254d03bd3f068f8a1c4750422793fb98827b3b07c408d52262eca214d431",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c17e373827861b6d43a1767187173460e21d1ba4bd2b7354ee3640e778fa4a00"
+      "points": "34dd8739adf4bf356aac6e29427d0ca69b7e7c3b198228ca0dbcea5fede9a3f4"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "3312cb8992c68b99f70499099dd43a6517b5305e3b7275d256fbaca268e7cc75",
-      "today": "d65a1a485e934e69cc76ad7050fa3ad9e736a86b99a7b157ef4090efba40560c",
-      "points": "c17e373827861b6d43a1767187173460e21d1ba4bd2b7354ee3640e778fa4a00",
+      "shape": "a07f254d03bd3f068f8a1c4750422793fb98827b3b07c408d52262eca214d431",
+      "today": "a38becd28862b415b30934568cf62384c1dd89a8bf0cd5b41323253d1ff8dc2b",
+      "points": "34dd8739adf4bf356aac6e29427d0ca69b7e7c3b198228ca0dbcea5fede9a3f4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 254145,
     "trees": null,
     "today": {
       "wallM": 1.484,
-      "roofM": 1.475,
-      "triangles": 856
+      "roofM": 1.474,
+      "triangles": 890
     },
     "model": {
       "wallM": 0.818,

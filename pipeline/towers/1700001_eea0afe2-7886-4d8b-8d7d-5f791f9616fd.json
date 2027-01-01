@@ -23,7 +23,7 @@
       "why": "the points do not settle how open they are"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47581.731,26426.549],"angle":29},
+  "frame": {"crs":"EPSG:7131","origin":[47582.632,26425.997],"angle":29},
   "shape": {
     "solids": [
       {"name":"west walls","levels":[{"z":0,"outline":[[-12.937,-8.074],[-2.639,-7.859],[-3.088,13.537],[-13.385,13.321]]},{"z":7.2}]},
@@ -53,17 +53,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "bdf396b249a8b1732c4f8810a827934dec72d750199650c0e578420cf5f3b642",
-      "today": "73bcc1ae478ddea045dada8b8d6f6e398c883d9060166463911230a35b2e270e",
-      "points": "551b29b7944774a0f68ccc0c00de33816d90aba3ad6d35e0a412e529dbde75b6",
+      "shape": "ed726eee92a6a9e32477ae4925afde1a2b1793742c9821047e3fbb646276eaae",
+      "today": "baf8f8043ae773d3d2346ab805606277193b837c20e39e98e7316ec1e37c8047",
+      "points": "d68d1191a0ded27f5828a7139ec6789b92ccac45ed975240f3b1d909071e241c",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 78191,
     "trees": null,
     "today": {
-      "wallM": 0.632,
-      "roofM": 0.223,
-      "triangles": 402
+      "wallM": 0.635,
+      "roofM": 0.221,
+      "triangles": 424
     },
     "model": {
       "wallM": 0.587,

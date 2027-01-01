@@ -18,7 +18,7 @@
       "why": "its underside is hidden from the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44499.677,24432.373],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[44501.201,24431.818],"angle":3.2},
   "shape": {
     "solids": [
       {"name":"west block","levels":[{"z":0,"outline":[[-17.9,8],[-14.5,8],[-14.5,-9.8],[-2.9,-9.8],[-2.9,-8.4],[2,-8.4],[2,12.7],[-17.9,12.7]]},{"z":10.9}]},
@@ -35,17 +35,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "6c84ffa108ac073b92ae4493f67bbc76755b4031eb535569af9b9494bc55b633",
-      "today": "ccf18f767eb933ff249315f58617ed5e8b589ec4b9e938dfd1ac8a237a44b536",
-      "points": "254b00542d3d68826d3b011c2ca6f1a8927382e15a3fb2114e74e8a5b1e9222f",
+      "shape": "1969992f40c18fe98088458a67759f8d2cf217f66cb82466c97bf8b7a89519b4",
+      "today": "cbd846ff86497593d2f8bf4b8f83e5ce29363e7081feb9ceec0aecbc89b3d8b0",
+      "points": "223aa6adcba441e712a8fec78044c3aefa22aabc711b92e251f13067bfa074d3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 91086,
     "trees": null,
     "today": {
-      "wallM": 0.304,
-      "roofM": 0.129,
-      "triangles": 450
+      "wallM": 0.296,
+      "roofM": 0.13,
+      "triangles": 400
     },
     "model": {
       "wallM": 0.131,

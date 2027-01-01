@@ -50,7 +50,7 @@ beforeAll(async () => {
     repoRoot: process.cwd(),
     fixture: true
   };
-  options = { ...mini, cityDir: join(root, 'city') };
+  options = { ...mini, cityDir: join(root, 'city'), keptDir: null };
   db = await openCity(mini, options.cityDir);
   const [b13, b14] = [await siteOf(db, 'b13'), await siteOf(db, 'b14')];
   frame = { crs: 'EPSG:7131', origin: b14.origin, angle: 12.3 };

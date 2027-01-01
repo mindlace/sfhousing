@@ -13,7 +13,7 @@ import {
   solidFindings,
   type Fault
 } from '../lib/towers/check.js';
-import { endsTheRun } from '../lib/towers/draw.js';
+import { endsTheRun } from '../lib/towers/made.js';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults.js';
 import { everySolid } from '../lib/towers/items/place.js';
 import type { Described } from '../lib/towers/items/types.js';

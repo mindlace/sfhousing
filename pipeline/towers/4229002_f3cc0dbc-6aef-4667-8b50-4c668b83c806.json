@@ -18,7 +18,7 @@
       "why": "it meets the neighbour, so no wall points show it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53336.945,24535.026],"angle":4.6},
+  "frame": {"crs":"EPSG:7131","origin":[53336.459,24535.662],"angle":4.6},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-30.5,-15.5,30.6,15.3]},{"z":6.55},{"z":6.8,"outline":[[-30.5,-0.15000000000000002],[30.6,-0.15000000000000002],[30.6,-0.05],[-30.5,-0.05]]}]},
@@ -30,21 +30,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9cd8057bb1fbca4666b87661bb9ba420635ffb2c3603eea39b73f06e151bdb7f",
-      "today": "d69489c9f37b196768fc23a5767b367702df9f73c872b523e8c5653dbb619cb7",
-      "points": "9a16009c5cd0b9c6297da52d4307a801439e5b0635cc9368fc66c5684e25094f",
+      "shape": "8862d089f467733ad79e229744997c448aa51f28026e809e81c285f1b039dafd",
+      "today": "676c959379964d7e37cd4452326a9c7ab4ddda6baf864ee60d3b35555c969abf",
+      "points": "9634238bd7653b1e671e401ebbb2c23de9624cd16a12c53799c5e1f93fb160c1",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 182137,
+    "points": 179836,
     "trees": null,
     "today": {
-      "wallM": 0.255,
-      "roofM": 0.127,
+      "wallM": 0.266,
+      "roofM": 0.124,
       "triangles": 24
     },
     "model": {
       "wallM": 0.158,
-      "roofM": 0.065,
+      "roofM": 0.064,
       "triangles": 52
     }
   }

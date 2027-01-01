@@ -18,7 +18,7 @@
       "why": "no wall points tell a wall behind the roof edge"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48418.462,20876.595],"angle":-30},
+  "frame": {"crs":"EPSG:7131","origin":[48418.49,20876.855],"angle":-30},
   "shape": {
     "solids": [
       {"name":"two-storey wing","levels":[{"z":0,"outline":[[-12.8,-29.8],[2.1,-28.8],[0.3,-0.4],[-14.5,-1.4]]},{"z":6.8},{"z":6.8,"outline":[[-13.9,-29.9],[2.1,-28.8],[0.3,-0.4],[-15.6,-1.5]]},{"z":7.2}]},
@@ -50,31 +50,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "606c80f3d97b625d820b80b2e649645d1b96668926f7d78b6e884933de8f5927",
+      "shape": "d92f3839aa884b8b22c1778a0134e70c60de13333c9782d514ff63e9a5a71958",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "fc12420dee27c8b033eb7a4923a99cee1d34bc9783493e29b33decf8e747bf47"
+      "points": "b98a2c3d9d9de89d57d8bd6764b3e218f7c9d3981ab2d5abc703d50448a40a80"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "606c80f3d97b625d820b80b2e649645d1b96668926f7d78b6e884933de8f5927",
-      "today": "8989a7c24d0454b2463a21127e99474efcf496c5bd096990d5bf2c44edcc82c2",
-      "points": "fc12420dee27c8b033eb7a4923a99cee1d34bc9783493e29b33decf8e747bf47",
+      "shape": "d92f3839aa884b8b22c1778a0134e70c60de13333c9782d514ff63e9a5a71958",
+      "today": "713994a79ae88eaf64a5a4b1dc24da6856edafad9554f9c0c7fab468066c579f",
+      "points": "b98a2c3d9d9de89d57d8bd6764b3e218f7c9d3981ab2d5abc703d50448a40a80",
       "trees": "5296f42da43dd62383efa6d08a58999d2b9d3fa0d852c2a51e8e95d335dfe245"
     },
-    "points": 162733,
+    "points": 162662,
     "trees": {
       "places": 1,
-      "points": 34150
+      "points": 34266
     },
     "today": {
-      "wallM": 0.468,
-      "roofM": 0.409,
-      "triangles": 262
+      "wallM": 0.466,
+      "roofM": 0.41,
+      "triangles": 240
     },
     "model": {
       "wallM": 0.36,
-      "roofM": 0.349,
+      "roofM": 0.348,
       "triangles": 78
     }
   }

@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "bf1a2ed0-7689-4d5f-a575-5833a615a3cf",
-  "lots": ["4909031","4909032"],
+  "lots": ["4909031"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "the adjoining building hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53308.004,20822.693],"angle":-35.5},
+  "frame": {"crs":"EPSG:7131","origin":[53308.823,20822.82],"angle":-35.5},
   "shape": {
     "solids": [
       {"name":"body and roof falling to the street","levels":[{"z":0,"rect":[-15,-15.05,15.65,15.1]},{"z":6.68},{"z":6.68,"rect":[-14.9,-14.95,15.55,15]},{"z":6.88,"rect":[-14.9,-0.5,15.55,15]},{"z":7.22,"rect":[-14.9,14.9,15.55,15]}]},
@@ -25,21 +25,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "7684c8cc5c9197fd5bb6426b31e4cb0f0282460bf16b9611370c5144dc26ae58",
-      "today": "575ca4d4d43715f2762fbc6d8fdcd5033d8a35a5e1bd70cb4f73af7ee03bca16",
-      "points": "b6349d505b2a3745cf11cd6dc4ace60984036c62dd6c88d0f67f75a0eda959c1",
+      "shape": "846eee7ce13dccc738634a8328ace4f3ed9b231b9644b343ddd35700744ab22a",
+      "today": "7f880ffe0c48e1b749becb2d2a880a8e0f7b05508a2ea1668364db97bf985a6e",
+      "points": "dab5a414e827e6daf8cb7fbb06505a74f18b09c0ddb8267393e7e993f50b9bae",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 102156,
+    "points": 100653,
     "trees": null,
     "today": {
-      "wallM": 0.252,
-      "roofM": 0.177,
-      "triangles": 88
+      "wallM": 0.103,
+      "roofM": 0.202,
+      "triangles": 16
     },
     "model": {
-      "wallM": 0.072,
-      "roofM": 0.067,
+      "wallM": 0.089,
+      "roofM": 0.068,
       "triangles": 40
     }
   }

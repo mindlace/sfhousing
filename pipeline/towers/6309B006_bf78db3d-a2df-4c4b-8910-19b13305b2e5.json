@@ -14,7 +14,7 @@
       "why": "few points stand under them and the aerial shows roofs only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51879.729,19394.275],"angle":-17.7},
+  "frame": {"crs":"EPSG:7131","origin":[51879.945,19394.639],"angle":-17.7},
   "outside": [
     {
       "part": "loading bay",
@@ -39,22 +39,51 @@
       {"name":"south-west lean-to","levels":[{"z":0,"outline":[[-16,-28.26],[-10.9,-28.41],[-10.82,-25.71],[-15.92,-25.57]]},{"z":3.15}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 12.56,
+        "bounds": [
+          -19.07,
+          -3.13,
+          -16.32,
+          0.87
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.94
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "8fb8ba8f1836a5bf4b9e229e4b0ad2f5401335a9824d4692dca6f5b20f5c29b0",
+      "outside": "5b15c05dd509defac399738ee87a9ba59532d12233bed2e5846461946ae63f39",
+      "points": "bd5034a8ff38fe4a032ce9239827035add0b4e51d3c6a0f81c21ccdf91001451"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "9fdd72205c1a360c4ac1755b72ac0ba2d5ddeb48c153c1cd7cc2b0c3f897c63b",
-      "today": "3da57791276fc814ee01bc968ee5ff69450c6eaed71df0bc25d09d46e3565ecd",
-      "points": "174cfad56a5f95e97af64476e2d8a5de2f627419201f5dd01406f0f796ad3acd",
+      "shape": "8fb8ba8f1836a5bf4b9e229e4b0ad2f5401335a9824d4692dca6f5b20f5c29b0",
+      "today": "cbbb7b325165b4d98313b90bd118e3fb395936a34539938718ac33f73774d86a",
+      "points": "bd5034a8ff38fe4a032ce9239827035add0b4e51d3c6a0f81c21ccdf91001451",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 154813,
+    "points": 157859,
     "trees": null,
     "today": {
-      "wallM": 0.172,
-      "roofM": 0.11,
-      "triangles": 484
+      "wallM": 0.082,
+      "roofM": 0.791,
+      "triangles": 204
     },
     "model": {
-      "wallM": 0.134,
+      "wallM": 0.132,
       "roofM": 0.085,
       "triangles": 154
     }

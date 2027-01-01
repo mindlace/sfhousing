@@ -23,7 +23,7 @@
       "why": "storage containers stand close before it, and the points show only the roof edge over them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55009.638,32542.537],"angle":27.5},
+  "frame": {"crs":"EPSG:7131","origin":[55009.638,32542.777],"angle":27.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-40.4,-10],[-23.7,-10],[-17,-15.962],[-17,-20.9],[25.6,-20.5],[25.6,-9.1],[45.1,-9.1],[45.1,2.3],[25.5,2.3],[25.5,8.1],[21.8,8.1],[16.5,13.3],[16.5,17.2],[-28.1,17.2],[-36.15,7.3],[-40.4,7.3]]},{"z":3.9}]},
@@ -78,28 +78,28 @@
       }
     ],
     "hashes": {
-      "shape": "f9d7c76e616599db7fa74f64e68f73e4cbcb2bff0f802e05f923cd939392342e",
+      "shape": "9259ce7aaeb4b0e85fcbd9e68c406abe223767cc71834f543718aa04c800ce55",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "455421869ae1e4a85e393a5e977fc583e496f40f30a99e58b6da8c2af42b156e"
+      "points": "016e616db80ecbb09b7c9cc608e8291f1bf4f595c3c64835671e2a49ecd0fecd"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "f9d7c76e616599db7fa74f64e68f73e4cbcb2bff0f802e05f923cd939392342e",
-      "today": "ad8b39d11b54e2724ef1c43da2405ada0fb9cce85c10ba0e7629303df70dcb21",
-      "points": "455421869ae1e4a85e393a5e977fc583e496f40f30a99e58b6da8c2af42b156e",
+      "shape": "9259ce7aaeb4b0e85fcbd9e68c406abe223767cc71834f543718aa04c800ce55",
+      "today": "619f972224e436b6fedb97025401116e33f4367285776041e27dc324c258b094",
+      "points": "016e616db80ecbb09b7c9cc608e8291f1bf4f595c3c64835671e2a49ecd0fecd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 261775,
+    "points": 266592,
     "trees": null,
     "today": {
-      "wallM": 0.237,
-      "roofM": 0.423,
-      "triangles": 48
+      "wallM": 0.24,
+      "roofM": 0.365,
+      "triangles": 156
     },
     "model": {
-      "wallM": 0.195,
-      "roofM": 0.102,
+      "wallM": 0.175,
+      "roofM": 0.078,
       "triangles": 308
     }
   }

@@ -23,7 +23,7 @@
       "why": "the roof edge hides the walls"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55778.574,21481.115],"angle":16.5},
+  "frame": {"crs":"EPSG:7131","origin":[55778.542,21480.513],"angle":16.5},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-29.9,-30.6,28.4,30.9]},{"z":6.8}]},
@@ -43,20 +43,20 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "71393ee27afc3e41a44242e0f13dcff78ecc5ca5392972eb8f01167346359ed7",
-      "today": "cdcdf31f7556fb042397eeecbadb145ef1cd67ebe1e08dc9bf2fe6b306f9f6fa",
-      "points": "555689803428d0dbb763e5b6abab2c2bc726cf1a16526ec6e2788c250d71111b",
+      "shape": "df8ba94ef7dbf6c1efceba40793a0bb95e6281ab024835f12e93b7b94af87f1f",
+      "today": "9a37ef9a9955aa3e7c3bcd6568e33a817a5d72290aa4fd12679e762505816307",
+      "points": "7d601a1d606b7a63711fd1be06d19446b9c54d32593d6e8b79392fd736ae88f6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 274711,
+    "points": 276223,
     "trees": null,
     "today": {
-      "wallM": 0.283,
-      "roofM": 0.149,
-      "triangles": 666
+      "wallM": 0.359,
+      "roofM": 0.166,
+      "triangles": 734
     },
     "model": {
-      "wallM": 0.174,
+      "wallM": 0.173,
       "roofM": 0.061,
       "triangles": 212
     }

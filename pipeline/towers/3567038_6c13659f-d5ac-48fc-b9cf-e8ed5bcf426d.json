@@ -18,7 +18,7 @@
       "why": "The points show the low roofs on the south side but not what stands under them."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50202.347,25581.483],"angle":4.2},
+  "frame": {"crs":"EPSG:7131","origin":[50203.338,25581.363],"angle":4.2},
   "shape": {
     "solids": [
       {"name":"front block","levels":[{"z":0,"rect":[-24.9,-9.3,-16.6,8.2]},{"z":14.3},{"z":14.3,"rect":[-25.6,-9.8,-16.1,8.9]},{"z":14.6},{"z":16.6,"rect":[-20.85,-5.2,-20.75,4.3]}]},
@@ -32,21 +32,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "c141fb9ec83c21847edb1ccc9195d7cd60fb0be2adefe690eea630c69eb7479d",
-      "today": "4b636dd6bd286abe962fe7bc5eb4a7eb48f6f2022be211413778164dfe21bce2",
-      "points": "840b812c2e8c324e2c2c680a4cbe552ca89617d4e3ae5335f15988660fc8ebe4",
+      "shape": "f0736cc7c195f3e69b3c7b80adcb39977a23ea59a5c2116818459869c29e3bd6",
+      "today": "475e31b7c7364b03896745d82c83b958783f44c2328b1d61ee35bff1ef4f464e",
+      "points": "ee6df25e72973cd070301e00d0d0d4f404091339311419173d78c619d91207d7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 82659,
+    "points": 82036,
     "trees": null,
     "today": {
-      "wallM": 0.462,
+      "wallM": 0.553,
       "roofM": 0.073,
-      "triangles": 306
+      "triangles": 418
     },
     "model": {
-      "wallM": 0.124,
-      "roofM": 0.066,
+      "wallM": 0.137,
+      "roofM": 0.067,
       "triangles": 160
     }
   }

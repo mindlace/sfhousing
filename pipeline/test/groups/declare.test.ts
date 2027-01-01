@@ -40,9 +40,10 @@ describe('what each group declares', () => {
   });
 
   it('the sources are the ones the source modules list, census and archives whole', () => {
-    // Only the boxes step reads the building parts.
+    // Only the boxes step reads the building parts, and only the outlines step the footprints.
+    const others = ['datasf-footprints', 'overture-building-parts'];
     expect([...SHARED.sources].sort()).toEqual(
-      SOURCE_IDS.filter((id) => id !== 'overture-building-parts').sort()
+      ['building-outlines', ...SOURCE_IDS.filter((id) => !others.includes(id))].sort()
     );
     expect(simulation.sources).toEqual(
       expect.arrayContaining([
@@ -60,6 +61,7 @@ describe('what each group declares', () => {
     expect(lockIds.filter((id) => !declared.has(id))).toEqual([
       'building-roof-fits',
       'datasf-addresses',
+      'datasf-footprints',
       'overture-building-parts',
       'usgs-3dep-13'
     ]);

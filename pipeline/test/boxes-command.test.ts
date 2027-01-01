@@ -2,29 +2,51 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BOXES } from '../boxes-config';
+import { boxesInputs } from '../lib/boxes/inputs';
+import { buildingBoxes } from '../lib/boxes/work';
 import { openDuck, type Duck } from '../lib/duck';
+import { keeperFor } from '../lib/kept';
 import {
   BOXES_FILES,
   BOXES_ID,
+  boxesCounts,
   boxesInputsOf,
   boxesLockProblem,
   boxesStaleWarnings,
   boxesUpstreamVersion,
   configHash,
-  entryHash,
   parseBoxesUpstreamVersion,
   type BoxesInputs
 } from '../lib/lidar/artifact';
-import { openLidarMosaic } from '../lib/lidar/mosaic';
-import { rawPath, readLock, sha256File, type Lock, type LockEntry } from '../lib/lock';
+import { namedLidar, type NamedLidar } from '../lib/lidar-named';
+import { decodeLidarTile, encodeLidarTile, LIDAR_NODATA } from '../lib/lidar/tile';
+import {
+  canonicalJson,
+  entryHash,
+  rawPath,
+  readLock,
+  sha256File,
+  writeLock,
+  type Lock,
+  type LockEntry
+} from '../lib/lock';
+import { loadOutlines, outlinesHash } from '../lib/outlines/artifact';
+import { writeMappedOutlines } from '../lib/outlines/mapped';
 import { runSql } from '../lib/sql';
-import { LIDAR_LOCK, lidarTilesOf, readLidarLock } from '../sources/lidar';
+import { LIDAR_LOCK, lidarFilesOf, readLidarLock } from '../sources/lidar';
 import { StreetIndex } from '../lib/lidar/streets';
 import type { Part } from '../lib/lidar/parts';
 import { area, type MultiPoly, type Ring } from '../geom';
-import { boxesCommand, buildingBoxes, deriveBuildingBoxes, loadBoxRows } from '../steps/boxes';
+import {
+  boxesCommand,
+  deriveBuildingBoxes,
+  loadBoxRows,
+  probeBoxes,
+  writeBoxFiles
+} from '../steps/boxes';
 import { MINI, openMiniDuck } from './helpers';
-import { fpOf, rect, shiftOf, synthWindow, type SynthScene } from './lidar-synth';
+import { fpOf, rect, shiftOf, synthTile, synthWindow, type SynthScene } from './lidar-synth';
 
 const RAW = join(MINI, 'raw');
 
@@ -54,7 +76,7 @@ interface RoofRow {
   [k: string]: unknown;
 }
 
-const miniLidar = () => openLidarMosaic(lidarTilesOf(readLidarLock(LIDAR_LOCK.fixture), RAW, true));
+const miniLidar = () => namedLidar(lidarFilesOf(readLidarLock(LIDAR_LOCK.fixture), RAW, true));
 
 /** The mini lock as make-fixture.ts writes it (no building-boxes entry). */
 const miniLock = (): Lock => {
@@ -70,6 +92,58 @@ let snap: { boxes: BoxRow[]; roofs: RoofRow[] };
 const readBoxes = () => db.all<BoxRow>('SELECT * FROM bx_boxes ORDER BY bid, k');
 const readRoofs = () => db.all<RoofRow>('SELECT * FROM bx_roofs ORDER BY bid');
 const work = () => mkdtempSync(join(tmpdir(), 'sfh-boxes-test-'));
+
+/** Derives the boxes of `on`, by default keeping nothing; what the store printed. */
+async function derive(
+  on: Duck,
+  o: { lidar?: NamedLidar | null; keptDir?: string; force?: boolean } = {}
+): Promise<string[]> {
+  const lines: string[] = [];
+  const keeper = keeperFor({
+    ...{ keptDir: o.keptDir ?? null, force: o.force },
+    out: (l) => lines.push(l)
+  });
+  const lidar = o.lidar === undefined ? miniLidar() : o.lidar;
+  try {
+    await deriveBuildingBoxes({ db: on, lidar, workDir: work(), keeper, code: 'test' });
+  } finally {
+    keeper.close();
+  }
+  return lines;
+}
+
+interface Outline {
+  bid: string;
+  source: 'overture' | 'city' | 'none';
+  /** The move of the Overture outline and its parts; null as a row with none has it. */
+  dx: number | null;
+  dy: number | null;
+  /** How far the drawn outline stands from the mapped one. */
+  drawn: [number, number];
+}
+/** Where the mini's survey stands from the mapped outlines. */
+const SURVEY: [number, number] = [1, -0.3];
+const placed = (bid: string): Outline => ({
+  ...{ bid, source: 'overture', drawn: SURVEY },
+  ...{ dx: SURVEY[0], dy: SURVEY[1] }
+});
+
+/** Every mapped building of `on`, where the survey has it. */
+async function allPlaced(on: Duck): Promise<Outline[]> {
+  const rows = await on.all<{ bid: string }>('SELECT bid FROM buildings ORDER BY bid');
+  return rows.map(({ bid }) => placed(bid));
+}
+
+/** Loads these outlines as the `outlines` command's, and clips them. */
+async function place(on: Duck, list: Outline[]): Promise<void> {
+  await writeMappedOutlines(on);
+  for (const { bid, source, dx, dy, drawn } of list)
+    await on.run(`
+      UPDATE src_outlines SET source = '${source}', dx = ${dx}, dy = ${dy},
+        geom = ST_AsWKB(ST_Affine(ST_GeomFromWKB(geom), 1, 0, 0, 1, ${drawn.join()}))::BLOB
+      WHERE bid = '${bid}'`);
+  await runSql(on, '50_clip.sql');
+}
 
 /** [xmin, xmax] of a box's geometry, or of the building's footprint when geom is NULL. */
 async function xRange(bid: string, k: number): Promise<[number, number]> {
@@ -89,8 +163,9 @@ async function footprintX(bid: string): Promise<[number, number]> {
 
 beforeAll(async () => {
   db = await openMiniDuck({ roadLotInputs: false });
-  await runSql(db, '50_clip.sql');
-  await deriveBuildingBoxes({ db, lidar: miniLidar(), workDir: work() });
+  await runSql(db, '50_clip.sql', 'mapped');
+  await place(db, await allPlaced(db));
+  await derive(db);
   snap = { boxes: await readBoxes(), roofs: await readRoofs() };
 }, 120_000);
 
@@ -105,9 +180,7 @@ describe('deriveBuildingBoxes', () => {
     expect(b01).toHaveLength(1);
     expect(b01[0]).toMatchObject({ src: 'base', geom: null, base_m: 0 });
     expect(near(b01[0].height_m, 12, 0.2)).toBe(true);
-    expect(roofOf('b01').shift_source).toBe('fit');
-    expect(near(roofOf('b01').shift_dx, 1.0, 0.1)).toBe(true);
-    expect(near(roofOf('b01').shift_dy, -0.3, 0.1)).toBe(true);
+    expect(roofOf('b01')).toMatchObject({ shift_source: 'survey', shift_dx: 0, shift_dy: 0 });
 
     expect(boxesOf('b02').some((b) => b.src === 'front' && near(b.height_m, 16.5, 0.2))).toBe(true);
     expect(roofOf('b03').fallback).toBe('new_building');
@@ -154,9 +227,9 @@ describe('deriveBuildingBoxes', () => {
     expect(pierBase).toHaveLength(1);
     expect(near(pierBase[0].height_m, 12, 0.2)).toBe(true);
 
-    // b10: p10 covers x[95,100]; the LiDAR derives the uncovered x[100,105] with its 26 m step.
+    // b10: p10 covers the west 4.87 m; the LiDAR derives the rest with its 26 m step.
     const [fx0, fx1] = await footprintX('b10');
-    const mid = (fx0 + fx1) / 2;
+    const mid = fx0 + 4.87;
     const b10 = boxesOf('b10');
     const parts = b10.filter((b) => b.src === 'part');
     expect(parts).toHaveLength(1);
@@ -226,7 +299,7 @@ describe('deriveBuildingBoxes', () => {
   });
 
   it('without a LiDAR lock every building falls back', async () => {
-    await deriveBuildingBoxes({ db, lidar: null, workDir: work() });
+    await derive(db, { lidar: null });
     const roofs = await readRoofs();
     const boxes = await readBoxes();
     expect(roofs).toHaveLength(12);
@@ -243,26 +316,237 @@ describe('deriveBuildingBoxes', () => {
   });
 
   it('deterministic', async () => {
-    await deriveBuildingBoxes({ db, lidar: miniLidar(), workDir: work() });
+    await derive(db);
     expect(await readBoxes()).toEqual(snap.boxes);
     expect(await readRoofs()).toEqual(snap.roofs);
-    await deriveBuildingBoxes({ db, lidar: miniLidar(), workDir: work() });
+    await derive(db);
     expect(await readBoxes()).toEqual(snap.boxes);
     expect(await readRoofs()).toEqual(snap.roofs);
   });
+});
 
-  it('the committed mini artifact is current', async () => {
-    const hint = 'run npm run pipeline -- boxes --fixture';
-    for (const f of [BOXES_FILES.boxes, BOXES_FILES.roofs])
-      expect(existsSync(join(RAW, f)), `${f} missing: ${hint}`).toBe(true);
-    const boxes = await db.all<BoxRow>(
-      `SELECT * FROM read_parquet('${join(RAW, BOXES_FILES.boxes)}') ORDER BY bid, k`
+describe('with outlines that stand at the survey', () => {
+  /** A City outline, which does not stand where the Overture one moves to. */
+  const cityOutline = (bid: string, move: { dx: number | null; dy: number | null }): Outline => ({
+    ...{ bid, source: 'city', drawn: [0.6, 0.2] },
+    ...move
+  });
+
+  let own: Duck;
+  let placedOutlines: Outline[];
+  const rows = (sql: string) => own.all<Record<string, unknown>>(sql);
+  const withRest = (o: Outline): Outline[] => [o, ...placedOutlines.filter((p) => p.bid !== o.bid)];
+
+  /** Places these outlines, then derives the boxes on them. */
+  async function boxesWith(list: Outline[], lidar: NamedLidar | null = miniLidar()) {
+    await place(own, list);
+    await derive(own, { lidar });
+  }
+  const fallbackOf = async (bid: string) =>
+    (await rows(`SELECT fallback FROM bx_roofs WHERE bid = '${bid}'`))[0].fallback;
+
+  beforeAll(async () => {
+    own = await openMiniDuck({ roadLotInputs: false });
+    await runSql(own, '50_clip.sql', 'mapped');
+    placedOutlines = await allPlaced(own);
+  }, 120_000);
+  afterAll(() => own?.close());
+
+  it('gives every building with LiDAR a shift of 0 from the survey', async () => {
+    await boxesWith(placedOutlines);
+    expect(
+      await rows(`SELECT DISTINCT shift_dx, shift_dy, shift_source, reg_flagged FROM bx_roofs
+        WHERE shift_source IS NOT NULL`)
+    ).toEqual([{ shift_dx: 0, shift_dy: 0, shift_source: 'survey', reg_flagged: false }]);
+    // the one building that no LiDAR tile holds
+    expect(
+      await rows('SELECT bid, shift_dx, fallback FROM bx_roofs WHERE shift_source IS NULL')
+    ).toEqual([{ bid: 'bbay', shift_dx: null, fallback: 'no_lidar' }]);
+    expect(await boxesCounts(own)).toMatchObject({
+      'boxes.reg.clusters': 11,
+      'boxes.reg.survey': 11,
+      'boxes.reg.fit': 0,
+      'boxes.reg.flagged': 0
+    });
+  });
+
+  it('moves the parts with the Overture outline, also under a City outline', async () => {
+    const centreOf = async (geom: string, from: string) => {
+      const [c] = await rows(`SELECT ST_X(c) AS x, ST_Y(c) AS y
+        FROM (SELECT ST_Centroid(${geom}) AS c FROM ${from})`);
+      return [c.x as number, c.y as number];
+    };
+    const [x, y] = await centreOf(
+      "ST_Transform(geom::GEOMETRY, 'EPSG:4326', 'EPSG:7131', always_xy := true)",
+      "src_overture_parts WHERE id = 'p14a'"
     );
-    const roofs = await db.all<RoofRow>(
-      `SELECT * FROM read_parquet('${join(RAW, BOXES_FILES.roofs)}') ORDER BY bid`
+    const podium = "bx_boxes WHERE bid = 'b14' AND src = 'part' AND base_m = 0 AND height_m = 20";
+    for (const outline of [placed('b14'), cityOutline('b14', { dx: 1, dy: -0.3 })]) {
+      await boxesWith(withRest(outline));
+      expect(await centreOf('ST_GeomFromWKB(geom)', podium), outline.source).toEqual([
+        expect.closeTo(x + 1, 2),
+        expect.closeTo(y - 0.3, 2)
+      ]);
+    }
+  });
+
+  it('stops at a building whose parts have no move', async () => {
+    await expect(boxesWith(withRest(cityOutline('b14', { dx: null, dy: null })))).rejects.toThrow(
+      'no move for the parts of b14'
     );
-    expect(boxes, hint).toEqual(snap.boxes);
-    expect(roofs, hint).toEqual(snap.roofs);
+  });
+
+  it('has no boxes of a building that is not drawn, nor a move for its parts', async () => {
+    await boxesWith(withRest({ ...cityOutline('b14', { dx: null, dy: null }), source: 'none' }));
+    expect(await rows("SELECT bid FROM bx_boxes WHERE bid = 'b14'")).toEqual([]);
+    const roofs = (await rows('SELECT bid FROM bx_roofs ORDER BY bid')).map((r) => r.bid);
+    expect(roofs).toEqual(placedOutlines.map((o) => o.bid).filter((bid) => bid !== 'b14'));
+  });
+
+  it('does not call a building unreliable for want of a fit', async () => {
+    // one roof over the whole tile: no edge anywhere that an outline could be fitted to
+    const { tileSizeM: m } = BOXES;
+    const roof = rect(101 * m, 50 * m, 102 * m, 51 * m);
+    const tile = synthTile(101, 50, { ground: () => 20, boxes: [{ ring: roof, top: 12 }] });
+    const dir = work();
+    const path = join(dir, 'tile.sfhl');
+    writeFileSync(path, encodeLidarTile(tile));
+    await boxesWith(
+      placedOutlines,
+      namedLidar(new Map([['101_50', { path, sha256: await sha256File(path) }]]))
+    );
+    expect(await fallbackOf('b01')).toBeNull();
+    rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('a city that changed', () => {
+  let own: Duck;
+  let dir: string;
+  beforeAll(async () => {
+    own = await openMiniDuck({ roadLotInputs: false });
+    await runSql(own, '50_clip.sql', 'mapped');
+    await place(own, await allPlaced(own));
+    dir = work();
+  }, 120_000);
+  afterAll(() => {
+    own?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const objects = async () =>
+    new Map((await boxesInputs(own, miniLidar())).items.map((i) => [i.id, canonicalJson(i.input)]));
+  /** The bytes of the two files, of the tables as they are. */
+  async function bytes(name: string): Promise<[Buffer, Buffer]> {
+    const to = { boxes: join(dir, `${name}-boxes`), roofs: join(dir, `${name}-roofs`) };
+    await writeBoxFiles(own, to);
+    return [readFileSync(to.boxes), readFileSync(to.roofs)];
+  }
+
+  it('makes the buildings that changed, and writes what a run with nothing kept writes', async () => {
+    const keptDir = join(dir, 'kept');
+    const before = await objects();
+    const n = before.size;
+    expect(await derive(own, { keptDir })).toEqual([`boxes: 0 kept, ${n} made, 0 checked again`]);
+    const first = await bytes('first');
+    expect(await derive(own, { keptDir })).toEqual([
+      `boxes: ${n} kept, 0 made, ${n} checked again`
+    ]);
+    expect(await bytes('kept')).toEqual(first);
+    expect(await derive(own, { keptDir, force: true })).toEqual([
+      `boxes: 0 kept, ${n} made, 0 checked again`
+    ]);
+
+    // cut b04 to its west half, join b13 to b02, take b01 out
+    const shape = (bid: string) => `(SELECT ST_GeomFromWKB(geom) FROM src_outlines
+      WHERE bid = '${bid}')`;
+    await own.run(`
+      UPDATE src_outlines SET geom = (
+        SELECT ST_AsWKB(ST_Intersection(g, ST_MakeEnvelope(ST_XMin(g), ST_YMin(g),
+          (ST_XMin(g) + ST_XMax(g)) / 2, ST_YMax(g))))::BLOB FROM (SELECT ${shape('b04')} AS g)
+      ) WHERE bid = 'b04'`);
+    await own.run(`
+      UPDATE src_outlines SET geom = (
+        SELECT ST_AsWKB(ST_Multi(ST_Union(${shape('b02')}, ${shape('b13')})))::BLOB
+      ) WHERE bid = 'b02'`);
+    await own.run(
+      "UPDATE src_outlines SET source = 'none', geom = NULL WHERE bid IN ('b01', 'b13')"
+    );
+    await runSql(own, '50_clip.sql');
+
+    const after = await objects();
+    const changed = [...after].filter(([id, o]) => before.get(id) !== o).map(([id]) => id);
+    expect(changed.sort()).toEqual(['b02', 'b04']);
+    expect(after.size).toBe(n - 2);
+    expect(await derive(own, { keptDir })).toEqual([
+      `boxes: ${n - 4} kept, 2 made, ${n - 4} checked again`
+    ]);
+    const second = await bytes('second');
+    await derive(own);
+    expect(second).toEqual(await bytes('fresh'));
+    expect(second).not.toEqual(first);
+    for (const table of ['bx_boxes', 'bx_roofs'])
+      expect(await own.all(`SELECT bid FROM ${table} WHERE bid IN ('b01', 'b13')`), table).toEqual(
+        []
+      );
+  });
+
+  it('gives a building with no heights the shift of its group, also in a probe', async () => {
+    await runSql(own, '50_clip.sql', 'mapped');
+    await place(own, await allPlaced(own));
+    // b02 again, half a metre east of itself and on its lot, where the survey has a hole
+    await own.run(`
+      INSERT INTO buildings SELECT * REPLACE ('b02x' AS bid,
+        ST_Affine(geom, 1, 0, 0, 1, ST_XMax(geom) - ST_XMin(geom) + 0.5, 0) AS geom)
+      FROM buildings WHERE bid = 'b02';
+      INSERT INTO pieces SELECT * REPLACE ('b02x' AS bid) FROM pieces WHERE bid = 'b02'`);
+    const [b] = await own.all<{ x0: number; y0: number; x1: number; y1: number }>(`
+      SELECT ST_XMin(geom) AS x0, ST_YMin(geom) AS y0, ST_XMax(geom) AS x1, ST_YMax(geom) AS y1
+      FROM buildings WHERE bid = 'b02x'`);
+    const file = lidarFilesOf(readLidarLock(LIDAR_LOCK.fixture), RAW, true).get('101_50')!;
+    const tile = decodeLidarTile(readFileSync(file.path));
+    const cells = tile.sizeM / tile.res;
+    const col = (x: number) => Math.floor((x - 101 * tile.sizeM) / tile.res);
+    const row = (y: number) => Math.floor((y - 50 * tile.sizeM) / tile.res);
+    for (let j = row(b.y0); j <= row(b.y1); j++)
+      for (let i = col(b.x0); i <= col(b.x1); i++) tile.hagCm[j * cells + i] = LIDAR_NODATA;
+    const path = join(dir, 'hole.sfhl');
+    writeFileSync(path, encodeLidarTile(tile));
+    const lidar = namedLidar(new Map([['101_50', { path, sha256: await sha256File(path) }]]));
+
+    const lines = await derive(own, { lidar });
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe('boxes: 0 kept, 1 made, 0 checked again');
+    expect(
+      await own.all(`SELECT bid, cluster_id, shift_source, fallback FROM bx_roofs
+        WHERE bid IN ('b02', 'b02x') ORDER BY bid`)
+    ).toEqual([
+      { bid: 'b02', cluster_id: 'b02', shift_source: 'survey', fallback: null },
+      { bid: 'b02x', cluster_id: 'b02', shift_source: 'survey', fallback: 'no_lidar' }
+    ]);
+    const probe = await probeBoxes({ db: own, lidar, bids: ['b02x'] });
+    expect(probe).toMatchObject([{ bid: 'b02x', fallback: 'no_lidar' }]);
+  });
+});
+
+describe('the committed mini artifact', () => {
+  it('is what boxes derives from the committed outlines', async () => {
+    const own = await openMiniDuck({ roadLotInputs: false });
+    try {
+      await loadOutlines(own, readLock(join(MINI, 'sources.lock.json')), RAW, true);
+      await runSql(own, '50_clip.sql');
+      await derive(own);
+      const hint = 'run npm run pipeline -- boxes --fixture';
+      for (const [file, table, order] of [
+        [BOXES_FILES.boxes, 'bx_boxes', 'bid, k'],
+        [BOXES_FILES.roofs, 'bx_roofs', 'bid']
+      ]) {
+        const read = (from: string) => own.all(`SELECT * FROM ${from} ORDER BY ${order}`);
+        expect(await read(`read_parquet('${join(RAW, file)}')`), hint).toEqual(await read(table));
+      }
+    } finally {
+      own.close();
+    }
   });
 });
 
@@ -274,15 +558,18 @@ describe('recorded inputs', () => {
     const lidarLock = readLidarLock(LIDAR_LOCK.fixture);
     const i = boxesInputsOf(lock, lidarLock, code);
     const entry = (l: Lock | null, id: string) => l?.sources.find((s) => s.id === id);
-    expect(i.schema).toBe(2);
+    expect(i.schema).toBe(3);
     expect(i.code).toBe(code);
     expect(i.config).toBe(configHash());
     expect(i.config).toMatch(/^[0-9a-f]{64}$/);
     expect(i.sources['overture-buildings']).toBe(entryHash(entry(lock, 'overture-buildings')));
+    expect(i.sources['building-outlines']).toBe(outlinesHash(lock));
+    expect(i.sources['building-outlines']).toMatch(/^[0-9a-f]{64}$/);
     expect(i.sources['overture-buildings']).toMatch(/^[0-9a-f]{64}$/);
     expect(i.sources['usgs-lidar-sf']).toBe(entryHash(entry(lidarLock, 'usgs-lidar-sf')));
     expect(i.sources['usgs-lidar-sf']).toMatch(/^[0-9a-f]{64}$/);
     expect(Object.keys(i.sources)).toEqual([
+      'building-outlines',
       'overture-buildings',
       'overture-building-parts',
       'usgs-lidar-sf',
@@ -295,7 +582,7 @@ describe('recorded inputs', () => {
     const j = boxesInputsOf(noParts, lidarLock, code);
     expect(j.sources['overture-building-parts']).toBe('');
     const v = boxesUpstreamVersion(j);
-    expect(v).toMatch(/^boxes\/2 code=c{12} config=[0-9a-f]{12} overture-buildings=[0-9a-f]{12} /);
+    expect(v).toMatch(/^boxes\/3 code=c{12} config=[0-9a-f]{12} building-outlines=[0-9a-f]{12} /);
     expect(v).toContain(' overture-building-parts=- ');
     const p = parseBoxesUpstreamVersion(v);
     expect(p.code).toBe(code.slice(0, 12));
@@ -303,11 +590,11 @@ describe('recorded inputs', () => {
     for (const [id, h] of Object.entries(j.sources))
       expect(p.sources[id]).toBe(h === '' ? '-' : h.slice(0, 12));
     expect(entryHash(undefined)).toBe('');
-    expect(() => parseBoxesUpstreamVersion(v.replace('boxes/2', 'boxes/1'))).toThrow('not boxes/2');
-    // A lock recording a boxes/1 artifact is stale and names the command that rebuilds it.
+    expect(() => parseBoxesUpstreamVersion(v.replace('boxes/3', 'boxes/2'))).toThrow('not boxes/3');
+    // A lock recording a boxes/2 artifact is stale and names the command that rebuilds it.
     const old = withEntry(lock, j);
     const e = old.sources.find((x) => x.id === BOXES_ID)!;
-    e.upstreamVersion = e.upstreamVersion.replace('boxes/2', 'boxes/1');
+    e.upstreamVersion = e.upstreamVersion.replace('boxes/3', 'boxes/2');
     expect(boxesLockProblem(old)).toContain('npm run pipeline -- boxes');
   });
 });
@@ -497,8 +784,13 @@ describe('boxesCommand', () => {
     const c = miniCopy();
     const lines: string[] = [];
     const errs: string[] = [];
-    const run = (now?: Date) =>
+    const noEntry = () => {
+      const { sources } = readLock(c.lockPath);
+      writeLock(c.lockPath, { sources: sources.filter((s) => s.id !== BOXES_ID) });
+    };
+    const run = (now?: Date, more: { keptDir?: string; force?: boolean } = {}) =>
       boxesCommand({
+        keptDir: null,
         lockPath: c.lockPath,
         lidarLockPath: c.lidarLockPath,
         rawDir: c.rawDir,
@@ -507,16 +799,18 @@ describe('boxesCommand', () => {
         fixture: true,
         now,
         out: (l) => lines.push(l),
-        err: (l) => errs.push(l)
+        err: (l) => errs.push(l),
+        ...more
       });
+    noEntry();
     expect(await run(new Date('2026-11-01T00:00:00.000Z'))).toBe(0);
     expect(errs).toEqual([]);
     expect(lines).toContain('boxes.outside_footprint 0');
-    expect(lines.some((l) => l.startsWith('boxes.buildings 12'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('boxes.buildings 13'))).toBe(true);
     const lock = readLock(c.lockPath);
     const entry = lock.sources.find((s) => s.id === BOXES_ID)!;
     expect(entry).toMatchObject({
-      rowCount: 12,
+      rowCount: 13,
       retrievedAt: '2026-11-01T00:00:00.000Z',
       license: 'ODbL-1.0',
       label: 'Building boxes (USGS 3DEP LiDAR 2023 and Overture)',
@@ -539,11 +833,24 @@ describe('boxesCommand', () => {
     const first = readFileSync(c.lockPath, 'utf8');
     expect(await run(new Date('2026-11-02T00:00:00.000Z'))).toBe(0);
     const second = readFileSync(c.lockPath, 'utf8');
-    const mask = (s: string) => s.replaceAll(/"retrievedAt": "2026-11-0[12]T[^"]*"/g, 'R');
-    expect(second).not.toBe(first);
-    expect(mask(second)).toBe(mask(first));
+    // the same products keep the lock's day
+    expect(second).toBe(first);
+
+    // the same files whether the results were made or kept; --force makes them again
+    const keptDir = join(c.dir, 'kept');
+    for (const [more, line] of [
+      [{ keptDir }, 'boxes: 0 kept, 13 made, 0 checked again'],
+      [{ keptDir }, 'boxes: 13 kept, 0 made, 13 checked again'],
+      [{ keptDir, force: true }, 'boxes: 0 kept, 13 made, 0 checked again']
+    ] as const) {
+      lines.length = 0;
+      expect(await run(undefined, more)).toBe(0);
+      expect(lines).toContain(line);
+      expect(readFileSync(c.lockPath, 'utf8')).toBe(first);
+    }
 
     // --fixture stamps the mini fixture's fixed date (ruling F1).
+    noEntry();
     expect(await run()).toBe(0);
     const fixed = readLock(c.lockPath).sources.find((s) => s.id === BOXES_ID)!;
     expect(fixed.retrievedAt).toBe('2026-10-10T00:00:00.000Z');
@@ -562,6 +869,7 @@ describe('boxesCommand', () => {
       byName: true,
       repoRoot: process.cwd(),
       fixture: true,
+      keptDir: null,
       probe: ['bpier', 'b14', 'nope'],
       out: (l) => lines.push(l),
       err: (l) => errs.push(l)
@@ -594,6 +902,7 @@ describe('boxesCommand', () => {
       byName: true,
       repoRoot: process.cwd(),
       fixture: true,
+      keptDir: null,
       probe: [`@${f}`],
       out: (l) => lines.push(l),
       err: () => {}
@@ -614,6 +923,7 @@ describe('boxesCommand', () => {
       byName: true,
       repoRoot: process.cwd(),
       fixture: true,
+      keptDir: null,
       out: () => {},
       err: (l) => errs.push(l)
     });

@@ -23,7 +23,7 @@
       "why": "Points show their tops and little of their sides."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51742.279,30324.521],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51742.199,30324.14],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"outline":[[-10.9,-16.6],[11.15,-16.6],[11.15,-9.8],[9.9,-9.8],[9.9,-7.4],[11.15,-7.4],[11.15,16],[-10.9,16]]},{"z":9.4}]},
@@ -37,17 +37,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "a56532dd6c06b5c0ade55d56d43ded2479259b17c51a0754809dc11d5d563c9e",
-      "today": "d7209f4342d8e52103d55c79874c30682021d560532b765bc227232f1cc7d6c0",
-      "points": "18fc3bb6bae78a793cb132869568496c3d7d0889e9fddb3a20fd40b61d82c475",
+      "shape": "490e64ec13cca2060dfa28078375341072334e0b6cfdb9234faaf85a3bcf8e00",
+      "today": "9521bf1e662a3f335f0dd029ab55db88a76df3a3c8b7eaa3093c2ebc99d88d02",
+      "points": "dd48dc1af833b59e0e4ae02f156155e404af688c916ce529740b7d180bf8fbf6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 91197,
     "trees": null,
     "today": {
-      "wallM": 0.291,
+      "wallM": 0.296,
       "roofM": 0.29,
-      "triangles": 242
+      "triangles": 282
     },
     "model": {
       "wallM": 0.152,

@@ -8,6 +8,10 @@ import type { ModelFallback } from './pieces.js';
  */
 export const JUDGED_FALLBACKS: readonly ModelFallback[] = ['worse', 'score'];
 
+/** An Overture id's first 8 characters; an id made from the City's numbers, or a piece's, whole. */
+export const shortBid = (bid: string): string =>
+  /^(city|piece)-/.test(bid) ? bid : bid.slice(0, 8);
+
 /** The first of its lots and its id, so two towers on one lot have two files. */
 export const shapeFileName = (f: { lots: readonly string[]; bid: string }): string =>
   `${f.lots[0]}_${f.bid}.json`;

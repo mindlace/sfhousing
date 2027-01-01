@@ -1,7 +1,7 @@
 // What a review's packet needs of the shape files: the hashes it is held to, what the file says of
 // itself, and the neighbours' shapes that stand on the same ground, to be drawn beside this one.
 import type { Duck } from '../lib/duck.js';
-import { endsTheRun } from '../lib/towers/draw.js';
+import { endsTheRun } from '../lib/towers/made.js';
 import { shapeMesh } from '../lib/towers/join.js';
 import { reviewHashes, type ReviewHashes } from '../lib/towers/review-hashes.js';
 import { parseShapeFile, toFrame, type ShapeFile, type ShapeGuess } from '../lib/towers/shape.js';

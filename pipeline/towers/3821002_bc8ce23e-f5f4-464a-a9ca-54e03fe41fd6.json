@@ -13,7 +13,7 @@
       "why": "The points show an open screen about 3 m square around lower plant."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52547.937,25899.141],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52547.683,25899.077],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"middle, west slope","levels":[{"z":0,"outline":[[-15.2,-17.7],[0,-17.7],[0,17.7],[-15.2,17.7]]},{"z":5.45},{"z":5.85,"outline":[[-0.1,-17.7],[0,-17.7],[0,17.7],[-0.1,17.7]]}]},
@@ -27,21 +27,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "86f27e9f574c5cabcd2d5e4752b159d67f9000f28e7f6a158ee7b252f23bb545",
-      "today": "825e56b91bf5ff91df8f26b882f8d9e25433dbd3a96379bea5cd37e15ef87e70",
-      "points": "6bce55a8dac1bb61cd4132c9c85e9ddb60ace48270a7b6e2a95dbc6a1af83d1e",
+      "shape": "4d9178ca33178d07c341eea5a80fbe8c2ab2cece239997248341b5dc8230a9c9",
+      "today": "adecb82c1c2a153557490932429c0d4c0d7b5ace94d7617157df01a5abad09dc",
+      "points": "2391416036567514d33e4e7cb65cbed4bda8f85adc76f79e251e8736ce682db5",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 157014,
+    "points": 154922,
     "trees": null,
     "today": {
-      "wallM": 0.235,
-      "roofM": 0.193,
-      "triangles": 440
+      "wallM": 0.202,
+      "roofM": 0.197,
+      "triangles": 400
     },
     "model": {
-      "wallM": 0.115,
-      "roofM": 0.118,
+      "wallM": 0.117,
+      "roofM": 0.119,
       "triangles": 100
     }
   }

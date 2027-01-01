@@ -18,15 +18,15 @@
       "why": "read from the top of the points, blurred by the mast stays at the corners"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45032.7,26952.331],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[45032.7,26952.571],"angle":3.2},
   "shape": {
     "solids": [
-      {"name":"block","levels":[{"z":0,"rect":[-10.2,-14.6,11.65,14.3]},{"z":9.85}]},
-      {"name":"cornice","levels":[{"z":9.1,"rect":[-11.1,-15.4,12.3,15]},{"z":9.45}]},
-      {"name":"parapet","levels":[{"z":9.2,"outline":[[-10.5,-14.8],[11.9,-14.8],[11.9,14.6],[-10.5,14.6]],"holes":[[[-9.8,-14.1],[11.2,-14.1],[11.2,13.9],[-9.8,13.9]]]},{"z":10.6}]},
-      {"name":"skylight","box":[-0.4,-8.45,9.7,1.6,-6.75,10.9]},
-      {"name":"skylight","box":[-0.4,-1,9.7,1.6,0.7,10.9]},
-      {"name":"skylight","box":[-0.4,6.65,9.7,1.6,8.35,10.9]}
+      {"name":"block","levels":[{"z":0,"rect":[-10.2,-14.6,11.65,14.3]},{"z":9.87}]},
+      {"name":"cornice","levels":[{"z":9.12,"rect":[-11.1,-15.4,12.3,15]},{"z":9.47}]},
+      {"name":"parapet","levels":[{"z":9.22,"outline":[[-10.5,-14.8],[11.9,-14.8],[11.9,14.6],[-10.5,14.6]],"holes":[[[-9.8,-14.1],[11.2,-14.1],[11.2,13.9],[-9.8,13.9]]]},{"z":10.62}]},
+      {"name":"skylight","box":[-0.4,-8.45,9.72,1.6,-6.75,10.92]},
+      {"name":"skylight","box":[-0.4,-1,9.72,1.6,0.7,10.92]},
+      {"name":"skylight","box":[-0.4,6.65,9.72,1.6,8.35,10.92]}
     ]
   },
   "review": {
@@ -38,27 +38,27 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "a1b7d22bd311c0f08f4f34a42758a566476c160fc818834f9c9f94e051471d41",
+      "shape": "c3d5add8ee33695a64ddf21607f802fe0e746aa640ac3850ee3f1b8092b928da",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "c2ac88f0b14a1e6bdee9ef091a9728d672e3c1e457c1a28e1b4fcc39dfa4db33"
+      "points": "037d6a81ff629d03b621c7c1afef63b8bd961b2a9557eda2d4132c9c6f8a41f0"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "a1b7d22bd311c0f08f4f34a42758a566476c160fc818834f9c9f94e051471d41",
-      "today": "24f091250f96276c3949c8e0c0000242251cd06d63f8a0aa05267782d11e811c",
-      "points": "c2ac88f0b14a1e6bdee9ef091a9728d672e3c1e457c1a28e1b4fcc39dfa4db33",
+      "shape": "c3d5add8ee33695a64ddf21607f802fe0e746aa640ac3850ee3f1b8092b928da",
+      "today": "36437b325d5c76a18bb8c7b53fe1ad6db54943c131b62047b6865b70e927617d",
+      "points": "037d6a81ff629d03b621c7c1afef63b8bd961b2a9557eda2d4132c9c6f8a41f0",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 73751,
+    "points": 73888,
     "trees": null,
     "today": {
-      "wallM": 0.602,
-      "roofM": 0.258,
+      "wallM": 0.286,
+      "roofM": 0.245,
       "triangles": 12
     },
     "model": {
-      "wallM": 0.133,
+      "wallM": 0.144,
       "roofM": 0.146,
       "triangles": 108
     }

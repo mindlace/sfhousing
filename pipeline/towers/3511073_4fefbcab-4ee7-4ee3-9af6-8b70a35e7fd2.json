@@ -1,0 +1,73 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "4fefbcab-4ee7-4ee3-9af6-8b70a35e7fd2",
+  "lots": ["3511073","3511074","3511075"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "north wall of the low wing",
+      "value": "under the roof edge",
+      "why": "few points reach it; the roof edge is measured"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.4 m",
+      "why": "read from the width of the raised strip"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[50890.669,26650.817],"angle":45},
+  "replaces": [
+    {
+      "bid": "city-0008124",
+      "alsoOn": [
+        "3511001",
+        "3511003"
+      ]
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"tall wing","levels":[{"z":0,"outline":[[-15.1,-32.3],[-7.7,-32.2],[-7.7,-7.5],[0,-7.3],[0,18.6],[-15.8,17.9]]},{"z":10.46},{"z":10.46,"outline":[[-15.1,-32.3],[-7.7,-32.2],[-7.7,-7.5],[0,-7.3],[0,18.6],[-15.8,17.9]],"holes":[[[-14.7,-31.9],[-8.1,-31.8],[-8.1,-7.1],[-0.4,-6.9],[-0.4,18.2],[-15.4,17.5]]]},{"z":11.56}]},
+      {"name":"middle wing","levels":[{"z":0,"outline":[[-1,-6.6],[27.4,-5.7],[27.4,3],[-1,1.4]]},{"z":8.56},{"z":8.56,"outline":[[-1,-6.6],[27.4,-5.7],[27.4,3],[-1,1.4]],"holes":[[[-0.5,-6.2],[27,-5.3],[27,2.6],[-0.5,1]]]},{"z":9.46}]},
+      {"name":"north low wing","levels":[{"z":0,"outline":[[4,1.5],[27,2.6],[27,9.1],[4,8.2]]},{"z":5.16}]},
+      {"name":"entry strip","levels":[{"z":0,"outline":[[-0.5,1],[4.4,1],[4.4,17.2],[2.9,18.7],[-0.5,18.5]]},{"z":5.76}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The tall flat block through the lot, the lower wing to the side street and the single storey along the car park stand at the right places and heights in points and photos. Only the thin braces over the low roof are left out, and the 0.4 m shared with the neighbour's shape cannot be seen.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "fc65fb7ca89ad8d2f45734d1ed8530713e724133155e7902866836b74c44e499",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5c7577bf84c27b1bb091f7a0359e8c6173b5fbd1ee837db92b08e62bcf8013fa"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fc65fb7ca89ad8d2f45734d1ed8530713e724133155e7902866836b74c44e499",
+      "today": "ab375b8d59c3e63adb4ff5e327a705a241297affbde1d112fdb9d3bea0d94399",
+      "points": "5c7577bf84c27b1bb091f7a0359e8c6173b5fbd1ee837db92b08e62bcf8013fa",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 86183,
+    "trees": null,
+    "today": {
+      "wallM": 0.217,
+      "roofM": 0.44,
+      "triangles": 286
+    },
+    "model": {
+      "wallM": 0.149,
+      "roofM": 0.139,
+      "triangles": 104
+    }
+  }
+}

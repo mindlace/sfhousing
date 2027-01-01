@@ -4,7 +4,8 @@
   "lots": ["3754007","3754068"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
@@ -18,16 +19,16 @@
       "why": "The points show its top and only part of its face"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51951.061,27079.952],"angle":44.7},
+  "frame": {"crs":"EPSG:7131","origin":[51952.301,27079.632],"angle":44.7},
   "shape": {
     "solids": [
-      {"name":"roof","levels":[{"z":0,"outline":[[-17,-4.9],[17.4,-4.9],[17.4,5.2],[-17,5.2]]},{"z":11.8,"outline":[[-17,-4.9],[17.4,-4.9],[17.4,5.2],[-17,5.2]]},{"z":12.15,"outline":[[-16.6,-3.5],[15.5,-3.5],[15.5,4.4],[-16.6,4.4]]},{"z":12.5,"outline":[[-15.5,-2.5],[13.8,-2.5],[13.8,3.4],[-15.5,3.4]]},{"z":12.73,"outline":[[-13.8,-1.6],[12.5,-1.6],[12.5,2.5],[-13.8,2.5]]},{"z":12.9,"outline":[[-12.7,-0.3],[11.3,-0.3],[11.3,0.9],[-12.7,0.9]]}]},
-      {"name":"west deck","box":[-18.7,-5,0,-16.8,5.2,12.53]},
+      {"name":"roof","levels":[{"z":0,"outline":[[-17,-4.9],[17.4,-4.9],[17.4,6.2],[-17,6.2]]},{"z":11.8,"outline":[[-17,-4.9],[17.4,-4.9],[17.4,6.2],[-17,6.2]]},{"z":12.15,"outline":[[-16.6,-3.5],[15.5,-3.5],[15.5,4.4],[-16.6,4.4]]},{"z":12.5,"outline":[[-15.5,-2.5],[13.8,-2.5],[13.8,3.4],[-15.5,3.4]]},{"z":12.73,"outline":[[-13.8,-1.6],[12.5,-1.6],[12.5,2.5],[-13.8,2.5]]},{"z":12.9,"outline":[[-12.7,-0.3],[11.3,-0.3],[11.3,0.9],[-12.7,0.9]]}]},
+      {"name":"west deck","box":[-18.7,-5,0,-16.8,6.2,12.53]},
       {"name":"southwest deck","box":[-16.9,-5,0,-7,-2.9,12.53]},
-      {"name":"west parapet","box":[-18.9,-5.2,0,-18.5,5.2,13.7]},
+      {"name":"west parapet","box":[-18.9,-5.2,0,-18.5,6.2,13.7]},
       {"name":"south parapet","box":[-18.7,-5.2,0,17.4,-4.8,12.65]},
-      {"name":"front wall","box":[17.3,-5.2,0,17.75,5.2,13]},
-      {"name":"cornice","box":[17.6,-5.2,12,18.3,5.2,12.55]},
+      {"name":"front wall","box":[17.3,-5.2,0,17.75,6.2,13]},
+      {"name":"cornice","box":[17.6,-5.2,12,18.3,6.2,12.55]},
       {"name":"north skylight 1","levels":[{"z":11,"outline":[[-10.8,2.2],[-8.5,2.2],[-8.5,4.2],[-10.8,4.2]]},{"z":12.5,"outline":[[-10.8,2.2],[-8.5,2.2],[-8.5,4.2],[-10.8,4.2]]},{"z":13.02,"outline":[[-10.8,2.2],[-8.5,2.2],[-8.5,2.3000000000000003],[-10.8,2.3000000000000003]]}]},
       {"name":"south skylight 1","levels":[{"z":11,"outline":[[-10.8,-2.8],[-8.5,-2.8],[-8.5,-1.1],[-10.8,-1.1]]},{"z":12.62,"outline":[[-10.8,-2.8],[-8.5,-2.8],[-8.5,-1.1],[-10.8,-1.1]]},{"z":13.1,"outline":[[-10.8,-1.2000000000000002],[-8.5,-1.2000000000000002],[-8.5,-1.1],[-10.8,-1.1]]}]},
       {"name":"north skylight 2","levels":[{"z":11,"outline":[[-4.8,2.2],[-2.3,2.2],[-2.3,4.2],[-4.8,4.2]]},{"z":12.5,"outline":[[-4.8,2.2],[-2.3,2.2],[-2.3,4.2],[-4.8,4.2]]},{"z":13.02,"outline":[[-4.8,2.2],[-2.3,2.2],[-2.3,2.3000000000000003],[-4.8,2.3000000000000003]]}]},
@@ -38,23 +39,52 @@
       {"name":"south skylight 4","levels":[{"z":11,"outline":[[8.7,-2.2],[11.3,-2.2],[11.3,-0.3],[8.7,-0.3]]},{"z":12.73,"outline":[[8.7,-2.2],[11.3,-2.2],[11.3,-0.3],[8.7,-0.3]]},{"z":13.13,"outline":[[8.7,-0.4],[11.3,-0.4],[11.3,-0.3],[8.7,-0.3]]}]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The long block with its low hipped roof, skylights, street parapet and cornice is as in the points and photos, where today's roof has false lumps at both ends. Patch 1 is the parapet and roof edge of the taller building next door on the north, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 15.5,
+        "bounds": [
+          -16.31,
+          6,
+          -5.56,
+          7.25
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.87
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "672351bbb825ba222ef513fe43b93d1f84709515760d52596efe52abfff4b3ee",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "8e9b9c680c6d7e0c1ae960ff586f369023e67ab24f50436f2cce8b44112d3cd3"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "13f5cc835e35d874ff7e76ae7cef7c51dbf04edc3e162c4432c0ddf8a61e4143",
-      "today": "aa7de8d2f99e95cae4a040721a9549ff6b053dc1967f004b1cbb97352879469c",
-      "points": "d8e8dce5d63b4cbc534244c26c8dacae8def20636bb4ae5905ac07934343a649",
+      "shape": "672351bbb825ba222ef513fe43b93d1f84709515760d52596efe52abfff4b3ee",
+      "today": "2837fc8833a9e5c116b26f2665aedaf15c290b653133dfa4d272eca51cc44897",
+      "points": "8e9b9c680c6d7e0c1ae960ff586f369023e67ab24f50436f2cce8b44112d3cd3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 29632,
+    "points": 37119,
     "trees": null,
     "today": {
-      "wallM": 0.342,
-      "roofM": 0.153,
-      "triangles": 282
+      "wallM": 0.294,
+      "roofM": 0.519,
+      "triangles": 384
     },
     "model": {
-      "wallM": 0.262,
-      "roofM": 0.137,
+      "wallM": 0.309,
+      "roofM": 0.626,
       "triangles": 328
     }
   }

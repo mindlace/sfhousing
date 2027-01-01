@@ -19,7 +19,12 @@
       "why": "only their outer ends show"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[47098.435,26511.876],"angle":6.1},
+  "frame": {"crs":"EPSG:7131","origin":[47099.14,26511.459],"angle":6.1},
+  "replaces": [
+    {
+      "bid": "city-0157915"
+    }
+  ],
   "shape": {
     "solids": [
       {"name":"west pavilion","levels":[{"z":0,"outline":[[-34.48,-16.75],[-27.62,-16.75],[-25.6,-14.73],[-25.6,3.65],[-36.5,3.65],[-36.5,-14.73]]},{"z":1.3,"outline":[[-34.48,-16.75],[-27.62,-16.75],[-25.6,-14.73],[-25.6,3.65],[-36.5,3.65],[-36.5,-14.73]]},{"z":2.5,"outline":[[-34.04,-16.05],[-28.06,-16.05],[-26.3,-14.29],[-26.3,2.95],[-35.8,2.95],[-35.8,-14.29]]},{"z":3.35,"outline":[[-33.51,-15.2],[-28.59,-15.2],[-27.15,-13.76],[-27.15,2.1],[-34.95,2.1],[-34.95,-13.76]]},{"z":4.25,"outline":[[-32.59,-13.75],[-29.51,-13.75],[-28.6,-12.84],[-28.6,0.65],[-33.5,0.65],[-33.5,-12.84]]},{"z":5.35,"outline":[[-31.08,-11.35],[-31.02,-11.35],[-31,-11.33],[-31,-1.75],[-31.1,-1.75],[-31.1,-11.33]]}]},
@@ -54,52 +59,52 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The glass dome with its spire, the ring roof, the curved wings with their small pyramids, the porch and the rear greenhouses are plainly the building, where today's shape is flat blocks. The patch is a tree; under it a porch of about 2 m at the north-west corner, seen in the 2025 photo, is left out, too small to matter.",
+    "date": "2026-12-30",
+    "why": "The Conservatory of Flowers is all there: the dome and spire, the curved wings with their small pyramids, the entrance and the greenhouses behind. Patch 1 is a tree; under it only a porch of about 2 m at the back northwest corner is left out, which the photo of 2025 shows.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 16.25,
+        "areaM2": 14.69,
         "bounds": [
-          -37.9,
-          -1.87,
-          -34.94,
-          4.04
+          -38.03,
+          -1.45,
+          -35.03,
+          4.05
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "37b0410a87a99871e49725540c03f1a8dcab7f0c3fb9b04128ccff7b91b828d9",
+      "shape": "e24d3a5b7bc4ed497dacd5aa9b237abc71dcd5f0b44199782695baca6f268956",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a0f9905ffa66b0e146b7da57b80798bc9ce1d66d2877b2e8d76a655ce294ee0b"
+      "points": "b523b16034233df9cc7b8979b28923392392389cf2377527a9ff93557e1cd1e7"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "37b0410a87a99871e49725540c03f1a8dcab7f0c3fb9b04128ccff7b91b828d9",
-      "today": "6d235533ace6259f239f982275b00efd68258eb700eb58d717c2859a953b1cf9",
-      "points": "a0f9905ffa66b0e146b7da57b80798bc9ce1d66d2877b2e8d76a655ce294ee0b",
-      "trees": "bb3c033c23c930d06ccb17ba3d713c0172ea4a34b746c11084e144b668b14b36"
+      "shape": "e24d3a5b7bc4ed497dacd5aa9b237abc71dcd5f0b44199782695baca6f268956",
+      "today": "4e931e17d4e313f3921ee193f548bff1533c069f658b57355cb88f037eb355da",
+      "points": "b523b16034233df9cc7b8979b28923392392389cf2377527a9ff93557e1cd1e7",
+      "trees": "cd794528db7f3226723bc85baea0272135dbf8937722cf45c76d148410e845ca"
     },
-    "points": 217766,
+    "points": 216986,
     "trees": {
       "places": 1,
-      "points": 2251
+      "points": 2025
     },
     "today": {
-      "wallM": 0.645,
-      "roofM": 0.972,
-      "triangles": 570
+      "wallM": 0.638,
+      "roofM": 0.968,
+      "triangles": 576
     },
     "model": {
-      "wallM": 0.148,
-      "roofM": 0.119,
+      "wallM": 0.151,
+      "roofM": 0.14,
       "triangles": 976
     }
   }

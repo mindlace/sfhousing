@@ -18,7 +18,7 @@
       "why": "the points and the aerial show eight sloped skylights 0.3 to 0.8 m high; the slope is too small to draw"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52130.779,27233.456],"angle":-44.7},
+  "frame": {"crs":"EPSG:7131","origin":[52132.245,27232.955],"angle":-44.7},
   "shape": {
     "solids": [
       {"name":"main hall","levels":[{"z":0,"outline":[[-12.35,-6.3],[7,-6.3],[7,12.8],[-12.35,12.8]]},{"z":5.4},{"z":6.1,"outline":[[-12.35,-6.3],[7,-6.3],[7,-6.2],[-12.35,-6.2]]}]},
@@ -39,52 +39,52 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The three roof levels, the higher street side and the skylights are as in the photo and points, and cleaner than today's shape. Patch 1 is the tree over the rear wing; the street wall stands about 0.6 m out, at the roof's edge, which is small.",
+    "date": "2026-12-31",
+    "why": "The higher front part along the street, the lower main roof with its skylights and the lower rear wing are all in place and unchanged in 2025. Patch 1 is the tree that hangs over the rear wing, whose south wall agrees with the photo where it can be seen.",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 28.81,
+        "areaM2": 27.19,
         "bounds": [
-          -6.12,
-          -13.94,
-          2.88,
-          -10.19
+          -5.64,
+          -13.86,
+          2.86,
+          -10.11
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "15b40982f0c975cf718f7096541ef07ae91a2cb428a250d99d36f5c9b0ef6998",
+      "shape": "caa1b84b79ddd135c8f9d25c6f5d2edeb370134121b247c8378cbf97e6a92fba",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "e38b0dcdd6ed8c39d29b2a026c9b6dd28e9af9d9f61aaf1845ff573acc9ddf48"
+      "points": "5ca0a73f67f6760a358fd970481352f2a54f35227ef79fa28084a59d64bad07d"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "15b40982f0c975cf718f7096541ef07ae91a2cb428a250d99d36f5c9b0ef6998",
-      "today": "6a60b964e7bf51eebf6b0754d69436cf6958200b1991d2cb9c838591d346f599",
-      "points": "e38b0dcdd6ed8c39d29b2a026c9b6dd28e9af9d9f61aaf1845ff573acc9ddf48",
-      "trees": "52590418b378e9cb872e4735e4899d50a7792b38c6fcd37dbb58f86e67a38090"
+      "shape": "caa1b84b79ddd135c8f9d25c6f5d2edeb370134121b247c8378cbf97e6a92fba",
+      "today": "7f584108b8b2e9f9f3e7d19b547e8f0c768bba3c29c36915862c66bb1c571d80",
+      "points": "5ca0a73f67f6760a358fd970481352f2a54f35227ef79fa28084a59d64bad07d",
+      "trees": "e21eac3d6d5bc5aeac4806c031bbfa26049413b1dcbf3a89380472c39c664869"
     },
-    "points": 60713,
+    "points": 61710,
     "trees": {
       "places": 1,
-      "points": 4790
+      "points": 4549
     },
     "today": {
-      "wallM": 0.367,
-      "roofM": 0.233,
-      "triangles": 416
+      "wallM": 0.331,
+      "roofM": 0.249,
+      "triangles": 364
     },
     "model": {
-      "wallM": 0.302,
-      "roofM": 0.218,
+      "wallM": 0.31,
+      "roofM": 0.269,
       "triangles": 192
     }
   }

@@ -18,7 +18,7 @@
       "why": "Only its low edge, at about 3 m, shows past the deck."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53169.749,24226.406],"angle":-11},
+  "frame": {"crs":"EPSG:7131","origin":[53169.749,24226.646],"angle":-11},
   "shape": {
     "solids": [
       {"name":"shed","levels":[{"z":0,"outline":[[-29.8,-5.95],[28.1,-9.8],[29,5.95],[-28.9,10.05]]},{"z":2.8},{"z":3.5,"outline":[[-26.8,1.8],[25.8,-1.75],[25.8,-1.65],[-26.8,1.9]]}]}
@@ -62,24 +62,24 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "6b02a70701bd0d973d59905974dc6a22c9659aece080a084c44c32a3c6c4aec0",
+      "shape": "523e908481092548adc148e8054505c91cb23e70ad5cdf1ad162ca15bdf988f5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0e52a9fef8aae192970e391716fbd4d25f742491aa4bb6203194d051b5cbd5e4"
+      "points": "48c2ff1aca09639a030b6b90b79f7692c56a64c956742fcb7040d6c8dfbc5e20"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6b02a70701bd0d973d59905974dc6a22c9659aece080a084c44c32a3c6c4aec0",
-      "today": "e224ffc2604ff9fb99aaf521342ab971dd6eec5b2bca5995b8e5852d71c73ceb",
-      "points": "0e52a9fef8aae192970e391716fbd4d25f742491aa4bb6203194d051b5cbd5e4",
+      "shape": "523e908481092548adc148e8054505c91cb23e70ad5cdf1ad162ca15bdf988f5",
+      "today": "4d5f2f3444c03ec7b05a01c290598aa6f352c7fee22f4900d00717539177e43f",
+      "points": "48c2ff1aca09639a030b6b90b79f7692c56a64c956742fcb7040d6c8dfbc5e20",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 70615,
+    "points": 70501,
     "trees": null,
     "today": {
-      "wallM": 0.335,
-      "roofM": 0.42,
-      "triangles": 134
+      "wallM": 0.336,
+      "roofM": 0.399,
+      "triangles": 148
     },
     "model": {
       "wallM": 5,

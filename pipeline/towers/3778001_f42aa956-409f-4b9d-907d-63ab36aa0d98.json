@@ -4,16 +4,22 @@
   "lots": ["3778001","3778001F"],
   "sources": [
     "LiDAR",
-    "City and County of San Francisco aerial, 2023"
+    "City and County of San Francisco aerial, 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
       "what": "cornice underside",
       "value": "12.5 m",
       "why": "the wall points under it stop at 12.4 m; its underside is not seen"
+    },
+    {
+      "what": "thickness of the dock canopy and the awning",
+      "value": "0.4 m",
+      "why": "the points show their tops only"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52376.177,27047.122],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52377.712,27046.673],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"block","levels":[{"z":0,"rect":[-15.9,-15.9,16.1,16.2]},{"z":13},{"z":13.4,"rect":[-2,-15.9,16.1,16.2]}]},
@@ -22,27 +28,49 @@
       {"name":"parapet east","box":[15.5,-15.9,0,16.1,16.2,14.8]},
       {"name":"parapet north","box":[-15.9,15.6,0,16.1,16.2,14.6]},
       {"name":"cornice east","box":[16,-15.9,12.5,16.8,16.8,14.1]},
-      {"name":"cornice north","box":[-15.9,16.1,12.5,16.8,16.8,14.1]}
+      {"name":"cornice north","box":[-15.9,16.1,12.5,16.8,16.8,14.1]},
+      {"name":"back wing","levels":[{"z":0,"rect":[-15.9,-21.2,11,-15.5]},{"z":4.55},{"z":5.35,"rect":[-15.9,-15.6,11,-15.5]}]},
+      {"name":"terrace deck","box":[-12.1,-21.2,0,-4.1,-15.5,5.5]},
+      {"name":"terrace roof","box":[-12.1,-18,0,-4.1,-15.5,8.4]},
+      {"name":"terrace wall west","box":[-12.1,-21.2,5,-11.7,-17.9,8.1]},
+      {"name":"terrace wall east","box":[-4.5,-21.2,5,-4.1,-17.9,8.1]},
+      {"name":"terrace wall south","box":[-12.1,-21.2,5,-4.1,-20.8,8]},
+      {"name":"dock canopy","box":[5.4,-23.8,2.5,10.7,-21,2.9]},
+      {"name":"awning","box":[-0.6,-22.2,2.7,5.5,-21,3.1]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The box with its parapets and street cornice, the low rear wing with the walled box on its roof and the dock canopy all match the points and both photos; the red along two sides is trees. Today's shape cuts a false bay into the rear.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "680cf38fdd9e330be80382611f425ac8eda7e9b0cd5e0eb5155bb0115d788a81",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "2ff793061856e8071c60aee2cd3668586fd7b5bd075ee5e2f75cbcd93d387e75"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "a45da08c946cb22d563dfef590006ea4aee4a3ebf0020b869a0bbe72b4954998",
-      "today": "3ff1c9fd653606e74b66b9aee27995ed8d1b1ef256c27f249a3b9d42405c219b",
-      "points": "ae6d791e2a1777f82ca6d932985771412c69a25c38d0101ec4caf30d3fd7174d",
+      "shape": "680cf38fdd9e330be80382611f425ac8eda7e9b0cd5e0eb5155bb0115d788a81",
+      "today": "23c3b3727d5736a51641249f1e20436df25a8bb11f8077bb1e1715b022fb2fb4",
+      "points": "2ff793061856e8071c60aee2cd3668586fd7b5bd075ee5e2f75cbcd93d387e75",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 82942,
+    "points": 93652,
     "trees": null,
     "today": {
-      "wallM": 0.326,
-      "roofM": 0.252,
-      "triangles": 80
+      "wallM": 0.367,
+      "roofM": 0.176,
+      "triangles": 294
     },
     "model": {
-      "wallM": 0.276,
-      "roofM": 0.144,
-      "triangles": 76
+      "wallM": 0.266,
+      "roofM": 0.128,
+      "triangles": 168
     }
   }
 }

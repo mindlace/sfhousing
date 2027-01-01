@@ -23,7 +23,7 @@
       "why": "the points show the flights and side walls, not the space under them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45774.593,29578.587],"angle":-43.4},
+  "frame": {"crs":"EPSG:7131","origin":[45774.797,29578.772],"angle":-43.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-14.9,-8.3,15.1,8.3]},{"z":7.13},{"z":7.13,"rect":[-14.9,-9.8,15.1,9.8]},{"z":7.43},{"z":12.52,"rect":[-14.9,-0.05,15.1,0.05]}]},
@@ -52,28 +52,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "5ba9cf53215129bf07a49132fc51637833108562651489c8c506f49d97cb5040",
+      "shape": "7b94e1a320cf877ee3395ecf5934c1689f647b32167e992ee7d42424c29b04a5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "eed4e17f3fcc5df9b3b199ca0db425836b321f355dca9b2de6343143a9fd40ad"
+      "points": "2532b2d846d3ae2efbef91ec965ed1edea65606bd02700632e50dbe44b228151"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "5ba9cf53215129bf07a49132fc51637833108562651489c8c506f49d97cb5040",
-      "today": "4fae954a2b93e59b29c3c19fd828e0699a9456adae3ae2409f32a99b9286b3a2",
-      "points": "eed4e17f3fcc5df9b3b199ca0db425836b321f355dca9b2de6343143a9fd40ad",
+      "shape": "7b94e1a320cf877ee3395ecf5934c1689f647b32167e992ee7d42424c29b04a5",
+      "today": "502b6e16dfba72b3f10627761bcfce40ba5f080101ca000cb5c13089e3c7d644",
+      "points": "2532b2d846d3ae2efbef91ec965ed1edea65606bd02700632e50dbe44b228151",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 88473,
+    "points": 88168,
     "trees": null,
     "today": {
-      "wallM": 0.343,
-      "roofM": 0.087,
-      "triangles": 322
+      "wallM": 0.313,
+      "roofM": 0.082,
+      "triangles": 340
     },
     "model": {
       "wallM": 0.376,
-      "roofM": 0.073,
+      "roofM": 0.072,
       "triangles": 404
     }
   }

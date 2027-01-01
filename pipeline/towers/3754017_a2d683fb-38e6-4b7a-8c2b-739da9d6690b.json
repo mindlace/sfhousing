@@ -18,7 +18,7 @@
       "why": "the open steel frame under the panels is drawn as a few posts"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51868.42,26891.851],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51869.084,26891.641],"angle":44.9},
   "shape": {
     "solids": [
       {"name":"east part","levels":[{"z":0,"rect":[18,-15.1,41.5,15.7],"holes":[[[25.9,-14.4],[33.6,-14.4],[33.6,-6.4],[25.9,-6.4]]]},{"z":4.55}]},
@@ -45,67 +45,34 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The bowed roof with its lower side roofs, the low rear part with its small gable and the two angled roof signs all match the points and photos; today's shape has no signs and a rear part that is too high. Patch 1 is a street tree and patch 2 is equipment in the sunken roof well; the signs' open trusses are left out, which is minor.",
+    "date": "2026-12-30",
+    "why": "The raised curved roof with its side slopes, the lower north-east part with the small gabled hall and the two billboards on the roof are all in both photos and at the points' heights. What is left out is the open steel lattice behind the signs and small roof units.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 26.69,
-        "bounds": [
-          25.99,
-          -17.54,
-          35.24,
-          -14.29
-        ],
-        "named": {
-          "share": 1,
-          "what": "tree"
-        }
-      }
-    ],
-    "unexplained": [
-      {
-        "kind": "missing",
-        "areaM2": 8.5,
-        "bounds": [
-          28.16,
-          -13.29,
-          31.24,
-          -10.54
-        ],
-        "named": {
-          "share": 0.94,
-          "what": "roof"
-        }
-      }
-    ],
+    "excused": [],
+    "unexplained": [],
     "hashes": {
-      "shape": "19eb79d7eb3d96f1b3b4d0043b6920bb3b539124888c0418122df91245a0889b",
+      "shape": "5ec8fc43edb35e5d6c1c2dbde68432a818d328fdbbdf6e44c38932e7e2d7c8d3",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "eceda942158cbc2464fd53de6bd698fc27a3f8a3e3297a6ff8cc0c4348c6c9a5"
+      "points": "8670e31b75ec726de6ea2e3f690e512544921d54798b718772c39ab86433065f"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "19eb79d7eb3d96f1b3b4d0043b6920bb3b539124888c0418122df91245a0889b",
-      "today": "15afc644d9c75e1574faaa2a7edb5bd5ded9f57b834f290a6ca1c46ba0383ed1",
-      "points": "eceda942158cbc2464fd53de6bd698fc27a3f8a3e3297a6ff8cc0c4348c6c9a5",
-      "trees": "6641427746ecd47c0bbfc89cf207adf20cd738c02a1d3b6497a1665a40f9b381"
+      "shape": "5ec8fc43edb35e5d6c1c2dbde68432a818d328fdbbdf6e44c38932e7e2d7c8d3",
+      "today": "e015da364497a747af7bbb9a7267170d9e847ce85cd28c9463d3a69ffd5faf8c",
+      "points": "8670e31b75ec726de6ea2e3f690e512544921d54798b718772c39ab86433065f",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 184940,
-    "trees": {
-      "places": 1,
-      "points": 4205
-    },
+    "points": 182897,
+    "trees": null,
     "today": {
-      "wallM": 1.834,
-      "roofM": 1.044,
-      "triangles": 788
+      "wallM": 1.881,
+      "roofM": 1.056,
+      "triangles": 864
     },
     "model": {
-      "wallM": 0.469,
-      "roofM": 0.322,
+      "wallM": 0.478,
+      "roofM": 0.313,
       "triangles": 368
     }
   }

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   mkdirSync,
@@ -18,6 +19,7 @@ import { canonicalJson, rawPath, readLock, writeLock, type LockEntry } from '../
 import { frontFromBlobs } from '../lib/front-kit/blob';
 import { wholeOf } from '../lib/front-kit/join';
 import { FRONTS_FILES, FRONTS_ID } from '../lib/fronts/artifact';
+import { OUTLINES_FILES, OUTLINES_ID } from '../lib/outlines/artifact';
 import { solidEdgeUse } from '../../src/lib/solids/piece';
 import { storeDerivedFile } from '../lib/raw';
 import { ROOF_FITS_ID, roofFitsInputsOf, roofFitsUpstreamVersion } from '../lib/roofs/artifact';
@@ -47,14 +49,17 @@ import {
   type Verdict
 } from '../lib/towers/shape';
 import { replacedBy, siteOf, todayPieces } from '../lib/towers/site';
+import { shapesHash } from '../lib/towers/shapes-hash';
 import { solidsCodeHash } from '../lib/version';
+import { boxesCommand } from '../steps/boxes';
 import { loadRenderBoxes } from '../steps/render-boxes';
 import {
   holedRepairLines,
   loadSolidsDb,
   roofFitsProblem,
   solidsCommand,
-  type SolidsCommandOpts
+  type SolidsCommandOpts,
+  type SolidsWorkCode
 } from '../steps/solids';
 import { solidsReusing } from '../steps/solids-reuse';
 import { STRUCTURES } from '../structures';
@@ -69,7 +74,10 @@ interface Copy {
   rawDir: string;
   byName: true;
   repoRoot: string;
+  /** For a copy whose repository root holds no code. */
+  code?: SolidsWorkCode;
 }
+const NO_CODE: SolidsWorkCode = { today: 'none', models: 'none' };
 
 /**
  * A copy of the mini fixture's lock and raw files, without any building-solids entry, and
@@ -110,7 +118,7 @@ function committedCopy(sample: boolean): Copy {
     homepage: 'https://example.org'
   };
   writeLock(lockPath, { sources: [...lock.sources, fits] });
-  return { ...d, lockPath, repoRoot: d.dir };
+  return { ...d, lockPath, repoRoot: d.dir, code: NO_CODE };
 }
 
 function withoutBoxes(c: Copy): Copy {
@@ -258,7 +266,8 @@ describe('solids command on a copy of the mini fixture', () => {
       'stage1_triangles',
       'replaced',
       'vertices',
-      'indices'
+      'indices',
+      'mesh'
     ]);
     expect(await cols(SOLIDS_FILES.fronts)).toEqual([
       'parcel_id',
@@ -295,6 +304,16 @@ describe('solids command on a copy of the mini fixture', () => {
        ) WHERE pos <> want`
     );
     expect(unordered).toBe(0);
+  });
+
+  it('names each piece by its mesh: the sha256 of its vertices, then its indices', async () => {
+    const rows = await db.all<{ vertices: Uint8Array; indices: Uint8Array; mesh: string }>(
+      `SELECT vertices, indices, mesh
+       FROM read_parquet(${q(fileOf(c, solidsEntry(c), SOLIDS_FILES.pieces))})`
+    );
+    expect(rows.length).toBeGreaterThan(10);
+    for (const { vertices, indices, mesh } of rows)
+      expect(mesh).toBe(createHash('sha256').update(vertices).update(indices).digest('hex'));
   });
 
   it('draws b14 from its shape, bpier on no lot and b06 closed round its courtyard', async () => {
@@ -406,7 +425,8 @@ describe('solids command on a copy of the mini fixture', () => {
     const inputs = solidsInputsOf(
       readLock(d.lockPath),
       readLock(join(MINI, 'lidar.lock.json')),
-      await solidsCodeHash(d.dir)
+      await solidsCodeHash(d.dir),
+      shapesHash(readShapeFiles(join(MINI, 'towers')))
     );
     const text = canonicalJson(inputs) + '\n';
     const key = boxesKey(inputs);
@@ -876,7 +896,9 @@ describe('hand-made towers', () => {
           ...was,
           ...{ replaced: true, triangles: 0, open_edges: 0, outside_vertices: 0 },
           ...{ fallback: null, fit_fallback: null },
-          ...{ vertices: expect.anything(), indices: expect.anything() }
+          ...{ vertices: expect.anything(), indices: expect.anything() },
+          // of no bytes
+          mesh: createHash('sha256').digest('hex')
         }
       ]);
       const [row] = own(rows, 'b13');
@@ -965,6 +987,52 @@ describe('hand-made towers', () => {
       )[0].method;
     expect(await said('owner')).toBe('modelled');
     expect(await said('agent')).not.toBe('modelled');
+  });
+
+  describe("the note of an owner's draw that lapsed", () => {
+    const LAPSED =
+      '3512014_b14.json: draw by the owner, and changed since: the comparison keeps ' +
+      "today's shape until the owner has reviewed it again";
+    const old = '0'.repeat(64);
+    /** What `solids` says and draws of the tower with that `draw`, its comparison lost or won. */
+    async function said(
+      by: 'owner' | 'agent',
+      lapsed: Partial<ShapeReview['hashes']>,
+      closer: 'today' | 'model'
+    ) {
+      const file = await tower();
+      if (closer === 'today') file.comparison!.model = file.comparison!.today;
+      const now = reviewHashes(mini, file, await siteOf(city, 'b14'));
+      const held = review('draw', { by, hashes: { ...now, ...lapsed } });
+      const { code, out, buildings } = await solidsWith([{ ...file, review: held }]);
+      expect(code).toBe(0);
+      return {
+        notes: out.filter((line) => line.includes('changed since')),
+        reason: own(buildings, 'b14')[0].model_reason
+      };
+    }
+
+    it.each(['shape', 'outside', 'points'] as const)(
+      'names the tower when the comparison keeps it off and its hash of %s is old',
+      async (of) => {
+        expect(await said('owner', { [of]: old }, 'today')).toEqual({
+          notes: [LAPSED],
+          reason: 'score'
+        });
+      }
+    );
+
+    it('is not there when the comparison draws the model anyway', async () => {
+      expect(await said('owner', { points: old }, 'model')).toEqual({ notes: [], reason: null });
+    });
+
+    it("is not there for an agent's", async () => {
+      expect(await said('agent', { points: old }, 'today')).toEqual({ notes: [], reason: 'score' });
+    });
+
+    it('is not there while the draw is in date', async () => {
+      expect(await said('owner', {}, 'today')).toEqual({ notes: [], reason: null });
+    });
   });
 
   it('stops on a comparison that is old or not there, naming the tower and the command', async () => {
@@ -1145,6 +1213,138 @@ describe('hand-made towers', () => {
       const over = { ...failing(error), err: (line: string) => said.push(line) };
       await expect(solidsWith(files, over)).rejects.toBe(error);
       expect(said).toEqual(['3512010_b10.json: the run stopped while this tower was modelled']);
+    });
+  });
+
+  describe('a city that changed', () => {
+    let n: number;
+    beforeAll(() => {
+      n = beforeBuildings.length;
+    });
+    /** A copy of the mini and a folder of its own for what is kept. */
+    function start() {
+      const c = miniCopy();
+      withoutEntry(c, FRONTS_ID);
+      const shapesDir = join(c.dir, 'towers');
+      /** One run with those files, held to a run that finds nothing kept. */
+      async function run(files: ShapeFile[] = []) {
+        rmSync(shapesDir, { recursive: true, force: true });
+        mkdirSync(shapesDir);
+        for (const f of files) writeFileSync(join(shapesDir, shapeFileName(f)), formatShapeFile(f));
+        const once = async (keptDir: string) => {
+          const said: string[] = [];
+          const opts = { ...c, fixture: true, shapesDir, keptDir };
+          const say = (l: string) => said.push(l);
+          expect([await solidsCommand({ ...opts, out: say, err: say }), said]).toEqual([
+            0,
+            expect.anything()
+          ]);
+          return { said, entry: solidsEntry(c) };
+        };
+        const alone = await once(mkdtempSync(join(c.dir, 'nothing-')));
+        const { said, entry } = await once(join(c.dir, 'kept'));
+        expect(entry.files).toEqual(alone.entry.files);
+        const buildings = await db.all<Row>(
+          `SELECT * FROM read_parquet(${q(fileOf(c, entry, SOLIDS_FILES.buildings))})`
+        );
+        const made = said.filter((l) => /^solids(-models)?: /.test(l));
+        return { made, entry, shas: shas(c), buildings };
+      }
+      return { c, run };
+    }
+    const line = (step: string, kept: number, made: number) =>
+      `${step}: ${kept} kept, ${made} made, ${kept} checked again`;
+
+    it('makes an outline cut, two joined, and not the one removed', async () => {
+      const { c, run } = start();
+      const first = await run();
+      expect(first.made).toEqual([line('solids', 0, n)]);
+
+      // cut b04 to its west half, join b13 to b02, take b01 out; then the boxes of what is left
+      const entryOf = (id: string) => readLock(c.lockPath).sources.find((s) => s.id === id)!;
+      const table = fileOf(c, entryOf(OUTLINES_ID), OUTLINES_FILES.outlines);
+      const edited = join(c.dir, 'outlines.parquet');
+      await city.run(`CREATE TEMP TABLE edited AS SELECT * FROM read_parquet(${q(table)})`);
+      const shape = (bid: string) =>
+        `(SELECT ST_GeomFromWKB(geom) FROM read_parquet(${q(table)}) WHERE bid = '${bid}')`;
+      await city.run(`UPDATE edited SET geom = (
+        SELECT ST_AsWKB(ST_Intersection(g, ST_MakeEnvelope(ST_XMin(g), ST_YMin(g),
+          (ST_XMin(g) + ST_XMax(g)) / 2, ST_YMax(g))))::BLOB FROM (SELECT ${shape('b04')} AS g)
+        ) WHERE bid = 'b04'`);
+      await city.run(`UPDATE edited SET geom = (
+        SELECT ST_AsWKB(ST_Multi(ST_Union(${shape('b02')}, ${shape('b13')})))::BLOB
+        ) WHERE bid = 'b02'`);
+      await city.run("UPDATE edited SET source = 'none', geom = NULL WHERE bid IN ('b01', 'b13')");
+      await city.run(`COPY (SELECT * FROM edited ORDER BY bid) TO ${q(edited)} (FORMAT parquet)`);
+      await city.run('DROP TABLE edited');
+      const stored = await storeDerivedFile(c.rawDir, true, OUTLINES_FILES.outlines, edited);
+      const lock = readLock(c.lockPath);
+      const outlines = lock.sources.find((s) => s.id === OUTLINES_ID)!;
+      outlines.files = outlines.files.map((f) => (f.name === stored.name ? stored : f));
+      writeLock(c.lockPath, lock);
+      const said: string[] = [];
+      const say = (l: string) => said.push(l);
+      const lidarLockPath = join(MINI, 'lidar.lock.json');
+      const boxes = { ...c, code: undefined, lidarLockPath, fixture: true, keptDir: null };
+      expect([await boxesCommand({ ...boxes, out: say, err: say }), said]).toEqual([
+        0,
+        expect.anything()
+      ]);
+
+      const second = await run();
+      expect(second.made).toEqual([line('solids', n - 4, 2)]);
+      const bids = second.buildings.map((b) => b.bid);
+      expect(bids).toHaveLength(n - 2);
+      expect(bids).not.toContain('b01');
+      expect(second.shas).not.toEqual(first.shas);
+    });
+
+    it('makes one model that is added, and nothing when it goes', async () => {
+      const { run } = start();
+      const first = await run();
+      const added = await run([await tower(replacing)]);
+      expect(added.made).toEqual([
+        line('solids', 2, 0),
+        line('solids-models', 0, 1),
+        line('solids', n, 0)
+      ]);
+      expect(own(added.buildings, 'b14')[0].method).toBe('modelled');
+      expect(own(added.buildings, 'b13')[0].triangles).toBe(0);
+      const last = await run();
+      expect(last.made).toEqual([line('solids', n, 0)]);
+      expect(last.shas).toEqual(first.shas);
+    });
+
+    it('makes one model again when a corner of it moves, and no plain shape', async () => {
+      const { run } = start();
+      const first = await run([await tower()]);
+      const solids = [box(-3, -10, 0, 3, 10.2, 58), box(-1, -2, 0, 1, 2, 64)];
+      const edited = await run([await tower({ shape: { solids } })]);
+      expect(edited.made).toEqual([
+        line('solids', 1, 0),
+        line('solids-models', 0, 1),
+        line('solids', n, 0)
+      ]);
+      expect(edited.shas).not.toEqual(first.shas);
+    });
+
+    it("makes nothing for a review: its words change nothing, a worse one draws today's", async () => {
+      const { run } = start();
+      const file = await tower(replacing);
+      const nothing = [line('solids', 2, 0), line('solids-models', 1, 0), line('solids', n, 0)];
+      const first = await run([{ ...file, review: review('draw') }]);
+      const words = await run([{ ...file, review: review('draw', { why: 'other words' }) }]);
+      expect(words.made).toEqual(nothing);
+      expect(words.entry).toEqual(first.entry);
+
+      const worse = await run([{ ...file, review: review('worse') }]);
+      expect(worse.made).toEqual(nothing);
+      expect(own(worse.buildings, 'b14')[0]).toMatchObject({ model_reason: 'worse' });
+      const drawn = (rows: Row[], bid: string) =>
+        own(rows, bid).map((b) => [b.method, b.vertices, b.indices]);
+      for (const bid of ['b13', 'b14'])
+        expect(drawn(worse.buildings, bid), bid).toEqual(drawn(beforeBuildings, bid));
+      expect(worse.entry.upstreamVersion).not.toBe(first.entry.upstreamVersion);
     });
   });
 
@@ -1358,7 +1558,7 @@ describe('the house fronts of the mini', () => {
       mkdirSync(join(copy.dir, 'pipeline'));
       const lockPath = join(copy.dir, 'pipeline', 'sources.lock.json');
       cpSync(copy.lockPath, lockPath);
-      return { ...copy, lockPath, repoRoot: copy.dir };
+      return { ...copy, lockPath, repoRoot: copy.dir, code: NO_CODE };
     };
     const tileOf = (copy: Copy) =>
       join(copy.rawDir, readLock(join(MINI, 'lidar.lock.json')).sources[0].files[0].name);
@@ -1473,8 +1673,11 @@ describe("the mini's golden report", () => {
       c['solids.buildings.fitted'],
       c['solids.pieces.fitted'],
       c['solids.buildings.fit_fell_back']
-    ]).toEqual([4, 5, 0]);
-    for (const r of FIT_PIECE_FALLBACKS) expect(c[`solids.pieces.fit_fallback.${r}`]).toBe(0);
+    ]).toEqual([4, 4, 0]);
+    // The part of b06 in its lot's hole: 0.1 m wide on one side of the courtyard, which the fit
+    // loses in grid steps.
+    for (const r of FIT_PIECE_FALLBACKS)
+      expect(c[`solids.pieces.fit_fallback.${r}`], r).toBe(r === 'coverage' ? 1 : 0);
   });
 });
 

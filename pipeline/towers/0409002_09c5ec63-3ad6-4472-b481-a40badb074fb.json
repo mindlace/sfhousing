@@ -28,7 +28,7 @@
       "why": "The points show their tops; the flights under the eaves and the railings are left out."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49726.316,30318.087],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[49726.714,30318.361],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"walls","box":[-8.1,-30.8,0,10.2,30.4,12.8]},
@@ -49,17 +49,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "5c732ba8b6d601a4c9baf162d1ed6a49ec5b9580d73163cc7f8e1a04556adbb8",
-      "today": "378646156786ae49b00b68fdffedcbfc713d138e47b5778670724aeae0ac832a",
-      "points": "f786dc6d0d3253cbe2d13ac5ec989a72c4a51007d243291aea0963512562674c",
+      "shape": "601591e0d779b909842e732c730317dfea1fb1d6c965b67b2202fbc380fade29",
+      "today": "65dea8a04d7ac3629413bf763cbee17510a64bf7c03cc180915051945cf1bc4c",
+      "points": "2d91f04a296aa808db7f2de4bc0dfea8b2e6e5a2848fce7c1da656c4d4a91bdd",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 169047,
     "trees": null,
     "today": {
-      "wallM": 1.061,
-      "roofM": 0.222,
-      "triangles": 90
+      "wallM": 0.487,
+      "roofM": 0.058,
+      "triangles": 126
     },
     "model": {
       "wallM": 0.117,

@@ -4,9 +4,9 @@ import type { Declaration } from './types.js';
 export const SHARED: Declaration = {
   entries: ['pipeline/groups/shared.ts'],
   sources: [
+    'building-outlines',
     'datasf-assessor-roll',
     'datasf-city-lands',
-    'datasf-footprints',
     'datasf-landuse-2023',
     'datasf-neighborhoods',
     'datasf-parcel-attrs',
@@ -20,6 +20,7 @@ export const SHARED: Declaration = {
     'pipeline/sql/10_parcels.sql',
     'pipeline/sql/20_landuse.sql',
     'pipeline/sql/30_buildings.sql',
+    'pipeline/sql/35_outlines.sql',
     'pipeline/sql/40_heights.sql',
     'pipeline/sql/45_land.sql',
     'pipeline/sql/50_clip.sql',

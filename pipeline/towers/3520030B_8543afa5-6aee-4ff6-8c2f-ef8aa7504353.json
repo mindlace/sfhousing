@@ -18,7 +18,7 @@
       "why": "it stands against the next building, so few points show it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51233.783,26442.681],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[51234.354,26442.246],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-8.2,-22.7],[13.75,-22.7],[13.75,23.2],[-13.9,23.2],[-13.9,-2.5],[-8.2,-2.5]]},{"z":5.4}]},
@@ -68,21 +68,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2c51b18066c92962063f4bad0c80ccc2194ab3842f0aaeb0d0042b21e5507a37",
-      "today": "6d054d1453265bcf84d8fd794a763bce4c55b6f9f24195489e5a5b952b91f192",
-      "points": "dd276063b66f9f2dbd73c0f727901a1adc004a9267220b1e4690ffd6c578d649",
+      "shape": "6ed69f3744084256f455eb7add5360b34b853ba0b44bf997e97f3a0f32153352",
+      "today": "c8db226a21a8f11d204658f4d5055cd3519f50201c1e495f2391a6d18dc48e96",
+      "points": "246a4c51345eabd09fb03cff8c34c3abf14fc3c2d827f99920ab957936defb86",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 122105,
+    "points": 122750,
     "trees": null,
     "today": {
-      "wallM": 0.252,
-      "roofM": 0.16,
+      "wallM": 0.458,
+      "roofM": 0.771,
       "triangles": 532
     },
     "model": {
-      "wallM": 0.131,
-      "roofM": 0.156,
+      "wallM": 0.146,
+      "roofM": 0.216,
       "triangles": 588
     }
   }

@@ -18,7 +18,7 @@
       "why": "they are under 0.6 m deep"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46987.219,21043.813],"angle":0.3},
+  "frame": {"crs":"EPSG:7131","origin":[46987.219,21044.053],"angle":0.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-10.4,-14.6,9.6,21.4]},{"z":14.55},{"z":14.55,"outline":[[-10.6,-14.8],[9.9,-14.8],[9.9,21.6],[-10.6,21.6]],"holes":[[[-10,-14.2],[9.2,-14.2],[9.2,20.8],[-10,20.8]]]},{"z":15.25}]},
@@ -29,21 +29,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "d5ad8b9364fe12007d95e82f56dc166c9cf4740368b39e2634cb28dae9f3e495",
-      "today": "916f4b56a0d4dfde29f3ab0163ee3f596fc7f0760e1cee7579a726531bd2766f",
-      "points": "80c9a7321e65c2ee334cab738095abb290a9c7025b3d3b32c3006152e47ecdc4",
+      "shape": "848cda75c642608cb0ded0d9596a7001216ff3ddb1667e1c7f68e2081ecdf182",
+      "today": "4eea1612b1684ee68b1f0c4614454e8dec2d9a824aa61f529d133d73af811e53",
+      "points": "1e6ff29a9ec3dd20d7c075366a526f155dfb0ba83ad9695636fbcf7d75f4a4ff",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 84144,
+    "points": 83980,
     "trees": null,
     "today": {
-      "wallM": 0.33,
-      "roofM": 0.168,
-      "triangles": 48
+      "wallM": 0.3,
+      "roofM": 0.13,
+      "triangles": 174
     },
     "model": {
       "wallM": 0.124,
-      "roofM": 0.059,
+      "roofM": 0.063,
       "triangles": 128
     }
   }

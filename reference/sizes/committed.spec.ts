@@ -1,7 +1,7 @@
 /**
  * What the committed sizes were held to when they were made. A session that changes a few of the
  * map's building models makes the sizes again, and must not fail here: what rests on shapes has a
- * tolerance, with the figure of 30 December 2026 beside it. The rest is a fact that has to stay.
+ * tolerance, with the figure of 31 December 2026 beside it. The rest is a fact that has to stay.
  */
 import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -69,14 +69,14 @@ const isPlainGarage = ({ thing, side, byUse, sameAs }: ThingSize): boolean => {
 describe('the committed sizes', () => {
   it('cover the work of 2005 to 2025: the share with a size and that of cost, less a point', () => {
     const today: typeof covered = {
-      'buildings, homes only': [1_564, 92.7, 87.9],
+      'buildings, homes only': [1_564, 92.6, 86.2],
       'buildings, homes and other uses': [427, 95.1, 92.6],
-      'buildings, other uses only': [246, 77.6, 98.0],
-      'buildings, no use found': [52, 67.3, 86.8],
-      'demolitions, homes only': [524, 48.1, 39.5],
+      'buildings, other uses only': [246, 75.6, 96.7],
+      'buildings, no use found': [52, 50.0, 29.9],
+      'demolitions, homes only': [524, 47.9, 39.5],
       'demolitions, homes and other uses': [34, 58.8, 43.3],
-      'demolitions, other uses only': [610, 53.0, 57.4],
-      'demolitions, no use found': [171, 73.7, 73.6]
+      'demolitions, other uses only': [610, 53.1, 57.4],
+      'demolitions, no use found': [171, 39.2, 70.0]
     };
     expect(Object.keys(covered)).toEqual(Object.keys(today));
     for (const [name, [number, sized, ofCost]] of Object.entries(today)) {
@@ -93,11 +93,11 @@ describe('the committed sizes', () => {
     expect(
       near(
         all((j) => Object.values(j.added)),
-        8_497_216
+        8_532_263
       ),
       'added'
     ).toBeLessThan(0.02);
-    expect(near(all(movedBy), 5_620_003), 'moved').toBeLessThan(0.02);
+    expect(near(all(movedBy), 5_818_377), 'moved').toBeLessThan(0.02);
     expect(
       near(
         all((j) => Object.values(j.removed)),

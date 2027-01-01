@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "a85bf239-4dca-4a7c-a6f3-2545dca4218c",
-  "lots": ["3717005","3717010","3717011","3717012"],
+  "lots": ["3717005","3717010","3717011"],
   "name": {"text":"160 Spear Street","source":"https://data.sf.gov/resource/ramy-di5m.json?parcel_number=3717010"},
   "sources": [
     "LiDAR",
@@ -46,7 +46,7 @@
       "why": "the points show the deck running on under them, not how they are held up"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52954.006,28587.921],"angle":45},
+  "frame": {"crs":"EPSG:7131","origin":[52956.364,28585.999],"angle":45},
   "shape": {
     "solids": [
       {"name":"foot, glass","levels":[{"z":0,"outline":[[-17.034,-16.5],[16.134,-16.5],[19,-13.634],[19,15.134],[16.134,18],[-17.034,18],[-19.9,15.134],[-19.9,-13.634]]},{"z":8.4}]},
@@ -280,21 +280,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9d263741725eb9449dd06f1fc5deff981a429e0f053b52dc593c2d3289c7ffff",
-      "today": "6ac4043cc93cef91a415ff5f86122d77d1d484fc717ba997c53aa46fe3dadd5e",
-      "points": "2bd70eca381e5641cdedec70afb7201b7cc95a3f04afc9a90355fecaf6ab1b68",
+      "shape": "3181bcf8d94b08e520b84e3cb34b0fe9bbd8b6165cffbb7040c9abb0c34b984b",
+      "today": "7b9615163b488150f1595d7abaae7dc227f1c43eed98374cc5da099b4ad7721f",
+      "points": "cd4392d0ad961fe2b505531bf344e4ebee7ff607983a3fbfbda3503b3465b0df",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 356852,
+    "points": 356577,
     "trees": null,
     "today": {
-      "wallM": 0.517,
-      "roofM": 1.112,
-      "triangles": 1646
+      "wallM": 0.44,
+      "roofM": 1.122,
+      "triangles": 1420
     },
     "model": {
-      "wallM": 0.115,
-      "roofM": 0.215,
+      "wallM": 0.116,
+      "roofM": 0.211,
       "triangles": 11926
     }
   }

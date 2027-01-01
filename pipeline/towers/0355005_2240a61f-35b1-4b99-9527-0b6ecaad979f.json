@@ -1,42 +1,61 @@
 {
   "format": "sfh-shape/2",
   "bid": "2240a61f-35b1-4b99-9527-0b6ecaad979f",
-  "lots": ["0355005","0355006","0355007","0355012"],
+  "lots": ["0355005","0355006"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial photo, 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[51014.003,27160.609],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[51015.098,27160.862],"angle":44.9},
+  "replaces": [
+    {
+      "bid": "city-0020661"
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"low building","levels":[{"z":0,"outline":[[-8.1,3.7],[-7.3,3.7],[-7.3,-25.6],[8,-25.6],[7.7,21],[-8.1,31.6]]},{"z":6.9}]},
-      {"name":"east parapet","levels":[{"z":6.8,"outline":[[7.1,-25.6],[8,-25.6],[7.7,21],[7.1,21.4]]},{"z":8.7}]},
-      {"name":"tall part south","box":[-7.3,-25.6,0,-0.3,-11,20.4]},
-      {"name":"tall part north","box":[-7.3,-11,0,-0.3,3.7,19.8]},
-      {"name":"tall part north-west corner","box":[-8.1,2.1,0,-7.3,3.7,20.6]},
-      {"name":"south parapet","box":[-7.3,-25.6,20.4,-0.3,-25.2,21.2]},
-      {"name":"east wall parapet","box":[-0.8,-25.6,19.7,-0.3,3.7,21.1]},
-      {"name":"north parapet","box":[-8.1,3.3,19.7,-0.3,3.7,20.9]}
+      {"name":"low building","levels":[{"z":0,"outline":[[-8.1,3.7],[-7.3,3.7],[-7.3,-25.6],[8,-25.6],[7.7,21],[-8.1,31.6]]},{"z":6.82}]},
+      {"name":"east parapet","levels":[{"z":6.72,"outline":[[7.1,-25.6],[8,-25.6],[7.7,21],[7.1,21.4]]},{"z":8.62}]},
+      {"name":"tall part south","box":[-7.3,-25.6,0,-0.3,-11,20.32]},
+      {"name":"tall part north","box":[-7.3,-11,0,-0.3,3.7,19.72]},
+      {"name":"tall part north-west corner","box":[-8.1,2.1,0,-7.3,3.7,20.52]},
+      {"name":"south parapet","box":[-7.3,-25.6,20.32,-0.3,-25.2,21.12]},
+      {"name":"east wall parapet","box":[-0.8,-25.6,19.62,-0.3,3.7,21.02]},
+      {"name":"north parapet","box":[-8.1,3.3,19.62,-0.3,3.7,20.82]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "d42fb6ec031a74fab1d061577d5abaf4a1182129dd61322c6d09a3087eade32b",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "b5707fbfa3c47dc91c8c51d9510c0ad3d033eae015c143fd2d3bb2bbc20107fc"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "f0b45c7d9fb64f92f89216b2535d45cce999c8045a96723fb70e3864f790e08f",
-      "today": "7ac8a3872a18f3eeb8219202a2d30b4b9f8757b68efcecfb066974deba191b7e",
-      "points": "931a28102b26752065cdef278062059ccc7bde606720b806cde55286a2b15498",
+      "shape": "d42fb6ec031a74fab1d061577d5abaf4a1182129dd61322c6d09a3087eade32b",
+      "today": "b8866d98410028f76f770158f7b785cfbe11862d056e09564bf1835af7e77743",
+      "points": "b5707fbfa3c47dc91c8c51d9510c0ad3d033eae015c143fd2d3bb2bbc20107fc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 75444,
+    "points": 70013,
     "trees": null,
     "today": {
-      "wallM": 0.32,
-      "roofM": 0.588,
-      "triangles": 348
+      "wallM": 0.262,
+      "roofM": 0.49,
+      "triangles": 76
     },
     "model": {
-      "wallM": 0.262,
-      "roofM": 0.41,
+      "wallM": 0.27,
+      "roofM": 0.456,
       "triangles": 80
     }
   }

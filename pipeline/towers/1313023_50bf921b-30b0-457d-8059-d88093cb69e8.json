@@ -4,16 +4,22 @@
   "lots": ["1313023"],
   "sources": [
     "LiDAR",
-    "City aerial 2023"
+    "City aerial 2023",
+    "City and County of San Francisco aerial, 2025"
   ],
   "guesses": [
     {
       "what": "how far the two columns under the south link reach in under it",
       "value": "0.8 and 0.9 m",
       "why": "the points show only their outer faces; more columns may stand further in, out of the beams' reach, and none is drawn there"
+    },
+    {
+      "what": "height of the annex at the south-west corner",
+      "value": "3.5 m",
+      "why": "built after the survey of 2023, so no point shows it; the photo of 2025 shows a white flat roof against two walls of the hospital, and one storey over the terrace it stands on is assumed"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[43166.476,27577.445],"angle":-6.2},
+  "frame": {"crs":"EPSG:7131","origin":[43166.589,27577.054],"angle":-6.2},
   "shape": {
     "solids": [
       {"name":"south building","levels":[{"z":0,"outline":[[-63,-88.7],[-28.4,-88.7],[-28.4,-62.3],[-25.5,-62.3],[-25.5,-65.4],[-9.2,-65.4],[-9.2,-62.3],[-5.8,-62.3],[-5.8,-88.3],[29.1,-88.3],[29.1,-67.2],[42.3,-67.2],[42.3,-36.8],[-76.9,-37.3],[-76.9,-67.9],[-63,-67.9]]},{"z":15.5}]},
@@ -37,8 +43,6 @@
       {"name":"stair block","levels":[{"z":0,"outline":[[-8.3,68],[1.6,68],[1.6,77.6],[-8.3,77.6]]},{"z":22.2}]},
       {"name":"stair block plant","levels":[{"z":10,"outline":[[-6.9,71],[-0.1,71],[-0.1,75.8],[-6.9,75.8]]},{"z":26.5}]},
       {"name":"north room","levels":[{"z":0,"outline":[[-12.9,76],[5,76],[5,91],[-12.9,91]]},{"z":4.7}]},
-      {"name":"north-west annex","levels":[{"z":0,"outline":[[-52.47,47.94],[-44.34,56.07],[-58.48,70.22],[-66.61,62.08]]},{"z":11.6}]},
-      {"name":"north-west link","levels":[{"z":5.5,"outline":[[-63.22,64.06],[-60.74,66.54],[-67.53,73.33],[-70,70.85]]},{"z":11.4}]},
       {"name":"north-east pavilion","levels":[{"z":0,"outline":[[32.46,58.76],[48.65,74.95],[46.6,77.2],[47.8,79.6],[44.5,82.8],[39.7,81.1],[39.2,86],[35.4,85.2],[34.8,90.3],[28.8,90.3],[28.4,85.6],[25,85.8],[24.2,81.1],[22,82],[20.8,81.5],[20.7,77.4],[18.8,75.5],[18.9,73],[20.2,71.7],[23,71.4]]},{"z":15.3}]},
       {"name":"pavilion plant west","levels":[{"z":10,"outline":[[32.88,71.06],[36.77,74.95],[32.03,79.69],[28.14,75.8]]},{"z":17.4}]},
       {"name":"pavilion plant east","levels":[{"z":10,"outline":[[31.75,63.85],[43.06,75.17],[39.32,78.91],[28,67.6]]},{"z":17.5}]},
@@ -64,17 +68,42 @@
       {"name":"front building middle","levels":[{"z":0,"outline":[[40.7,-12.3],[53.9,-12.3],[53.9,17.6],[40.7,17.6]]},{"z":16.1}]},
       {"name":"front building centre","levels":[{"z":0,"outline":[[39.4,-0.4],[55.3,-0.4],[55.3,5.9],[39.4,5.9]]},{"z":21.1}]},
       {"name":"front entrance","levels":[{"z":0,"outline":[[53,-2.4],[57.7,-2.4],[57.7,7.6],[53,7.6]]},{"z":8.3}]},
-      {"name":"front link","levels":[{"z":0,"outline":[[25,-1.1],[40,-1.1],[40,5.8],[25,5.8]]},{"z":11.2}]}
+      {"name":"front link","levels":[{"z":0,"outline":[[25,-1.1],[40,-1.1],[40,5.8],[25,5.8]]},{"z":11.2}]},
+      {"name":"corner annex of 2025","box":[-76.9,-76.9,0,-62.9,-67.8,3.5]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-30",
-    "why": "All wings of the hospital, their heights, the bent north building with its tower and the raised link to the south block match the points and the photo. The patches are roof machines and small penthouses (3, 4, 7 to 19), an outside stair (2), a strip about 2 m deep at the edge of the north-east block (1), a notch at a roof step (5) and a sunk machine well (6), all small on a building of this size.",
+    "date": "2026-12-31",
+    "why": "The hospital's south block with its set-back top storey, the link over the road, the middle block, the bent north wing with its tower, the north-east wings and the small east building all stand where the points and photos have them, much nearer than today's shape. The annex of 2025 at the south-west corner is there, its height a guess (patch 1); the low roof left out in the 3 m slot between two wings (patch 2) cannot be seen from the street, patches 3 and 4 are strips about 2 m wide at a wall, and the rest are roof plant, ducts and small roof steps.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
+      {
+        "kind": "extra",
+        "areaM2": 116.81,
+        "bounds": [
+          -76.6,
+          -76.92,
+          -63.85,
+          -68.42
+        ]
+      },
+      {
+        "kind": "missing",
+        "areaM2": 54.81,
+        "bounds": [
+          35.65,
+          56.58,
+          50.9,
+          71.83
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.88
+        }
+      },
       {
         "kind": "missing",
         "areaM2": 13.5,
@@ -86,21 +115,21 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.97
+          "share": 0.95
         }
       },
       {
         "kind": "missing",
-        "areaM2": 8.94,
+        "areaM2": 8.69,
         "bounds": [
           68.65,
           71.58,
           71.9,
-          74.62
+          74.64
         ],
         "named": {
           "what": "open_ground",
-          "share": 0.6
+          "share": 0.57
         }
       },
       {
@@ -114,7 +143,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.65
+          "share": 0.75
         }
       },
       {
@@ -128,7 +157,21 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.87
+          "share": 0.89
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.81,
+        "bounds": [
+          26.9,
+          55.33,
+          31.15,
+          60.33
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.79
         }
       },
       {
@@ -143,27 +186,13 @@
       },
       {
         "kind": "extra",
-        "areaM2": 13.38,
+        "areaM2": 13.06,
         "bounds": [
           -44.35,
           -63.42,
-          -41.66,
+          -41.64,
           -58.67
         ]
-      },
-      {
-        "kind": "missing",
-        "areaM2": 16.88,
-        "bounds": [
-          27,
-          55.18,
-          31.31,
-          59.83
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.8
-        }
       },
       {
         "kind": "missing",
@@ -176,7 +205,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.99
+          "share": 1
         }
       },
       {
@@ -190,14 +219,14 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.86
+          "share": 0.79
         }
       },
       {
         "kind": "missing",
-        "areaM2": 14.75,
+        "areaM2": 15.31,
         "bounds": [
-          -27.35,
+          -27.38,
           36.58,
           -23.1,
           40.08
@@ -218,21 +247,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.94
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 12.81,
-        "bounds": [
-          -61.35,
-          60.08,
-          -57.1,
-          64.08
-        ],
-        "named": {
-          "what": "roof",
-          "share": 0.97
+          "share": 0.95
         }
       },
       {
@@ -246,7 +261,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.9
+          "share": 0.87
         }
       },
       {
@@ -260,7 +275,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.97
+          "share": 0.96
         }
       },
       {
@@ -274,7 +289,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.81
+          "share": 0.84
         }
       },
       {
@@ -288,7 +303,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.7
+          "share": 0.59
         }
       },
       {
@@ -302,7 +317,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.9
+          "share": 0.89
         }
       },
       {
@@ -316,7 +331,7 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.95
+          "share": 0.94
         }
       },
       {
@@ -330,34 +345,34 @@
         ],
         "named": {
           "what": "roof",
-          "share": 0.91
+          "share": 0.89
         }
       }
     ],
     "hashes": {
-      "shape": "9e5c71b0ea50ed98b7fbcaf2abcc1e7b43707ae475665bc067c4e70dfbcf5718",
+      "shape": "32ff4165a6c3dd86e5d56e3e61e50efc4c776fed8f1279cdfcd7e202d32b7906",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "4de250317afe278018fe092d810d0a8e74f60f5b8ff7e237f07a7acc1729dd7b"
+      "points": "db3fe8b1c7d7af9e0d6847bf7e27e909037e75e9f9d0ee703771691aba50ba09"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "9e5c71b0ea50ed98b7fbcaf2abcc1e7b43707ae475665bc067c4e70dfbcf5718",
-      "today": "d5c516c632dfa4190a221b7740445b02dfcc7a4d708f6379c3355559a2af732b",
-      "points": "4de250317afe278018fe092d810d0a8e74f60f5b8ff7e237f07a7acc1729dd7b",
+      "shape": "32ff4165a6c3dd86e5d56e3e61e50efc4c776fed8f1279cdfcd7e202d32b7906",
+      "today": "1abc9ef0f8abedebcb45d00b09d1be46c3a486da9c0dbff5c57b218ace8f8cd6",
+      "points": "db3fe8b1c7d7af9e0d6847bf7e27e909037e75e9f9d0ee703771691aba50ba09",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1365435,
+    "points": 1340600,
     "trees": null,
     "today": {
-      "wallM": 1.103,
-      "roofM": 1.706,
-      "triangles": 2286
+      "wallM": 1.146,
+      "roofM": 1.709,
+      "triangles": 1110
     },
     "model": {
-      "wallM": 0.294,
-      "roofM": 0.443,
-      "triangles": 1112
+      "wallM": 0.301,
+      "roofM": 0.422,
+      "triangles": 1086
     }
   }
 }

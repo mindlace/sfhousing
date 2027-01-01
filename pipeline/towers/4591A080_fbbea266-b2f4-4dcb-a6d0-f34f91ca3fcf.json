@@ -23,7 +23,7 @@
       "why": "too thin to measure in the points"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[55177.971,21326.531],"angle":16.4},
+  "frame": {"crs":"EPSG:7131","origin":[55176.738,21326.216],"angle":16.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-39.05,-40.9,40.95,39.15]},{"z":19}]},
@@ -90,28 +90,28 @@
       }
     ],
     "hashes": {
-      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
+      "shape": "71cc436ad8be590f2a4a2ace0d832e68426eca85f304e4e16840b6e2118da27f",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4"
+      "points": "626bc3e11c3c023d5d4652821259dfdf937477efc481a6db3e18090f01dc9beb"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "600be4f83170f9a15a0340d6dabb2c75751131f8f9ebd049600f9e09fc794baa",
-      "today": "7a00bace6acd1b22bf31d5e071436694af1115f8d05b3eff1098ccb6fb15eff9",
-      "points": "50aa042fee6f0852bfdd6d57a8ad7d27c5fbe165331be69d6529f1bcbc2c42d4",
+      "shape": "71cc436ad8be590f2a4a2ace0d832e68426eca85f304e4e16840b6e2118da27f",
+      "today": "7bb0b006fb3a55a5f11f7205d3e09309d83c4b4f8e47a33c1f08fb1e89e2f75c",
+      "points": "626bc3e11c3c023d5d4652821259dfdf937477efc481a6db3e18090f01dc9beb",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 623186,
+    "points": 620068,
     "trees": null,
     "today": {
-      "wallM": 0.618,
-      "roofM": 0.421,
-      "triangles": 176
+      "wallM": 1.188,
+      "roofM": 0.32,
+      "triangles": 236
     },
     "model": {
-      "wallM": 0.115,
-      "roofM": 0.059,
+      "wallM": 0.112,
+      "roofM": 0.058,
       "triangles": 188
     }
   }

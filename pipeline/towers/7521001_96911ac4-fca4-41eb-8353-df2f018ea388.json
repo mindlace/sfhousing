@@ -1,14 +1,14 @@
 {
   "format": "sfh-shape/2",
   "bid": "96911ac4-fca4-41eb-8353-df2f018ea388",
-  "lots": ["7521001","7521007"],
+  "lots": ["7521001"],
   "name": {"text":"Saint Nicholas Syrian Antiochian Orthodox Church","source":"https://www.openstreetmap.org/way/272123813"},
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023 (p2023_rgb8cm)"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[48841.788,23431.531],"angle":-4.4},
+  "frame": {"crs":"EPSG:7131","origin":[48842.451,23431.612],"angle":-4.4},
   "shape": {
     "solids": [
       {"name":"church","levels":[{"z":0,"outline":[[-12,-1.8],[20.5,-1.8],[20.5,21.3],[-7.5,21.3],[-7.5,24.1],[-12,24.1]]},{"z":8.8}]},
@@ -34,17 +34,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "11cd16e5bb48e0749f1509aa745d16757f10e4e46e8c555a95961f240a2c430a",
-      "today": "86dd6fbeb6574fc8698f1531239388e8de85533490086b58d48665310616a8c2",
-      "points": "016559467a1b39ef977d9bef59c98bb4bc975eb84f9c45d8befc2bc7ee51c521",
+      "shape": "1f6370db764a63bb937f6e07a9326069cd59d57591df4c2daabf14ec8a736d10",
+      "today": "b743b4067278660093777c212c2d8a224cb1ffe4d5103542663ea304cc107e72",
+      "points": "c15a34547ec7c3e45bb41e847c1ba75770caafc84791d7ba61054d3ec865d860",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 182075,
     "trees": null,
     "today": {
-      "wallM": 0.376,
-      "roofM": 0.41,
-      "triangles": 400
+      "wallM": 0.365,
+      "roofM": 0.409,
+      "triangles": 426
     },
     "model": {
       "wallM": 0.16,

@@ -6,8 +6,7 @@
 import { createHash } from 'node:crypto';
 import { GROUND } from '../../ground-config.js';
 import { DECKS_FILES, DECKS_ID } from '../decks/artifact.js';
-import { entryHash } from '../lidar/artifact.js';
-import { canonicalJson, rawPath, type Lock, type LockEntry } from '../lock.js';
+import { canonicalJson, entryHash, rawPath, type Lock, type LockEntry } from '../lock.js';
 
 export const GROUND_ID = 'ground-surface';
 export const GROUND_FILES = {

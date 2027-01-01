@@ -1,0 +1,55 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "fe856473-137b-4de2-a2f9-a2a81e1d8e8f",
+  "lots": ["9900050H"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read only roughly from the points on its top"
+    },
+    {
+      "what": "canopy thickness",
+      "value": "0.3 m",
+      "why": "the points give only its top"
+    },
+    {
+      "what": "entrance bay below 2 m",
+      "value": "solid to the ground",
+      "why": "few points show the door under the bay"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53556.09,26554.795],"angle":18.9},
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-7.75,-24.8],[7.5,-24.8],[7.5,24.8],[-7.75,24.8],[-7.75,22.3],[-7,22.3],[-7,-22.3],[-7.75,-22.3]]},{"z":2.8},{"z":2.8,"outline":[[-7.75,-24.8],[7.5,-24.8],[7.5,24.8],[-7.75,24.8]]},{"z":8.5},{"z":8.5,"outline":[[-7.75,-24.8],[7.5,-24.8],[7.5,24.8],[-7.75,24.8]],"holes":[[[-7.4,-24.45],[7.15,-24.45],[7.15,24.45],[-7.4,24.45]]]},{"z":9.05}]},
+      {"name":"low roof","levels":[{"z":8,"outline":[[-7.4,-24.45],[7.15,-24.45],[7.15,24.45],[-7.4,24.45]]},{"z":8.55},{"z":8.85,"outline":[[0.9,-24.45],[1,-24.45],[1,24.45],[0.9,24.45]]}]},
+      {"name":"entrance bay","box":[-8.2,-2,0,-7.4,2,9.05]},
+      {"name":"entrance canopy","box":[-9.5,-1.5,7.6,-8.2,1.5,7.9]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "d99c2556c8cccbbaa3c08b8741f76a2c9b87491b96ddf417c5c7637f129dfce0",
+      "today": "d272d7bc15c31298f10a4daba3b48e90ddbd6bb6403219b895606d28e546860e",
+      "points": "bcf9e29842db223797fa71e495ecfedaa209bcae28c1fc6f4517d8c9f50bfd95",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94513,
+    "trees": null,
+    "today": {
+      "wallM": 0.574,
+      "roofM": 0.133,
+      "triangles": 12
+    },
+    "model": {
+      "wallM": 0.088,
+      "roofM": 0.044,
+      "triangles": 94
+    }
+  }
+}

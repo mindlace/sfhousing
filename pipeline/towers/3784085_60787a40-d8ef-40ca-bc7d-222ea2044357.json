@@ -1,66 +1,59 @@
 {
   "format": "sfh-shape/2",
   "bid": "60787a40-d8ef-40ca-bc7d-222ea2044357",
-  "lots": ["3784085","3784086","3784088"],
+  "lots": ["3784085","3784086"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
   ],
   "guesses": [
     {
-      "what": "west side bay",
-      "value": "solid to the ground",
-      "why": "the points show only its roof; it lies against the building next door and may belong to it"
-    },
-    {
       "what": "east wall",
       "value": "under the roof's edge",
       "why": "the building next door hides it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52266.679,26497.948],"angle":44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52266.098,26497.075],"angle":44.9},
   "shape": {
     "solids": [
-      {"name":"shed","levels":[{"z":0,"rect":[-7.1,-33.9,8.5,30.15]},{"z":7.76},{"z":10.61,"rect":[1.02,-33.9,1.12,30.15]}]},
       {"name":"roof monitor","levels":[{"z":9,"rect":[1,-25.1,4.05,20.1]},{"z":10.6},{"z":11.61,"rect":[3.95,-25.1,4.05,20.1]}]},
-      {"name":"street front","box":[-7.1,-33.9,0,8.8,-33.5,10.85]},
-      {"name":"west side bay","box":[-8.3,-31.5,0,-7.1,10.1,9.5]},
-      {"name":"west party parapet","box":[-7.1,-31.5,7,-6.6,10.1,10.15]},
-      {"name":"west side bay, raised end","box":[-8.3,-30.5,0,-6.6,-25.1,11.9]}
+      {"name":"street front","box":[-6.5,-33.9,0,9.3,-33.5,10.85]},
+      {"name":"shed beside the neighbour","levels":[{"z":0,"rect":[-6.5,-33.9,9.3,10.1]},{"z":7.45},{"z":7.94,"rect":[-6.5,-33.9,8.03,10.1]},{"z":10.61,"rect":[1.02,-33.9,1.12,10.1]}]},
+      {"name":"shed, free end","levels":[{"z":0,"rect":[-6.9,10.1,9.3,30.15]},{"z":7.45},{"z":7.83,"rect":[-6.9,10.1,8.32,30.15]},{"z":10.61,"rect":[1.02,10.1,1.12,30.15]}]}
     ]
   },
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The gabled roof with its raised long clerestory and the flat street front match the points and the photo. The strip along the west side is the neighbour's roof edge by the photo, but it lies inside the neighbour's shape at the same height and does not change what is seen.",
+    "date": "2026-12-31",
+    "why": "The long gabled shed with its raised clerestory along the ridge and the square street front is as in the points and both photos.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "966134c030cc888e52e94a6370ede6f52f1bf2550279030f7ddd0a4097b8102b",
+      "shape": "f7d8d20149bddc041046fb6ac9d5b7b0874dab626918deb2b29cf54cd5d691b5",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "7068557409a41298938498e4cb054529397104d83c56513b0251c56ec3d9d05d"
+      "points": "5949c1df38e4cbb0d9d10964be819cbf737bc1adf1e63b7bb45bacc29a258ad3"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "966134c030cc888e52e94a6370ede6f52f1bf2550279030f7ddd0a4097b8102b",
-      "today": "7ca282f6e28543c3c6effadc33ee232d84a9ce5847c72c44a5f7325d9f2b6e91",
-      "points": "7068557409a41298938498e4cb054529397104d83c56513b0251c56ec3d9d05d",
+      "shape": "f7d8d20149bddc041046fb6ac9d5b7b0874dab626918deb2b29cf54cd5d691b5",
+      "today": "f700531b792609043a258234d72bf5f4b8f01ead3e13c96e379197587e31b8b0",
+      "points": "5949c1df38e4cbb0d9d10964be819cbf737bc1adf1e63b7bb45bacc29a258ad3",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 98350,
+    "points": 95001,
     "trees": null,
     "today": {
-      "wallM": 0.814,
-      "roofM": 0.136,
-      "triangles": 240
+      "wallM": 0.204,
+      "roofM": 0.139,
+      "triangles": 142
     },
     "model": {
-      "wallM": 0.155,
-      "roofM": 0.085,
-      "triangles": 110
+      "wallM": 0.158,
+      "roofM": 0.137,
+      "triangles": 62
     }
   }
 }

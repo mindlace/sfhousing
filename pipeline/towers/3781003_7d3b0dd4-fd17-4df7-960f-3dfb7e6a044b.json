@@ -18,7 +18,7 @@
       "why": "Few points fall on it."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51797.326,26394.054],"angle":44.2},
+  "frame": {"crs":"EPSG:7131","origin":[51798.566,26393.734],"angle":44.2},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-26.3,-14.1],[-4.8,-14.1],[-4.8,-12.7],[21.8,-12.7],[30.9,7.2],[30.9,12.9],[-26.3,12.9]]},{"z":9.7}]},
@@ -37,21 +37,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4e7685194bcad8f48c0dc7822dc94541aadb6a4888b538afc8a0db9cda2d31d0",
-      "today": "bb3be8ca9389157fd0150f59d9c4152ef60f1e7c05a921f922d61a675db72ad7",
-      "points": "9461edbd7f6833bae344dd3d8dfb5bad7c3c431e87ee73ff9245fc3ab8a0dd55",
+      "shape": "4c4bb38cac3dd3478c49e20d6a1f0f455906f274e146fc65e38a52d4c26d8bdc",
+      "today": "928578ca82314ada90ac7d9b95d6687b68bd090d0542133c31b01e59681e1580",
+      "points": "0c47c8addb819b344dc9a063aa09243e375d4120d6f8f76a58307abb04a6230b",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 98813,
+    "points": 99202,
     "trees": null,
     "today": {
-      "wallM": 0.344,
+      "wallM": 0.335,
       "roofM": 0.168,
-      "triangles": 442
+      "triangles": 448
     },
     "model": {
-      "wallM": 0.246,
-      "roofM": 0.162,
+      "wallM": 0.245,
+      "roofM": 0.163,
       "triangles": 196
     }
   }

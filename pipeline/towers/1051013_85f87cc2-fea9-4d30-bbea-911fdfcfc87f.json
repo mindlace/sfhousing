@@ -18,7 +18,7 @@
       "why": "hidden; taken from the edge of the roof"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48960.996,27980.928],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[48961.148,27981.43],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-9.4,-46.2],[-5.1,-46.2],[-5.1,-45],[16.9,-45],[16.9,-12],[-2.2,-12],[-2.2,3.3],[16.9,3.3],[16.9,36.6],[-5.1,36.6],[-5.1,38.2],[-9.4,38.2],[-9.4,13.3],[-7.7,13.3],[-7.7,3.8],[-8.8,3.8],[-8.8,-15.4],[-9.4,-15.4]]},{"z":19.6}]},
@@ -53,63 +53,49 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The two blocks, the link, the curved bay, the low round-ended wing (which today's shape draws at full height) and the roof drums all match. Patch 1 is a thin parapet screen at the inner corner and patch 2 a small roof unit beside the drum; the thin roof frames and a low canopy on the west are also left out, all minor.",
+    "date": "2026-12-31",
+    "why": "The two blocks round the court, the spine, the curved west bay, the low round-ended wing and the roof drums match the points and photos. Patch 1 is roof equipment beside the south drum; the roof trellis beams and a narrow glass canopy in the west yard (x -15 to -12.5, y 11 to 26) are left out, both small from the street.",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [
       {
-        "kind": "whose",
-        "areaM2": 13.81,
-        "bounds": [
-          -9.75,
-          7.98,
-          -7,
-          13.88
-        ],
-        "named": {
-          "share": 0.76,
-          "what": "roof"
-        }
-      },
-      {
         "kind": "missing",
         "areaM2": 9.75,
         "bounds": [
-          9,
-          -34.52,
-          13,
-          -32.02
+          9.21,
+          -34.55,
+          12.96,
+          -32.05
         ],
         "named": {
-          "share": 0.88,
-          "what": "roof"
+          "what": "roof",
+          "share": 0.8
         }
       }
     ],
     "hashes": {
-      "shape": "a7bd484a263035bf989ef37d30743ba9889311f0f0801de21a40fcd48c626f50",
+      "shape": "92b3ad941db31b6f4936cf7ea91480d473910431c0c06a5aaa1d41050fd5062c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0249d9948ae14d994416d0780e6072ae2d84cec79557f695a775cc68edad4acc"
+      "points": "db321b316f76d27e2ece0d118782c0c74a1a4845d647b63ca1b97aaa9b2eb8ae"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "a7bd484a263035bf989ef37d30743ba9889311f0f0801de21a40fcd48c626f50",
-      "today": "da5c73863fdaf48126c8f593cba3f8de1e5f9eec0880ec153977a3cbf4545fd7",
-      "points": "0249d9948ae14d994416d0780e6072ae2d84cec79557f695a775cc68edad4acc",
+      "shape": "92b3ad941db31b6f4936cf7ea91480d473910431c0c06a5aaa1d41050fd5062c",
+      "today": "071a1578d11fed149484fad8f4998adcaff68964848f61e71d98e9e4de81037e",
+      "points": "db321b316f76d27e2ece0d118782c0c74a1a4845d647b63ca1b97aaa9b2eb8ae",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 312329,
+    "points": 312507,
     "trees": null,
     "today": {
-      "wallM": 0.783,
-      "roofM": 1.438,
-      "triangles": 1328
+      "wallM": 0.777,
+      "roofM": 1.426,
+      "triangles": 1346
     },
     "model": {
-      "wallM": 0.277,
-      "roofM": 0.478,
+      "wallM": 0.28,
+      "roofM": 0.479,
       "triangles": 690
     }
   }

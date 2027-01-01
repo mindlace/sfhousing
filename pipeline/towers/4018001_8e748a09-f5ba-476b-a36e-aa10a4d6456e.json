@@ -14,7 +14,7 @@
       "why": "Read from the plan of the highest points, which blurs edges."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51381.228,25337.579],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51382.421,25337.601],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"low roof","levels":[{"z":0,"rect":[-22,-31.5,18.6,18.2]},{"z":5.2},{"z":5.9,"rect":[-7,-25.2,12.3,12.2]}]},
@@ -38,21 +38,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8ef98b56ddd54eb12722fb9a6a596f468919badfec36647a9c24012693d4bfa5",
-      "today": "54730c2e7e4ade900719ff31dd59c7e99419a2e588d6587aa01cebba298eb841",
-      "points": "c0b9115c4661f3500b18b89687e418ae2e46411301148dcb096d3ed712e59515",
+      "shape": "0eea2f16c1d44cbd9931f9d77206fc927efa0dd32bff822478699c98e0998df2",
+      "today": "5c51853b3653969117264b6a6f9b768cab115bb6ef82b3e00b1ee405444e7ac9",
+      "points": "4aff3bc364a9025ad46441e43feec6848886b1c1aed68198f088905a8cb8f175",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 371883,
+    "points": 369856,
     "trees": null,
     "today": {
-      "wallM": 0.619,
-      "roofM": 0.805,
-      "triangles": 1066
+      "wallM": 0.512,
+      "roofM": 0.771,
+      "triangles": 1170
     },
     "model": {
-      "wallM": 0.257,
-      "roofM": 0.226,
+      "wallM": 0.265,
+      "roofM": 0.228,
       "triangles": 320
     }
   }

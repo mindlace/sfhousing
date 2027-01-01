@@ -1,0 +1,57 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "a54865cd-de34-4667-b4bf-6bd83732b648",
+  "lots": ["3767003","3767014","3767306"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.4 to 0.5 m",
+      "why": "The points give its top and outer face; the inner face is read from the roof heights."
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53280.002,28166.145],"angle":44.9},
+  "shape": {
+    "solids": [
+      {"name":"parapet","levels":[{"z":0,"outline":[[-20.9,-10.5],[21.3,-10.5],[21.3,10.5],[-20.9,10.5]],"holes":[[[-20.4,-10.1],[20.9,-10.1],[20.9,10.1],[-20.4,10.1]]]},{"z":7.64}]},
+      {"name":"roof","box":[-20.6,-10.3,0,21.1,10.3,6.84]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat-roofed box with a low parapet, as the points and both photos show; the tall points behind and the red strips at the edges are the neighbours' walls, and only small skylights are left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "889c24484fb584196da4383a948a9a75067bea814707dda0b7d92ce87e7454fb",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "cc6d8e81c4bb7c081ae6a298202b244b2b8021bba6adac37fe7141c406c775f0"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "889c24484fb584196da4383a948a9a75067bea814707dda0b7d92ce87e7454fb",
+      "today": "46a281bace777a0ba1c766a9ec5b7432601b1e2780bd66e0fb886f1eadc97b72",
+      "points": "cc6d8e81c4bb7c081ae6a298202b244b2b8021bba6adac37fe7141c406c775f0",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 152820,
+    "trees": null,
+    "today": {
+      "wallM": 0.808,
+      "roofM": 0.266,
+      "triangles": 112
+    },
+    "model": {
+      "wallM": 0.36,
+      "roofM": 0.16,
+      "triangles": 28
+    }
+  }
+}

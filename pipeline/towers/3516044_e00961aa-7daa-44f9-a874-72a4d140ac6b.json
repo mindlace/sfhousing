@@ -23,7 +23,7 @@
       "why": "it adjoins the next building and no point reaches it"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50995.008,26429.091],"angle":-31.6},
+  "frame": {"crs":"EPSG:7131","origin":[50995.669,26428.822],"angle":-31.6},
   "shape": {
     "solids": [
       {"name":"south hall","levels":[{"z":0,"outline":[[-7,-41.4],[6.7,-40.9],[6.7,-3.9],[-7,-3.9]]},{"z":11.7},{"z":13.42,"outline":[[-0.15,-41.15],[-0.05,-41.15],[-0.05,-3.9],[-0.15,-3.9]]}]},
@@ -37,17 +37,17 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "51fceb66a0d2bad676771b7c2886c31f413d75d7a2dba0d482fdd3f71e52205d",
-      "today": "a291e49ac7190ceaec2429602deafd35afb138ef7f0f039b0fc6987784a4546e",
-      "points": "645c263341be3b59039d8da73f86af5741ef30334066a1dcb97bf32d03ebf214",
+      "shape": "b5cc6d7ee68cd6b57d0e99ec09a7309116209d8901ca1d1204c0b7b9968b15f2",
+      "today": "59676176cc2601f8d7b65ddc675f6770afaf25bc610e32266b392763ae6881b5",
+      "points": "5ac9feb9882d1e050ea07aed60e8122ffb6ffa37480727bc15d6b7531cb35536",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 87198,
     "trees": null,
     "today": {
-      "wallM": 0.429,
-      "roofM": 0.06,
-      "triangles": 184
+      "wallM": 0.427,
+      "roofM": 0.059,
+      "triangles": 190
     },
     "model": {
       "wallM": 0.171,

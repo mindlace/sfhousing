@@ -23,7 +23,7 @@
       "why": "Trees hide the west edges of both wings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[49220.712,27581.115],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[49221.405,27581.049],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-2.8,-23],[10.6,-23],[10.6,15.4],[-18.8,15.4],[-18.8,3.4],[-2.8,3.4]]},{"z":7.6}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "370c8ad4dcfaf30bee913818d18a16cdf40d938dd96d354492fbec5961b658d0",
-      "today": "2444f99f3a612bb69de6a7b864663c8990cc951dc5d8620b64c40136cd156d63",
-      "points": "946d32c6221a2f604bdcf044abddc95b100913259ac8b4ef5f0db229ba7018ac",
+      "shape": "b4383c483705932c0544a1753e4d9542998c63d5cec5cf297b64e43671eba5d6",
+      "today": "479297912459cef0078ada4f340a856764113c6b370206c1536542fe89a04d49",
+      "points": "4bbe301ad577141ee4248dd0d0a04ef8d206a063d4a4c8def284472b9b2fd0f9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 90583,
+    "points": 90374,
     "trees": null,
     "today": {
-      "wallM": 2.632,
-      "roofM": 0.501,
-      "triangles": 122
+      "wallM": 2.551,
+      "roofM": 0.457,
+      "triangles": 92
     },
     "model": {
-      "wallM": 2.566,
-      "roofM": 0.493,
+      "wallM": 2.501,
+      "roofM": 0.454,
       "triangles": 94
     }
   }

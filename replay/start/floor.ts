@@ -108,7 +108,7 @@ export interface LotFloorSources {
  * by how many lots have it (range.ts). One range for all, so that none says which it is: it holds
  * nine in ten of the shapes and half of the estimates.
  */
-export const CARRIED_BACK = { low: 0.6188, high: 1.867 };
+export const CARRIED_BACK = { low: 0.6144, high: 1.802 };
 
 /**
  * The finer use and the floor of each lot, and how many have the floor of a shape and an estimate.

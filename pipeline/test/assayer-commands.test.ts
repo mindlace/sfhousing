@@ -178,6 +178,9 @@ describe.skipIf(!cargo)('scripts/assay', () => {
     symlinkSync(resolve('node_modules'), join(to, 'node_modules'));
     for (const lock of ['sources.lock.json', 'lidar.lock.json'])
       cpSync(join(MINI, lock), join(to, 'pipeline', lock));
+    // the mini's outlines were chosen by its own answers and moves
+    for (const table of ['answers.tsv', 'moves.tsv'])
+      cpSync(join(MINI, 'outlines', table), join(to, 'pipeline/outlines', table));
     mkdirSync(join(to, TOWERS), { recursive: true });
   }
 
@@ -323,7 +326,7 @@ cp target/debug/assay "$7/release/assay"
       expect(check).toBe('check: ok');
       expect([errors, sides]).toEqual([
         'wall 0.04 m (median 0.04), roof 0.01 m (median 0.00), on 26,745 points',
-        'walls by side, m (+ the points stand outside): +x +0.03, -x +0.04, +y -0.05, -y +0.04'
+        'walls by side, m (+ the points stand outside): +x +0.04, -x +0.04, +y +0.05, -y +0.00'
       ]);
     } finally {
       rmSync(join(tree, TOWERS, name));
@@ -876,7 +879,7 @@ cp target/debug/assay "$7/release/assay"
           expect(code).toBe(1);
           expect(err).toMatch(/^3512001_b01\.json: /m);
           expect(err).toMatch(/^3512006_b06\.json: .*replaces gone/m);
-          expect(err).toMatch(/^3512999_lost\.json: no building/m);
+          expect(err).toMatch(/^3512999_lost\.json: .*no building/m);
           expect(err).toMatch(/^3512010_b10\.json: .*/m);
           expect(inFile()).toBeDefined();
         }

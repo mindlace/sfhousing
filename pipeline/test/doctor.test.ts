@@ -26,8 +26,9 @@ describe('doctor', () => {
   it('passes with pinned tools, accepting brew version when pmtiles prints dev', async () => {
     const checks = await doctor({
       nodeVersion: 'v24.2.0',
-      // The mini lock and its current artifact: the live lock's building-boxes entry may go stale.
+      // The mini lock and its current artifacts: the live lock's may go stale.
       lockPath: join(MINI, 'sources.lock.json'),
+      fixture: true,
       cache: sharedCache(mkdtempSync(join(tmpdir(), 'sfh-doctor-roofer-'))),
       rooferTarget: 'darwin-arm64',
       which: async (c) => `/opt/homebrew/bin/${c}`,
@@ -253,7 +254,8 @@ describe('doctor boxes-lock', () => {
       files: [],
       retrievedAt: '2026-10-10T00:00:00.000Z',
       upstreamVersion:
-        'boxes/2 code=aaaaaaaaaaaa config=aaaaaaaaaaaa overture-buildings=aaaaaaaaaaaa ' +
+        'boxes/3 code=aaaaaaaaaaaa config=aaaaaaaaaaaa building-outlines=aaaaaaaaaaaa ' +
+        'overture-buildings=aaaaaaaaaaaa ' +
         'overture-building-parts=- usgs-lidar-sf=- datasf-parcels=- datasf-streets=- ' +
         'datasf-neighborhoods=-',
       rowCount: 0,

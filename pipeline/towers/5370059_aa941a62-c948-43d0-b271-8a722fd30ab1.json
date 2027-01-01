@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "aa941a62-c948-43d0-b271-8a722fd30ab1",
-  "lots": ["5370059","5370060","5370061"],
+  "lots": ["5370059","5370061"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -23,7 +23,7 @@
       "why": "the neighbours stand against them and hide them"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51947.446,22635.427],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51947.499,22635.693],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[-14.65,-19.66],[14.59,-19.66],[14.59,19.74],[-14.65,19.74],[-14.65,-1.5]]},{"z":8.9},{"z":9.22,"outline":[[-3.3,-19.66],[-2.7,-19.66],[-2.7,19.74],[-3.3,19.74],[-14.65,-1.5]]}]},
@@ -35,21 +35,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "9100b3dd272ad4cba2fbeb2af19d57187d7b0aedf66503e2825486b0f2479a01",
-      "today": "4d6c7cd86d36d463a7bcf8d38fcaf76e1d1e4f5e6eaa1c702c0e1f3f3629b784",
-      "points": "e9a8aea90109266525912f8f48d073b9391def52d5680b275becbace5fcde47b",
+      "shape": "c297c9b75fb0ba04766630b7cfad1d5a6563dd31f3a6affcb9d742ca5ddb8ade",
+      "today": "ddbbdad46ca103836845ea00784aae614e754861a0a919a524d2dc1e455f730c",
+      "points": "5b8453759f981f735dd50f7427fbd1537ab1886dca303a7c30e2ff05381860fe",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 101639,
+    "points": 102072,
     "trees": null,
     "today": {
-      "wallM": 0.097,
-      "roofM": 0.161,
-      "triangles": 98
+      "wallM": 0.091,
+      "roofM": 0.167,
+      "triangles": 78
     },
     "model": {
-      "wallM": 0.061,
-      "roofM": 0.069,
+      "wallM": 0.063,
+      "roofM": 0.07,
       "triangles": 58
     }
   }

@@ -58,20 +58,44 @@ pub fn ask(home: &Home, version: &Version, request: &Request) -> Result<i32> {
 }
 
 /// Scores several buildings, each a request and a job of its own, so that others get their turns in
-/// between. One that fails is named and the rest go on; the exit code is then 1.
+/// between. Which of them are out of date is asked once, of all. One that fails is named and the rest
+/// go on; the exit code is then 1.
 pub fn score_each(home: &Home, version: &Version, request: &Request, score: &Score) -> Result<i32> {
     let files = shape_file::all(&request.worktree)?;
-    let buildings: Vec<&String> = if score.buildings.is_empty() {
-        files.iter().map(|(_, bid)| bid).collect()
-    } else {
-        score.buildings.iter().collect()
-    };
     let is_one = score.buildings.len() == 1;
+    let mut is_all_asked = true;
+    let held: Vec<String> = if score.stale {
+        let words = [
+            &["score".to_owned()],
+            &score.buildings[..],
+            &["--why".to_owned()],
+        ];
+        let request = Request {
+            words: words.concat(),
+            ..request.clone()
+        };
+        let done = asked(home, version, &request)?;
+        // a line a file, its name first
+        let named = done.out.lines().filter_map(|line| line.split_once(": "));
+        let held = named.filter_map(|(name, _)| shape_file::bid_of(name));
+        let held = held.map(str::to_owned).collect();
+        let code = done.print();
+        // 1 is that some cannot be asked about, which are told
+        if code > 1 || (is_one && code != 0) {
+            return Ok(code);
+        }
+        is_all_asked = code == 0;
+        held
+    } else if score.buildings.is_empty() {
+        files.iter().map(|(_, bid)| bid.clone()).collect()
+    } else {
+        score.buildings.clone()
+    };
     let mut errors = 0;
     let mut failed = 0;
     // none when it failed, which is said; two servers in a row that end are no building's fault
-    let mut one = |building: &String, part: &str| -> Result<Option<Done>> {
-        let mut words = vec!["score".to_owned(), building.clone(), part.to_owned()];
+    let mut one = |building: &String| -> Result<Option<Done>> {
+        let mut words = vec!["score".to_owned(), building.clone(), "--short".to_owned()];
         words.extend(score.dry_run.then(|| "--dry-run".to_owned()));
         let request = Request {
             words,
@@ -96,44 +120,20 @@ pub fn score_each(home: &Home, version: &Version, request: &Request, score: &Sco
         failed += 1;
         let name = files.iter().find(|(_, bid)| bid == building);
         let name = name.map_or(building, |(name, _)| name);
-        let why = why.trim_end();
-        let named = if why.starts_with(name.as_str()) {
-            ""
-        } else {
-            &format!("{name}: ")
-        };
-        print(io::stderr(), &format!("{named}{why}\n"));
+        print(io::stderr(), &shape_file::told_of(name, &why));
         Ok(None)
     };
 
-    let mut held = Vec::new();
-    for building in buildings {
-        if !score.stale {
-            held.push(building);
-            continue;
-        }
-        let Some(done) = one(building, "--why")? else {
-            continue;
-        };
-        let is_stale = !done.out.is_empty();
-        let code = done.print();
-        if code != 0 {
-            return Ok(code);
-        }
-        if is_stale {
-            held.push(building);
-        }
-    }
     print(io::stdout(), &format!("{} to score\n", held.len()));
-    for building in held {
-        if let Some(done) = one(building, "--short")? {
+    for building in &held {
+        if let Some(done) = one(building)? {
             let code = done.print();
             if code != 0 {
                 return Ok(code);
             }
         }
     }
-    Ok(i32::from(failed > 0))
+    Ok(i32::from(failed > 0 || !is_all_asked))
 }
 
 /// Makes a packet of each building, one after the other, so that others get their turns in between:

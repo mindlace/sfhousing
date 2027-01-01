@@ -18,37 +18,37 @@
       "why": "the points show their tops, not what is beneath"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51037.22,25203.831],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[51039.06,25203.019],"angle":4.4},
   "shape": {
     "solids": [
-      {"name":"main block","levels":[{"z":0,"outline":[[-32.1,-31.3],[42.5,-31.3],[42.5,13.8],[-3.7,13.8],[-3.7,2.7],[-32.1,2.7]]},{"z":11.9}]},
-      {"name":"low wing","box":[-32.1,2,0,-1.6,46.5,7.8]},
-      {"name":"stair wing","box":[-7,13,0,-1.6,26.8,11.9]},
-      {"name":"link","box":[-7,8,0,-3,13.4,11.3]},
-      {"name":"link south","box":[-5.7,2.2,0,-3,8.4,11.3]},
-      {"name":"parapet south","box":[-32.1,-31.3,11,42.5,-30.95,12.6]},
-      {"name":"parapet west","box":[-32.1,-31.3,11,-31.75,2.7,12.6]},
-      {"name":"parapet east","box":[42.15,-31.3,11,42.5,13.8,12.6]},
-      {"name":"parapet north","box":[8,13.450000000000001,11,42.5,13.8,12.6]},
-      {"name":"parapet middle","box":[-32.1,2.35,11,-3.7,2.7,12.6]},
-      {"name":"stair parapet west","box":[-7,13.4,11,-6.65,26.8,12.6]},
-      {"name":"stair parapet east","box":[-1.9500000000000002,13.4,11,-1.6,26.8,12.6]},
-      {"name":"stair parapet north","box":[-7,26.45,11,-1.6,26.8,12.6]},
-      {"name":"low parapet west","box":[-32.1,2.4,7,-31.75,46.5,8.7]},
-      {"name":"low parapet north","box":[-32.1,46.15,7,-1.6,46.5,8.7]},
-      {"name":"low parapet east","box":[-1.9500000000000002,26.5,7,-1.6,46.5,8.7]},
-      {"name":"raised parapet south-west","box":[-26.5,-31.3,11,-19.5,-30.95,13.6]},
-      {"name":"raised parapet south-east","box":[29.6,-31.3,11,36.8,-30.95,13.6]},
-      {"name":"raised parapet west","box":[-32.1,-25.7,11,-31.75,-17,13.6]},
-      {"name":"raised parapet east","box":[42.15,-25.7,11,42.5,-17,13.6]},
-      {"name":"penthouse","box":[-4.2,7.7,11,8.2,13.9,15.6]},
-      {"name":"plant deck","box":[14,2.3,11,25.5,8.2,12.9]},
-      {"name":"plant east","box":[22,2.3,11,25.5,6.6,14.5]},
-      {"name":"plant west","box":[14,3.4,11,19.5,4.7,14.5]},
-      {"name":"duct housing","box":[-11.9,24.3,7,-9,36.7,10.6]},
-      {"name":"skylight 1","levels":[{"z":11,"rect":[14,-18.8,19.4,-15.8]},{"z":11.95},{"z":13.2,"rect":[15.3,-17.35,18.1,-17.25]}]},
-      {"name":"skylight 2","levels":[{"z":11,"rect":[25.4,-18.8,30.799999999999997,-15.8]},{"z":11.95},{"z":13.2,"rect":[26.7,-17.35,29.5,-17.25]}]},
-      {"name":"skylight 3","levels":[{"z":11,"rect":[25.4,-6.5,30.799999999999997,-3.5]},{"z":11.95},{"z":13.2,"rect":[26.7,-5.05,29.5,-4.95]}]}
+      {"name":"main block","levels":[{"z":0,"outline":[[-32.1,-31.3],[42.5,-31.3],[42.5,13.8],[-3.7,13.8],[-3.7,2.7],[-32.1,2.7]]},{"z":11.92}]},
+      {"name":"low wing","box":[-32.1,2,0,-1.6,46.5,7.82]},
+      {"name":"stair wing","box":[-7,13,0,-1.6,26.8,11.92]},
+      {"name":"link","box":[-7,8,0,-3,13.4,11.32]},
+      {"name":"link south","box":[-5.7,2.2,0,-3,8.4,11.32]},
+      {"name":"parapet south","box":[-32.1,-31.3,11.02,42.5,-30.95,12.62]},
+      {"name":"parapet west","box":[-32.1,-31.3,11.02,-31.75,2.7,12.62]},
+      {"name":"parapet east","box":[42.15,-31.3,11.02,42.5,13.8,12.62]},
+      {"name":"parapet north","box":[8,13.450000000000001,11.02,42.5,13.8,12.62]},
+      {"name":"parapet middle","box":[-32.1,2.35,11.02,-3.7,2.7,12.62]},
+      {"name":"stair parapet west","box":[-7,13.4,11.02,-6.65,26.8,12.62]},
+      {"name":"stair parapet east","box":[-1.9500000000000002,13.4,11.02,-1.6,26.8,12.62]},
+      {"name":"stair parapet north","box":[-7,26.45,11.02,-1.6,26.8,12.62]},
+      {"name":"low parapet west","box":[-32.1,2.4,7.02,-31.75,46.5,8.72]},
+      {"name":"low parapet north","box":[-32.1,46.15,7.02,-1.6,46.5,8.72]},
+      {"name":"low parapet east","box":[-1.9500000000000002,26.5,7.02,-1.6,46.5,8.72]},
+      {"name":"raised parapet south-west","box":[-26.5,-31.3,11.02,-19.5,-30.95,13.62]},
+      {"name":"raised parapet south-east","box":[29.6,-31.3,11.02,36.8,-30.95,13.62]},
+      {"name":"raised parapet west","box":[-32.1,-25.7,11.02,-31.75,-17,13.62]},
+      {"name":"raised parapet east","box":[42.15,-25.7,11.02,42.5,-17,13.62]},
+      {"name":"penthouse","box":[-4.2,7.7,11.02,8.2,13.9,15.62]},
+      {"name":"plant deck","box":[14,2.3,11.02,25.5,8.2,12.92]},
+      {"name":"plant east","box":[22,2.3,11.02,25.5,6.6,14.52]},
+      {"name":"plant west","box":[14,3.4,11.02,19.5,4.7,14.52]},
+      {"name":"duct housing","box":[-11.9,24.3,7.02,-9,36.7,10.62]},
+      {"name":"skylight 1","levels":[{"z":11.02,"rect":[14,-18.8,19.4,-15.8]},{"z":11.97},{"z":13.22,"rect":[15.3,-17.35,18.1,-17.25]}]},
+      {"name":"skylight 2","levels":[{"z":11.02,"rect":[25.4,-18.8,30.799999999999997,-15.8]},{"z":11.97},{"z":13.22,"rect":[26.7,-17.35,29.5,-17.25]}]},
+      {"name":"skylight 3","levels":[{"z":11.02,"rect":[25.4,-6.5,30.799999999999997,-3.5]},{"z":11.97},{"z":13.22,"rect":[26.7,-5.05,29.5,-4.95]}]}
     ]
   },
   "review": {
@@ -75,31 +75,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "314b62f8f30943053ca16426137c4efbd3d9824ebae871348d529cdfcf2a5a94",
+      "shape": "8c755c10a9430a3a735873097abb10bbe002bf477823c5d8b1e9e406061c98f0",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "8a4fa4f02af0363faae53fdad331c382f7c89b96228f60d6c97fac208112e638"
+      "points": "99d36bc05b05662f9171ddcd0aaf572fe2eb490e4ad4b966ee11d92e9070671b"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "314b62f8f30943053ca16426137c4efbd3d9824ebae871348d529cdfcf2a5a94",
-      "today": "51f841d3f7dfcd752b5106fcad0b28f74d6746d4bfeb56a6f4d61971c04fca74",
-      "points": "8a4fa4f02af0363faae53fdad331c382f7c89b96228f60d6c97fac208112e638",
+      "shape": "8c755c10a9430a3a735873097abb10bbe002bf477823c5d8b1e9e406061c98f0",
+      "today": "e1ede9f27c065e881c50a6f054fdf5ecee172127a2b2a3e9eefa950618c8a016",
+      "points": "99d36bc05b05662f9171ddcd0aaf572fe2eb490e4ad4b966ee11d92e9070671b",
       "trees": "4b99f44d8e946a4a08cd55fa36672b0e20bd45d721660f1eae1d904031f11ed7"
     },
-    "points": 386522,
+    "points": 389240,
     "trees": {
       "places": 1,
-      "points": 4151
+      "points": 4393
     },
     "today": {
-      "wallM": 0.315,
-      "roofM": 0.242,
-      "triangles": 808
+      "wallM": 0.248,
+      "roofM": 0.224,
+      "triangles": 988
     },
     "model": {
-      "wallM": 0.198,
-      "roofM": 0.163,
+      "wallM": 0.188,
+      "roofM": 0.159,
       "triangles": 358
     }
   }

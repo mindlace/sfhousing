@@ -214,7 +214,7 @@ describe("fronts' copies of others' patterns", () => {
     };
     const fronts = filterOf('pipeline/steps/fronts.ts');
     expect(fronts).toEqual([expect.stringContaining("'PRIVATE'"), "'PARKS%'"]);
-    expect(filterOf('pipeline/steps/boxes.ts')).toEqual(fronts);
+    expect(filterOf('pipeline/lib/boxes/inputs.ts')).toEqual(fronts);
     expect(filterOf('pipeline/sql/55_road_lots.sql')).toEqual(fronts);
   });
 

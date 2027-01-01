@@ -23,7 +23,7 @@
       "why": "taken from the eave depth on the other sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52559.69,20767.206],"angle":-35.4},
+  "frame": {"crs":"EPSG:7131","origin":[52560.719,20767.179],"angle":-35.4},
   "shape": {
     "solids": [
       {"name":"walls","levels":[{"z":0,"outline":[[-13.4,-9.55],[14.4,-9.55],[14.4,-6.1],[17.05,-6.1],[17.05,5.05],[14.4,5.05],[14.4,8.75],[-17.4,8.75],[-17.4,2.2],[-14.7,-6],[-13.4,-6]]},{"z":4.05}]},
@@ -43,21 +43,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "347d33c7b8410749f458329dc923976dd9e6ca04aab2f2a07a31a93da1ce28e9",
-      "today": "c5262f228f54b80d06c6bdefca57bfce23a8bcfa37690d0ffa7ec9905fab5582",
-      "points": "aacf0be30113ca59b4036866395f1d94f3f53deac1d436877ae0db8ebd52f954",
+      "shape": "a467d30532b4dccfa1521156762a60d57d37173125d933bc2c74355c31208065",
+      "today": "2012139f8cc4d71ed485151c171285df22b17b9bddaa5ad6e2729d11473d2531",
+      "points": "52643a4967b60dc3c45203c10761718df9cc68e97827c545e7a89e5b8fa899e6",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 64313,
+    "points": 64427,
     "trees": null,
     "today": {
-      "wallM": 0.27,
-      "roofM": 0.095,
-      "triangles": 458
+      "wallM": 0.253,
+      "roofM": 0.091,
+      "triangles": 406
     },
     "model": {
-      "wallM": 0.093,
-      "roofM": 0.05,
+      "wallM": 0.095,
+      "roofM": 0.052,
       "triangles": 414
     }
   }

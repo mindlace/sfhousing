@@ -1,0 +1,50 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "112400f0-9184-4ab1-b4ad-7fcfae997d2e",
+  "lots": ["3785004A","3785022","3785023","3785024"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "outside stair",
+      "value": "solid below its steps and landing",
+      "why": "the points show the steps and landing, and little below them"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "about 0.6 m",
+      "why": "its braces hide its inner face"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[52510.705,26719.853],"angle":-45},
+  "shape": {
+    "solids": [
+      {"name":"walls and parapet","levels":[{"z":0,"outline":[[-19.15,-10.95],[19.15,-10.95],[19.15,10.7],[-19.15,10.7]]},{"z":9.2},{"z":9.2,"outline":[[-19.15,-10.95],[19.15,-10.95],[19.15,10.7],[-19.15,10.7]],"holes":[[[-18.55,-10.4],[18.6,-10.4],[18.6,10.1],[-18.55,10.1]]]},{"z":10.9}]},
+      {"name":"roof, falling to one corner","levels":[{"z":9,"outline":[[-18.7,-10.5],[18.7,-10.5],[18.7,10.2],[-18.7,10.2]]},{"z":9.35},{"z":10.02,"outline":[[-6,-3],[18.7,-10.5],[18.7,10.2],[-18.7,10.2]]},{"z":10.27,"outline":[[0,2],[18.6,0],[18.7,10.2],[-4,10.1]]}]},
+      {"name":"hipped skylight","levels":[{"z":9.5,"outline":[[-4.6,-2.9],[0.4,-2.9],[0.4,-0.2],[-4.6,-0.2]]},{"z":10.7},{"z":11.85,"outline":[[-3.4,-1.6],[-0.9,-1.6],[-0.9,-1.5],[-3.4,-1.5]]}]},
+      {"name":"outside stair","levels":[{"z":0,"outline":[[-13.2,-11.9],[1.9,-11.9],[1.9,-10.8],[-13.2,-10.8]]},{"z":2.9,"outline":[[-13.2,-11.9],[-2.8,-11.9],[-2.8,-10.8],[-13.2,-10.8]]},{"z":2.9,"outline":[[-13.2,-11.9],[-4.2,-11.9],[-4.2,-10.8],[-13.2,-10.8]]},{"z":5.8,"outline":[[-13.2,-11.9],[-8.7,-11.9],[-8.7,-10.8],[-13.2,-10.8]]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "10668a477e3159199cc3dc42ee8d39239c4f5e2914715e775a4ce13c30376698",
+      "today": "eaa1f372f46f4d81e27ff6d88b5918e68b2749e2e018dbd6ee6fe06b0163f37f",
+      "points": "47df28ed1f4d934bfa44e884f25abc7355049f73132b0366d694556b8b03c0b9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 85060,
+    "trees": null,
+    "today": {
+      "wallM": 0.204,
+      "roofM": 0.278,
+      "triangles": 86
+    },
+    "model": {
+      "wallM": 0.134,
+      "roofM": 0.113,
+      "triangles": 102
+    }
+  }
+}

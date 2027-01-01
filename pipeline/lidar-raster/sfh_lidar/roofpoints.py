@@ -1,14 +1,16 @@
 """Stream the LiDAR points around the buildings chosen for a roof fit into one LAZ per tile.
 
-  python -m sfh_lidar.roofpoints --candidates <ndjson> --tiles <tx_ty,...> --out <dir>
-    --cache <ept dir> [--pad 50] [--top-cell 1] [--top-band 1.5] [--veg-frac 0.35]
+  python -m sfh_lidar.roofpoints --candidates <ndjson or folder> --tiles <tx_ty,...>
+    --out <dir> [--folders <name,...>] --cache <ept dir> [--pad 50] [--top-cell 1] [--top-band 1.5] [--veg-frac 0.35]
     [--veg-keep-above 60] [--canopy raster|nir|none] [--imagery <dir>] [--nir-config <json>]
     [--eave-search 2] [--facade-band 0.5] [--jobs N] [--size 500] [--ept <url>]
 
 Candidates are the NDJSON of pipeline/lib/roofs/candidates.ts (one building a line: bid, tx, ty,
-shiftDx, shiftDy, groundM, polygons7131 ...). For each tile (tx, ty), over the tile plus `pad`
+shiftDx, shiftDy, groundM, polygons7131 ...), one file or a folder with a <tx>_<ty>.ndjson a tile.
+A tile's result comes from its own candidates, the points of its window (and the photo's) and the
+options, from no other tile. For each tile (tx, ty), over the tile plus `pad`
 on every side (EPSG:7131 metres, x in [tx*size - pad, (tx+1)*size + pad) and likewise y), it
-writes <out>/<tx>_<ty>/:
+writes <out>/<tx>_<ty>/, or the folder that --folders names for it:
 
 - points.laz: the points of the EPT nodes that intersect the window, transformed EPSG:3857 ->
   EPSG:7131 as `rasterize` does, noise classes 7 and 18 dropped. Only classes 1 and 2 are
@@ -465,7 +467,9 @@ def write_laz(path, points):
   las.write(str(path))
 
 
-def _candidates(path):
+def _candidates(path, tx, ty):
+  if os.path.isdir(path):
+    path = os.path.join(path, f'{tx}_{ty}.ndjson')
   with open(path) as f:
     return [json.loads(line) for line in f if line.strip()]
 
@@ -478,7 +482,7 @@ def tile_input(args, tx, ty, source=None):
   """One tile as the stream reads it: its candidates, bounds and padded window, the window's
   points, top_ok (class 1 or 2 and passing the top filter) and seen (top_ok or class 3-5: the
   points the canopy filters see, so classed vegetation marks canopy cells)."""
-  mine = [c for c in _candidates(args.candidates) if (c['tx'], c['ty']) == (tx, ty)]
+  mine = [c for c in _candidates(args.candidates, tx, ty) if (c['tx'], c['ty']) == (tx, ty)]
   source = source or Ept(args.ept, args.cache)
   bounds = tile_bounds(args, tx, ty)
   window = (bounds[0] - args.pad, bounds[1] - args.pad, bounds[2] + args.pad, bounds[3] + args.pad)
@@ -506,9 +510,10 @@ def canopy_drop(args, name, tile, photo=None):
   return drop, ctx
 
 
-def roofpoints_tile(args, tx, ty, source=None):
-  """Write one tile's directory; returns the number of points in points.laz (0 if skipped)."""
-  name = f'{tx}_{ty}'
+def roofpoints_tile(args, tx, ty, source=None, name=None):
+  """Write one tile's directory (`name`, else <tx>_<ty>); returns the number of points in
+  points.laz (0 if skipped)."""
+  name = name or f'{tx}_{ty}'
   final = os.path.join(args.out, name)
   if os.path.exists(os.path.join(final, 'stats.ndjson')):
     return 0
@@ -538,16 +543,17 @@ def roofpoints_tile(args, tx, ty, source=None):
 
 
 def _work(job):
-  args, tx, ty = job
-  return tx, ty, roofpoints_tile(args, tx, ty)
+  args, tx, ty, name = job
+  return tx, ty, roofpoints_tile(args, tx, ty, None, name)
 
 
 def build_parser():
   ap = argparse.ArgumentParser(
     prog='python -m sfh_lidar.roofpoints', description=__doc__.split('\n')[0]
   )
-  ap.add_argument('--candidates', required=True, help='NDJSON of the roof-fit candidates')
+  ap.add_argument('--candidates', required=True, help='NDJSON of the candidates, or a folder of them')
   ap.add_argument('--tiles', required=True, type=rasterize.parse_tiles, help='tx_ty,tx_ty,...')
+  ap.add_argument('--folders', help='a folder name under --out for each tile (default tx_ty)')
   ap.add_argument('--out', required=True)
   ap.add_argument('--cache', required=True, help='EPT metadata, hierarchy and node cache')
   ap.add_argument('--ept', default=rasterize.EPT_URL)
@@ -575,15 +581,19 @@ def main(argv=None):
   args.pad = rasterize._int_or_float(args.pad)
   os.makedirs(args.out, exist_ok=True)
   total = len(args.tiles)
+  names = args.folders.split(',') if args.folders else [None] * total
+  if len(names) != total:
+    ap.error('--folders needs one name a tile')
+  tiles = [(tx, ty, name) for (tx, ty), name in zip(args.tiles, names)]
   if args.jobs <= 1 or total <= 1:
     source = Ept(args.ept, args.cache)
-    done = ((tx, ty, roofpoints_tile(args, tx, ty, source)) for tx, ty in args.tiles)
+    done = ((tx, ty, roofpoints_tile(args, tx, ty, source, name)) for tx, ty, name in tiles)
     for i, (tx, ty, n) in enumerate(done, 1):
       print(f'tile {tx}_{ty} points {n} ({i}/{total})', flush=True)
   else:
     Ept(args.ept, args.cache)  # fetch ept.json and the root hierarchy once, before the workers
     with ProcessPoolExecutor(args.jobs) as pool:
-      jobs = [(args, tx, ty) for tx, ty in args.tiles]
+      jobs = [(args, *tile) for tile in tiles]
       for i, (tx, ty, n) in enumerate(pool.map(_work, jobs), 1):
         print(f'tile {tx}_{ty} points {n} ({i}/{total})', flush=True)
   return 0

@@ -7,6 +7,8 @@ import { run as realRun, which as realWhich } from '../lib/exec';
 import { BOXES_ID, boxesLockProblem } from '../lib/lidar/artifact';
 import { LIDAR_PROJECT, LIDAR_VENV, uvRun } from '../lib/lidar/python';
 import { readLock } from '../lib/lock';
+import { OUTLINES_ID } from '../lib/outlines/artifact';
+import { outlinesRefusal } from '../lib/outlines/gate';
 import {
   ROOFER_PROBE_CWD,
   ROOFER_VERSION_TEXT,
@@ -45,6 +47,21 @@ export function reportDoctor(checks: DoctorCheck[], out: (line: string) => void)
     out(`${tag} ${c.name}${detail ? `  ${detail}` : ''}`);
   }
   return checks.every((c) => c.ok || c.optional) ? 0 : 1;
+}
+
+/**
+ * Required: the lock must have building outlines, of its sources and the committed answers, or
+ * every step from `boxes` to `build` stops. OK without a lock.
+ */
+export function outlinesLockCheck(lockPath: string, fixture = false): DoctorCheck {
+  const name = 'outlines-lock';
+  if (!existsSync(lockPath)) return { name, ok: true, found: 'no lock' };
+  const lock = readLock(lockPath);
+  const problem = outlinesRefusal(lock, fixture);
+  if (!problem) return { name, ok: true, found: `${OUTLINES_ID} current` };
+  const has = lock.sources.some((s) => s.id === OUTLINES_ID);
+  const found = has ? `stale ${OUTLINES_ID}` : `no ${OUTLINES_ID} entry`;
+  return { name, ok: false, found, hint: problem };
 }
 
 /**
@@ -106,6 +123,8 @@ export async function doctor(
     nodeVersion?: string;
     /** The main lock (default pipeline/sources.lock.json). */
     lockPath?: string;
+    /** The lock is the test city's, so its outlines go by its own answers. */
+    fixture?: boolean;
     /** The shared cache roofer installs into (default the machine's). */
     cache?: SharedCache;
     /** The roofer build to look for (default this machine's). */
@@ -172,6 +191,7 @@ export async function doctor(
     }
   }
 
+  checks.push(outlinesLockCheck(deps.lockPath ?? LIVE_LOCK, deps.fixture));
   checks.push(boxesLockCheck(deps.lockPath ?? LIVE_LOCK));
 
   // The LiDAR rasterizer (fetch --only usgs-lidar-sf) runs in a pinned uv project. Nothing else

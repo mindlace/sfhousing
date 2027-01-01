@@ -18,7 +18,7 @@
       "why": "read from the roof points, whose spacing is about 0.5 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[48305.423,27536.389],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[48306.762,27536.509],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"store","box":[-58.7,1.6,0,69.1,41,13.9]},
@@ -128,24 +128,24 @@
       }
     ],
     "hashes": {
-      "shape": "73e82e36378e1e4e683e48418df547c0eec1dff93cc79c024c76c5bb48a3535a",
+      "shape": "f2f6a48c4b6885186eaf5d35fe578a7d53bcc872831891c63c798d4d5fe296cf",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "b924c7f51f9ac68c8bcec36b352e9f14915d8f13d1d31883c476850dc25c9481"
+      "points": "ec072d5ff61fcc0d44e4268c549e20d3f7a5fc0350099f55e662e6db31ea820a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "73e82e36378e1e4e683e48418df547c0eec1dff93cc79c024c76c5bb48a3535a",
-      "today": "da16d7338fd5cbc68edf8b63a1a011483178a07a2827c28bf35787784941c25e",
-      "points": "b924c7f51f9ac68c8bcec36b352e9f14915d8f13d1d31883c476850dc25c9481",
+      "shape": "f2f6a48c4b6885186eaf5d35fe578a7d53bcc872831891c63c798d4d5fe296cf",
+      "today": "8b17c2722f36eeecaec1a15028b9e5a4466d1bf5ba750606fbf481a49227ce90",
+      "points": "ec072d5ff61fcc0d44e4268c549e20d3f7a5fc0350099f55e662e6db31ea820a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 1040217,
     "trees": null,
     "today": {
-      "wallM": 0.85,
-      "roofM": 0.955,
-      "triangles": 976
+      "wallM": 0.864,
+      "roofM": 0.956,
+      "triangles": 924
     },
     "model": {
       "wallM": 0.306,

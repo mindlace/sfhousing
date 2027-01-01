@@ -9,9 +9,10 @@ import {
   writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { boxesKey, lockFileFor, readBoxesIndex } from '../lib/boxes-index';
+import { importClosure } from '../lib/import-closure';
 import { withKeyLock } from '../lib/key-lock';
 import { BOXES_FILES, BOXES_ID, boxesInputsOf } from '../lib/lidar/artifact';
 import { canonicalJson, readLock, writeLock, type LockEntry } from '../lib/lock';
@@ -20,6 +21,7 @@ import { readLidarLock } from '../sources/lidar';
 import { boxesCommand, type BoxesCommandOpts } from '../steps/boxes';
 import { boxesReusing } from '../steps/boxes-reuse';
 import { MINI } from './helpers';
+import { tempRepo } from './helpers/temp-repo';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -106,6 +108,7 @@ function opts(s: Setup, out: string[], extra: object = {}) {
     byName: true,
     repoRoot: process.cwd(),
     fixture: true,
+    keptDir: null,
     indexDir: s.indexDir,
     out: (l: string) => out.push(l),
     err: () => {},
@@ -191,8 +194,29 @@ describe('boxesReusing', () => {
     const f = fake(s);
     await boxesReusing(opts(s, []), f.run);
     s.strip();
-    await boxesReusing(opts(s, [], { force: true }), f.run);
+    const seen: BoxesCommandOpts[] = [];
+    const run = (o: BoxesCommandOpts) => {
+      seen.push(o);
+      return f.run(o);
+    };
+    await boxesReusing(opts(s, [], { force: true }), run);
     expect(f.state.calls).toBe(2);
+    // the command passes it on to the kept results
+    expect(seen.map((o) => o.force)).toEqual([true]);
+  });
+
+  it('a hit with the products of the lock keeps its day', async () => {
+    const s = setup();
+    const f = fake(s);
+    await boxesReusing(opts(s, []), f.run);
+    const lock = readLock(s.lockPath);
+    const day = '2026-01-02T00:00:00.000Z';
+    lock.sources.find((x) => x.id === BOXES_ID)!.retrievedAt = day;
+    writeLock(s.lockPath, lock);
+    const out: string[] = [];
+    await boxesReusing(opts(s, out), f.run);
+    expect(out.some((l) => l.startsWith('boxes: reused'))).toBe(true);
+    expect(readLock(s.lockPath).sources.find((x) => x.id === BOXES_ID)!.retrievedAt).toBe(day);
   });
 
   it('no indexDir: no skip, no index', async () => {
@@ -229,6 +253,23 @@ describe('boxesReusing', () => {
     expect(await boxesReusing(opts(s, out), f.run)).toBe(0);
     expect(readBoxesIndex(s.indexDir, boxesKey(await inputsOf(s)))).toBeNull();
     expect(out.some((l) => l.startsWith('boxes: not indexed'))).toBe(true);
+  });
+
+  it('stops when the code of the step changed after the process started', async () => {
+    const s = setup();
+    const { dir: repoRoot } = tempRepo();
+    dirs.push(repoRoot);
+    for (const file of importClosure(process.cwd(), ['pipeline/steps/boxes-reuse.ts'])) {
+      mkdirSync(dirname(join(repoRoot, file)), { recursive: true });
+      cpSync(file, join(repoRoot, file));
+    }
+    const f = fake(s);
+    // the hash of the work's own code is given, so only the step's is looked at
+    await expect(boxesReusing(opts(s, [], { repoRoot, code: 'c' }), f.run)).rejects.toThrow(
+      /^pipeline\/.* changed since this command started: run it again$/
+    );
+    expect(f.state.calls).toBe(0);
+    expect(existsSync(s.indexDir)).toBe(false);
   });
 
   it('a second run for the same key waits, then reuses', async () => {

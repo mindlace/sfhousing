@@ -13,7 +13,7 @@
       "why": "the points show only the tops"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51139.404,25804.364],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51140.644,25804.044],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"bay 1 west","levels":[{"z":0,"outline":[[-79.4,-84.1],[-65.5,-84.1],[-65.5,74.7],[-79.4,74.7]]},{"z":10.2},{"z":15.75,"outline":[[-65.6,-84.1],[-65.5,-84.1],[-65.5,74.7],[-65.6,74.7]]}]},
@@ -41,21 +41,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "46235db5b494ae47cc4268a3e958bb38a3d50b5431d054124a2e4fc8dcafeb6b",
-      "today": "0fe0ff848de58ea49ed575e33175e7b32732a9345360f84c731e64075b787410",
-      "points": "803b75864aad177a8da4e862c52d2a4d9d2c63c79515dcada66a7388239d0a1a",
+      "shape": "95da927b27ce88ed25a06c8336432599de1e666bc24deab3c909503c6f028c45",
+      "today": "05e33730cc694a0315a757993cc402d34bb2864090376afdb5c7db1207fad192",
+      "points": "b4e511dde47cafb68b86f15a8edd878a1d9c7bc111c4a0a4c49436ea80f1db83",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 1623165,
+    "points": 1628729,
     "trees": null,
     "today": {
-      "wallM": 0.612,
-      "roofM": 1.142,
-      "triangles": 1418
+      "wallM": 0.54,
+      "roofM": 1.156,
+      "triangles": 1608
     },
     "model": {
-      "wallM": 0.278,
-      "roofM": 0.083,
+      "wallM": 0.332,
+      "roofM": 0.085,
       "triangles": 214
     }
   }

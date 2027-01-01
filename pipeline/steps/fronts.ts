@@ -64,6 +64,7 @@ import {
   type Lock,
   type LockFile
 } from '../lib/lock.js';
+import { outlinesRefusal } from '../lib/outlines/gate.js';
 import { storeDerivedFile } from '../lib/raw.js';
 import { SOLIDS_ID } from '../lib/solids/artifact.js';
 import { readShapeFiles, TOWERS_DIR } from '../lib/towers/shape.js';
@@ -147,6 +148,8 @@ export async function frontsProblem(o: FrontsCommandOpts): Promise<string | null
   if (o.refit && o.fixture) return '--refit needs the live readings: it goes without --fixture';
   if (!existsSync(o.lockPath)) return `no ${o.lockPath}: run npm run pipeline -- fetch first`;
   const lock = readLock(o.lockPath);
+  const refused = outlinesRefusal(lock, o.byName);
+  if (refused) return refused;
   const missing = FRONTS_RECORDED.filter((id) => !lock.sources.some((s) => s.id === id));
   if (missing.length > 0)
     return missing

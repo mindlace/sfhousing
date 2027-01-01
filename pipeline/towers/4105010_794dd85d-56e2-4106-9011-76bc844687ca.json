@@ -8,41 +8,54 @@
   ],
   "guesses": [
     {
-      "what": "north wall",
-      "value": "y 8.0 m",
-      "why": "It stands against the neighbour; the roofs meet in a valley here."
-    },
-    {
       "what": "eave thickness",
       "value": "0.2 m",
       "why": "The points show the top of the roof only."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53141.618,24877.354],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53140.924,24878.158],"angle":4.3},
   "shape": {
     "solids": [
-      {"name":"walls","levels":[{"z":0,"outline":[[-27.94,-7.05],[23.35,-7.05],[23.35,8],[-18.632,8]]},{"z":7}]},
-      {"name":"roof","levels":[{"z":6.8,"outline":[[-28.188,-7.45],[23.35,-7.45],[23.35,8],[-18.632,8]]},{"z":7.01},{"z":7.25,"outline":[[-27.746,-6.735],[23.35,-6.735],[23.35,8],[-18.632,8]]},{"z":9.68,"outline":[[-23.237,0.555],[23.35,0.555],[23.35,0.655],[-23.175,0.655]]}]}
+      {"name":"south bay, walls","levels":[{"z":0,"outline":[[-27.94,-7.05],[23.35,-7.05],[23.35,8.24],[-18.4,8.24]]},{"z":6.82}]},
+      {"name":"south bay, roof","levels":[{"z":6.62,"outline":[[-28.188,-7.45],[23.35,-7.45],[23.35,8.24],[-18.4,8.24]]},{"z":6.83},{"z":6.98,"outline":[[-27.907,-7],[23.35,-7],[23.35,8.24],[-18.4,8.24]]},{"z":9.52,"outline":[[-23.191,0.56],[23.35,0.56],[23.35,0.66],[-23.129,0.66]]}]},
+      {"name":"second bay","levels":[{"z":0,"outline":[[-18.4,8.24],[23.35,8.24],[23.35,15.9],[23.35,23.54],[-5.1,23.54],[-12.5,15.9]]},{"z":6.98},{"z":9.5,"outline":[[-12.539,15.85],[23.35,15.85],[23.35,15.9],[23.35,15.95],[-12.452,15.95],[-12.5,15.9]]}]},
+      {"name":"third bay","levels":[{"z":0,"outline":[[-5.1,23.54],[23.35,23.54],[23.35,28.39],[23.35,33.28],[6.3,33.28],[0.45,28.39]]},{"z":6.98},{"z":8.62,"outline":[[0.393,28.34],[23.35,28.34],[23.35,28.39],[23.35,28.44],[0.51,28.44],[0.45,28.39]]}]},
+      {"name":"north bay","levels":[{"z":0,"outline":[[6.3,33.28],[23.35,33.28],[23.35,39.4],[23.35,45.55],[18.1,45.55],[12.55,39.4]]},{"z":6.98},{"z":9.06,"outline":[[12.499,39.35],[23.35,39.35],[23.35,39.4],[23.35,39.45],[12.595,39.45],[12.55,39.4]]}]},
+      {"name":"north bay, end","levels":[{"z":0,"outline":[[18.1,45.55],[23.35,45.55],[23.35,49.1],[20.9,49.1]]},{"z":5.78},{"z":6.98,"outline":[[18.1,45.55],[23.35,45.55],[23.35,45.65],[18.179,45.65]]}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "f2ce8a4d4183ff5a1558551f05ba49b202b55fe796ffe6a148b96c276292496f",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "109123a9360f332f6234bf684131cd443d17923089050305ebcce8a0e7b16246"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "7b76a4bf90c19f63fdf92680ea63858c156c3d1bb9cf4be0f4070d71cfe3e4b8",
-      "today": "f2a7ff03fae7b98b3490391699fa625104ce206d40955cc6d917252839a7de1b",
-      "points": "7abea01d609becdc350f995dfd9a00065867ef0110d7a57e1a839547f73c238c",
+      "shape": "2cf824d9a6147c1e541a04077f219ef78addb4163877d49cb36c03e51763995e",
+      "today": "3f2e5fe6c1469c07f28d0631750fd8493ea1dfc116afb9cfd32ad3924507f60a",
+      "points": "fe1499b1a613564226ef4398e8665afbb6e39993b624996294d73982b7f9b530",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 57876,
+    "points": 137614,
     "trees": null,
     "today": {
-      "wallM": 0.108,
-      "roofM": 0.029,
-      "triangles": 160
+      "wallM": 0.303,
+      "roofM": 0.591,
+      "triangles": 236
     },
     "model": {
-      "wallM": 0.107,
-      "roofM": 0.028,
-      "triangles": 30
+      "wallM": 0.08,
+      "roofM": 0.032,
+      "triangles": 102
     }
   }
 }

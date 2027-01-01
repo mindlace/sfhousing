@@ -18,7 +18,7 @@
       "why": "a tall tree hides it; the open part beside it is at 3 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44172.871,27909.079],"angle":3.1},
+  "frame": {"crs":"EPSG:7131","origin":[44173.553,27908.838],"angle":3.1},
   "shape": {
     "solids": [
       {"name":"north low part","levels":[{"z":0,"outline":[[-13.3,81.6],[-10.8,79.2],[-10.8,75],[3,75],[3,82.7],[-4.3,90.8],[-13.3,90.8]]},{"z":5.6}]},
@@ -63,31 +63,31 @@
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "256b239aa7204c3ed2e06661fda45112864d7eb7b8d461041da96e05c3e32f08",
+      "shape": "9c127e2361e95939a5f25bd959516006c4c8e551d6e2ca72ba9955ad92081d37",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675"
+      "points": "20de15df4722cf7acedf90c67243d3ec10532a08599934f09290c1a46945cc9e"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "256b239aa7204c3ed2e06661fda45112864d7eb7b8d461041da96e05c3e32f08",
-      "today": "b8f93d3514e62ab849cce1f117703417593b86ef796d12b2d34f7dd56b8e2bc6",
-      "points": "a5bd263823aa9dff0bc67c4ddb3797f9c0b10d2b4314b25476755d3d85059675",
+      "shape": "9c127e2361e95939a5f25bd959516006c4c8e551d6e2ca72ba9955ad92081d37",
+      "today": "fd46ecad63e09aa2ba797bf18ae1de41d78c3a6af45b370c591bdacaaba0c880",
+      "points": "20de15df4722cf7acedf90c67243d3ec10532a08599934f09290c1a46945cc9e",
       "trees": "f3af54e0329d7376f484605acb0d53b775718a0fbc327b8cc9d2d2122a325783"
     },
-    "points": 584908,
+    "points": 583670,
     "trees": {
       "places": 1,
-      "points": 34324
+      "points": 34051
     },
     "today": {
-      "wallM": 0.519,
-      "roofM": 0.815,
-      "triangles": 734
+      "wallM": 0.449,
+      "roofM": 0.803,
+      "triangles": 724
     },
     "model": {
-      "wallM": 0.408,
-      "roofM": 0.396,
+      "wallM": 0.341,
+      "roofM": 0.383,
       "triangles": 514
     }
   }

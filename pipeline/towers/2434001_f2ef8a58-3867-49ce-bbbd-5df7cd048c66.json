@@ -23,28 +23,28 @@
       "why": "its underside is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[44403.459,22918.53],"angle":3.2},
+  "frame": {"crs":"EPSG:7131","origin":[44403.199,22918.896],"angle":3.2},
   "shape": {
     "solids": [
-      {"name":"nave walls","box":[0.6,-13.1,0,12,10.9,5.2]},
-      {"name":"north walls","box":[1.4,10.5,0,11.3,14.95,5.9]},
-      {"name":"nave roof","levels":[{"z":4.8,"outline":[[-0.1,-13.15],[12.85,-13.15],[12.85,10.9],[-0.1,10.9]]},{"z":5.02},{"z":5.02,"outline":[[0.03,-13.15],[12.6,-13.15],[12.6,10.9],[0.03,10.9]]},{"z":11.27,"outline":[[6.27,-13.15],[6.37,-13.15],[6.37,10.9],[6.27,10.9]]}]},
-      {"name":"north roof","levels":[{"z":5.5,"outline":[[0.75,10.5],[11.95,10.5],[11.95,15.6],[0.75,15.6]]},{"z":5.74},{"z":11.27,"outline":[[6.27,10.5],[6.37,10.5],[6.37,16.5],[6.27,16.5]]}]},
-      {"name":"wing walls","box":[-19.05,-5,0,1,2.8,5.2]},
-      {"name":"wing roof","levels":[{"z":4.8,"outline":[[-19.05,-5.5],[1,-5.5],[1,3.5],[-19.05,3.5]]},{"z":5.03},{"z":5.03,"outline":[[-19.05,-5.5],[1,-5.5],[1,3.2],[-19.05,3.2]]},{"z":9.3,"outline":[[-19.05,-1.2],[4.4,-1.2],[4.4,-1.1],[-19.05,-1.1]]}]},
-      {"name":"north block","box":[-19.05,1,0,-9.4,5.5,5.53]},
-      {"name":"north block parapet","box":[-19.05,4.85,0,-9.4,5.5,6.27]},
-      {"name":"north block west parapet","box":[-19.05,2.2,0,-18.7,5.5,6.27]},
-      {"name":"north block east parapet","box":[-9.75,2.2,0,-9.4,5.5,6.27]},
-      {"name":"south end west parapet","box":[-19.05,-6.3,0,-18.7,-4.5,6.18]},
-      {"name":"south end east parapet","box":[-15.55,-6.3,0,-15.2,-4.5,6.18]},
-      {"name":"south end block","box":[-19.05,-6.3,0,-15.2,-4.5,5.53]},
-      {"name":"south end parapet","box":[-19.05,-6.3,0,-15.2,-5.95,6.18]},
-      {"name":"sacristy","box":[-5.3,-13.15,0,1,-4.5,5.56]},
-      {"name":"south lean-to","box":[-15.6,-7.5,0,-4.7,-4.5,2.31]},
-      {"name":"entry steps","levels":[{"z":0,"outline":[[-15.6,5],[-12.7,5],[-12.7,8.8],[-15.6,8.8]]},{"z":0.95},{"z":2.4,"outline":[[-15.6,5],[-12.7,5],[-12.7,6.4],[-15.6,6.4]]}]},
-      {"name":"west step wall","box":[-15.9,5,0,-15.2,7.9,2.75]},
-      {"name":"east step wall","box":[-13.1,5,0,-12.4,7.9,2.75]}
+      {"name":"nave walls","box":[0.6,-13.1,0,12,10.9,5.23]},
+      {"name":"north walls","box":[1.4,10.5,0,11.3,14.95,5.93]},
+      {"name":"nave roof","levels":[{"z":4.83,"outline":[[-0.1,-13.15],[12.85,-13.15],[12.85,10.9],[-0.1,10.9]]},{"z":5.05},{"z":5.05,"outline":[[0.03,-13.15],[12.6,-13.15],[12.6,10.9],[0.03,10.9]]},{"z":11.3,"outline":[[6.27,-13.15],[6.37,-13.15],[6.37,10.9],[6.27,10.9]]}]},
+      {"name":"north roof","levels":[{"z":5.53,"outline":[[0.75,10.5],[11.95,10.5],[11.95,15.6],[0.75,15.6]]},{"z":5.77},{"z":11.3,"outline":[[6.27,10.5],[6.37,10.5],[6.37,16.5],[6.27,16.5]]}]},
+      {"name":"wing walls","box":[-19.05,-5,0,1,2.8,5.23]},
+      {"name":"wing roof","levels":[{"z":4.83,"outline":[[-19.05,-5.5],[1,-5.5],[1,3.5],[-19.05,3.5]]},{"z":5.06},{"z":5.06,"outline":[[-19.05,-5.5],[1,-5.5],[1,3.2],[-19.05,3.2]]},{"z":9.33,"outline":[[-19.05,-1.2],[4.4,-1.2],[4.4,-1.1],[-19.05,-1.1]]}]},
+      {"name":"north block","box":[-19.05,1,0,-9.4,5.5,5.56]},
+      {"name":"north block parapet","box":[-19.05,4.85,0,-9.4,5.5,6.3]},
+      {"name":"north block west parapet","box":[-19.05,2.2,0,-18.7,5.5,6.3]},
+      {"name":"north block east parapet","box":[-9.75,2.2,0,-9.4,5.5,6.3]},
+      {"name":"south end west parapet","box":[-19.05,-6.3,0,-18.7,-4.5,6.21]},
+      {"name":"south end east parapet","box":[-15.55,-6.3,0,-15.2,-4.5,6.21]},
+      {"name":"south end block","box":[-19.05,-6.3,0,-15.2,-4.5,5.56]},
+      {"name":"south end parapet","box":[-19.05,-6.3,0,-15.2,-5.95,6.21]},
+      {"name":"sacristy","box":[-5.3,-13.15,0,1,-4.5,5.59]},
+      {"name":"south lean-to","box":[-15.6,-7.5,0,-4.7,-4.5,2.34]},
+      {"name":"entry steps","levels":[{"z":0,"outline":[[-15.6,5],[-12.7,5],[-12.7,8.8],[-15.6,8.8]]},{"z":0.98},{"z":2.43,"outline":[[-15.6,5],[-12.7,5],[-12.7,6.4],[-15.6,6.4]]}]},
+      {"name":"west step wall","box":[-15.9,5,0,-15.2,7.9,2.78]},
+      {"name":"east step wall","box":[-13.1,5,0,-12.4,7.9,2.78]}
     ]
   },
   "review": {
@@ -56,28 +56,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "c8d6cc7fd7038caa5202a34ecba0c369f701a82b3ec8bca514ad64c0fc293ad7",
+      "shape": "c04a1f5d6cdfcd9519898f1aaaac17518156a7e54bc6dcf14778cd9a13a0ebd1",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "17ee0d6e88eedd7fbb935612110ad391825d2d50dfdad8fb73358652f3b8e715"
+      "points": "f1aa27adaf5544bd974e7037c15a95f31caf1e7af3207a11be4cf884b8d07e3a"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "c8d6cc7fd7038caa5202a34ecba0c369f701a82b3ec8bca514ad64c0fc293ad7",
-      "today": "a0b2251cdba573979b24cfb8fa4bfff7a35a0d8c9da724f87aad33720caa50b3",
-      "points": "17ee0d6e88eedd7fbb935612110ad391825d2d50dfdad8fb73358652f3b8e715",
+      "shape": "c04a1f5d6cdfcd9519898f1aaaac17518156a7e54bc6dcf14778cd9a13a0ebd1",
+      "today": "1264bbd1d933b9bbf136152cf5d2d93380e0ef3700c98471219b4cc88621474f",
+      "points": "f1aa27adaf5544bd974e7037c15a95f31caf1e7af3207a11be4cf884b8d07e3a",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 107771,
+    "points": 104743,
     "trees": null,
     "today": {
-      "wallM": 0.167,
-      "roofM": 0.077,
-      "triangles": 394
+      "wallM": 0.145,
+      "roofM": 0.082,
+      "triangles": 426
     },
     "model": {
-      "wallM": 0.125,
-      "roofM": 0.083,
+      "wallM": 0.102,
+      "roofM": 0.075,
       "triangles": 274
     }
   }

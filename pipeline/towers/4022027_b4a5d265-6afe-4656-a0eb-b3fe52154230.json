@@ -23,7 +23,7 @@
       "why": "The bays step 0.5 m between two planes; one wall is drawn between them."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51478.202,25209.374],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51478.287,25209.258],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"outline":[[-30.4,-14.4],[-16.8,-14.4],[-16.8,-13],[-12.5,-13],[-11.9,-5.3],[11.8,-5.3],[12.4,-13],[16.7,-13],[16.7,-14.4],[30.2,-14.4],[30.2,1.8],[29.4,1.8],[29.4,5.5],[30.2,5.5],[30.2,13.9],[15.6,13.9],[15.6,13.4],[-15.8,13.4],[-15.8,13.9],[-30.4,13.9],[-30.4,5.5],[-29.6,5.5],[-29.6,1.8],[-30.4,1.8]]},{"z":21.9}]},
@@ -39,21 +39,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "df5b6cc6376c144a35affb1f28bfb6e2a354b7467979955b0cefd453f4e0cb45",
-      "today": "187d061f1e7206afb16c1790f2a1f33923737ef48033fb417d0a7c5930f027b4",
-      "points": "c83f60ca5d2226da3ca95b1a9ae33a4fab9b2389e7b5bd0aecf195d9397b57f8",
+      "shape": "2d34885903768dbdbcaf639b204b8f984bdd60b6e9d0311b5e6b5b896953bf64",
+      "today": "2dfbdd0ac9641e2142b9cf1963246916569a5c0bd21968f81a438307182403b0",
+      "points": "a779b3430fe900ca583a45edc0e1632f137b853eb68c37d00b756564cf696fdf",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 191985,
+    "points": 192451,
     "trees": null,
     "today": {
-      "wallM": 1.076,
-      "roofM": 1.262,
-      "triangles": 144
+      "wallM": 1.062,
+      "roofM": 1.259,
+      "triangles": 128
     },
     "model": {
-      "wallM": 0.237,
-      "roofM": 0.451,
+      "wallM": 0.24,
+      "roofM": 0.452,
       "triangles": 388
     }
   }

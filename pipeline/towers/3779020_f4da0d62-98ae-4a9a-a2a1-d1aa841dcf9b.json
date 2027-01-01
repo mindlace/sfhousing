@@ -18,7 +18,7 @@
       "why": "The points show the tops, not both faces."
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52167.391,26659.421],"angle":44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52169.043,26659.234],"angle":44.8},
   "shape": {
     "solids": [
       {"name":"north shed","levels":[{"z":0,"rect":[-31.3,7.5,-6.6,22.7]},{"z":5.4},{"z":6.3,"rect":[-26,14.9,-6.6,15]}]},
@@ -36,21 +36,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "4aade33c229f7848ef6d71f6dc1ee58606e9d35c3d4d65c8ff74e51a2ee8f7a7",
-      "today": "a7c417b438ad6c9700109e8f2da8733e453c9dd6f71ff23d5ab7ebb12a713c77",
-      "points": "b6f2632b62bd031cb3013309d908cdb655368bbf474ac3f29b2b96c5488de41e",
+      "shape": "cd803e3f548a5d02bcb88ce8ff4e1d8794644602507fc53ac3bb095a55f57faa",
+      "today": "06021d3d50277d42b749581a5c8126caec6aa73ecd8431a39cbe75ab07603e2e",
+      "points": "248c3d3011445792a2792505544b7abc609c988939b9349f631d942ee39df206",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 274282,
+    "points": 271548,
     "trees": null,
     "today": {
-      "wallM": 0.572,
-      "roofM": 0.574,
-      "triangles": 216
+      "wallM": 0.479,
+      "roofM": 0.575,
+      "triangles": 200
     },
     "model": {
-      "wallM": 0.208,
-      "roofM": 0.156,
+      "wallM": 0.252,
+      "roofM": 0.159,
       "triangles": 188
     }
   }

@@ -18,40 +18,40 @@
       "why": "the points show the tops; the space under the ducts is not seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[45325.653,21133.294],"angle":20.7},
+  "frame": {"crs":"EPSG:7131","origin":[45325.653,21133.534],"angle":20.7},
   "shape": {
     "solids": [
-      {"name":"high block","levels":[{"z":0,"rect":[-26.1,-11.8,0.6,7.7]},{"z":7.95},{"z":8.4,"rect":[-26.1,-11.8,0.6,-11.7]}]},
-      {"name":"low block","levels":[{"z":0,"rect":[0.6,-11.8,18.9,14.7]},{"z":2.9},{"z":3.45,"rect":[0.6,-11.8,18.9,-11.7]}]},
-      {"name":"low block north","box":[2.9,14.5,0,18.9,17,2.85]},
-      {"name":"low block west","box":[-6.9,7.6,0,3,14.7,2.95]},
-      {"name":"roof plant north","levels":[{"z":8,"rect":[-17.2,-0.7,-14.6,6.4]},{"z":12.6},{"z":12.6,"rect":[-17.2,-0.7,-14.6,5]},{"z":14,"rect":[-16.5,-0.19999999999999996,-15.1,4.5]}]},
-      {"name":"roof plant south","levels":[{"z":8,"rect":[-17.2,-6.3,-14.6,-1.1]},{"z":12.6},{"z":12.6,"rect":[-17.2,-5.1,-14.6,-1.1]},{"z":14,"rect":[-16.5,-4.6,-15.1,-1.6]}]},
-      {"name":"plant side north","box":[-18.2,-0.7,8,-17.2,5,10.9]},
-      {"name":"plant side south","box":[-14.6,-5.1,8,-13.5,-1.2,10.9]},
-      {"name":"long duct","box":[5.2,-3,3,6.5,6.8,5.2]},
-      {"name":"cross duct","box":[0.6,-2.9,3,10,-1.2,5.2]},
-      {"name":"air unit north","box":[5.5,10.1,2.8,9,12.9,5.1]},
-      {"name":"air unit east","box":[14,-2.2,3,16.8,0.5,5.9]}
+      {"name":"high block","levels":[{"z":0,"rect":[-26.1,-11.8,0.6,7.7]},{"z":8.23},{"z":8.68,"rect":[-26.1,-11.8,0.6,-11.7]}]},
+      {"name":"low block","levels":[{"z":0,"rect":[0.6,-11.8,18.9,14.7]},{"z":3.18},{"z":3.73,"rect":[0.6,-11.8,18.9,-11.7]}]},
+      {"name":"low block north","box":[2.9,14.5,0,18.9,17,3.13]},
+      {"name":"low block west","box":[-6.9,7.6,0,3,14.7,3.23]},
+      {"name":"roof plant north","levels":[{"z":8.28,"rect":[-17.2,-0.7,-14.6,6.4]},{"z":12.88},{"z":12.88,"rect":[-17.2,-0.7,-14.6,5]},{"z":14.28,"rect":[-16.5,-0.19999999999999996,-15.1,4.5]}]},
+      {"name":"roof plant south","levels":[{"z":8.28,"rect":[-17.2,-6.3,-14.6,-1.1]},{"z":12.88},{"z":12.88,"rect":[-17.2,-5.1,-14.6,-1.1]},{"z":14.28,"rect":[-16.5,-4.6,-15.1,-1.6]}]},
+      {"name":"plant side north","box":[-18.2,-0.7,8.28,-17.2,5,11.18]},
+      {"name":"plant side south","box":[-14.6,-5.1,8.28,-13.5,-1.2,11.18]},
+      {"name":"long duct","box":[5.2,-3,3.28,6.5,6.8,5.48]},
+      {"name":"cross duct","box":[0.6,-2.9,3.28,10,-1.2,5.48]},
+      {"name":"air unit north","box":[5.5,10.1,3.08,9,12.9,5.38]},
+      {"name":"air unit east","box":[14,-2.2,3.28,16.8,0.5,6.18]}
     ]
   },
   "comparison": {
     "hashes": {
-      "shape": "ddb2d995fd7d3a4380e1fb0a5a62c321d6833a5cc6e7f4b0e5a08ed7cff8521c",
-      "today": "86c3c2540835c8768b9e8abf93deda0b25a8aed1edf605511c9ff6f6afebe73d",
-      "points": "34519bf3f31d36919c03f6ea09b859962e042ae4ed30e09e312a1303e3a426b5",
+      "shape": "fa754f6efbc2710519ec57a770a41c8d4e85069d7bcf47f17c11a6dde29e7eca",
+      "today": "96977c2ad391ca791dc0f477ccd8d33156b96da0a42eb10aaaa3665e354aa3fc",
+      "points": "3c011c963889ad43097de4cafe75beb30533322a371c9df2d37e53cf489cd9e9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 108011,
+    "points": 100696,
     "trees": null,
     "today": {
-      "wallM": 3.185,
-      "roofM": 1.607,
-      "triangles": 560
+      "wallM": 2.714,
+      "roofM": 1.517,
+      "triangles": 610
     },
     "model": {
-      "wallM": 2.97,
-      "roofM": 1.215,
+      "wallM": 2.532,
+      "roofM": 1.171,
       "triangles": 226
     }
   }

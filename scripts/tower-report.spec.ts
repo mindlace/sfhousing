@@ -224,7 +224,7 @@ describe('main', () => {
     copyFileSync(await buildingsParquet([]), join(raw, sha256));
     const file = (name: string) => ({ name, sha256, bytes: 1, url: 'u', archiveKey: 'k' });
     const lock = join(dir, 'stale.lock.json');
-    const inputs = solidsInputsOf({ sources: [] }, null, 'e'.repeat(64));
+    const inputs = solidsInputsOf({ sources: [] }, null, 'e'.repeat(64), 'f'.repeat(64));
     const entry = {
       id: 'building-solids',
       files: Object.values(SOLIDS_FILES).map(file),
@@ -237,6 +237,9 @@ describe('main', () => {
     expect(await main([lock, '--json'])).toBe(0);
     expect(err).toHaveBeenCalledWith(
       expect.stringMatching(/derived from solids code eeeeeeeeeeee, this tree has \w{12}/)
+    );
+    expect(err).toHaveBeenCalledWith(
+      'building-solids was made with other hand-made shapes: run npm run pipeline -- solids'
     );
     expect(JSON.parse(out.mock.calls[0][0] as string)).not.toEqual([]);
   });

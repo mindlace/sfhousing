@@ -33,7 +33,7 @@
       "why": "hidden inside; nothing of them is seen"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50591.267,27065.348],"angle":9.3},
+  "frame": {"crs":"EPSG:7131","origin":[50592.507,27065.028],"angle":9.3},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"outline":[[8.8,-22.6],[46.2,-22.6],[46.2,4.9],[45.77,10.41],[44.48,15.78],[42.36,20.88],[39.48,25.59],[35.89,29.79],[31.69,33.38],[26.98,36.26],[21.88,38.38],[16.51,39.67],[11,40.1],[-16.3,40.1],[-16.3,3.2],[-23.1,-14],[-8,-29.1]]},{"z":24},{"z":27.74,"outline":[[8.8,-22.6],[41.23,-22.6],[41.23,4.9],[40.86,9.63],[39.75,14.24],[37.94,18.62],[35.46,22.67],[32.38,26.28],[28.77,29.36],[24.72,31.84],[20.34,33.65],[15.73,34.76],[11,35.13],[-16.3,35.13],[-16.3,3.2],[-23.1,-14],[-8,-29.1]]},{"z":27.74,"outline":[[8.8,-22.6],[41.23,-22.6],[41.23,4.9],[40.86,9.63],[39.75,14.24],[37.94,18.62],[35.46,22.67],[32.38,26.28],[28.77,29.36],[24.72,31.84],[20.34,33.65],[15.73,34.76],[11,35.13],[-16.3,35.13],[-16.3,3.2],[-23.1,-14],[-8,-29.1]],"holes":[[[-4.3,-26.7],[13.33,-20.16],[19.59,-18.68],[25.27,-15.66],[30,-11.3],[33.48,-5.88],[35.46,0.24],[35.84,6.66],[34.57,12.97],[31.75,18.75],[27.56,23.63],[22.27,27.29],[16.23,29.49],[9.82,30.08],[3.47,29.04],[-2.4,26.42],[-7.43,22.41],[-11.27,17.25],[-13.68,11.28],[-14.5,4.9],[-15.2,3],[-20.5,-10.2]]]},{"z":30.85,"outline":[[8.8,-22.6],[37.1,-22.6],[37.1,4.9],[36.78,8.98],[35.82,12.97],[34.26,16.75],[32.12,20.24],[29.46,23.36],[26.34,26.02],[22.85,28.16],[19.07,29.72],[15.08,30.68],[11,31],[-16.3,31],[-16.3,3.2],[-23.1,-14],[-8,-29.1]],"holes":[[[-4.3,-26.7],[13.33,-20.16],[19.59,-18.68],[25.27,-15.66],[30,-11.3],[33.48,-5.88],[35.46,0.24],[35.84,6.66],[34.57,12.97],[31.75,18.75],[27.56,23.63],[22.27,27.29],[16.23,29.49],[9.82,30.08],[3.47,29.04],[-2.4,26.42],[-7.43,22.41],[-11.27,17.25],[-13.68,11.28],[-14.5,4.9],[-15.2,3],[-20.5,-10.2]]]}]},
@@ -77,81 +77,49 @@
   "review": {
     "verdict": "draw",
     "by": "agent",
-    "date": "2026-12-29",
-    "why": "The curved hall with its sloped rim and sunken roof, the two round balconies, the low blocks, terraces and entrance stair match the points and photos, much better than today's stepped shape. Patches 2 and 3 are the street trees along the curved front, as patch 1 is.",
+    "date": "2026-12-30",
+    "why": "It is the symphony hall, with the curved front under its sloping roof band, the sunk round roof, the pointed stage end, the lower block and wing, the terraces, the half-round balconies and the scalloped awnings all on the points, where today's shape has a square-shouldered drum. Place 1 is something small and passing on the low roof, gone in the photos, of no weight.",
     "evidence": "lidar",
-    "excused": [
-      {
-        "kind": "missing",
-        "areaM2": 53.69,
-        "bounds": [
-          50.89,
-          -22.75,
-          56.89,
-          -9.25
-        ],
-        "named": {
-          "share": 0.98,
-          "what": "tree"
-        }
-      }
-    ],
+    "excused": [],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 9.63,
+        "areaM2": 10.63,
         "bounds": [
-          36.64,
-          30.25,
-          40.39,
-          34
+          -27.89,
+          10.16,
+          -24.89,
+          13.91
         ],
         "named": {
-          "share": 0.69,
-          "what": "tree"
-        }
-      },
-      {
-        "kind": "missing",
-        "areaM2": 8.06,
-        "bounds": [
-          42.64,
-          23.5,
-          45.39,
-          26.5
-        ],
-        "named": {
-          "share": 0.66,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.46
         }
       }
     ],
     "hashes": {
-      "shape": "95c95bc73baec16eb29583ebc802e3fd7a785113f7d0865d948058995c4c65c6",
+      "shape": "7741df61f2b32501ed30bd2c9e7d1f6b4eeb4122115eda8a19b9c29f3ca6c571",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "5976be91681c30450d12d1975bb500068f47e64593d1b9b9f63c7aa766f0301b"
+      "points": "da2d30692e664bec918681ebfd2e783006e420edcbf00e33924e91c0c4b18a34"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "95c95bc73baec16eb29583ebc802e3fd7a785113f7d0865d948058995c4c65c6",
-      "today": "00c84cca8b8417dd5d32c7ab7c8adc72ed762b91950324c061f5bd6e933ebb33",
-      "points": "5976be91681c30450d12d1975bb500068f47e64593d1b9b9f63c7aa766f0301b",
-      "trees": "3e7e4613a682c2e71db2946cbfbf2a3791de3e360047e8e4e8b49f4681378ed1"
+      "shape": "7741df61f2b32501ed30bd2c9e7d1f6b4eeb4122115eda8a19b9c29f3ca6c571",
+      "today": "0e6ba2510cd467d7d40184b0d074cc1642e3e27206dbb6283227e9e8e260a9c4",
+      "points": "da2d30692e664bec918681ebfd2e783006e420edcbf00e33924e91c0c4b18a34",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 774653,
-    "trees": {
-      "places": 1,
-      "points": 10044
-    },
+    "points": 765607,
+    "trees": null,
     "today": {
-      "wallM": 0.938,
-      "roofM": 1.027,
-      "triangles": 1060
+      "wallM": 0.874,
+      "roofM": 1.018,
+      "triangles": 1024
     },
     "model": {
-      "wallM": 0.18,
-      "roofM": 0.225,
+      "wallM": 0.222,
+      "roofM": 0.213,
       "triangles": 1272
     }
   }

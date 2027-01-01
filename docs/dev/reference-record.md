@@ -1923,7 +1923,7 @@ Sharing a lot is not enough: a case sizes a permit only where the grouping ties 
 
 A case that ties to a permit by a lot alone is asked about only where the permit has no case of its own.
 
-**Planning's figure.** A column under 300 square feet is left out, since some hold the count of homes, and the rest of the figure stays (`planning-set-aside`). The whole figure is not used:
+**Planning's figure.** A column under 300 square feet is left out, since some hold the count of homes, and the rest of the figure stays (`planning-set-aside`). So is the housing of a case of several buildings where none of them names housing or states a home: it is of a building that the history does not have, and the other columns are shared without it. The whole figure is not used:
 
 - where the case has over 1.25 times the homes of its buildings, so that one is missing from the history (`buildings-missing`). Two exceptions: where its homes are just those of one of the buildings, the figure is that one's alone; and a new home beside one that stays gets the floor after less the floor before, on the assumption that the case is of both;
 - where the building has homes and the case no column for them;

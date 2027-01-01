@@ -756,9 +756,11 @@ describe('the floor of the committed state', () => {
   }, 60_000);
 
   it('gives City Hall floor', () => {
+    // Its shape over the height a floor that the sizes measure (`heightPerFloor`): where that height
+    // is measured anew, this moves with no change of the shape.
     const hall = state.lots.find((l) => l.lot === '0787001')!;
     expect(hall.floor?.from).toBe('carried-back');
-    expect(hall.floor?.value.squareFeet).toBe(768_150);
+    expect(hall.floor?.value.squareFeet).toBe(739_623);
     expect(hall.floorUse?.value).toBe('institutional');
     expect(hall.use?.value).toBe('vacant-or-parking');
   });
@@ -949,17 +951,27 @@ describe('the floor of the committed state', () => {
       const later = given.filter((l) => l.floor!.from === 'carried-back');
       const share = (lots: StartLot[]) =>
         lots.filter((l) => isEstimate.get(l.lot)).length / lots.length;
-      const apart = (lots: StartLot[]) => {
-        const isTwice = (l: StartLot) => often.get(l.floor!.value.squareFeet)!.length > 1;
-        return share(lots.filter(isTwice)) - share(lots.filter((l) => !isTwice(l)));
-      };
+      const isTwice = (l: StartLot) => often.get(l.floor!.value.squareFeet)!.length > 1;
+      const apart = (lots: StartLot[]) =>
+        share(lots.filter(isTwice)) - share(lots.filter((l) => !isTwice(l)));
       const isVacant = (l: StartLot) => l.use?.value === 'vacant-or-parking';
       expect(Math.abs(apart(later.filter((l) => !isVacant(l))))).toBeLessThan(0.05);
-      // Small floors are the more often there twice, and of the vacant lots the estimates are small:
-      // so among those of one size.
-      const small = later.filter((l) => isVacant(l) && l.floor!.value.squareFeet < 2000);
-      expect(small.length).toBeGreaterThan(200);
-      expect(Math.abs(apart(small))).toBeLessThan(0.1);
+      // The estimates of vacant lots are held to chance, not to the known floors. Those are of other
+      // sizes, and a small floor is there twice far more often than a large one. Among the small ones
+      // too few are there once to compare.
+      const vacant = later.filter((l) => isVacant(l) && isEstimate.get(l.lot));
+      expect(vacant.length).toBeGreaterThan(300);
+      /** Of the whole numbers within 10% of a floor, and 10 at least, the share that a lot has. */
+      const chanceOf = ({ floor }: StartLot): number => {
+        const own = floor!.value.squareFeet;
+        const reach = Math.max(10, Math.round(own / 10));
+        const from = Math.max(1, own - reach);
+        const near = Array.from({ length: own + reach - from + 1 }, (_, i) => from + i);
+        const others = near.filter((squareFeet) => squareFeet !== own);
+        return others.filter((squareFeet) => often.has(squareFeet)).length / others.length;
+      };
+      const byChance = vacant.reduce((sum, l) => sum + chanceOf(l), 0) / vacant.length;
+      expect(Math.abs(vacant.filter(isTwice).length / vacant.length - byChance)).toBeLessThan(0.05);
       // Nor do many lots have one and the same.
       const same = Map.groupBy(later, (l) => l.floor!.value.squareFeet);
       expect(Math.max(...[...same.values()].map((lots) => lots.length))).toBeLessThan(8);

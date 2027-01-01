@@ -1,0 +1,62 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bdf2556c-bb08-4b05-a538-63e013391139",
+  "lots": ["4043012A","4043013"],
+  "sources": [
+    "LiDAR",
+    "City aerial 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west strip below its roof",
+      "value": "solid to the ground",
+      "why": "it stands between two buildings and no point reaches its walls"
+    },
+    {
+      "what": "south wall",
+      "value": "0.5 m thick",
+      "why": "the top continues into the next building; only the part inside the outline is drawn"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53262.131,25414.572],"angle":4.4},
+  "replaces": [
+    {
+      "bid": "city-0163820",
+      "alsoOn": [
+        "4043001"
+      ]
+    }
+  ],
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-8,-14.8],[7.2,-14.8],[7.2,15.85],[-8,15.85]]},{"z":7.04},{"z":9.85,"outline":[[-0.45,-14.8],[-0.35,-14.8],[-0.35,15.85],[-0.45,15.85]]}]},
+      {"name":"annex","levels":[{"z":0,"outline":[[7,8.95],[12.55,8.95],[12.55,15.75],[7,15.75]]},{"z":4.57},{"z":4.97,"outline":[[7,8.95],[12,8.95],[12,15.75],[7,15.75]]},{"z":6.67,"outline":[[9.6,8.95],[9.7,8.95],[9.7,15.75],[9.6,15.75]]}]},
+      {"name":"annex rear","levels":[{"z":0,"outline":[[7,7.9],[12.4,7.9],[12.4,9.1],[7,9.1]]},{"z":2.72},{"z":3.52,"outline":[[10.4,7.9],[10.5,7.9],[10.5,9.1],[10.4,9.1]]}]},
+      {"name":"west strip","box":[-9.5,-14.8,0,-8.3,11.4,9.37]},
+      {"name":"west wall","box":[-8.3,-14.8,0,-7.9,11.4,10.07]},
+      {"name":"north west head","box":[-9.5,11.4,0,-7.9,15.6,11.77]},
+      {"name":"south wall","box":[-8.2,-15.2,0,7.3,-14.7,13.72]},
+      {"name":"south west corner","box":[-9.5,-15.2,0,-8.2,-14.3,12.62]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "710ab60e29a8b2209526c866954bbcf3c21c3cec09fcfef4485a8170ee27715e",
+      "today": "ed91e6efb1ba7d8b7c739a187c94f4852003e3aa622e7dcac749811f32885ddf",
+      "points": "109306031a3d0a9866a8772819aafac32c01d8de14aa868929ef74353708325c",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 53304,
+    "trees": null,
+    "today": {
+      "wallM": 0.415,
+      "roofM": 0.379,
+      "triangles": 202
+    },
+    "model": {
+      "wallM": 0.165,
+      "roofM": 0.136,
+      "triangles": 126
+    }
+  }
+}

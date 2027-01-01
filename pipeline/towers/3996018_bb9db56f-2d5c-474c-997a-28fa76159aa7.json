@@ -1,0 +1,63 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "bb9db56f-2d5c-474c-997a-28fa76159aa7",
+  "lots": ["3996018"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "parapet thickness",
+      "value": "0.3 m",
+      "why": "the points show its top edge but not its inner face clearly"
+    },
+    {
+      "what": "awning underside",
+      "value": "7.8 m",
+      "why": "only its top is seen from the air"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[53249.974,25465.485],"angle":4.4},
+  "shape": {
+    "solids": [
+      {"name":"hall","levels":[{"z":0,"outline":[[-15.05,-16.1],[15.4,-16.1],[15.4,14.7],[-15.05,14.7]]},{"z":10.26},{"z":10.71,"outline":[[-15.05,-16.1],[-14.95,-16.1],[-14.95,14.7],[-15.05,14.7]]}]},
+      {"name":"parapet","levels":[{"z":8.96,"outline":[[-15.05,-16.1],[15.4,-16.1],[15.4,14.7],[-15.05,14.7]],"holes":[[[-14.75,-15.8],[15.1,-15.8],[15.1,14.4],[-14.75,14.4]]]},{"z":11.36}]},
+      {"name":"awning","levels":[{"z":7.76,"outline":[[-9.5,-17.4],[-4.8,-17.4],[-4.8,-16],[-9.5,-16]]},{"z":7.91},{"z":8.96,"outline":[[-9.5,-16.1],[-4.8,-16.1],[-4.8,-16],[-9.5,-16]]}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "A plain flat-roofed corner block with a parapet and one awning, as the points and both photos show. Its north wall stands about 1 m past the mapped line, where the photo has the parapet against the lower neighbour, so it is right there.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "9c41808728b2badbc2cadc811d2cbdcc9695d0b474e2968864002c6c4920d538",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "086e3224543f8025ee42ce3f0094f7bb3a74ff2ec2531d3f362813bfbaa8065b"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "9c41808728b2badbc2cadc811d2cbdcc9695d0b474e2968864002c6c4920d538",
+      "today": "ed7169576e97a56f3e1c7307f039d271df51bc200f139a2da4ef1921b58e3bd5",
+      "points": "086e3224543f8025ee42ce3f0094f7bb3a74ff2ec2531d3f362813bfbaa8065b",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 94900,
+    "trees": null,
+    "today": {
+      "wallM": 0.128,
+      "roofM": 0.139,
+      "triangles": 40
+    },
+    "model": {
+      "wallM": 0.111,
+      "roofM": 0.107,
+      "triangles": 44
+    }
+  }
+}

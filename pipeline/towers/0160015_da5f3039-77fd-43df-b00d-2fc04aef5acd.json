@@ -28,7 +28,7 @@
       "why": "the points show its top and little below"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51531.181,29221.731],"angle":9.2},
+  "frame": {"crs":"EPSG:7131","origin":[51531.267,29221.584],"angle":9.2},
   "shape": {
     "solids": [
       {"name":"lower floors","levels":[{"z":0,"rect":[-14.5,-7.15,14.7,7.15]},{"z":7.8}]},
@@ -59,28 +59,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "46487a28e93e61e0df2f9b0b8314240a9cb2a145f75c96b44ee2ba2024cdde24",
+      "shape": "85b734370b9ea0c650f1b631d9fab6fe361a8fed8752ad755cf33cd2cafd5c1b",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "0d3d5094a0606182889e7568a5f424a62943bbf3cea8e4907824b3e9dbd5abd7"
+      "points": "b8ea87f0fad66b9204db59718a389382538b1d1b47f5f7c401d6f826d56dd347"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "46487a28e93e61e0df2f9b0b8314240a9cb2a145f75c96b44ee2ba2024cdde24",
-      "today": "468516d6ab29655e9715e3dc47da797dab0d210400137a72c379985f23628007",
-      "points": "0d3d5094a0606182889e7568a5f424a62943bbf3cea8e4907824b3e9dbd5abd7",
+      "shape": "85b734370b9ea0c650f1b631d9fab6fe361a8fed8752ad755cf33cd2cafd5c1b",
+      "today": "36e5059d070cde444f5155c711a59783b3fe34af10630cecee555bf626d3125e",
+      "points": "b8ea87f0fad66b9204db59718a389382538b1d1b47f5f7c401d6f826d56dd347",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 47641,
+    "points": 47710,
     "trees": null,
     "today": {
-      "wallM": 0.4,
-      "roofM": 0.312,
-      "triangles": 452
+      "wallM": 0.387,
+      "roofM": 0.275,
+      "triangles": 498
     },
     "model": {
-      "wallM": 0.137,
-      "roofM": 0.166,
+      "wallM": 0.136,
+      "roofM": 0.159,
       "triangles": 328
     }
   }

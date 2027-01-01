@@ -24,10 +24,10 @@
           "url": "derived:bridge-decks/unseen.json"
         },
         {
-          "archiveKey": "sources/7ac0642294b2c7c00a00a2da36b2b1878f5e2380207fd69e7badb8471f0db0c3.json",
+          "archiveKey": "sources/c0ea6118434fd4f07de77e9f120e69a214b2b9ea2c60a4d5a1a2034ad285fa8a.json",
           "bytes": 380,
           "name": "bridge-decks/inputs.json",
-          "sha256": "7ac0642294b2c7c00a00a2da36b2b1878f5e2380207fd69e7badb8471f0db0c3",
+          "sha256": "c0ea6118434fd4f07de77e9f120e69a214b2b9ea2c60a4d5a1a2034ad285fa8a",
           "url": "derived:bridge-decks/inputs.json"
         }
       ],
@@ -37,29 +37,29 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 1,
-      "upstreamVersion": "decks/2 code=c1b12d0b80eb config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "decks/2 code=eb2f510bc32c config=ca680b8e28a7 overture-roads=none protomaps-basemap=fb889006fe31 usgs-3dep-13=none usgs-lidar-sf=a72a113c6fd2"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/220e0d18bd362c1203b5c528fb7e418ad2edd4944b803c534e9d65b4ee7a0a44.parquet",
-          "bytes": 2657,
+          "archiveKey": "sources/cb66c06b7dc3cb9201cb921e1c28a2a0de13be2bd1e89984e37b83980ff532b5.parquet",
+          "bytes": 2668,
           "name": "building-boxes/boxes.parquet",
-          "sha256": "220e0d18bd362c1203b5c528fb7e418ad2edd4944b803c534e9d65b4ee7a0a44",
+          "sha256": "cb66c06b7dc3cb9201cb921e1c28a2a0de13be2bd1e89984e37b83980ff532b5",
           "url": "derived:building-boxes/boxes.parquet"
         },
         {
-          "archiveKey": "sources/9b95380238d527c533b7373a95378a6b584c662985a6aea2e58d893a8156915e.parquet",
-          "bytes": 5781,
+          "archiveKey": "sources/cf209dc96b49d390dcfab3d32806a4b41a27c7efd459840c5b1da093584c9e3b.parquet",
+          "bytes": 6050,
           "name": "building-boxes/roofs.parquet",
-          "sha256": "9b95380238d527c533b7373a95378a6b584c662985a6aea2e58d893a8156915e",
+          "sha256": "cf209dc96b49d390dcfab3d32806a4b41a27c7efd459840c5b1da093584c9e3b",
           "url": "derived:building-boxes/roofs.parquet"
         },
         {
-          "archiveKey": "sources/0cdd5cf75d97b755b743d036dec05ce6a065bb2f1e58051a78a3c5cf9f19730a.json",
-          "bytes": 697,
+          "archiveKey": "sources/5a26e0f6e67cc85b73da254c6768320d2dc35fb73a3732232ab524e0d639a86a.json",
+          "bytes": 784,
           "name": "building-boxes/inputs.json",
-          "sha256": "0cdd5cf75d97b755b743d036dec05ce6a065bb2f1e58051a78a3c5cf9f19730a",
+          "sha256": "5a26e0f6e67cc85b73da254c6768320d2dc35fb73a3732232ab524e0d639a86a",
           "url": "derived:building-boxes/inputs.json"
         }
       ],
@@ -68,8 +68,8 @@
       "label": "Building boxes (USGS 3DEP LiDAR 2023 and Overture)",
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
-      "rowCount": 12,
-      "upstreamVersion": "boxes/2 code=a6fb92b84ef5 config=4d7c15cce363 overture-buildings=9eafd45b224f overture-building-parts=01415fef6802 usgs-lidar-sf=8e3fc125ebce datasf-parcels=043e64236abd datasf-streets=d189eabe60de datasf-neighborhoods=b4596d45e804"
+      "rowCount": 13,
+      "upstreamVersion": "boxes/3 code=7b9e7484e8e6 config=4d7c15cce363 building-outlines=021db77bf4ec overture-buildings=9eafd45b224f overture-building-parts=f8921c1a7b5c usgs-lidar-sf=a72a113c6fd2 datasf-parcels=043e64236abd datasf-streets=d189eabe60de datasf-neighborhoods=b4596d45e804"
     },
     {
       "files": [
@@ -81,24 +81,24 @@
           "url": "derived:building-fronts/fronts.parquet"
         },
         {
-          "archiveKey": "sources/e0ab58fa6beddf6a474121ac2ba83a3e22b5c66987d5bf92796f3731e4862343.parquet",
-          "bytes": 2541,
+          "archiveKey": "sources/7b4b1e0402b819161fc2b32cfb49d6ef56e07b296bb3b4c433c0d245a62ae1f7.parquet",
+          "bytes": 2715,
           "name": "building-fronts/sides.parquet",
-          "sha256": "e0ab58fa6beddf6a474121ac2ba83a3e22b5c66987d5bf92796f3731e4862343",
+          "sha256": "7b4b1e0402b819161fc2b32cfb49d6ef56e07b296bb3b4c433c0d245a62ae1f7",
           "url": "derived:building-fronts/sides.parquet"
         },
         {
-          "archiveKey": "sources/cdcbfb502068dec1bf2cfb84326f3cff54794e6133aed8f0dc9bd5e78305a380.json",
+          "archiveKey": "sources/c39b8f28e8f8c7bdfdb80b82b125679e9bfa1e675d9d368409a7cb214c81cd73.json",
           "bytes": 629,
           "name": "building-fronts/report.json",
-          "sha256": "cdcbfb502068dec1bf2cfb84326f3cff54794e6133aed8f0dc9bd5e78305a380",
+          "sha256": "c39b8f28e8f8c7bdfdb80b82b125679e9bfa1e675d9d368409a7cb214c81cd73",
           "url": "derived:building-fronts/report.json"
         },
         {
-          "archiveKey": "sources/9563f9c881afc0dee4483d1fde769dc7b4ffe80556e12406aaefa1a9dd11bf8d.json",
-          "bytes": 952,
+          "archiveKey": "sources/c611f8891e6a55c4d4f9117d05e08be7287ba3b10183ea355ee5d465670effdf.json",
+          "bytes": 1039,
           "name": "building-fronts/inputs.json",
-          "sha256": "9563f9c881afc0dee4483d1fde769dc7b4ffe80556e12406aaefa1a9dd11bf8d",
+          "sha256": "c611f8891e6a55c4d4f9117d05e08be7287ba3b10183ea355ee5d465670effdf",
           "url": "derived:building-fronts/inputs.json"
         }
       ],
@@ -108,22 +108,47 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 7,
-      "upstreamVersion": "fronts/1 code=03f39af2eb20 config=933a4ff6cce3 hide=none building-boxes=305a01d7391d overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=052f0500c6bd datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
+      "upstreamVersion": "fronts/2 code=d415ad803d56 config=933a4ff6cce3 hide=none building-outlines=021db77bf4ec building-boxes=1be7c9847deb overture-buildings=9eafd45b224f datasf-parcels=043e64236abd ground-surface=7efd9880e5e5 datasf-streets=d189eabe60de datasf-assessor-roll=e9f05f7148cf datasf-landuse-2023=2998b65ce18c datasf-parcel-attrs=2c560e2e4636 datasf-addresses=d35cebef51cf"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/8701ba322bf736252281282ae308446410a9b3f9a0a36ab265fa675446c4a24b.parquet",
-          "bytes": 6527,
+          "archiveKey": "sources/021db77bf4ec7c9934c8ed2197c5e22ff17edd9f1f6798b9ebd134d027d10b5a.parquet",
+          "bytes": 3503,
+          "name": "building-outlines/outlines.parquet",
+          "sha256": "021db77bf4ec7c9934c8ed2197c5e22ff17edd9f1f6798b9ebd134d027d10b5a",
+          "url": "derived:building-outlines/outlines.parquet"
+        },
+        {
+          "archiveKey": "sources/6247d2b075028b6691e49334a7ae0ed7dc67d604b998abbfba6d8b690e356fe8.json",
+          "bytes": 695,
+          "name": "building-outlines/inputs.json",
+          "sha256": "6247d2b075028b6691e49334a7ae0ed7dc67d604b998abbfba6d8b690e356fe8",
+          "url": "derived:building-outlines/inputs.json"
+        }
+      ],
+      "homepage": "https://data.sfgov.org/d/ynuv-fyni",
+      "id": "building-outlines",
+      "label": "Building outlines (DataSF and Overture, placed by the 2023 LiDAR)",
+      "license": "ODbL-1.0",
+      "retrievedAt": "2026-10-10T00:00:00.000Z",
+      "rowCount": 13,
+      "upstreamVersion": "outlines/1 code=fca7680606ca answers=b344bdc148d0 overture-buildings=9eafd45b224f datasf-footprints=f401d7514a6c usgs-lidar-sf=a72a113c6fd2 datasf-parcels=043e64236abd datasf-neighborhoods=b4596d45e804 protomaps-basemap=fb889006fe31"
+    },
+    {
+      "files": [
+        {
+          "archiveKey": "sources/3d3358acd8581d7d437fb63c4714d7028b49e22c4c40953894b4deeb48105082.parquet",
+          "bytes": 6803,
           "name": "building-roof-fits/fits.parquet",
-          "sha256": "8701ba322bf736252281282ae308446410a9b3f9a0a36ab265fa675446c4a24b",
+          "sha256": "3d3358acd8581d7d437fb63c4714d7028b49e22c4c40953894b4deeb48105082",
           "url": "derived:building-roof-fits/fits.parquet"
         },
         {
-          "archiveKey": "sources/752dd8267e92765efd9ec2e1e03853def3815316070e700518169df3d78d6e29.json",
-          "bytes": 470,
+          "archiveKey": "sources/0d67dec22ec553f4ce136cc2ddc3292fc41caa82d3aa0adb4ddeac50878f1dbf.json",
+          "bytes": 557,
           "name": "building-roof-fits/inputs.json",
-          "sha256": "752dd8267e92765efd9ec2e1e03853def3815316070e700518169df3d78d6e29",
+          "sha256": "0d67dec22ec553f4ce136cc2ddc3292fc41caa82d3aa0adb4ddeac50878f1dbf",
           "url": "derived:building-roof-fits/inputs.json"
         }
       ],
@@ -132,37 +157,37 @@
       "label": "Building roof fits (roofer on the USGS 3DEP LiDAR)",
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
-      "rowCount": 6,
-      "upstreamVersion": "roof-fits/1 code=7a2ef7fbce7a config=582a0f1e7b73 roofer=- sample=0 building-boxes=305a01d7391d overture-buildings=9eafd45b224f usgs-lidar-sf=8e3fc125ebce sf-irg-2023=-"
+      "rowCount": 7,
+      "upstreamVersion": "roof-fits/2 code=d6e771cdc2ba config=582a0f1e7b73 roofer=- sample=0 building-outlines=021db77bf4ec building-boxes=1be7c9847deb overture-buildings=9eafd45b224f usgs-lidar-sf=a72a113c6fd2 sf-irg-2023=-"
     },
     {
       "files": [
         {
-          "archiveKey": "sources/37c043c78a2136c47e4e76bdd983fa575f4150afd6ce9bcd7f936e37609b95a0.parquet",
-          "bytes": 8978,
+          "archiveKey": "sources/6be2662057cb9dd23d1ed836a0aa7098ba12300739304c0724836b92b4ee974b.parquet",
+          "bytes": 8939,
           "name": "building-solids/buildings.parquet",
-          "sha256": "37c043c78a2136c47e4e76bdd983fa575f4150afd6ce9bcd7f936e37609b95a0",
+          "sha256": "6be2662057cb9dd23d1ed836a0aa7098ba12300739304c0724836b92b4ee974b",
           "url": "derived:building-solids/buildings.parquet"
         },
         {
-          "archiveKey": "sources/951289f29386a2a0c59c8e42956b7ccac4a022590ffc70fa9636daabb97ef252.parquet",
-          "bytes": 11873,
+          "archiveKey": "sources/1c6d5eb5a34030dba0131a9533b520e86efc98703c22230c4ef52212edb11258.parquet",
+          "bytes": 12752,
           "name": "building-solids/pieces.parquet",
-          "sha256": "951289f29386a2a0c59c8e42956b7ccac4a022590ffc70fa9636daabb97ef252",
+          "sha256": "1c6d5eb5a34030dba0131a9533b520e86efc98703c22230c4ef52212edb11258",
           "url": "derived:building-solids/pieces.parquet"
         },
         {
-          "archiveKey": "sources/419e96720336cd5dc9ad13ad43c41cd50ad310049ff3c9a6f32f017bbab6452a.parquet",
-          "bytes": 19340,
+          "archiveKey": "sources/dbe592e129f45017061e500ac9568dc30e88b43f5bab0378709f395d23cf7b87.parquet",
+          "bytes": 19124,
           "name": "building-solids/fronts.parquet",
-          "sha256": "419e96720336cd5dc9ad13ad43c41cd50ad310049ff3c9a6f32f017bbab6452a",
+          "sha256": "dbe592e129f45017061e500ac9568dc30e88b43f5bab0378709f395d23cf7b87",
           "url": "derived:building-solids/fronts.parquet"
         },
         {
-          "archiveKey": "sources/870c125d89f769f8eaa4d5188cd8cd9fa740c76d0a7de23b78ab6efecbd76d2d.json",
-          "bytes": 1217,
+          "archiveKey": "sources/06f01339770cf7d66d818d8571c6c5fb9de744e988f7ff9893206105cb5fdf8c.json",
+          "bytes": 1293,
           "name": "building-solids/inputs.json",
-          "sha256": "870c125d89f769f8eaa4d5188cd8cd9fa740c76d0a7de23b78ab6efecbd76d2d",
+          "sha256": "06f01339770cf7d66d818d8571c6c5fb9de744e988f7ff9893206105cb5fdf8c",
           "url": "derived:building-solids/inputs.json"
         }
       ],
@@ -171,8 +196,8 @@
       "label": "Building solids (from the building boxes)",
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
-      "rowCount": 14,
-      "upstreamVersion": "solids/3 code=ce8e48427b13 config=d7230595ab2b building-boxes=305a01d7391d overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=e83beb39de90 building-fronts=6fcfedc9e48a ground-surface=052f0500c6bd overture-building-parts=01415fef6802 datasf-footprints=4a7f778cdeed datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=8e3fc125ebce"
+      "rowCount": 15,
+      "upstreamVersion": "solids/5 code=9e57e90e2ba2 config=d7230595ab2b shapes=0f2d4391be20 building-outlines=021db77bf4ec building-boxes=1be7c9847deb overture-buildings=9eafd45b224f datasf-parcels=043e64236abd protomaps-basemap=fb889006fe31 building-roof-fits=09ea468327cd building-fronts=3d5ac9b024d0 ground-surface=7efd9880e5e5 overture-building-parts=f8921c1a7b5c datasf-landuse-2023=2998b65ce18c datasf-neighborhoods=b4596d45e804 usgs-lidar-sf=a72a113c6fd2"
     },
     {
       "files": [
@@ -339,10 +364,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/8d1f6e12e35c750114d5d409176f024e917ec40abb016599807a14fad0de6f14.geojson",
-          "bytes": 880,
+          "archiveKey": "sources/078eca70b7cecfc72b95ece3102ec3119213bf2a96532f390ea309e0704b661b.geojson",
+          "bytes": 1718,
           "name": "datasf-footprints.page-000.geojson",
-          "sha256": "8d1f6e12e35c750114d5d409176f024e917ec40abb016599807a14fad0de6f14",
+          "sha256": "078eca70b7cecfc72b95ece3102ec3119213bf2a96532f390ea309e0704b661b",
           "url": "https://fixture.invalid/datasf-footprints.page-000.geojson"
         }
       ],
@@ -351,7 +376,7 @@
       "label": "DataSF Building Footprints",
       "license": "PDDL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
-      "rowCount": 3,
+      "rowCount": 6,
       "upstreamVersion": "fixture"
     },
     {
@@ -677,10 +702,10 @@
           "url": "derived:ground-surface/refills.json"
         },
         {
-          "archiveKey": "sources/9dce4f68ff23bac2060932161fa18b57551ada699759a28d06953ab8fd543811.json",
+          "archiveKey": "sources/2b63bea4c3cba0f2b7d4f276fed6140f4630058e9e54f3f7d3893ed2a56ccad3.json",
           "bytes": 438,
           "name": "ground-surface/inputs.json",
-          "sha256": "9dce4f68ff23bac2060932161fa18b57551ada699759a28d06953ab8fd543811",
+          "sha256": "2b63bea4c3cba0f2b7d4f276fed6140f4630058e9e54f3f7d3893ed2a56ccad3",
           "url": "derived:ground-surface/inputs.json"
         }
       ],
@@ -690,7 +715,7 @@
       "license": "ODbL-1.0",
       "retrievedAt": "2026-10-10T00:00:00.000Z",
       "rowCount": 589824,
-      "upstreamVersion": "ground/1 code=dfb91c67e809 config=8e6b4c2f6929 protomaps-basemap=fb889006fe31 usgs-3dep-13=none bridge-decks=a7221b8c2a3d usgs-lidar-sf=8e3fc125ebce"
+      "upstreamVersion": "ground/1 code=929f6e64336a config=8e6b4c2f6929 protomaps-basemap=fb889006fe31 usgs-3dep-13=none bridge-decks=a7221b8c2a3d usgs-lidar-sf=a72a113c6fd2"
     },
     {
       "files": [
@@ -854,10 +879,10 @@
     {
       "files": [
         {
-          "archiveKey": "sources/e720f9d7526ee76ee79afea485e864cec6607864e1582f35c3a0a48f7c18ed47.geojson",
+          "archiveKey": "sources/bf10eab3f8ddf00f0ff38360b6f71c45dae0d6f8f07cb5debbe187bd21af6e6b.geojson",
           "bytes": 1836,
           "name": "overture-building-parts.page-000.geojson",
-          "sha256": "e720f9d7526ee76ee79afea485e864cec6607864e1582f35c3a0a48f7c18ed47",
+          "sha256": "bf10eab3f8ddf00f0ff38360b6f71c45dae0d6f8f07cb5debbe187bd21af6e6b",
           "url": "https://fixture.invalid/overture-building-parts.page-000.geojson"
         }
       ],

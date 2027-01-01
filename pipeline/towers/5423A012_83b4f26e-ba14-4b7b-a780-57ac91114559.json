@@ -1,0 +1,67 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "83b4f26e-ba14-4b7b-a780-57ac91114559",
+  "lots": ["5423A012","5423A013"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [],
+  "frame": {"crs":"EPSG:7131","origin":[52505.47,21657.857],"angle":-14.5},
+  "shape": {
+    "solids": [
+      {"name":"south gable","levels":[{"z":0,"outline":[[-29.9,-17],[24.94,-18.2],[30.23,-4.2],[-29.9,-2.7]]},{"z":5.1},{"z":7.75,"outline":[[-29.9,-9.55],[27.64,-11.05],[27.68,-10.95],[-29.9,-9.45]]}]},
+      {"name":"north gable","levels":[{"z":0,"outline":[[-29.9,-5.9],[29.02,-7.4],[37.28,14.45],[-29.9,13.95]]},{"z":3.9},{"z":7.75,"outline":[[-29.9,4.55],[32.95,3],[32.99,3.1],[-29.9,4.65]]}]},
+      {"name":"party wall","levels":[{"z":0,"outline":[[-25.3,13.6],[37.13,14.05],[37.28,14.4],[-25.3,13.95]]},{"z":8.3}]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-31",
+    "why": "The double-gabled shed with its slanted street end and the wall along the north is as in the points and photos, where today's shape is flat. Patch 1 is the edge of the next building's roof, rightly left out.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "whose",
+        "areaM2": 70.94,
+        "bounds": [
+          -33.65,
+          13.78,
+          -7.9,
+          16.53
+        ],
+        "named": {
+          "what": "roof",
+          "share": 0.79
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "420a869298f3c9630e07b03eec0292793e42c23b780961e281052ebeefdfd8d8",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "9a043321fe36f586448813e464596502b941171348e8c1247203cd3d290ce918"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "420a869298f3c9630e07b03eec0292793e42c23b780961e281052ebeefdfd8d8",
+      "today": "837def92d80ee3a3d45c377c5a4879b9d685edf013e89584d84106734b098cba",
+      "points": "9a043321fe36f586448813e464596502b941171348e8c1247203cd3d290ce918",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 138289,
+    "trees": null,
+    "today": {
+      "wallM": 0.583,
+      "roofM": 0.91,
+      "triangles": 62
+    },
+    "model": {
+      "wallM": 0.383,
+      "roofM": 0.229,
+      "triangles": 70
+    }
+  }
+}

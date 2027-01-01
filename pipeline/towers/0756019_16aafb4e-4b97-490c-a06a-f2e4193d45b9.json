@@ -1,0 +1,149 @@
+{
+  "format": "sfh-shape/3",
+  "bid": "16aafb4e-4b97-490c-a06a-f2e4193d45b9",
+  "lots": ["0756019"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023",
+    "City aerial p2025_rgb8cm"
+  ],
+  "guesses": [
+    {
+      "what": "ground floor under the terraces",
+      "value": "solid out to the terrace edge",
+      "why": "few points reach the walls below the terraces"
+    },
+    {
+      "what": "parapet thickness",
+      "value": "0.35 m",
+      "why": "read from the width of the rim in the roof points"
+    },
+    {
+      "what": "underside of the entry stair and landing",
+      "value": "solid to the ground",
+      "why": "the points show only the top"
+    },
+    {
+      "what": "the solar panels on the roofs",
+      "value": "solid from the roof up to their top",
+      "why": "the points show only the top of the panels, about 0.9 m over the roof"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[49638.606,27353.513],"angle":9.7},
+  "shape": {
+    "solids": [
+      {
+        "name": "two-storey west wing",
+        "label": "wing",
+        "levels": [{"z":0,"outline":[[-15.3,-5.7],[-10.4,-5.7],[-10.4,-8.7],[-5,-8.7],[-5,3.7],[-10.1,3.7],[-10.1,7.9],[-15.3,7.9]]},{"z":6.27}]
+      },
+      {
+        "name": "west wing parapet",
+        "label": "parapet",
+        "rim": {"outline":[[-15.3,-5.7],[-10.4,-5.7],[-10.4,-8.7],[-5,-8.7],[-5,3.7],[-10.1,3.7],[-10.1,7.9],[-15.3,7.9]],"z":[6.17,7.22],"in":0.35,"sides":[[4,3]]}
+      },
+      {
+        "name": "west wing parapet, south-east return",
+        "box": [-5.35,-8.7,6.17,-5,-7.2,7.22],
+        "label": "parapet"
+      },
+      {
+        "name": "three-storey west wing",
+        "label": "wing",
+        "levels": [{"z":0,"outline":[[-5.2,-7.3],[-0.3,-7.3],[-0.3,-5.1],[4.6,-5.1],[4.6,-7.3],[9.5,-7.3],[9.5,-5.1],[14.4,-5.1],[14.4,5.7],[9.5,5.7],[9.5,3.6],[4.6,3.6],[4.6,5.7],[-0.3,5.7],[-0.3,3.6],[-5.2,3.6]]},{"z":9.02}]
+      },
+      {
+        "name": "three-storey west wing parapet",
+        "label": "parapet",
+        "rim": {"outline":[[-5.2,-7.3],[-0.3,-7.3],[-0.3,-5.1],[4.6,-5.1],[4.6,-7.3],[9.5,-7.3],[9.5,-5.1],[14.4,-5.1],[14.4,5.7],[9.5,5.7],[9.5,3.6],[4.6,3.6],[4.6,5.7],[-0.3,5.7],[-0.3,3.6],[-5.2,3.6]],"z":[8.92,10.02],"in":0.35}
+      },
+      {
+        "name": "two-storey middle wing",
+        "label": "wing",
+        "levels": [{"z":0,"outline":[[14.2,-9.15],[24.8,-9.15],[24.8,3.45],[14.2,3.45]]},{"z":6.27}]
+      },
+      {
+        "name": "middle wing parapet, south",
+        "label": "parapet",
+        "rim": {"outline":[[14.2,-9.15],[24.8,-9.15],[24.8,3.45],[14.2,3.45]],"z":[6.17,7.22],"in":0.35,"sides":[[0,1]]}
+      },
+      {
+        "name": "middle wing parapet, north",
+        "label": "parapet",
+        "rim": {"outline":[[14.2,-9.15],[24.8,-9.15],[24.8,3.45],[14.2,3.45]],"z":[6.17,7.22],"in":0.35,"sides":[[2,3]]}
+      },
+      {
+        "name": "middle wing parapet, south-west return",
+        "box": [14.2,-9.15,6.17,14.55,-5,7.22],
+        "label": "parapet"
+      },
+      {
+        "name": "middle wing parapet, south-east return",
+        "box": [24.45,-9.15,6.17,24.8,-7.4,7.22],
+        "label": "parapet"
+      },
+      {
+        "name": "three-storey east wing",
+        "label": "wing",
+        "levels": [{"z":0,"outline":[[24.65,-7.5],[29.6,-7.5],[29.6,-5.45],[34.55,-5.45],[34.55,-7.5],[39.45,-7.5],[39.45,-5.45],[44.35,-5.45],[44.35,5.3],[39.45,5.3],[39.45,3.25],[34.55,3.25],[34.55,5.3],[29.6,5.3],[29.6,3.25],[24.65,3.25]]},{"z":9.02}]
+      },
+      {
+        "name": "three-storey east wing parapet",
+        "label": "parapet",
+        "rim": {"outline":[[24.65,-7.5],[29.6,-7.5],[29.6,-5.45],[34.55,-5.45],[34.55,-7.5],[39.45,-7.5],[39.45,-5.45],[44.35,-5.45],[44.35,5.3],[39.45,5.3],[39.45,3.25],[34.55,3.25],[34.55,5.3],[29.6,5.3],[29.6,3.25],[24.65,3.25]],"z":[8.92,10.02],"in":0.35}
+      },
+      {"name":"southwest terrace","box":[-15.3,-8.7,0,-10.4,-5.7,3.12],"label":"terrace"},
+      {"name":"west wing, south terrace 1","box":[-0.3,-7.3,0,4.6,-5.1,3.12],"label":"terrace"},
+      {"name":"west wing, south terrace 2","box":[9.5,-7.3,0,14.4,-5.1,3.12],"label":"terrace"},
+      {"name":"west wing, north terrace 1","box":[-5.2,3.6,0,-0.3,5.7,3.12],"label":"terrace"},
+      {"name":"west wing, north terrace 2","box":[4.6,3.6,0,9.5,5.7,3.12],"label":"terrace"},
+      {"name":"east wing, south terrace 1","box":[29.6,-7.5,0,34.55,-5.45,3.12],"label":"terrace"},
+      {"name":"east wing, south terrace 2","box":[39.45,-7.5,0,44.35,-5.45,3.12],"label":"terrace"},
+      {"name":"east wing, north terrace 1","box":[24.65,3.25,0,29.6,5.3,3.12],"label":"terrace"},
+      {"name":"east wing, north terrace 2","box":[34.55,3.25,0,39.45,5.3,3.12],"label":"terrace"},
+      {"name":"west stair landing","box":[-10.1,3.7,0,-7.8,6,3.12],"label":"stair"},
+      {
+        "name": "west entry stair",
+        "label": "stair",
+        "levels": [{"z":0,"rect":[-9.6,5.9,-8.2,9.9]},{"z":1.02},{"z":1.02,"rect":[-9.6,5.9,-8.2,8.6]},{"z":3.12,"rect":[-9.6,5.9,-8.2,6]}]
+      },
+      {"name":"middle stair landing","box":[17.05,3.5,0,22.2,5.3,3.12],"label":"stair"},
+      {
+        "name": "middle entry stair",
+        "label": "stair",
+        "levels": [{"z":0,"rect":[18.8,5.2,20.2,9.4]},{"z":1.02},{"z":1.02,"rect":[18.8,5.2,20.2,8.5]},{"z":3.12,"rect":[18.8,5.2,20.2,5.3]}]
+      },
+      {"name":"solar panels, west wing","box":[-13.9,3.4,6.23,-10.6,6.1,7.15],"label":"roof plant"},
+      {
+        "name": "solar panels, three-storey west wing",
+        "box": [-4.7,-1.4,8.93,13.2,2.3,9.91],
+        "label": "roof plant"
+      },
+      {
+        "name": "solar panels, three-storey east wing",
+        "box": [26.3,-1.6,8.93,42.5,1.9,9.91],
+        "label": "roof plant"
+      }
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "fcca15ee41f76e37b08763f9ade117fcebb1828c0689ec00b9d62675bc91329c",
+      "today": "3adf16a31d17bbb4cf97800d9ef77e08f8904266122f56a57b14ee18863135b3",
+      "points": "0e81fc0962ce74d7d0d0fcee568f61a931bc72e458d0d4836cc2d2e8827d0ac8",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91613,
+    "trees": null,
+    "today": {
+      "wallM": 0.339,
+      "roofM": 0.521,
+      "triangles": 446
+    },
+    "model": {
+      "wallM": 0.136,
+      "roofM": 0.198,
+      "triangles": 544
+    }
+  }
+}

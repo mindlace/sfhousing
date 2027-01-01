@@ -7,8 +7,10 @@ import { dirname, join } from 'node:path';
 import type { GroupName } from '../../groups/declare';
 import type { GroupInput, MapPart, SharedPart, SimulationPart } from '../../groups/part';
 import { recordText, type GroupList, type SavedRecord } from '../../groups/saved';
+import { FRONTS_ID } from '../../lib/fronts/artifact';
 import type { InvariantResult } from '../../lib/invariant-result';
 import { readLock } from '../../lib/lock';
+import { SOLIDS_ID } from '../../lib/solids/artifact';
 import type { BuildOpts } from '../../steps/build';
 import { MINI } from '../helpers';
 
@@ -169,13 +171,23 @@ export function newCache(): string {
   return cache;
 }
 
-/** The mini lock, with the entry `refetched` as if fetched again. */
+/**
+ * The mini lock as a live one, with the entry `refetched` as if fetched again: without its house
+ * fronts, which no live build takes, and with its solids as made without them.
+ */
 export function liveLock(refetched?: string): string {
   const lock = readLock(join(MINI, 'sources.lock.json'));
   const path = join(tmp('lock'), 'sources.lock.json');
-  const sources = lock.sources.map((s) =>
-    s.id === refetched ? { ...s, retrievedAt: '2026-10-01T00:00:00.000Z' } : s
-  );
+  const sources = lock.sources
+    .filter((s) => s.id !== FRONTS_ID)
+    .map((s) => (s.id === refetched ? { ...s, retrievedAt: '2026-10-01T00:00:00.000Z' } : s))
+    .map((s) => {
+      const upstreamVersion = s.upstreamVersion.replace(
+        / building-fronts=\w{12}/,
+        ' building-fronts=-'
+      );
+      return s.id === SOLIDS_ID ? { ...s, upstreamVersion } : s;
+    });
   writeFileSync(path, JSON.stringify({ ...lock, sources }));
   return path;
 }

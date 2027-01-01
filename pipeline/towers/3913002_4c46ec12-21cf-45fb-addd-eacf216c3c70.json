@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4c46ec12-21cf-45fb-addd-eacf216c3c70",
-  "lots": ["3913002","3913005"],
+  "lots": ["3913002","3913003","3913004","3913005"],
   "name": {"text":"80 Carolina","source":"OpenStreetMap way 205644306, ODbL"},
   "sources": [
     "LiDAR",
@@ -14,7 +14,7 @@
       "why": "a tree hides it from y -16 to -4; the wall is on that line on both sides"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52291.974,25980.915],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52290.72,25980.788],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"building","levels":[{"z":0,"outline":[[-9.35,-30.6],[9,-30.6],[9,-6],[8,-3.6],[7.6,-1.8],[7.6,1.8],[8,3.6],[9,6],[9,30.5],[-9.35,30.5]]},{"z":7.85}]},
@@ -34,23 +34,55 @@
       {"name":"roof unit","box":[2.2,-20.1,7,3.6,-16.4,9.05]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-30",
+    "why": "The long flat block with its curved recess at the entrance and the round-topped skylight matches the points and photos; the one patch is a tree over the west wall. The 0.3 m shared with the neighbour's shape would not be seen.",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 32.38,
+        "bounds": [
+          -10.4,
+          -16.13,
+          -7.9,
+          -3.63
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "ab51478b5ed0402724174cd69911d57811b372a8810dece689f07179455296b6",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "427f0b6e2a590ce8b0e305608e38f5789985030b146eda806d50582e132b4034"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "d90106f8c68597f025b98edf2c8f5ec3c1649370799860a9a642a2d7d3e1ad06",
-      "today": "a64af44eb9eb5a8fac7e45f7c7a44d390ff63cc5b52dbafd4383679ef8fbab0e",
-      "points": "46df295922f1b18e202c0fb7562fa755e178a243ee8f17ed850f2692d9d73713",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "shape": "ab51478b5ed0402724174cd69911d57811b372a8810dece689f07179455296b6",
+      "today": "1f4aa3077e91f9c274d6e9693718ce5941f365eb23290517c41d962a3c417351",
+      "points": "427f0b6e2a590ce8b0e305608e38f5789985030b146eda806d50582e132b4034",
+      "trees": "ffdacb4f49ae232f2216d43ce82e1f9230e0976ec63fdca0a32d77a3d6956fd1"
     },
-    "points": 113419,
-    "trees": null,
+    "points": 104223,
+    "trees": {
+      "places": 1,
+      "points": 5301
+    },
     "today": {
-      "wallM": 1.277,
-      "roofM": 0.243,
-      "triangles": 306
+      "wallM": 0.184,
+      "roofM": 0.174,
+      "triangles": 342
     },
     "model": {
-      "wallM": 1.155,
-      "roofM": 0.197,
+      "wallM": 0.095,
+      "roofM": 0.085,
       "triangles": 276
     }
   }

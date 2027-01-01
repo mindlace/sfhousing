@@ -18,7 +18,7 @@
       "why": "the points show the slopes sag a little; one bend stands for the curve"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53749.987,23953.81],"angle":4},
+  "frame": {"crs":"EPSG:7131","origin":[53749.763,23954.405],"angle":4},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"outline":[[-19.8,4.1],[11.6,4.1],[11.6,20.2],[-19.8,20.2]]},{"z":4.4},{"z":4.53,"outline":[[-19.8,4.48],[11.6,4.48],[11.6,20.2],[-19.8,20.2]]},{"z":6.2,"outline":[[-19.8,9.48],[11.6,9.39],[11.6,15.19],[-19.8,14.74]]},{"z":7.18,"outline":[[-19.8,12.02],[11.6,12.16],[11.6,12.26],[-19.8,12.12]]}]},
@@ -27,21 +27,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "8b39566c43ac008a06cf7f5b05fae24230d6ebd7d39022e72341fcaad9c061cc",
-      "today": "2059e17b9f6c711d8682deaf1babc4b96b5da13be7b330505547e8fc9875827c",
-      "points": "1a698f61975f0bab02e428d41776a88a217c4adcb8c333e1cb53fdd504ac7977",
+      "shape": "e43cb4769c56fbc9343dd98f3db3174e21e6d1463b3378b76eddc490fc44985b",
+      "today": "6de195e8addaaef6222043ff7e19420b1e4a179fa2f87ae18b68d2c6b493d501",
+      "points": "6df0b312405b51b2d9b21d1449e92e4ae7910b9a75bf78aebf21729d5f6820c4",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 86671,
+    "points": 86875,
     "trees": null,
     "today": {
-      "wallM": 0.172,
-      "roofM": 0.029,
-      "triangles": 140
+      "wallM": 0.241,
+      "roofM": 0.049,
+      "triangles": 234
     },
     "model": {
-      "wallM": 0.126,
-      "roofM": 0.025,
+      "wallM": 0.136,
+      "roofM": 0.026,
       "triangles": 104
     }
   }

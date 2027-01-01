@@ -23,7 +23,7 @@
       "why": "the points give the parapets' height, and their thickness only roughly"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51623.392,25531.504],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51624.917,25531.389],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"base and parking deck","levels":[{"z":0,"outline":[[-30.6,-58.1],[30.35,-58.1],[30.35,59],[-30.6,58.2]]},{"z":5.75}]},
@@ -51,250 +51,278 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The parking deck, the south building, the taller block on the east with its two rows of solar panels, and the north wall with its gap for the drive match the points and the photo. Patches 1, 3 to 10 and 12 to 14 are buses parked on the deck (others stand in the same lanes in both photos), 2 and 11 are street trees and 15 is a parked vehicle; the low kerb left out on the west edge is slight.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
     "evidence": "lidar",
     "excused": [
       {
         "kind": "missing",
-        "areaM2": 33.63,
+        "areaM2": 32.06,
         "bounds": [
-          11.24,
-          54.99,
-          18.99,
-          59.49
+          11.37,
+          54.9,
+          19.12,
+          59.59
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       },
       {
         "kind": "missing",
-        "areaM2": 68,
+        "areaM2": 70.25,
         "bounds": [
-          -29.51,
-          -14.82,
-          -23.69,
-          -3.01
+          -29.63,
+          -14.85,
+          -23.63,
+          -3.22
         ],
         "named": {
-          "share": 0.93,
-          "what": "crane_ship_or_vehicle"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.94
         }
       },
       {
         "kind": "missing",
-        "areaM2": 69.25,
+        "areaM2": 34.75,
         "bounds": [
-          -29.76,
-          11.49,
-          -23.51,
-          23.74
+          -26.13,
+          -0.85,
+          -23.13,
+          10.65
         ],
         "named": {
-          "share": 0.96,
-          "what": "crane_ship_or_vehicle"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.91
         }
       },
       {
         "kind": "missing",
-        "areaM2": 35.63,
+        "areaM2": 33,
         "bounds": [
-          -29.76,
-          -2.01,
-          -26.76,
-          9.49
+          -29.63,
+          -1.85,
+          -26.88,
+          9.4
         ],
         "named": {
-          "share": 0.82,
-          "what": "crane_ship_or_vehicle"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.87
         }
       },
       {
         "kind": "missing",
-        "areaM2": 34.19,
+        "areaM2": 32.19,
         "bounds": [
-          -26.01,
-          -0.76,
-          -23.26,
-          10.49
+          -26.13,
+          12.9,
+          -23.63,
+          24.15
         ],
         "named": {
-          "share": 0.91,
-          "what": "crane_ship_or_vehicle"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.88
         }
       },
       {
         "kind": "missing",
-        "areaM2": 10.88,
+        "areaM2": 9.19,
         "bounds": [
-          -13.51,
-          56.99,
-          -8.76,
-          59.24
+          -12.88,
+          56.9,
+          -8.63,
+          59.15
         ],
         "named": {
-          "share": 0.99,
-          "what": "tree"
+          "what": "tree",
+          "share": 0.98
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.31,
+        "areaM2": 8.56,
         "bounds": [
-          -6.26,
-          30.99,
-          -2.01,
-          33.24
+          -6.13,
+          31.15,
+          -2.13,
+          33.15
         ],
         "named": {
-          "share": 0.98,
-          "what": "crane_ship_or_vehicle"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.95
         }
       }
     ],
     "unexplained": [
       {
         "kind": "missing",
-        "areaM2": 115.81,
+        "areaM2": 67.44,
         "bounds": [
-          -22.26,
-          -10.01,
-          -16.01,
-          16.49
+          -29.63,
+          24.79,
+          -23.63,
+          36.9
         ],
         "named": {
-          "share": 0.96,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.53
         }
       },
       {
         "kind": "missing",
-        "areaM2": 69.19,
+        "areaM2": 51.31,
         "bounds": [
-          -29.76,
-          24.74,
-          -23.51,
-          36.74
+          -18.88,
+          -0.35,
+          -16.13,
+          17.4
         ],
         "named": {
-          "share": 0.52,
-          "what": "crane_ship_or_vehicle"
+          "what": "open_ground",
+          "share": 0.94
         }
       },
       {
         "kind": "missing",
-        "areaM2": 34.38,
+        "areaM2": 33.19,
         "bounds": [
-          -22.51,
-          11.99,
-          -19.76,
-          23.49
+          -22.38,
+          -1.35,
+          -19.63,
+          9.9
         ],
         "named": {
-          "share": 0.96,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.97
         }
       },
       {
         "kind": "missing",
-        "areaM2": 34.44,
+        "areaM2": 34.13,
         "bounds": [
-          -22.51,
-          -14.76,
-          -19.76,
-          -3.26
+          -22.63,
+          11.9,
+          -19.88,
+          23.15
         ],
         "named": {
-          "share": 0.88,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.96
         }
       },
       {
         "kind": "missing",
-        "areaM2": 33.69,
+        "areaM2": 34.81,
         "bounds": [
-          -22.51,
-          25.24,
-          -19.76,
-          36.49
+          -18.63,
+          -13.85,
+          -15.88,
+          -1.85
         ],
         "named": {
-          "share": 0.99,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.94
         }
       },
       {
         "kind": "missing",
-        "areaM2": 20.13,
+        "areaM2": 33.56,
         "bounds": [
-          -19.01,
-          -19.76,
-          -16.26,
-          -12.01
+          -29.63,
+          11.4,
+          -26.88,
+          22.65
         ],
         "named": {
-          "share": 0.94,
-          "what": "open_ground"
+          "what": "crane_ship_or_vehicle",
+          "share": 0.63
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.81,
+        "areaM2": 33.44,
         "bounds": [
-          -18.51,
-          22.74,
-          -16.51,
-          27.74
+          -22.63,
+          25.15,
+          -19.88,
+          36.4
         ],
         "named": {
-          "share": 0.98,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.99
         }
       },
       {
         "kind": "missing",
-        "areaM2": 9.06,
+        "areaM2": 33.81,
         "bounds": [
-          -18.51,
-          17.99,
-          -16.26,
-          22.24
+          -22.38,
+          -14.35,
+          -19.63,
+          -3.1
         ],
         "named": {
-          "share": 0.96,
-          "what": "open_ground"
+          "what": "open_ground",
+          "share": 0.93
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 18.5,
+        "bounds": [
+          -18.63,
+          21.15,
+          -16.13,
+          29.65
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.87
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 11.56,
+        "bounds": [
+          -18.88,
+          -19.85,
+          -16.38,
+          -15.35
+        ],
+        "named": {
+          "what": "open_ground",
+          "share": 0.99
         }
       }
     ],
     "hashes": {
-      "shape": "f86c1d6a06f688c4ca9e097077825660dc710e063d6935902abf26bceb4846cf",
+      "shape": "78c879b8105de0844cd1452a197b4c5c482c9ae1683e2d5d9a8bbb379284ae73",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "35c451f512508946a5f377dd16bac91e63cf62f06aa56963cda6926d891c239f"
+      "points": "6813ab6299b4a1adee8c199262fcf5fd23871fc8c221dbf2121a4078716ac721"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "f86c1d6a06f688c4ca9e097077825660dc710e063d6935902abf26bceb4846cf",
-      "today": "f3755aae845f79c1c80124576319dbce238dce429c572c856ad556d7368b6970",
-      "points": "35c451f512508946a5f377dd16bac91e63cf62f06aa56963cda6926d891c239f",
-      "trees": "250136970f4651d7227a9cf019b33d92e56f05741961f7dd06156c4d38154e3f"
+      "shape": "78c879b8105de0844cd1452a197b4c5c482c9ae1683e2d5d9a8bbb379284ae73",
+      "today": "db541e9b553a6e4e34f98686c9ee3bbddf700ec0ea011c5a214a671fde1817da",
+      "points": "6813ab6299b4a1adee8c199262fcf5fd23871fc8c221dbf2121a4078716ac721",
+      "trees": "2cf4627ed93dc37dcca5f4835f8b814670974dc78002e148403d09c5bbfeb4c8"
     },
-    "points": 586462,
+    "points": 586484,
     "trees": {
       "places": 2,
-      "points": 6441
+      "points": 6216
     },
     "today": {
-      "wallM": 0.462,
-      "roofM": 0.854,
-      "triangles": 878
+      "wallM": 0.437,
+      "roofM": 0.691,
+      "triangles": 1202
     },
     "model": {
-      "wallM": 0.396,
-      "roofM": 0.758,
+      "wallM": 0.391,
+      "roofM": 0.747,
       "triangles": 284
     }
   }

@@ -7,7 +7,7 @@
     "City aerial 2023"
   ],
   "guesses": [],
-  "frame": {"crs":"EPSG:7131","origin":[52891.433,28105.855],"angle":-44.9},
+  "frame": {"crs":"EPSG:7131","origin":[52891.854,28104.27],"angle":-44.9},
   "outside": [
     {
       "part": "body",
@@ -24,15 +24,15 @@
   ],
   "shape": {
     "solids": [
-      {"name":"body","box":[-15.6,-10,0,15.2,13,17.05]},
-      {"name":"parapet, south","box":[-15,-10,16.5,14.7,-9.5,18.33]},
-      {"name":"parapet, north","box":[-15,12.5,16.5,14.7,13,18.38]},
-      {"name":"parapet, west","box":[-15.6,-10,16.5,-15,13,18.4]},
-      {"name":"parapet, west, raised middle","box":[-15.6,-4.5,16.5,-15,7.8,18.88]},
-      {"name":"parapet, east","box":[14.7,-10,16.5,15.2,13,18.3]},
-      {"name":"stair head","box":[-8.3,-10,16.5,-4.9,-6.3,20.25]},
-      {"name":"stair cover","levels":[{"z":16.5,"rect":[-13.5,-8.3,-8.3,-6.5]},{"z":17.1},{"z":19.5,"rect":[-10.8,-8.3,-8.3,-6.5]}]},
-      {"name":"roof box","box":[-15,7,16.5,-12.3,10,17.72]}
+      {"name":"body","box":[-15.6,-10,0,15.2,13,17.23]},
+      {"name":"parapet, south","box":[-15,-10,16.68,14.7,-9.5,18.51]},
+      {"name":"parapet, north","box":[-15,12.5,16.68,14.7,13,18.56]},
+      {"name":"parapet, west","box":[-15.6,-10,16.68,-15,13,18.58]},
+      {"name":"parapet, west, raised middle","box":[-15.6,-4.5,16.68,-15,7.8,19.06]},
+      {"name":"parapet, east","box":[14.7,-10,16.68,15.2,13,18.48]},
+      {"name":"stair head","box":[-8.3,-10,16.68,-4.9,-6.3,20.43]},
+      {"name":"stair cover","levels":[{"z":16.68,"rect":[-13.5,-8.3,-8.3,-6.5]},{"z":17.28},{"z":19.68,"rect":[-10.8,-8.3,-8.3,-6.5]}]},
+      {"name":"roof box","box":[-15,7,16.68,-12.3,10,17.9]}
     ]
   },
   "review": {
@@ -44,28 +44,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",
+      "shape": "8cba455cc7e821fb712468c37956bb1722c3f2790e4637b156c19a0f0336c0fc",
       "outside": "3c194e12650cad6dd758ce5ea9b792b071923c8000b78f64f4a0e5526adae75f",
-      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8"
+      "points": "884ef16e65da492bbd0636ef571ffbcaa071a3c9e7ae15bea6b6e4c16fa1eb65"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "2ca4176c1b588dbd0e2dffa1b9ffc3bac2835804618d5cc9eca2f19ab5603890",
-      "today": "0e8eb6592b691c5d2b960d87818ce15419224fc22ca0093edf10962129222b7a",
-      "points": "0bb93c8283f3501dc9a5a008812c2f4cdf8744aea21e3b637825914da2b54ec8",
+      "shape": "8cba455cc7e821fb712468c37956bb1722c3f2790e4637b156c19a0f0336c0fc",
+      "today": "d0ac4ee73b56f26b1c7226909ae5378f7a07171ddc63e5f09bbf1c4e6072a270",
+      "points": "884ef16e65da492bbd0636ef571ffbcaa071a3c9e7ae15bea6b6e4c16fa1eb65",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 130878,
+    "points": 127934,
     "trees": null,
     "today": {
-      "wallM": 1.25,
-      "roofM": 0.505,
-      "triangles": 272
+      "wallM": 0.29,
+      "roofM": 0.299,
+      "triangles": 316
     },
     "model": {
-      "wallM": 0.16,
-      "roofM": 0.175,
+      "wallM": 0.214,
+      "roofM": 0.177,
       "triangles": 126
     }
   }

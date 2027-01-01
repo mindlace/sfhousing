@@ -23,7 +23,7 @@
       "why": "trees hide parts of it; the points between them stand at 6.0 to 6.4 m"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52634.031,27774.744],"angle":-44.8},
+  "frame": {"crs":"EPSG:7131","origin":[52635.988,27774.363],"angle":-44.8},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-15.4,-17.55,15.35,7.7]},{"z":5.2}]},
@@ -38,23 +38,69 @@
       {"name":"stair head, low part","box":[3.4,5.2,5,5.4,6.8,7.7]}
     ]
   },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [
+      {
+        "kind": "missing",
+        "areaM2": 76.31,
+        "bounds": [
+          -1.5,
+          -18.57,
+          13,
+          -11.07
+        ],
+        "named": {
+          "what": "tree",
+          "share": 0.99
+        }
+      },
+      {
+        "kind": "missing",
+        "areaM2": 35.75,
+        "bounds": [
+          -15.5,
+          -18.57,
+          -4.75,
+          -15.07
+        ],
+        "named": {
+          "what": "tree",
+          "share": 1
+        }
+      }
+    ],
+    "unexplained": [],
+    "hashes": {
+      "shape": "076d53697a99a6005164db01343164867e6e170575db6d1808407439328eb452",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d36e922800cafd637c1b088ff8e55d92f4012493d135b0971188d5e6f8790e20"
+    }
+  },
   "comparison": {
     "hashes": {
-      "shape": "f7fce42891ee395cf9d0901e28befc9355ab859513376771299a82decbd35959",
-      "today": "98b5b22cf175a1d70369a1780894cf6625c50d362d12fea704e2120d65dc1910",
-      "points": "4da380edbacaa6f9cd0cb080a1bb66a4d1fd01f23128071ef920a2637e0e8a3f",
-      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      "shape": "076d53697a99a6005164db01343164867e6e170575db6d1808407439328eb452",
+      "today": "0c6fd1ab7daa04d001d2b10636501ff5300fe445935e42302e884f347f623b30",
+      "points": "d36e922800cafd637c1b088ff8e55d92f4012493d135b0971188d5e6f8790e20",
+      "trees": "27381a8aca3ff261e9639159d477c37bf8db437e8a126375434390b3890f246a"
     },
-    "points": 128968,
-    "trees": null,
+    "points": 101850,
+    "trees": {
+      "places": 2,
+      "points": 26660
+    },
     "today": {
-      "wallM": 3.3,
-      "roofM": 0.647,
-      "triangles": 502
+      "wallM": 0.247,
+      "roofM": 0.289,
+      "triangles": 430
     },
     "model": {
-      "wallM": 3.276,
-      "roofM": 0.643,
+      "wallM": 0.157,
+      "roofM": 0.319,
       "triangles": 250
     }
   }

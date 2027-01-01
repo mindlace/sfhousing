@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "4ca026ef-c6cd-464f-be73-2d34c68b1b10",
-  "lots": ["4231002","4231004","4231005"],
+  "lots": ["4231002","4231004"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -18,10 +18,9 @@
       "why": "no wall points stand under its outer edge; the brackets on top run to that wall"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53502.887,24518.807],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[53502.444,24519.453],"angle":4.3},
   "shape": {
     "solids": [
-      {"name":"south hall","levels":[{"z":0,"rect":[-18,-29.9,11.5,-17.4]},{"z":5.8},{"z":6.5,"rect":[-4.35,-29.9,-4.25,-17.4]}]},
       {"name":"loading canopy","levels":[{"z":4.5,"rect":[10.9,-15,15.6,55]},{"z":4.7},{"z":5.1,"rect":[10.9,-15,11,55]}]},
       {"name":"canopy bracket 1","levels":[{"z":4.6,"rect":[12.2,-14.4,15.6,-14]},{"z":5},{"z":5.65,"rect":[15.3,-14.4,15.6,-14]}]},
       {"name":"canopy bracket 2","levels":[{"z":4.6,"rect":[12.2,-6.8,15.6,-6.4]},{"z":5},{"z":5.65,"rect":[15.3,-6.8,15.6,-6.4]}]},
@@ -37,9 +36,9 @@
   },
   "review": {
     "verdict": "draw",
-    "by": "agent",
-    "date": "2026-12-29",
-    "why": "The photos show an open sand yard with the end of a low-gabled warehouse on the south and a long narrow brown canopy with brackets along the east neighbour's wall, which is what the model draws; today's shape fills the whole yard with a block. Patch 1 is a street tree, and the thin red lines left are the yard's fences and the neighbour's wall.",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "The owner, 2026-12-30, of the four models still drawn plain: \"I suspect all of them are better than the default boxes, so let's go for handmade on all\". Since then the south hall was taken out: it is the end of the warehouse next door, 6cda08ae.",
     "evidence": "lidar",
     "excused": [
       {
@@ -52,39 +51,39 @@
           20.87
         ],
         "named": {
-          "share": 1,
-          "what": "tree"
+          "what": "tree",
+          "share": 1
         }
       }
     ],
     "unexplained": [],
     "hashes": {
-      "shape": "b486f2ac720db0810167735518af533b634290b406cf843040929685fe73b85d",
+      "shape": "23b55095998f09c99dab277de2f330f32bbb2e091f1e88292c3d06d456aebd5c",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "bb86094653e752bf3fe96d577f4c59ee82c5b54d1e87036c1f44f274d29b9b9f"
+      "points": "e11ae82ff4097cce26d43199ab2cfb020d2f2591608a8a5db4bb174e50a5a861"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "b486f2ac720db0810167735518af533b634290b406cf843040929685fe73b85d",
-      "today": "afc16536735d40a4ae4ddb546f9c0c2c95010d8a229e516a40af8141d3e7c00a",
-      "points": "bb86094653e752bf3fe96d577f4c59ee82c5b54d1e87036c1f44f274d29b9b9f",
+      "shape": "23b55095998f09c99dab277de2f330f32bbb2e091f1e88292c3d06d456aebd5c",
+      "today": "1809cadfc7ea1097995c636366ff5540b8bbca58f22892fc2332c64ef706b913",
+      "points": "e11ae82ff4097cce26d43199ab2cfb020d2f2591608a8a5db4bb174e50a5a861",
       "trees": "32a032c2feadef4c1fd738d770ea148cce26621e7dd5ae0c86a56283ca12ef91"
     },
-    "points": 139845,
+    "points": 112358,
     "trees": {
       "places": 1,
       "points": 1903
     },
     "today": {
-      "wallM": 0.545,
-      "roofM": 0.617,
-      "triangles": 64
+      "wallM": 0.459,
+      "roofM": 0.447,
+      "triangles": 60
     },
     "model": {
-      "wallM": 1.147,
-      "roofM": 0.404,
-      "triangles": 234
+      "wallM": 1.318,
+      "roofM": 0.763,
+      "triangles": 214
     }
   }
 }

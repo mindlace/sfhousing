@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "2baa6574-ed6f-4831-9515-c1809765b18f",
-  "lots": ["5370057","5370058"],
+  "lots": ["5370057"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,7 +13,7 @@
       "why": "The next buildings hide them from the LiDAR"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[51939.428,22530.109],"angle":4.3},
+  "frame": {"crs":"EPSG:7131","origin":[51939.481,22530.375],"angle":4.3},
   "shape": {
     "solids": [
       {"name":"gabled shed","levels":[{"z":0,"outline":[[-30.55,-7.65],[30.55,-7.65],[30.55,7.65],[-30.55,7.65]]},{"z":4.35,"outline":[[-30.55,-7.65],[30.55,-7.65],[30.55,7.65],[-30.55,7.65]]},{"z":4.56,"outline":[[-30.55,-7],[30.55,-7.65],[30.55,7.65],[-30.55,7]]},{"z":6.82,"outline":[[-30.55,-0.05],[30.55,-0.6],[30.55,0.6],[-30.55,0.05]]},{"z":7.01,"outline":[[30.45,-0.05],[30.55,-0.05],[30.55,0.05],[30.45,0.05]]}]}
@@ -28,28 +28,28 @@
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "6223ac0ffc3d02c11989bc938a0499b772002e32bbaf2d4cc985c12595b3a14c",
+      "shape": "a1d87b5961520c328d03e9aa5bfe48344c1dfb2dd60ff2bdeb3d14003e688654",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "f8a1907c6477b7f6b109957922688ec08e0f7cd5813921b785a57cfeadaae3b7"
+      "points": "627481786868885ee087724be27a2a5b659a5ec48fc064cb70ed76821d52ad21"
     }
   },
   "comparison": {
     "hashes": {
-      "shape": "6223ac0ffc3d02c11989bc938a0499b772002e32bbaf2d4cc985c12595b3a14c",
-      "today": "fd3ddcb041172697c3e3b5b27182c3579988745d98bcc532a5ead5a82c0236ba",
-      "points": "f8a1907c6477b7f6b109957922688ec08e0f7cd5813921b785a57cfeadaae3b7",
+      "shape": "a1d87b5961520c328d03e9aa5bfe48344c1dfb2dd60ff2bdeb3d14003e688654",
+      "today": "5a7f7a27809aa03803786736c598c7b89e9896c4f7213a197357adc524ed8a74",
+      "points": "627481786868885ee087724be27a2a5b659a5ec48fc064cb70ed76821d52ad21",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 83586,
+    "points": 83500,
     "trees": null,
     "today": {
-      "wallM": 0.05,
-      "roofM": 0.133,
-      "triangles": 92
+      "wallM": 0.067,
+      "roofM": 0.143,
+      "triangles": 78
     },
     "model": {
-      "wallM": 0.059,
-      "roofM": 0.139,
+      "wallM": 0.062,
+      "roofM": 0.144,
       "triangles": 30
     }
   }

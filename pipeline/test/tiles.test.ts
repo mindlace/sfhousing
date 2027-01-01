@@ -155,11 +155,14 @@ const sortedFeatures = (fs: TileFeature[]) => fs.map((f) => JSON.stringify(f)).s
 
 describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tools]', () => {
   let db: Duck;
+  /** The outlines as the mini chose them, with no boxes. */
+  const chosenOut = mkdtempSync(join(tmpdir(), 'sfh-tiles-chosen-'));
   const plainOut = mkdtempSync(join(tmpdir(), 'sfh-tiles-plain-'));
   const splitOut = mkdtempSync(join(tmpdir(), 'sfh-tiles-split-'));
   const calls: { cmd: string; args: string[] }[] = [];
   let plain: { dropsAtSplit: number };
   let split: { dropsAtSplit: number };
+  const chosenFile = join(chosenOut, 'buildings.pmtiles');
   const plainFile = join(plainOut, 'buildings.pmtiles');
   const splitFile = join(splitOut, 'buildings.pmtiles');
 
@@ -167,12 +170,17 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     db = await openMiniDuck();
     await runSql(db);
     // Before writeRenderBoxes: the db of a lock without the artifact.
-    plain = await writeBuildingsTiles(db, plainOut, plainOut, undefined, {
+    await writeBuildingsTiles(db, chosenOut, chosenOut);
+    // Main's archive had Overture's outlines as mapped.
+    const before = await openMiniDuck();
+    await runSql(before, undefined, 'mapped');
+    plain = await writeBuildingsTiles(before, plainOut, plainOut, undefined, {
       run: (cmd, args, opts) => {
         calls.push({ cmd, args });
         return run(cmd, args, opts);
       }
     });
+    before.close();
     const files = boxesFilesOf(readLock(join(MINI, 'sources.lock.json')), join(MINI, 'raw'), true);
     expect((await writeRenderBoxes({ db, files, derivedDir: splitOut })).written).toBe(true);
     split = await writeBuildingsTiles(db, splitOut, splitOut, { split: true });
@@ -192,7 +200,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     );
   });
 
-  it("a build whose lock has no building-boxes entry writes main's archive", async () => {
+  it('a build whose lock has no building-boxes entry draws the outlines as they are', async () => {
     const root = mkdtempSync(join(tmpdir(), 'sfh-tiles-nobox-'));
     cpSync(MINI, root, { recursive: true });
     const lockPath = join(root, 'sources.lock.json');
@@ -213,7 +221,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
     });
     expect(
       readFileSync(join(outDir, 'buildings.pmtiles')).equals(
-        readFileSync(join(NO_BOXES, 'buildings.pmtiles'))
+        readFileSync(join(chosenOut, 'buildings.pmtiles'))
       )
     ).toBe(true);
     const counts = JSON.parse(readFileSync(join(outDir, 'report.json'), 'utf8')).counts;
@@ -275,7 +283,7 @@ describe.skipIf(!hasTippecanoe || !hasPmtiles)('buildings tiles zoom split [tool
           )
         );
       for (const at of Object.values(LOT)) {
-        const r = rest(await tileFeatures(plainFile, z, at));
+        const r = rest(await tileFeatures(chosenFile, z, at));
         expect(r.length, `z${z}`).toBeGreaterThan(0);
         expect(rest(await tileFeatures(splitFile, z, at)), `z${z}`).toEqual(r);
       }

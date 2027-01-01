@@ -54,7 +54,7 @@
       "why": "points show only their top edge, 2.5 m over the roof, so they are glass or open"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52385.059,29150.918],"angle":9.1},
+  "frame": {"crs":"EPSG:7131","origin":[52386.285,29150.633],"angle":9.1},
   "shape": {
     "solids": [
       {"name":"body","levels":[{"z":0,"outline":[[-9.74,-41.88],[10.4,-41.88],[10.4,41.62],[-9.74,41.62]]},{"z":66.6}]},
@@ -768,21 +768,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "b3e48aacee0cd84a8c59e591425f1b7ae232031e6d4583c653d3683e76d8dfcd",
-      "today": "bab91cb600d75082a715e7d49e1917609a0c102b959915e36cf957c5fca3d29f",
-      "points": "9fd95fe177362084fb359e28e018a7c614967eee65489a3f76418f9e620517d1",
+      "shape": "43bba2e67ffc8a7d8932ba665a89701e891e0718a4ff9414151c7ebf35f8f193",
+      "today": "340330cfb1678288d9ed0a76d776576a2fb31e4fe1498c614bcd4e37b36214d6",
+      "points": "caaefcc228d979addc2849280c543b546153ed6fb0f84fae05830f62e1bfd730",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 366499,
+    "points": 404540,
     "trees": null,
     "today": {
-      "wallM": 0.573,
-      "roofM": 0.595,
-      "triangles": 280
+      "wallM": 0.643,
+      "roofM": 0.677,
+      "triangles": 252
     },
     "model": {
-      "wallM": 0.187,
-      "roofM": 0.159,
+      "wallM": 0.223,
+      "roofM": 0.168,
       "triangles": 22708
     }
   }

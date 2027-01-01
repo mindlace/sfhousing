@@ -111,11 +111,17 @@ export function readShape(dir: string, name: string): ShapeFile {
 /** The building a shape file's name gives. */
 export const bidOf = (name: string): string => name.slice(name.indexOf('_') + 1, -'.json'.length);
 
+/** The names of all shape files, in order; two may give one building. */
+export const allShapeNames = (dir: string): string[] =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((n) => n.endsWith('.json'))
+        .sort()
+    : [];
+
 /** The shape files' names by building id. */
-export function shapeFileNames(dir: string): Map<string, string> {
-  const names = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.json')) : [];
-  return new Map(names.sort().map((n) => [bidOf(n), n]));
-}
+export const shapeFileNames = (dir: string): Map<string, string> =>
+  new Map(allShapeNames(dir).map((n) => [bidOf(n), n]));
 
 /** The shape files that can be read; `unread` is told of each other. */
 export function readableShapes(
@@ -142,6 +148,8 @@ export interface KnownShape extends DrawnBy {
 
 /** A folder's shape files as they are now. */
 export interface FolderShapes {
+  /** Each that can be read, also where two names give one building. */
+  all: readonly KnownShape[];
   /** By building. */
   files: ReadonlyMap<string, KnownShape>;
   /** The names of those that cannot be read, by building: one that is being written is half there. */
@@ -174,7 +182,8 @@ export function shapesIn(towersDir: string): FolderShapes {
   const now = new Map<string, Known>();
   const files = new Map<string, KnownShape>();
   const unread = new Map<string, string>();
-  for (const [bid, name] of shapeFileNames(towersDir)) {
+  const all: KnownShape[] = [];
+  for (const name of allShapeNames(towersDir)) {
     const stat = statSync(join(towersDir, name), { bigint: true, throwIfNoEntry: false });
     if (!stat) continue;
     const { size, mtimeNs } = stat;
@@ -182,13 +191,18 @@ export function shapesIn(towersDir: string): FolderShapes {
     if (known?.size !== size || known.mtimeNs !== mtimeNs)
       known = { size, mtimeNs, shape: knownShapeOf(towersDir, name) };
     now.set(name, known);
+    if (known.shape) all.push(known.shape);
+    // of two names that give one building the last is taken, as `shapeFileNames` does
+    const bid = bidOf(name);
+    files.delete(bid);
+    unread.delete(bid);
     if (known.shape) files.set(bid, known.shape);
     else unread.set(bid, name);
   }
   knownIn.delete(towersDir);
   knownIn.set(towersDir, now);
   if (knownIn.size > FOLDERS_KEPT) knownIn.delete(knownIn.keys().next().value!);
-  return { files, unread };
+  return { all, files, unread };
 }
 
 function knownShapeOf(dir: string, name: string): KnownShape | null {

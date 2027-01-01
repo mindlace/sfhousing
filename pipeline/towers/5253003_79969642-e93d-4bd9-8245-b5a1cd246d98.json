@@ -1,7 +1,7 @@
 {
   "format": "sfh-shape/2",
   "bid": "79969642-e93d-4bd9-8245-b5a1cd246d98",
-  "lots": ["5253003","5253036"],
+  "lots": ["5253003"],
   "sources": [
     "LiDAR",
     "City and County of San Francisco aerial, 2023"
@@ -13,31 +13,53 @@
       "why": "Trees hide most of this wall from the LiDAR"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53432.564,22942.686],"angle":-36.8},
+  "frame": {"crs":"EPSG:7131","origin":[53433.454,22942.688],"angle":-36.8},
+  "replaces": [
+    {
+      "bid": "city-0011345",
+      "alsoOn": [
+        "5253036"
+      ]
+    }
+  ],
   "shape": {
     "solids": [
-      {"name":"shop","levels":[{"z":0,"outline":[[-8.9,-20.6],[22.3,-20.4],[22.3,10],[-20.77,9.7]]},{"z":5.5}]},
-      {"name":"raised roof","box":[-9,-13.7,4,16.7,2.9,7.45]},
-      {"name":"annex","levels":[{"z":0,"outline":[[-20.39,9],[-1.3,9],[-1.3,24.7],[-26.36,24.4]]},{"z":4.2}]}
+      {"name":"shop","levels":[{"z":0,"outline":[[-8.9,-20.6],[22.3,-20.4],[22.3,10],[-20.77,9.7]]},{"z":5.46}]},
+      {"name":"raised roof","box":[-9,-13.7,3.96,16.7,2.9,7.41]},
+      {"name":"annex","levels":[{"z":0,"outline":[[-20.39,9],[-1.3,9],[-1.3,24.7],[-26.36,24.4]]},{"z":4.16}]}
     ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "owner",
+    "date": "2026-12-30",
+    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [],
+    "hashes": {
+      "shape": "568eca5f933154b2d4ec63cbf68262499f81e1f2c3ecf613af54df782faf809e",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "5e94e954735785757dc4e219b8ced7afc140cb0a4da046a21593c2bc291c41a9"
+    }
   },
   "comparison": {
     "hashes": {
-      "shape": "faa98cc21763cfba4b5b1332f971408f5d72cc765ac5a6a29b0216c5dda2e83f",
-      "today": "1262a9d5f5ee7c517170e258401b4ab1b0de4cf4bd612d71d7ffb5e81b18e7bf",
-      "points": "84430a879478ba5a53b428d8793ce5abdf386acd90b5e9d4821cb160a4cceeb2",
+      "shape": "568eca5f933154b2d4ec63cbf68262499f81e1f2c3ecf613af54df782faf809e",
+      "today": "d1ca97e32bf215c2a8b6fbfe23108600a95de84675f87790f7539013a22da5a0",
+      "points": "5e94e954735785757dc4e219b8ced7afc140cb0a4da046a21593c2bc291c41a9",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 115526,
+    "points": 113292,
     "trees": null,
     "today": {
-      "wallM": 0.304,
-      "roofM": 0.942,
-      "triangles": 104
+      "wallM": 0.175,
+      "roofM": 0.358,
+      "triangles": 180
     },
     "model": {
-      "wallM": 0.225,
-      "roofM": 0.363,
+      "wallM": 0.196,
+      "roofM": 0.32,
       "triangles": 44
     }
   }

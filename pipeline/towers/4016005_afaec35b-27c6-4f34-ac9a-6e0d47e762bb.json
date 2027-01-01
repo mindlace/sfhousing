@@ -1,0 +1,45 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "afaec35b-27c6-4f34-ac9a-6e0d47e762bb",
+  "lots": ["4016005"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "west fascia depth",
+      "value": "0.35 m thick",
+      "why": "the points show its top and the wall below, not its underside"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51543.712,25330.284],"angle":4.4},
+  "shape": {
+    "solids": [
+      {"name":"warehouse","box":[-19.6,-11.85,0,21.3,9.68,6.68]},
+      {"name":"west fascia","box":[-20.25,-11.85,6.5,-19,9.68,6.85]},
+      {"name":"north parapet","box":[-19.6,9.25,6,21.3,9.68,7.35]},
+      {"name":"annex, shed roof","levels":[{"z":0,"rect":[-19.47,9,-12,17.45]},{"z":4.72},{"z":5.55,"rect":[-19.47,17.35,-12,17.45]}]}
+    ]
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "377dc8d38b11532e1ed2474c76633b313fe22e1329d2dffc6a6006b6dc2037c4",
+      "today": "3922c8577aa288618ddc3e80fe60469acd4176f52de501ecd5d3ab0840b65fa4",
+      "points": "2834b584607334a2ec49adf7d27643469ba5382b0d13562bf01e821f84086ec9",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 91500,
+    "trees": null,
+    "today": {
+      "wallM": 0.248,
+      "roofM": 0.143,
+      "triangles": 94
+    },
+    "model": {
+      "wallM": 0.218,
+      "roofM": 0.128,
+      "triangles": 60
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "format": "sfh-shape/2",
+  "bid": "9cb26c4c-8689-480a-b2d3-817a0cbd869c",
+  "lots": ["0297013","0297014"],
+  "sources": [
+    "LiDAR",
+    "City and County of San Francisco aerial, 2023"
+  ],
+  "guesses": [
+    {
+      "what": "rear low part",
+      "value": "solid to the ground",
+      "why": "The points show only its top"
+    },
+    {
+      "what": "pent roof underside",
+      "value": "19.2 m",
+      "why": "The points show only its top"
+    }
+  ],
+  "frame": {"crs":"EPSG:7131","origin":[51463.511,28302.368],"angle":9},
+  "shape": {
+    "solids": [
+      {"name":"body","levels":[{"z":0,"outline":[[-11,-10.6],[10,-10.6],[10,12.4],[-10.3,12.4],[-10.3,-0.2],[-11,-0.2]]},{"z":20.92}]},
+      {"name":"rear low part","box":[-4.6,-13.9,0,4.5,-10.4,5.92]},
+      {"name":"rear parapet","box":[-11,-10.6,20.72,10,-10.2,21.62]},
+      {"name":"front pent roof","levels":[{"z":19.02,"rect":[-5.6,11.2,10,13.6]},{"z":19.22},{"z":21.62,"rect":[-5.6,11.2,10,11.4]}]},
+      {"name":"front gable","levels":[{"z":20.72,"rect":[-10.3,11.9,-5.4,12.6]},{"z":21.52},{"z":22.52,"rect":[-9.2,11.9,-6.6,12.6]},{"z":22.92,"rect":[-8.3,11.9,-7.5,12.6]}]},
+      {"name":"penthouse","box":[-5.9,-4.3,20.72,-2.3,0.8,23.92]}
+    ]
+  },
+  "review": {
+    "verdict": "draw",
+    "by": "agent",
+    "date": "2026-12-29",
+    "why": "The main block, stair house, sloped front roof, curved front parapet and low rear part match the points and photo. The high points are the walls of the tall neighbours; patch 1 is low clutter or a small structure under 3 m in the rear yard, and the rear band is thin and looks like a fire stair.",
+    "evidence": "lidar",
+    "excused": [],
+    "unexplained": [
+      {
+        "kind": "missing",
+        "areaM2": 8.19,
+        "bounds": [
+          4.44,
+          -13.96,
+          6.94,
+          -10.86
+        ],
+        "named": {
+          "share": 0.87,
+          "what": "roof"
+        }
+      }
+    ],
+    "hashes": {
+      "shape": "83e15e61cd36a1b6b146c4ce30e06143913cd0e36ecb3b55bba0ab1bf9f7c725",
+      "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "points": "d5782a9cc3d7c2c8e3c7ed30ea6f727696476c06bb901dd2289b348d51d52782"
+    }
+  },
+  "comparison": {
+    "hashes": {
+      "shape": "83e15e61cd36a1b6b146c4ce30e06143913cd0e36ecb3b55bba0ab1bf9f7c725",
+      "today": "7c7bb61f9d321d48c198b4f85217540ec93f2a20699ec65bf8ddbac7d985871b",
+      "points": "d5782a9cc3d7c2c8e3c7ed30ea6f727696476c06bb901dd2289b348d51d52782",
+      "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "points": 48247,
+    "trees": null,
+    "today": {
+      "wallM": 0.467,
+      "roofM": 0.524,
+      "triangles": 68
+    },
+    "model": {
+      "wallM": 0.235,
+      "roofM": 0.354,
+      "triangles": 132
+    }
+  }
+}

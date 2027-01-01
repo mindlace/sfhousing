@@ -13,7 +13,7 @@
       "why": "no points reach a wall between two joined buildings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[53326.766,24624.647],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[53328.966,24623.992],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"warehouse","levels":[{"z":0,"rect":[-28.5,-17.4,25.3,19.3]},{"z":7.4},{"z":7.75,"rect":[-25.7,-17.3,21.8,19.2]},{"z":8,"rect":[-24.5,-13.5,20.2,15]},{"z":8.2,"rect":[-23.5,-3,17.5,7]}]},
@@ -23,21 +23,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "756f38788f7a7073ce1b0313c6e19e2286b3b5d6e068d899c6b9588859e2899c",
-      "today": "84511fb4e7d5448a6aaa0dc8d09de99ae8a6bb00b12fd23138dadd49fcadba86",
-      "points": "4cf700b66948bc6c5e384dcefe8e4143ed7bc4b58d14f2041361c41cd898faaa",
+      "shape": "bc017cf3a39a0de0b31580626b663b3b4db456a0ace3396180099dc273d71f26",
+      "today": "06acffc921e6dc45c030f1cd9c612471e59c9d796abbc9d22c08ee95beb09dec",
+      "points": "bf3873c35f79daeb75f2091bed39d703db6289624ba8f75bcfbd0a9dc8c9d24e",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 211274,
+    "points": 215225,
     "trees": null,
     "today": {
-      "wallM": 0.376,
-      "roofM": 0.222,
-      "triangles": 44
+      "wallM": 0.409,
+      "roofM": 0.233,
+      "triangles": 52
     },
     "model": {
-      "wallM": 0.17,
-      "roofM": 0.072,
+      "wallM": 0.174,
+      "roofM": 0.095,
       "triangles": 72
     }
   }

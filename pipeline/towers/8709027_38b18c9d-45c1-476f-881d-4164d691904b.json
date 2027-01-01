@@ -23,7 +23,7 @@
       "why": "too thin to see from across the street"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[52997.164,26110.732],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[52998.641,26110.027],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"north wing","levels":[{"z":0,"rect":[-22.9,19,38.8,31.6]},{"z":4.2},{"z":4.55,"rect":[-22.9,19,38.8,19.1]}]},
@@ -40,9 +40,9 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "25dd94ef0122545b0c1abc7e1551c16e78a440797e7ae8c1391b38e00b04c49e",
-      "today": "8eb01d9d36176231e8134b6c632c6ae2ee7a9cf33029dbd152b7495a70b35cc7",
-      "points": "3b5de95c3f874133346753f5fef0f506abb664d6ebae8669a03137a335a58faa",
+      "shape": "812266cc57a20f5e75459fab27620c6f214c229c2822bd76d14cca456fbd7c02",
+      "today": "32701f45e7a5809600aa9d7d4413eeb4c9fef4b1c2f321c740b1d80479daa1af",
+      "points": "6b6541eadf2a43dea942a15c0cc8f8484fef96ca882dc055f07f3c2a5c3024c7",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "points": 251176,

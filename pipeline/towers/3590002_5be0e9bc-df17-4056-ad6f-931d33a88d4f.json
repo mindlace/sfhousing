@@ -13,7 +13,7 @@
       "why": "the points show their tops and sides, not their mouldings"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[50864.207,25278.551],"angle":4.4},
+  "frame": {"crs":"EPSG:7131","origin":[50865.333,25278.428],"angle":4.4},
   "shape": {
     "solids": [
       {"name":"nave","levels":[{"z":0,"outline":[[-13.7,-7],[9,-7],[9,7],[-13.7,7]]},{"z":11.3},{"z":19.1,"outline":[[-13.7,-0.05],[9,-0.05],[9,0.05],[-13.7,0.05]]}]},
@@ -39,21 +39,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "2c5c6b4c2e6e32900298af010e26d61ea9d1a6bbf1148d19f9d66aa7f4637753",
-      "today": "c51213586375aa35a38f0c7974f3663bbb9e9291fac762cb9ec149a30882d4a8",
-      "points": "f75f8eeeb85110d87d548f66ddcc3623f4b4914999edb9b52cc27f6c52d1e6ea",
+      "shape": "1a2ae3c5d229fe0f7923bc60e25526fbc0b7b523b1fe29458cad68ce10ebd27d",
+      "today": "ee1feeb715e3bfa45927e82581a6e9c63b98d15af72f9487644d6e8853de399c",
+      "points": "f58b2c4355291a3bfdcb611f001fc95a33c445ca4f112191476fbcfa6e334241",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 49538,
+    "points": 49658,
     "trees": null,
     "today": {
-      "wallM": 0.44,
-      "roofM": 0.153,
-      "triangles": 160
+      "wallM": 0.43,
+      "roofM": 0.129,
+      "triangles": 168
     },
     "model": {
       "wallM": 0.107,
-      "roofM": 0.071,
+      "roofM": 0.065,
       "triangles": 384
     }
   }

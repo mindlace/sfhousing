@@ -6,8 +6,31 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openDuck } from '../pipeline/lib/duck';
-import { BOXES_RECORDED, boxesLockProblem, entryHash } from '../pipeline/lib/lidar/artifact';
-import { readLock, verifyRaw, writeLock } from '../pipeline/lib/lock';
+import {
+  boxesInputsOf,
+  boxesLockProblem,
+  boxesUpstreamVersion
+} from '../pipeline/lib/lidar/artifact';
+import { readLock, verifyRaw, writeLock, type LockEntry } from '../pipeline/lib/lock';
+import {
+  OUTLINES_FILES,
+  OUTLINES_ID,
+  outlinesInputsOf,
+  outlinesLockProblem,
+  outlinesUpstreamVersion
+} from '../pipeline/lib/outlines/artifact';
+import { OUTLINES_COLUMNS } from '../pipeline/lib/outlines/mapped';
+import { outlinesParquet } from '../pipeline/lib/outlines/table';
+import {
+  roofFitsInputsOf,
+  roofFitsLockProblem,
+  roofFitsUpstreamVersion
+} from '../pipeline/lib/roofs/artifact';
+import {
+  solidsInputsOf,
+  solidsLockProblem,
+  solidsUpstreamVersion
+} from '../pipeline/lib/solids/artifact';
 import {
   formatShapeFile,
   parseShapeFile,
@@ -18,6 +41,7 @@ import {
   type ShapeFile,
   type ShapeSolid
 } from '../pipeline/lib/towers/shape';
+import { shapesHash, shapesIn } from '../pipeline/lib/towers/shapes-hash';
 import { damaged, heights, withChange, type Damage } from './assay-damage';
 import { changedRing, withOutlines } from './assay-outline';
 import {
@@ -29,6 +53,7 @@ import {
   main,
   marksOf,
   outlinesTold,
+  casesOf,
   readCases,
   told,
   toldOfCases,
@@ -253,8 +278,8 @@ describe('the study', () => {
     expect(left({ kind: 'on-neighbour' })).toBe(0);
   });
 
-  it('has the cases of the study, each a building with a file', () => {
-    const { sound, copies, accepted, eaves } = readCases();
+  it('has the cases of the study, each a building with a file or listed as gone', () => {
+    const { sound, copies, accepted, eaves, gone } = readCases();
     expect([sound.length, copies.length, accepted.length, eaves.length]).toEqual([82, 122, 83, 4]);
     const kinds = Map.groupBy(copies, ({ damage }) => damage.what);
     expect([...kinds].map(([what, all]) => [what, all.length]).sort()).toEqual([
@@ -268,7 +293,16 @@ describe('the study', () => {
     const files = readdirSync(TOWERS_DIR);
     const known = new Set([...sound, ...accepted, ...eaves]);
     const lost = [...known].filter((bid) => !files.some((f) => f.endsWith(`_${bid}.json`)));
-    expect(lost).toEqual([]);
+    expect(lost).toEqual(gone.filter((bid) => known.has(bid)));
+    // one that is gone is no case of the study, and every one listed as gone has no file
+    const studiedNow = casesOf(readCases());
+    expect(studiedNow.accepted.map(({ bid }) => bid)).toEqual(
+      accepted.filter((bid) => !gone.includes(bid))
+    );
+    expect([...studiedNow.sound, ...studiedNow.copies].some(({ bid }) => gone.includes(bid))).toBe(
+      false
+    );
+    expect(gone.filter((bid) => files.some((f) => f.endsWith(`_${bid}.json`)))).toEqual([]);
   });
 
   it('says which copies a text would give away', () => {
@@ -452,33 +486,62 @@ describe('an outline that is changed', () => {
 
       const db = await openDuck();
       const made = join(folder, 'made.parquet');
-      // 0.0001 degrees are 11.1 m north and 8.8 m east here
+      const [x, y] = [48000, 24000];
       const square = (west: number) =>
-        `ST_GeomFromText('POLYGON((${west} 37.76, ${west + 0.0002} 37.76, ` +
-        `${west + 0.0002} 37.7601, ${west} 37.7601, ${west} 37.76))')`;
-      await db.run(`COPY (
-        SELECT * REPLACE (geom::GEOMETRY('OGC:CRS84') AS geom) FROM (VALUES
-          ('changed', 12.5, ${square(-122.44)}), ('left', 9.0, ${square(-122.45)})
-        ) AS t (id, height, geom)) TO '${made}' (FORMAT parquet)`);
-      const [{ x, y }] = await db.all<{ x: number; y: number }>(`
-        SELECT ST_X(p) AS x, ST_Y(p) AS y FROM (SELECT ST_Transform(
-          ST_Point(-122.44, 37.76), 'EPSG:4326', 'EPSG:7131', always_xy := true) AS p)`);
-      const lockOf = (name: string) => {
-        const bytes = readFileSync(name);
+        `ST_AsWKB(ST_MakeEnvelope(${west}, ${y}, ${west + 20}, ${y + 10}))::BLOB`;
+      const row = (bid: string, height: number, geom: string) =>
+        `('${bid}', 'city', 'city-alike', ['201006.1'], NULL, 0, 1.5, -0.5, 'fit', ${height}, ${geom})`;
+      await db.run(`
+        CREATE TABLE src_outlines(${OUTLINES_COLUMNS});
+        INSERT INTO src_outlines VALUES
+          ${row('left', 9, square(x + 100))}, ${row('changed', 12.5, square(x))},
+          ('gone', 'none', 'answer:none', [], NULL, 0, NULL, NULL, NULL, NULL, NULL)`);
+      await outlinesParquet(db, made);
+      const lockOf = (path: string, name = basename(path)) => {
+        const bytes = readFileSync(path);
         const sha256 = createHash('sha256').update(bytes).digest('hex');
         writeFileSync(join(shared, 'raw', sha256), bytes);
-        return { url: '', sha256, bytes: bytes.length, archiveKey: '', name: basename(name) };
+        return { url: '', sha256, bytes: bytes.length, archiveKey: '', name };
       };
-      const entry = { retrievedAt: '', upstreamVersion: '1', rowCount: 2, license: '' };
-      const outlines = { ...entry, homepage: '', id: 'overture-buildings', files: [lockOf(made)] };
-      const was = entryHash(outlines).slice(0, 12);
-      const others = ['code', 'config', ...BOXES_RECORDED].filter((id) => id !== outlines.id);
-      const upstreamVersion = `boxes/2 ${others.map((id) => `${id}=-`).join(' ')} overture-buildings=${was}`;
-      writeFileSync(join(folder, 'other'), 'another source');
-      const boxes = { ...outlines, id: 'building-boxes', upstreamVersion };
-      boxes.files = [lockOf(join(folder, 'other'))];
+      const other = (id: string): LockEntry => {
+        writeFileSync(join(folder, id), `the file of ${id}`);
+        const files = [lockOf(join(folder, id))];
+        return {
+          id,
+          homepage: '',
+          license: '',
+          retrievedAt: '',
+          rowCount: 3,
+          upstreamVersion: '1',
+          files
+        };
+      };
+      const outlines = other(OUTLINES_ID);
+      outlines.files.push(lockOf(made, OUTLINES_FILES.outlines));
+      const [boxes, fits, solids] = ['building-boxes', 'building-roof-fits', 'building-solids'].map(
+        other
+      );
+      const sources = [boxes, outlines, fits, solids, other('overture-buildings')];
+      const [answers, code] = ['a'.repeat(64), 'c'.repeat(64)];
+      const now = { sources };
+      const run = { code, roofer: '', sample: false };
+      outlines.upstreamVersion = outlinesUpstreamVersion(
+        outlinesInputsOf(now, null, answers, code)
+      );
+      boxes.upstreamVersion = boxesUpstreamVersion(boxesInputsOf(now, null, code));
+      fits.upstreamVersion = roofFitsUpstreamVersion(roofFitsInputsOf(now, null, run));
+      solids.upstreamVersion = solidsUpstreamVersion(
+        solidsInputsOf(now, null, code, shapesHash(shapesIn(join(tree, 'pipeline/towers'))))
+      );
+      const problems = (lock: typeof now) => [
+        outlinesLockProblem(lock, answers),
+        boxesLockProblem(lock),
+        roofFitsLockProblem(lock),
+        solidsLockProblem(lock)
+      ];
+      expect(problems(now)).toEqual([null, null, null, null]);
       const lockPath = join(tree, 'pipeline/sources.lock.json');
-      writeLock(lockPath, { sources: [boxes, outlines] });
+      writeLock(lockPath, now);
       const before = readdirSync(shared, { recursive: true }).sort();
 
       const file = { ...FILE, bid: 'changed', frame: { ...FILE.frame, origin: [x, y] as Point2 } };
@@ -488,22 +551,41 @@ describe('an outline that is changed', () => {
 
       expect(readdirSync(shared, { recursive: true }).sort()).toEqual(before);
       const lock = readLock(lockPath);
-      expect(boxesLockProblem(lock)).toBeNull();
-      expect(await verifyRaw(lock, join(cache, 'raw'))).toEqual([]);
-      const [{ sha256 }] = lock.sources.find(({ id }) => id === outlines.id)!.files;
-      expect(sha256).not.toBe(outlines.files[0].sha256);
-      const rows = await db.all<{ id: string; height: number; north: number; kind: string }>(`
-        SELECT n.id, n.height, typeof(n.geom) AS kind, ST_YMin(n.geom) - ST_YMin(o.geom) AS north
-        FROM read_parquet('${join(cache, 'raw', sha256)}') n JOIN read_parquet('${made}') o USING (id) ORDER BY n.id`);
+      expect(problems(lock)).toEqual([null, null, null, null]);
+      // the assayer reads all but the solids
+      const read = { sources: lock.sources.filter(({ id }) => id !== 'building-solids') };
+      expect(await verifyRaw(read, join(cache, 'raw'))).toEqual([]);
+      const files = lock.sources.find(({ id }) => id === OUTLINES_ID)!.files;
+      expect(files[0]).toEqual(outlines.files[0]);
+      const [{ sha256 }, was] = [files[1], outlines.files[1]];
+      expect(sha256).not.toBe(was.sha256);
+
+      const rowsOf = (path: string) =>
+        db.all<{ bid: string; ring: string | null }>(`
+          SELECT * EXCLUDE (geom), ST_AsText(ST_GeomFromWKB(geom)) AS ring
+          FROM read_parquet('${path}')`);
+      const [old, rows] = [await rowsOf(made), await rowsOf(join(cache, 'raw', sha256))];
+      // in the file's order, with every other column and building as it was
+      expect(rows.map(({ bid }) => bid)).toEqual(['changed', 'gone', 'left']);
+      expect(rows.map((one, k) => ({ ...one, ring: old[k].ring }))).toEqual(old);
+      expect(rows.slice(1)).toEqual(old.slice(1));
+      const [moved] = await db.all<Record<string, number | string>>(`
+        SELECT typeof(n.geom) AS kind, ST_XMin(ST_GeomFromWKB(n.geom)) - ${x} AS east,
+               ST_YMin(ST_GeomFromWKB(n.geom)) - ${y} AS north,
+               ST_Area(ST_GeomFromWKB(n.geom)) AS m2
+        FROM read_parquet('${join(cache, 'raw', sha256)}') n WHERE bid = 'changed'`);
       db.close();
-      expect(rows.map(({ id, height }) => [id, height])).toEqual([
-        ['changed', 12.5],
-        ['left', 9]
-      ]);
-      // the survey's metres are not turned against north by more than a hair
-      expect(rows[0].north * 111_000).toBeCloseTo(4, 1);
-      expect(rows[1].north).toBe(0);
-      expect(rows[0].kind).toContain('CRS84');
+      expect(moved.kind).toBe('BLOB');
+      expect(moved.east).toBeCloseTo(0, 6);
+      expect(moved.north).toBeCloseTo(4, 6);
+      expect(moved.m2).toBeCloseTo(200, 6);
+      const gone = {
+        file: { ...file, bid: 'gone' },
+        change: { what: 'outline moved', side: '+y', out: 4 } as const
+      };
+      await expect(withOutlines(tree, cache, join(folder, 'other'), [gone])).rejects.toThrow(
+        'the map has no outline of gone'
+      );
       expect(readFileSync(join(cache, 'assayer/programs/one/assay'), 'utf8')).toBe('a program');
     });
   });
@@ -663,7 +745,7 @@ describe('the blind test', () => {
     const key3: Key = { set: 3, cases: third.map((one) => ({ ...one, told: false, review: {} })) };
 
     it('has 12 outlines that are wrong, 12 that fit and 8 that have changed', () => {
-      const { outlineMisses, outlineMade, outlineFits, changed, made } = readCases();
+      const { outlineMisses, outlineMade, outlineFits, changed, made, gone } = readCases();
       expect(third.map((one) => one.case)).toEqual(
         Array.from({ length: 32 }, (_, k) => `case-${String(k + 1).padStart(2, '0')}`)
       );
@@ -681,7 +763,10 @@ describe('the blind test', () => {
       expect([...kinds.values()].map(({ length }) => length).sort()).toEqual([12, 6, 6, 8]);
       expect(new Set(third.map(({ bid }) => bid)).size).toBe(32);
       const files = readdirSync(TOWERS_DIR);
-      expect(third.filter(({ bid }) => !files.some((f) => f.endsWith(`_${bid}.json`)))).toEqual([]);
+      const lost = third.filter(({ bid }) => !files.some((f) => f.endsWith(`_${bid}.json`)));
+      expect(lost.map(({ bid }) => bid).sort()).toEqual(
+        gone.filter((bid) => changed.includes(bid)).sort()
+      );
 
       const made3 = kinds.get('outline made')!;
       const hows = Map.groupBy(made3, ({ outline }) => outline!.what);
@@ -803,6 +888,12 @@ describe('the blind test', () => {
       'accepted',
       'SFH_ASSAY'
     ]);
+  });
+
+  it('finds a City id only whole, not by its first letters', () => {
+    const of = { bid: 'city-0143795', lots: ['3571014'] };
+    expect(wordsThatTell('beside city-0143999 and city-014', of)).toEqual([]);
+    expect(wordsThatTell('see city-0143795', of)).toEqual(['city-0143795']);
   });
 
   describe('what a text has of the damage', () => {

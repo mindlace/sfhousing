@@ -13,7 +13,7 @@
       "why": "the underside of the eaves is not measured"
     }
   ],
-  "frame": {"crs":"EPSG:7131","origin":[46282.076,23216.209],"angle":3.4},
+  "frame": {"crs":"EPSG:7131","origin":[46281.859,23216.502],"angle":3.4},
   "shape": {
     "solids": [
       {"name":"hall","levels":[{"z":0,"rect":[-8.1,-8.4,17.2,2.05]},{"z":10.7}]},
@@ -31,21 +31,21 @@
   },
   "comparison": {
     "hashes": {
-      "shape": "0d48993c5c2689143ea7038f0707542089722d8fa4f61c14a2e017d9ff10ad8c",
-      "today": "d5a3408e0bd8317b9ce694daa07b899dfeaf1bb1a44aa63c4d1b199ff21e69b6",
-      "points": "cb61ca3a8f8317a742bc316ac8661229800c245d534d526b482f5af99dc0e512",
+      "shape": "afc26d40bbefe0672bfeef405d895896b9f170480c0a563b819b26670ef3d821",
+      "today": "59bded691394b196ecec2e43e8643b9733228c8053b710be75866ccda7cd54fa",
+      "points": "8d742c5bb5660c4647a6f94beb5dd19a692b06fdb74e36a7190416bc1c81c1fc",
       "trees": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
-    "points": 55837,
+    "points": 53739,
     "trees": null,
     "today": {
-      "wallM": 1.031,
-      "roofM": 0.304,
-      "triangles": 138
+      "wallM": 0.605,
+      "roofM": 0.247,
+      "triangles": 148
     },
     "model": {
-      "wallM": 0.084,
-      "roofM": 0.199,
+      "wallM": 0.08,
+      "roofM": 0.191,
       "triangles": 154
     }
   }
