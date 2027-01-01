@@ -5,6 +5,7 @@
     "wanted": "2857bedbf4200a9b364ecfbd1458b5479caf82cce71b44584dd4dea68218b7fc"
   },
   "rolls": {
+    "code": "bc3ae3a787e6d828ca8c9b346dfad02ed005bf75d22dd536db9ad7042b887fa5",
     "files": [
       {
         "bucket": "0",
@@ -56,6 +57,7 @@
     "runs": 59151
   },
   "shapes": {
+    "code": "6683cc5f675f517ef56f39d5083a537800806201b02a58c66f7f061cb82a6f45",
     "files": [
       {
         "bucket": "0",
@@ -443,6 +445,10 @@
         {
           "name": "building-solids/pieces.parquet",
           "sha256": "edd863bcfd533c13d6f544389115553c79fd6d946b568ced6f462a4d14b53b11"
+        },
+        {
+          "name": "building-solids/buildings.parquet",
+          "sha256": "76ed0396ba3eca3bf71ec1ac57bc2ee579b08e791d0c63d6aad69e0c00e67433"
         }
       ],
       "id": "building-solids"

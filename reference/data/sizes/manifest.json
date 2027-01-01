@@ -29,6 +29,10 @@
         "sha256": "c3d857a2f24127fdb0d5edad2a7b73be8c2e146555d0dffe2b359093e25e3806"
       },
       {
+        "path": "pipeline/lib/kept-code.ts",
+        "sha256": "2c5e13d4189ea1fbf2685e9b57cf32a531026db6d3f7198bf7068ffb20993d21"
+      },
+      {
         "path": "pipeline/lib/lock.ts",
         "sha256": "0824b1f97c9857913a0820434b52650d8bd8818970ddeaa0fe506fdd41cb117e"
       },
@@ -466,7 +470,7 @@
       },
       {
         "path": "reference/sizes/extract.ts",
-        "sha256": "a287b5a825d1f311fd0bfabb9d7277c5a7fe1e09b9dc287fcb37f70943422496"
+        "sha256": "d806f5fba434ae9b58c703df9c995e909cfc2b464fc3aa8ec333dbf72270109b"
       },
       {
         "path": "reference/sizes/figures.ts",
@@ -517,6 +521,10 @@
         "sha256": "fd95cb03562c686a194c0a6d3ebc6e3b86993566b08ba788ae48e8d2e505b3b2"
       },
       {
+        "path": "reference/sizes/pieces.ts",
+        "sha256": "bd935008bab68057ca7b59679a141dc78eea7b545b0ec18d8805662bf57c796c"
+      },
+      {
         "path": "reference/sizes/planning.ts",
         "sha256": "c4206ea4fde9d568e212a43e8a644cecc29a8b7fe3651ee4ea70317289c346f9"
       },
@@ -539,6 +547,10 @@
       {
         "path": "reference/sizes/read.ts",
         "sha256": "02e78fe1af9f6015d8a0a12f410b0c5f979d18bf1b222154d415833234a42f4e"
+      },
+      {
+        "path": "reference/sizes/roll-runs.ts",
+        "sha256": "a723a20642a273450ab6ec4fb8257fae274387ae07a6896ad79ba968de6fb895"
       },
       {
         "path": "reference/sizes/rooms.ts",
@@ -759,7 +771,7 @@
       "sha256": "32c850167ed514e92721782b1f1e991db92f117c374f4eb8ca83519507e8dc4d"
     }
   ],
-  "key": "a106bef081e1a7c0",
+  "key": "7c3c3482f3c6270a",
   "lots": [
     {
       "bucket": "0",
