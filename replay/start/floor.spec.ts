@@ -956,9 +956,14 @@ describe('the floor of the committed state', () => {
         share(lots.filter(isTwice)) - share(lots.filter((l) => !isTwice(l)));
       const isVacant = (l: StartLot) => l.use?.value === 'vacant-or-parking';
       expect(Math.abs(apart(later.filter((l) => !isVacant(l))))).toBeLessThan(0.05);
+      // Half of the vacant lots have an estimate: 473 of 921. Were all of them one, or none, what
+      // follows would say nothing.
+      expect(Math.abs(share(later.filter(isVacant)) - 0.51)).toBeLessThan(0.05);
       // The estimates of vacant lots are held to chance, not to the known floors. Those are of other
       // sizes, and a small floor is there twice far more often than a large one. Among the small ones
-      // too few are there once to compare.
+      // too few are there once to compare, and they are off chance themselves: of the 96 known floors
+      // under 2,000 square feet 0.802 are there twice, where chance gives 0.859. No check
+      // holds those.
       const vacant = later.filter((l) => isVacant(l) && isEstimate.get(l.lot));
       expect(vacant.length).toBeGreaterThan(300);
       /** Of the whole numbers within 10% of a floor, and 10 at least, the share that a lot has. */

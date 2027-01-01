@@ -591,6 +591,28 @@ describe('comparisonsOf', () => {
     expect(two({ footprint: 19.9 })).toEqual([]);
   });
 
+  it("leaves housing that is of none of a project's buildings out of its figure", () => {
+    const [A, B] = ['permit:201301010001', 'permit:201301010002'];
+    const of = (homes: number) =>
+      compare(
+        sources(
+          [
+            building({ uses: 'office', homes }),
+            building({ id: '201301010002', uses: 'office', lots: '0001002', stories: 3 }),
+            planning({ 'floorAreaAfter:housing': 5_000, 'floorAreaAfter:office': 40_000 })
+          ],
+          {
+            cases: { [A]: ['case:2012.0001'], [B]: ['case:2012.0001'] },
+            rolls: [run('0001001', 15_000), run('0001002', 25_000)],
+            shapes: [piece('0001001'), piece('0001002')]
+          }
+        )
+      ).shared;
+    // By the stories, 2 and 3.
+    expect(of(0)).toMatchObject([{ planning: 40_000, stated: [16_000, 24_000] }]);
+    expect(of(5)).toMatchObject([{ planning: 45_000, stated: [21_000, 24_000] }]);
+  });
+
   it("leaves out a project whose figure is far from its buildings' rolls and shapes", () => {
     const shared = (floor: number) => {
       const clean = building({

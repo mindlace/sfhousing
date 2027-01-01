@@ -143,7 +143,7 @@ it('says how much of the floor that is carried back its range holds, and what it
   const off = (ratio: number, weight: number) => ({ ratio, weight });
   const of = { shape: [off(1, 6)], demolition: [off(1, 1), off(9, 1)], estimate: [off(0.1, 2)] };
   expect(rangeLine(of)).toBe(
-    'floor carried back is 0.6144 to 1.802 of what is known for 70.0% of it (shapes 100.0%, ' +
+    'floor carried back is 0.6141 to 1.802 of what is known for 70.0% of it (shapes 100.0%, ' +
       'demolitions 50.0%, estimates 0.0%); its 10th and 90th centiles are now 0.1 and 1'
   );
 });

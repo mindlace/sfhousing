@@ -15,6 +15,8 @@ export const SIZE_SOURCES = [
   'shape-share',
   'footprint',
   'footprint-share',
+  /** What the permit's form says by itself: that the thing is a garage, and holds no floor. */
+  'form',
   // a use of it
   'office-allocation',
   'words',
@@ -37,7 +39,7 @@ export interface Amount {
   source: SizeSource;
   /** Of a use or a move that takes a building's whole total: what gave that total. */
   basis?: SizeSource;
-  /** Ids of history figures, answers, or lot:<id>. */
+  /** Ids of history figures, answers, lot:<id>, or form:<thing>. */
   from: string[];
 }
 export type ByUse = Partial<Record<FloorUse, Amount>>;

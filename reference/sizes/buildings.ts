@@ -16,7 +16,7 @@ import { amountFrom, reach, squareFeetOf } from './range';
 import { roomsOf, usesByRooms, type Rooms } from './rooms';
 import { readSizesTable } from './rules';
 import { floorPairs, sameFloor } from './same-floor';
-import { codeOnlyUses, splitByUse } from './split';
+import { asGarage, codeOnlyUses, isGarage, splitByUse } from './split';
 import {
   approvalOf,
   classOf,
@@ -43,6 +43,8 @@ export interface BuildingSources extends SizeSources {
   repeated: [string, string][];
   /** The words and the occupancy codes that a thing's form and descriptions give. */
   wordsOf: (key: string) => { texts: string[]; codes: string[] };
+  /** The uses that its form states, before the work or after it. */
+  formUsesOf: (key: string, side: ThingSize['side']) => (string | null)[];
   /** The buildings whose uses were read by hand: a code alone names none of those. */
   usesRead: ReadonlySet<string>;
 }
@@ -383,31 +385,40 @@ function parkingOf(b: BuildingInputs, total: Amount, spreads: Spreads): Amount |
   return amountFrom({ value: floor.parking, source, class: b.class, spreads, from: floor.from });
 }
 
-/** Every building of the history, sized; a permit that repeats another's building names it. */
+const NO_SIZE = { side: 'after' as const, total: null, byUse: {}, parking: null };
+/** What the sources give of a building, by use, or why they give nothing. */
+function sizeOf(b: BuildingInputs, spreads: Spreads): ThingSize {
+  const { total, none, flags } = totalOf(b, spreads);
+  if (!total) return { thing: b.thing, ...NO_SIZE, none, flags };
+  const split = splitByUse(b, total, spreads);
+  return {
+    thing: b.thing,
+    side: 'after',
+    total,
+    byUse: split.byUse,
+    parking: parkingOf(b, total, spreads),
+    flags: inOrder([...flags, ...split.flags])
+  };
+}
+
+/**
+ * Every building of the history, sized; a permit that repeats another's building names it. A garage
+ * has no floor, laid over what the sources gave, so that nothing beside it moves.
+ */
 export function sizesOfBuildings(from: BuildingSources, spreads: Spreads): ThingSize[] {
   const repeats = repeatsOf(from.history.things, from.repeated);
-  const none = { side: 'after' as const, total: null, byUse: {}, parking: null };
   const out: ThingSize[] = [...repeats].map(([thing, sameAs]) => ({
     thing,
-    ...none,
+    ...NO_SIZE,
     flags: [],
     sameAs
   }));
   for (const [thing, b] of buildingInputs(from, spreads, repeats)) {
-    const { total, none: why, flags } = totalOf(b, spreads);
-    if (!total) {
-      out.push({ thing, ...none, none: why, flags });
-      continue;
-    }
-    const split = splitByUse(b, total, spreads);
-    out.push({
-      thing,
-      side: 'after',
-      total,
-      byUse: split.byUse,
-      parking: parkingOf(b, total, spreads),
-      flags: inOrder([...flags, ...split.flags])
-    });
+    const size = sizeOf(b, spreads);
+    const { uses, summary } = b;
+    const homes = (figureOf(summary, 'homesPermitted') ?? 0) > 0;
+    const formUses = from.formUsesOf(thing, 'after');
+    out.push(isGarage({ formUses, uses, byUse: size.byUse, homes }) ? asGarage(size) : size);
   }
   return out.sort((a, b) => cmp(a.thing, b.thing));
 }
@@ -422,6 +433,7 @@ export function readBuildingSources(
   const { things } = readRecords(at.dataDir);
   const given = (texts: (string | null | undefined)[]): string[] =>
     texts.filter((t) => t !== null && t !== undefined);
+  const FORM_SIDE = { before: 0, after: 1 } as const;
   return {
     ...sources,
     rooms: new Map([...rooms].map(([thing, { after }]) => [thing, after])),
@@ -436,6 +448,7 @@ export function readBuildingSources(
         codes: given(form.map((f) => f.occupancy[1])).flatMap((codes) => codes.split(','))
       };
     },
+    formUsesOf: (key, side) => formOf(things.get(key)!).map((f) => f.use[FORM_SIDE[side]]),
     usesRead: new Set(
       readHandReadSpace(at.repoRoot)
         .filter((c) => c.usesAfter !== null)

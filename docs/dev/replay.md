@@ -90,8 +90,8 @@ them 59 and 56.5).
 record has, a year in 2021 to 2025: 224 alterations that add homes and 5 that remove them, 6 new
 buildings without homes and 6 whose homes are not known, 32 demolitions with a building after and 17
 without, 5 buildings on combined lots, and 5 projects that came to hold several buildings. And it
-gives nothing for the 936 cells of `work`: the record has 22.9 million square feet of work space
-authorised over the 21 years, beside 54.0 million of housing.
+gives nothing for the 936 cells of `work`: the record has 22.3 million square feet of work space
+authorised over the 21 years, beside 53.8 million of housing.
 
 What it does well: how much of the housing goes to few blocks. There it beats `record-years`.
 
@@ -150,9 +150,9 @@ The report prints all of it under "Concessions". The ones that matter most:
   finding.
 - **On work space "no finding" says little.** The rule can seldom show a better engine there, not
   even a perfect one. An engine that gives the record's own values is better than `record-years` on
-  55 of 55 lines of homes, but on 36 of 81 of work space, and `work/completed-all` is among the
-  rest. Read an engine there by its own score beside the guess's as well
-  ([why](#what-a-good-score-does-not-show)).
+  55 of 55 lines of homes, but on 37 of 81 of work space (on the sizes of key `e897fc5ad0fcc405`),
+  and `work/added-all` and `work/demolished-all` are among the rest. Read an engine there by its own
+  score beside the guess's as well ([why](#what-a-good-score-does-not-show)).
 - **Missing.** What an engine cannot say is missing and says why. It is never 0. A cell that under
   half the runs have is not scored.
 - **`n`, `with no size`, `estimated`.** How many buildings, jobs or approvals are behind the
@@ -214,15 +214,15 @@ What the record has, 2005 to 2025, in million square feet:
 
 | Use           | Authorised | Completed | Added | Demolished |
 | ------------- | ---------- | --------- | ----- | ---------- |
-| Housing       | 54.0       | 49.6      | 4.9   | 0.7        |
-| All work      | 22.9       | 19.5      | 1.4   | 5.0        |
-| Offices       | 12.3       | 10.5      | 0.5   | 1.1        |
-| Institutional | 3.5        | 3.1       | 0.6   | 1.1        |
-| Shops         | 3.3        | 2.9       | 0.2   | 1.1        |
+| Housing       | 53.8       | 49.4      | 5.0   | 0.7        |
+| All work      | 22.3       | 19.4      | 1.4   | 5.0        |
+| Offices       | 11.9       | 10.4      | 0.5   | 1.1        |
+| Institutional | 3.4        | 3.1       | 0.6   | 1.1        |
+| Shops         | 3.1        | 2.8       | 0.2   | 1.1        |
 | Hotels        | 1.6        | 1.2       | 0.03  | 0.05       |
 | Industrial    | 1.5        | 1.1       | 0.1   | 1.7        |
-| Medical       | 0.8        | 0.7       | 0.01  | 0.01       |
-| Unknown       | 5.5        | 7.2       | 2.2   | 1.1        |
+| Medical       | 0.8        | 0.7       | 0.01  | 0.001      |
+| Unknown       | 5.1        | 6.7       | 2.2   | 0.9        |
 
 These leave out what has no size, so they are low. What counts and how a range is made is under
 [Floor by use](#floor-by-use).
@@ -241,24 +241,25 @@ These leave out what has no size, so they are low. What counts and how a range i
   ([rules](#rules-for-learning-from-the-record) 3 to 6).
 - **That it builds in the right places.** Limits are today's, so nothing is scored by neighborhood.
 - **That it has the floor of a year right.** The record's range for one year is, in the middle year,
-  0.35 of the figure for housing authorised, 0.87 for all work space and more than the figure itself
-  for offices. Most of it lies above, for buildings with no size. An engine may be far off and still
-  be inside. Offices authorised in 2016 are 632,000 square feet, with a range from 496,000 to
-  1,988,000, since floor of unknown use may be offices in each building that names them. Such a year
-  tells little of an engine.
+  0.35 of the figure for housing authorised, 0.72 for all work space and 0.93 for offices. Most of
+  it lies above, for buildings with no size. An engine may be far off and still be inside. Offices
+  authorised in 2016 are 632,000 square feet, with a range from 504,000 to 1,961,000, since floor of
+  unknown use may be offices in each building that names them. Such a year tells little of an
+  engine.
 - **That it knows how irregular work space is.** Independent buildings of the record's sizes give a
-  variance ratio of 0.63 to 1.40 for all work space authorised, where the record has 1.36, and of
-  0.62 to 1.40 completed, where it has 1.64 but may have 1.20 to 2.98. So neither ratio can tell a
-  good rule from chance.
+  variance ratio of 0.63 to 1.37 for all work space authorised, where the record has 1.41 but may
+  have 1.11 to 3.02, and of 0.63 to 1.39 completed, where it has 1.64 but may have 1.20 to 3.02. So
+  neither ratio can tell a good rule from chance. (Measured, like the two counts of lines below, on
+  the sizes of key `e897fc5ad0fcc405`.)
 - **That an engine with no finding on work space is no better.** The record is tried with all its
-  cells high at once and all low at once, the furthest off it can be. On 45 of the 81 lines that
+  cells high at once and all low at once, the furthest off it can be. On 44 of the 81 lines that
   hides even an engine that is right. The other way round, a finding can fail at a mix of high and
-  low cells: none on homes does. On work space 20 of 105 can, and 3 of them do in more than 5% of
-  random draws: `into-retail` and `into-medical` of `shuffled-years`, and `completed-institutional`
-  of `average-year`, each a line of four cells.
+  low cells: none on homes does. On work space 20 of 105 can, and 5 of them do in more than 5% of
+  random draws: `into-retail`, `out-of-retail`, `out-of-industrial` and `into-institutional` of
+  `shuffled-years`, and `completed-institutional` of `average-year`, each a line of four cells.
 - **That garages became as much housing as it says.** 2,242 of the 3,303 jobs have an estimated
   size.
-- **That it has changes of use right.** Three in four moves into a use have no size (1,166 of
+- **That it has changes of use right.** Three in four moves into a use have no size (1,146 of
   1,536), and 30 of the 69 offices made into homes have none. The count of such jobs, 1,758, may
   truly be a fifth lower or three fifths higher.
 - **That it is better, when the difference is small.** 100 runs tell only clear differences apart,
@@ -368,7 +369,7 @@ Every report compares the engine with both. Each gives a spread, not one number.
 - **`record-years`** draws years from the record at random, with all that began in them: homes,
   floor, jobs and office approvals. It knows the record's own sizes, times and endings, so there it
   is enough to come close. Inside: 285 of the 344 cells of kinds, size, time, endings and sites, and
-  848 of 926 of work space. A project or an approval that is moved to another year is watched no
+  844 of 926 of work space. A project or an approval that is moved to another year is watched no
   longer than it was. Of the waits that need the day work began it says nothing.
 - **`pace-model`** gives each year from the year before and one thing the market shows. It covers
   pace, two irregularity lines, and the same of all work space authorised. **It is the one to beat
@@ -387,7 +388,7 @@ Every report compares the engine with both. Each gives a spread, not one number.
 | Buildings demolished             | 10.4    | 9.6           | 7.9            | 8.1          |
 | Irregularity of homes authorised | 1.02    | 1.10          | 0.38           | 0.055 [3]    |
 | Irregularity of homes completed  | 0.91    | 1.00          | 0.42           | 0.090 [3]    |
-| Work space authorised, sq ft     | missing | missing       | 466,000        | 352,000      |
+| Work space authorised, sq ft     | missing | missing       | 472,000        | 349,000      |
 
 [3] Over 2 of the 3 figures, since the pace model gives no variance ratio. On those 2, `today` has
 0.35 for homes authorised and 0.44 for homes completed: still worse, by less than the table shows.
@@ -398,9 +399,9 @@ begun, completed, demolished and added. It changes sign for homes filed, begun, 
 demolished and added: for those, do not build on it. The report prints each term with its range.
 
 For work space it is the share of offices that stand empty as the year begins. The square root of a
-year's square feet is 1,456, less 34.1 for each point of vacancy, less 0.018 of last year's root
-(R² 0.39). With about five years left out in turn the vacancy term stays between -34.3 and -40.4.
-Last year's term changes sign (-0.242 to 0.107) and says nothing: once vacancy is in, a busy year
+year's square feet is 1,550, less 36.4 for each point of vacancy, less 0.089 of last year's root
+(R² 0.39). With about five years left out in turn the vacancy term stays between -34.6 and -51.0.
+Last year's term changes sign (-0.371 to 0.004) and says nothing: once vacancy is in, a busy year
 does not foretell another. The guess covers all work space authorised and its irregularity, and no
 other line of work space.
 
@@ -469,19 +470,19 @@ for the homes that a later demolition took down has `housing`: a null would tell
 taken down.
 
 The roll gives the floor of 142,687 lots. Where it gives none, the floor is **carried back**, on
-4,260 lots with 114.1 million square feet:
+4,260 lots with 111.9 million square feet (here and below, on the sizes of key `e897fc5ad0fcc405`):
 
 | From                                                                                                                                         | Lots  | Million sq ft |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------- |
-| The shape of what stood there in spring 2023, when nothing says that it was built later                                                      | 3,143 | 84.7          |
-| What a later demolition took down                                                                                                            | 82    | 0.8           |
+| The shape of what stood there in spring 2023, when nothing says that it was built later                                                      | 3,099 | 82.2          |
+| What a later demolition took down                                                                                                            | 82    | 0.7           |
 | A source that states it, where the shape misleads or is not that of the day                                                                  | 4     | 1.7           |
-| **An estimate**: the usual floor of lots of the same use and stories and about as much ground. 578 lots are in use (15.5), 453 vacant (11.4) | 1,031 | 26.9          |
+| **An estimate**: the usual floor of lots of the same use and stories and about as much ground. 602 lots are in use (16.2), 473 vacant (11.1) | 1,075 | 27.3          |
 
 - **The estimates are weak.** All floor carried back has one range: a figure is taken to be 0.61 to
-  1.80 times the truth. That holds for 80% of them together, but for 89% of the shapes, 79% of the
-  demolitions and 53% of the estimates. The demolitions were held to the roll of 2007, and 245 of
-  the 538 have their size from a tax roll themselves, so theirs flatters.
+  1.80 times the truth. That holds for 80% of them together, but for 89% of the shapes, 78% of the
+  demolitions and 53% of the estimates. The demolitions were held to the roll of 2007, and 236 of
+  the 512 have their size from a tax roll themselves, so theirs flatters.
 - **A shape can leak what came later.** A lot takes none where a building or a demolition was
   finished since the day, where a building was authorised and is not finished, where the roll of
   2015 has a building of 2005 or later, where a job has added floor since, or where the roll of 2007
@@ -494,11 +495,11 @@ The roll gives the floor of 142,687 lots. Where it gives none, the floor is **ca
   nothing stood there.
 
 **An engine may not look for which floors are estimates.** They are not marked, but they can be
-found. A classifier given all fields of a lot tells an estimate from a shape with a score of 0.892
-(0.5 is chance, 1 certain), and with 0.806 when the floors are hidden from it. An engine that
-repeated the estimate's own rule could pick out 528 of the 578 on lots in use. 53% of those lots
+found. A classifier given all fields of a lot tells an estimate from a shape with a score of 0.890
+(0.5 is chance, 1 certain), and with 0.811 when the floors are hidden from it. An engine that
+repeated the estimate's own rule could pick out 552 of the 602 on lots in use. 51% of those lots
 were built on or added to since, against 3.4% of the other lots in use with floor carried back. The
-floors also tell something of later work on the lots with floor carried back: a score of 0.809 with
+floors also tell something of later work on the lots with floor carried back: a score of 0.792 with
 them and 0.725 without. Over all lots they tell nothing (0.733 and 0.731).
 
 ### Floor under way
@@ -508,8 +509,8 @@ stated it by the day**. All others have none, alike.
 
 | Under way                                   | All    | With a floor | Held back: known only from later |
 | ------------------------------------------- | ------ | ------------ | -------------------------------- |
-| Buildings                                   | 1,095  | 100          | 580                              |
-| Jobs on standing buildings (`jobsUnderWay`) | 2,507  | 98           | 410                              |
+| Buildings                                   | 1,095  | 99           | 573                              |
+| Jobs on standing buildings (`jobsUnderWay`) | 2,507  | 98           | 411                              |
 | Projects with only a Planning case (`plan`) | 22,644 | 1,757        | not counted                      |
 
 **Why later sizes are not carried back:** most work that has one was finished, so to have or to lack
@@ -577,10 +578,10 @@ or in affordable housing.
   into other lots in 2005 or 2006, before that first roll; land exempt from tax is another reason.
 - **Public buildings read as vacant land.** The roll calls untaxed buildings vacant, with no homes
   and a floor of 0. City Hall (0787001) is one. 921 lots have `use` `vacant-or-parking` and
-  `floorAreaSqft` 0, while `floor` holds 52.9 million square feet (11.5 of them on the 453 lots with
+  `floorAreaSqft` 0, while `floor` holds 51.2 million square feet (11.1 of them on the 473 lots with
   an estimate) and `floorUse` says what for: 473 are institutional. On 5,375 more lots called vacant
   `floor` and `floorUse` are null, and a large building may stand there all the same, as at Moscone
-  (3734091): 1,326 of them have a shape of 2023, 32.3 million square feet, some of it built since.
+  (3734091): 1,197 of them have a shape of 2023, 30.9 million square feet, some of it built since.
   On the other 3,339 lots with floor carried back `floorAreaSqft` is null. **So go by `floor` and
   `floorUse`, never by `use` or `floorAreaSqft` alone.**
 - **"Unknown" is no fact about a lot.** Values are missing most often where a lot was soon to be
@@ -588,6 +589,9 @@ or in affordable housing.
   roll (`onRoll`) and those retired since (`outline`). An engine is given neither mark, but it can
   still see that nothing is known of a lot. The review of an engine must check that it does not use
   this.
+- **A garage of 2005 can have floor.** The roll does not tell parking from other floor, so a garage
+  that stood has the roll's. 75 Howard Street (3741031) has 166,483 square feet of unknown use,
+  while the record counts none for its demolition in 2018.
 - **Some old apartment buildings are far too low** on the roll of 2007. The table above names six.
 - **Sizes left out.** A count of homes the floor cannot hold (under 120 sq ft a home) is taken as
   unknown: 10 rows of 2007 with 8,762 homes. So is a height of more than 80 stories.
@@ -774,6 +778,8 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
 
 ## The record's weaknesses
 
+The counts of sizes here that no command prints are of the sizes of key `e897fc5ad0fcc405`.
+
 - It infers no endings: a project nobody closed stays open. Part of `stalled` and of "still open" is
   this, not the city.
 - Work begun has a day only from late 2014.
@@ -783,36 +789,34 @@ The balance a run starts with is [the start's](#the-office-balance-on-the-day).
   whole floor of those lots, which is more than theirs). They are open here for ever, 300 Toni Stone
   (319,119) among them, and in no line of floor completed. None is filled in. They are listed by
   `npx tsx reference/cli.ts history area missing`.
-- **Much has no size.** Of 825 buildings authorised that hold work space, 375 lack the size of some
-  use, and so do 393 of the 671 demolitions. 29 buildings with homes and a known total, 2.95 million
+- **Much has no size.** Of 812 buildings authorised that hold work space, 364 lack the size of some
+  use, and so do 392 of the 670 demolitions. 28 buildings with homes and a known total, 2.91 million
   square feet, have no part of it told as housing: they stay out of its line.
 - **Sizes are of what was approved more than of what was built.** Of the buildings finished in 2005
-  to 2025, 644 have Planning's figure whole, 33.5 of 73.1 million square feet. For 243 of the
+  to 2025, 630 have Planning's figure whole, 33.0 of 72.0 million square feet. For 236 of the
   buildings that Planning's figure sizes, whole or as a share, about 3 million, no roll or shape
   bears it out and nobody has read them: it may be of a campus or an older plan.
-- **Shapes read low.** 409 of the buildings finished in 2005 to 2025 are sized by a shape, whole or
-  in part: 13.2 of 73.1 million square feet. Homes read by shape are about 14% low. The most
-  doubtful is 2455 Golden Gate Avenue (`permit:201008068321`), a school building of 2014: 719,170,
-  somewhere between 451,000 and 1,705,000.
-- **Whole buildings that may not have moved.** Of the 61 that jobs of 2005 to 2025 may have turned
-  to another use, 0.86 million square feet, about 64 in 100 did. They are in the figure, and out of
+- **Shapes are weak.** 390 of the buildings finished in 2005 to 2025 are sized by a shape, whole or
+  in part: 12.4 of 72.0 million square feet. A part of a shape reads low
+  ([reference-record.md](reference-record.md#how-far-off)). The most doubtful is 2455 Golden Gate
+  Avenue (`permit:201008068321`), a school building of 2014: 692,374, somewhere between 443,000 and
+  1,688,000. On the lots of the start every shape is read at 4.26 m a floor, that of uses other than
+  homes, where homes have 3.52: a house there gets about 17% less floor than by the height of homes.
+- **Whole buildings that may not have moved.** Of the 81 that jobs of 2005 to 2025 may have turned
+  to another use, 1.06 million square feet, about 64 in 100 did. They are in the figure, and out of
   the low.
 - **Two buildings told as one.** `permit:201606149952` repeats `permit:201606149954`, whose size
   holds both Mission Bay towers. They count as two buildings and one floor, so the lines of size see
   one very large one.
-- **Some sizes hold floor that they should not.** The lines of unknown use are too high most of all,
-  and then offices authorised in 2005. Three kinds are known:
-  - **Garages as space of unknown use**, though parking is in no total. 44 buildings hold 1,008,759
-    square feet. 17 of them were finished in 2005 to 2025, 457,192 of the 7.2 million of unknown use
-    completed; 14 were authorised then, 291,009 of 5.5 million. 28 demolished garages of those years
-    add 265,685, of 1.1 million. The largest is 1670 Owens Street (`permit:200801243180`), 252,167.
-  - **A case's figure for the whole building where part of it stood before.** The largest is 55
-    Ninth Street (`permit:200408111247`): 568,160 square feet of offices, of which 300,000 stood;
-    the City approved 268,000. It was given up in 2007 and never built, so only the lines of floor
-    authorised hold it. In 17 finished buildings it comes to about 125,000 too much.
+- **Some sizes hold floor that they should not.** Two kinds are known:
+  - **A case's figure for a whole site where an older building stays.** Reading cases found 18, and
+    five more whose size was wrong in another way; all 23 are given by hand
+    ([reference-record.md](reference-record.md#sizes-read-by-hand)). That is no full count: no field
+    tells such a case, so others may be left. 1727 Wallace Avenue (`permit:202408289673`) may be
+    one: nobody can tell what 3,850 of its 9,100 square feet are.
   - **A roll that sums an older building on the lot.** 63 sizes, 2.0 million square feet, of which
-    about 0.7 million is the older floor; 15 of them were finished in 2005 to 2025, about 133,000 of
-    303,000. 720 Mission Street (`permit:200308202605`) has 167,176: the roll adds an older building
+    about 0.7 million is the older floor; 16 of them were finished in 2005 to 2025, about 138,000 of
+    310,000. 720 Mission Street (`permit:200308202605`) has 167,176: the roll adds an older building
     of 104,176 (1906) to 63,000 of 2008. The permit's own building has no completion in the record,
     so it too is in the lines of floor authorised alone.
 - **Some approvals have a day that misleads.** 654 Minnesota Street may be of 2007 or 2008. 1455
@@ -837,8 +841,9 @@ for the record and for every engine.
   gives another use is moved, and that is neither built nor demolished. A job whose floor is a
   building's own is left out.
 - Refits do not count. Floor taken out by an alteration has no line: too few have a size.
-- Parking is in no total. A garage made into homes has a line of its own, apart from other changes
-  of use.
+- Parking is in no total. A garage, by its permit's form, has a total of 0 and holds no use: it is
+  in no line of floor, nor in that of buildings by size. A garage made into homes has a line of its
+  own, apart from other changes of use.
 - An office approval counts on its day, with its square feet. One that grew from small to large is
   two, each on the day it was given. The Alexandria District's 1,122,980 square feet of 2008 are
   five approvals of 2002 to 2007, and stand as those.
@@ -846,7 +851,7 @@ for the record and for every engine.
 **What is estimated,** and marked so:
 
 - The housing of a building with homes and no known size: its homes times the middle square feet a
-  home of sized buildings with about as many. 289 of the 2,220 authorised.
+  home of sized buildings with about as many. 288 of the 2,217 authorised.
 - A garage or storage made into homes with no known size: the middle of the sized ones that made
   about as many homes. 2,242 of 3,303.
 

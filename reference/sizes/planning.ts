@@ -20,7 +20,8 @@ import {
   onlyOneOf,
   MANY_HOMES,
   planningFigures,
-  statedWeight
+  statedWeight,
+  theirColumns
 } from './spreads';
 
 /** What the sources say of one building of the history, each by the rules it is used by. */
@@ -147,35 +148,25 @@ function columnsByRooms(b: BuildingInputs, byUse: UseFloor): UseFloor {
   return byUse;
 }
 
-/**
- * Whether the housing of a case of several buildings is of another that the history does not have:
- * none of them names housing or states a home. It is given to none, so that the rest can be shared.
- */
-const isHousingOfAnother = (sharers: BuildingInputs[]): boolean =>
-  sharers.length > 1 &&
-  !sharers.some((b) => b.uses.includes('housing') || figureOf(b.summary, 'homesPermitted'));
-
 /** The columns of a case that are floor of its buildings, whole. */
 interface CaseFloor {
   floor: PlanningFloor;
   /** Whether a column is set aside as no floor. */
   tooSmall: boolean;
-  /** Whether its housing is set aside as another building's (`isHousingOfAnother`). */
+  /** Whether its housing is set aside as another building's (`theirColumns`). */
   ofAnother: boolean;
   /** The uses that it states as none. Homes are none of them: 0 there is a figure left out. */
   none: Use[];
 }
 function floorOf({ planningCase, sharers }: InFigure): CaseFloor {
-  const all = columnsOf(planningCase, 'after');
-  const ofAnother = (all.housing ?? 0) >= LEAST_COLUMN && isHousingOfAnother(sharers);
-  const isTheirs = (use: string): boolean => !(ofAnother && use === 'housing');
+  const { columns: all, ofAnother } = theirColumns(planningCase, sharers);
   const isFloor = planningFigures(planningCase, 'after').filter(
-    (f) => f.squareFeet >= LEAST_COLUMN && isTheirs(f.use)
+    (f) => f.squareFeet >= LEAST_COLUMN && !(ofAnother && f.use === 'housing')
   );
   const byUse = Object.fromEntries(
     usesOf(all).flatMap((use) => {
       const floor = all[use]!;
-      return floor >= LEAST_COLUMN && isTheirs(use) ? [[use, floor]] : [];
+      return floor >= LEAST_COLUMN ? [[use, floor]] : [];
     })
   );
   const parking = sum(isFloor.filter((f) => f.use === 'parking').map((f) => f.squareFeet));
@@ -405,6 +396,12 @@ export function planningOf(b: BuildingInputs, spreads: Spreads): PlanningPart {
   if (isWhole && isFarTogether(floorSum(whole), sharers, spreads.heightPerFloor))
     return { ...part, isFar: true, flags: ['planning-set-aside'], why: 'far-from-standing' };
   if (part.unsized.length > 0) flags.push('use-without-column');
-  const isTotal = !part.unsized.includes('housing');
-  return { ...part, isTotal, flags, why: isTotal ? null : 'no-homes-column' };
+  // Housing set aside as another building's may be of a hotel that has no column of its own.
+  const isHotelLeftOut = ofAnother && b.uses.includes('hotel') && !('hotel' in stands.byUse);
+  const why = part.unsized.includes('housing')
+    ? 'no-homes-column'
+    : isHotelLeftOut
+      ? 'no-hotel-column'
+      : null;
+  return { ...part, isTotal: why === null, flags, why };
 }

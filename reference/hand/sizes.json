@@ -2092,6 +2092,802 @@
       ],
       "page": null,
       "why": "1600 Owens Street, nine stories, by the energy report: 221,660. The operator's master plan has 219,000, 210,337 of it medical and the rest its shops, and the engineer 220,000; the roll has 250,884. The 245,500 of Planning's case was the ten-story plan of 2006, of laboratories and offices."
+    },
+    {
+      "thing": "permit:200408111247",
+      "part": "total",
+      "use": "office",
+      "squareFeet": 268160,
+      "low": 241344,
+      "high": 294976,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2001.1039",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2001.1039"
+        },
+        {
+          "title": "CEQAnet, 2001.1039E: 55 Ninth Street, notice of preparation",
+          "url": "https://ceqanet.lci.ca.gov/2002122005"
+        },
+        {
+          "title": "CEQAnet, 55 Ninth Street, draft environmental report",
+          "url": "https://ceqanet.lci.ca.gov/2002122005/2"
+        },
+        {
+          "title": "Insurance Journal, 15 June 2005: State Fund does not go ahead",
+          "url": "https://www.insurancejournal.com/news/west/2005/06/15/56139.htm"
+        }
+      ],
+      "page": null,
+      "why": "55 Ninth Street, given up in 2007. The environmental filing gives the new building about 268,000. Planning's 568,160 of offices and 2,700 of shops hold the 300,000 and 2,000 of 1275 Market Street, which stays. An earlier design had 294,000."
+    },
+    {
+      "thing": "permit:200408111247",
+      "part": "total",
+      "use": "retail",
+      "squareFeet": 700,
+      "low": 630,
+      "high": 770,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2001.1039",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2001.1039"
+        },
+        {
+          "title": "CEQAnet, 2001.1039E: 55 Ninth Street, notice of preparation",
+          "url": "https://ceqanet.lci.ca.gov/2002122005"
+        },
+        {
+          "title": "CEQAnet, 55 Ninth Street, draft environmental report",
+          "url": "https://ceqanet.lci.ca.gov/2002122005/2"
+        },
+        {
+          "title": "Insurance Journal, 15 June 2005: State Fund does not go ahead",
+          "url": "https://www.insurancejournal.com/news/west/2005/06/15/56139.htm"
+        }
+      ],
+      "page": null,
+      "why": "55 Ninth Street, given up in 2007. The environmental filing gives the new building about 268,000. Planning's 568,160 of offices and 2,700 of shops hold the 300,000 and 2,000 of 1275 Market Street, which stays. An earlier design had 294,000."
+    },
+    {
+      "thing": "permit:201109235397",
+      "part": "total",
+      "use": "institutional",
+      "squareFeet": 8500,
+      "low": 7650,
+      "high": 9350,
+      "measure": "gross",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2008.0968",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2008.0968"
+        },
+        {
+          "title": "CEQAnet, North Beach Branch Library and Joe DiMaggio Playground Master Plan",
+          "url": "https://ceqanet.lci.ca.gov/2009042130/2"
+        },
+        {
+          "title": "Planning Commission packet 2008.0968ERZ",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2008.0968ERZ.pdf"
+        },
+        {
+          "title": "San Francisco Public Works, North Beach Branch Library",
+          "url": "https://sfpublicworks.org/node/34499"
+        },
+        {
+          "title": "San Francisco Public Library, North Beach questions and answers",
+          "url": "https://sfpl.org/sites/default/files/archive/2021-08/northbeachfaq.pdf"
+        }
+      ],
+      "page": "2008.0968ERZ.pdf pages 2 and 11",
+      "why": "The North Beach library, 8,500 by Planning's packet, Public Works and the library itself; Planning's record has 8,900. The 109,701 that the record calls retail is the playground's land. Nothing older stays."
+    },
+    {
+      "thing": "permit:201301168124",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 125160,
+      "low": 96256,
+      "high": 137676,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2005.0694",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2005.0694"
+        },
+        {
+          "title": "Planning Commission packet 2005.0694C (motion, plans, environmental report)",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2005.0694C.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616087",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616087"
+        }
+      ],
+      "page": "PDF pages 27, 59 (sheet A1.8, project data), 82 and 182",
+      "why": "The new building by the environmental study's table, 21,800 of parking left out. Planning's record has 92,850 of housing, near the homes without their halls, and the 30,741 of the New Mission Theater, which stays beside it."
+    },
+    {
+      "thing": "permit:201301168124",
+      "part": "total",
+      "use": "retail",
+      "squareFeet": 14750,
+      "low": 11344,
+      "high": 16225,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2005.0694",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2005.0694"
+        },
+        {
+          "title": "Planning Commission packet 2005.0694C (motion, plans, environmental report)",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2005.0694C.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616087",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616087"
+        }
+      ],
+      "page": "PDF pages 27, 59 (sheet A1.8, project data), 82 and 182",
+      "why": "The new building by the environmental study's table, 21,800 of parking left out. Planning's record has 92,850 of housing, near the homes without their halls, and the 30,741 of the New Mission Theater, which stays beside it."
+    },
+    {
+      "thing": "permit:201612285985",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 119050,
+      "low": 107145,
+      "high": 130955,
+      "measure": "Planning Code gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2015-009460PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-009460PRJ"
+        },
+        {
+          "title": "Planning Commission packet 2015-009460CUA",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2015-009460CUA.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 0738018",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0738018"
+        },
+        {
+          "title": "Planning Commission packet 2015-009460CUA-03 (March 2022)",
+          "url": "https://citypln-m-extnl.sfgov.org/Commissions/CPC/3_10_2022/Commission%20Packet/2015-009460CUA-03.pdf"
+        },
+        {
+          "title": "BAR Architects: 830 Eddy",
+          "url": "https://www.bararch.com/830-eddy"
+        }
+      ],
+      "page": "PDF pages 1, 8 to 10 and 103 (sheet G110)",
+      "why": "The new building by the motions of 2016 and 2022. Planning's record adds the 29,810 of offices and 4,940 of shops of 825 Van Ness, which stays. The high adds the rooms below ground that the Code leaves out."
+    },
+    {
+      "thing": "permit:202412126667",
+      "part": "total",
+      "use": "industrial",
+      "squareFeet": 7760,
+      "low": 6984,
+      "high": 8536,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2024-008726PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2024-008726PRJ"
+        },
+        {
+          "title": "Building permit 202412126667",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202412126667"
+        }
+      ],
+      "page": null,
+      "why": "A warehouse of 48.5 by 160 feet, by the case's text. Planning's 35,387 holds the 27,627 that stays."
+    },
+    {
+      "thing": "permit:201310038416",
+      "part": "total",
+      "use": "medical",
+      "squareFeet": 5424,
+      "low": 4882,
+      "high": 5966,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2012.1341",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.1341"
+        },
+        {
+          "title": "Planning Commission packet 2012.1341C",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2012.1341C.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 1051034",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1051034"
+        }
+      ],
+      "page": "PDF pages 37 and 38 (sheets A2.1, A2.2)",
+      "why": "The three floors at the rear, by the plans. Planning's 14,400 holds the older medical building, which stays and to which they are joined. Both readers took all of the new floors from the plans as the medical building's; neither found offices apart from it."
+    },
+    {
+      "thing": "permit:201508285498",
+      "part": "total",
+      "use": "office",
+      "squareFeet": 137446,
+      "low": 123701,
+      "high": 152972,
+      "measure": "Planning Code gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2012.1187",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.1187"
+        },
+        {
+          "title": "Planning Commission packet 2012.1187BCX",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1187BCX.pdf"
+        },
+        {
+          "title": "Community plan exemption 2012.1187E",
+          "url": "https://sfmea.sfplanning.org/2012.1187E_CPEchecklist.pdf"
+        },
+        {
+          "title": "Preliminary project assessment 2015-009704PPA",
+          "url": "https://notice.sfplanning.org/2015-009704PPA.pdf"
+        },
+        {
+          "title": "San Francisco open data, Planning record 2015-009704PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-009704PRJ"
+        },
+        {
+          "title": "Heller Manus Architects, 505 Brannan",
+          "url": "https://www.hellermanus.com/505-brannan"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3786322",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3786322"
+        },
+        {
+          "title": "Alexandria Real Estate press release, 2015",
+          "url": "https://prnewswire.com/news-releases/alexandria-real-estate-equities-inc-announces-long-term-full-building-lease-with-pinterest-at-505-brannan-street-for-a-dynamic-and-creative-new-tech-office-facility-in-the-heart-of-soma-300131126.html"
+        }
+      ],
+      "page": "2012.1187BCX.pdf page 1; 2015-009704PPA.pdf page 2",
+      "why": "The new building by the motion, without 14,939 of public parking. Planning's record has an earlier 132,095 of offices, and the bank of 8,475 that stays among its shops. The high is the tax roll less the parking."
+    },
+    {
+      "thing": "permit:201508285498",
+      "part": "total",
+      "use": "retail",
+      "squareFeet": 732,
+      "low": 659,
+      "high": 815,
+      "measure": "Planning Code gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2012.1187",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.1187"
+        },
+        {
+          "title": "Planning Commission packet 2012.1187BCX",
+          "url": "https://sfplanning.s3.amazonaws.com/default/files/meetingarchive/planning_dept/commissions.sfplanning.org/cpcpackets/2012.1187BCX.pdf"
+        },
+        {
+          "title": "Community plan exemption 2012.1187E",
+          "url": "https://sfmea.sfplanning.org/2012.1187E_CPEchecklist.pdf"
+        },
+        {
+          "title": "Preliminary project assessment 2015-009704PPA",
+          "url": "https://notice.sfplanning.org/2015-009704PPA.pdf"
+        },
+        {
+          "title": "San Francisco open data, Planning record 2015-009704PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-009704PRJ"
+        },
+        {
+          "title": "Heller Manus Architects, 505 Brannan",
+          "url": "https://www.hellermanus.com/505-brannan"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3786322",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3786322"
+        },
+        {
+          "title": "Alexandria Real Estate press release, 2015",
+          "url": "https://prnewswire.com/news-releases/alexandria-real-estate-equities-inc-announces-long-term-full-building-lease-with-pinterest-at-505-brannan-street-for-a-dynamic-and-creative-new-tech-office-facility-in-the-heart-of-soma-300131126.html"
+        }
+      ],
+      "page": "2012.1187BCX.pdf page 1; 2015-009704PPA.pdf page 2",
+      "why": "The new building by the motion, without 14,939 of public parking. Planning's record has an earlier 132,095 of offices, and the bank of 8,475 that stays among its shops. The high is the tax roll less the parking."
+    },
+    {
+      "thing": "permit:202402055285",
+      "part": "total",
+      "use": "office",
+      "squareFeet": 3500,
+      "low": 3150,
+      "high": 3850,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "Planning Commission packet 2022-004374CUA (14 September 2023)",
+          "url": "https://citypln-m-extnl.sfgov.org/Commissions/CPC/9_14_2023/Commission%20Packet/2022-004374CUA.pdf"
+        },
+        {
+          "title": "Planning Commission agenda, 14 September 2023",
+          "url": "https://sfplanning.org/sites/default/files/agendas/2023-09/20230914_CPC%20(ID%201388234).pdf"
+        },
+        {
+          "title": "Planning record 2022-004374PRJ (City open data)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2022-004374PRJ"
+        },
+        {
+          "title": "Planning record 2023-004055PRJ (City open data)",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2023-004055PRJ"
+        },
+        {
+          "title": "San Francisco open data, Planning record 2024-001241PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2024-001241PRJ"
+        },
+        {
+          "title": "San Francisco open data, building permit 202402055285",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202402055285"
+        },
+        {
+          "title": "San Francisco open data, building permit 202312273130",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202312273130"
+        }
+      ],
+      "page": "packet p. 1, 7, 20 (sheet) and 35",
+      "why": "A pavilion of one story and a basement in the rear lot of 100 Columbus: about 3,500 by the motion, 3,707 by the plans. One reader found this; the other found no figure. Planning's 6,000 is of another case, for houses on Montgomery Street. The motion is of an office pavilion; no floor of shops is given."
+    },
+    {
+      "thing": "permit:201208248160",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 18931,
+      "low": 14951,
+      "high": 20824,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2006.0428",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2006.0428"
+        },
+        {
+          "title": "Planning Commission packet 2006.0428C",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2006.0428C.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3965033",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3965033"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3965034",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3965034"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3965035",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3965035"
+        }
+      ],
+      "page": "PDF pages 1 and 56 (sheet A-0)",
+      "why": "The new building by the approved plans, without 4,807 of garage: 15,615 in the homes and 3,316 of common area. Planning's record is of an earlier design with shops and holds the corner building of 5,625, which stays."
+    },
+    {
+      "thing": "permit:200808139077",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 4004,
+      "low": 3604,
+      "high": 4612,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2014.0243",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2014.0243"
+        },
+        {
+          "title": "Planning Commission packet 2014.0243DRP-02",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2014.0243DRP-02.pdf"
+        }
+      ],
+      "page": "PDF pages 16, 94 and 173",
+      "why": "The new house at 3929 by the plans of 2019 and 2020, without its garage of 743. Planning's 22,678 is an older design on three lots."
+    },
+    {
+      "thing": "permit:201806252842",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 4925,
+      "low": 4432,
+      "high": 5500,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2017-000987PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2017-000987PRJ"
+        },
+        {
+          "title": "Planning Commission packet 2017-000987DRP-04, 27 17th Avenue",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2017-000987DRP-04_27%2017th.pdf"
+        },
+        {
+          "title": "San Francisco open data, building permit 202406033576",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=202406033576"
+        },
+        {
+          "title": "Planning Commission packet 2017-000987DRP-02, 25 17th Avenue",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2017-000987DRP-02_25%2017th.pdf"
+        }
+      ],
+      "page": "PDF pages 2, 84, 103 to 105",
+      "why": "Planning's 5,589 is the house next door, 25 17th Avenue. The packet gives this one 5,500 with its garage; both readers took the garage off by the plans' dimensions."
+    },
+    {
+      "thing": "permit:201207064206",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 1483,
+      "low": 1335,
+      "high": 1631,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2012.0669",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.0669"
+        },
+        {
+          "title": "Variance notice and plans 2012.0669V",
+          "url": "https://notice.sfplanning.org/2012.0669V.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 6527071",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6527071"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 6527073",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6527073"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 6527074",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6527074"
+        }
+      ],
+      "page": "PDF page 2",
+      "why": "The two new homes: 1,440 by Planning's floor after less before, 1,526 by the tax roll. Planning's 4,956 holds the building of five homes at 1069 Capp Street, which stays."
+    },
+    {
+      "thing": "permit:200907072084",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 2718,
+      "low": 2446,
+      "high": 2990,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2015-000004PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-000004PRJ"
+        },
+        {
+          "title": "Plans in the variance notice 2015-000004VAR",
+          "url": "https://notice.sfplanning.org/2015-000004VAR.pdf"
+        }
+      ],
+      "page": "PDF pages 2 and 3 (sheets A1.0, A2.0)",
+      "why": "The new house by the plans, 2,798, which holds a garage of about 160. Planning's 5,798 holds the building of three homes on San Bruno Avenue, which stays."
+    },
+    {
+      "thing": "permit:9913370S",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 4490,
+      "low": 4041,
+      "high": 6800,
+      "measure": "net new",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2001.0278",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2001.0278"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616064",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616064"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616065",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616065"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616066",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616066"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616067",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616067"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3616068",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3616068"
+        },
+        {
+          "title": "Building permit 9913370S",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=9913370S"
+        }
+      ],
+      "page": null,
+      "why": "Planning's 6,800 less the 2,310 before the work; the three new homes have 4,501 on the tax roll. The readers differ on whether the older building stays, but the 6,800 then holds the garage. It is the high."
+    },
+    {
+      "thing": "permit:201504153735",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 3918,
+      "low": 3526,
+      "high": 4977,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2015-003919PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-003919PRJ"
+        },
+        {
+          "title": "Variance notice and plans 2015-003919VAR",
+          "url": "https://notice.sfplanning.org/2015-003919VAR.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 6685051",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6685051"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 6685052",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=6685052"
+        }
+      ],
+      "page": "PDF pages 5 and 6 (sheets A2.0, A2.1)",
+      "why": "The new front house by the tax roll; the plans measure the same without the garage. Planning's 8,840 is of both houses: the rear one stays and was made larger under another permit."
+    },
+    {
+      "thing": "permit:201012227224",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 328,
+      "low": 295,
+      "high": 669,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2010.0829",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2010.0829"
+        },
+        {
+          "title": "Variance notice and plans 2010.0829V",
+          "url": "https://notice.sfplanning.org/2010.0829V.pdf"
+        }
+      ],
+      "page": "PDF pages 2 and 4",
+      "why": "A room of 328 over a garage of 341, by the plans. Planning's 2,300 holds the house at the rear, which stays."
+    },
+    {
+      "thing": "permit:200806023360",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 1888,
+      "low": 1507,
+      "high": 2077,
+      "measure": "net new",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2015-001505PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2015-001505PRJ"
+        },
+        {
+          "title": "Variance notice 2015-001505VAR",
+          "url": "https://notice.sfplanning.org/2015-001505VAR.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 5305001",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=5305001"
+        }
+      ],
+      "page": "PDF page 2",
+      "why": "Planning's 3,214 less the 1,326 of the house at 1701, which stays. The low is what the tax roll grew."
+    },
+    {
+      "thing": "permit:202101192885",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 2855,
+      "low": 2570,
+      "high": 3141,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2020-004944PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2020-004944PRJ"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 7116047",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7116047"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 7116048",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=7116048"
+        }
+      ],
+      "page": null,
+      "why": "The new building by the tax roll. Planning's 5,750 is of two: the older house was moved to the other half of the lot and made larger under another permit."
+    },
+    {
+      "thing": "permit:201909101141",
+      "part": "total",
+      "use": "institutional",
+      "squareFeet": 4304,
+      "low": 3874,
+      "high": 4734,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2019-016783PRJ",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2019-016783PRJ"
+        },
+        {
+          "title": "San Francisco open data, building permit 201909101141",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201909101141"
+        }
+      ],
+      "page": null,
+      "why": "The new church by the case's text. Planning's 1,097 is the older one beside it, which stays."
+    },
+    {
+      "thing": "permit:201205251254",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 6014,
+      "low": 3484,
+      "high": 6615,
+      "measure": "not said",
+      "built": true,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2010.0723",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2010.0723"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 0948018",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=0948018"
+        },
+        {
+          "title": "San Francisco open data, building permit 201205251254",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201205251254"
+        },
+        {
+          "title": "San Francisco open data, building permit 201306149559",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201306149559"
+        },
+        {
+          "title": "Planning Commission packet 2014.0086DRP-02, the house next door",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2014.0086DRP-02.pdf"
+        }
+      ],
+      "page": "packet, staff answer to issue 1",
+      "why": "The new house by the tax roll of 2018, which may hold a garage. Planning's 4,176 of 2010 is a smaller design, with the cottage of 692 that stays; less the cottage it is the low."
+    },
+    {
+      "thing": "permit:201107059497",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 2850,
+      "low": 2550,
+      "high": 3396,
+      "measure": "not said",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2011.0665",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2011.0665"
+        },
+        {
+          "title": "Variance notice and plans 2011.0665V",
+          "url": "https://notice.sfplanning.org/2011.0665V.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 2802006",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=2802006"
+        },
+        {
+          "title": "SocketSite, April 2013",
+          "url": "https://socketsite.com/archives/2013/04/the_680_douglass_stories_continued.html"
+        }
+      ],
+      "page": "PDF pages 5 and 6 (sheets A2.1, A2.2)",
+      "why": "Planning's 3,460 less the cottage of 610, which stays; the plans measure about the same. The high is the tax roll with a basement."
+    },
+    {
+      "thing": "permit:201206112282",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 4086,
+      "low": 3677,
+      "high": 4839,
+      "measure": "net new",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2012.0885",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2012.0885"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3641087",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3641087"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 3641088",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=3641088"
+        },
+        {
+          "title": "San Francisco open data, building permit 201206112282",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201206112282"
+        },
+        {
+          "title": "San Francisco open data, building permit 201802232082",
+          "url": "https://data.sf.gov/resource/i98e-djp9.json?permit_number=201802232082"
+        }
+      ],
+      "page": null,
+      "why": "Planning's 4,611 less the 525 of the small building at the rear, which stays. The high is the two homes on the tax roll, which may count it."
+    },
+    {
+      "thing": "permit:200405073324",
+      "part": "total",
+      "use": "housing",
+      "squareFeet": 10494,
+      "low": 8951,
+      "high": 11543,
+      "measure": "gross",
+      "built": false,
+      "documents": [
+        {
+          "title": "San Francisco open data, Planning record 2005.0911",
+          "url": "https://data.sf.gov/resource/qvu5-m3a2.json?record_id=2005.0911"
+        },
+        {
+          "title": "Planning Commission packet 2005.0911CV",
+          "url": "https://commissions.sfplanning.org/cpcpackets/2005.0911CV.pdf"
+        },
+        {
+          "title": "San Francisco open data, closed tax roll, parcel 1202009",
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?parcel_number=1202009"
+        }
+      ],
+      "page": "PDF pages 39 and 107 (sheet A1.0)",
+      "why": "The new building by the plans, 10,754, of which 519 may be the room for two stacked cars. Planning's record adds the 15,493 of the Harding Theater, which stays, as shops."
     }
   ]
 }
