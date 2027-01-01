@@ -11,6 +11,7 @@ import { groupOutlines } from '../lib/outlines/groups';
 import type { Placed } from '../lib/outlines/placing';
 import type { Outlines } from '../lib/outlines/sources';
 import { rect, synthWindow } from './lidar-synth';
+import { withSurvey } from './outlines-survey';
 
 type Shapes = Record<string, MultiPoly>;
 const box = (x0: number, y0: number, x1: number, y1: number): MultiPoly => [[rect(x0, y0, x1, y1)]];
@@ -23,10 +24,8 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 /** Everything on the ground is built, 3 m over the bare earth. */
-const survey = {
-  window: (view) =>
-    synthWindow({ ground: () => 5, boxes: [{ ring: rect(-99, -99, 99, 99), top: 8 }] }, view)
-} as Pick<LidarMosaic, 'window'> as LidarMosaic;
+const built: LidarMosaic['window'] = (view) =>
+  synthWindow({ ground: () => 5, boxes: [{ ring: rect(-99, -99, 99, 99), top: 8 }] }, view);
 
 const outlinesOf = (shapes: Shapes): Outlines =>
   new Map(
@@ -57,10 +56,8 @@ async function inputOf(s: { overture: Shapes; city: Shapes; lots?: Shapes }): Pr
     sure: 0
   };
   const published = (shapes: Shapes) => (id: string) => ({ id, shape: shapes[id] });
-  return choiceInput(db, survey, placed, city, [], {
-    overture: published(s.overture),
-    city: published(s.city)
-  });
+  const seen = { overture: published(s.overture), city: published(s.city) };
+  return withSurvey(built, (survey) => choiceInput(db, survey, placed, city, [], seen));
 }
 const groupWith = (i: ChoiceInput, id: string) => i.groups.find((g) => g.overture.includes(id))!;
 

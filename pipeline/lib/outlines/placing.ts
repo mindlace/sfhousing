@@ -2,17 +2,13 @@
 import { translate, type MultiPoly } from '../../geom.js';
 import { OUTLINES } from '../../outlines-config.js';
 import type { Duck } from '../duck.js';
+import { keepEach } from '../kept.js';
 import { clusterBuildings } from '../lidar/clusters.js';
-import {
-  registerCluster,
-  registrationBbox,
-  type Footprint,
-  type Shift
-} from '../lidar/register.js';
-import type { LidarMosaic } from '../lidar/mosaic.js';
+import type { Footprint, Shift } from '../lidar/register.js';
 import { groupOutlines, type OutlineGroup } from './groups.js';
+import { fitInput, fitWork, matchWork, type Survey } from './kept.js';
 import type { OutlineMove } from './moves.js';
-import { isSure, localOffsets, matchOutlines, type SurePlace, type Vec } from './offset.js';
+import { isSure, localOffsets, type SurePlace, type Vec } from './offset.js';
 import { byText, inTileOrder, loadShapes, sharedPairs } from './shared-ground.js';
 import type { Mapped, Outlines } from './sources.js';
 
@@ -50,7 +46,7 @@ const toMm = (m: number): number => Math.round(m * 1000) / 1000 + 0;
  */
 async function fits(
   db: Duck,
-  lidar: LidarMosaic | null,
+  { lidar, keeper, code }: Survey,
   overture: Outlines
 ): Promise<Map<string, Shift | null>> {
   const rows = await db.all<{ bid: string; h: number; b: number; hs: number }>(
@@ -63,10 +59,16 @@ async function fits(
     const id = clusterOf.get(bid) ?? bid;
     clusters.set(id, [...(clusters.get(id) ?? []), footprint]);
   }
+  function* items() {
+    for (const members of inTileOrder([...clusters.values()], (c) => c[0].shape))
+      yield { id: members[0].bid, input: fitInput(lidar, members) };
+  }
+  const made = await keepEach(keeper, {
+    ...{ step: 'outline-fit', code, items: items(), work: fitWork(lidar) }
+  });
   const shifts = new Map<string, Shift | null>();
-  for (const members of inTileOrder([...clusters.values()], (c) => c[0].shape)) {
-    const w = lidar?.window(registrationBbox(members)) ?? null;
-    const shift = registerCluster(w, members);
+  for (const members of clusters.values()) {
+    const { shift } = made.read(members[0].bid);
     for (const { bid } of members) shifts.set(bid, shift);
   }
   return shifts;
@@ -79,7 +81,12 @@ interface Match {
 }
 
 /** Each Overture outline's City one: of all it lies on, the one most alike, both as mapped. */
-async function matches(db: Duck, overture: Outlines, city: Outlines): Promise<Map<string, Match>> {
+async function matches(
+  db: Duck,
+  { keeper, code }: Survey,
+  overture: Outlines,
+  city: Outlines
+): Promise<Map<string, Match>> {
   const best = new Map<string, { city: Mapped; share: number }>();
   for (const { overture: id, city: other, m2 } of await commonOf(
     db,
@@ -91,9 +98,16 @@ async function matches(db: Duck, overture: Outlines, city: Outlines): Promise<Ma
     // the pairs come by City id, so of two alike the first stays
     if (!held || share > held.share) best.set(id, { city: city.get(other)!, share });
   }
+  function* items() {
+    for (const [id, { city: like }] of best)
+      yield { id, input: { overture: overture.get(id)!.shape, city: like.shape } };
+  }
+  const made = await keepEach(keeper, {
+    ...{ step: 'outline-match', code, items: items(), work: matchWork }
+  });
   const found = new Map<string, Match>();
   for (const [id, { city: like }] of best) {
-    const match = matchOutlines(overture.get(id)!.shape, like.shape);
+    const { match } = made.read(id);
     if (match) found.set(id, { city: like.id, move: match.move, share: match.share });
   }
   return found;
@@ -156,12 +170,12 @@ const START: Vec = [...OUTLINES.startOffsetM];
  */
 export async function placeOutlines(
   db: Duck,
-  lidar: LidarMosaic | null,
+  survey: Survey,
   overture: Outlines,
   city: Outlines
 ): Promise<Placed> {
-  const shifts = await fits(db, lidar, overture);
-  const matchOf = await matches(db, overture, city);
+  const shifts = await fits(db, survey, overture);
+  const matchOf = await matches(db, survey, overture, city);
 
   const at = async (offsetOf: (id: string) => Vec) => {
     const moves = new Map(

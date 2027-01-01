@@ -2,11 +2,11 @@
 import type { MultiPoly } from '../../geom.js';
 import { OUTLINES } from '../../outlines-config.js';
 import type { Duck } from '../duck.js';
-import type { LidarMosaic } from '../lidar/mosaic.js';
 import { answerKey, seenHash, type OutlineAnswer } from './answers.js';
 import { choiceInput } from './choice-input.js';
 import { chooseOutlines, type ChoiceInput, type Chosen, type ChoiceReport } from './choose.js';
 import { builtShare } from './ground.js';
+import { windowAt, type Survey } from './kept.js';
 import { applyRoofs, joined, roofsLeft, type RoofLeft } from './leftover.js';
 import type { OutlineMove } from './moves.js';
 import { settleOverlaps, type OverlapReport, type PlacedOutline } from './overlaps.js';
@@ -89,17 +89,18 @@ export function roofSources(
 /**
  * Reads a database where 50_clip.sql ran with the mapped outlines. `enough` is asked about the
  * number of sure buildings as soon as it is known; null when it says no. The readers' moves are
- * made once the outlines are chosen, so they change no group, no choice and no answer's key.
+ * made once the outlines are chosen, so they change no group, no choice and no answer's key. Only
+ * the three works of kept.ts are kept; the rest is made for the whole city in every run.
  */
 export async function deriveOutlines(
   db: Duck,
-  lidar: LidarMosaic | null,
+  survey: Survey,
   answers: readonly OutlineAnswer[],
   moves: readonly OutlineMove[],
   enough: (sure: number) => boolean
 ): Promise<Derived | null> {
   const { overture, city } = await readOutlines(db);
-  const byProgram = await placeOutlines(db, lidar, overture, city);
+  const byProgram = await placeOutlines(db, survey, overture, city);
   if (!enough(byProgram.sure)) return null;
 
   const idsRead = (side: 'overture' | 'city'): Set<string> =>
@@ -113,7 +114,7 @@ export async function deriveOutlines(
   };
   const seenOf = (side: 'overture' | 'city', id: string): string =>
     side === 'city' ? seenHash([], [published.city(id)]) : seenHash([published.overture(id)], []);
-  const input = await choiceInput(db, lidar, byProgram, city, answers, published);
+  const input = await choiceInput(db, survey, byProgram, city, answers, published);
   const { chosen, report: choice } = chooseOutlines(input);
   const { placed, report: moved } = moveAsRead(byProgram, { overture, city }, moves, seenOf);
 
@@ -123,7 +124,7 @@ export async function deriveOutlines(
     chosen.map((c) => ({ ...c, geom: outlineOf(c, placed), cutM2: 0 })),
     {
       mappedPairs: await mappedPairs(db, overture),
-      built: async (outline) => builtShare(lidar?.window(extentOf([outline])) ?? null, outline),
+      built: async (outline) => builtShare(windowAt(survey.lidar, extentOf([outline])), outline),
       kept: new Set(
         chosen
           .filter(
@@ -149,7 +150,7 @@ export async function deriveOutlines(
     db,
     settled.placed,
     roofSources(placed, chosen, input.mostShared),
-    async (outline) => lidar?.window(extentOf([outline])) ?? null
+    async (outline) => windowAt(survey.lidar, extentOf([outline]))
   );
   const { placed: outlines, ...roofs } = applyRoofs(settled.placed, left, answers, (from) =>
     'city' in from ? seenOf('city', from.city) : seenOf('overture', from.overture)
