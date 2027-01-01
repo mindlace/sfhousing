@@ -113,6 +113,14 @@ describe('a thing', () => {
     expect(takes(thing({ total: null, byUse: {}, sameAs, none: 'no-source' }))).toBe(false);
   });
 
+  it('takes a garage: a total of 0 by its form, no use, and its parking apart', () => {
+    const total: Amount = { ...amount(0, 0, 0), source: 'form', from: ['form:permit:1'] };
+    const garage = { total, byUse: {}, parking: amount(1000, 800, 1200) };
+    expect(takes(thing(garage))).toBe(true);
+    expect(takes(thing({ ...garage, parking: null }))).toBe(true);
+    expect(takes(thing({ ...garage, byUse: { unknown: amount(1000, 800, 1200) } }))).toBe(false);
+  });
+
   it('gives a use that is the whole total the low and high of the total', () => {
     expect(takes(thing({ byUse: { housing: amount(1000, 800, 1200) } }))).toBe(true);
     expect(takes(thing({ byUse: { housing: amount(1000, 900, 1200) } }))).toBe(false);

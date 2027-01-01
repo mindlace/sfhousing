@@ -3,7 +3,7 @@ import type { ThingSummary } from '../history/summary';
 import type { DerivedItem } from '../lib/claim';
 import { areaFigure, type AreaSide, type FloorUse } from '../lib/uses';
 import type { EnergyFloor } from './energy';
-import type { RollRun, ShapePiece, Spread, Spreads } from './form';
+import type { RollRun, ShapePiece, Spread, Spreads, ThingSize } from './form';
 import type { BuildingSources } from './buildings';
 import type { Rooms } from './rooms';
 import type { SizeSources } from './spreads';
@@ -230,7 +230,7 @@ export const spreads: Spreads = {
   energy: spread(0.8, 1.17, 1.6)
 };
 
-/** The sources of the buildings' sizes; `texts` and `codes` are by thing. */
+/** The sources of the buildings' sizes; `texts`, `codes` and `formUses` are by thing. */
 export const buildingSources = (
   members: Parameters<typeof sources>[0],
   o: NonNullable<Parameters<typeof sources>[1]> & {
@@ -238,6 +238,7 @@ export const buildingSources = (
     repeated?: [string, string][];
     texts?: Record<string, string[]>;
     codes?: Record<string, string[]>;
+    formUses?: Record<string, Partial<Record<ThingSize['side'], (string | null)[]>>>;
     usesRead?: string[];
     relation?: BuildingSources['relation'];
     role?: BuildingSources['role'];
@@ -251,6 +252,7 @@ export const buildingSources = (
     rooms: new Map(Object.entries(o.rooms ?? {})),
     repeated: o.repeated ?? [],
     wordsOf: (key) => ({ texts: o.texts?.[key] ?? [], codes: o.codes?.[key] ?? [] }),
+    formUsesOf: (key, side) => o.formUses?.[key]?.[side] ?? [],
     usesRead: new Set(o.usesRead)
   };
 };

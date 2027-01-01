@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { HandSize } from './by-hand';
 import { linesOfSize } from './show';
 import { ADDITION, allSources, BARE, BUILDING, CASE, DEMOLITION, madeCity } from './step-fixture';
-import { alteration, building, piece, planning, run, spreads } from './sources-fixture';
+import {
+  alteration,
+  building,
+  piece,
+  planning,
+  run,
+  spreads,
+  type MadeThing
+} from './sources-fixture';
 import { sizesFrom, type AllSources } from './step';
 
 const city = madeCity();
@@ -22,6 +30,35 @@ describe('sizes show', () => {
       "  the shape: 10,764 - it comes after Planning's figure",
       '  footprint times stories: 8,611 - it goes by the shape where there is one'
     ]);
+  });
+
+  it('says of a garage that what the sources give is its parking', () => {
+    const down: MadeThing = {
+      key: 'permit:201201010001',
+      values: { kind: 'demolition', state: 'delivered', lots: '0002001', usesBefore: '' },
+      days: { 'permit-filed': '2012-01-01', 'permit-completed': '2012-06-01' }
+    };
+    const from = allSources([building({ uses: '' }), [down, 'two']], {
+      cases: {},
+      rolls: [run('0001001', 11_000), run('0002001', 8_000, { built: 1950, builtFirst: 1950 })],
+      formUses: {
+        [BUILDING]: { after: ['prkng garage/public'] },
+        [down.key]: { before: ['prkng garage/public'] }
+      }
+    });
+    const made = sizesFrom(from, spreads);
+    for (const [key, floor] of [
+      [BUILDING, '11,000'],
+      [down.key, '8,000']
+    ]) {
+      const lines = linesOfSize(key, made, from)!;
+      expect(lines[1], key).toBe("total: 0 (0 to 0), stated, what the permit's form says");
+      expect(lines[2], key).toMatch(new RegExp(`^parking, in no total: ${floor} .*the tax roll$`));
+      expect(lines.slice(3, 5), key).toEqual([
+        'a garage by its form: what the sources give is its parking',
+        'considered, in order:'
+      ]);
+    }
   });
 
   it('says why a building has none', () => {

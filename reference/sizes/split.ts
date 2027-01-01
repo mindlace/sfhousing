@@ -1,6 +1,6 @@
 /** A building's total by use, and which of its uses an occupancy code alone names. */
 import type { FloorUse, Use } from '../lib/uses';
-import type { Amount, ByUse, Flag, Spreads } from './form';
+import type { Amount, ByUse, Flag, Spreads, ThingSize } from './form';
 import { planningOf, type BuildingInputs, type PlanningPart } from './planning';
 import { amountFrom, SQUARE_FEET, wholeFrom, type MeasuredSource } from './range';
 import { partsOf } from './shares';
@@ -219,3 +219,36 @@ export function splitByUse(
   }
   return { byUse: besideKnown(known, 'unknown', total), flags };
 }
+
+const GARAGE = 'prkng garage';
+/**
+ * Whether a building or a demolished one is a garage: every use that its form states is one, no use
+ * is left to it once those that only a code names are out, and it has no home and no floor of a
+ * known use. `formUses` are of the side of the size: proposed for a building, existing for a
+ * demolition.
+ */
+export function isGarage(o: {
+  formUses: (string | null)[];
+  uses: Use[];
+  byUse: ByUse;
+  homes: boolean;
+}): boolean {
+  const stated = o.formUses.filter((use) => use !== null);
+  return (
+    stated.length > 0 &&
+    stated.every((use) => use.startsWith(GARAGE)) &&
+    o.uses.length === 0 &&
+    !o.homes &&
+    Object.keys(o.byUse).every((use) => use === 'unknown')
+  );
+}
+
+/** The size of a garage: no floor, and what it had is its parking, which is in no total. */
+export const asGarage = ({ thing, side, total, parking }: ThingSize): ThingSize => ({
+  ...{ thing, side },
+  total: {
+    ...{ squareFeet: 0, low: 0, high: 0, mark: 'stated', source: 'form' },
+    from: [`form:${thing}`]
+  },
+  ...{ byUse: {}, parking: total ?? parking, flags: [] }
+});

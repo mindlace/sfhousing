@@ -1,4 +1,4 @@
-/** The committed sizes, read one way: what part 4 reads. */
+/** The committed sizes, read one way by the reports, the replay and the tests. */
 import { join } from 'node:path';
 import { z } from 'zod';
 import { CannotRun } from '../lib/cannot-run';

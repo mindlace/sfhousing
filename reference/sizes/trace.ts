@@ -19,11 +19,16 @@ import { planningFigures, type SizeSources } from './spreads';
 
 const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
 
+const isSized = (things: SizeSources['history']['things'], key: string): boolean =>
+  ['building', 'demolition'].includes(things.get(key)?.thing.values.kind ?? '');
+
 /** What the ids of a size may name. */
 export interface Named {
   figures: ReadonlySet<string>;
   lots: ReadonlySet<string>;
   hand: ReadonlySet<string>;
+  /** The buildings and demolitions, each of which has a form. */
+  sized: ReadonlySet<string>;
 }
 export function namedIn(
   from: Pick<SizeSources, 'history' | 'rolls' | 'shapes'>,
@@ -37,11 +42,15 @@ export function namedIn(
       ...from.shapes.keys(),
       ...[...things.values()].flatMap(lotsOf)
     ]),
-    hand: new Set(hand)
+    hand: new Set(hand),
+    sized: new Set([...things.keys()].filter((key) => isSized(things, key)))
   };
 }
-const isNamed = (id: string, { figures, lots, hand }: Named): boolean =>
-  id.startsWith('lot:') ? lots.has(id.slice('lot:'.length)) : figures.has(id) || hand.has(id);
+function isNamed(id: string, { figures, lots, hand, sized }: Named): boolean {
+  if (id.startsWith('lot:')) return lots.has(id.slice('lot:'.length));
+  if (id.startsWith('form:')) return sized.has(id.slice('form:'.length));
+  return figures.has(id) || hand.has(id);
+}
 
 const amountsOfThing = (t: ThingSize): Amount[] =>
   [t.total, t.parking, ...Object.values(t.byUse)].filter((a) => a !== null);
@@ -64,14 +73,14 @@ const strangers = (id: string, amounts: Amount[], named: Named): string[] =>
 
 /** Every building and demolition once, and nothing else. */
 function thingFaults(sizes: Sizes, { things }: SizeSources['history']): string[] {
-  const isSized = (key: string): boolean =>
-    ['building', 'demolition'].includes(things.get(key)?.thing.values.kind ?? '');
-  const missing = [...things.keys()].filter((key) => isSized(key) && !sizes.things.has(key));
+  const missing = [...things.keys()].filter(
+    (key) => isSized(things, key) && !sizes.things.has(key)
+  );
   const rows = [...sizes.things.values()];
   return [
     ...missing.map((key) => `${key}: left out`),
     ...rows.flatMap(({ thing, sameAs }) => {
-      if (!isSized(thing)) return [`${thing}: no building or demolition of the history`];
+      if (!isSized(things, thing)) return [`${thing}: no building or demolition of the history`];
       if (sameAs === undefined) return [];
       const other = sizes.things.get(sameAs);
       return other && other.sameAs === undefined

@@ -259,7 +259,9 @@ function floorOfThings(
     const known = latestOf(
       amountsOf(row).flatMap(({ from }) => from.map((id) => figureDays.get(id)))
     );
-    const uses = usesOf(listed, byUse);
+    // No floor is of no use, whatever is listed: a garage's code is the warehouse's too.
+    const usesOfNone: FloorUse[] = homes > 0 ? ['housing'] : [];
+    const uses = total?.squareFeet === 0 ? usesOfNone : usesOf(listed, byUse);
     return [row.thing, { uses, total, byUse, known, ...(sameAs !== undefined && { sameAs }) }];
   });
 }
