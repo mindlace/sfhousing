@@ -617,7 +617,7 @@ const GROUPS: readonly VerdictGroup[] = [
   // the queues is read at its call: the lot one run took there, the other run's caps kept out.
   // Added by the second State bond 200, at site n1 on lot 3780007A; by federal support 9 (site n34,
   // lot 4317017) and the housing bond 9 (site n9, lot 3751105), where a site is reached in another
-  // July, whose caps shut out other lots. 6 keys also have a part in the yearly call.
+  // July, whose caps keep out other lots. 6 keys also have a part in the yearly call.
   {
     mechanism:
       "A lot whose building every State programme's cap shuts out is passed over by the call; " +

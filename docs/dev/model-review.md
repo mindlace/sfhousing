@@ -256,7 +256,7 @@ Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today
 - **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
 - **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
 - **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
-- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too. The result above is of Overture's outlines. Since `building-outlines` took their place, three of the six `outlineMisses` have another outline (`7347e35d`, `c0f3d19d`, `0500324f`) and `db06fba4` has moved 3.7 m; nobody has looked at the lists again.
+- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too. The result above is of Overture's outlines. Since `building-outlines` took their place, three of the six `outlineMisses` have another outline (`7347e35d`, `c0f3d19d`, `0500324f`) and `db06fba4` has moved 3.7 m; nobody has looked at the lists again. Two of the `changed` have no model any more (`gone` in the same file), so set 3 cannot be made again before two others take their place.
 
 What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 

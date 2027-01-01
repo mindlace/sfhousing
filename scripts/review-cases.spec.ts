@@ -53,6 +53,7 @@ import {
   main,
   marksOf,
   outlinesTold,
+  casesOf,
   readCases,
   told,
   toldOfCases,
@@ -277,8 +278,8 @@ describe('the study', () => {
     expect(left({ kind: 'on-neighbour' })).toBe(0);
   });
 
-  it('has the cases of the study, each a building with a file', () => {
-    const { sound, copies, accepted, eaves } = readCases();
+  it('has the cases of the study, each a building with a file or listed as gone', () => {
+    const { sound, copies, accepted, eaves, gone } = readCases();
     expect([sound.length, copies.length, accepted.length, eaves.length]).toEqual([82, 122, 83, 4]);
     const kinds = Map.groupBy(copies, ({ damage }) => damage.what);
     expect([...kinds].map(([what, all]) => [what, all.length]).sort()).toEqual([
@@ -292,7 +293,16 @@ describe('the study', () => {
     const files = readdirSync(TOWERS_DIR);
     const known = new Set([...sound, ...accepted, ...eaves]);
     const lost = [...known].filter((bid) => !files.some((f) => f.endsWith(`_${bid}.json`)));
-    expect(lost).toEqual([]);
+    expect(lost).toEqual(gone.filter((bid) => known.has(bid)));
+    // one that is gone is no case of the study, and every one listed as gone has no file
+    const studiedNow = casesOf(readCases());
+    expect(studiedNow.accepted.map(({ bid }) => bid)).toEqual(
+      accepted.filter((bid) => !gone.includes(bid))
+    );
+    expect([...studiedNow.sound, ...studiedNow.copies].some(({ bid }) => gone.includes(bid))).toBe(
+      false
+    );
+    expect(gone.filter((bid) => files.some((f) => f.endsWith(`_${bid}.json`)))).toEqual([]);
   });
 
   it('says which copies a text would give away', () => {
@@ -735,7 +745,7 @@ describe('the blind test', () => {
     const key3: Key = { set: 3, cases: third.map((one) => ({ ...one, told: false, review: {} })) };
 
     it('has 12 outlines that are wrong, 12 that fit and 8 that have changed', () => {
-      const { outlineMisses, outlineMade, outlineFits, changed, made } = readCases();
+      const { outlineMisses, outlineMade, outlineFits, changed, made, gone } = readCases();
       expect(third.map((one) => one.case)).toEqual(
         Array.from({ length: 32 }, (_, k) => `case-${String(k + 1).padStart(2, '0')}`)
       );
@@ -753,7 +763,10 @@ describe('the blind test', () => {
       expect([...kinds.values()].map(({ length }) => length).sort()).toEqual([12, 6, 6, 8]);
       expect(new Set(third.map(({ bid }) => bid)).size).toBe(32);
       const files = readdirSync(TOWERS_DIR);
-      expect(third.filter(({ bid }) => !files.some((f) => f.endsWith(`_${bid}.json`)))).toEqual([]);
+      const lost = third.filter(({ bid }) => !files.some((f) => f.endsWith(`_${bid}.json`)));
+      expect(lost.map(({ bid }) => bid).sort()).toEqual(
+        gone.filter((bid) => changed.includes(bid)).sort()
+      );
 
       const made3 = kinds.get('outline made')!;
       const hows = Map.groupBy(made3, ({ outline }) => outline!.what);

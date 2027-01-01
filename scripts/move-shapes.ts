@@ -29,13 +29,13 @@
 //   groundMovedM   metres that the building's ground rose (or sank, below 0), from 0.02 on
 //   heightsMovedM  metres that were added to the model's heights for it, so that it did not rise or
 //                  sink with its ground
-//   heightsLeft    why they were not, so that it did: a review that had been carried over lapsed
+//   heightsLeft    why they were not, so that it did: a review that had been carried over was out of date
 //   inPart         { movedM, solids, of }: so many of its solids were moved by hand by as much, and
 //                  the others were made on the new ground. No run moves its heights.
 //   footprint      { beforeM2, lostM2, wonM2, share } of a file with a review: the footprint as the
 //                  survey has it before, what it lost and won, over 5 m² together, and their share
 //                  of the footprint before
-//   review         carried: its verdict still counts; lapsed: judge it again; none: it had none
+//   review         carried: its verdict still counts; stale: judge it again; none: it had none
 //   owner          true when the verdict is the owner's
 //   pending        only while a run is not through, or stopped half way, or when the file was
 //                  edited after one: hashes of the file's text before the move and after it. Such
@@ -157,7 +157,7 @@ export interface MovedShape {
   heightsLeft?: string;
   inPart?: { movedM: number; solids: number; of: number };
   footprint?: FootprintChange;
-  review: 'carried' | 'lapsed' | 'none';
+  review: 'carried' | 'stale' | 'none';
   owner?: true;
   /** `again`: the file had been moved, only its heights are to be seen to, and `review` was this. */
   pending?: { before: string; after: string; again?: MovedShape['review'] };
@@ -582,14 +582,14 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     const pointsMovedM = Math.hypot(
       ...[0, 1].map((k) => is[k] + now.shift[k] - was[k] - listed.shift[k])
     );
-    const lapsed = file.review ? lapsesBy(file, made, pointsMovedM, listed, idOf) : null;
-    const isOff = !!file.review && lapsed === null && ofGround.heightsLeft !== undefined;
-    const lapses = isOff ? offThePoints(roseM) : lapsed;
+    const why = file.review ? lapsesBy(file, made, pointsMovedM, listed, idOf) : null;
+    const isOff = !!file.review && why === null && ofGround.heightsLeft !== undefined;
+    const lapses = isOff ? offThePoints(roseM) : why;
     let footprint: FootprintChange | null = null;
     if (file.review) {
       const site = await siteOf(db, made.bid, replacedBy(made));
       footprint = footprintChange(listed.footprint, inSurvey(site));
-      if (lapsed === null) made = withHashes(made, site, isOff ? listed.groundM : site.groundM);
+      if (why === null) made = withHashes(made, site, isOff ? listed.groundM : site.groundM);
     }
     const madeText = formatShapeFile(made);
     const read = parseShapeFile(madeText, shapeFileName(made));
@@ -607,7 +607,7 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
       }),
       ...ofGround,
       ...(footprint && { footprint }),
-      review: file.review ? (lapses === null ? 'carried' : 'lapsed') : 'none',
+      review: file.review ? (lapses === null ? 'carried' : 'stale') : 'none',
       ...(file.review?.by === 'owner' && { owner: true as const })
     };
     return { ...disk, text, made, madeText, entry, lapses, pointsMovedM };
@@ -651,7 +651,7 @@ export async function moveShapes(options: MoveOptions): Promise<MoveReport> {
     let made = raised;
     if (inDate) made = withHashes(raised, site, lapses === null ? site.groundM : listed.groundM);
     const ofReview = lapses !== null && {
-      review: 'lapsed' as const,
+      review: 'stale' as const,
       ...(file.review!.by === 'owner' && { owner: true as const })
     };
     return {

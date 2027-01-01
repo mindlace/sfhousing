@@ -281,7 +281,7 @@ describe('moving the files of a folder', () => {
       expect(report.reviewAgain).toEqual([
         { file: '3512014_b14.json', why: 'the points moved 0.5 m under it', owner: true }
       ]);
-      expect(record().b14).toMatchObject({ review: 'lapsed', owner: true });
+      expect(record().b14).toMatchObject({ review: 'stale', owner: true });
     });
 
     it('are all that stays', () => {
@@ -310,7 +310,7 @@ describe('moving the files of a folder', () => {
     expect(report.reviewAgain).toEqual([
       { file: '3512014_b14.json', why: 'it was out of date before the move' }
     ]);
-    expect(record().b14).toMatchObject({ review: 'lapsed' });
+    expect(record().b14).toMatchObject({ review: 'stale' });
   });
 
   it('lets a review lapse when a split-off piece joins replaces, and marks an owner', async () => {
@@ -330,7 +330,7 @@ describe('moving the files of a folder', () => {
     ]);
     expect(record().b14).toMatchObject({
       replaces: { before: [], after: [{ bid: 'b13', alsoOn: ['3512013'] }] },
-      review: 'lapsed',
+      review: 'stale',
       owner: true
     });
   });
@@ -478,7 +478,7 @@ describe('moving the files of a folder', () => {
       const why = 'its heights were left, 0.4 m too high over the points';
       expect(report).toMatchObject({ files: 1, carried: 0 });
       expect(report.reviewAgain).toEqual([{ file: NAME, why, owner: true }]);
-      expect(record().b14).toMatchObject({ review: 'lapsed', heightsLeft: expect.any(String) });
+      expect(record().b14).toMatchObject({ review: 'stale', heightsLeft: expect.any(String) });
       const left = read(NAME);
       expect(isReviewed(left, await now(left))).toBe(false);
       expect({ ...left.review, hashes: null }).toEqual({ ...file.review, hashes: null });
@@ -509,7 +509,7 @@ describe('moving the files of a folder', () => {
       const report = await move(before);
       const why = 'its heights were left, 0.4 m too high over the points';
       expect(report).toMatchObject({ files: 1, carried: 0, reviewAgain: [{ file: NAME, why }] });
-      expect(record().b14).toMatchObject({ review: 'lapsed', heightsLeft: expect.any(String) });
+      expect(record().b14).toMatchObject({ review: 'stale', heightsLeft: expect.any(String) });
       expect(record().b14).not.toHaveProperty('pending');
       const left = read(NAME);
       expect(isReviewed(left, await now(left))).toBe(false);
@@ -536,7 +536,7 @@ describe('moving the files of a folder', () => {
         const raised = read(NAME);
         expect(topOf(raised)).toBe(20.4);
         expect(isReviewed(raised, await now(raised))).toBe(false);
-        expect(record().b14).toMatchObject({ review: 'lapsed', heightsMovedM: 0.4 });
+        expect(record().b14).toMatchObject({ review: 'stale', heightsMovedM: 0.4 });
       }
     );
 

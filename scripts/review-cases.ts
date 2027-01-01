@@ -96,6 +96,11 @@ export interface Cases {
   outlineFits: string[];
   /** By the photo of 2025 gone, replaced, or with a part more or less than in 2023. */
   changed: string[];
+  /**
+   * Of the lists above, those with no model any more, as the building is gone or is part of another
+   * now. They stay in their lists, since the sets are drawn from them. The study leaves them out.
+   */
+  gone: string[];
 }
 
 /**
@@ -269,11 +274,13 @@ interface Result {
 
 const soundName = (bid: string) => `sound/${bid}`;
 
-function casesOf({ sound, accepted, copies }: Cases) {
+export function casesOf({ sound, accepted, copies, gone }: Cases) {
   const slug = (what: string) => what.replaceAll(' ', '-');
   return {
     sound: sound.slice(0, STUDIED).map((bid): Case => ({ name: soundName(bid), bid })),
-    accepted: accepted.map((bid): Case => ({ name: `accepted/${bid}`, bid })),
+    accepted: accepted
+      .filter((bid) => !gone.includes(bid))
+      .map((bid): Case => ({ name: `accepted/${bid}`, bid })),
     copies: copies.map(({ bid, damage }): Case => ({
       name: `copy/${bid}-${slug(damage.what)}`,
       bid,
