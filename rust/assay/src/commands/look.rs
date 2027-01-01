@@ -13,7 +13,7 @@ pub fn run(job: &Job, building: &str, view: &View, with_today: bool) -> Result<A
     let model = model.filter(|model| !model.is_empty());
     let (cloud, _) = job.cloud(&placed, model)?;
     let today = with_today.then(|| job.today(&placed)).transpose()?;
-    let today = today.as_deref().map(|today| ("today", today));
+    let today = today.as_deref().map(|today| ("plain shape", today));
     let scene = Scene {
         bid: &placed.bid,
         angle_deg: placed.frame.angle_deg,

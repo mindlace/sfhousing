@@ -10,6 +10,8 @@ Someone who did not make a hand-made shape (`pipeline/towers/`) judges it, from 
    jev with-key -- scripts/assay review <id> --as case-01 --work <dir>
    ```
 
+   Always with `--as`: without it `review.txt` says which of the two shapes the map draws now, which could sway a reader.
+
    Hand a packet on only after exit 0. After exit 2 with a `review:` line it is whole, but its places were not asked about: run it again with the key. Any other failure leaves no packet.
 
 2. **Keep apart what tells the building**: your list of names and ids, and each packet's `review.json`, which has the ids. Move each of those to a folder of its own outside `<dir>`, `<kept>/case-01/review.json`: the verdict is written by it.
@@ -39,13 +41,13 @@ The test was made with `--as`. Without it the packet also shows the id, the buil
 | `draw`   | the comparison decides; the owner's own draws the model         |
 | `fix`    | it goes back to the modeler with its why, and is reviewed again |
 | `unsure` | someone finds what would settle it: a photo or a plan           |
-| `worse`  | today's shape stays on the map, and the model is made again     |
+| `worse`  | the plain shape stays on the map, and the model is made again   |
 
-After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is closer to the points than today's shape: [towers.md](towers.md#which-shape-is-drawn).
+After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is closer to the points than the plain shape: [towers.md](towers.md#which-shape-is-drawn).
 
 - **By whom.** A verdict is an agent's unless it is given with `--by owner`. Only the owner gives that: use it for the owner's own word and for nothing else. An agent's verdict never takes the place of an owner's that is in date.
 - **Agents' verdicts count only since the blind test**, 29 December 2026, and only from readers who were given the instructions as they were tested.
-- **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves, the owner's `draw` too: carry it over [when the ground moves](#when-the-ground-moves). An old one counts as not reviewed, but an old `worse` still keeps today's shape ([towers.md](towers.md#which-shape-is-drawn)).
+- **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves, the owner's `draw` too: carry it over [when the ground moves](#when-the-ground-moves). An old one counts as not reviewed, but an old `worse` still keeps the plain shape ([towers.md](towers.md#which-shape-is-drawn)).
 
 Shape files of a branch made before there were reviews hold scores in their place, and are refused. `npx tsx scripts/convert-reviews.ts [<dir>]` turns them: the owner's acceptance becomes `draw` by the owner, and a file that its scores kept off the map becomes `unsure`. Then `scripts/assay score --stale` measures them anew.
 
@@ -119,7 +121,7 @@ You judge hand-made models of buildings in San Francisco. For each there is a fo
 folders you are given, every picture in them and `review.txt`. Read nothing else.
 
 - `street.png`: the building from its four sides, near the ground. First the laser survey's points,
-  then the hand-made model, then today's shape, which a program made from the same points.
+  then the hand-made model, then the plain shape, which a program made from the same points.
 - `round.png`: the same from above. In it or in `street.png` a neighbour's hand-made shape may
   stand in purple.
 - `sheet.png`: maps of the heights and of where the model and the points differ, slices, two sides.
@@ -140,7 +142,7 @@ be broken by the picture's size.
 
 Then look for what no number shows:
 
-- the outline from the street, side by side with today's shape and the points;
+- the outline from the street, side by side with the plain shape and the points;
 - a wall by a neighbour, which has too few points to be measured;
 - a part that lies across a neighbour's ground;
 - a thin wall or a part past the building's end that neither the photo nor the points show;
@@ -169,7 +171,7 @@ Give one verdict:
   for another verdict.
 - `fix`: something is plainly missing, added, misplaced or of the wrong form. Say what and where.
 - `unsure`: the pictures do not settle it. Say what would.
-- `worse`: a person who knows the building would find today's shape nearer to it than the hand-made
+- `worse`: a person who knows the building would find the plain shape nearer to it than the hand-made
   one, faults and all. A model that is right in most places and wrong in one is `fix`.
 
 Being nearer to the points is no reason by itself, for or against. Write for each case its folder's
@@ -231,7 +233,7 @@ What is said of the outlines of the 8 changed ones is printed and not marked.
 
 **How an outline is changed** (`scripts/assay-outline.ts`). The assayer reads the outlines of the locked `building-outlines` and finds the file by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
 
-- **The boxes and roof fits stay as they were**, and the copy's lock says that they are of the changed outlines. So today's shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
+- **The boxes and roof fits stay as they were**, and the copy's lock says that they are of the changed outlines. So the plain shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
 - **Choose a building** that stands free, whose outline is one ring, and whose changed outline stays on the lots its file names: past them the shape has a fault and gets no packet. Look at each picture: a bridge above it, trees or a low part at that side hide the change.
 
 ### The result

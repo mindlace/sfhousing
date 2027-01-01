@@ -33,6 +33,7 @@ import { foldFile } from './fold-file.js';
 import { reviewBeside, reviewHold } from './review.js';
 import { writeVerdict, type GivenVerdict } from './review-file.js';
 import {
+  reviewDrawn,
   scoreHeld,
   staleScores,
   writeScore,
@@ -81,6 +82,8 @@ export type Ask =
     }
   | { kind: 'fold'; towersDir: string; name: string; text: string }
   | { kind: 'review-hold'; towersDir: string; name: string; text: string }
+  /** Which of the two shapes the map draws, as a packet says it. */
+  | { kind: 'review-drawn'; towersDir: string; name: string; text: string }
   | { kind: 'review-beside'; towersDir: string; name: string; text: string; names: string[] }
   | ({ kind: 'verdict-write' } & GivenVerdict)
   | { kind: 'new'; towersDir: string; bid: string; draft: Draft }
@@ -340,6 +343,8 @@ export async function answer(o: WorkerOptions, db: Duck, ask: Ask): Promise<Answ
       return fold(db, ask);
     case 'review-hold':
       return { answer: await reviewHold(o, db, ask) };
+    case 'review-drawn':
+      return { answer: { line: await reviewDrawn(await withFits(o), db, ask) } };
     case 'review-beside': {
       const made = await reviewBeside(db, ask);
       return {

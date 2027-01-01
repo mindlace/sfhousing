@@ -67,7 +67,7 @@ pub(crate) fn rounded(number: f64, digits: usize) -> f64 {
     written.parse().expect("a number as it was written")
 }
 
-/// The score: today's shape and the file's on the same points, as text and as numbers, then where
+/// The score: the plain shape and the file's on the same points, as text and as numbers, then where
 /// the file's is wrong. `cloud` is made with the model's outline, and `all` are the points it is of
 /// with the noise.
 pub fn score_report(
@@ -114,7 +114,7 @@ pub fn score_report(
         );
         (Version::of(&errors, triangles), plans)
     };
-    let (of_today, _) = told("today", today);
+    let (of_today, _) = told("plain", today);
     let of_model = model.map(|model| told("model", model));
     match (model, &of_model) {
         (Some(model), Some((_, plans))) => {

@@ -7,16 +7,13 @@ import { TODAY_WORK_CODE, unpackPieces } from '../lib/solids/today.js';
 import { pastFallback, spaceOf } from '../lib/towers/boundary.js';
 import {
   comparisonHashes,
-  describeErrors,
   describePoints,
-  drawnShape,
-  staleComparison,
   placesOf,
   type ListedPlace
 } from '../lib/towers/comparison.js';
 import { shapeMesh } from '../lib/towers/join.js';
 import { reviewHashes } from '../lib/towers/review-hashes.js';
-import { describeDrawn, isReviewed, trianglesFallback } from '../lib/towers/review.js';
+import { isReviewed } from '../lib/towers/review.js';
 import {
   parseShapeFile,
   shapeFileName,
@@ -26,11 +23,12 @@ import {
 } from '../lib/towers/shape.js';
 import { fitsFileOf, replacedBy, siteOf, sitesOf, type RawFiles } from '../lib/towers/site.js';
 import { Refused } from './buildings.js';
+import { drawnLine, drawnTold, errorsTold, staleTold } from './drawn-told.js';
 import { replaceShape } from './review-file.js';
 
 type MeasuredErrors = Omit<ShapeErrors, 'roofM'> & { roofM: number | null };
 
-/** The measures of today's shape and the file's; null for an error no point measured. */
+/** The measures of the plain shape and the file's; null for an error no point measured. */
 export interface Measured {
   points: number;
   versions: Record<'today' | 'model', MeasuredErrors>;
@@ -44,7 +42,7 @@ export interface ScoreHeld {
   others: ListedPlace[];
 }
 
-/** What tells of today's shapes, and where the plain ones are kept. */
+/** What tells of the plain shapes, and where they are kept. */
 export interface ScoreFiles extends RawFiles {
   repoRoot: string;
   /** `sharedCache().kept`, which `solids` keeps them in too; null keeps none past the ask. */
@@ -130,10 +128,22 @@ export async function staleScores(
       scores.failed.push({ name, why: hashes.problem });
       continue;
     }
-    const why = staleComparison(file, hashes);
+    const why = staleTold(file, hashes);
     if (why) scores.stale.push({ name, bid: file.bid, why });
   }
   return scores;
+}
+
+/** A packet's line that says which of the two shapes the map draws, and why. */
+export async function reviewDrawn(
+  o: ScoreFiles,
+  db: Duck,
+  { name, text }: { name: string; text: string }
+): Promise<string> {
+  const file = parseShapeFile(text, name);
+  const now = (await hashesNow(o, db, new Map([[name, file]]))).get(name)!;
+  if ('problem' in now) throw new Error(now.problem);
+  return drawnLine(file, now);
 }
 
 /** The places that the file's review lists, for a score of it. */
@@ -170,7 +180,7 @@ export async function writeScore(
   const errorsOf = (of: 'today' | 'model'): ShapeErrors => {
     const { wallM, roofM, triangles } = measured.versions[of];
     if (roofM === null) {
-      const whose = of === 'today' ? "today's" : "the model's";
+      const whose = of === 'today' ? "the plain shape's" : "the model's";
       throw new Refused(`${name}: no point measures ${whose} roofs: no score`, 1);
     }
     return { wallM, roofM, triangles };
@@ -190,13 +200,12 @@ export async function writeScore(
   const scored: ShapeFile = { ...file, comparison };
   if (!dryRun) replaceShape(towersDir, file, scored, 'scored');
 
-  const { fallback, why } = drawnShape(scored);
-  const against = [fallback, trianglesFallback(comparison.model.triangles)];
-  const said = against.filter((f) => f !== null).map((f) => `${f.fallback}: ${f.why}`);
+  const { drawn, against, why } = drawnTold({ ...file, comparison });
+  const said = against.map((f) => `${f.fallback}: ${f.why}`);
   const which = trees ? '' : `, all points count: ${whyAllCount(o, file, site)}`;
   return (
     `${shapeFileName(file)}: wall / roof error in metres on ${describePoints(comparison)}${which}; ` +
-    `${describeErrors(comparison)}; draws ${describeDrawn(said.length ? 'today' : 'model')}: ` +
+    `${errorsTold(comparison)}; draws ${drawn}: ` +
     (said.join('; ') || why)
   );
 }

@@ -1,6 +1,6 @@
 //! A review's packet: what the server found, which it hands to the client, and the text and the
 //! file for programs that the client makes of it. Nothing in either is an error of the model or of
-//! what is drawn today: whoever judged by those was often wrong.
+//! the plain shape: whoever judged by those was often wrong.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -200,6 +200,8 @@ pub struct Found {
     pub unread: Vec<String>,
     /// What there is to say of the pictures: a year without a photo.
     pub notes: Vec<String>,
+    /// Which of the two shapes the map draws, and why: none under a name.
+    pub drawn: Option<String>,
     /// The years whose photo is there.
     pub photos: Vec<u32>,
     /// Whether something on this machine was asked in Jev's place, which the client adds.
@@ -480,7 +482,8 @@ impl Found {
             "Places are in the building's own frame, in metres: +x points {angle:.0} degrees \
              anticlockwise from east, and z is over its ground. The points are of the laser \
              survey of 2023.\n\
-             street.png  the points, the model and what is drawn today, from the four sides\n\
+             street.png  the points, the model and the plain shape, which a program made from \
+             the same points, from the four sides\n\
              round.png   the same from above, and the points on the model\n\
              sheet.png   maps of the heights and of where the two are apart, slices, two sides\n"
         );
@@ -496,6 +499,9 @@ impl Found {
         }
         for note in &self.notes {
             *out += &format!("{note}\n");
+        }
+        if let (Some(drawn), None) = (&self.drawn, &self.name) {
+            *out += &format!("{drawn}\n");
         }
     }
 
@@ -887,6 +893,7 @@ mod tests {
             shared: vec![],
             unread: vec![],
             notes: vec![],
+            drawn: Some("The map draws the model: made".into()),
             photos: vec![2023],
             stand_in: false,
         }
@@ -907,6 +914,9 @@ mod tests {
             assert!(!text.contains(id), "{id}: {text}");
         }
         assert!(found().text().contains(&format!("REVIEW of {BID}\n")));
+        // which of the two is drawn could sway who judges them
+        assert!(!text.contains("map draws"), "{text}");
+        assert!(found().text().contains("\nThe map draws the model: made\n"));
         // for programs the id stays
         assert_eq!(named.data()["bid"], BID);
     }
