@@ -122,6 +122,14 @@ const TOWER_DATA = [
   'pipeline/towers/*.json'
 ];
 
+describe('a release', () => {
+  it('runs the browser tests, by the file every release changes', () => {
+    expect(triggersOf('.release-please-manifest.json')).toContain('release');
+    const step = chreode.steps.find(({ label }) => label === 'test:e2e');
+    expect(step?.when).toContain('release');
+  });
+});
+
 describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {
     const tests = filesOf(TOWER_TESTS);

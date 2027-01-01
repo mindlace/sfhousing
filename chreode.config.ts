@@ -626,9 +626,11 @@ export default defineConfig({
     { match: ['wrangler.jsonc'], triggers: ['format', 'check', 'specs:tree', 'specs:app'] },
     // This file: pipeline/test/version-paths.test.ts (in test:tree) reads its rules.
     { match: ['chreode.config.ts'], triggers: ['format', 'check', 'specs:tree'] },
+    // Every release changes it, and nothing else does: a release runs the browser tests.
+    { match: ['.release-please-manifest.json'], triggers: ['format', 'specs:tree', 'release'] },
     // Read only by the release-please workflow and by uptodate.
     {
-      match: ['.release-please-manifest.json', 'release-please-config.json', '.uptodate.json'],
+      match: ['release-please-config.json', '.uptodate.json'],
       triggers: ['format', 'specs:tree']
     },
     // The agent harness's hooks: no step runs them, prettier formats the file.
@@ -743,7 +745,7 @@ export default defineConfig({
     {
       label: 'test:e2e',
       run: 'npm run test:e2e',
-      when: ['e2e'],
+      when: ['e2e', 'release'],
       policeStderr: true,
       timeoutMs: 15 * 60_000,
       holds: [E2E_LOCK]
