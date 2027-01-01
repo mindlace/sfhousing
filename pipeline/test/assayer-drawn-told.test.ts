@@ -97,6 +97,15 @@ describe('which shape is drawn', () => {
     );
   });
 
+  it('is settled by `worse`, with no score or an old one', () => {
+    const file = fileOf(closer, { verdict: 'worse', by: 'agent', why: 'it is another building' });
+    const { hashes } = file.comparison;
+    const line =
+      'The map draws the plain shape: the review by agent of 2026-12-30: it is another building';
+    expect(drawnLine({ ...file, comparison: undefined }, hashes)).toBe(line);
+    expect(drawnLine(file, { ...hashes, today: 'd'.repeat(64) })).toBe(line);
+  });
+
   it('names both errors', () => {
     expect(errorsTold(fileOf(closer).comparison)).toBe('plain 0.500 / 0.500, model 0.100 / 0.100');
   });

@@ -2,7 +2,7 @@
 // its file, in the words of this page's readers. The rule is `drawnShape`'s, which `solids` asks too.
 // Its own words are older; they stay, as their files are in the code hash of the locked solids.
 import { describeErrors, drawnShape, staleComparison } from '../lib/towers/comparison.js';
-import { trianglesFallback, type Fallback } from '../lib/towers/review.js';
+import { reviewFallback, trianglesFallback, type Fallback } from '../lib/towers/review.js';
 import type { Comparison, ShapeFile } from '../lib/towers/shape.js';
 
 export interface DrawnTold {
@@ -38,6 +38,9 @@ export const staleTold = (file: ShapeFile, now: Comparison['hashes']): string | 
 /** The line of a packet that says which of the two the map draws: `now` is what a score is held to. */
 export function drawnLine(file: ShapeFile, now: Comparison['hashes']): string {
   const { bid, comparison } = file;
+  // no score brings back a model that its review calls worse
+  const worse = reviewFallback(file);
+  if (worse) return `The map draws the plain shape: ${worse.why}`;
   const settles = `scripts/assay score ${bid} settles it`;
   if (!comparison)
     return `Which of the two the map draws is open, as nobody has scored it: ${settles}`;

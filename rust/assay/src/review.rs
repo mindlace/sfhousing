@@ -1,6 +1,6 @@
 //! A review's packet: what the server found, which it hands to the client, and the text and the
-//! file for programs that the client makes of it. Nothing in either is an error of the model or of
-//! the plain shape: whoever judged by those was often wrong.
+//! file for programs that the client makes of it. Neither tells an error of the model or of the
+//! plain shape as a number: whoever judged by those was often wrong.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
