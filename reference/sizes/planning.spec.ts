@@ -549,6 +549,27 @@ describe('sharePlanning', () => {
           });
     });
 
+    it('makes no total of a hotel that it may be of, where hotels have no column', () => {
+      const [hotel, shops] = [{ uses: 'hotel,retail' }, { uses: 'retail' }];
+      const of = (given: Record<string, number>) =>
+        several(given, [hotel, shops]).map((b) => planningOf(b, spreads));
+      const homes = { 'floorAreaAfter:housing': 80_000 };
+      for (const part of of(homes))
+        expect(part).toMatchObject({ floor: null, isTotal: false, flags, why: 'no-floor-of-it' });
+      const withShops = { ...homes, 'floorAreaAfter:retail': 8_000 };
+      const [first, second] = of(withShops);
+      expect(first).toMatchObject({
+        ...{ floor: { byUse: { retail: 2_000 } }, isTotal: false, why: 'no-hotel-column' },
+        flags: ['planning-set-aside', 'use-without-column']
+      });
+      expect(second).toMatchObject({ floor: { byUse: { retail: 6_000 } }, isTotal: true });
+      // With a column of their own the housing is not in doubt.
+      const [whole] = of({ ...withShops, 'floorAreaAfter:hotel': 50_000 });
+      expect(whole).toMatchObject({
+        ...{ floor: { byUse: { hotel: 50_000, retail: 2_000 } }, isTotal: true, why: null }
+      });
+    });
+
     it('is shared where one names housing or states a home, and is that of a building alone', () => {
       const offices = { uses: 'office' };
       const housing = (buildings: MadeBuilding[]) =>

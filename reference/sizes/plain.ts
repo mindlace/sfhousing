@@ -72,6 +72,7 @@ export const whyText: Record<Why, string> = {
   'not-shared': 'its figure is for several buildings, and nothing tells how to share it',
   'far-from-standing': 'far from what stands, by the roll and the shape together',
   'no-homes-column': 'it has no column for the homes',
+  'no-hotel-column': 'it has no column for the hotel, and its housing may be that',
   'several-works': 'set aside: of several works, and nothing says which floor is whose',
   'floor-stays': 'set aside: of floor that stays',
   'over-its-lots': 'set aside: more than what stands on its lots could hold',
