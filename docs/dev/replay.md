@@ -814,9 +814,11 @@ The counts of sizes here that no command prints are of the sizes of key `e897fc5
   count: no field tells such a case, so others may be left. 1727 Wallace Avenue
   (`permit:202408289673`) may be one: nobody can tell what 3,850 of its 9,100 square feet are.
 - **A size by the roll goes by the year built.** A roll counts for a building the parcels built no
-  earlier than the year before its permit was filed, and those with no year. So a building is too
-  small where the roll has an old year for some of its own units, as at `permit:200504059216`: three
-  homes, of which the roll has two as of 1900.
+  earlier than the year before its permit was filed, and those with no year. It counts the older ones
+  too where all of them together hold just the homes that the permit states and one building stands
+  there. So a building is too small where the roll has an old year for some of its own units and the
+  shapes show a second building on the lot, as at `permit:200009271729`: four homes, of which the
+  roll has three as of 1900, and a corner of the house next door.
 - **Some approvals have a day that misleads.** 654 Minnesota Street may be of 2007 or 2008. 1455
   Third Street and two more (373,487 square feet) and 5M (633,500) are of several buildings, and
   count as built with the first; the low of the share built goes by the last.

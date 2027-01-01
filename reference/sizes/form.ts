@@ -137,6 +137,12 @@ export interface LotShape {
   high: number;
 }
 
+/** Square feet and homes on a roll. */
+export interface RollFloor {
+  floor: number;
+  homes: number;
+}
+
 export interface RollRun {
   lot: string;
   first: number;
@@ -145,10 +151,11 @@ export interface RollRun {
   built: number;
   builtFirst: number;
   /**
-   * The floor of the parcels by the year each was built, `0` where the roll has none; only where
-   * the run's floor is of more than one.
+   * The floor and homes of the parcels by the year each was built, `0` where the roll has none. A
+   * house or condominium with no count of homes on the roll is one here. Left out where `built`,
+   * `floor` and `homes` say the same.
    */
-  floorByYear?: Record<string, number>;
+  byYear?: Record<string, RollFloor>;
   stories: number;
   homes: number;
   parcels: number;
@@ -337,7 +344,7 @@ export const rollRunSchema: z.ZodType<RollRun> = z.strictObject({
   floor: number,
   built: z.number(),
   builtFirst: z.number(),
-  floorByYear: z.record(z.string(), number).optional(),
+  byYear: z.record(z.string(), z.strictObject({ floor: number, homes: number })).optional(),
   stories: number,
   homes: number,
   parcels: number,

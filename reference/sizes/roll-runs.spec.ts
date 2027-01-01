@@ -115,27 +115,43 @@ describe('the runs of a lot on the roll', () => {
     ]);
   });
 
-  it('gives the floor by the year built, 0 for none, only where it is of more than one', () => {
-    const old = unit({ floor: 5000, built: 1920 });
+  it('gives floor and homes by the year built, 0 for none, where the run does not say them', () => {
+    const old = unit({ floor: 5000, built: 1920, homes: 2 });
     const now = [unit({ built: 2011 }), unit({ built: 2011 })];
-    const byYear = (rows: RollRow[]) => runs({ 2012: rows })[0].floorByYear;
-    expect(byYear([old, ...now, unit({ floor: 300, built: 0 })])).toEqual({
-      0: 300,
-      1920: 5000,
-      2011: 2000
+    const blank = unit({ floor: 300, built: 0, homes: 0 });
+    const byYear = (rows: RollRow[]) => runs({ 2012: rows })[0].byYear;
+    expect(byYear([old, ...now, blank])).toEqual({
+      0: { floor: 300, homes: 0 },
+      1920: { floor: 5000, homes: 2 },
+      2011: { floor: 2000, homes: 2 }
     });
-    expect(byYear([...now, unit({ floor: 300, built: 0 })])).toEqual({ 0: 300, 2011: 2000 });
-    // a parcel with no floor is of no year
-    for (const rows of [now, [...now, unit({ floor: 0, built: 1920 })], [unit({ floor: 0 })]])
-      expect(runs({ 2012: rows })[0]).not.toHaveProperty('floorByYear');
+    // a parcel with neither floor nor a home is of no year
+    const bare = unit({ floor: 0, built: 1920, homes: 0 });
+    for (const rows of [now, [...now, bare], [bare]])
+      expect(runs({ 2012: rows })[0]).not.toHaveProperty('byYear');
+  });
+
+  it('counts a home for each condominium or house that the roll gives none', () => {
+    const condo = unit({ built: 2011, homes: 0, useCode: 'SRES' });
+    const rest = [unit({ homes: 0, useCode: 'COMR' }), unit({ homes: 0, useCode: 'MRES' })];
+    const [r] = runs({ 2012: [condo, condo, { ...condo, floor: 0, built: 0 }, ...rest] });
+    expect(r.byYear).toEqual({
+      0: { floor: 0, homes: 1 },
+      1990: { floor: 2000, homes: 0 },
+      2011: { floor: 2000, homes: 2 }
+    });
+    // what the roll itself says stays beside it, and a count of its own is taken as it is
+    expect(r.homes).toBe(0);
+    expect(runs({ 2012: [condo] })[0].byYear).toEqual({ 2011: { floor: 1000, homes: 1 } });
+    expect(runs({ 2012: [{ ...condo, homes: 3 }] })[0]).not.toHaveProperty('byYear');
   });
 
   it('starts a new run when floor goes from one year built to another', () => {
     const [less, more] = [unit({ built: 1920 }), unit({ built: 1920, floor: 2000 })];
     const r = runs({ 2010: [less, unit({ floor: 2000 })], 2011: [more, unit()] });
-    expect(r.map((x) => [x.first, x.floor, x.floorByYear])).toEqual([
-      [2010, 3000, { 1920: 1000, 1990: 2000 }],
-      [2011, 3000, { 1920: 2000, 1990: 1000 }]
+    expect(r.map((x) => [x.first, x.floor, x.byYear])).toEqual([
+      [2010, 3000, { 1920: { floor: 1000, homes: 1 }, 1990: { floor: 2000, homes: 1 } }],
+      [2011, 3000, { 1920: { floor: 2000, homes: 1 }, 1990: { floor: 1000, homes: 1 } }]
     ]);
   });
 

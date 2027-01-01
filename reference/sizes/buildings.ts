@@ -22,7 +22,6 @@ import {
   classOf,
   columnsOf,
   figureOf,
-  firstRollWith,
   holdersOf,
   isAgreed,
   isTooLow,
@@ -30,6 +29,7 @@ import {
   partOf,
   readSources,
   rollOfFinished,
+  rollsWith,
   shapeAmong,
   shownWith,
   type SizeSources
@@ -144,14 +144,16 @@ export function buildingInputs(
 
   const rollOf = (key: string, s: ThingSummary): number | null => {
     if (!alone(key)) return null;
-    if (stateOf(s) === 'delivered') return rollOfFinished(from.rolls, s);
+    if (stateOf(s) === 'delivered') return rollOfFinished(from, s);
     const day = filedOn(s, 'permit-filed');
     const filed = day === null ? null : yearIn(day);
     if (filed === null) return null;
-    // It has to show an open one standing: a year built no earlier than the filing itself. Where an
-    // older building stands there too, nothing says that the newer floor is this permit's.
-    const roll = firstRollWith(from.rolls, lotsOf(s), filed, filed + 1);
-    return roll && roll.older === 0 ? roll.floor : null;
+    // It has to show an open one standing: a year built no earlier than the filing itself. While an
+    // older building stands there too, nothing says that the newer floor is this permit's; nor does
+    // the first roll without it, where that lists other new floor than the first with this one.
+    const shown = [...rollsWith(from.rolls, lotsOf(s), filed, filed + 1)];
+    const without = shown.find(({ older }) => older.floor === 0);
+    return without && without.own.floor === shown[0].own.floor ? without.own.floor : null;
   };
 
   const out = new Map<string, BuildingInputs>();

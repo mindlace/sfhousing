@@ -3,7 +3,7 @@ import { canonicalJson, rawPath, type LockEntry } from '../../pipeline/lib/lock'
 import { CannotRun } from '../lib/cannot-run';
 import { csvCannotRun, streamCsv } from '../lib/csv';
 import { mapLot, type LotFile } from '../lots/map';
-import type { RollRun } from './form';
+import type { RollFloor, RollRun } from './form';
 
 /** One parcel on one year's roll. */
 export interface RollRow {
@@ -45,20 +45,41 @@ function rowsOnce(years: LotYears): [year: number, rows: RollRow[]][] {
   });
 }
 
+/** The use code of a house or a condominium; of most of these the roll has no count of homes. */
+const ONE_HOME = 'SRES';
+const homesIn = (r: RollRow): number => r.homes || (r.useCode === ONE_HOME ? 1 : 0);
+
+/** The floor and homes by year built; a parcel with neither is of no year. */
+function yearsOf(rows: RollRow[]): Record<string, RollFloor> {
+  const out: Record<string, RollFloor> = {};
+  for (const r of rows) {
+    const homes = homesIn(r);
+    if (r.floor === 0 && homes === 0) continue;
+    const held = (out[r.built] ??= { floor: 0, homes: 0 });
+    held.floor += r.floor;
+    held.homes += homes;
+  }
+  return out;
+}
+
 function sumOf(rows: RollRow[]): LotYear {
-  const withFloor = rows.filter((r) => r.floor > 0);
-  const years = withFloor.filter((r) => r.built > 0).map((r) => r.built);
-  const floorByYear: Record<string, number> = {};
-  for (const r of withFloor) floorByYear[r.built] = (floorByYear[r.built] ?? 0) + r.floor;
+  const years = rows.filter((r) => r.floor > 0 && r.built > 0).map((r) => r.built);
   const useCodes: Record<string, number> = {};
   for (const r of rows) useCodes[r.useCode] = (useCodes[r.useCode] ?? 0) + r.floor;
+  const floor = rows.reduce((sum, r) => sum + r.floor, 0);
+  const homes = rows.reduce((sum, r) => sum + r.homes, 0);
+  const built = Math.max(0, ...years);
+  const byYear = yearsOf(rows);
+  const isSaid = Object.entries(byYear).every(
+    ([year, of]) => Number(year) === built && of.floor === floor && of.homes === homes
+  );
   return {
-    floor: rows.reduce((sum, r) => sum + r.floor, 0),
-    built: Math.max(0, ...years),
+    floor,
+    built,
     builtFirst: years.length > 0 ? Math.min(...years) : 0,
-    ...(Object.keys(floorByYear).length > 1 && { floorByYear }),
+    ...(!isSaid && { byYear }),
     stories: Math.max(...rows.map((r) => r.stories)),
-    homes: rows.reduce((sum, r) => sum + r.homes, 0),
+    homes,
     parcels: rows.length,
     useCodes
   };

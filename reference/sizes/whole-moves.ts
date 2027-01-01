@@ -4,7 +4,7 @@ import type { Use } from '../lib/uses';
 import { totalOf } from './buildings';
 import { yearIn } from './common';
 import { filedOn } from './days';
-import { buildingsShown, floorOf, idsOfColumns, isFloor, runsBefore } from './demolitions';
+import { floorOf, idsOfColumns, isFloor, runsBefore } from './demolitions';
 import { onceEach } from './figures';
 import type { Amount, RollRun, Spreads } from './form';
 import {
@@ -24,6 +24,7 @@ import type { Why } from './looked';
 import type { BuildingInputs } from './planning';
 import { amountFrom, SQUARE_FEET } from './range';
 import {
+  buildingsShown,
   classOf,
   columnsOf,
   figureOf,

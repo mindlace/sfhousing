@@ -14,7 +14,7 @@ import { dayOf, filedOn } from './days';
 import { readEnergy, type EnergyFloor } from './energy';
 import { eachOnce, readRolls, readShapes, rollAt } from './extract';
 import { areaFigures, onceEach, relationOf, roleOf, statedFigures } from './figures';
-import type { Band, RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
+import type { Band, RollFloor, RollRun, ShapePiece, SizeClass, Spread, Spreads } from './form';
 import { readHistory, readRecords, type History } from './inputs';
 import { REACH, SQUARE_FEET } from './range';
 import { readSizesTable } from './rules';
@@ -303,48 +303,64 @@ export function lastRolled(
   return null;
 }
 
-/**
- * The first roll after the completion that shows the new building: one with a year built no earlier
- * than the year before the filing. `floor` is that of the parcels of such a year and of those with
- * none, `older` that of the rest, which stood before.
- */
-export function firstRollWith(
-  rolls: SizeSources['rolls'],
-  lots: string[],
-  completed: number,
-  filed: number
-): { floor: number; older: number } | null {
-  const isOlder = (built: number): boolean => built > 0 && built < filed - 1;
-  for (let year = completed + 1; year <= lastRoll(rolls, lots); year++) {
-    const roll = rollOf(rolls, lots, year);
-    if (!roll || roll.built < filed - 1) continue;
-    const older = sum(
-      lots
-        .flatMap((lot) => rollAt(rolls.get(lot) ?? [], year) ?? [])
-        .flatMap((r) => Object.entries(r.floorByYear ?? { [r.built]: r.floor }))
-        .map(([built, floor]) => (isOlder(Number(built)) ? floor : 0))
-    );
-    return { floor: roll.floor - older, older };
-  }
-  return null;
+/** What a roll that shows a new building lists on its lots. */
+export interface ShownRoll {
+  /** Of the parcels of a fitting year, and of those with no year. */
+  own: RollFloor;
+  /** Of the rest, which stood before by their year. */
+  older: RollFloor;
 }
 
 /**
- * The floor built with a building by the first roll that shows it (`firstRollWith`). It says
- * nothing of a building that is not alone on its lots.
+ * The rolls after the completion that show the new building, in order: those with a year built no
+ * earlier than the year before the filing.
  */
-export const rollAfter = (
+export function* rollsWith(
   rolls: SizeSources['rolls'],
   lots: string[],
   completed: number,
   filed: number
-): number | null => firstRollWith(rolls, lots, completed, filed)?.floor ?? null;
+): Generator<ShownRoll> {
+  for (let year = completed + 1; year <= lastRoll(rolls, lots); year++) {
+    const roll = rollOf(rolls, lots, year);
+    if (!roll || roll.built < filed - 1) continue;
+    const shown: ShownRoll = { own: { floor: 0, homes: 0 }, older: { floor: 0, homes: 0 } };
+    for (const run of lots.flatMap((lot) => rollAt(rolls.get(lot) ?? [], year) ?? []))
+      for (const [built, of] of Object.entries(run.byYear ?? { [run.built]: run })) {
+        const to = Number(built) > 0 && Number(built) < filed - 1 ? shown.older : shown.own;
+        to.floor += of.floor;
+        to.homes += of.homes;
+      }
+    yield shown;
+  }
+}
 
-/** `rollAfter` of a finished building; null where no source gives its days. */
-export function rollOfFinished(rolls: SizeSources['rolls'], s: ThingSummary): number | null {
+export const firstRollWith = (...of: Parameters<typeof rollsWith>): ShownRoll | null =>
+  rollsWith(...of).find(() => true) ?? null;
+
+/**
+ * The floor of a finished building by the first roll that shows it: of the parcels built with it.
+ * Or of all of them, where the roll has an old year for some of its own units: where those built
+ * with it hold fewer homes than the permit states, all together hold just as many, and one building
+ * stands there. Then no home on the lots is another building's. Null where no source gives its
+ * days. It says nothing of a building that is not alone on its lots.
+ */
+export function rollOfFinished(
+  { rolls, shapes }: Pick<SizeSources, 'rolls' | 'shapes'>,
+  s: ThingSummary
+): number | null {
   const [completed, filed] = [completedOn(s), filedOn(s, 'permit-filed')];
   if (completed === null || filed === null) return null;
-  return rollAfter(rolls, lotsOf(s), yearIn(completed), yearIn(filed));
+  const lots = lotsOf(s);
+  const shown = firstRollWith(rolls, lots, yearIn(completed), yearIn(filed));
+  if (shown === null) return null;
+  const { own, older } = shown;
+  const homes = figureOf(s, 'homesPermitted') ?? 0;
+  const isAllOfIt =
+    own.homes < homes &&
+    own.homes + older.homes === homes &&
+    buildingsShown(shapes, lots, isFlown(completed)) === 1;
+  return isAllOfIt ? own.floor + older.floor : own.floor;
 }
 
 /** The floor of the first roll after a work's completion, less that of the last before it. */
@@ -410,6 +426,21 @@ export const isFlown = (completed: string | null): boolean =>
 /** The pieces on the lots that were there at the flight, or those built after it. */
 const piecesOf = (shapes: SizeSources['shapes'], lots: string[], flown: boolean): ShapePiece[] =>
   eachOnce(lots.flatMap((lot) => shapes.get(lot) ?? [])).filter((p) => p.afterFlight !== flown);
+
+/**
+ * How many buildings the lots hold: of those that the flight of 2023 shows, or of those built after
+ * it. A strip or a shed's corner is none.
+ */
+export const buildingsShown = (
+  shapes: SizeSources['shapes'],
+  lots: string[],
+  flown = true
+): number =>
+  new Set(
+    piecesOf(shapes, lots, flown)
+      .filter((p) => footprintOf(p.footprint) !== null)
+      .map((p) => p.building)
+  ).size;
 
 /**
  * What the shapes say of a building on its lots. One finished by the end of 2022 was flown over;
@@ -536,7 +567,7 @@ function readBuilding(from: SizeSources, s: ThingSummary): Omit<Clean, 'thing' |
   const { volume, footprintStories, drawnVolume } = shapeAmong(from, s);
   return {
     class: classOf(listOf(s.thing.values.usesAfter)),
-    roll: rollOfFinished(from.rolls, s),
+    roll: rollOfFinished(from, s),
     volume,
     footprintStories,
     drawnVolume
@@ -629,7 +660,7 @@ export function lotSharedOf(from: SizeSources): LotShared[] {
         ...{ thing: key, planning, volume, summary: s, cost: from.costs.get(key) ?? null },
         class: classOf(listOf(s.thing.values.usesAfter)),
         // The shape is of all that stands on the lots, so the roll is too.
-        roll: roll === null ? null : (roll.floor + roll.older) * part,
+        roll: roll === null ? null : (roll.own.floor + roll.older.floor) * part,
         perHome: homes >= MANY_HOMES && housing >= LEAST_COLUMN ? housing / homes : null
       }
     ];
