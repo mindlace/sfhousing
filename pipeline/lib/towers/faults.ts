@@ -12,7 +12,7 @@ import { fewOf, NAMED, oneFault, placeOf, type Fault } from './check.js';
 import { facesOf } from './join.js';
 import { modelBuilding, modelFit, modelLngLat, ringsOnGrid } from './pieces.js';
 import type { ShapeFile } from './shape.js';
-import type { TowerSite } from './site.js';
+import { replacedBy, type TowerSite } from './site.js';
 import type { LocalMesh, NamedMesh } from './solids.js';
 import {
   againstFaces,
@@ -148,7 +148,8 @@ export async function onLots(db: Duck, file: ShapeFile, mesh: LocalMesh, site: T
     footprint,
     ...neighbours.map((n) => n.rings)
   ]);
-  const lots = await lotsOf(db, file.bid, file.bid);
+  const bids = [file.bid, ...replacedBy(file)].sort();
+  const lots = await lotsOf(db, bids[0], bids[bids.length - 1], bids);
   const whole = modelFit(mesh, await modelLngLat(db, mesh, file.frame));
   const cutter = await createCutter();
   /** The pieces before they are rounded; the whole model on one lot. */
@@ -217,7 +218,7 @@ function intoFrame(mesh: LocalMesh, fit: LocalFit, unit: number): (at: Corner) =
 
 /**
  * What is wrong with the pieces the map would draw, once cut by lot and rounded to its grid. `lots`
- * are the file's own.
+ * are the file's own and those in its `alsoOn`.
  */
 export function pieceFaults(
   lots: readonly string[],

@@ -745,6 +745,10 @@ export function formatShapeFile(file: ShapeFile): string {
   return `{\n${lines.join(',\n')}\n}\n`;
 }
 
+/** The lots that only buildings the file replaces stand on, by what the file says. */
+export const lotsOfReplaced = ({ replaces = [] }: Pick<ShapeFile, 'replaces'>): string[] =>
+  [...new Set(replaces.flatMap(({ alsoOn = [] }) => alsoOn))].sort();
+
 /** What tells which buildings a file draws. */
 export type DrawnBy = Pick<ShapeFile, 'bid' | 'lots' | 'replaces'>;
 

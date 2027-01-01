@@ -697,7 +697,8 @@ async function towersOverLimit(db: Duck, buildings: string, pieces: string): Pro
   return countOf(
     db,
     `SELECT count(*) AS n FROM (
-       SELECT bid FROM ${buildings} b JOIN ${pieces} p USING (bid) WHERE b.method = 'modelled'
+       SELECT bid FROM ${buildings} b JOIN ${pieces} p USING (bid)
+       WHERE 'modelled' IN (b.method, p.method)
        GROUP BY bid
        HAVING greatest(any_value(b.triangles), max(p.triangles)) > ${TOWER_TRIANGLES})`
   );
@@ -710,8 +711,10 @@ async function solidsCounts(
 ): Promise<Record<string, number>> {
   const buildings = `read_parquet(${q(files.buildings)})`;
   const pieces = `read_parquet(${q(files.pieces)})`;
-  // a replaced building keeps the method it had, and is counted as replaced alone, as `solids` does
-  const replaced = `(SELECT bid FROM ${pieces} WHERE replaced)`;
+  // a replaced building keeps the method it had, and is counted as replaced alone, as `solids` does,
+  // also where its rows draw parts of the model
+  const replaced = `(SELECT bid FROM ${pieces} p JOIN ${buildings} b USING (bid)
+    WHERE p.replaced OR (p.method = 'modelled' AND b.method <> 'modelled'))`;
   const counts: Record<string, number> = {
     'solids.buildings': await countOf(db, `SELECT count(*) AS n FROM ${buildings}`),
     'solids.buildings.prisms': await countOf(
@@ -732,7 +735,8 @@ async function solidsCounts(
     'solids.buildings.fit_fell_back': await countOf(
       db,
       `SELECT count(*) AS n FROM ${buildings} WHERE method = 'fitted' AND bid NOT IN
-         (SELECT bid FROM ${pieces} WHERE method = 'fitted' AND fit_fallback IS NULL)`
+         (SELECT bid FROM ${pieces} WHERE method = 'fitted' AND fit_fallback IS NULL)
+       AND bid NOT IN ${replaced}`
     ),
     'solids.buildings.modelled': await countOf(
       db,
@@ -1125,9 +1129,12 @@ export async function writeMeshTiles(a: {
   );
   const farCheck = checkFarTiles(farTiles, farRows, drawnLots);
   const towers = await rowsWhere(`method = 'modelled'`);
-  counts['mesh_tiles.towers'] = new Set(
-    towers.filter((p) => p.triangles > 0).map((p) => p.bid)
-  ).size;
+  counts['mesh_tiles.towers'] = await countOf(
+    db,
+    `SELECT count(DISTINCT bid) AS n
+     FROM ${pieces} p JOIN read_parquet(${q(files.buildings)}) b USING (bid)
+     WHERE b.method = 'modelled' AND p.triangles > 0`
+  );
   counts['mesh_tiles.towers.not_whole'] = towersNotWhole([...towerTiles, ...farTiles], towers);
   counts['mesh_tiles.far.lots'] = towerLots(farRows).size;
   counts['mesh_tiles.far.tiles'] = farTiles.length;

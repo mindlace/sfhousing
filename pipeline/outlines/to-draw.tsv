@@ -97,7 +97,7 @@ draw	b11d379a-1d1d-4ccf-80d7-99f5fa147601	4288003	-122.394095,37.750909	42	0		Th
 draw	d783e6c0-0120-4b71-99bb-a901ace6e5ca	3518001	-122.413089,37.774409	42	0		The east strip of its roof is missing (x 7.6 to 9.3, y -28 to 13.9)
 draw	db01da09-3b48-4560-9d3a-a9a87394f73a		-122.427394,37.778070	41	0		Both outlines stand 3 to 4 m off
 draw	d57c3729-196b-4d11-a4f4-3ea57ffce725	4020001	-122.412249,37.761193	0	40		East edge 0.8 m past the wall; one of three readers says it fits
-draw	6e4b6d62-4675-419e-803d-5936426ded58	7281006	-122.505128,37.733694	38	0		2 m too far in on the north, 19 m long (y 24.3 to 26.2); may be an open porch. The area is from those lengths
+draw	6e4b6d62-4675-419e-803d-5936426ded58	7281006	-122.505128,37.733694	38	0		2 m too far in on the north, 19 m long (y 24.3 to 26.2); may be an open porch. The area is from those lengths. A small lean-to on the west is outside (x -10 to -7, y 0 to 4)
 draw	df867d70-69b7-45e6-ab55-e46e8eac7b5f	3950039	-122.396579,37.765382	0	38		Parking yard in the north-east corner, 5.5 by 8 m
 draw	48ad98fe-2955-48ad-b435-ced269d332dc	2540009	-122.473599,37.736273	37	0		The south-east wing goes on 3 m, in neither source
 draw	bf78db3d-a2df-4c4b-8910-19b13305b2e5	6309B006	-122.406001,37.708492	13	20		Two sheds of the neighbours in the west; the lean-to in the south-west corner is 2.5 m outside
@@ -116,7 +116,7 @@ draw	640f58b5-06e8-41eb-b32d-af9bab281848	3737042	-122.394504,37.787744				120 m
 draw	7a20d8d5-dc9b-4069-a436-e607cdabb64e	3179010	-122.451513,37.723922				The photo of 2025 shows another building in its place
 draw	cba99e53-5637-4956-bd71-cb4f556defc4		-122.403455,37.790641				An open grid; takes in a strip of the 22 m building south-west of it; not measured
 draw	cbad2bd6-9ec5-4b6d-943c-daacd9b305cf	0244001	-122.410021,37.792447				98 m2 wrong after its move: 1.7 to 1.9 m outside the main block's walls in the west and at the corner bays
-draw	d77f9066-bc97-45da-9508-fa6bd3cb5dd9	3765023	-122.392367,37.786095				195 m2 wrong after its move: 2.3 m of open ground at the street end of the north-east tower (x 24 to 44, wall at y 35.7)
+draw	d77f9066-bc97-45da-9508-fa6bd3cb5dd9	3765023	-122.392367,37.786095				195 m2 wrong after its move: 2.3 m of open ground at the street end of the north-east tower (x 24 to 44, wall at y 35.7). It also stops 2 m short of the front bays (x -24 to 15, y 31.5 to 33.5)
 draw	f39d0b9a-8e4e-4994-a1cc-fcccea3843d5	6512027	-122.423664,37.751674				The west block's south-east corner is 1.5 m outside it (y -24 to -13)
 draw	f9eb9177-73c0-4e6f-9f52-cf4b44a94286		-122.460806,37.798854				Pavilion of c31b1396, 2.5 m too far west; counted there
 join	b8447594-b6ac-4c2c-bc5b-361154fa6767	9900031H	-122.404580,37.807898	195	170	city-0004928	City piece 0004928 is the west half of the same bulkhead; roofs missing in the south; takes in open apron in the east (y 105 to 122 and -34 to -23)
@@ -144,3 +144,8 @@ missing		5896062	-122.421651,37.729026				House
 missing		6243009	-122.414495,37.714723				House
 missing		7107063	-122.458028,37.713463				House
 missing		7114056	-122.461968,37.712874				House
+draw	c77e04b5-003f-45c2-a63f-2940542848d6	3735013	-122.398555,37.784602				Front bay about 7 m outside (x 14 to 37, y -26 to -19), and the rear block's east end about 4.5 m (x 37 to 41.5, y -5 to 19)
+draw	d1bebdcb-ea1e-4b79-9ff1-5094b8e0fd9f	4175028	-122.381881,37.756250				Takes in two ducts of 2023, 14 m long (x -12 to -5 and 5 to 11, y -29 to -15); the west one is gone in 2025, the east one seems gone too
+draw	652e44da-ac1c-49d2-b424-6d1a3c996e0d	5201001	-122.388907,37.746483				Follows the eaves, 2 to 2.5 m outside the walls on both long sides; on the south a strip of open paving too (x -1 to 11, y -9.5 to -8)
+draw	7047c9d2-9b0c-4cf6-95bf-4f6665216ae2	1355001	-122.459808,37.787354				Takes in a sidewalk canopy of 2023 that is gone in 2025 (x 27.8 to 32.5, y -21.3 to -18.3); a reader calls the outline right
+draw	db06fba4-ffc6-41af-8d4b-0329aeed14a9	8722003	-122.391250,37.767373				The low north-west block goes on 2 m west of the outline (x -28.2 to -26.2, y 12.5 to 26); on the north and east it follows the roof, 1 m outside the walls. The stairs to 4231df9d are in neither outline
