@@ -319,9 +319,16 @@ export default defineConfig({
     // branch adds to tests. Reads the diff only, so it runs first: a failure costs seconds.
     timingStep({ when: ['unit', 'e2e', 'pipeline', 'towers'] }),
     { label: 'dataset', run: 'npx tsx scripts/dataset-version.ts --check', when: ['dataset'] },
-    { label: 'format', run: 'npx prettier --check .', when: ['format'], supersededBy: ['lint'] },
-    { label: 'lint', run: 'npm run lint', when: ['lint'] },
-    { label: 'check', run: 'npm run check', when: ['check'] },
+    // `rerun: false`: these give the same answer every time, so a failure is not run again.
+    {
+      label: 'format',
+      run: 'npx prettier --check .',
+      when: ['format'],
+      supersededBy: ['lint'],
+      rerun: false
+    },
+    { label: 'lint', run: 'npm run lint', when: ['lint'], rerun: false },
+    { label: 'check', run: 'npm run check', when: ['check'], rerun: false },
     // The committed groups are what `group` gives from the committed inputs (about half a minute).
     {
       label: 'reference:group',
@@ -371,7 +378,7 @@ export default defineConfig({
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
     // The ceiling also allows for a small core allowance, as little as one Playwright worker.
     { ...burnInStep({ when: ['unit', 'e2e'], timeoutMs: 40 * 60_000 }), holds: [E2E_LOCK] },
-    { label: 'lint:workflows', run: 'npm run lint:workflows', when: ['workflows'] }
+    { label: 'lint:workflows', run: 'npm run lint:workflows', when: ['workflows'], rerun: false }
   ],
   // Retried-then-passed tests become `flake` issues; the third occurrence fails signoff.
   flakes: {},
