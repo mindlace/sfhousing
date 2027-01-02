@@ -14,7 +14,7 @@ import { ORIGIN_SIM } from '../src/lib/sim/world/types';
 import { STAGE_ORDER } from '../src/lib/timelapse/types';
 import { DEFAULT_POLICY4 } from '../src/lib/timeline/policy4';
 import { openEngine } from './lib/engine-runner';
-import { partsSeries, type AuditRun } from './lib/effect-audit';
+import { monthName, partsSeries, type AuditRun } from './lib/effect-audit';
 import {
   FINISHED_LIMITS,
   auditDocuments,
@@ -36,12 +36,28 @@ const FILL_HOOK_MS = 600_000;
 
 let memo: Promise<{ worlds: Worlds; gathered: Gathered }> | null = null;
 
-/** One `openWorlds` and one `gatherRuns` on fixture-0, shared by the file. */
+/**
+ * One `openWorlds` and one `gatherRuns` on fixture-0 without the map's files, shared by the file:
+ * every run in it is made where the map's files cannot be read.
+ */
 function fixtureGathered(): Promise<{ worlds: Worlds; gathered: Gathered }> {
   memo ??= (async () => {
-    const worlds = await openWorlds(FIXTURE);
-    const gathered = await gatherRuns(worlds, { dir: FIXTURE });
-    return { worlds, gathered };
+    const dir = mkdtempSync(join(tmpdir(), 'sfh-simulation-only-'));
+    try {
+      for (const name of [
+        'manifest.json',
+        'neighborhoods.geojson',
+        'transit.json',
+        'parcels',
+        'scenarios'
+      ])
+        cpSync(join(FIXTURE, name), join(dir, name), { recursive: true });
+      const worlds = await openWorlds(dir);
+      const gathered = await gatherRuns(worlds, { dir });
+      return { worlds, gathered };
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
   })();
   return memo;
 }
@@ -134,23 +150,18 @@ describe('gatherRuns on fixture-0', () => {
   );
 
   // What a map change leaves as it was: the checks' worlds and engine read no file of the map's.
+  // The gathering was made without them; the whole fixture gives the same comparison and plan
+  // effect here, and the same drops in the next test.
   it(
-    "gives the same runs on a folder without the map's files",
+    "gives the same run on the whole fixture as without the map's files",
     async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'sfh-simulation-only-'));
-      for (const name of [
-        'manifest.json',
-        'neighborhoods.geojson',
-        'transit.json',
-        'parcels',
-        'scenarios'
-      ])
-        cpSync(join(FIXTURE, name), join(dir, name), { recursive: true });
       const { gathered } = await fixtureGathered();
-      const alone = await gatherRuns(await openWorlds(dir), { dir });
-      rmSync(dir, { recursive: true });
-      expect(alone.runs).toEqual(gathered.runs);
-      expect(alone.planEffect2045).toBe(gathered.planEffect2045);
+      const whole = await openWorlds(FIXTURE);
+      const law = whole.run(DEFAULT_POLICY4, { series: true, money: true });
+      expect(auditRunOf(law, whole)).toEqual(gathered.runs.comparison);
+      const pre = whole.run(DEFAULT_POLICY4, { series: true, base: 'preFzp' });
+      const at = law.months.findIndex((m) => monthName(m) === '2045-12');
+      expect(law.rows[at].completedNet - pre.rows[at].completedNet).toBe(gathered.planEffect2045);
     },
     FILL_HOOK_MS
   );

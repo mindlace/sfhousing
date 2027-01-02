@@ -1660,6 +1660,24 @@ describe('the reveal interface', () => {
     await expect.element(toggle('Zoning')).toHaveAttribute('aria-expanded', 'false');
   });
 
+  /** Whether `done` has resolved by the next frame. */
+  const resolved = (done: Promise<void>) =>
+    Promise.race([
+      done.then(() => true),
+      new Promise<boolean>((r) => requestAnimationFrame(() => r(false)))
+    ]);
+  /**
+   * Ends the running animations one by one, the shortest first as they would end by themselves:
+   * the flash is not waited out, and `done` must wait for the last.
+   */
+  const finishInTurn = async (done: Promise<void>) => {
+    const end = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+    for (const a of document.getAnimations().sort((a, b) => end(a) - end(b))) {
+      expect(await resolved(done)).toBe(false);
+      a.finish();
+    }
+  };
+
   it('flashRow resolves when its animations finish', async () => {
     const { view } = await setup({ policy: revealDoc, limits: round1 });
     await timelineOf(view).revealRow('zoning', 'transit-rail', 'instant');
@@ -1668,6 +1686,7 @@ describe('the reveal interface', () => {
     const done = timelineOf(view).flashRow('zoning', 'transit-rail');
     // The label's and the lane's flash, and the New pill's pop.
     expect(document.getAnimations().length).toBeGreaterThanOrEqual(3);
+    await finishInTurn(done);
     await done;
     expect(document.getAnimations().length).toBe(0);
   });
@@ -1687,7 +1706,7 @@ describe('the reveal interface', () => {
     const flashing = getComputedStyle(label).backgroundColor;
     expect(flashing).not.toBe('rgba(0, 0, 0, 0)');
     expect(flashing).not.toBe(resting);
-    flash.finish();
+    for (const a of document.getAnimations()) a.finish();
     await done;
   });
 
@@ -1699,6 +1718,7 @@ describe('the reveal interface', () => {
     const targets = document.getAnimations().map((a) => (a.effect as KeyframeEffect).target);
     expect(targets).toContain(kindLine('zoning').element().querySelector('.lab'));
     expect(targets).toContain(kindLine('zoning').getByTestId('tl-new-count').element());
+    await finishInTurn(done);
     await done;
     expect(document.getAnimations().length).toBe(0);
   });
