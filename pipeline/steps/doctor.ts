@@ -141,9 +141,9 @@ export async function doctor(
   const major = Number(/^v?(\d+)/.exec(nodeVersion)?.[1] ?? 0);
   checks.push({
     name: 'node',
-    ok: major >= 22,
+    ok: major >= 26,
     found: nodeVersion,
-    hint: major >= 22 ? undefined : 'install Node >=22 (see .nvmrc / engines in package.json)'
+    hint: major >= 26 ? undefined : 'install Node 26 (see .nvmrc / engines in package.json)'
   });
 
   checks.push(await tippecanoeCheck({ run, which }));

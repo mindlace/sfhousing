@@ -78,6 +78,8 @@ export default defineConfig({
           testTimeout: 15_000,
           hookTimeout: 30_000,
           maxWorkers: workers(8),
+          // Node's own localStorage: it warns when it is read, and the server has none.
+          execArgv: ['--no-experimental-webstorage'],
           sequence: { groupOrder: 1 },
           environment: 'node' as const,
           include: [...include],

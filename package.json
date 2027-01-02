@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "npm@11.3.0",
   "engines": {
-    "node": ">=22.22.1 <26",
+    "node": ">=26.13.0 <27",
     "npm": ">=11.3.0"
   },
   "scripts": {
@@ -96,7 +96,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/better-sqlite3": "^9.6.0",
     "@types/culori": "^4.0.1",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.1.2",
     "@vitest/browser-playwright": "^5.1.2",
     "better-sqlite3": "^13.2.0",
