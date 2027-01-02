@@ -1,5 +1,6 @@
-// `npm run pipeline -- checks <v>`: the three checks a dataset has to pass before it is uploaded,
-// run at the same time, and once for a simulation and the code that checks it.
+// `npm run pipeline -- checks <v>`: what a dataset has to pass before it is uploaded, run at the
+// same time: three checks of its simulation, once for a simulation and the code that checks it, and
+// the tests of every hand-made tower (tower-checks.ts), which have a record of their own.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -19,10 +20,11 @@ import { fileHashes } from '../lib/group-key';
 import { importClosure, treeReader, type ReadFile } from '../lib/import-closure';
 import { installedPackages, otherVersions } from '../lib/installed-packages';
 import { canonicalJson } from '../lib/lock';
+import { runTowerChecks } from './tower-checks';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
-/** The checks, in the order their output is printed. */
+/** The checks of the simulation, in the order their output is printed. */
 const CHECKS = [
   { name: 'record check', script: 'scripts/record-check.ts' },
   { name: 'effect audit', script: 'scripts/effect-audit.ts' },
@@ -175,12 +177,13 @@ function outcomeOf({ code, stdout }: RunResult): Outcome {
 }
 
 /**
- * Runs the three checks at once, each in a process of its own, on `<outRoot>/<version>` and prints
- * the whole output of each, one after another. Records the pass when all three exit 0; with one
- * recorded for these files and this tree's checks it runs nothing. The files, and what the
- * manifest names, have to be those of the saved simulation, before the checks and after them.
- * 1: a check did not pass; 2: one could not run, or the dataset is none that a pass can be
- * recorded for.
+ * Runs the three checks and the towers' tests at once, each in a process of its own, the three on
+ * `<outRoot>/<version>`, and prints the whole output of each, one after another. Records the pass
+ * of the three when all of them exit 0, and the towers' apart; what has a pass recorded, the three
+ * for these files and this tree's checks, is not run. The files, and what the manifest names, have
+ * to be those of the saved simulation, before the checks and after them.
+ * 1: a check or a tower did not pass; 2: one could not run, or the dataset is none that a pass can
+ * be recorded for.
  */
 export async function runChecks(a: {
   version: string;
@@ -191,6 +194,8 @@ export async function runChecks(a: {
   outRoot?: string;
   /** The folder of the builds' working files (default: the tree's `pipeline/.cache/derived`). */
   derivedRoot?: string;
+  /** Checks every tower (default: `runTowerChecks` on the same tree). */
+  towers?: () => Promise<0 | 1 | 2>;
   log?: (line: string) => void;
 }): Promise<0 | 1 | 2> {
   const { version } = a;
@@ -232,12 +237,33 @@ export async function runChecks(a: {
     log(`${before} for simulation ${simulation}, so no pass can be recorded: rebuild`);
     return 2;
   }
+  const towersSaid: string[] = [];
+  const towers =
+    a.towers ??
+    (() => runTowerChecks({ run: a.run, repoRoot, log: (line) => void towersSaid.push(line) }));
+  const three = { list, folders, simulation, version, repoRoot, run: a.run, log };
+  const ends = await Promise.all([runThree(three), towers()]);
+  for (const line of towersSaid) log(line);
+  return ends.includes(2) ? 2 : ends.includes(1) ? 1 : 0;
+}
+
+/** Runs the three checks on the files of `list` in `folders`, or nothing when they have a pass. */
+async function runThree(a: {
+  list: GroupList;
+  folders: GroupFolders;
+  simulation: string;
+  version: string;
+  repoRoot: string;
+  run: typeof run;
+  log: (line: string) => void;
+}): Promise<0 | 1 | 2> {
+  const { list, folders, simulation, version, repoRoot, log } = a;
   const files = listHash(list);
   const key = checksKey(repoRoot, simulation);
   const pass = recordedPass(key, files);
   if (pass) {
     log(
-      `the checks passed for simulation ${simulation} with this code, nothing to run ` +
+      `the three checks passed for simulation ${simulation} with this code, nothing to run ` +
         `(delete ${passFile(key)} to run them again)`
     );
     const note = otherChecksNote(pass, repoRoot);
@@ -251,7 +277,7 @@ export async function runChecks(a: {
   const ends = await Promise.all(
     CHECKS.map(async ({ script }): Promise<RunResult> => {
       try {
-        return await a.run('npx', ['tsx', script, dir], { cwd: repoRoot });
+        return await a.run('npx', ['tsx', script, folders.outDir], { cwd: repoRoot });
       } catch (e) {
         return { stdout: '', stderr: (e as Error).message, code: 2 };
       }

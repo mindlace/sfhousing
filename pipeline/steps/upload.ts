@@ -49,6 +49,7 @@ import {
 import { contentTypeFor, type R2Target } from '../lib/r2';
 import { checksFiles, checksKey, listHash, otherChecksNote, recordedPass } from './checks';
 import { differingFiles, differingResults } from './compare';
+import { towerChecksKey, towerFilesDirty, towersPassed } from './tower-checks';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const PRIVATE = 'private, no-store';
@@ -83,12 +84,13 @@ export interface UploadArgs {
   /**
    * Repo root for the dirty-tree guard: when set (and not `local`), an upload is refused while
    * files the dataset version covers have uncommitted changes: the version would match no commit.
-   * For a live version so do the files of its checks, whose pass no commit would explain.
+   * For a live version so do the files of its checks and of the towers' tests, whose pass no commit
+   * would explain.
    */
   repoRoot?: string;
   /**
    * Local R2 (fixtures, dev loads): exempt from the dirty-tree guard, the scratch refusal and the
-   * recorded pass of the checks.
+   * recorded passes of the checks and the towers.
    */
   local?: boolean;
   /** Backoff wait; injectable for tests. */
@@ -431,12 +433,19 @@ export async function upload(a: UploadArgs): Promise<number> {
       return 1;
     }
     const unexplained =
-      buildMode(v) === 'live' ? await dirtyLines(a.repoRoot, checksFiles(a.repoRoot), []) : [];
+      buildMode(v) === 'live'
+        ? [
+            ...new Set([
+              ...(await dirtyLines(a.repoRoot, checksFiles(a.repoRoot), [])),
+              ...(await towerFilesDirty(a.repoRoot))
+            ])
+          ]
+        : [];
     if (unexplained.length > 0) {
       log(
-        'refusing to upload: uncommitted changes to files of the checks, so no commit would show'
+        'refusing to upload: uncommitted changes to files of the checks or the towers, so no commit'
       );
-      log('why they passed. Commit them, then upload:');
+      log('would show why they passed. Commit them, then upload:');
       for (const d of unexplained) log(d);
       return 1;
     }
@@ -519,6 +528,11 @@ export async function upload(a: UploadArgs): Promise<number> {
           );
         const note = otherChecksNote(pass, checksRoot);
         if (note !== null) log(note);
+        if (!towersPassed(towerChecksKey(checksRoot)))
+          throw new Error(
+            'no pass of the tests of every tower is recorded on this machine for these towers, ' +
+              `this code and this lock: run npm run pipeline -- checks ${v}`
+          );
       }
     } catch (e) {
       return refuse(e);

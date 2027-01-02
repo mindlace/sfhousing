@@ -3,7 +3,7 @@ import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import chreode from '../../chreode.config';
+import chreode, { browserSteps, towerSteps } from '../../chreode.config';
 import viteConfig from '../../vite.config';
 import clientConfig from '../../vite.config.client-test';
 import {
@@ -13,10 +13,9 @@ import {
   type SpecGroup
 } from '../../vite.config.spec-groups';
 import { TOWER_TESTS } from '../../vite.config.tower-tests';
-import { importClosure } from '../lib/import-closure';
 import { keyFiles } from '../lib/version';
 import { checksFiles } from '../steps/checks';
-import { CITY_CODE_PATHS } from '../steps/towers-building';
+import { TOWER_DATA, towerCheckFiles } from '../steps/tower-check-files';
 import { runtimeModules } from './helpers/import-walk';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
@@ -64,6 +63,7 @@ describe('the files the dataset version covers', () => {
       'pipeline/lib/r2.ts',
       'pipeline/steps/checks.ts',
       'pipeline/steps/compare.ts',
+      'pipeline/steps/tower-checks.ts',
       'pipeline/steps/upload.ts',
       'pipeline/steps/verify.ts',
       'pipeline/test/version.test.ts'
@@ -114,30 +114,104 @@ describe('the files the dataset version covers', () => {
 const filesOf = (globs: readonly string[]): string[] =>
   globSync(globs, { cwd: REPO_ROOT }).filter((f) => statSync(join(REPO_ROOT, f)).isFile());
 
-/** What the tower tests read without importing it. */
-const TOWER_DATA = [
-  'pipeline/outlines/answers.tsv',
-  'pipeline/outlines/moves.tsv',
-  'pipeline/sources.lock.json',
-  'pipeline/towers/*.json'
-];
+describe('a release', () => {
+  const planned = (releasing: boolean, trigger: string) =>
+    browserSteps(releasing)
+      .filter(({ when }) => when.includes(trigger))
+      .map(({ label }) => label);
+
+  it('runs every browser test, by the file each release changes', () => {
+    expect(triggersOf('.release-please-manifest.json')).toContain('release');
+    for (const releasing of [true, false])
+      expect(planned(releasing, 'release')).toEqual(['test:e2e']);
+  });
+
+  it('runs them all for any change of the app on its branch; another branch runs the short set', () => {
+    expect(planned(true, 'e2e')).toContain('test:e2e');
+    expect(planned(false, 'e2e')).toEqual(['test:e2e:signoff']);
+    const [, short] = browserSteps(true);
+    expect(short).toMatchObject({ label: 'test:e2e:signoff', supersededBy: ['test:e2e'] });
+  });
+});
 
 describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {
     const tests = filesOf(TOWER_TESTS);
     expect(tests).toHaveLength(10);
-    const setup = 'pipeline/test/setup-cache-root.ts';
-    const modules = importClosure(REPO_ROOT, [...tests, setup]);
-    expect(modules).toContain('src/lib/solids/piece.ts');
-    const cityCode = CITY_CODE_PATHS.flatMap((path) => filesOf([path, `${path}/**`]));
-    const data = TOWER_DATA.flatMap((glob) => {
-      const files = filesOf([glob]);
-      expect(files, glob).not.toEqual([]);
-      return files;
-    });
-    const read = [...new Set([...modules, ...cityCode, ...data])];
+    const read = towerCheckFiles(REPO_ROOT);
+    expect(read).toEqual(
+      expect.arrayContaining([
+        ...tests,
+        'pipeline/test/setup-cache-root.ts',
+        'pipeline/sql/10_parcels.sql',
+        'src/lib/solids/piece.ts'
+      ])
+    );
+    for (const glob of TOWER_DATA)
+      expect(
+        read.filter((f) => matches(glob, f)),
+        glob
+      ).not.toEqual([]);
     const config = ['vite.config.ts', 'vite.config.spec-groups.ts', 'vite.config.tower-tests.ts'];
     expect([...read, ...config].filter((f) => !triggersOf(f)?.includes('towers'))).toEqual([]);
+  });
+
+  /** The tower steps that `triggers` plan, those superseded left out as chreode does. */
+  const planned = (triggers: readonly string[]): string[] => {
+    const due = chreode.steps.filter((s) => s.when.some((t) => triggers.includes(t)));
+    const labels = new Set(due.map((s) => s.label));
+    return due
+      .filter((s) => !s.supersededBy?.some((label) => labels.has(label)))
+      .map((s) => s.label)
+      .filter((label) => label.startsWith('test:towers'));
+  };
+
+  it('a change of the code that makes or checks a shape checks every tower', () => {
+    for (const file of [
+      'pipeline/lib/towers/surface.ts',
+      'pipeline/lib/solids/artifact.ts',
+      'pipeline/assayer/check.ts',
+      'pipeline/solids-config.ts',
+      'pipeline/steps/solids.ts',
+      'pipeline/steps/towers-building.ts',
+      'pipeline/test/tower-files.ts',
+      'pipeline/test/tower-sample.ts',
+      'pipeline/test/towers-fold.test.ts',
+      'src/lib/data/mesh-grid.ts',
+      'src/lib/solids/piece.ts',
+      'src/lib/solids/rings.ts',
+      'vite.config.tower-tests.ts'
+    ]) {
+      expect(filesOf([file]), file).toEqual([file]);
+      expect(triggersOf(file), file).toEqual(expect.arrayContaining(['towers', 'towers-code']));
+      expect(planned(triggersOf(file)!), file).toEqual(['test:towers']);
+    }
+  });
+
+  it('any other file they read checks a sample', () => {
+    const [shape] = filesOf(['pipeline/towers/*.json']);
+    for (const file of [shape, 'package.json', 'pipeline/sources.lock.json', 'pipeline/geom.ts']) {
+      expect(triggersOf(file), file).not.toContain('towers-code');
+      expect(planned(triggersOf(file)!), file).toEqual(['test:towers:sample']);
+    }
+  });
+
+  it('`--full`, which fires every trigger, checks every tower, once', () => {
+    expect(planned(chreode.steps.flatMap((s) => s.when))).toEqual(['test:towers']);
+  });
+
+  it('a pass counts only for the towers it was of', () => {
+    const at = (base: string, head: string) =>
+      towerSteps.map(({ run }) => run({ base, head }).replace(/\s*#.*/, ''));
+    expect(at('b1', 'h1')).toEqual([
+      'npm run pipeline -- towers',
+      'SFH_TOWERS_SAMPLE_FROM=b1 npm run test:towers'
+    ]);
+    const [full, sample] = towerSteps;
+    // A tower edited after the full step passed fires only `towers`, and the sample is superseded.
+    expect(full.run({ base: 'b1', head: 'h1' })).not.toBe(full.run({ base: 'b1', head: 'h2' }));
+    expect(sample.run({ base: 'b1', head: 'h1' })).toBe(sample.run({ base: 'b1', head: 'h2' }));
+    expect(sample.run({ base: 'b1', head: 'h1' })).not.toBe(sample.run({ base: 'b2', head: 'h1' }));
   });
 
   it('a change the towers cannot see leaves them out', () => {
@@ -150,6 +224,7 @@ describe('the tower tests, a project and a signoff step of their own', () => {
       expect(filesOf([file]), file).toEqual([file]);
       expect(triggersOf(file), file).toContain('pipeline-sim');
       expect(triggersOf(file), file).not.toContain('towers');
+      expect(planned(triggersOf(file)!), file).toEqual([]);
     }
   });
 });
@@ -211,7 +286,9 @@ const READS: Record<Group, readonly string[]> = {
     // review-cases.spec.ts.
     'pipeline/towers/*.json',
     'rust/assay/tests/answers.json',
-    'scripts/assay'
+    'scripts/assay',
+    // e2e-sets.spec.ts.
+    'e2e/*.spec.ts'
   ],
   client: SERVED_FIXTURE,
   // What it takes of pipeline/enrichment/ is read by its import commands alone, in no spec.
