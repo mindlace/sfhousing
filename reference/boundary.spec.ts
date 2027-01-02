@@ -25,7 +25,10 @@ const ARCHIVE = { file: 'reference/archive.ts', may: 'pipeline/lib/r2.ts' };
  * measured while the code that did it is the same. What the import brings in is in no made row.
  */
 const KEPT_CODE = { file: 'reference/sizes/extract.ts', may: 'pipeline/lib/kept-code.ts' };
-const EXCEPTIONS = [ARCHIVE, KEPT_CODE];
+
+/** The one file that may follow imports as the pipeline does, past reference/; no key covers it. */
+const UNCHANGED = { file: 'reference/unchanged.ts', may: 'pipeline/lib/import-closure.ts' };
+const EXCEPTIONS = [ARCHIVE, KEPT_CODE, UNCHANGED];
 
 const posix = (p: string): string => p.split(sep).join('/');
 
@@ -87,7 +90,7 @@ describe("the record's boundaries", () => {
     for (const f of PLUMBING) expect(statSync(join(repoRoot, f)).isFile()).toBe(true);
   });
 
-  it('lets the archive alone reach R2, and no key covers the archive', () => {
+  it('lets the archive alone reach R2, and no key covers it or the comparison with main', () => {
     const r2 = "import { a } from '../pipeline/" + "lib/r2'";
     expect(offending([ARCHIVE.file], r2)).toEqual([]);
     expect(offending(['reference/x.ts'], r2)).toEqual([`reference/x.ts -> ${'pipeline/lib/r2'}`]);
@@ -100,6 +103,7 @@ describe("the record's boundaries", () => {
       ...SIZES_ENTRIES
     ];
     expect(closure(repoRoot, keyed)).not.toContain(ARCHIVE.file);
+    expect(closure(repoRoot, keyed)).not.toContain(UNCHANGED.file);
   });
 
   it('lets the extract of the sizes alone hash its code as the pipeline does', () => {
