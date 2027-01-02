@@ -27,7 +27,9 @@ const ANYWHERE_FILES = [
   // The sizes as they are committed, their form and what several add up to.
   'reference/sizes/read.ts',
   'reference/sizes/form.ts',
-  'reference/sizes/range.ts'
+  'reference/sizes/range.ts',
+  // Whether what a check reads is as on main.
+  'reference/unchanged.ts'
 ];
 /** Today's engine, which only replay/today/ may import. */
 const ENGINE_DIRS = ['src', 'scripts'];

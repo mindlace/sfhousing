@@ -53,6 +53,7 @@ describe('pipeline cli', () => {
     ['all --forse', 2, '--forse'],
     ['checks', 2, 'usage: checks <datasetVersion>'],
     ['checks v --json', 2, 'usage: checks <datasetVersion>'],
+    ['towers pipeline/test/towers-fold.test.ts', 2, 'usage: towers'],
     ['boxes --probe', 1, '--probe needs building ids: --probe <bid,bid,…> or --probe @file'],
     ['ground --jobs 0', 2, '--jobs wants a positive integer'],
     ['decks --jobs x', 2, '--jobs wants a positive integer']

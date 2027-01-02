@@ -63,7 +63,7 @@ export function clientTestConfig({ perf }: { perf: boolean }) {
     test: {
       name: perf ? 'client-perf' : 'client',
       // Browser tests get one retry so a flake is recorded rather than absorbed or fatal.
-      // The server project stays at 0: pure logic must not flake.
+      // The Node groups stay at 0: pure logic must not flake.
       retry: perf ? 0 : 1,
       expect: { requireAssertions: true },
       setupFiles: ['src/test-stubs/client-setup.ts'],

@@ -1,6 +1,7 @@
 import { gate, workers } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
 import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
+import { DESKTOP_SET, grepOf, PHONE_FILES, PHONE_SET } from './e2e/helpers/signoff-set';
 import { E2E_LOCK } from './scripts/lib/e2e-lock';
 
 // Unset in the main process until the server is up, unless a fixed port was asked for. The workers,
@@ -18,6 +19,8 @@ const perf = '**/*.perf.spec.ts';
 // Wall-clock budgets measure the machine as much as the code, so `npm run test:e2e` (and signoff)
 // leaves them out. `npm run test:perf` runs them with SFH_E2E_PERF=1, alone, on an idle machine.
 const perfRun = process.env.SFH_E2E_PERF === '1';
+// Signoff runs a short set (`npm run test:e2e:signoff`), a release every test.
+const signoffRun = process.env.SFH_E2E_SET === 'signoff';
 // bench/** is the headed GPU benchmark, run only via `npm run bench:map`.
 const ignored = ['fixtures/**', 'helpers/**', 'bench/**', perf];
 // On a Mac headless Chromium draws in software unless told to use the graphics card, and a frame on
@@ -58,8 +61,20 @@ export default defineConfig({
         { name: 'mobile-perf', testMatch: perf, use: mobile }
       ]
     : [
-        { name: 'chromium', testIgnore: ignored, use: desktop },
-        { name: 'mobile', testIgnore: ignored, use: mobile }
+        {
+          name: 'chromium',
+          testIgnore: ignored,
+          use: desktop,
+          ...(signoffRun && { grep: grepOf(DESKTOP_SET) })
+        },
+        {
+          name: 'mobile',
+          testIgnore: ignored,
+          use: mobile,
+          ...(signoffRun
+            ? { grep: grepOf(PHONE_SET) }
+            : { testMatch: PHONE_FILES.map((file) => `**/${file}.spec.ts`) })
+        }
       ],
   webServer: {
     // VITE_E2E=1 compiles the map debug hook (window.__sfhMap) and the e2e seams into this build

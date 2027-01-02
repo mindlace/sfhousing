@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { solidFaults } from '../lib/towers/check.js';
-import {
-  readShapeFiles,
-  TOWERS_DIR,
-  type Point2,
-  type Point3,
-  type ShapeLevel,
-  type ShapeSolid
-} from '../lib/towers/shape.js';
+import type { Point2, Point3, ShapeLevel, ShapeSolid } from '../lib/towers/shape.js';
 import { solidMeshes } from '../lib/towers/solids.js';
 import { openEdges, trianglesOf, volume } from '../lib/towers/surface.js';
 import { levelTriangles } from './tower-meshes';
@@ -385,11 +377,5 @@ describe('solidMeshes', () => {
     expect([...corners].sort()).toEqual(expected.sort());
     expect(openEdges(m)).toBe(0);
     expect(volume(m)).toBeCloseTo(4 * length, 6);
-  });
-});
-
-describe('the committed towers', () => {
-  it.each([...readShapeFiles(TOWERS_DIR)])('%s: every solid is closed and has size', (_, f) => {
-    expect(solidFaults(solidMeshes(f.shape))).toEqual([]);
   });
 });

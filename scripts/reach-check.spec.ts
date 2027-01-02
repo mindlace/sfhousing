@@ -473,12 +473,42 @@ describe('main refuses', () => {
   });
 });
 
+/** One plain run on the fixture: what it printed, its exit, and the engine it opened and closed. */
+interface PlainRun {
+  code: number;
+  out: string[];
+  err: string[];
+  fillMs: number[];
+  closed: number;
+}
+let plain: Promise<PlainRun> | null = null;
+function plainRun(): Promise<PlainRun> {
+  plain ??= (async () => {
+    const fillMs: number[] = [];
+    let closed = 0;
+    const { io, out, err } = recorder(async (...args) => {
+      const engine = await openEngine(...args);
+      fillMs.push(engine.fillMs);
+      return {
+        ...engine,
+        close: () => {
+          engine.close();
+          closed++;
+        }
+      };
+    });
+    const code = await main([FIXTURE, '--amount', '1'], io);
+    return { code, out, err, fillMs, closed };
+  })();
+  return plain;
+}
+
 describe('main on the fixture', () => {
   it(
     'amount 1 is reached by every policy on and exits 0',
     async () => {
-      const { io, out, err } = recorder();
-      expect(await main([FIXTURE, '--amount', '1'], io)).toBe(0);
+      const { code, out, err } = await plainRun();
+      expect(code).toBe(0);
       expect(out[0]).toBe('Dataset fixture-0, outlook today-holds');
       expect(out[1]).toBe('Goal: 1 homes');
       expect(out[2]).toMatch(/^Every policy: reached [A-Z][a-z]{2} \d{4}$/);
@@ -491,12 +521,12 @@ describe('main on the fixture', () => {
   it(
     'names an outlook as the default does',
     async () => {
+      // An engine of its own: on the plain run's, it would be compared with itself.
       const named = recorder();
-      const plain = recorder();
       const a = await main([FIXTURE, '--amount', '1', '--outlook', 'today-holds'], named.io);
-      const b = await main([FIXTURE, '--amount', '1'], plain.io);
-      expect(a).toBe(b);
-      expect(named.out.slice(0, -1)).toEqual(plain.out.slice(0, -1));
+      const b = await plainRun();
+      expect(a).toBe(b.code);
+      expect(named.out.slice(0, -1)).toEqual(b.out.slice(0, -1));
       expect(named.out[0]).toBe('Dataset fixture-0, outlook today-holds');
     },
     FILL_HOOK_MS * 2
@@ -515,11 +545,12 @@ describe('main on the fixture', () => {
   );
 
   it(
-    'opens an engine the check can close',
+    'opens one engine, which the check closes',
     async () => {
-      const engine = await openEngine({ dir: FIXTURE });
-      expect(engine.fillMs).toBeGreaterThan(0);
-      engine.close();
+      const { fillMs, closed } = await plainRun();
+      expect(fillMs).toEqual([expect.any(Number)]);
+      expect(fillMs[0]).toBeGreaterThan(0);
+      expect(closed).toBe(1);
     },
     FILL_HOOK_MS
   );
