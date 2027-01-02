@@ -1,5 +1,6 @@
 import { burnInStep, defineConfig, timingStep } from '@mindlace/chreode';
 import { E2E_LOCK } from './scripts/lib/e2e-lock';
+import { currentBranch, isReleaseBranch } from './scripts/lib/release-branch';
 import {
   NODE_GROUPS,
   PIPELINE_GROUPS,
@@ -19,6 +20,29 @@ const ALL_SPECS = [...NODE_SPECS, 'specs:client'];
 const PIPELINE = ['pipeline', ...PIPELINE_GROUPS.map((g) => g.trigger)];
 
 const GROUPS: SpecGroup[] = ['tree', 'app', 'client', 'reference', 'replay', 'massing'];
+
+/**
+ * The browser tests: a short set (e2e/helpers/signoff-set.ts), and all of them on a release branch, whatever changed there: its second signoff sees only what `main`
+ * brought since the first. `--full` fires every trigger, so it runs all of them too.
+ */
+export const browserSteps = (releasing: boolean) => {
+  const common = { policeStderr: true, timeoutMs: 15 * 60_000, holds: [E2E_LOCK] };
+  return [
+    {
+      label: 'test:e2e',
+      run: 'npm run test:e2e',
+      when: releasing ? ['e2e', 'release'] : ['release'],
+      ...common
+    },
+    {
+      label: 'test:e2e:signoff',
+      run: 'npm run test:e2e:signoff',
+      when: ['e2e'],
+      supersededBy: ['test:e2e'],
+      ...common
+    }
+  ];
+};
 
 /** One Vitest project, in chreode's queue under the step's name. */
 const vitest = (label: string, project: string): string =>
@@ -608,7 +632,8 @@ export default defineConfig({
       triggers: [...CODE, ...APP, 'specs:replay', 'e2e', 'pipeline', 'pipeline-sim']
     },
     { match: ['e2e/fixtures/**'], triggers: [...CODE, ...APP, 'e2e'] },
-    { match: ['e2e/**'], triggers: [...CODE, 'specs:tree', 'e2e'] },
+    // scripts/e2e-sets.spec.ts holds signoff's short set to the titles in these.
+    { match: ['e2e/**'], triggers: [...CODE, 'specs:tree', 'specs:app', 'e2e'] },
     // D1's schema: the server's specs (src/lib/server/test/d1.ts) and the e2e server apply it.
     { match: ['migrations/**'], triggers: [...CODE, 'specs:tree', 'specs:app', 'e2e'] },
 
@@ -626,9 +651,11 @@ export default defineConfig({
     { match: ['wrangler.jsonc'], triggers: ['format', 'check', 'specs:tree', 'specs:app'] },
     // This file: pipeline/test/version-paths.test.ts (in test:tree) reads its rules.
     { match: ['chreode.config.ts'], triggers: ['format', 'check', 'specs:tree'] },
+    // Every release changes it, and nothing else does: a release runs the browser tests.
+    { match: ['.release-please-manifest.json'], triggers: ['format', 'specs:tree', 'release'] },
     // Read only by the release-please workflow and by uptodate.
     {
-      match: ['.release-please-manifest.json', 'release-please-config.json', '.uptodate.json'],
+      match: ['release-please-config.json', '.uptodate.json'],
       triggers: ['format', 'specs:tree']
     },
     // The agent harness's hooks: no step runs them, prettier formats the file.
@@ -740,14 +767,7 @@ export default defineConfig({
       policeStderr: true,
       timeoutMs: 20 * 60_000
     })),
-    {
-      label: 'test:e2e',
-      run: 'npm run test:e2e',
-      when: ['e2e'],
-      policeStderr: true,
-      timeoutMs: 15 * 60_000,
-      holds: [E2E_LOCK]
-    },
+    ...browserSteps(isReleaseBranch(currentBranch(process.cwd()))),
     // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
     // The ceiling also allows for a small core allowance, as little as one Playwright worker.
     {
@@ -768,9 +788,9 @@ export default defineConfig({
         match: 'e2e/**/*.spec.ts',
         // Not tests (helpers, fixtures, the headed bench), or not in the chromium project (perf).
         ignore: ['e2e/helpers/**', 'e2e/fixtures/**', 'e2e/bench/**', 'e2e/**/*.perf.spec.ts'],
-        // chromium only: --repeat-each multiplies across every project otherwise.
+        // On both screens: signoff runs few tests on the phone's, and a changed one must run there.
         command: (files, n) =>
-          `npx playwright test --project chromium --repeat-each=${n} --retries=0 ${files.join(' ')}`
+          `npx playwright test --repeat-each=${n} --retries=0 ${files.join(' ')}`
       },
       {
         // Before app, whose globs also match *.svelte.spec.ts.

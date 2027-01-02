@@ -3,7 +3,7 @@ import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import chreode from '../../chreode.config';
+import chreode, { browserSteps } from '../../chreode.config';
 import viteConfig from '../../vite.config';
 import clientConfig from '../../vite.config.client-test';
 import {
@@ -122,6 +122,26 @@ const TOWER_DATA = [
   'pipeline/towers/*.json'
 ];
 
+describe('a release', () => {
+  const planned = (releasing: boolean, trigger: string) =>
+    browserSteps(releasing)
+      .filter(({ when }) => when.includes(trigger))
+      .map(({ label }) => label);
+
+  it('runs every browser test, by the file each release changes', () => {
+    expect(triggersOf('.release-please-manifest.json')).toContain('release');
+    for (const releasing of [true, false])
+      expect(planned(releasing, 'release')).toEqual(['test:e2e']);
+  });
+
+  it('runs them all for any change of the app on its branch; another branch runs the short set', () => {
+    expect(planned(true, 'e2e')).toContain('test:e2e');
+    expect(planned(false, 'e2e')).toEqual(['test:e2e:signoff']);
+    const [, short] = browserSteps(true);
+    expect(short).toMatchObject({ label: 'test:e2e:signoff', supersededBy: ['test:e2e'] });
+  });
+});
+
 describe('the tower tests, a project and a signoff step of their own', () => {
   it('every file the tower tests read runs test:towers', () => {
     const tests = filesOf(TOWER_TESTS);
@@ -211,7 +231,9 @@ const READS: Record<Group, readonly string[]> = {
     // review-cases.spec.ts.
     'pipeline/towers/*.json',
     'rust/assay/tests/answers.json',
-    'scripts/assay'
+    'scripts/assay',
+    // e2e-sets.spec.ts.
+    'e2e/*.spec.ts'
   ],
   client: SERVED_FIXTURE,
   // What it takes of pipeline/enrichment/ is read by its import commands alone, in no spec.
