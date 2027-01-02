@@ -1,5 +1,76 @@
 # Changelog
 
+## [0.9.0](https://github.com/mindlace/sfhousing/compare/v0.8.0...v0.9.0) (2027-01-02)
+
+
+### Features
+
+* a report of how long each test suite takes ([#346](https://github.com/mindlace/sfhousing/issues/346)) ([2a1d2ee](https://github.com/mindlace/sfhousing/commit/2a1d2eec6178ff719e1035ce22e90c3875675d62))
+* **assayer:** an agent can review a hand-made building model ([#313](https://github.com/mindlace/sfhousing/issues/313)) ([b3194ce](https://github.com/mindlace/sfhousing/commit/b3194ce0742e6b8d440df93f5008740d3be96e18))
+* **assayer:** one shared server for modeling buildings by hand ([#309](https://github.com/mindlace/sfhousing/issues/309)) ([33a24a4](https://github.com/mindlace/sfhousing/commit/33a24a4c9999748abf66958926fe57120032b83f))
+* **assay:** review packets say the plain shape, and which shape the map draws ([#330](https://github.com/mindlace/sfhousing/issues/330)) ([f285dcd](https://github.com/mindlace/sfhousing/commit/f285dcd1f076c504442f7814957e235a0a7ae734))
+* **data:** read dataset files stored by content ([#245](https://github.com/mindlace/sfhousing/issues/245)) ([87e2888](https://github.com/mindlace/sfhousing/commit/87e2888fbcf5bb3bacb903c3612df8208082cd9e))
+* **history:** a page that replays the city's homes from 2005, switched off ([#209](https://github.com/mindlace/sfhousing/issues/209)) ([7eddcd7](https://github.com/mindlace/sfhousing/commit/7eddcd7b13243e9dfe63f771ab5ce4a55a02e710))
+* **history:** switch the history page on for staging ([#210](https://github.com/mindlace/sfhousing/issues/210)) ([18a3112](https://github.com/mindlace/sfhousing/commit/18a311250cdca11afaae871e31f8980b3bfddfbf))
+* **map:** 128 more hand-made towers, and low buildings at their own height ([#234](https://github.com/mindlace/sfhousing/issues/234)) ([039e7eb](https://github.com/mindlace/sfhousing/commit/039e7ebc3dee45261d0a573f7cb9dcb0629891ef))
+* **map:** bridges and overpasses at their own height ([#290](https://github.com/mindlace/sfhousing/issues/290)) ([1ed8501](https://github.com/mindlace/sfhousing/commit/1ed85010dc899e3974d8b8eb7afcbb8cf4c96cb1))
+* **map:** draw 83 building shapes the owner accepted ([#292](https://github.com/mindlace/sfhousing/issues/292)) ([5ce0cd4](https://github.com/mindlace/sfhousing/commit/5ce0cd40b45a06f3e2f77c670c0f8dbaa3fbd2ed)), closes [#263](https://github.com/mindlace/sfhousing/issues/263)
+* **map:** every building is the mesh layer's; deck building layers removed ([#217](https://github.com/mindlace/sfhousing/issues/217)) ([ad43c68](https://github.com/mindlace/sfhousing/commit/ad43c680bc6cf44b5c3178596f1211e4b973235f))
+* **map:** every lot its own mesh, with runtime models and fog at the draw distance ([#216](https://github.com/mindlace/sfhousing/issues/216)) ([dc39947](https://github.com/mindlace/sfhousing/commit/dc39947797753cea3d10edb403832fb5399c4693))
+* **map:** fetch the building tiles just outside the view ([#233](https://github.com/mindlace/sfhousing/issues/233)) ([855b06c](https://github.com/mindlace/sfhousing/commit/855b06ccecc9571f0ce22e0efda6b3fe4338de79))
+* **map:** fitted roofs with flush eaves (stage 2) ([#222](https://github.com/mindlace/sfhousing/issues/222)) ([55eb2e9](https://github.com/mindlace/sfhousing/commit/55eb2e9619ceddd03c23045edcb95d652d3baba4))
+* **map:** hand-made towers ([#232](https://github.com/mindlace/sfhousing/issues/232)) ([6028847](https://github.com/mindlace/sfhousing/commit/6028847642b8477891b37bf229a1ca964f92c33b))
+* **map:** house fronts across the city ([#307](https://github.com/mindlace/sfhousing/issues/307)) ([1171a08](https://github.com/mindlace/sfhousing/commit/1171a08e17675bc55b91649e0927c6acc9cdcc2c))
+* **map:** measured models of Sutro Tower, Salesforce Tower and the Transamerica Pyramid ([#223](https://github.com/mindlace/sfhousing/issues/223)) ([196bd67](https://github.com/mindlace/sfhousing/commit/196bd6759050453f37e1be72d12f1fd762cfa40b))
+* **map:** prebuilt lot mesh tiles at z14 and z15 (stage 1, format and parity) ([#221](https://github.com/mindlace/sfhousing/issues/221)) ([74076de](https://github.com/mindlace/sfhousing/commit/74076de456c6528df85f5f257986e773e76c297e))
+* **map:** reviews and comparisons are kept in the shape files ([#320](https://github.com/mindlace/sfhousing/issues/320)) ([01642ad](https://github.com/mindlace/sfhousing/commit/01642ad13e8067979d74625f6b94c8f97fcb55f6))
+* **map:** shapes for 1,604 larger buildings that are not houses ([#262](https://github.com/mindlace/sfhousing/issues/262)) ([832b9f2](https://github.com/mindlace/sfhousing/commit/832b9f2fd3bce91f1d74983d72fdf58e7a0fe5c7))
+* **map:** shapes for 490 schools, hospitals, churches and other larger buildings ([#303](https://github.com/mindlace/sfhousing/issues/303)) ([38a6b7d](https://github.com/mindlace/sfhousing/commit/38a6b7d5e5bf44724a83f69c8d9ae6bad386e2a5))
+* **map:** Sutro Tower's six arms, and smoother edges on high-density screens ([#302](https://github.com/mindlace/sfhousing/issues/302)) ([ccbe117](https://github.com/mindlace/sfhousing/commit/ccbe117cd1484a76662417d631beee58c6c585c1))
+* **map:** the Bay Bridge's western span ([#327](https://github.com/mindlace/sfhousing/issues/327)) ([efb1d09](https://github.com/mindlace/sfhousing/commit/efb1d09f78c35640425411b6fadae8052879d1c9))
+* **map:** the Golden Gate Bridge ([#318](https://github.com/mindlace/sfhousing/issues/318)) ([cc583aa](https://github.com/mindlace/sfhousing/commit/cc583aaa9644c027c3c9d8743df5ea7152cfe4a1))
+* **map:** the map on the ground ([#231](https://github.com/mindlace/sfhousing/issues/231)) ([3909cf0](https://github.com/mindlace/sfhousing/commit/3909cf0eef32c15672341c56de863bc47d7c29d3))
+* **massing:** a judge of simulated buildings against real ones ([#213](https://github.com/mindlace/sfhousing/issues/213)) ([a860d26](https://github.com/mindlace/sfhousing/commit/a860d26061f10df4b57ab74a76eb6f9802d08950))
+* **massing:** layout-volume, buildings from real layouts, with meshes ([#218](https://github.com/mindlace/sfhousing/issues/218)) ([8190331](https://github.com/mindlace/sfhousing/commit/8190331864ed442582aa6b96951968007a51b72b))
+* **pipeline:** buildings stand on the City's footprints ([#328](https://github.com/mindlace/sfhousing/issues/328)) ([86eb372](https://github.com/mindlace/sfhousing/commit/86eb372bc9bc8d955f0330ffb9e8b7c376798c2b))
+* **pipeline:** every tower is checked before upload, a sample in signoff ([#339](https://github.com/mindlace/sfhousing/issues/339)) ([3bdf111](https://github.com/mindlace/sfhousing/commit/3bdf11155ba703cda6556d481b60b622c9e3eb58))
+* **pipeline:** hand-made buildings described by groups, repeats, cuts, floors and walls ([#315](https://github.com/mindlace/sfhousing/issues/315)) ([2ab8e20](https://github.com/mindlace/sfhousing/commit/2ab8e20c9eb37ae6963a34cc0f348e2fdce53ada))
+* **pipeline:** rebuild only the part of the dataset a change touches ([#271](https://github.com/mindlace/sfhousing/issues/271)) ([d75392c](https://github.com/mindlace/sfhousing/commit/d75392c98c2c5bc410edd35357ecec8bffea82c5))
+* **pipeline:** store dataset files by content and upload only what changed ([#258](https://github.com/mindlace/sfhousing/issues/258)) ([8c87687](https://github.com/mindlace/sfhousing/commit/8c87687b8cb8d52f25547922d5900876d4564d27))
+* **pipeline:** the ground surface (terrain, step 1) ([#224](https://github.com/mindlace/sfhousing/issues/224)) ([fd99850](https://github.com/mindlace/sfhousing/commit/fd99850a068f042d674b6db20bca2369f46a4212))
+* publish the record check's files and back up the history record's sources ([#239](https://github.com/mindlace/sfhousing/issues/239)) ([7099921](https://github.com/mindlace/sfhousing/commit/7099921f76cee029509bf9f604f85eb3933a4ac0))
+* **reference:** floor area for all construction in the history ([#324](https://github.com/mindlace/sfhousing/issues/324)) ([5bf475e](https://github.com/mindlace/sfhousing/commit/5bf475e5647de044fb2aa3f08bae51694147f768))
+* **reference:** imagery of 82 building sites in the record ([#208](https://github.com/mindlace/sfhousing/issues/208)) ([d3a8a1b](https://github.com/mindlace/sfhousing/commit/d3a8a1bca88777e99f4bd75ef5de3c54b4d70b36))
+* **reference:** Jev is shown everything the record holds, and every pair and finding is asked again ([#206](https://github.com/mindlace/sfhousing/issues/206)) ([0e2f455](https://github.com/mindlace/sfhousing/commit/0e2f455548a16906e3766ee98f6732f64ba25550))
+* **reference:** private names and contacts out of every source's descriptions ([#317](https://github.com/mindlace/sfhousing/issues/317)) ([464c7e6](https://github.com/mindlace/sfhousing/commit/464c7e63d2eb3b2b1c7eef2737bd0597af82c8bb))
+* **reference:** the evidence, session 1 of the reference record ([#203](https://github.com/mindlace/sfhousing/issues/203)) ([cd24418](https://github.com/mindlace/sfhousing/commit/cd24418c7987d61ac680819145e97fd9afd2c30d))
+* **reference:** the grouping, session 2 of the reference record ([#205](https://github.com/mindlace/sfhousing/issues/205)) ([af3ebdf](https://github.com/mindlace/sfhousing/commit/af3ebdfec81c63b207863301e2e3e6017da01313))
+* **reference:** the history covers construction of every use ([#314](https://github.com/mindlace/sfhousing/issues/314)) ([74b737c](https://github.com/mindlace/sfhousing/commit/74b737c657b041ebe0394176648f3282d8b0db42))
+* **reference:** the history, days and figures resolved per thing with trace ([#207](https://github.com/mindlace/sfhousing/issues/207)) ([a32d60d](https://github.com/mindlace/sfhousing/commit/a32d60dde94f88519ef59331f9323251fd00c69b))
+* **replay:** 2005 to 2025 replayed, and today's engine scored on it ([#310](https://github.com/mindlace/sfhousing/issues/310)) ([ea614a0](https://github.com/mindlace/sfhousing/commit/ea614a0f152b446164c57a8b7632e3554faa9d34))
+* **replay:** score all construction by floor area and use ([#326](https://github.com/mindlace/sfhousing/issues/326)) ([c68e97e](https://github.com/mindlace/sfhousing/commit/c68e97e134e9a7a6ae02cde3085c91ffb7e0658e))
+* **replay:** what drives construction of every kind ([#311](https://github.com/mindlace/sfhousing/issues/311)) ([5ec6b66](https://github.com/mindlace/sfhousing/commit/5ec6b6637eb8f041e99de9b49e1f0d7c62ac9fd7))
+
+
+### Bug Fixes
+
+* **assayer:** what modeling 1,708 buildings found in the tools ([f696c68](https://github.com/mindlace/sfhousing/commit/f696c687beb733e86212c903d17600d3aaea897a))
+* **map:** 16 hand-made buildings mended after their reviews ([#321](https://github.com/mindlace/sfhousing/issues/321)) ([a877616](https://github.com/mindlace/sfhousing/commit/a877616eacac5436fd4b45456fe9a3e107a42d3a))
+* **map:** bridges fade into the ground where they land ([#301](https://github.com/mindlace/sfhousing/issues/301)) ([d70553f](https://github.com/mindlace/sfhousing/commit/d70553f20079b46c87c8607af12ad442216f2469))
+* **map:** redraw when a lot's model or state changes ([#219](https://github.com/mindlace/sfhousing/issues/219)) ([a280320](https://github.com/mindlace/sfhousing/commit/a2803207beafbeb9e6ab7f002f5f739e5e58b628))
+* **pipeline:** every lot gets its own part of a hand-made building, and outlines keeps its work ([#332](https://github.com/mindlace/sfhousing/issues/332)) ([c123419](https://github.com/mindlace/sfhousing/commit/c12341929853c654e6d99217609495dbafe08f04))
+* **pipeline:** send files over 300 MiB to R2 in parts ([#235](https://github.com/mindlace/sfhousing/issues/235)) ([348f398](https://github.com/mindlace/sfhousing/commit/348f3984a0d741b1ceca23e0689e213b18d1538c))
+* **reference:** garages and new buildings have their own floor ([#329](https://github.com/mindlace/sfhousing/issues/329)) ([df29230](https://github.com/mindlace/sfhousing/commit/df292307225ddb4d6a28bc058b3ebf5021c89a66))
+
+
+### Performance Improvements
+
+* **pipeline:** check each input file once, and a store for results that did not change ([#325](https://github.com/mindlace/sfhousing/issues/325)) ([a8911c4](https://github.com/mindlace/sfhousing/commit/a8911c4e5ee0ad269846dcfcf5ead5ca3805b13e))
+* **pipeline:** keep the near map tiles between builds ([#334](https://github.com/mindlace/sfhousing/issues/334)) ([8474201](https://github.com/mindlace/sfhousing/commit/84742015e0d35136722bb4f7a4198b28f695168c))
+* **reference:** checks stop when nothing they read differs from main ([#342](https://github.com/mindlace/sfhousing/issues/342)) ([38958a5](https://github.com/mindlace/sfhousing/commit/38958a5a5ee60bfd755ac95cd6f09f510fa66c9c))
+* **reference:** sizes made again only where something changed, and rolls by year built ([#333](https://github.com/mindlace/sfhousing/issues/333)) ([5c2ca60](https://github.com/mindlace/sfhousing/commit/5c2ca602fc75630f98dc2c68b3ef5b38cc1f5f2b))
+* signoff's tests run side by side within chreode's CPU budget ([#304](https://github.com/mindlace/sfhousing/issues/304)) ([e253009](https://github.com/mindlace/sfhousing/commit/e253009ada151822bc76d80d1db3d8933599fe8c))
+
 ## [0.8.0](https://github.com/mindlace/sfhousing/compare/v0.7.0...v0.8.0) (2026-12-04)
 
 
