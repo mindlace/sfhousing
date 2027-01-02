@@ -51,7 +51,8 @@ const OFFICE_FILES = [HELD_PATH, LOST_PATH, OFFICE_LIST_PATH, FINISHED_PATH];
 export const START_ENTRIES = ['replay/commands/start.ts'];
 /**
  * The replay's own code that builds it. What it runs of reference/ reads the record, and the keys of
- * the history and the sizes cover that.
+ * the history and the sizes cover that. After an edit to any of it, run `replay/cli.ts start` and
+ * commit replay/data/start/, or `check` fails.
  */
 const startCode = (repoRoot: string): string[] =>
   codeOf(repoRoot, START_ENTRIES).filter((file) => file.startsWith('replay/'));
