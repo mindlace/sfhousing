@@ -1,8 +1,14 @@
 import { gate, workers } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
-import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
-import { DESKTOP_SET, grepOf, PHONE_FILES, PHONE_SET } from './e2e/helpers/signoff-set';
-import { E2E_LOCK } from './scripts/lib/e2e-lock';
+import { historyFixture } from './e2e/helpers/history-fixture';
+import {
+  changedSpecs,
+  DESKTOP_SET,
+  grepOf,
+  PHONE_FILES,
+  PHONE_SET,
+  withChanged
+} from './e2e/helpers/signoff-set';
 
 // Unset in the main process until the server is up, unless a fixed port was asked for. The workers,
 // which read this file again after that, get the port the server took (`wait` below).
@@ -11,9 +17,11 @@ const port = process.env.SFH_E2E_PORT;
 // The history page's fixture, loaded into local R2 and named by HISTORY_KEY. Without it the server
 // starts without them, and only the specs that open /history fail, saying how to write it.
 const history = historyFixture();
-const historySteps =
-  'key' in history ? `npm run data:history -- ${JSON.stringify(HISTORY_FIXTURE_DIR)} && ` : '';
 const historyVar = 'key' in history ? ` --var HISTORY_KEY:${history.key}` : '';
+
+// The run's folder (scripts/e2e-workspace.ts) goes by the pid of the main process, which sets it for
+// the server and the workers.
+const run = (process.env.SFH_E2E_RUN ??= String(process.pid));
 
 const perf = '**/*.perf.spec.ts';
 // Wall-clock budgets measure the machine as much as the code, so `npm run test:e2e` (and signoff)
@@ -21,6 +29,8 @@ const perf = '**/*.perf.spec.ts';
 const perfRun = process.env.SFH_E2E_PERF === '1';
 // Signoff runs a short set (`npm run test:e2e:signoff`), a release every test.
 const signoffRun = process.env.SFH_E2E_SET === 'signoff';
+// And with it every spec the branch changed, whole, since the commit SFH_E2E_SINCE names.
+const changed = signoffRun ? changedSpecs(process.env.SFH_E2E_SINCE) : [];
 // bench/** is the headed GPU benchmark, run only via `npm run bench:map`.
 const ignored = ['fixtures/**', 'helpers/**', 'bench/**', perf];
 // On a Mac headless Chromium draws in software unless told to use the graphics card, and a frame on
@@ -35,11 +45,12 @@ const mobile = {
   hasTouch: true
 };
 
-// A direct run waits its turn in chreode's queue, and never beside another in this worktree.
-gate({ label: 'e2e', holds: [E2E_LOCK] });
+// A direct run waits its turn in chreode's queue.
+gate({ label: 'e2e' });
 
 export default defineConfig({
   testDir: 'e2e',
+  outputDir: `.wrangler/e2e/${run}/test-results`,
   fullyParallel: true,
   workers: perfRun
     ? 1
@@ -65,14 +76,21 @@ export default defineConfig({
           name: 'chromium',
           testIgnore: ignored,
           use: desktop,
-          ...(signoffRun && { grep: grepOf(DESKTOP_SET) })
+          ...(signoffRun && { grep: grepOf(withChanged(DESKTOP_SET, changed)) })
         },
         {
           name: 'mobile',
           testIgnore: ignored,
           use: mobile,
           ...(signoffRun
-            ? { grep: grepOf(PHONE_SET) }
+            ? {
+                grep: grepOf(
+                  withChanged(
+                    PHONE_SET,
+                    changed.filter((file) => PHONE_FILES.includes(file))
+                  )
+                )
+              }
             : { testMatch: PHONE_FILES.map((file) => `**/${file}.spec.ts`) })
         }
       ],
@@ -85,7 +103,7 @@ export default defineConfig({
     // and a run never sends real mail, whatever provider keys .dev.vars holds. HISTORY_KEY names the
     // history page's fixture file, loaded into local R2 beside fixture-0 and fixture-1, the same
     // dataset stored by content (e2e/dataset-forms.spec.ts).
-    command: `npm run data:fixture && npm run data:fixture:content && ${historySteps}npm run db:migrate && VITE_E2E=1 npm run build && npx tsx scripts/e2e-server.ts --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000`,
+    command: `npx tsx scripts/e2e-server.ts --var ENVIRONMENT:development --var PUBLIC_DATASET_VERSION:fixture-0${historyVar} --var AUTH_METHODS:magic-link --var EMAIL_PROVIDER:ses --var SES_ACCESS_KEY_ID: --var SES_SECRET_ACCESS_KEY: --var RESEND_API_KEY: --var BETTER_AUTH_SECRET:e2e-local-secret-000000000000000000000000`,
     // scripts/e2e-server.ts picks a free port and prints this once /about answers; Playwright puts the
     // named group in the environment as SFH_E2E_PORT. No `url`: whichever came first would win.
     wait: { stdout: /e2e server ready on port (?<sfh_e2e_port>\d+)\./ },

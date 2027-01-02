@@ -1,10 +1,13 @@
 // The server of the browser tests (playwright.config.ts): `wrangler dev` on a port of its own, so
 // that runs in different worktrees never meet. The port is picked here, after the build, and not
 // when Playwright starts: a minute lies between the two, in which another run could take it.
-// SFH_E2E_PORT names a fixed port instead. Every argument goes to wrangler.
+// SFH_E2E_PORT names a fixed port instead. Every argument goes to wrangler. It serves the folder of
+// its run (scripts/e2e-workspace.ts), named by SFH_E2E_RUN.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { openWorkspace } from './e2e-workspace';
 
 /** Resolves to `port` if nothing listens on it, or to a free port for 0; rejects when it is taken. */
 export function claimPort(port: number): Promise<number> {
@@ -41,11 +44,24 @@ async function answers(url: string): Promise<boolean> {
 }
 
 async function main(args: string[]): Promise<void> {
+  const dir = await openWorkspace(process.env.SFH_E2E_RUN || String(process.pid));
   const port = await claimPort(wantedPort(process.env.SFH_E2E_PORT));
   const origin = `http://localhost:${port}`;
   const server = spawn(
     'npx',
-    ['wrangler', 'dev', '--port', String(port), '--var', `BETTER_AUTH_URL:${origin}`, ...args],
+    [
+      'wrangler',
+      'dev',
+      '--config',
+      join(dir, 'wrangler.jsonc'),
+      '--persist-to',
+      join(dir, 'state'),
+      '--port',
+      String(port),
+      '--var',
+      `BETTER_AUTH_URL:${origin}`,
+      ...args
+    ],
     { stdio: 'inherit' }
   );
   server.once('error', (error) => {

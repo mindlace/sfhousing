@@ -15,10 +15,8 @@ const REPO = 'mindlace/sfhousing';
 const RUNS = 10;
 const SLOWEST = 10;
 
-/** The signoff steps whose times can be compared. `burn-in` runs the tests a branch changed. */
-const STEPS: ReadonlySet<string> = new Set(
-  (chreode.steps ?? []).map((s) => s.label).filter((label) => label !== 'burn-in')
-);
+/** The signoff steps whose times can be compared. */
+const STEPS: ReadonlySet<string> = new Set((chreode.steps ?? []).map((s) => s.label));
 
 export interface SuiteTime {
   suite: string;

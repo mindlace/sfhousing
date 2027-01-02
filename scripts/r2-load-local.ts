@@ -2,6 +2,7 @@ import { readdirSync, rmSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DATASET_VERSION_RE } from '../src/lib/data/manifest';
+import { localState } from './local-state';
 import { putLocal } from './r2-put-local';
 
 function walk(dir: string): string[] {
@@ -16,7 +17,7 @@ function walk(dir: string): string[] {
  * serving old bytes.
  */
 export function purgeLocalCache(projectRoot: string): void {
-  rmSync(join(projectRoot, '.wrangler/state/v3/cache'), { recursive: true, force: true });
+  rmSync(join(localState(projectRoot), 'v3/cache'), { recursive: true, force: true });
 }
 
 /** Load every file under `dir` into local R2 at data/<version>/, then `purgeLocalCache`. */

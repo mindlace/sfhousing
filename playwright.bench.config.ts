@@ -5,7 +5,7 @@ import base from './playwright.config';
 const liveDataset = process.env.SFH_BENCH_DATASET;
 // SFH_BENCH_HISTORY_KEY=<key> has the history page read that file, also in local R2 (ground checks).
 const historyKey = process.env.SFH_BENCH_HISTORY_KEY;
-const server = base.webServer as { command: string };
+const server = base.webServer as { command: string; env: Record<string, string> };
 
 // `npm run bench:map` (docs/dev/map-perf.md). Headed Chromium on the real GPU: no SwiftShader or
 // --use-gl flags. The default `playwright test` sweep ignores e2e/bench/** (playwright.config.ts).
@@ -28,16 +28,13 @@ export default defineConfig({
   webServer: liveDataset
     ? {
         ...server,
-        // A dataset already in local R2 (`npm run data:local -- <v>`): no fixture load, and the
-        // worker serves <v> instead of fixture-0. A history file likewise.
+        // A dataset already in local R2 (`npm run data:local -- <v>`), which the run copies: no
+        // fixture load, and the worker serves <v> instead of fixture-0. A history file likewise.
         command: (historyKey
-          ? server.command
-              .replace(/npm run data:history -- \S+ && /, '')
-              .replace(/HISTORY_KEY:\S+/, `HISTORY_KEY:${historyKey}`)
+          ? server.command.replace(/HISTORY_KEY:\S+/, `HISTORY_KEY:${historyKey}`)
           : server.command
-        )
-          .replace('npm run data:fixture && npm run data:fixture:content && ', '')
-          .replace('PUBLIC_DATASET_VERSION:fixture-0', `PUBLIC_DATASET_VERSION:${liveDataset}`)
+        ).replace('PUBLIC_DATASET_VERSION:fixture-0', `PUBLIC_DATASET_VERSION:${liveDataset}`),
+        env: { ...server.env, SFH_E2E_STATE: '.wrangler/state' }
       }
     : base.webServer
 });

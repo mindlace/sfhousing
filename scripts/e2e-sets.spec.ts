@@ -1,7 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DESKTOP_SET, grepOf, PHONE_FILES, PHONE_SET } from '../e2e/helpers/signoff-set';
+import {
+  DESKTOP_SET,
+  grepOf,
+  PHONE_FILES,
+  PHONE_SET,
+  withChanged
+} from '../e2e/helpers/signoff-set';
 
 const E2E = resolve(import.meta.dirname, '../e2e');
 
@@ -33,6 +39,13 @@ it('picks a test by its file and the start of its title', () => {
     'chromium sim-share.spec.ts a rule (1 km)'
   ])
     expect(grep.test(left), left).toBe(false);
+});
+
+it('takes every test of a changed file, in the set or not', () => {
+  const grep = grepOf(withChanged({ sim: ['a rule'] }, ['sim', 'brush']));
+  for (const picked of ['chromium sim.spec.ts another rule', 'chromium brush.spec.ts any'])
+    expect(grep.test(picked), picked).toBe(true);
+  expect(grep.test('chromium targets.spec.ts any')).toBe(false);
 });
 
 describe('the files of the phone screen', () => {

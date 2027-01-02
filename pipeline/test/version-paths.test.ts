@@ -123,13 +123,13 @@ describe('a release', () => {
   it('runs every browser test, by the file each release changes', () => {
     expect(triggersOf('.release-please-manifest.json')).toContain('release');
     for (const releasing of [true, false])
-      expect(planned(releasing, 'release')).toEqual(['test:e2e']);
+      expect(planned(releasing, 'release')).toEqual(['build:e2e', 'test:e2e']);
   });
 
   it('runs them all for any change of the app on its branch; another branch runs the short set', () => {
     expect(planned(true, 'e2e')).toContain('test:e2e');
-    expect(planned(false, 'e2e')).toEqual(['test:e2e:signoff']);
-    const [, short] = browserSteps(true);
+    expect(planned(false, 'e2e')).toEqual(['build:e2e', 'test:e2e:signoff']);
+    const short = browserSteps(true).find(({ label }) => label === 'test:e2e:signoff');
     expect(short).toMatchObject({ label: 'test:e2e:signoff', supersededBy: ['test:e2e'] });
   });
 });
