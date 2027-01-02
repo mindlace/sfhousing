@@ -74,8 +74,9 @@ export default defineConfig({
         extends: './vite.config.ts' as const,
         test: {
           name,
-          // Signoff runs steps side by side, so a sound test can take longer than Vitest's 5 seconds.
+          // Signoff runs steps side by side, so sound tests and their setup can take longer than Vitest's 5 and 10 seconds.
           testTimeout: 15_000,
+          hookTimeout: 30_000,
           maxWorkers: workers(8),
           sequence: { groupOrder: 1 },
           environment: 'node' as const,

@@ -857,12 +857,13 @@ export default defineConfig({
       'vite.config.client-test.ts'
     ],
     allow: [
-      // One limit for all the Node groups; a single test still may not raise its own.
+      // One limit each for the tests and the hooks of all the Node groups; a single test still may not raise its own.
       {
         path: 'vite.config.ts',
         rule: 'timeout-raise',
-        pattern: /^\s*testTimeout: 15_000,$/,
-        reason: 'steps run side by side in signoff, which slows sound tests past 5 seconds'
+        pattern: /^\s*(testTimeout: 15_000|hookTimeout: 30_000),$/,
+        reason:
+          'steps run side by side in signoff, which slows sound tests and hooks past the defaults'
       },
       // The /sim session's notice has a field named `retry` ('open' | 'restart' | 'chunks') and
       // the session a method named `retry`; the spec asserts both. No test retry is configured.
