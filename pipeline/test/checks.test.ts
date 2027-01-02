@@ -11,6 +11,7 @@ import { treeReader, type ReadFile } from '../lib/import-closure';
 import { readLock } from '../lib/lock';
 import { checksFiles, checksKey, passFile, recordedPass, runChecks } from '../steps/checks';
 import { MADE_WITH, newCache, runShared, runSimulation, tmp } from './helpers/fake-groups';
+import { writeTowerTree } from './helpers/tower-tree';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const VERSION = '2026-12-24-0123abcd';
@@ -115,10 +116,14 @@ const record = (key = KEY) =>
     : null;
 
 const PASS: RunResult = { stdout: 'fine\n', stderr: '', code: 0 };
-/** Runs the command on the built dataset, each script ending as `ends` says, else with a pass. */
+/**
+ * Runs the command on the built dataset, each script ending as `ends` says, else with a pass, and
+ * the towers as `towers` does.
+ */
 async function checked(
   ends: Partial<Record<string, RunResult | Error>> = {},
-  meanwhile: () => void = () => {}
+  meanwhile: () => void = () => {},
+  towers: () => Promise<0 | 1 | 2> = async () => 0
 ) {
   const ran: { cmd: string; args: string[]; cwd?: string }[] = [];
   const lines: string[] = [];
@@ -127,6 +132,7 @@ async function checked(
     outRoot,
     derivedRoot,
     log: (line) => void lines.push(line),
+    towers,
     run: async (cmd, args, opts) => {
       meanwhile();
       ran.push({ cmd, args, cwd: opts?.cwd });
@@ -139,28 +145,34 @@ async function checked(
 }
 
 describe('runChecks', () => {
-  it('runs the three at once', async () => {
+  it('runs the three and the towers at once', async () => {
     await built();
     const releases = new Map<string, () => void>();
     const started = Promise.withResolvers<void>();
     const ended: string[] = [];
+    const held = async (name: string) => {
+      const release = Promise.withResolvers<void>();
+      releases.set(name, release.resolve);
+      if (releases.size === SCRIPTS.length + 1) started.resolve();
+      await release.promise;
+      ended.push(name);
+    };
     const done = runChecks({
       version: VERSION,
       outRoot,
       derivedRoot,
       log: () => {},
+      towers: async () => {
+        await held('towers');
+        return 0;
+      },
       run: async (_, args) => {
-        const script = SCRIPTS.find((s) => args.includes(s))!;
-        const release = Promise.withResolvers<void>();
-        releases.set(script, release.resolve);
-        if (releases.size === SCRIPTS.length) started.resolve();
-        await release.promise;
-        ended.push(script);
+        await held(SCRIPTS.find((s) => args.includes(s))!);
         return PASS;
       }
     });
     await started.promise;
-    expect([...releases.keys()].sort()).toEqual([...SCRIPTS].sort());
+    expect([...releases.keys()].sort()).toEqual([...SCRIPTS, 'towers'].sort());
     expect(ended).toEqual([]);
     for (const release of releases.values()) release();
     expect(await done).toBe(0);
@@ -237,6 +249,60 @@ describe('runChecks', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain(`simulation ${SIMULATION}`);
     expect(lines[0]).toContain(passFile(KEY));
+  });
+
+  it('runs the towers too when the pass of the three is recorded', async () => {
+    await built();
+    await checked();
+    let times = 0;
+    for (const end of [0, 1, 2] as const) {
+      const { code, ran } = await checked({}, undefined, async () => {
+        times++;
+        return end;
+      });
+      expect({ code, ran }).toEqual({ code: end, ran: [] });
+    }
+    expect(times).toBe(3);
+  });
+
+  const MISS: RunResult = { stdout: 'a miss', stderr: '', code: 1 };
+  const STOP: RunResult = { stdout: '', stderr: 'no dataset', code: 2 };
+  it.each([
+    [PASS, 1, 1],
+    [PASS, 2, 2],
+    [MISS, 0, 1],
+    [MISS, 2, 2],
+    [STOP, 1, 2]
+  ] as const)('with a check that gives %o and towers %i, gives %i', async (end, towers, code) => {
+    await built();
+    const did = await checked({ [SCRIPTS[0]]: end }, undefined, async () => towers);
+    expect(did.code).toBe(code);
+    // The two are recorded apart, so the towers cost the three nothing.
+    expect(record() !== null).toBe(end === PASS);
+  });
+
+  it("prints the towers' output after that of the three, and keeps their pass", async () => {
+    await built();
+    const root = tmp('checks-towers');
+    for (const script of SCRIPTS) {
+      mkdirSync(join(root, 'scripts'), { recursive: true });
+      writeFileSync(join(root, script), 'export {};\n');
+    }
+    writeTowerTree(root);
+    const lines: string[] = [];
+    const code = await runChecks({
+      version: VERSION,
+      outRoot,
+      derivedRoot,
+      repoRoot: root,
+      log: (line) => void lines.push(line),
+      run: async (cmd) => (cmd === 'npm' ? { ...MISS, stdout: 'FAIL a tower' } : PASS)
+    });
+    expect(code).toBe(1);
+    const at = (text: string) => lines.findIndex((line) => line.includes(text));
+    expect(at('reach check: passed')).toBeGreaterThan(0);
+    expect(at('FAIL a tower')).toBeGreaterThan(at('reach check: passed'));
+    expect(record(checksKey(root, SIMULATION))).not.toBeNull();
   });
 
   it.each([
@@ -410,6 +476,7 @@ describe('runChecks', () => {
       derivedRoot,
       repoRoot: root,
       log: (line) => void lines.push(line),
+      towers: async () => 0,
       run: async () => {
         writeFileSync(join(root, SCRIPTS[0]), 'export const edited = 1;\n');
         return PASS;

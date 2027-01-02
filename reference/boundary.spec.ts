@@ -20,6 +20,16 @@ const repoRoot = resolve(__dirname, '..');
  */
 const ARCHIVE = { file: 'reference/archive.ts', may: 'pipeline/lib/r2.ts' };
 
+/**
+ * The one file that may hash its code as the pipeline does: `sizes lots` keeps what was read and
+ * measured while the code that did it is the same. What the import brings in is in no made row.
+ */
+const KEPT_CODE = { file: 'reference/sizes/extract.ts', may: 'pipeline/lib/kept-code.ts' };
+
+/** The one file that may follow imports as the pipeline does, past reference/; no key covers it. */
+const UNCHANGED = { file: 'reference/unchanged.ts', may: 'pipeline/lib/import-closure.ts' };
+const EXCEPTIONS = [ARCHIVE, KEPT_CODE, UNCHANGED];
+
 const posix = (p: string): string => p.split(sep).join('/');
 
 /** Every .ts file under the roots; the walks of pipeline/ skip its cache and output. */
@@ -56,7 +66,7 @@ function offending(files: string[], text?: string): string[] {
     for (const t of importsOf(f, text)) {
       if (t === 'src/lib/sim' || t.startsWith('src/lib/sim/')) bad.push(`${f} -> ${t}`);
       else if ((t === 'pipeline' || t.startsWith('pipeline/')) && !allowedFromPipeline(t, isSpec)) {
-        if (f === ARCHIVE.file && sameFile(t, ARCHIVE.may)) continue;
+        if (EXCEPTIONS.some((e) => f === e.file && sameFile(t, e.may))) continue;
         bad.push(`${f} -> ${t}`);
       }
     }
@@ -80,7 +90,7 @@ describe("the record's boundaries", () => {
     for (const f of PLUMBING) expect(statSync(join(repoRoot, f)).isFile()).toBe(true);
   });
 
-  it('lets the archive alone reach R2, and no key covers the archive', () => {
+  it('lets the archive alone reach R2, and no key covers it or the comparison with main', () => {
     const r2 = "import { a } from '../pipeline/" + "lib/r2'";
     expect(offending([ARCHIVE.file], r2)).toEqual([]);
     expect(offending(['reference/x.ts'], r2)).toEqual([`reference/x.ts -> ${'pipeline/lib/r2'}`]);
@@ -93,6 +103,16 @@ describe("the record's boundaries", () => {
       ...SIZES_ENTRIES
     ];
     expect(closure(repoRoot, keyed)).not.toContain(ARCHIVE.file);
+    expect(closure(repoRoot, keyed)).not.toContain(UNCHANGED.file);
+  });
+
+  it('lets the extract of the sizes alone hash its code as the pipeline does', () => {
+    const keptCode = "import { a } from '../../pipeline/" + "lib/kept-code'";
+    expect(offending([KEPT_CODE.file], keptCode)).toEqual([]);
+    for (const other of ['reference/sizes/step.ts', 'reference/sizes/pieces.ts'])
+      expect(offending([other], keptCode)).toEqual([`${other} -> ${'pipeline/lib/kept-code'}`]);
+    const r2 = "import { a } from '../../pipeline/" + "lib/r2'";
+    expect(offending([KEPT_CODE.file], r2)).toEqual([`${KEPT_CODE.file} -> ${'pipeline/lib/r2'}`]);
   });
 
   it('reads import and export specifiers, static and dynamic', () => {

@@ -1,7 +1,7 @@
 // What V43 counts of the building mesh tiles: every tile `build` packs, decoded again, held to the
-// artifact's rows. Nothing here comes from the packer (mesh-tiles.ts, mesh-weld.ts) but the type of
-// a row, and only the format's own numbers are read by both: which pieces and lots a tile
-// should hold is worked out from the artifact's own columns, so a fault in the packer cannot excuse
+// artifact's rows. Nothing here comes from the packer (mesh-tile-pack.ts, mesh-weld.ts) but the type
+// of a row, and only the format's own numbers are read by both: which pieces and lots a tile should
+// hold is worked out from the artifact's own columns, so a fault in the packer cannot excuse
 // itself.
 import {
   GRID_EXTENT,

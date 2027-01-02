@@ -4,7 +4,7 @@
 // between them are the tolerance for a unit longer than any before it. The lid build's set-up
 // (its lots, its raster) is a job of its own and must fit the plan too. Each build must finish
 // within its total. Fails above budget. Timing-sensitive: run it alone
-// (`vitest run --project server src/lib/map/height/height.bench.spec.ts`) for the numbers.
+// (`vitest run --project perf src/lib/map/height/height.bench.spec.ts`) for the numbers.
 import { describe, expect, it } from 'vitest';
 import { SLICE_MS, SLICE_PLAN_MS } from '$lib/sim/world/runner/budget';
 import { createCityBuild, type StagedBuild } from './city';

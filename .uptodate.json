@@ -6,8 +6,8 @@
     {
       "package": "typescript",
       "allow": "<7",
-      "reason": "typescript-eslint 8.x still requires TypeScript below 6.1",
-      "exit": "SvelteKit and typescript-eslint support TS 7"
+      "reason": "SvelteKit 2 and the pipeline use the JavaScript API of TypeScript 6; the type check runs on 7 (@typescript/native)",
+      "exit": "SvelteKit 3.5 or later, and the pipeline's import walk on the API of TypeScript 7"
     },
     {
       "package": "@sveltejs/kit",

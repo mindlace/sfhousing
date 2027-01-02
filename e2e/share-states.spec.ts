@@ -1,6 +1,6 @@
-// Plan sharing e2e states (spec §6): not-found page, a rate-limited publish (route-mocked 429; the
-// development preview bypasses the real limiter), autosave restore on reload, and two states only
-// a row seeded through the e2e-only route can produce (N6, unparsable).
+// Plan sharing e2e states (spec §6): not-found page, an empty plan, autosave restore on reload, and two
+// states only a row seeded through the e2e-only route can produce (N6, unparsable). A rate-limited
+// publish is in PublishDialog.svelte.spec.ts, and its scan in share-a11y.spec.ts.
 import { expect, test, type Page } from '@playwright/test';
 import {
   PLAN_KEY,
@@ -10,7 +10,6 @@ import {
   oldVersionText,
   ops,
   paintOnce,
-  publishDialog,
   openPublish,
   seedPlanRow,
   waitForMap
@@ -42,36 +41,6 @@ test('an unknown id is a 404 "Plan not found" page, noindex', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Plan not found' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start your own plan' })).toBeVisible();
   await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
-});
-
-test('a rate-limited publish shows the alert and a countdown, then re-enables Publish', async ({
-  page,
-  isMobile
-}) => {
-  await page.route('**/api/plans', (r) =>
-    r.fulfill({
-      status: 429,
-      headers: { 'retry-after': '5', 'content-type': 'application/json' },
-      body: JSON.stringify({ error: { code: 'rate_limited', message: '' } })
-    })
-  );
-  await gotoEditor(page);
-  await paintOnce(page, isMobile);
-  const opener = await openPublish(page);
-  await expect(opener).toBeEnabled();
-  await expect(opener).not.toHaveAttribute('aria-disabled', 'true');
-  await opener.click();
-  const dialog = publishDialog(page);
-  const publish = dialog.getByRole('button', { name: 'Publish' });
-  await publish.click();
-
-  await expect(dialog.getByRole('alert')).toHaveText(
-    'Too many plans published from your network. Try again in a minute.'
-  );
-  await expect(dialog.getByText(/You can publish again in \d s\./)).toBeVisible();
-  await expect(publish).toBeDisabled();
-  await expect(publish).toBeEnabled({ timeout: 7_000 });
-  await expect(dialog.getByText(/You can publish again in/)).toBeHidden();
 });
 
 test('an empty plan: Publish is aria-disabled and says "Paint something first." on focus', async ({

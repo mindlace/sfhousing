@@ -1,0 +1,186 @@
+<article>
+  <header>
+    <h1>Signoff runs what a change can break</h1>
+    <p>Signoff keeps a short browser test set and a sample of the towers; the full browser tests run before a release, and every tower is checked before a dataset upload.</p>
+  </header>
+
+  <aside data-kind="note"><strong>State</strong> The owner chose option C on 1 January 2027. Approved the same day; <code>docs/superpowers/plans/2027-01-01-signoff-coverage.html</code> is the plan.</aside>
+
+  <section id="sec-why">
+    <h2>Why</h2>
+    <p>Signoff is the only check before a merge, and several agents wait on it. Working out which steps today's rules pick for each of the 45 merges since 20 December, and adding up those steps' usual times, gives a median of 19 minutes and never less than 5. The owner wants about 5, and wants it to stay there.</p>
+    <p>Five readers went through the tests on 1 January. They found:</p>
+    <ul>
+      <li><strong>The tests are mostly worth having.</strong> Few are weak, and most of those are cheap.</li>
+      <li><strong>The browser tests overlap.</strong> Many run again on a phone-sized screen with nothing about phones to check, and several accessibility scans look at the same screen.</li>
+      <li><strong>Choosing tests by imports is not enough.</strong> With rules for files read at run time, the median merge still ran 82% of the test time. The browser tests are 43% of it, and nearly every app change needs them. The towers are another 25%.</li>
+    </ul>
+  </section>
+
+  <section id="sec-goals">
+    <h2>Goals</h2>
+    <ul>
+      <li>A usual signoff has about 5 minutes of work in it, if the machine is kept busy. Running steps side by side is chreode's part, built separately.</li>
+      <li>A change runs the suites it can affect, and a test fails when the rules miss a dependency.</li>
+      <li>No release reaches production without the full browser tests, and no dataset is uploaded without a check of every tower.</li>
+    </ul>
+    <p><strong>Not goals:</strong> changing chreode, moving code out of Rust (its step takes 40 seconds), or running tests on GitHub.</p>
+    <p><strong>A failure even if the time is met:</strong> a suite that is skipped and that nobody notices is skipped.</p>
+  </section>
+
+  <section id="sec-approaches">
+    <h2>Approaches</h2>
+    <table id="tbl-approaches">
+      <caption>The three options; times are estimates and need steps to overlap almost perfectly</caption>
+      <thead><tr><th scope="col">Option</th><th scope="col">Usual signoff</th><th scope="col">Cost</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A. Everything still runs, trimmed</th><td>9 to 10 min</td><td>Only the trimmed cases</td></tr>
+        <tr><th scope="row">B. Sample the towers</th><td>about 7 min</td><td>A rare shape bug shows at upload</td></tr>
+        <tr><th scope="row">C. B, with a short browser set</th><td>about 5 min</td><td>A browser break can reach <code>main</code> and staging</td></tr>
+      </tbody>
+    </table>
+    <aside data-kind="decision"><strong>Decision</strong> C, chosen by the owner. In the signoffs on record no browser test failed on what it asserts, but that record is about a week long.</aside>
+  </section>
+
+  <section id="sec-rules">
+    <h2>1. Rules by component</h2>
+    <p>The one <code>unit</code> trigger becomes five, each with its own step. <code>npm run test:unit</code> still runs them all.</p>
+    <table id="tbl-triggers">
+      <caption>What runs each group of specs</caption>
+      <thead><tr><th scope="col">Trigger</th><th scope="col">Specs</th><th scope="col">Runs when this changes</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>app</code></th><td>Node specs of <code>src</code> and <code>scripts</code></td><td><code>src</code>, <code>scripts</code>, and what they import or read</td></tr>
+        <tr><th scope="row"><code>client</code></th><td>Browser component specs</td><td><code>src</code>, <code>static</code>, <code>e2e/fixtures</code></td></tr>
+        <tr><th scope="row"><code>reference</code></th><td><code>reference</code></td><td><code>reference</code> and the files it imports or reads</td></tr>
+        <tr><th scope="row"><code>replay</code></th><td><code>replay</code></td><td><code>replay</code>, <code>reference</code>, the simulation, and the files it imports or reads</td></tr>
+        <tr><th scope="row"><code>massing</code></th><td><code>massing</code></td><td><code>massing</code> and the files it imports or reads</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>Specs that scan the tree always run.</strong> The three <code>boundary</code> specs, <code>removed-names</code>, <code>docs-index</code> and the like take about 15 seconds of test time in all. They get a step of their own, run by any change to code or docs.</li>
+      <li><strong>A test holds the rules to the code.</strong> <code>version-paths.test.ts</code> already does this for the towers: it walks the tests' imports and fails when a rule misses one. It is extended to every group. Files read without an import go in a list for each group. It always runs, too.</li>
+      <li><strong>A gap is closed.</strong> 76 Node and browser specs under <code>src</code> name <code>e2e/fixtures</code>, yet a change there does not run them today. It will.</li>
+      <li><strong>Files with no rule.</strong> <code>package.json</code> and the lock file get one: everything but Rust and the workflow check, with the towers sampled and the short browser set. chreode's own exception for a version bump covers only files with no rule, so a release, which bumps both, runs all of that too. <code>migrations</code> gets one: <code>app</code>, <code>check</code> and the browser tests. Any other file with no rule still runs everything.</li>
+      <li><strong>The pipeline</strong> no longer runs for the simulation paths that only nine of its files reach. Those nine, with <code>checks</code> and <code>version</code>, become a small group that does. The house front tests, and the two that only wrap Python tests, run when what they cover changes.</li>
+      <li><strong>The fixture's <code>report.json</code></strong> is rewritten by every merge of a tower. Nothing in the app or the browser tests reads it, so it runs only the pipeline tests and the specs that name it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-browser">
+    <h2>2. The browser tests</h2>
+    <section id="sec-browser-trim">
+      <h3>Trim the full set</h3>
+      <p>This takes the full set from about 361 to about 250 seconds (estimate).</p>
+      <ul>
+        <li>A test runs on the phone screen only if it asks to, by tag. It asks when it checks layout or touch, or when its path through the app differs on a phone. Each test is read before its phone run goes; file names and titles are not enough.</li>
+        <li>A dark accessibility scan joins the light test of the same screen, in one page load. Layers, Details and About are scanned once in each scheme.</li>
+        <li><code>compositions</code> goes, except 20 floors in light, which takes the camera for tall buildings. So does the expected failure at <code>timelapse-render.spec.ts:279</code>.</li>
+        <li>A browser test goes when a component spec holds the same behaviour. The one that checks the headline against the real simulation worker stays.</li>
+      </ul>
+    </section>
+    <section id="sec-browser-short">
+      <h3>The short set</h3>
+      <p>Tests tagged <code>@signoff</code>. They hold the paths that would make a staging build useless, and what only a real server, worker or map can show. About 180 seconds of test time, so roughly 70 seconds with the build.</p>
+      <table id="tbl-short">
+        <caption>The short set, by its time in one signoff of 31 December</caption>
+        <thead><tr><th scope="col">What</th><th scope="col">Tests</th><th scope="col">Seconds</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">The game played through</th><td><code>game-journey</code>, and its pointer tests on the phone screen</td><td>68</td></tr>
+          <tr><th scope="row">Touch targets</th><td><code>targets</code> (phone screen)</td><td>26</td></tr>
+          <tr><th scope="row">The map</th><td><code>map</code>: load, hill, overpass, lost context, lot state, replaced parcel</td><td>21</td></tr>
+          <tr><th scope="row">The simulation</th><td><code>sim</code>: transit rule refills, a lot selects its rule, a project names its rule</td><td>13</td></tr>
+          <tr><th scope="row">Publishing</th><td><code>sim-share</code>: round trip, autosave, old policy; <code>dataset-forms</code></td><td>23</td></tr>
+          <tr><th scope="row">Accounts and saved games</th><td><code>game-save</code>, <code>auth-session</code>, <code>auth-methods-default</code>, <code>password-auth</code></td><td>16</td></tr>
+          <tr><th scope="row">Painting</th><td><code>brush</code>: a drag, a stamp</td><td>7</td></tr>
+          <tr><th scope="row">History</th><td><code>history</code>: opens, plays, a lot's panel</td><td>9</td></tr>
+          <tr><th scope="row">Headers and data routes</th><td><code>headers</code>, <code>cache-headers</code>, <code>data-route</code>, <code>scenario-data</code></td><td>1</td></tr>
+        </tbody>
+      </table>
+      <p>A browser spec the branch itself changes still runs in full, in the burn-in step. That step runs only the desktop screen today; it gains the phone screen, or a changed phone test would first run at a release. An agent working on a screen runs that screen's specs by hand, as now.</p>
+    </section>
+    <section id="sec-release">
+      <h3>The full set before a release</h3>
+      <p>Today a workflow signs off each release pull request by itself, so nothing would stop an untested release. That changes:</p>
+      <ol>
+        <li>The workflow no longer posts <code>chreode/signoff</code> on release pull requests.</li>
+        <li>A release pull request always changes <code>.release-please-manifest.json</code>. That file triggers the browser step.</li>
+        <li>On a release branch the browser step is the full set, whatever changed. The config reads this from the branch's name, not from the changed files: a second signoff on one branch sees only what <code>main</code> brought since the first.</li>
+        <li>Whoever releases runs <code>npm run signoff</code> on the release branch, then merges. If <code>main</code> moves first, GitHub refuses the merge, because <code>main</code>'s rules ask for an up-to-date branch, and signoff runs again.</li>
+      </ol>
+      <p><code>npm run signoff -- --full</code> also runs the full set, for a branch that wants it. The full set replaces the short one when both are due.</p>
+      <p>When the full set fails on a release, the release waits for a fix on <code>main</code>. Several merges may lie between two releases, so finding the one that broke it can take a bisect.</p>
+    </section>
+  </section>
+
+  <section id="sec-towers">
+    <h2>3. The towers</h2>
+    <p>About 2,360 models are checked for a closed, clean shape that stays on its lots. The same checks run when a model is made, but nothing records that they passed. Of the 45 merges, 29 ran the step and 14 changed the code of the towers, the solids or the assayer.</p>
+    <table id="tbl-towers">
+      <caption>Which models are checked</caption>
+      <thead><tr><th scope="col">When</th><th scope="col">Models</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The code of the towers, solids or assayer changed</th><td>All</td></tr>
+        <tr><th scope="row">Anything else the checks read changed</th><td>Those whose file changed, and 200 others</td></tr>
+        <tr><th scope="row">Before a dataset upload</th><td>All</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>The 200</strong> are chosen by a hash of the checking code, so a rerun checks the same ones and a code change checks others. The output names how many were checked and how many were not.</li>
+      <li><strong>A full pass is recorded</strong> on the machine, as the three upload checks record theirs, under a key of the models, the checking code and the lock. A second full run with the same key is skipped, so a branch that uploads does not pay twice. A run without the raw files leaves out the checks on the lots, so it is never recorded.</li>
+      <li><strong><code>npm run pipeline -- checks &lt;v&gt;</code></strong> runs the towers as a fourth check, and <code>upload</code> refuses a live version without that pass.</li>
+      <li>The check of every model inside <code>towers-solids.test.ts</code> moves to the towers and follows the same rules.</li>
+    </ul>
+    <aside data-kind="note"><strong>Why not keep a result for each model</strong> It was the first idea, but 19 of about 23 recent merges that would run the towers changed code the checks import, and then every kept result is void.</aside>
+  </section>
+
+  <section id="sec-faster">
+    <h2>4. Faster tests, same checks</h2>
+    <ul>
+      <li><strong>Pipeline:</strong> split <code>groups/reuse.test.ts</code>, which took as long as the whole step, and find out what its builds spend their time on.</li>
+      <li><strong>Browser specs:</strong> shorter animations in tests for <code>RewardDialog</code> and <code>SimRoute.game</code>, and finished ones for the flashing timeline row. The bridges are drawn at zooms 11, 13 and 16, not at six zooms.</li>
+      <li><strong>Node specs:</strong> <code>effect-audit</code> gathers its runs once, <code>reach-check</code> fills each timeline once, and <code>run-mesh</code> uses one strategy and one fold. The parking and sampler tests keep their seeds and samples.</li>
+      <li><strong>The four <code>--check</code> steps</strong> stop early when nothing they read, their code and the installed packages included, differs from <code>origin/main</code>, whose own signoff checked it. Otherwise they compute everything, as now. The replay's self-test of its score always runs: no key covers the code it tests.</li>
+    </ul>
+  </section>
+
+  <section id="sec-keep">
+    <h2>5. Keeping it there</h2>
+    <p>A command reads chreode's log and prints each suite's test time over its last ten passing runs, beside a figure committed with the code, and the ten slowest files. It marks a suite more than 20% over. It is a report and never fails a signoff, because time also measures the machine. The release steps in <code>deploy.md</code> call for it, so growth is seen at every release.</p>
+  </section>
+
+  <section id="sec-order">
+    <h2>Order of work</h2>
+    <p>Each line is one pull request that can ship alone. The release gate comes before the short set, so that the full browser tests never go missing between the two.</p>
+    <ol>
+      <li>Rules by component, with the test that holds them and the fixture gap.</li>
+      <li>The release pull request signs off on the full browser set.</li>
+      <li>The short browser set in signoff.</li>
+      <li>The towers: a full pass recorded and asked for at upload.</li>
+      <li>The towers: the sample in signoff.</li>
+      <li>The full browser set trimmed.</li>
+      <li>The <code>--check</code> steps stop early.</li>
+      <li>Faster pipeline tests.</li>
+      <li>Faster browser and Node specs.</li>
+      <li>The time report.</li>
+    </ol>
+  </section>
+
+  <section id="sec-proof">
+    <h2>How we know it works</h2>
+    <ul>
+      <li><strong>The rules:</strong> a small script reads the file list of each of the 45 merges from git, lists the steps the new rules would pick, and adds up those steps' usual times. It takes seconds: no test and no signoff is run for it.</li>
+      <li><strong>The guard:</strong> it fails when one real dependency is taken out of a rule.</li>
+      <li><strong>The upload:</strong> it is refused with no tower pass.</li>
+      <li><strong>The release:</strong> on the open release branch, a dry run lists the full browser set, and a second one does too after <code>main</code> brings a change under <code>src</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-builder">
+    <h2>Left to the builder</h2>
+    <ul>
+      <li>The names of steps, tags and files, and how Vitest's projects are split.</li>
+      <li>Swapping a test in the short set for a better one, while it stays under about 200 seconds of test time.</li>
+      <li>Which phone runs stay, by the rule above.</li>
+    </ul>
+  </section>
+</article>

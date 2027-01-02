@@ -23,6 +23,7 @@ import { E2E_GOAL_KEY } from '$lib/game/e2e';
 import { isFixed } from '$lib/game/limits';
 import { offerThrough } from '$lib/game/offer';
 import { openGame, type GameStore } from '$lib/game/store.svelte';
+import { fastMotion } from '$lib/game/ui/test/fast-motion';
 import { stubTouchLaptop } from '$lib/paint/test/pointer-stub';
 import { MemoryStorage } from '$lib/sharing/fixtures/memory-storage';
 import { dateMeasure } from '$lib/sim-page/funding-presets';
@@ -62,6 +63,9 @@ vi.mock('$lib/sim/client', async (orig) => {
     }
   };
 });
+vi.mock('$lib/game/ui/motion', async (orig) =>
+  fastMotion(await orig<typeof import('$lib/game/ui/motion')>())
+);
 vi.mock('$app/navigation', () => ({
   afterNavigate: (cb: (n: AfterNavigate) => void) => void cb,
   replaceState: () => {}
@@ -926,14 +930,23 @@ describe('SimRoute in a game: taking a win', () => {
       .element()
       .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await expect.element(dialog()).toHaveAttribute('data-phase', 'accept');
+    // Watched from before the press: the landing is over in a few hundred milliseconds.
+    const taken: (string | null)[] = [];
+    const watch = new MutationObserver((records) => taken.push(...records.map((r) => r.oldValue)));
+    watch.observe(dialog().element(), {
+      attributes: true,
+      attributeFilter: ['data-phase'],
+      attributeOldValue: true
+    });
+    onTestFinished(() => watch.disconnect());
     await accept().click();
-    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
     await expect.element(timelineEl()).toHaveAttribute('data-phase', 'settled');
     await expect.element(dialog()).not.toBeInTheDocument();
     await expect.element(newButton('sb423-clock')).toHaveFocus();
     for (const id of ['transit-rail', 'sb423-clock'])
       expect(row(id).hasAttribute('data-withheld')).toBe(false);
     await expect.element(goalHeadline()).toHaveAttribute('data-state', 'pending');
+    expect(taken).toEqual(['accept', 'land']);
   });
 
   it('a press mid-flash settles at once: the flash is finished, not waited out', async () => {
@@ -959,8 +972,23 @@ describe('SimRoute in a game: taking a win', () => {
       realFinish.call(this);
     });
     onTestFinished(() => finish.mockRestore());
+    // Resolves as a row starts to flash, so the press below comes during the flash however slow
+    // the machine.
+    const realAnimate = Element.prototype.animate;
+    const flashStarted = new Promise<void>((resolve) => {
+      const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
+        this: Element,
+        keyframes,
+        options
+      ) {
+        if (Array.isArray(keyframes) && keyframes.some((k) => 'backgroundColor' in k)) resolve();
+        return realAnimate.call(this, keyframes, options);
+      });
+      onTestFinished(() => animate.mockRestore());
+    });
     await accept().click();
-    await expect.element(dialog()).toHaveAttribute('data-phase', 'land');
+    await flashStarted;
+    expect(dialog().element().getAttribute('data-phase')).toBe('land');
     const flashes = () =>
       document
         .getAnimations()
@@ -972,8 +1000,8 @@ describe('SimRoute in a game: taking a win', () => {
             a.effect.target.closest('[data-testid=tl-policy]') !== null &&
             a.effect.getKeyframes().some((k) => 'backgroundColor' in k)
         );
-    await expect.poll(() => flashes().length).toBeGreaterThan(0);
     const flashing = flashes();
+    expect(flashing.length).toBeGreaterThan(0);
     dialog()
       .element()
       .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

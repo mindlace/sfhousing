@@ -8,7 +8,11 @@ import '../../../routes/layout.css';
 import { REVEAL_PHASES, type Landing, type RevealPhase } from '../reveal/plan';
 import { GiftReveal } from '../reveal/gift-reveal.svelte';
 import type { RewardCard as RewardCardData } from '../reward-cards';
+import { fastMotion } from './test/fast-motion';
 import RewardDialogHost from './test/RewardDialogHost.svelte';
+
+// A test that acts in the middle of an animation holds that animation first (recordAnimations).
+vi.mock('./motion', async (orig) => fastMotion(await orig<typeof import('./motion')>()));
 
 const RAIL: RewardCardData = {
   key: 'transit-rail',
@@ -78,9 +82,18 @@ afterEach(async () => {
 
 const phase = () => page.getByTestId('reward-dialog');
 
-/** The duration of every Element.animate call from now on, in order. */
-function recordDurations(): number[] {
+/** What the box arrives with, and what a card flies with: the first animation of each beat. */
+const BOX = '[data-testid=reward-box]';
+const FLIGHT = '[data-testid=reward-cards] > .slot';
+
+/**
+ * The duration of every Element.animate call from now on, in order. With `hold`, the first one on
+ * such an element is paused, so its beat lasts until `release`, or until a skip finishes it: the
+ * test then acts inside the beat however slow the machine.
+ */
+function recordAnimations(hold?: string): { durations: number[]; release: () => void } {
   const durations: number[] = [];
+  let held: Animation | null = null;
   const original = Element.prototype.animate;
   vi.spyOn(Element.prototype, 'animate').mockImplementation(function (
     this: Element,
@@ -88,9 +101,20 @@ function recordDurations(): number[] {
     options
   ) {
     durations.push(typeof options === 'number' ? options : Number(options?.duration ?? 0));
-    return original.call(this, keyframes, options);
+    const animation = original.call(this, keyframes, options);
+    if (hold !== undefined && held === null && this.matches(hold)) {
+      held = animation;
+      animation.pause();
+    }
+    return animation;
   });
-  return durations;
+  return {
+    durations,
+    release: () => {
+      if (held === null) throw new Error(`nothing held on ${hold}`);
+      held.play();
+    }
+  };
 }
 
 /** Where each card's flight ended (its slot's centre) beside where it was aimed: the target's
@@ -244,16 +268,18 @@ describe('RewardDialog', () => {
   });
 
   it('holds focus on itself until Accept shows', async () => {
+    const { release } = recordAnimations(BOX);
     await mount(fullMotion);
     await waitPhase('box');
     await expect.element(phase()).toHaveFocus();
+    release();
     await waitPhase('deal');
     expect(document.activeElement).toBe(dialogEl());
     await waitPhase('accept');
   });
 
   it('a press during the box jumps to accept with every card face up', async () => {
-    const durations = recordDurations();
+    const { durations } = recordAnimations(BOX);
     await mount(fullMotion);
     await waitPhase('box');
     await expect.element(phase()).toBeVisible();
@@ -280,7 +306,7 @@ describe('RewardDialog', () => {
   });
 
   it('a repeated keydown does not skip', async () => {
-    const durations = recordDurations();
+    const { durations, release } = recordAnimations(BOX);
     await mount(fullMotion);
     await waitPhase('box');
     // Shown (after its fonts), so the key reaches an open dialog mid-box.
@@ -291,6 +317,7 @@ describe('RewardDialog', () => {
     dialogEl()!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })
     );
+    release();
     await waitPhase('accept');
     expect(seen).toEqual(['box', 'deal', 'turn', 'accept']);
     // The deal and the turn still played at their lengths.
@@ -300,9 +327,11 @@ describe('RewardDialog', () => {
   it('Accept lands each card in order, then the dialog closes', async () => {
     const { reveal, landed, onsettle, spot, gone } = await atAccept();
     const ends = recordFlightEnds(landed);
+    const { release } = recordAnimations(FLIGHT);
     await accept().click();
     await waitPhase('land');
     await expect.element(accept()).not.toBeVisible();
+    release();
     await gone;
     expect(ends).toHaveLength(3);
     for (const end of ends) {
@@ -322,8 +351,9 @@ describe('RewardDialog', () => {
 
   it('below md the row drops to half size, then each card lands', async () => {
     const { landed, onsettle, gone } = await atAccept({ motion: 'full', wide: false });
+    const landing = waitPhase('land');
     await accept().click();
-    await waitPhase('land');
+    await landing;
     await gone;
     expect(landed).toHaveBeenCalledTimes(3);
     expect(onsettle).toHaveBeenCalledExactlyOnceWith('landed');
@@ -353,6 +383,7 @@ describe('RewardDialog', () => {
 
   it('a press during the landing settles at once: onsettle skipped', async () => {
     const { landed, onsettle, onclose, gone, runningAtSettle } = await atAccept();
+    recordAnimations(FLIGHT);
     await accept().click();
     await waitPhase('land');
     await phase().click();
@@ -366,6 +397,7 @@ describe('RewardDialog', () => {
 
   it('a key during the landing settles at once', async () => {
     const { onsettle, gone } = await atAccept();
+    recordAnimations(FLIGHT);
     await accept().click();
     await waitPhase('land');
     await userEvent.keyboard('a');
@@ -375,6 +407,7 @@ describe('RewardDialog', () => {
 
   it('a width change during the landing skips', async () => {
     const { onsettle, gone, view, runningAtSettle } = await atAccept();
+    recordAnimations(FLIGHT);
     await accept().click();
     await waitPhase('land');
     await view.rerender({ wide: false });

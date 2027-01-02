@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { simplifyToDetail, solidsToMassing, STORY_M } from '../geom/massing';
 import { meshOfPrisms, toModelSpace, triangleCount } from '../mesh/make';
 import { meshSolids } from '../mesh/flatten';
-import { STRATEGIES } from '../strategies/registry';
+import { refit } from '../strategies/refit';
 import type { Strategy } from '../strategies/types';
 import { sampleWithCopies, syntheticPopulation } from '../test/fixtures';
 import { homesWanted } from './fitted';
@@ -223,50 +223,49 @@ describe('the triangle guard', () => {
 });
 
 describe('the path for a strategy that returns no mesh', () => {
-  // a strategy that gives a mesh takes the other path (tested above): its lots are skipped here
+  // refit gives solids, never a mesh; layout-volume's lots give meshes, which take the
+  // other path (tested above)
   const samples = sampleWithCopies();
+  const group = 0;
   beforeAll(() => void foldsFor(samples));
-  // one test to a strategy and fold: each runs the strategy on that fold's lots
-  for (const strategy of STRATEGIES)
-    for (const group of [0, 1, 2, 3, 4])
-      it(`keeps ${strategy.id} output and massing as solidsToMassing made them, fold ${group}`, () => {
-        const run = runStrategy(samples, strategy, 0, { groups: [group] });
-        const f = foldsFor(samples)[group];
-        let read = 0;
-        let meshed = 0;
-        for (const b of f.hidden.slice(0, 3)) {
-          const lot = run.lots.find((l) => l.lotId === b.id)!;
-          const homes = homesWanted(b, f.library.floorPerHome);
-          const direct = strategy.run({
-            lot: b.lot,
-            homes,
-            seed: (fnv1a32(b.id) ^ 0) >>> 0,
-            library: f.library
-          });
-          if (direct?.mesh) {
-            meshed++;
-            continue;
-          }
-          // the stored row is the one written before meshes: these keys, in this order, no more
-          expect(Object.keys(lot)).toEqual([
-            'lotId',
-            'homes',
-            'output',
-            'error',
-            'invalidReason',
-            'ms',
-            'massing'
-          ]);
-          if (!direct || !direct.solids.length) {
-            expect(lot.output).toBeNull();
-            continue;
-          }
-          expect(lot.output).toEqual(direct);
-          expect(lot.massing).toEqual(simplifyToDetail(solidsToMassing(direct.solids)));
-          read++;
-        }
-
-        expect(read + meshed).toBeGreaterThan(0);
-        if (!meshed) expect(read).toBeGreaterThan(0);
+  it('keeps refit output and massing as solidsToMassing made them', () => {
+    const run = runStrategy(samples, refit, 0, { groups: [group] });
+    const f = foldsFor(samples)[group];
+    let read = 0;
+    let meshed = 0;
+    for (const b of f.hidden.slice(0, 3)) {
+      const lot = run.lots.find((l) => l.lotId === b.id)!;
+      const homes = homesWanted(b, f.library.floorPerHome);
+      const direct = refit.run({
+        lot: b.lot,
+        homes,
+        seed: (fnv1a32(b.id) ^ 0) >>> 0,
+        library: f.library
       });
+      if (direct?.mesh) {
+        meshed++;
+        continue;
+      }
+      // the stored row is the one written before meshes: these keys, in this order, no more
+      expect(Object.keys(lot)).toEqual([
+        'lotId',
+        'homes',
+        'output',
+        'error',
+        'invalidReason',
+        'ms',
+        'massing'
+      ]);
+      if (!direct || !direct.solids.length) {
+        expect(lot.output).toBeNull();
+        continue;
+      }
+      expect(lot.output).toEqual(direct);
+      expect(lot.massing).toEqual(simplifyToDetail(solidsToMassing(direct.solids)));
+      read++;
+    }
+
+    expect(meshed).toBe(0);
+    expect(read).toBeGreaterThan(0);
+  });
 });

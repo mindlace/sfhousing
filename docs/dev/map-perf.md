@@ -6,10 +6,8 @@ Spec: `docs/superpowers/specs/2026-10-10-map-view-design.md` §4.12.
 
 `npm run bench:map` runs `e2e/bench/map-pan.bench.ts` (and the timeline, simulation and mesh lots cases below) with `playwright.bench.config.ts`:
 
-1. Starts the same VITE_E2E preview server as `npm run test:e2e` (fixture-0 data on :4173), or
-   reuses one that is already running: the bench needs the `window.__sfhMap` debug hook, which
-   only a VITE_E2E build has. Port 4173 belongs to whichever session started its server. Check it
-   with `lsof -nP -iTCP:4173 -sTCP:LISTEN` and wait while it is taken; never stop it.
+1. Starts the same VITE_E2E preview server as `npm run test:e2e` (fixture-0 data, on a free
+   port): the bench needs the `window.__sfhMap` debug hook, which only a VITE_E2E build has.
 2. Opens `/` as a new visitor (`newVisitor`: the game on, nothing stored, so the page is Paint) in **headed** Chromium on the real GPU, at 1280×800 CSS px with
    `deviceScaleFactor: 2` (the 2022 MacBook Air in the pass bar is a DPR 2 display, so the
    canvas is 2560×1600 device px). The config adds no SwiftShader or `--use-gl`
@@ -35,11 +33,7 @@ The debug hook (`loadSyntheticCity`, `applyGenerated`) is compiled only into VIT
 
 ## Running it
 
-Port 4173 belongs to whichever session started its server. Check it with
-`lsof -nP -iTCP:4173 -sTCP:LISTEN` and wait while it is taken; never stop it.
-
 ```sh
-lsof -nP -iTCP:4173 -sTCP:LISTEN   # nothing listening, or wait
 npm run bench:map
 BENCH_CHANNEL=chrome npm run bench:map   # use installed Google Chrome instead of Playwright's Chromium
 ```
@@ -800,7 +794,7 @@ first rising frame within 30 ms. Like every wall-clock budget they run in `npm r
 
 ## Building compositions validation (2026-10-11)
 
-Run with `SFH_E2E_PORT=4191 npm run bench:map` to use an isolated preview while another worktree owns the default port. Both benchmark cases run on the real GPU. Cells wholly outside the visible volume between ground and roof height are culled (deck's per-cell layer filter, `cull.ts`, since deleted; the mesh layer's `cellInView` tests a cell's box the same way, with no camera-height or pitch exception, and also past the draw distance); deck's culling was disabled for cameras below roof height and pitches above 60°, preserving conservative visibility.
+Both benchmark cases run on the real GPU. Cells wholly outside the visible volume between ground and roof height are culled (deck's per-cell layer filter, `cull.ts`, since deleted; the mesh layer's `cellInView` tests a cell's box the same way, with no camera-height or pitch exception, and also past the draw distance); deck's culling was disabled for cameras below roof height and pitches above 60°, preserving conservative visibility.
 
 Hardware: Apple M5 Pro, 24 GB, headed Playwright Chromium, ANGLE Metal Renderer, DPR 2, 1280×800 CSS pixels. These results do **not** establish the M2 or real-mobile acceptance target.
 

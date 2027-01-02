@@ -146,7 +146,7 @@ The two attributes use the places of the tiles' `gradient` and `ground`.
 
 ### Steadiness
 
-`bridges/test/steady.ts` holds the test; `bridges/golden-gate.gpu.svelte.spec.ts` and `bridges/bay-bridge-west.gpu.svelte.spec.ts` call it, with the measures in `map/test/steadiness.ts`. A bridge is drawn over water (#C7D3D6) at 1280 by 800, pixel ratio 1, 4 samples, pitch 60, at a slanted bearing and square on (Golden Gate 300 and 265, Bay Bridge 345 and 310), zooms 11 to 16. The map is moved by thirds of a pixel. A cable has no break, is at most 3 px wide and at least 1.3 px wide on average. **Shimmer** is how much of what a kind of part adds to the picture changes between the moves, summed over 8 by 8 pixel blocks. From zoom 11 (cables), 12 (trusses) and 13 (ropes) a kind must change at least 20 pixels, so that none vanishes unseen. From zoom 14 every kind is judged; further out one that changes under 40 pixels is not.
+`bridges/test/steady.ts` holds the test; `bridges/golden-gate.gpu.svelte.spec.ts` and `bridges/bay-bridge-west.gpu.svelte.spec.ts` call it, with the measures in `map/test/steadiness.ts`. A bridge is drawn over water (#C7D3D6) at 1280 by 800, pixel ratio 1, 4 samples, pitch 60, at a slanted bearing and square on (Golden Gate 300 and 265, Bay Bridge 345 and 310), zooms 11, 13 and 16. The map is moved by thirds of a pixel. A cable has no break, is at most 3 px wide and at least 1.3 px wide on average. **Shimmer** is how much of what a kind of part adds to the picture changes between the moves, summed over 8 by 8 pixel blocks. From zoom 11 (cables), 12 (trusses) and 13 (ropes) a kind must change at least 20 pixels, so that none vanishes unseen. From zoom 14 every kind is judged; further out one that changes under 40 pixels is not.
 
 Limits: cables 18%, ropes 20%, trusses 20%. Square on they are wider at the far zooms, because so little of these parts shows there: trusses 45% at zooms 11 and 12 and 25% at zoom 13, cables 30% and ropes 35% at zooms 11 and 12.
 
@@ -375,7 +375,7 @@ MapLibre 6.22 drops custom layers from the style on a context loss. The layer no
 
 **The ground.** MapLibre keeps the lost terrain until the restored style sets its own, and then hands its tiles' textures to the new painter, which draws the ground into them: black. `SimMap` hands them back as the context is lost (`dropDrapes`), while the old painter is still the map's.
 
-**Known gap:** deck.gl (the stage bars, halos, tape and dashes, the limits and the brush ring) draws nothing after a context restore: its device does not survive one. It predates the mesh layer, and is recorded as a `test.fail()` in `e2e/timelapse-render.spec.ts` ("context restored: stage bars draw again"). The buildings, simulated and generated, draw again ("context restored: sim buildings draw again").
+**Known gap:** deck.gl (the stage bars, halos, tape and dashes, the limits and the brush ring) draws nothing after a context restore: its device does not survive one. luma.gl's device is lost for good (its `webglcontextrestored` handler only logs), so putting the layer groups back in the style draws nothing; only a new overlay, with a new device, would. It predates the mesh layer, and no test covers it. The buildings, simulated and generated, draw again (`e2e/timelapse-render.spec.ts`, "context restored: sim buildings draw again").
 
 ## The debug hook
 

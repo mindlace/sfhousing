@@ -25,7 +25,8 @@ export interface GroupGround {
   differsM2: number;
 }
 
-interface Sides {
+/** Outlines of both sources. */
+export interface Sides {
   city: MultiPoly[];
   overture: MultiPoly[];
 }

@@ -9,13 +9,14 @@ import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseHistoryFile, parsePanelBucket } from '../../src/lib/history/file';
+import { localState } from '../local-state';
 import { folderKey } from './cli';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const KEY_RE = /^[0-9a-f]{16}$/;
 const PANEL_RE = /^panel\/(0|[1-9]\d*)\.json$/;
 /** The local worker's persisted response cache (docs/dev/data-serving.md, "Caching"). */
-const LOCAL_CACHE = join(REPO_ROOT, '.wrangler', 'state', 'v3', 'cache');
+const LOCAL_CACHE = join(localState(), 'v3', 'cache');
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 /** What sends to the remote bucket. Only `upload` with `reallyUpload` calls it. */
@@ -88,6 +89,8 @@ function putLocalObject(r2Key: string, file: string): void {
       'put',
       `sfhousing/${r2Key}`,
       '--local',
+      '--persist-to',
+      localState(),
       '--file',
       file,
       '--content-type',

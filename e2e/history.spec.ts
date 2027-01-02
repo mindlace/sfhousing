@@ -13,6 +13,7 @@ import { pixelAt } from './helpers/pixels';
 import { HISTORY_FIXTURE_DIR, historyFixtureKey } from './helpers/history-fixture';
 import { waitFilled } from './helpers/run';
 import { FRAME, jumpAndIdle, type LngLat } from './helpers/sharing';
+import { mapReady } from './helpers/play';
 
 type Win = Window & { __sfhMap?: SfhMapDebug; __sfhFzp?: SfhFzpDebug };
 
@@ -60,7 +61,7 @@ function scenarioRequests(page: Page): string[] {
 async function openHistory(page: Page): Promise<void> {
   const res = await page.goto('/history');
   expect(res?.status()).toBe(200);
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await page.waitForFunction(() => {
     const s = (window as Win).__sfhMap?.timelineSnapshot();
     return !!s && s.looks > 0 && s.pending === 0;
@@ -313,7 +314,7 @@ test('the simulation draws no lot looks', async ({ page }) => {
   // The open game: `/` is the simulation tool with its forecast filled.
   await page.goto('/');
   await page.waitForFunction(() => (window as Win).__sfhFzp?.phase === 'ready');
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await waitFilled(page);
   await page.waitForFunction(() => {
     const s = (window as Win).__sfhMap?.timelineSnapshot();

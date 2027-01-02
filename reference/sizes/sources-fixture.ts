@@ -75,6 +75,14 @@ export const run = (lot: string, floor: number, o: Partial<RollRun> = {}): RollR
   useCodes: {},
   ...o
 });
+/** Floor by the year built, with as many homes as `homes` gives a year. */
+export const byYear = (
+  floor: Record<number, number>,
+  homes: Record<number, number> = {}
+): RollRun['byYear'] =>
+  Object.fromEntries(
+    Object.entries(floor).map(([year, n]) => [year, { floor: n, homes: homes[Number(year)] ?? 0 }])
+  );
 export const piece = (lot: string, o: Partial<ShapePiece> = {}): ShapePiece => ({
   lot,
   building: `w-${lot}`,

@@ -18,6 +18,7 @@ import {
   parseManifest,
   type Manifest
 } from '../src/lib/data/manifest';
+import { localState } from './local-state';
 import { purgeLocalCache } from './r2-load-local';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -70,7 +71,7 @@ async function loadIntoLocalR2(files: { key: string; body: Uint8Array }[]): Prom
   const { getPlatformProxy } = await import('wrangler');
   const { env, dispose } = await getPlatformProxy<Env>({
     configPath: join(ROOT, 'wrangler.jsonc'),
-    persist: { path: join(ROOT, '.wrangler/state/v3') }
+    persist: { path: join(localState(), 'v3') }
   });
   try {
     for (const { key, body } of files) await env.BUCKET.put(key, body);

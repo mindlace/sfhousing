@@ -1,0 +1,345 @@
+{
+  "plugins": ["typescript", "unicorn"],
+  "jsPlugins": ["./scripts/lint/determinism.js"],
+  "categories": {
+    "correctness": "off"
+  },
+  "env": {
+    "builtin": true,
+    "browser": true,
+    "node": true
+  },
+  "ignorePatterns": ["docs/**", "e2e/fixtures/**", "migrations/**", ".superpowers/**"],
+  "rules": {
+    "constructor-super": "error",
+    "for-direction": "error",
+    "getter-return": "error",
+    "no-async-promise-executor": "error",
+    "no-case-declarations": "error",
+    "no-class-assign": "error",
+    "no-compare-neg-zero": "error",
+    "no-cond-assign": "error",
+    "no-const-assign": "error",
+    "no-constant-binary-expression": "error",
+    "no-constant-condition": "error",
+    "no-control-regex": "error",
+    "no-debugger": "error",
+    "no-delete-var": "error",
+    "no-dupe-class-members": "error",
+    "no-dupe-else-if": "error",
+    "no-dupe-keys": "error",
+    "no-duplicate-case": "error",
+    "no-empty": "error",
+    "no-empty-character-class": "error",
+    "no-empty-pattern": "error",
+    "no-empty-static-block": "error",
+    "no-ex-assign": "error",
+    "no-extra-boolean-cast": "error",
+    "no-fallthrough": "error",
+    "no-func-assign": "error",
+    "no-global-assign": "error",
+    "no-import-assign": "error",
+    "no-invalid-regexp": "error",
+    "no-irregular-whitespace": "error",
+    "no-loss-of-precision": "error",
+    "no-misleading-character-class": "error",
+    "no-new-native-nonconstructor": "error",
+    "no-nonoctal-decimal-escape": "error",
+    "no-obj-calls": "error",
+    "no-prototype-builtins": "error",
+    "no-redeclare": "error",
+    "no-regex-spaces": "error",
+    "no-self-assign": "error",
+    "no-setter-return": "error",
+    "no-shadow-restricted-names": "error",
+    "no-sparse-arrays": "error",
+    "no-this-before-super": "error",
+    "no-unassigned-vars": "error",
+    "no-unreachable": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-negation": "error",
+    "no-unsafe-optional-chaining": "error",
+    "no-unused-labels": "error",
+    "no-unused-private-class-members": "error",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ],
+    "no-useless-backreference": "error",
+    "no-useless-catch": "error",
+    "no-useless-escape": "error",
+    "no-with": "error",
+    "preserve-caught-error": "error",
+    "require-yield": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "no-array-constructor": "error",
+    "no-unused-expressions": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/prefer-namespace-keyword": "error",
+    "typescript/triple-slash-reference": "error",
+    "no-useless-assignment": "error",
+    "svelte/infinite-reactive-loop": "error",
+    "svelte/no-at-debug-tags": "error",
+    "svelte/no-at-html-tags": "error",
+    "svelte/no-dom-manipulating": "error",
+    "svelte/no-dupe-else-if-blocks": "error",
+    "svelte/no-dupe-on-directives": "error",
+    "svelte/no-dupe-style-properties": "error",
+    "svelte/no-dupe-use-directives": "error",
+    "svelte/no-export-load-in-svelte-module-in-kit-pages": "error",
+    "svelte/no-immutable-reactive-statements": "error",
+    "svelte/no-inner-declarations": "error",
+    "svelte/no-inspect": "error",
+    "svelte/no-not-function-handler": "error",
+    "svelte/no-object-in-text-mustaches": "error",
+    "svelte/no-raw-special-elements": "error",
+    "svelte/no-reactive-functions": "error",
+    "svelte/no-reactive-literals": "error",
+    "svelte/no-reactive-reassign": "error",
+    "svelte/no-shorthand-style-property-overrides": "error",
+    "svelte/no-store-async": "error",
+    "svelte/no-svelte-internal": "error",
+    "svelte/no-unknown-style-directive-property": "error",
+    "svelte/no-unnecessary-state-wrap": "error",
+    "svelte/no-unused-svelte-ignore": "error",
+    "svelte/no-useless-children-snippet": "error",
+    "svelte/no-useless-mustaches": "error",
+    "svelte/prefer-svelte-reactivity": "error",
+    "svelte/prefer-writable-derived": "error",
+    "svelte/require-each-key": "error",
+    "svelte/require-store-reactive-access": "error",
+    "svelte/valid-each-key": "error",
+    "svelte/valid-prop-names-in-kit-pages": "error",
+    "svelte/no-navigation-without-resolve": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "rules": {
+        "constructor-super": "off",
+        "getter-return": "off",
+        "no-class-assign": "off",
+        "no-const-assign": "off",
+        "no-dupe-class-members": "off",
+        "no-dupe-keys": "off",
+        "no-func-assign": "off",
+        "no-import-assign": "off",
+        "no-new-native-nonconstructor": "off",
+        "no-obj-calls": "off",
+        "no-redeclare": "off",
+        "no-setter-return": "off",
+        "no-this-before-super": "off",
+        "no-unreachable": "off",
+        "no-unsafe-negation": "off",
+        "no-var": "error",
+        "no-with": "off",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error"
+      }
+    },
+    {
+      "files": ["e2e/**"],
+      "rules": {
+        "no-empty-pattern": "off",
+        "playwright/consistent-spacing-between-blocks": "warn",
+        "playwright/expect-expect": "warn",
+        "playwright/max-nested-describe": "warn",
+        "playwright/missing-playwright-await": "error",
+        "playwright/no-conditional-expect": "warn",
+        "playwright/no-conditional-in-test": "warn",
+        "playwright/no-duplicate-hooks": "warn",
+        "playwright/no-duplicate-slow": "warn",
+        "playwright/no-element-handle": "warn",
+        "playwright/no-eval": "warn",
+        "playwright/no-focused-test": "error",
+        "playwright/no-force-option": "warn",
+        "playwright/no-identical-title": "warn",
+        "playwright/no-nested-step": "warn",
+        "playwright/no-networkidle": "error",
+        "playwright/no-page-pause": "warn",
+        "playwright/no-skipped-test": "warn",
+        "playwright/no-standalone-expect": "error",
+        "playwright/no-unnecessary-assertions": "error",
+        "playwright/no-unsafe-references": "error",
+        "playwright/no-unused-locators": "error",
+        "playwright/no-useless-await": "warn",
+        "playwright/no-useless-not": "warn",
+        "playwright/no-wait-for-navigation": "error",
+        "playwright/no-wait-for-selector": "warn",
+        "playwright/no-wait-for-timeout": "warn",
+        "playwright/prefer-hooks-in-order": "warn",
+        "playwright/prefer-hooks-on-top": "warn",
+        "playwright/prefer-locator": "warn",
+        "playwright/prefer-to-have-count": "warn",
+        "playwright/prefer-to-have-length": "warn",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/valid-describe-callback": "error",
+        "playwright/valid-expect": "error",
+        "playwright/valid-expect-in-promise": "error",
+        "playwright/valid-test-tags": "error",
+        "playwright/valid-title": "error"
+      },
+      "jsPlugins": ["eslint-plugin-playwright"]
+    },
+    {
+      "files": ["src/lib/sharing/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["$app/*"],
+                "message": "src/lib/sharing must not import $app/* (see docs/dev/testing.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/lib/timelapse/**",
+        "src/lib/sim/world/**",
+        "src/lib/sim/cars/**",
+        "pipeline/lib/fzp-cal/**",
+        "pipeline/lib/cars/**"
+      ],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "exp",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "log",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "pow",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "log1p",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "expm1",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "log2",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "log10",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "cbrt",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "sin",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "cos",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "tan",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "asin",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "acos",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "atan",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "atan2",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "sinh",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "cosh",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "tanh",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "asinh",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "acosh",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "atanh",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          },
+          {
+            "object": "Math",
+            "property": "hypot",
+            "message": "Use src/lib/timelapse/math.ts (determinism, stage-calibration §4.1a)."
+          }
+        ],
+        "determinism/no-power": "error"
+      }
+    }
+  ]
+}

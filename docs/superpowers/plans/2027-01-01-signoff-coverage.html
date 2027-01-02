@@ -1,0 +1,330 @@
+<article>
+  <header>
+    <h1>Signoff runs what a change can break. Implementation Plan</h1>
+    <p>Eleven pull requests, in order, each of which can ship alone.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> a usual signoff has about 5 minutes of work in it when the machine is kept busy, no release ships without the full browser tests, and no dataset without a check of every tower.</p>
+    <p><strong>Architecture:</strong> Test groups become Vitest projects with a trigger and a signoff step each; a test walks their imports and fails when a rule misses a file. Browser tests are picked by tag and towers by sample, in steps that the full ones supersede. A recorded pass of every tower joins the three upload checks.</p>
+    <p><strong>Tech Stack:</strong> chreode 0.6.0, Vitest 5 projects, Playwright 1.66 tags, TypeScript run by tsx.</p>
+    <p><strong>Spec:</strong> <a href="../specs/2027-01-01-signoff-coverage-design.html">the design of 1 January 2027</a>. Where this plan departs from it: chreode 0.6.0 comes first, at the owner's word; the <code>--check</code> steps compare with <code>origin/main</code>, not with keys (Task 8); three browser tests the audit called copies stay (Task 7).</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>One branch, worktree and pull request a task, from <code>main</code> after the one before has merged. Conventional Commits, no attribution lines.</li>
+      <li>Node 24 before every command: <code>export PATH=~/.nvm/versions/node/v24.24.0/bin:$PATH</code>. Tests run by <code>npm run test:unit</code>, <code>test:pipeline</code>, <code>test:towers</code> or <code>test:e2e</code> with <code>-- &lt;files&gt;</code>.</li>
+      <li>Run only the files a task touches. No full suite before signoff, but for the one run a task asks for.</li>
+      <li>The dataset version does not move, and no committed file under <code>reference/data/</code> or <code>replay/data/</code> changes.</li>
+      <li>No assertion is loosened to save time. A test goes only when another holds what it held, or the design names it.</li>
+      <li>Line numbers are those of 1 January 2027: find the test by its title.</li>
+      <li>Any other file with no rule still runs every step.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>A file that a suite reads without importing it, and that nobody put in <code>READS</code>: its change runs too little. Task 2, step 4; the list is the weak spot, so a reviewer should look for reads it lacks.</li>
+      <li>A second signoff on a release branch after <code>main</code> brought only a change under <code>src</code>: still the full browser set. Task 4, step 4.</li>
+      <li>A tower file deleted on the branch, or a base commit git does not know: the sample leaves out the first and fails on the second. Task 6, steps 1 and 2.</li>
+      <li>A machine without the raw files runs the towers: a pass that checked no lot is never recorded. Task 5, step 1.</li>
+      <li>A test with no tag is believed to run in signoff, or on the phone screen. Task 4, step 2, and Task 7, step 2.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: chreode 0.6.0</h2>
+    <p>Done on branch <code>build/chreode-0.6.0</code> while this plan was written; the later tasks count on it. Its second signoff skips the steps that already passed, and every step runs even when one fails.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>package.json</code>, <code>package-lock.json</code>, <code>chreode.config.ts</code> (<code>rerun: false</code> on format, lint, check and lint:workflows), <code>docs/dev/testing.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <code>StepConfig.rerun?: boolean</code>. A step is skipped as already passed only while its command text is the same, so a mode of a step belongs in its command.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t1-s1"><input type="checkbox"> Install, set the option, <code>npm run signoff -- --dry-run</code> names all 15 steps.</li>
+      <li id="t1-s2"><input type="checkbox"> Signoff, pull request, merge.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: Rules by component, and the test that holds them</h2>
+    <p>A change runs the specs it can affect. Everything else here follows from the guard: write it first, then edit the rules until it passes.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>vite.config.spec-groups.ts</code> (the groups, beside <code>vite.config.tower-tests.ts</code>)</li>
+      <li>Modify: <code>vite.config.ts</code>, <code>chreode.config.ts</code>, <code>package.json</code> (<code>test:unit</code>, <code>test:pipeline</code>), <code>pipeline/test/helpers/import-walk.ts</code>, <code>pipeline/test/version-paths.test.ts</code></li>
+      <li>Docs: <code>docs/dev/testing.md</code> (the projects, how to add a file read without an import), and every place that names <code>--project server</code> (<code>git grep -n "project server"</code>)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces, in <code>vite.config.spec-groups.ts</code>: <pre><code data-lang="ts">export type SpecGroup = 'tree' | 'app' | 'client' | 'reference' | 'replay' | 'massing';
+/** Specs that scan folders other than their own group's: they always run. */
+export const TREE_SPECS: readonly string[];
+/** The Node groups: a Vitest project each. `client` keeps its own config file. */
+export const NODE_GROUPS: readonly { name: Exclude&lt;SpecGroup, 'client'&gt;; include: readonly string[] }[];
+/** The pipeline's small groups, kept out of project `pipeline`. */
+export const PIPELINE_GROUPS: readonly { name: 'pipeline-sim' | 'pipeline-fronts' | 'pipeline-python'; include: readonly string[] }[];</code></pre></li>
+      <li>Triggers: <code>specs:&lt;group&gt;</code> for the six (they replace <code>unit</code>), and <code>pipeline-sim</code>, <code>fronts</code>, <code>python</code>. The triggers <code>reference</code> and <code>replay</code> stay what they are: the <code>--check</code> steps.</li>
+      <li>Steps: <code>test:tree</code>, <code>test:app</code>, <code>test:client</code>, <code>test:reference</code>, <code>test:replay</code>, <code>test:massing</code>, each <code>policeStderr: true</code> with the 20 minute ceiling, and <code>test:pipeline:sim</code>, <code>test:pipeline:fronts</code>, <code>test:pipeline:python</code>. Each runs <code>npx chreode run --label &lt;label&gt; -- npx vitest --run --project &lt;name&gt;</code>.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t2-s1"><input type="checkbox"> <strong>The groups.</strong> <code>TREE_SPECS</code>: the three <code>boundary.spec.ts</code> (reference, replay, massing), <code>massing/strategies/imports.spec.ts</code>, <code>scripts/docs-index.spec.ts</code>, <code>scripts/retired-keys.spec.ts</code>, <code>src/lib/sim/world/score/removed-names.spec.ts</code> and <code>pipeline/test/version-paths.test.ts</code>. A spec that scans only its own folder (<code>plan/purity</code>, <code>generator/determinism</code>) stays in its group. <code>pipeline-sim</code>: <code>fixture-money</code>, <code>towers-feet</code>, <code>fzp-cal/{rounds-live,outlooks,rounds,rounds-report,rounds-ctcac,contract-stubs}</code>, <code>enrichment/market-json</code>, <code>checks</code>, <code>version</code>. <code>pipeline-python</code>: <code>lidar-python</code>, <code>fronts-python</code>. <code>pipeline-fronts</code>: the other <code>front-*</code> and <code>fronts-*</code> tests. Node groups keep <code>maxWorkers: workers(8)</code> and <code>groupOrder: 1</code>, so <code>test:unit</code> still packs them together.</li>
+      <li id="t2-s2"><input type="checkbox"> <strong>The projects are whole.</strong> Extend the last test of <code>version-paths.test.ts</code>: every file that matches <code>{src,scripts,reference,replay,massing}/**/*.{spec,test}.ts</code> or <code>pipeline/test/**/*.test.ts</code>, but the perf and bench specs, is in exactly one project. Run it, see it fail, make the projects, see it pass.</li>
+      <li id="t2-s3"><input type="checkbox"> <strong>The walk sees what Vitest sees.</strong> In <code>runtimeModules</code>, also follow <code>import('…')</code> with a literal and <code>new URL('…', import.meta.url)</code>, and drop a <code>?raw</code>, <code>?url</code> or <code>?worker</code> ending before looking for the file. Throw on a relative specifier that names no file. Test each on a folder of four small files in a new <code>pipeline/test/import-walk.test.ts</code>.</li>
+      <li id="t2-s4"><input type="checkbox"> <strong>The guard.</strong> In <code>version-paths.test.ts</code>: <pre><code data-lang="ts">/** What a group's specs read without importing it. */
+const READS: Record&lt;SpecGroup, readonly string[]&gt;;
+/** The files `group` reads whose rule does not run it. */
+const missed = (group: SpecGroup, rules = chreode.rules): string[];
+
+it.each(GROUPS)('%s: every file its specs read runs it', (group) =&gt; {
+  expect(missed(group)).toEqual([]);
+});
+it('tells a rule that misses one', () =&gt; {
+  const without = chreode.rules!.filter((r) =&gt; ![r.match].flat().includes('src/lib/sim/world/**'));
+  expect(missed('replay', [...without, { match: 'src/**', triggers: ['specs:app'] }]))
+    .toContain('src/lib/sim/world/world.ts');
+});</code></pre> <code>READS</code> starts as: app <code>e2e/fixtures/**</code>, <code>migrations/**</code>, <code>package.json</code>, <code>wrangler.jsonc</code>, <code>pipeline/enrichment/**</code>, <code>pipeline/outlines/**</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/test/fixtures/**</code>, <code>scripts/assay</code>; client <code>e2e/fixtures/**</code>, <code>static/**</code>; reference <code>reference/**</code>, <code>pipeline/sources.lock.json</code>, and what <code>git grep</code> finds its <code>pipeline/enrichment</code> specs open; replay <code>replay/**</code>, <code>reference/data/**</code>, <code>reference/hand/**</code>, <code>reference/known/**</code>, <code>e2e/fixtures/data/**</code>, <code>pipeline/sources.lock.json</code>, and its <code>pipeline/enrichment</code> files; massing <code>massing/**</code>, <code>pipeline/sources.lock.json</code>, <code>pipeline/test/fixtures/**</code>. Give the three pipeline groups the same test.</li>
+      <li id="t2-s5"><input type="checkbox"> <strong>The rules.</strong> Replace <code>unit</code> by the groups the guard asks for. Every rule with a trigger gets <code>specs:tree</code>. Add a group to a whole rule when most of its files need it; split the rule when it would run a group for <code>pipeline/towers/*.json</code> that only <code>specs:app</code> reads. Under <code>src</code>: reference needs two files, massing the generator, <code>sim/choice</code>, <code>solids</code> and <code>map/mesh</code>, and replay most of <code>sim</code>, <code>timelapse</code>, <code>generator</code> and <code>data</code>. In the rule for <code>src/lib/sim/world/**</code> and its neighbours, <code>pipeline</code> becomes <code>pipeline-sim</code>; a file there that another pipeline test imports moves to the rule above.</li>
+      <li id="t2-s6"><input type="checkbox"> <strong>New rules:</strong> <pre><code data-lang="ts">// Before e2e/fixtures/data/**: every merge of a tower rewrites it, and no page reads it.
+{ match: ['e2e/fixtures/data/fixture-0/report.json'], triggers: ['lint', 'specs:app', 'specs:tree', 'pipeline'] },
+{ match: ['e2e/fixtures/data/**'], triggers: [/* as today, and */ 'specs:app', 'specs:client', 'specs:replay', 'specs:tree'] },
+{ match: ['e2e/fixtures/**'], triggers: ['lint', 'check', 'specs:app', 'specs:client', 'specs:tree', 'e2e'] },
+{ match: ['static/**'], triggers: ['lint', 'specs:client', 'specs:tree', 'e2e'] },
+{ match: ['migrations/**'], triggers: ['lint', 'check', 'specs:app', 'specs:tree', 'e2e'] },
+// Everything but rust and the workflows.
+{ match: ['package.json', 'package-lock.json'], triggers: EVERYTHING_BUT_RUST },</code></pre> <code>versionBumpTriggers</code> goes: with a rule for both files it never applies.</li>
+      <li id="t2-s7"><input type="checkbox"> <strong>Burn-in.</strong> The <code>server</code> runner becomes one runner a Node group (a runner is not told its project), <code>tree</code> first, as the first match wins.</li>
+      <li id="t2-s8"><input type="checkbox"> <strong>What it saves.</strong> Run <code>r.mts</code> from the scratchpad on the new rules (seconds; it runs no test), and put its median and the count of each step, before and after, in the pull request.</li>
+      <li id="t2-s9"><input type="checkbox"> Run <code>npm run test:unit -- pipeline/test/version-paths.test.ts</code> and <code>npm run test:pipeline -- pipeline/test/import-walk.test.ts</code>. Commit <code>ci: signoff runs the specs of the parts a change can reach</code>, signoff, merge.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: A release signs off on the full browser set</h2>
+    <p>This comes before the short set, so the full set is never missing.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>scripts/lib/release-branch.ts</code>, <code>scripts/lib/release-branch.spec.ts</code></li>
+      <li>Modify: <code>chreode.config.ts</code>, <code>.github/workflows/release-please.yml</code> (the step "Auto-signoff release PRs" and <code>statuses: write</code> go)</li>
+      <li>Docs: <code>docs/dev/deploy.md</code> ("Release flow", steps 3 to 5)</li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <code>isReleaseBranch(branch: string | null): boolean</code> and <code>currentBranch(cwd: string): string | null</code> (null when detached). Trigger <code>release</code>, fired by <code>.release-please-manifest.json</code>.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t3-s1"><input type="checkbox"> Spec: <code>release-please--branches--main--components--sfhousing</code> is a release branch; <code>main</code>, <code>feat/release-please</code> and null are not. <code>currentBranch</code> gives the name in a temporary repository and null once its HEAD is detached. See it fail, write both.</li>
+      <li id="t3-s2"><input type="checkbox"> The manifest leaves the rule it shares with <code>release-please-config.json</code> and gets <code>['format', 'release']</code>; <code>test:e2e</code> runs on <code>['e2e', 'release']</code>.</li>
+      <li id="t3-s3"><input type="checkbox"> Take the step out of the workflow; <code>npm run lint:workflows</code> passes.</li>
+      <li id="t3-s4"><input type="checkbox"> In <code>deploy.md</code>: whoever releases takes the branch into a worktree (<code>git fetch</code>, then the branch as it is on <code>origin</code>, as release-please rewrites it on every push to <code>main</code>), runs <code>npm run signoff</code>, and merges. About 20 minutes. If <code>main</code> moved, GitHub refuses the merge: fetch and sign off again.</li>
+      <li id="t3-s5"><input type="checkbox"> After the merge, on the open release pull request (#204): <code>npm run signoff -- --dry-run --no-merge</code> in a worktree of its branch lists <code>test:e2e</code>. No release is merged by this work. Commit <code>ci: a release signs off on the full browser tests</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-4">
+    <h2>Task 4: The short browser set</h2>
+    <p>Signoff runs the tests tagged for it; the full set runs on a release branch and with <code>--full</code>.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>playwright.config.ts</code>, <code>chreode.config.ts</code>, <code>package.json</code> (<code>test:e2e:signoff</code>), and the tags in the specs below</li>
+      <li>Create: <code>scripts/e2e-sets.spec.ts</code></li>
+      <li>Docs: <code>docs/dev/testing.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Tags, as Playwright's <code>{ tag: … }</code>: <code>@signoff</code> runs on the desktop screen, <code>@signoff-phone</code> on the phone screen; a test may have both.</li>
+      <li><code>SFH_E2E_SET=signoff</code> gives project <code>chromium</code> <code>grep: /@signoff(?!-)/</code> and <code>mobile</code> <code>grep: /@signoff-phone/</code>. Script: <code>chreode run --label test:e2e:signoff --holds … -- env SFH_E2E_SET=signoff playwright test</code>.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t4-s1"><input type="checkbox"> Tag, by the title at these lines today: <ul>
+      <li><code>game-journey</code>: all of it; 173 and 219 also <code>@signoff-phone</code></li>
+      <li><code>targets</code>: <code>@signoff-phone</code> on the describe at 250</li>
+      <li><code>map</code>: 219 (loads), 301 (hill), 351 (overpass deck), 410 (lost context), 768 (lot state), 831 (replaced parcel)</li>
+      <li><code>sim</code>: 511, 727, 769; <code>sim-share</code>: 176, 257 (autosave), 336 (old policy); <code>dataset-forms</code>: 116</li>
+      <li><code>game-save</code>, <code>auth-session</code>, <code>auth-methods-default</code>, <code>password-auth</code>, <code>headers</code>, <code>cache-headers</code>, <code>data-route</code>, <code>scenario-data</code>: all</li>
+      <li><code>brush</code>: 146, 212; <code>history</code>: 187, 200, 273</li>
+    </ul> None of the phone tests may rest on a desktop skip.</li>
+      <li id="t4-s2"><input type="checkbox"> <code>scripts/e2e-sets.spec.ts</code> reads the text of <code>e2e/*.spec.ts</code> and expects the files that hold <code>@signoff</code> to be exactly the 16 above, so a file cannot drop out of signoff unseen. See it fail before the tags, pass after.</li>
+      <li id="t4-s3"><input type="checkbox"> In <code>chreode.config.ts</code>: <pre><code data-lang="ts">const releasing = isReleaseBranch(currentBranch(process.cwd()));
+// `--full` fires every trigger, so it runs the full set too.
+{ label: 'test:e2e', run: 'npm run test:e2e', when: releasing ? ['e2e', 'release'] : ['release'], /* rest as today */ },
+{ label: 'test:e2e:signoff', run: 'npm run test:e2e:signoff', when: ['e2e'], supersededBy: ['test:e2e'], /* same */ },</code></pre> Both hold <code>E2E_LOCK</code> and police stderr.</li>
+      <li id="t4-s4"><input type="checkbox"> Hold both modes in <code>version-paths.test.ts</code> with a function <code>e2eSteps(releasing: boolean)</code> that the config calls: false gives <code>test:e2e</code> only for <code>release</code>; true gives it for <code>e2e</code> too.</li>
+      <li id="t4-s5"><input type="checkbox"> The <code>e2e</code> burn-in runner loses <code>--project chromium</code>, so a changed phone test runs on the phone screen.</li>
+      <li id="t4-s6"><input type="checkbox"> Run <code>npm run test:e2e:signoff</code> once: it passes, and its summed test time is under 200 seconds. Over that, take out the slowest test that another row covers. Commit <code>ci: signoff runs a short browser set</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-5">
+    <h2>Task 5: A full pass of the towers, recorded and asked for at upload</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/steps/tower-checks.ts</code>, <code>pipeline/test/tower-checks.test.ts</code></li>
+      <li>Modify: <code>pipeline/cli.ts</code> (command <code>towers</code>), <code>pipeline/steps/checks.ts</code>, <code>pipeline/steps/upload.ts</code>, <code>chreode.config.ts</code>, <code>pipeline/test/tower-files.ts</code>, <code>pipeline/test/towers-solids.test.ts:391-395</code> (moves), <code>pipeline/test/checks.test.ts</code>, <code>pipeline/test/upload.test.ts</code></li>
+      <li>Docs: <code>CLAUDE.md</code> (the row of <code>checks</code>, "the three checks" in Conventions), <code>docs/dev/pipeline.md</code>, <code>docs/dev/towers.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <pre><code data-lang="ts">/** What the tower checks read: their closure, CITY_CODE_PATHS and the files of TOWER_DATA. */
+export function towerCheckFiles(repoRoot: string, read?: ReadFile): string[];
+/** 16 hex over those files' bytes, the packages they import and Node's version. */
+export function towerChecksKey(repoRoot: string, read?: ReadFile): string;
+export function towersPassed(key: string): boolean;
+/** 0 passed (or a pass is recorded), 1 did not pass, 2 could not run. */
+export function runTowerChecks(a: { run: typeof run; repoRoot?: string; hasRaw?: boolean; log?: (line: string) =&gt; void }): Promise&lt;0 | 1 | 2&gt;;</code></pre></li>
+      <li>The pass is <code>&lt;productsDir()&gt;/checks/towers-&lt;key&gt;.json</code>, beside the other checks' passes.</li>
+      <li><code>runChecks</code> gets an option <code>towers?: () =&gt; Promise&lt;0 | 1 | 2&gt;</code>, by default <code>runTowerChecks</code>.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t5-s1"><input type="checkbox"> Tests of <code>runTowerChecks</code> with a fake <code>run</code>: a pass is recorded and the second call runs nothing; exit 1 records nothing and gives 1; <code>hasRaw: false</code> with exit 0 gives 0, records nothing and says the checks on the lots were left out; a key that moved while it ran records nothing and gives 2. An edit of a tower file, of <code>pipeline/lib/towers/surface.ts</code> and of the lock each give another key. See them fail, then write it; it runs <code>npm run test:towers</code>.</li>
+      <li id="t5-s2"><input type="checkbox"> The check of every solid moves from <code>towers-solids.test.ts</code> into <code>describeTowerFiles</code>: <code>it.each(files)('%s: every solid is closed and has size')</code>.</li>
+      <li id="t5-s3"><input type="checkbox"> In <code>checks.test.ts</code>: the towers run beside the three; they run too when the three are already recorded; the exit is 2 when any part gives 2, else 1 when any gives 1. Nothing about the towers is in <code>checksKey</code>, so no recorded pass is lost.</li>
+      <li id="t5-s4"><input type="checkbox"> In <code>upload.test.ts</code>: a live version with the three passes and no tower pass is refused, and the message names <code>checks &lt;v&gt;</code>; <code>--local</code> is not refused. The refusal over uncommitted files covers <code>towerCheckFiles</code> too.</li>
+      <li id="t5-s5"><input type="checkbox"> The step <code>test:towers</code> runs <code>npm run pipeline -- towers</code>, so a branch that uploaded pays once. <code>npm run test:towers -- &lt;files&gt;</code> stays as it is and records nothing.</li>
+      <li id="t5-s6"><input type="checkbox"> Run the command once for real, and again: the second prints the recorded pass in seconds. Check that <code>npm run -s pipeline -- version</code> gives what it gave before the branch. Commit <code>feat(pipeline): a dataset needs a check of every tower before upload</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-6">
+    <h2>Task 6: A sample of the towers in signoff</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/test/tower-sample.ts</code>, <code>pipeline/test/tower-sample.test.ts</code></li>
+      <li>Modify: <code>pipeline/test/tower-files.ts</code>, <code>pipeline/test/towers-fold.test.ts</code> (its last <code>foldSolids</code> test), <code>chreode.config.ts</code>, <code>pipeline/test/version-paths.test.ts</code></li>
+      <li>Docs: <code>docs/dev/testing.md</code>, <code>docs/dev/towers.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <pre><code data-lang="ts">/** The names in `changed`, and the `others` names whose sha256 of `${seed} ${name}` is least. */
+export function sampleOf(names: readonly string[], changed: ReadonlySet&lt;string&gt;, seed: string, others?: number): Set&lt;string&gt;;
+/** All, or with SFH_TOWERS_SAMPLE_FROM=&lt;commit&gt; the files changed since it and 200 others. */
+export function towersToCheck(): Map&lt;string, ShapeFile&gt;;</code></pre></li>
+      <li>Consumes: <code>towerCheckFiles</code> of Task 5; the seed is the hash of those that are not shape files. Trigger <code>towers-code</code>.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t6-s1"><input type="checkbox"> Tests of <code>sampleOf</code>: the same seed gives the same names whatever the order they come in; another seed gives others; a changed name is in and does not use up one of the 200; fewer than 200 names gives them all; a changed name that is no longer there is left out. See them fail, write it.</li>
+      <li id="t6-s2"><input type="checkbox"> <code>towersToCheck</code> reads the changed files with <code>git diff --name-only &lt;commit&gt; -- pipeline/towers</code> and throws when git fails: a sample must never be empty by accident. <code>filesOf</code> deals out its files; part 1 prints <code>towers: 203 of 2,360 checked, 3 of them changed</code> or <code>towers: all 2,360 checked</code>. <code>towers-review</code> stays whole.</li>
+      <li id="t6-s3"><input type="checkbox"> Rules: <code>towers-code</code> joins <code>towers</code> for <code>src/lib/solids/**</code> and the other files of that rule, <code>pipeline/lib/{towers,solids}/**</code>, <code>pipeline/assayer/**</code>, <code>pipeline/solids-config.ts</code>, <code>pipeline/steps/{solids,towers-building}.ts</code>, the tower tests and their helpers, and <code>vite.config.tower-tests.ts</code>.</li>
+      <li id="t6-s4"><input type="checkbox"> Steps: <code>test:towers</code> on <code>towers-code</code>; <code>test:towers:sample</code> on <code>towers</code>, superseded by it, with <code>run: ({ base }) =&gt; `SFH_TOWERS_SAMPLE_FROM=${base} npm run test:towers`</code>. In <code>version-paths.test.ts</code>: a shape file runs <code>towers</code> and not <code>towers-code</code>; <code>package.json</code> the same; <code>pipeline/lib/towers/surface.ts</code> runs both.</li>
+      <li id="t6-s5"><input type="checkbox"> Run the sample once from <code>HEAD~1</code>; note its time in the pull request. Commit <code>ci: signoff checks the changed towers and a sample of the rest</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-7">
+    <h2>Task 7: Trim the full browser set</h2>
+    <p>Read each test before its phone run or the test itself goes.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>playwright.config.ts</code> (project <code>mobile</code>: <code>grep: /@phone|@signoff-phone/</code>), <code>e2e/*.spec.ts</code>, <code>src/lib/timeline/TimelineMode.svelte.spec.ts</code></li>
+      <li>Delete: most of <code>e2e/compositions.spec.ts</code>, and <code>e2e/timelapse-render.spec.ts:278</code></li>
+      <li>Docs: <code>docs/dev/testing.md</code>, <code>docs/dev/accessibility.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Tag <code>@phone</code>: the test runs on the phone screen. Without it, a test runs on the desktop only.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t7-s1"><input type="checkbox"> <strong>Tag.</strong> Every test that is phone-only, or that branches on <code>isMobile</code>, the project's name or a copy of them, gets <code>@phone</code>; a whole describe when all its tests do. <code>passkey</code> does not (desktop only by name). Add those that check layout without saying so: <code>account-a11y</code> 115, <code>pages-a11y</code> 37, 49, 59, 85, <code>share-a11y</code> 24, 38, <code>game-a11y</code> 86, 92. Those that set their own width (<code>game-shell</code> 197 to 268, <code>chrome-dark</code> 90 and 265, <code>game-a11y</code> 256) do not get it. Skips that only kept a desktop test off the phone screen go.</li>
+      <li id="t7-s2"><input type="checkbox"> <strong>Hold it.</strong> In <code>scripts/e2e-sets.spec.ts</code>: a spec file whose text has <code>isMobile</code> has <code>@phone</code> or <code>@signoff-phone</code>.</li>
+      <li id="t7-s3"><input type="checkbox"> <strong>Delete, as a component spec holds it:</strong> <code>sim</code> 881 (Replay and Today), <code>share-states</code> 47 (rate limit). <strong>Extend the component spec first, then delete:</strong> <code>sim</code> 410 (<code>TimelineMode</code> 3004 also compares x, y and width) and <code>fzp</code> 251 (<code>TimelineMode</code> 327 also presses Play).</li>
+      <li id="t7-s4"><input type="checkbox"> <strong>Keep:</strong> <code>sim</code> 258 (the headline by the real worker), 287 (the real deadline), 530 (the editor's box, which no component spec has) and 382 (what is open at first on a phone). The audit called the last three copies; they are not.</li>
+      <li id="t7-s5"><input type="checkbox"> <strong>One load for both schemes.</strong> The dark scan of <code>chrome-dark</code> moves into the light test of the same screen, by <code>emulateMedia</code>, for: 63 with <code>pages-a11y</code> 37; 124 with <code>sim</code> 837; 139 and 359 with <code>sim</code> 902; 170 with <code>brush</code> 364; 192 with <code>map-key</code> 346; 233 with <code>share-a11y</code> 24; 296 and 310 with <code>sim</code> 1123 and 908; 337 with <code>sim</code> 310; 392 and 545 with <code>sim-share</code> 395; 424 with <code>sim</code> 769; 467 with <code>share-a11y</code> 46; 505 with <code>fzp</code> 682. Drop 218: <code>transit</code> 58 and <code>sim</code> 1227 scan Layers in both already. When the two are not in the same state, keep both. Anything in the dark test beyond the scan moves too.</li>
+      <li id="t7-s6"><input type="checkbox"> About and Details keep one scan a scheme: the other tests that open them keep their checks and lose the scan.</li>
+      <li id="t7-s7"><input type="checkbox"> Run <code>npm run test:e2e</code> once in full; report the test count and time before and after. Commit <code>test(e2e): one run a test, and the phone screen where it matters</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-8">
+    <h2>Task 8: The <code>--check</code> steps stop early</h2>
+    <p>The design rested this on the committed keys. They miss some code, every installed package and Node, and the key of the replay's start covers no code at all. So a step compares all it reads with <code>origin/main</code> instead: when nothing differs, <code>main</code>'s own signoff has checked it.</p>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/unchanged.ts</code>, <code>reference/unchanged.spec.ts</code></li>
+      <li>Modify: <code>reference/cli.ts</code>, <code>reference/sizes/cli.ts</code> (only if it is in no manifest's list of code), <code>replay/commands/check.ts</code></li>
+      <li>Docs: <code>docs/dev/reference-record.md</code>, <code>docs/dev/replay.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Produces: <pre><code data-lang="ts">/** Whether none of `paths` (files or folders) and no installed package differs from `ref`. */
+export function sameAs(repoRoot: string, paths: readonly string[], ref?: string): boolean;
+/** All that a command reads: the closure of `entry`, and every file of `folders` that is not a spec. */
+export function readBy(repoRoot: string, entry: string, folders: readonly string[]): string[];</code></pre> <code>ref</code> is <code>origin/main</code>. Any failure of git gives false. <code>package-lock.json</code>, <code>.nvmrc</code> and <code>tsconfig.json</code> always count.</li>
+      <li>No file listed in a manifest under <code>reference/data/</code> is edited (<code>group/run.ts</code> and <code>sizes/step.ts</code> are): that would make the record stale.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t8-s1"><input type="checkbox"> Tests in a temporary repository with an <code>origin/main</code> ref: true with nothing changed; false for an edited file, committed or not, a new untracked one, a deleted one, a change of <code>package-lock.json</code>, and with no such ref. An edited <code>.spec.ts</code> keeps it true. See them fail, write it with <code>git diff --quiet</code> and <code>git ls-files --others</code>.</li>
+      <li id="t8-s2"><input type="checkbox"> With <code>--check</code> alone, <code>group</code>, <code>history</code> and <code>sizes</code> first ask <code>sameAs</code> of their entry's closure and <code>reference/{data,hand,known,findings,worked}</code>; <code>sizes</code> adds <code>pipeline/sources.lock.json</code>. True: print <code>history: nothing it reads differs from origin/main, whose signoff checked it</code> and give 0.</li>
+      <li id="t8-s3"><input type="checkbox"> In <code>replay check</code>, only <code>startProblems</code> may be left out, by the closure of <code>replay/commands/check.ts</code>, <code>replay/data</code>, <code>reference/data</code> and the two hand files. The self-test always runs. Test both with injected checks.</li>
+      <li id="t8-s4"><input type="checkbox"> Run the four on a clean tree: each but the self-test ends in seconds. Edit one evidence file: each computes. Commit <code>perf(reference): checks stop when nothing they read differs from main</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-9">
+    <h2>Task 9: Faster pipeline tests</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>pipeline/test/groups/reuse-{early,saved,rebuilt,together}.test.ts</code>, <code>pipeline/test/helpers/reuse.ts</code></li>
+      <li>Delete: <code>pipeline/test/groups/reuse.test.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li><code>helpers/reuse.ts</code> holds <code>first</code>, <code>kept</code>, <code>builtFrom</code>, <code>edited</code>, <code>editedMini</code>, <code>without</code> and <code>madeFromAnother</code>. Each file keeps its own <code>vi.mock</code> calls and the restore of its cache.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t9-s1"><input type="checkbox"> Count the tests of the file. Split it: <strong>early</strong> the order of artifacts, LiDAR, fronts and <code>buildChoices</code>; <strong>saved</strong> "groups saved" from the table of damaged copies to the second build that waits; <strong>rebuilt</strong> "nothing saved" and the rest of "groups saved"; <strong>together</strong> what is left. The four have as many tests as the one had.</li>
+      <li id="t9-s2"><input type="checkbox"> Profile one of them (<code>node --cpu-prof</code>). The suspects are <code>staleWarnings</code> (<code>pipeline/steps/build.ts:510</code>), which starts git about 14 times a build, and the import closures, worked out several times a build. If one takes over a third, fake or keep it in the helper, for the tests that are not about it. Change no file the dataset version covers.</li>
+      <li id="t9-s3"><input type="checkbox"> Run the four: together at most half the 127 seconds. Commit <code>test(pipeline): the reuse tests run side by side</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-10">
+    <h2>Task 10: Faster browser and Node specs</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>src/lib/game/ui/RewardDialog.svelte.spec.ts</code>, the <code>SimRoute.game</code> spec, <code>src/lib/timeline/Timeline.svelte.spec.ts:1663-1704</code>, <code>src/lib/map/bridges/test/steady.ts:183-187</code>, <code>scripts/effect-audit.spec.ts</code>, <code>scripts/reach-check.spec.ts</code>, <code>massing/judge/run-mesh.spec.ts</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Consumes: the <code>*_MS</code> constants of <code>src/lib/game/ui/motion.ts</code>.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t10-s1"><input type="checkbox"> In the two game specs, mock the motion module: each <code>*_MS</code> is a fifth of itself. Run each five times with no retry. A test that acts in the middle of an animation ("press during the landing", "a press mid-flash") and fails gets the real times back, in a file of its own.</li>
+      <li id="t10-s2"><input type="checkbox"> In the two timeline tests that wait out the flash, before <code>await done</code>: <code>for (const a of document.getAnimations()) a.finish();</code>.</li>
+      <li id="t10-s3"><input type="checkbox"> Bridges: <code>it.each([11, 13, 16])</code>. What is no longer drawn: 12, where the truss first has to show, 14, from where every part is judged, and 15. 13 and 16 hold the same rules.</li>
+      <li id="t10-s4"><input type="checkbox"> <code>effect-audit</code>: the gathering that all tests share runs on the folder without the map's files, and one run of <code>DEFAULT_POLICY4</code> on the whole fixture equals its <code>runs.comparison</code>. So every run still proves it needs no map file.</li>
+      <li id="t10-s5"><input type="checkbox"> <code>reach-check</code>: the plain run is kept for the tests at 477 and 491, with an <code>open</code> that wraps <code>openEngine</code> and notes <code>fillMs</code> and the close; the test at 517 becomes two expectations on it. The run with <code>--outlook</code> keeps an engine of its own, or it would be compared with itself.</li>
+      <li id="t10-s6"><input type="checkbox"> <code>run-mesh</code>: strategy <code>refit</code> and fold 0, ending in <code>expect(meshed).toBe(0)</code> and <code>expect(read).toBeGreaterThan(0)</code>. Not <code>layout-volume</code>: it gives a mesh, and nothing would be compared.</li>
+      <li id="t10-s7"><input type="checkbox"> Run the changed files; report each one's time before and after. Commit <code>test: shorter animations and no work done twice</code>.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-11">
+    <h2>Task 11: The time report</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>scripts/suite-times.ts</code>, <code>scripts/suite-times.spec.ts</code>, <code>scripts/suite-times.json</code></li>
+      <li>Modify: <code>package.json</code> (<code>suite-times</code>), <code>CLAUDE.md</code> (Commands), <code>docs/dev/deploy.md</code> (a step of the release), <code>docs/dev/testing.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li>Reads <code>~/.chreode/scheduler/log/*.jsonl</code>: <code>grant</code> (<code>grantId</code>, <code>unit.key.repo</code>, <code>unit.key.label</code>, <code>origin</code>), <code>telemetry</code> (<code>records[]</code> of type <code>file</code>: <code>file</code>, <code>durationMs</code>) and <code>release</code> (<code>outcome.state</code>), joined by <code>grantId</code>. Other records and lines it cannot read are passed over and counted.</li>
+      <li>Produces: <pre><code data-lang="ts">export interface SuiteTime { suite: string; seconds: number; runs: number; was: number | null; grown: boolean }
+/** Each suite's median test seconds over its last `runs` passing signoff runs, and the slowest files. */
+export function suiteTimes(lines: Iterable&lt;string&gt;, was: Record&lt;string, number&gt;, runs?: number): { suites: SuiteTime[]; slowest: { file: string; seconds: number }[]; unread: number };</code></pre> <code>npm run suite-times</code> prints it; <code>-- --write</code> commits today's figures to the JSON. Exit 0 whatever it finds.</li>
+    </ul>
+    <ul data-kind="checklist">
+      <li id="t11-s1"><input type="checkbox"> Spec on lines written by hand: a failed run, a run typed by hand and another repository do not count; the last ten of twelve do; 1.21 times the figure is <code>grown</code> and 1.2 is not; a suite with no figure is not; a broken line is counted in <code>unread</code>. See it fail, write it.</li>
+      <li id="t11-s2"><input type="checkbox"> Write the figures once the suites of tasks 2 to 10 have a passing run each, and name that run's date in the JSON.</li>
+      <li id="t11-s3"><input type="checkbox"> In <code>deploy.md</code>, the release runs it and says what has grown. Commit <code>feat: a report of how long each test suite takes</code>.</li>
+      <li id="t11-s4"><input type="checkbox"> Then the closing figure: the median work of a signoff, from <code>r.mts</code> with the new times, beside the goal of about 5 minutes. Tell the owner the number, met or not.</li>
+    </ul>
+  </section>
+</article>

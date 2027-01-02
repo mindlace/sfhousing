@@ -27,15 +27,15 @@
   "review": {
     "verdict": "draw",
     "by": "owner",
-    "date": "2026-12-30",
-    "why": "the owner on 2026-12-30, from a page of pictures of which they looked at a sample: better than the plain shape",
+    "date": "2026-12-31",
+    "why": "the owner on 2026-12-31: yes, their approval is to be recorded again, which had lapsed when the building moved onto the new outlines; readers of that day say draw too",
     "evidence": "lidar",
     "excused": [],
     "unexplained": [],
     "hashes": {
-      "shape": "f2ce8a4d4183ff5a1558551f05ba49b202b55fe796ffe6a148b96c276292496f",
+      "shape": "2cf824d9a6147c1e541a04077f219ef78addb4163877d49cb36c03e51763995e",
       "outside": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "points": "109123a9360f332f6234bf684131cd443d17923089050305ebcce8a0e7b16246"
+      "points": "fe1499b1a613564226ef4398e8665afbb6e39993b624996294d73982b7f9b530"
     }
   },
   "comparison": {

@@ -1,0 +1,21 @@
+{
+  // What `npm run check` reads. Every start of Vite or Vitest deletes and writes again a file of
+  // `.svelte-kit/types`, so the check, which runs beside them, has SvelteKit's types in a folder of
+  // its own (`SFH_KIT_DIR`).
+  "extends": ["./tsconfig.json", "./.wrangler/check/tsconfig.json"],
+  "include": [
+    ".wrangler/check/ambient.d.ts",
+    ".wrangler/check/non-ambient.d.ts",
+    ".wrangler/check/types/**/$types.d.ts",
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "scripts/**/*.ts",
+    "e2e/**/*.ts",
+    "pipeline/**/*.ts",
+    "reference/**/*.ts",
+    "massing/**/*.ts",
+    "replay/**/*.ts",
+    "*.config.ts"
+  ],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*"] }]
+}

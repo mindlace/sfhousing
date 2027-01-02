@@ -4,6 +4,7 @@ import { thingSizeSchema, type ThingSize } from './form';
 import {
   building,
   buildingSources,
+  byYear,
   made,
   OFFICES,
   piece,
@@ -361,6 +362,52 @@ describe('a building that is not finished', () => {
     expect(roll(2019).total).not.toBeNull();
     // A year before the filing is the building before, and the shape may be of that one too.
     expect(roll(2018)).toMatchObject({ total: null, none: 'no-source' });
+  });
+
+  it('sizes none by a roll that also lists an older building there', () => {
+    const of = (floor: Record<number, number>) =>
+      sizeOf({ ...open, uses: 'office', filed: '2019-10-07' }, null, {
+        rolls: [run('0001001', 319_000, { first: 2021, built: 2021, byYear: byYear(floor) })]
+      });
+    const beside = { 1906: 104_000, 2021: 215_000 };
+    expect(of(beside)).toMatchObject({ total: null, none: 'no-source' });
+    expect(of({ 0: 300, 2021: 318_700 }).total).toMatchObject({ squareFeet: 319_000 });
+    // the older building on a lot of its own
+    const lots = { ...open, uses: 'office', filed: '2019-10-07', lots: '0001001,0001002' };
+    const two = (built: number) =>
+      sizeOf(lots, null, {
+        rolls: [
+          run('0001001', 9_000, { built: 2021 }),
+          run('0001002', 4_000, { built, builtFirst: built })
+        ]
+      }).total;
+    expect(two(1906)).toBeNull();
+    expect(two(2021)).toMatchObject({ squareFeet: 13_000, source: 'roll' });
+  });
+
+  it('sizes it by the first roll that lists the older building no more', () => {
+    const both = { last: 2021, byYear: byYear({ 1959: 1_146, 2021: 6_340 }, { 1959: 1, 2021: 2 }) };
+    const rolls = [
+      run('0001001', 7_486, { first: 2021, built: 2021, ...both }),
+      run('0001001', 6_340, { first: 2022, last: 2023, built: 2021 }),
+      run('0001001', 9_000, { first: 2024, built: 2021 })
+    ];
+    const of = (homes: number | null) =>
+      sizeOf({ ...open, uses: 'housing', filed: '2019-10-07', homes }, null, { rolls }).total;
+    // whatever its homes: only a finished one takes the older parcels too
+    for (const homes of [null, 3])
+      expect(of(homes)).toMatchObject({ squareFeet: 6_340, source: 'roll' });
+  });
+
+  it('sizes none by that later roll where other new floor has come with it', () => {
+    const both = { last: 2020, byYear: byYear({ 1906: 104_176, 2020: 63_000 }) };
+    const tower = { first: 2021, built: 2021, byYear: byYear({ 2020: 63_000, 2021: 428_113 }) };
+    const rolls = [
+      run('0001001', 167_176, { first: 2020, built: 2020, ...both }),
+      run('0001001', 491_113, tower)
+    ];
+    const of = { ...open, uses: 'office', filed: '2018-10-07' };
+    expect(sizeOf(of, null, { rolls })).toMatchObject({ total: null, none: 'no-source' });
   });
 
   it('takes Planning, then its words, before the roll', () => {

@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { closure } from '../lib/imports';
 import { repoRoot } from '../test/fixture';
 import type { EnergyFloor } from './energy';
-import { spreadsSchema, type ShapePiece, type SizeClass, type Spread } from './form';
+import { spreadsSchema, type RollRun, type ShapePiece, type SizeClass, type Spread } from './form';
+import { sum } from './job-work';
 import { amountFrom } from './range';
 import {
   alteration,
   both,
   building,
   byLot,
+  byYear,
   made,
   OFFICES,
   piece,
@@ -32,7 +34,8 @@ import {
   isTooLow,
   measureSpreads,
   partOf,
-  rollAfter,
+  firstRollWith,
+  rollOfFinished,
   rollChange,
   shapeAmong,
   shapeOf,
@@ -196,12 +199,78 @@ describe('what the rolls and shapes say of a building', () => {
   ]);
 
   it('takes the first roll after the completion that shows the new building', () => {
-    expect(rollAfter(rolls, ['0001001'], 2015, 2013)).toBe(11_000);
-    expect(rollAfter(rolls, ['0001001', '0001002'], 2015, 2013)).toBe(11_500);
+    expect(firstRollWith(rolls, ['0001001'], 2015, 2013)?.own.floor).toBe(11_000);
+    expect(firstRollWith(rolls, ['0001001', '0001002'], 2015, 2013)?.own.floor).toBe(11_500);
     // Built a year before the filing still fits; two years before is the old building.
-    expect(rollAfter(rolls, ['0001001'], 2015, 2015)).toBe(11_000);
-    expect(rollAfter(rolls, ['0001001'], 2015, 2016)).toBeNull();
-    expect(rollAfter(rolls, ['0009001'], 2015, 2013)).toBeNull();
+    expect(firstRollWith(rolls, ['0001001'], 2015, 2015)?.own.floor).toBe(11_000);
+    expect(firstRollWith(rolls, ['0001001'], 2015, 2016)).toBeNull();
+    expect(firstRollWith(rolls, ['0009001'], 2015, 2013)).toBeNull();
+  });
+
+  it('counts of that roll what was built with the building, and what has no year', () => {
+    const of = (floor: Record<number, number>, lot = '0001001') =>
+      run(lot, sum(Object.values(floor)), {
+        ...{ first: 2012, built: 2011, builtFirst: 1920, byYear: byYear(floor) }
+      });
+    const beside = of({ 1920: 5_000, 2011: 2_000 });
+    const blank = of({ 0: 300, 1920: 5_000, 2011: 2_000 });
+    expect(firstRollWith(byLot([beside]), ['0001001'], 2011, 2010)?.own.floor).toBe(2_000);
+    expect(firstRollWith(byLot([blank]), ['0001001'], 2011, 2010)?.own.floor).toBe(2_300);
+    // of several lots: one all of the older building's year, one that lists new floor too
+    const lots = ['0001001', '0001002', '0001003'];
+    const older = run('0001002', 900, { built: 1950, builtFirst: 1950 });
+    const three = byLot([blank, older, of({ 1906: 50, 2009: 700 }, '0001003')]);
+    expect(firstRollWith(three, lots, 2011, 2010)?.own.floor).toBe(3_000);
+  });
+
+  describe('of which some units are as of an old year', () => {
+    const LOT = '0001001';
+    /** Three units of a building of three homes, filed in 2005: one as of 2007, two of 1900. */
+    const UNITS = run(LOT, 3_837, {
+      ...{ first: 2008, built: 2007, builtFirst: 1900 },
+      byYear: byYear({ 1900: 2_496, 2007: 1_341 }, { 1900: 2, 2007: 1 })
+    });
+    const rollOf = (o: MadeBuilding, more: { rolls?: RollRun[]; shapes?: ShapePiece[] } = {}) => {
+      const days = { filed: '2005-04-05', completed: '2007-12-19' };
+      const { rolls: runs = [UNITS], shapes = [piece(LOT)] } = more;
+      const s = made(building({ uses: 'housing', ...days, ...o })[0]);
+      return rollOfFinished({ rolls: byLot(runs), shapes: byLot(shapes) }, s);
+    };
+
+    it('takes the whole roll where its homes are just those of the permit', () => {
+      expect(rollOf({ homes: 3 })).toBe(3_837);
+      // over two lots, each with one year
+      const lots = [
+        run('0001002', 2_000, { built: 1900, homes: 2 }),
+        run(LOT, 1_000, { built: 2007, homes: 1 })
+      ];
+      expect(rollOf({ homes: 3, lots: `${LOT},0001002` }, { rolls: lots })).toBe(3_000);
+    });
+
+    it('takes only what fits where the permit states no homes, or fewer or more', () => {
+      expect([null, 0, 2, 4].map((homes) => rollOf({ homes }))).toEqual(Array(4).fill(1_341));
+    });
+
+    it('takes only what fits where that holds all the homes already', () => {
+      const held = { byYear: byYear({ 1900: 2_496, 2007: 1_341 }, { 2007: 3 }) };
+      expect(rollOf({ homes: 3 }, { rolls: [{ ...UNITS, ...held }] })).toBe(1_341);
+    });
+
+    it('takes only what fits where more or less than one building stands there', () => {
+      const second = piece(LOT, { building: 'second', footprint: 20 });
+      expect(rollOf({ homes: 3 }, { shapes: [piece(LOT), second] })).toBe(1_341);
+      expect(rollOf({ homes: 3 }, { shapes: [] })).toBe(1_341);
+      // a strip is no building, and one building is whole on both of its lots
+      const strip = { ...second, footprint: 19.9 };
+      expect(rollOf({ homes: 3 }, { shapes: [piece(LOT), strip] })).toBe(3_837);
+      const both = [piece(LOT), piece('0001002', { building: `w-${LOT}`, sameAs: LOT })];
+      expect(rollOf({ homes: 3, lots: `${LOT},0001002` }, { shapes: both })).toBe(3_837);
+      // one finished after the flight is shown by what was built since
+      const late = { homes: 3, filed: '2005-04-05', completed: '2023-05-01' };
+      const since = piece(LOT, { building: 'since', afterFlight: true });
+      expect(rollOf(late, { shapes: [piece(LOT)] })).toBe(1_341);
+      expect(rollOf(late, { shapes: [piece(LOT), since] })).toBe(3_837);
+    });
   });
 
   it('counts a building whose whole mesh is on several lots once, and cuts of one all', () => {
@@ -225,8 +294,8 @@ describe('what the rolls and shapes say of a building', () => {
       run('0001001', 4_000, { last: 2015 }),
       run('0001001', 11_000, { first: 2016 })
     ]);
-    expect(rollAfter(half, ['0001001'], 2015, 2013)).toBe(11_000);
-    expect(rollAfter(half, ['0001001'], 2014, 2013)).toBe(4_000);
+    expect(firstRollWith(half, ['0001001'], 2015, 2013)?.own.floor).toBe(11_000);
+    expect(firstRollWith(half, ['0001001'], 2014, 2013)?.own.floor).toBe(4_000);
   });
 
   it('takes a building finished by 31 December 2022 as flown over', () => {
@@ -263,12 +332,14 @@ describe('what the rolls and shapes say of a building', () => {
     expect(heightFits({ volume: 1_700, footprint: 100 }, null)).toBe(false);
   });
 
-  it('holds a tower on a wide base to its highest point, 3 m a story', () => {
+  it('holds a tower on a wide base to its highest point, 2.9 m a story', () => {
     // 5 m on the mean, where 10 stories need 17.
     const of = (top: number | null, stories: number | null, tallest?: number) =>
       heightFits({ volume: 500, footprint: 100, top }, stories, tallest);
-    expect(of(30, 10)).toBe(true);
-    expect(of(29, 10)).toBe(false);
+    expect(of(29, 10)).toBe(true);
+    expect(of(28.9, 10)).toBe(false);
+    // As 355 1st Street: 28 stories, 82.3 m.
+    expect(of(82.3, 28)).toBe(true);
     expect(of(null, 10)).toBe(false);
     // On a low building a peak or a tree's height says nothing of the rest.
     expect(of(40, 9)).toBe(false);
@@ -334,6 +405,12 @@ describe('what the rolls and shapes say of a building', () => {
     });
     expect(rollChange(rolls, ['0001001'], 2005, 2016)).toBeNull();
     expect(rollChange(rolls, ['0001001'], 2013, 2025)).toBeNull();
+    // all the floor of both, whenever it was built
+    const beside = byLot([
+      run('0001001', 3_000, { last: 2016, built: 1920 }),
+      run('0001001', 11_000, { first: 2017, byYear: byYear({ 1920: 3_000, 2014: 8_000 }) })
+    ]);
+    expect(rollChange(beside, ['0001001'], 2013, 2016)?.change).toBe(8_000);
   });
 });
 
@@ -460,6 +537,9 @@ describe('comparisonsOf', () => {
     });
     expect(rest).toEqual([]);
     expect(of({ stories: 1 }, { rolls: [] })[0].roll).toBeNull();
+    // The shape is of all that stands there, so the roll it is held to is too.
+    const older = run('0001001', 11_000, { byYear: byYear({ 1920: 4_000, 2015: 7_000 }) });
+    expect(of({ stories: 1 }, { rolls: [older] })[0].roll).toBe(8_250);
     // Alone on its lot, beside one that the flight does not show, or in a project with it.
     expect(of({ lots: '0001002' })).toEqual([]);
     expect(of({ completed: '2024-05-01' })).toEqual([]);
@@ -996,7 +1076,6 @@ describe('measureSpreads', () => {
     expect(groundFloor).toMatchObject({ middle: 2, truthOverSizes: rounded(3_800 / 2_800) });
     const large = apart.map((c, i) => (i === 41 ? { ...c, planning: 1e6, roll: 2e6 } : c));
     const own = large.filter((c) => c.class === 'other');
-    const sum = (of: number[]): number => of.reduce((n, x) => n + x, 0);
     expect(measureSpreads(large, more).roll.other.truthOverSizes).toBe(
       rounded(sum(own.map((c) => c.planning)) / sum(own.map((c) => c.roll!)))
     );

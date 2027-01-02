@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,8 +21,9 @@ import { groundFloorTriangles, prismsSolid, type GridBox } from '../../src/lib/s
 import { BBOX, FIXTURE_PROFILE } from '../config';
 import { openDuck, runSqlFile, type Duck } from '../lib/duck';
 import { which } from '../lib/exec';
+import { recordReads } from '../lib/file-reads';
 import { groundFileOf } from '../lib/ground/artifact';
-import { readLock, writeLock } from '../lib/lock';
+import { canonicalJson, readLock, writeLock } from '../lib/lock';
 import { NodeFileSource } from '../lib/pmtiles-file';
 import { lookOf } from '../lib/front-kit/solid';
 import { solidsFilesOf } from '../lib/solids/artifact';
@@ -1121,6 +1123,7 @@ describe('what the checks find in tiles from a faulty packer', () => {
     expect(imports.filter((line) => line.includes("'./"))).toEqual([
       "import type { ArtifactPieceRow } from './mesh-tiles';"
     ]);
+    expect(imports.join()).not.toContain('mesh-tile-pack');
     // nor anything from the weld, whose proof takes nothing from it either
     expect(imports.join()).toContain("'../lib/mesh-weld-check'");
     expect(imports.join()).not.toContain("'../lib/mesh-weld'");
@@ -1487,11 +1490,12 @@ describe('writeMeshTiles on the mini with towers', () => {
   let db: Duck;
   /**
    * The mini's artifact with two towers: b06 on lot 3512006 beside besri, its part on no lot
-   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it, and
-   * `reason` why b14's shape is not drawn.
+   * empty, and b10, whose model misses lot 3512010; b01 replaced. `change` is SQL over it,
+   * `reason` why b14's shape is not drawn, and `carried` replaced buildings whose rows draw a part
+   * of a model.
    */
   async function writeWith(
-    change: { buildings?: string; pieces?: string; reason?: string } = {},
+    change: { buildings?: string; pieces?: string; reason?: string; carried?: string[] } = {},
     outDir: string = dir
   ) {
     const buildingsInput = join(outDir, BUILDINGS_INPUT);
@@ -1512,9 +1516,10 @@ describe('writeMeshTiles on the mini with towers', () => {
     const isEmpty = `(bid = 'b01' OR (bid = 'b06' AND parcel_id IS NULL) OR parcel_id = '3512010')`;
     const kept = (column: string) => `CASE WHEN ${isEmpty} THEN ''::BLOB ELSE ${column} END`;
     const count = `(CASE WHEN ${isEmpty} THEN 0 ELSE triangles END)`;
+    const carried = `bid IN (${(change.carried ?? []).map((bid) => `'${bid}'`).join() || 'NULL'})`;
     await db.run(`
       COPY (SELECT * REPLACE (
-              ${method} AS method,
+              CASE WHEN ${carried} THEN 'modelled' ELSE ${method} END AS method,
               bid = 'b01' AS replaced, ${change.pieces ?? count} AS triangles,
               ${kept('vertices')} AS vertices, ${kept('indices')} AS indices)
             FROM read_parquet('${mini.pieces}'))
@@ -1683,6 +1688,28 @@ describe('writeMeshTiles on the mini with towers', () => {
           );
       }
     }
+  });
+
+  it('counts a replaced building that draws a part of its model as replaced alone', async () => {
+    // b02 was made of prisms and b03 from its fit; each row now holds a part of b10's model
+    const { counts } = await writeWith({ carried: ['b02', 'b03'] });
+    expect(counts).toMatchObject({
+      'solids.buildings': 13,
+      'solids.buildings.prisms': 6,
+      'solids.buildings.parts': 1,
+      'solids.buildings.fitted': 1,
+      'solids.buildings.fit_fell_back': 0,
+      'solids.buildings.modelled': 2,
+      'solids.buildings.replaced': 3,
+      'mesh_tiles.towers': 2,
+      'mesh_tiles.towers.not_whole': 0,
+      'mesh_tiles.pieces.mismatched': 0,
+      'mesh_tiles.far.missing': 0,
+      'mesh_tiles.far.extra': 0
+    });
+    const big = `CASE WHEN bid = 'b02' THEN 25001 ELSE triangles END`;
+    const over = await writeWith({ carried: ['b02'], pieces: big });
+    expect(over.counts['solids.modelled.over_limit']).toBe(1);
   });
 
   it('holds each tower to the limit', async () => {
@@ -1911,6 +1938,102 @@ describe('writeMeshTiles on the mini fixture', () => {
     expect(ordinary.normals).toBeUndefined();
     expect(ordinary.vertices.length / MESH_VERTEX_BYTES).toBeLessThan(ordinary.indices.length / 3);
     await expect(formatMeshTilesDump(join(outDir, MESH_TILES_PMTILES))).resolves.toBe(dump);
+  });
+});
+
+describe('near tiles kept from an earlier run', () => {
+  let dir: string;
+  let db: Duck;
+  const mini = solidsFilesOf(readLock(join(MINI, 'sources.lock.json')), join(MINI, 'raw'), true)!;
+  /** The mini's artifact with no house front: with one, nothing is kept. */
+  let fronts: string;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'sfh-mesh-tiles-kept-'));
+    cpSync('e2e/fixtures/data/fixture-0/buildings.pmtiles', join(dir, 'buildings.pmtiles'));
+    db = await miniWithFarBoxes();
+    await writeInput(db, dir, mini.pieces);
+    fronts = join(dir, 'fronts.parquet');
+    await db.run(
+      `COPY (FROM read_parquet('${mini.fronts}') WHERE false) TO '${fronts}' (FORMAT parquet)`
+    );
+  });
+  afterAll(() => {
+    db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const newStore = (): string => mkdtempSync(join(dir, 'store-'));
+  /** The step with the store `keptDir`; `replaced`, SQL, stands in for columns of the pieces. */
+  async function written(keptDir: string, replaced?: string) {
+    const pieces = join(dir, 'pieces.parquet');
+    await db.run(
+      `COPY (SELECT * ${replaced ? `REPLACE (${replaced})` : ''} FROM read_parquet('${mini.pieces}'))
+       TO '${pieces}' (FORMAT parquet)`
+    );
+    const said: string[] = [];
+    const keeper = { dir: keptDir, force: false, sample: 2, out: (l: string) => void said.push(l) };
+    const { value, read } = await recordReads(
+      { root: process.cwd(), ignore: [join(MINI, 'raw')] },
+      () =>
+        writeMeshTiles({
+          db,
+          files: { buildings: mini.buildings, pieces, fronts },
+          groundFile: null,
+          outDir: dir,
+          buildingsInput: join(dir, BUILDINGS_INPUT),
+          profile: FIXTURE_PROFILE,
+          fixture: false,
+          near: { keeper, code: 'test' }
+        })
+    );
+    const file = join(dir, MESH_TILES_PMTILES);
+    const dump = createHash('sha256')
+      .update(await formatMeshTilesDump(file))
+      .digest('hex');
+    const { counts, warnings } = value;
+    return { counts, warnings, read, said, bytes: readFileSync(file), dump };
+  }
+
+  it('gives the same archive and counts as it did with no store, from an empty and a filled one', async () => {
+    const store = newStore();
+    const made = await written(store);
+    expect(made.said).toEqual(['near-tiles: 0 kept, 2 made, 0 checked again']);
+    // both from the code before any tile was kept; of the tiles unzipped, as zlib builds differ
+    expect(made.dump).toBe('10fb4a11767c79510e12fe648afd7f36ac082cec11b6ec8de6ca50f91a71e6ba');
+    const counts = Object.entries(made.counts).filter(([name]) => !name.includes('bytes'));
+    const ofCounts = canonicalJson(Object.fromEntries(counts));
+    expect(createHash('sha256').update(ofCounts).digest('hex')).toBe(
+      'c68abfc6adf0cd5fed54bfd9a2b5564bf67fe313a1641de7701274b70207f596'
+    );
+    const kept = await written(store);
+    expect(kept.said).toEqual(['near-tiles: 2 kept, 0 made, 2 checked again']);
+    expect(kept.bytes.equals(made.bytes)).toBe(true);
+    expect(kept.counts).toEqual(made.counts);
+    // no file of the store is an input of the group
+    expect([made.read, kept.read]).toEqual([[], []]);
+  });
+
+  it('makes only the large tile of a piece that changed', async () => {
+    const store = newStore();
+    await written(store);
+    const change = `CASE WHEN bid = 'b13' THEN ground_m + 1 ELSE ground_m END AS ground_m`;
+    const after = await written(store, change);
+    expect(after.said).toEqual(['near-tiles: 1 kept, 1 made, 1 checked again']);
+    expect(after.bytes.equals((await written(newStore(), change)).bytes)).toBe(true);
+  });
+
+  it('fails V43 from a kept result as from a made one', async () => {
+    const store = newStore();
+    // a piece with triangles by its row and none in its mesh: no tile holds it
+    const empty = (c: string) => `CASE WHEN bid = 'b13' THEN ''::BLOB ELSE ${c} END AS ${c}`;
+    const faulty = `${empty('vertices')}, ${empty('indices')}`;
+    const made = await written(store, faulty);
+    const kept = await written(store, faulty);
+    expect(kept.said).toEqual(['near-tiles: 2 kept, 0 made, 2 checked again']);
+    expect(kept.counts['mesh_tiles.pieces.mismatched']).toBeGreaterThan(0);
+    expect(checkV43(kept.counts, false).ok).toBe(false);
+    expect(kept.counts).toEqual(made.counts);
+    expect(kept.warnings).toEqual(made.warnings);
   });
 });
 

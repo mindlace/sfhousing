@@ -75,11 +75,22 @@ function host(): HTMLElement {
   return el;
 }
 
+/**
+ * Labels appear at once (the map's `fadeDuration` option, which SimMap leaves at 300 ms): MapLibre
+ * sends no `idle` while one fades, and most tests here wait for several. None is about labels.
+ */
+function noLabelFade(map: MapLibreMap): void {
+  (map as unknown as { _fadeDuration: number })._fadeDuration = 0;
+}
+
 async function mount(props: Partial<SimMapProps> = {}) {
   const target = host();
   let resolveReady!: (h: SimMapHandle) => void;
   const ready = new Promise<SimMapHandle>((r) => (resolveReady = r));
-  const onready = vi.fn((h: SimMapHandle) => resolveReady(h));
+  const onready = vi.fn((h: SimMapHandle) => {
+    noLabelFade(h.getMap()!);
+    resolveReady(h);
+  });
   const screen = await render(SimMap, { target, props: { manifest, onready, ...props } });
   const root = target.querySelector<HTMLElement>('[data-testid="map-root"]')!;
   const handle = screen.component as unknown as SimMapHandle;

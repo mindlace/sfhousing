@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-nvm use                 # Node 24
+nvm use                 # Node 26
 npm install             # prepare: husky, `wrangler types --strict-vars=false`, `svelte-kit sync`
 npx chreode run -- npx playwright install chromium   # needed by `npm run test:unit` (client project) and `test:e2e`; the one download beyond npm
 echo 'PUBLIC_DATASET_VERSION=fixture-0' > .dev.vars   # dev-only override: serve the fixture, see below

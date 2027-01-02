@@ -1,0 +1,100 @@
+<article>
+  <header>
+    <h1>Sizes: make again only what changed, and read a roll by year built. Implementation Plan</h1>
+    <p>A change to the building models measures only the changed models, and a tax roll that also lists an older building no longer counts it.</p>
+    <aside data-kind="note"><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Steps are checklist items; progress is kept in the workspace ledger, not in the plan.</aside>
+  </header>
+
+  <section id="sec-overview">
+    <h2>Overview</h2>
+    <p><strong>Goal:</strong> <code>sizes lots</code> measures only the building pieces whose mesh is new and reads the tax roll only when the roll or the lots moved; and the 63 sizes that a roll gives with an older building in them hold the new building alone.</p>
+    <p><strong>Architecture:</strong> What was measured before is already kept: the committed <code>reference/data/sizes/shapes/</code>, whose source file <code>extract.json</code> names by its hash. A piece that has the same lot, building, <code>mesh</code> and <code>centre_y</code> in that file and in the new one keeps its committed row; the others are measured. No new store. A hash of the measuring code in <code>extract.json</code> makes a change of code measure everything. The roll's runs get the floor by year built, so that a building counts only the parcels built with it.</p>
+    <p><strong>Tech Stack:</strong> TypeScript run by tsx, DuckDB, zod, Vitest. No new source, no question to Jev.</p>
+    <p><strong>Spec:</strong> the owner's request of 2026-12-30 (a remake works only on the models that changed) and <code>docs/superpowers/specs/2026-12-28-all-construction-record-design.html</code>. The fault of the rolls is told in <code>docs/dev/replay.md</code>, "Some sizes hold floor that they should not", third kind.</p>
+  </section>
+
+  <section id="sec-global-constraints">
+    <h2>Global Constraints</h2>
+    <ul>
+      <li>Node 24: <code>source ~/.nvm/nvm.sh &gt;/dev/null; nvm use &gt;/dev/null;</code> before every command. Tests run by <code>npm run test:unit -- &lt;files&gt;</code>, heavy commands by <code>npx chreode run -- &lt;command&gt;</code>.</li>
+      <li>No figure of homes moves: <code>replay/cli.ts homes-lines --against</code> shows no line of homes.</li>
+      <li>The dataset version does not move; nothing under <code>src/</code> or <code>pipeline/</code> changes, and <code>package-lock.json</code> is never in a commit.</li>
+      <li>No spread, bar, range or known answer is loosened or edited to make a check pass. A change in a committed result is explained in the report.</li>
+      <li>Plain words, no Greek names, no private person's name. Docs and comments say what is so now, not what changed.</li>
+      <li>Conventional Commits, no attribution lines. No push, no full suite: signoff runs it.</li>
+    </ul>
+  </section>
+
+  <section id="sec-review-focus">
+    <h2>Review Focus</h2>
+    <ul>
+      <li>The file the committed shapes were made from is not in the raw cache, or has no <code>mesh</code> column: every piece is measured, and the run says why. Task 1, step 2.</li>
+      <li>The committed shapes are damaged, or came from another branch in a merge: a wrong number must not be carried on for ever. Task 1, step 2 (the sample).</li>
+      <li>A piece moves to another lot, or a building that stood whole on two lots no longer does: <code>sameAs</code> is worked out anew from all pieces, never carried over. Task 1, step 2.</li>
+      <li>A parcel with floor and no year built beside the new building's: it counts, as it does today. Task 2, step 1.</li>
+      <li>An open building on a lot where an older one stands has no size by the roll, and takes its next source. Task 2, step 1.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-1">
+    <h2>Task 1: <code>sizes lots</code> does only what changed</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Create: <code>reference/sizes/roll-runs.ts</code> (from <code>extract.ts</code>: <code>RollRow</code>, <code>LotYears</code>, <code>runsOf</code> and what they use, <code>readRollRuns</code>), <code>reference/sizes/pieces.ts</code> (from <code>extract.ts</code>: <code>readPieces</code>), with their specs taken from <code>extract.spec.ts</code></li>
+      <li>Modify: <code>reference/sizes/extract.ts</code>, <code>extract.spec.ts</code></li>
+      <li>Made again: <code>reference/data/sizes/extract.json</code> (its new fields), nothing else</li>
+      <li>Docs: <code>docs/dev/reference-record.md</code> (the command's row, "The files and their key"), the row of <code>sizes lots</code> in <code>CLAUDE.md</code>, and the sentence "No step here reads it yet" on <code>mesh</code> in <code>docs/dev/lot-solids.md</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li><code>extract.json</code> gets <code>rolls.code</code> and <code>shapes.code</code>: <code>keptCodeHash</code> (<code>pipeline/lib/kept-code.ts</code>) of <code>roll-runs.ts</code> and of <code>pieces.ts</code>. Neither is a reason for <code>extractBehind</code>: a signoff must not ask for the raw cache because code was tidied.</li>
+      <li><code>readPieces(o: { pieces: string; roofs: string; buildings: string; before: { pieces: string; shapes: ShapePiece[] } | null; sample: number }): Promise&lt;{ shapes: ShapePiece[]; measured: number; kept: number }&gt;</code>. <code>before</code> is the file the committed shapes were made from, found by its sha256 in the raw cache.</li>
+      <li><code>sizes lots [--force]</code>: <code>--force</code> does all of it.</li>
+    </ul>
+    <p><strong>The rules.</strong> The roll is read again when <code>--force</code> is given, or its files, the lots (<code>lots.key</code>, <code>lots.wanted</code>) or <code>rolls.code</code> differ from <code>extract.json</code>; else the entry and the files of <code>rolls/</code> stay as they are. Pieces are always listed from the new file; one whose lot, building, <code>mesh</code> and <code>centre_y</code> are the same in both files takes <code>volume</code>, <code>footprint</code> and <code>top</code> from its committed row, unless <code>--force</code> or another <code>shapes.code</code>. 300 of those taken, picked at random, are measured again, and the run stops with <code>&lt;lot&gt; &lt;building&gt;: the committed shape is not what its mesh gives: run it again with --force</code> when one differs. <code>sameAs</code> and <code>afterFlight</code> are always worked out anew.</p>
+    <p><strong>A model's part on another outline's row.</strong> Where a hand-made model reaches a lot its own building has no row on, <code>pieces.parquet</code> holds the part on the row of an outline the model replaced (<code>docs/dev/lot-solids.md</code>, "Hand-made towers"). Such a row is <code>modelled</code> in the pieces and not in <code>buildings.parquet</code>. <code>afterFlight</code> is then false, whatever the boxes say of the outline that is gone: the model is made from the points of the flight. <code>buildings.parquet</code> joins the files the extract is made from. 95 rows are so today and none changes.</p>
+    <ul>
+      <li><input type="checkbox" id="t1-s1"> Move the code into the two new modules with no change of behavior; <code>npm run test:unit -- reference/sizes/extract.spec.ts</code> and the new specs pass.</li>
+      <li><input type="checkbox" id="t1-s2"> Write the failing tests on the fixture of <code>extract.spec.ts</code>: a second run with one mesh changed measures 1 piece and keeps the others, and its files are those of a <code>--force</code> run, byte for byte; the same for a piece that changed its lot and for one of two lots that held the same mesh; with the older file missing, without a <code>mesh</code> column, or with another <code>shapes.code</code>, all are measured; a committed volume altered by hand (with its file's hash mended) stops the run with the message above; the roll is not opened when nothing of it moved (take its raw file away: the run still passes, since <code>checkRaw</code> then asks only for what is read) and is when <code>lots.wanted</code> or <code>rolls.code</code> moved; a <code>modelled</code> row of a building that is not <code>modelled</code> in <code>buildings.parquet</code> is not <code>afterFlight</code>.</li>
+      <li><input type="checkbox" id="t1-s3"> Implement; they pass. The run prints <code>pieces: &lt;n&gt; kept, &lt;m&gt; measured, &lt;s&gt; checked again</code> and <code>rolls: kept</code> or <code>rolls: read</code> with the reason.</li>
+      <li><input type="checkbox" id="t1-s4"> On the real files: run <code>sizes lots --force</code>, then <code>sizes lots</code>. <code>rolls/</code> and <code>shapes/</code> do not change by either; give both times. Then the proof on a real change: put the <code>extract.json</code> and <code>shapes/</code> of commit <code>df2923072</code> in a scratch copy of <code>reference/data</code>, run there with today's lock, and hold the result to the committed <code>shapes/</code> byte for byte; give the pieces measured and the time. Expected: under 2% of the 317,800 measured.</li>
+      <li><input type="checkbox" id="t1-s5"> <code>sizes --check</code> and <code>replay/cli.ts check</code> pass with no other file changed (the sizes' key may move with the code; then run <code>sizes</code>, whose rows must not move). Docs. Commit.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-2">
+    <h2>Task 2: a roll counts what was built with the building</h2>
+    <p><strong>Files:</strong></p>
+    <ul>
+      <li>Modify: <code>reference/sizes/roll-runs.ts</code>, <code>form.ts</code>, <code>spreads.ts</code> (<code>rollOf</code>, <code>rollAfter</code>, <code>rollOfFinished</code>), <code>buildings.ts</code> (<code>rollOf</code> of an open building)</li>
+      <li>Test: their specs, <code>committed.spec.ts</code>, and the pinned figures in <code>replay/</code> that move</li>
+      <li>Made again: <code>reference/data/sizes/</code>, <code>replay/data/start/</code></li>
+    </ul>
+    <p><strong>Interfaces:</strong></p>
+    <ul>
+      <li><code>RollRun.floorByYear?: Record&lt;string, number&gt;</code>: the floor of the parcels by their year built, <code>"0"</code> for none stated; only where a run's floor is of more than one year.</li>
+      <li><code>rollAfter(rolls, lots, completed, filed)</code> keeps its signature. Of the first roll that shows a year built no earlier than the year before the filing, it returns the floor of the parcels of such a year and of those with no year; older parcels are left out.</li>
+      <li>For an open building, <code>rollAfter</code> is not asked where that roll also lists older floor on its lots: the older building stands, and nothing says the newer floor is this permit's.</li>
+    </ul>
+    <ul>
+      <li><input type="checkbox" id="t2-s1"> Write the failing tests: a lot with 5,000 of 1920 and 2,000 of 2011 gives a building filed in 2010 and finished in 2011 2,000, not 7,000; with 300 of no year, 2,300; a building of several lots adds up over them; a run of one year has no <code>floorByYear</code>; a run is split where floor goes from one year to another with the sum the same; an open building beside older floor has no roll and goes to its next source; one alone on its roll keeps it; <code>rollChange</code> and the demolitions' rolls are as they were.</li>
+      <li><input type="checkbox" id="t2-s2"> Implement; they pass. <code>sizes lots</code> (it reads the roll again by its code), <code>sizes</code>, <code>replay/cli.ts start</code>; then <code>sizes --check</code> and <code>replay/cli.ts check</code> pass.</li>
+      <li><input type="checkbox" id="t2-s3"> Compare with the sizes before. The 63 are found by <code>measure-scripts/task-4/rolls3.mts</code> of the notes folder named in your dispatch: 63 sizes, 1,990,557 square feet, 704,290 of it older, 16 finished in 2005 to 2025. List each of them in the report: before, after, source after, and Planning's and the shape's figure where there is one. Name every one that came out further from those two than it was. Nothing else may change but what follows from a moved spread: say which spreads moved and by how much, and count what they moved.</li>
+      <li><input type="checkbox" id="t2-s4"> Take the pinned figures anew in the tests, each explained by the 63 or a spread, with every tolerance as it is. In <code>committed.spec.ts</code> the three exact garage counts get a tolerance of 3, as that file's head says of what rests on shapes.</li>
+      <li><input type="checkbox" id="t2-s5"> Commit. The docs' figures wait for Task 3, but <code>replay.md</code>'s third kind of wrong size goes now: say in a sentence what a roll counts.</li>
+    </ul>
+  </section>
+
+  <section id="sec-task-3">
+    <h2>Task 3: the height that lets a tower in, and the figures</h2>
+    <p><strong>Files:</strong> <code>reference/sizes/spreads.ts</code> (<code>LEAST_TOP</code>), its spec, the made data again, <code>docs/dev/reference-record.md</code>, <code>docs/dev/replay.md</code>.</p>
+    <p><strong>The rule.</strong> <code>LEAST_TOP</code> is 3 metres a story, chosen and not measured, and it leaves out 355 1st Street (82.3 m, 28 stories). Measure it: over finished buildings of 10 stories or more, alone on their lots, whose shape fits by its mean height (<code>LEAST_HEIGHT</code>) and not by its top, the highest point over the stories stated. <code>LEAST_TOP</code> is the 2.5th centile of that, rounded down to a tenth, computed once and written with the count it rests on. These shapes are known to be theirs without the rule, so the measure does not rest on itself.</p>
+    <ul>
+      <li><input type="checkbox" id="t3-s1"> Measure, and report the whole spread (count, least, 2.5th, 10th, 50th centile) and every building the new value lets in or leaves out, with its size by another source where there is one. If fewer than 40 buildings carry it, or a building let in has a shape over 1.5 times or under two thirds of its other source, stop and report before changing it.</li>
+      <li><input type="checkbox" id="t3-s2"> A failing test for a tower of 28 stories at 82.3 m on a wide base; change the value and its comment; it passes.</li>
+      <li><input type="checkbox" id="t3-s3"> Make the data again (<code>sizes</code>, <code>replay/cli.ts start</code>), both checks, pinned figures as in Task 2.</li>
+      <li><input type="checkbox" id="t3-s4"> Take anew every figure of the sizes in <code>reference-record.md</code> (How far off, pieces and lots, coverage, causes, flags, bytes, built, added, moved) and <code>replay.md</code> (floor carried back, estimates, guesses, and the passages that name a sizes key), with the scripts of the notes folder, and name the new key. Three sentences to mend with it: <code>reference-record.md</code>, move the two on 3657 Sacramento Street to the end of their paragraph; <code>replay.md</code>, where 63 sizes from a roll are told as a fault, which they no longer are; the counts that <code>sizes lots</code> prints.</li>
+      <li><input type="checkbox" id="t3-s5"> <code>npm run test:unit -- replay reference</code>, <code>npm run check</code>, prettier and eslint on your files, <code>npm run pipeline -- version</code> unmoved. Commit.</li>
+    </ul>
+  </section>
+</article>
