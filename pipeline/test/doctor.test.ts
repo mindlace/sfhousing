@@ -25,7 +25,7 @@ const PROBE = [
 describe('doctor', () => {
   it('passes with pinned tools, accepting brew version when pmtiles prints dev', async () => {
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       // The mini lock and its current artifacts: the live lock's may go stale.
       lockPath: join(MINI, 'sources.lock.json'),
       fixture: true,
@@ -58,19 +58,19 @@ describe('doctor', () => {
 
   it('fails with an install hint when tippecanoe is missing or the wrong version', async () => {
     const checks = await doctor({
-      nodeVersion: 'v20.1.0',
+      nodeVersion: 'v24.24.0',
       which: async (c) => (c === 'tippecanoe' ? null : `/bin/${c}`),
       run: fakeRun({ 'pmtiles version': 'pmtiles 1.30.0', 'npx wrangler --version': '4' })
     });
     const failed = Object.fromEntries(checks.filter((c) => !c.ok).map((c) => [c.name, c.hint]));
-    expect(failed.node).toMatch(/22/);
+    expect(failed.node).toMatch(/Node 26/);
     expect(failed.tippecanoe).toMatch(/brew install tippecanoe/);
     expect(failed.pmtiles).toMatch(/brew install pmtiles/);
   });
 
   it('flags a missing uv as an optional failure', async () => {
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       which: async (c) => (c === 'uv' ? null : `/bin/${c}`),
       run: fakeRun({})
     });
@@ -85,7 +85,7 @@ describe('doctor', () => {
 
   it('flags a missing roofer as an optional failure with its install hint', async () => {
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       which: async (c) => `/bin/${c}`,
       run: fakeRun({}),
       cache: sharedCache(mkdtempSync(join(tmpdir(), 'sfh-doctor-roofer-'))),
@@ -109,7 +109,7 @@ describe('doctor', () => {
     );
     const cwds: (string | undefined)[] = [];
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       which: async (c) => `/bin/${c}`,
       run: async (cmd, _args, opts) => {
         if (cmd.startsWith(dir)) cwds.push(opts?.cwd);
@@ -135,7 +135,7 @@ describe('doctor', () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'receipt.json'), JSON.stringify({ sha256: 'abc' }));
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       which: async (c) => `/bin/${c}`,
       run: fakeRun({}),
       cache,
@@ -150,7 +150,7 @@ describe('doctor', () => {
 
   it('flags a failed import probe as an optional lidar-python failure', async () => {
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       which: async (c) => `/bin/${c}`,
       run: async (cmd: string, args: string[]) => {
         const key = [cmd, ...args].join(' ');
@@ -180,7 +180,7 @@ describe('doctor rust', () => {
   const check = async (cargo: { stdout: string; code: number } | null) => {
     const cwds: (string | undefined)[] = [];
     const checks = await doctor({
-      nodeVersion: 'v24.2.0',
+      nodeVersion: 'v26.15.0',
       which: async (c) => (c === 'cargo' && !cargo ? null : `/bin/${c}`),
       run: async (cmd, args, opts) => {
         if (cmd !== 'cargo' || !cargo) return { stdout: '', stderr: 'not found', code: 127 };
@@ -227,7 +227,7 @@ describe('doctor rust', () => {
 });
 
 describe('doctor boxes-lock', () => {
-  const fixed = { nodeVersion: 'v24.2.0', which: async () => null, run: fakeRun({}) };
+  const fixed = { nodeVersion: 'v26.15.0', which: async () => null, run: fakeRun({}) };
   const miniLock = (): Lock => {
     const l = readLock('pipeline/test/fixtures/mini/sources.lock.json');
     return { sources: l.sources.filter((s) => s.id !== BOXES_ID) };
@@ -273,7 +273,7 @@ describe('doctor boxes-lock', () => {
 });
 
 describe('reportDoctor', () => {
-  const ok: DoctorCheck = { name: 'node', ok: true, found: 'v24.2.0' };
+  const ok: DoctorCheck = { name: 'node', ok: true, found: 'v26.15.0' };
 
   it('exits 0 and prints warnings when only optional checks fail', () => {
     const lines: string[] = [];
@@ -282,7 +282,7 @@ describe('reportDoctor', () => {
       (l) => lines.push(l)
     );
     expect(code).toBe(0);
-    expect(lines).toEqual(['OK   node  v24.2.0', 'WARN uv  -> brew install uv']);
+    expect(lines).toEqual(['OK   node  v26.15.0', 'WARN uv  -> brew install uv']);
   });
 
   it('exits 1 when a required check fails', () => {
