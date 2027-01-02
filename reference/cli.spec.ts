@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { main, READS } from './cli';
-import { readBy } from './unchanged';
+import { main } from './cli';
+import { ENTRIES } from './current';
 
 // The steps are routed, never run, here: they would read and write the repository's data.
 const made = vi.hoisted(() => ({ calls: [] as unknown[][] }));
@@ -52,13 +52,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Main is taken to differ, so that what is routed does not depend on the branch. */
-const run = async (argv: string[], isAsOnMain: Parameters<typeof main>[1] = () => false) => {
+/** The packages are taken to differ from main's, so that what is routed does not depend on the branch. */
+const run = async (argv: string[], isRuntimeOnMain: Parameters<typeof main>[1] = () => false) => {
   const err: string[] = [];
   const out: string[] = [];
   vi.spyOn(console, 'error').mockImplementation((l: unknown) => void err.push(String(l)));
   vi.spyOn(console, 'log').mockImplementation((l: unknown) => void out.push(String(l)));
-  const code = await main(argv, isAsOnMain);
+  const code = await main(argv, isRuntimeOnMain);
   return { code, err: err.join('\n'), out };
 };
 
@@ -100,7 +100,7 @@ describe('the command line', () => {
 
   it('names history [--check] in its usage', async () => {
     const { err } = await run([]);
-    expect(err).toContain('history [--check] [--force] [--markdown] [--unsure]');
+    expect(err).toContain('history [--check [--full]] [--force] [--markdown] [--unsure]');
     expect(err).toContain(
       'key [--files evidence|lots|groups|history-things|history-projects|sizes]'
     );
@@ -151,7 +151,7 @@ describe('the command line', () => {
 
   it('names history show, history sample and --markdown in its usage', async () => {
     const { err } = await run([]);
-    expect(err).toContain('history [--check] [--force] [--markdown] [--unsure]');
+    expect(err).toContain('history [--check [--full]] [--force] [--markdown] [--unsure]');
     expect(err).toContain('history show <permit|case|building>:<id> | project:<id> | lot:<id>');
     expect(err).toContain('history sample [--seed <text>] [--count <n>] [--kind <kind>]');
   });
@@ -252,80 +252,63 @@ describe('the command line', () => {
   });
 });
 
-describe('a check of what main has checked', () => {
-  const repoRoot = resolve(import.meta.dirname, '..');
+describe('a check by the keys', () => {
   const steps = ['group', 'history', 'sizes'] as const;
-
-  it.each(steps)('%s --check stops when nothing it reads differs from main', async (step) => {
+  const ran = () => [...made.calls, ...routed.calls];
+  const reset = () => {
     made.calls = [];
     routed.calls = [];
+  };
+
+  it.each(steps)('%s --check makes nothing where the packages are as on main', async (step) => {
+    reset();
     const asked: unknown[] = [];
     const got = await run([step, '--check'], (...of) => {
       asked.push(of);
       return true;
     });
-    expect(got).toEqual({
-      code: 0,
-      out: [`${step}: nothing it reads differs from origin/main, whose signoff checked it`],
-      err: ''
-    });
-    expect(asked).toEqual([[repoRoot, READS[step]]]);
-    expect([...made.calls, ...routed.calls]).toEqual([]);
+    expect(got).toEqual({ code: 0, out: [`${step}: every key and file is current`], err: '' });
+    expect(asked).toEqual([[resolve(import.meta.dirname, '..'), ENTRIES[step]]]);
+    expect(ran()).toEqual([]);
   });
 
-  it('runs the step when something does', async () => {
-    made.calls = [];
-    routed.calls = [];
-    for (const step of steps) expect((await run([step, '--check'])).code).toBe(0);
-    expect(made.calls).toEqual([
-      ['group', true],
-      ['sizes', '--check']
-    ]);
-    expect(routed.calls).toHaveLength(1);
+  it('makes the data again where one is not, or with --full', async () => {
+    for (const [argv, isOnMain] of [
+      [['--check'], false],
+      [['--check', '--full'], true]
+    ] as const) {
+      reset();
+      for (const step of steps) expect((await run([step, ...argv], () => isOnMain)).code).toBe(0);
+      expect(made.calls).toEqual([
+        ['group', true],
+        ['sizes', '--check']
+      ]);
+      expect(routed.calls).toMatchObject([{ check: true }]);
+    }
   });
 
-  it('asks nothing of main for a step with no --check, or with more than that', async () => {
-    made.calls = [];
-    routed.calls = [];
-    const never = () => {
-      throw new Error('asked');
-    };
+  it('makes it with no --check, or with a report', async () => {
+    reset();
     for (const argv of [
       ['group'],
       ['group', '--check', '--markdown'],
       ['sizes'],
       ['history'],
-      ['history', '--check', '--check'],
+      ['history', '--check', '--markdown'],
       ['history', '--force', '--check']
     ])
-      expect((await run(argv, never)).code).toBe(0);
+      expect((await run(argv, () => true)).code).toBe(0);
     expect(made.calls).toHaveLength(3);
     expect(routed.calls).toHaveLength(3);
   });
 
-  it('refuses an unknown flag beside --check, as on main as not', async () => {
+  it('refuses an unknown flag beside --check', async () => {
     for (const step of ['group', 'history'])
       for (const argv of [
         [step, '--check', '--bogus'],
+        [step, '--check', '--full', '--bogus'],
         [step, '--bogus', '--check']
       ])
         expect((await run(argv, () => true)).code).toBe(2);
-  });
-
-  it("compares every file that the steps' keys cover", async () => {
-    const keys = {
-      groups: 'group',
-      'history-things': 'history',
-      'history-projects': 'history',
-      sizes: 'sizes'
-    } as const;
-    for (const [key, step] of Object.entries(keys)) {
-      const { entry, folders } = READS[step];
-      const read = readBy(repoRoot, entry, folders);
-      const { out } = await run(['key', '--files', key]);
-      expect(out.length).toBeGreaterThan(10);
-      const isRead = (file: string) => read.some((r) => file === r || file.startsWith(`${r}/`));
-      expect(out.filter((file) => !isRead(file))).toEqual([]);
-    }
   });
 });

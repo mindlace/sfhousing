@@ -22,6 +22,108 @@
     }
   ],
   "inputs": {
+    "code": [
+      {
+        "path": "replay/commands/start.ts",
+        "sha256": "52e78f2aaf5e90c65de690ac379e9d6694d2978ea6cce9b3b2e00941e0d41ad3"
+      },
+      {
+        "path": "replay/lib/days.ts",
+        "sha256": "a5d0c7db3cb2bbcb2125f65a493fc37ead098c5137f3d068d8dfefe2f00cd005"
+      },
+      {
+        "path": "replay/lib/during-run.ts",
+        "sha256": "e69189384cc394c53250630cae7a0d18b4c0d415ecb07d33533cfa667b8abab9"
+      },
+      {
+        "path": "replay/lib/files.ts",
+        "sha256": "774aeea26e4af3018a5bcf7fbc9ea52925a3d1ccde58a078d8397f6e4ed2a2ef"
+      },
+      {
+        "path": "replay/lib/form.ts",
+        "sha256": "8169184858cb53f99b731062d25a48f861f701ee3ca428527bc798b350dc1f3d"
+      },
+      {
+        "path": "replay/lib/order.ts",
+        "sha256": "a552e37d19cb469350135e2c98c8bde56405923df3d1a64259355723bf2d31b0"
+      },
+      {
+        "path": "replay/lib/sources.ts",
+        "sha256": "8fe4f64a2462a4cba9901893deecb72325b669869b0622b9266ef79da9794518"
+      },
+      {
+        "path": "replay/lots/facts.ts",
+        "sha256": "2bcce4f2421ed75e68cc82c31db6cedea607733d1a2176c179719f81f15e2c70"
+      },
+      {
+        "path": "replay/lots/parcels.ts",
+        "sha256": "5f2158902c4cab2f521e5be471260616bb940e73607b1758b2f5f074d0eccbee"
+      },
+      {
+        "path": "replay/lots/roll.ts",
+        "sha256": "36dcb32c38ccc2a1ce7d32b49c918b6b0ae71cba2e86ded558b2d93901f8e377"
+      },
+      {
+        "path": "replay/measures/incidence.ts",
+        "sha256": "fbb6a282275b1a9b71e803755c0610239c327a8c5eaccb1382a803b403140b3e"
+      },
+      {
+        "path": "replay/record/estimates.ts",
+        "sha256": "6c3e7e272d5530d088081791e2c6860c7c06746ff8225c9a179988cd62486f21"
+      },
+      {
+        "path": "replay/record/floor.ts",
+        "sha256": "e54e4c2cf498c842f63229b3372efd666d0d6fd34b24d12a7b0d958b2a2eca5f"
+      },
+      {
+        "path": "replay/record/office.ts",
+        "sha256": "a8fa26d5f311033105822f6c1c9e2c66a71cf563b70e4e6b8206bf3f2881fb89"
+      },
+      {
+        "path": "replay/record/read.ts",
+        "sha256": "fba1d12cf9f93cbf409a27fe43e2563f2e1e5ceb5c64bce22c153ab29bf4ca9c"
+      },
+      {
+        "path": "replay/record/sites.ts",
+        "sha256": "81d257e3dd15a7585a9e5a31a115880003a7630ab37cd5db593de6e1a7c2f752"
+      },
+      {
+        "path": "replay/score/crps.ts",
+        "sha256": "2f245595b74b31d501cdd425510b2721be1bf83fab10abcfb84288458cfc8009"
+      },
+      {
+        "path": "replay/start/count.ts",
+        "sha256": "b37311a1440e47815249b8849d52a0c71da21ae244bd1c1314d7536cd0089ea2"
+      },
+      {
+        "path": "replay/start/floor.ts",
+        "sha256": "c1e327c02c22e120f987d729caf3ab7b351bcbc367c8f9e8029d7108c4a0a9cf"
+      },
+      {
+        "path": "replay/start/office.ts",
+        "sha256": "50d86f1bbf07b3fea1ebb28fbf25e96377083015782a970cfe7c038640558cb1"
+      },
+      {
+        "path": "replay/start/range.ts",
+        "sha256": "5cfc118321f0012e2ec4309d104d7886732a927908910609ba6d9b3890cc7899"
+      },
+      {
+        "path": "replay/start/sizes.ts",
+        "sha256": "ef37b20fe53047275e7c9073ba0e94dd6ed343ded737d4df5fe6b08ee5301438"
+      },
+      {
+        "path": "replay/start/standing.ts",
+        "sha256": "859cfa130cdb59160cdc7d6f756f823d7208edf8834d10a105731d04fbfc6d69"
+      },
+      {
+        "path": "replay/start/state.ts",
+        "sha256": "0b9b74aa1259e42f1dc513cb7e7ca510c44ed429d74655e3fc020356e02c619d"
+      },
+      {
+        "path": "replay/start/undo.ts",
+        "sha256": "4e74633bf3aa623d9a4719ed6781bed57a9bb37c2b3ea0c2913e81f07dc95c8c"
+      }
+    ],
     "day": "2005-01-01",
     "floor": "49dbb88426aaed6a",
     "history": {
@@ -64,12 +166,8 @@
         "sha256": "5783c87d96fdb7cface547df076731826fe357c1c17d3fe8b040dfc447a7dea1"
       },
       {
-        "path": "replay/record/office.ts",
-        "sha256": "a8fa26d5f311033105822f6c1c9e2c66a71cf563b70e4e6b8206bf3f2881fb89"
-      },
-      {
-        "path": "replay/start/office.ts",
-        "sha256": "50d86f1bbf07b3fea1ebb28fbf25e96377083015782a970cfe7c038640558cb1"
+        "path": "replay/hand/office-finished.json",
+        "sha256": "9cca14babcf1385d165076607982a7a320e5aaa2aba5f781d9d98d2a91762ee0"
       }
     ],
     "rollYear": 2007,
@@ -80,6 +178,6 @@
       }
     ]
   },
-  "key": "e98e7a0755699f1f",
+  "key": "56e1da260c10c4af",
   "schema": 1
 }

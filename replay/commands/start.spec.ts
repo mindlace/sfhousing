@@ -99,16 +99,20 @@ describe("the start state's check", () => {
     expect(standing.map(({ path }) => path)).toEqual(['replay/hand/standing-2005.json']);
   });
 
-  it('is made from the floor and the office files too', () => {
-    const { floor, office } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
+  it('is made from the floor, the office files and its own code too', () => {
+    const { floor, office, code } = startInputs(resolve(import.meta.dirname, '../..'), state(1));
     expect(floor).toMatch(/^[0-9a-f]{16}$/);
     expect(office.map(({ path }) => path).sort()).toEqual([
       'reference/hand/office-allocations.json',
       'reference/hand/offices-lost.json',
       'replay/hand/office-approvals-2005.json',
-      'replay/record/office.ts',
-      'replay/start/office.ts'
+      'replay/hand/office-finished.json'
     ]);
+    const paths = code.map(({ path }) => path);
+    expect(paths).toEqual(
+      expect.arrayContaining(['replay/start/state.ts', 'replay/record/office.ts'])
+    );
+    expect(paths.filter((path) => !path.startsWith('replay/'))).toEqual([]);
   });
 
   it('says when nothing is written', () => {

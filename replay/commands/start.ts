@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { readThingsManifest, readProjectsManifest } from '../../reference/history/store';
 import { canonicalJson } from '../../pipeline/lib/lock';
 import { hashFiles } from '../../reference/lib/key';
+import { codeOf } from '../../reference/runtime';
 import { dataDir, readJson } from '../../reference/lib/store';
 import type { Io } from '../cli';
 import { WINDOW, yearOf } from '../lib/days';
@@ -29,7 +30,7 @@ import {
 } from '../lots/facts';
 import { rollOf } from '../lots/roll';
 import { datedFloor, floorKey } from '../record/floor';
-import { OFFICE_LIST_PATH } from '../record/office';
+import { FINISHED_PATH, OFFICE_LIST_PATH } from '../record/office';
 import { theRecord } from '../record/sites';
 import { HELD_PATH, LOST_PATH, officeOpening } from '../start/office';
 import { readStanding, STANDING_PATH } from '../start/standing';
@@ -45,14 +46,15 @@ const LATER_ROLL = 'roll-2015';
 const INPUT_FILES = ['lots', 'changes', `roll-${FIRST_ROLL}`, LATER_ROLL, 'last-sales'].map(
   (n) => `${LOTS}/${n}.ndjson.br`
 );
-/** What the office balance is read from, and the code that reads it. */
-const OFFICE_FILES = [
-  HELD_PATH,
-  LOST_PATH,
-  OFFICE_LIST_PATH,
-  'replay/record/office.ts',
-  'replay/start/office.ts'
-];
+/** What the office balance and the approvals are read from. */
+const OFFICE_FILES = [HELD_PATH, LOST_PATH, OFFICE_LIST_PATH, FINISHED_PATH];
+export const START_ENTRIES = ['replay/commands/start.ts'];
+/**
+ * The replay's own code that builds it. What it runs of reference/ reads the record, and the keys of
+ * the history and the sizes cover that.
+ */
+const startCode = (repoRoot: string): string[] =>
+  codeOf(repoRoot, START_ENTRIES).filter((file) => file.startsWith('replay/'));
 const USAGE = `usage: npx tsx replay/cli.ts start [--year ${COMMITTED}..${yearOf(WINDOW.until)}]`;
 
 /**
@@ -86,7 +88,10 @@ function sourcesOf(
 }
 
 /** What the committed files are made from. */
-export function startInputs(repoRoot: string, { day, rollYear }: CityState) {
+export function startInputs(
+  repoRoot: string,
+  { day, rollYear }: Pick<CityState, 'day' | 'rollYear'>
+) {
   const data = dataDir(repoRoot);
   return {
     day,
@@ -98,7 +103,8 @@ export function startInputs(repoRoot: string, { day, rollYear }: CityState) {
     lots: hashFiles(repoRoot, INPUT_FILES),
     floor: floorKey(repoRoot),
     standing: hashFiles(repoRoot, [STANDING_PATH]),
-    office: hashFiles(repoRoot, OFFICE_FILES)
+    office: hashFiles(repoRoot, OFFICE_FILES),
+    code: hashFiles(repoRoot, startCode(repoRoot))
   };
 }
 
@@ -122,6 +128,13 @@ function committed(repoRoot: string) {
 /** The files of replay/data/start/. */
 export function startRows({ lots, underWay, jobsUnderWay, ...head }: CityState) {
   return { lots, 'under-way': underWay, 'jobs-under-way': jobsUnderWay, state: [head] };
+}
+
+/** [] when the committed state was written from today's inputs by today's code, by its key. */
+export function startKeyProblems(repoRoot: string): string[] {
+  const committed = { day: `${COMMITTED}-01-01`, rollYear: Math.max(COMMITTED, FIRST_ROLL) };
+  const problems = dataProblems(join(repoRoot, START_FOLDER), startInputs(repoRoot, committed));
+  return problems.map((p) => `${p}; run npx tsx replay/cli.ts start`);
 }
 
 /**

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sharedCache } from '../pipeline/lib/cache-root';
 import { archiveCommand, restoreCommand } from './archive';
+import { currentCommand, ENTRIES } from './current';
 import { against, projectsOfMembers } from './group/against';
 import { findingsCommand, pdftotextOnPath } from './group/findings';
 import { judgeCommand } from './group/judge';
@@ -35,13 +36,12 @@ import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
 import { fetchCommand } from './lib/fetch';
 import { nodeFetcher } from './lib/http';
-import { PLUMBING } from './lib/plumbing';
 import { READERS } from './lib/registry';
 import { dataDir } from './lib/store';
 import { lotsCommand, lotsKeyCommand } from './lots/run';
 import { sizesCommand } from './sizes/cli';
 import { sizesKeyCommand } from './sizes/key';
-import { isAsOnMain, type Reads } from './unchanged';
+import { isRuntimeAsOn } from './runtime';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | archive | restore' +
@@ -49,9 +49,9 @@ const USAGE =
   ' | lots [--force] | key [--files evidence|lots|groups|history-things|history-projects|sizes] | coverage [--markdown] | claims <type:id> | claims --find <text>' +
   ' | judge [--dry-run] [--repeat] [--limit <n>] [--concurrency <n>] | known [import-refiles]' +
   ' | findings list | findings fetch <url> | findings import-multiphase' +
-  ' | findings import-worked <case id>... | group [--check] [--markdown] [--against <dir>]' +
+  ' | findings import-worked <case id>... | group [--check [--full]] [--markdown] [--against <dir>]' +
   ' | worklist [--top <n>] [--json] [<case id>] | show <project id | type:id> | show <type:id> <type:id>' +
-  ' | history [--check] [--force] [--markdown] [--unsure] | history ask [--dry-run] [--concurrency <n>]' +
+  ' | history [--check [--full]] [--force] [--markdown] [--unsure] | history ask [--dry-run] [--concurrency <n>]' +
   ' | history known [--sample [--seed <n>]]' +
   ' | history structure ask [--dry-run] [--concurrency <n>]' +
   ' | history structure known [--sample [--seed <n>]]' +
@@ -64,36 +64,27 @@ const USAGE =
   ' | imagery list [--json] | imagery prepare [--site <lot>] [--cache-only]' +
   ' | imagery greenness <site> --role first|second|earth | imagery check [--dir <dir>]' +
   ' | imagery take <site> --role first|second|earth' +
-  ' | sizes [--check] | sizes report [--markdown] | sizes known | sizes show <permit:id>' +
+  ' | sizes [--check [--full]] | sizes report [--markdown] | sizes known | sizes show <permit:id>' +
   ' | sizes <command>';
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
 /**
- * What each step with a `--check` reads. The record's data, rules, hand files, findings and sources
- * are all under reference/, which is compared whole: a new folder there counts without being named.
- * The plumbing is named because the keys cover it even where only its types are used.
+ * Runs one command and returns the exit code: 0 ran, 1 a fetch failed, 2 could not run. `--check`
+ * alone goes by the keys where Node and the packages are as on main; `--check --full`, or with
+ * another of either, makes the data again and compares.
  */
-const RECORD = ['reference', ...PLUMBING];
-export const READS: Record<'group' | 'history' | 'sizes', Reads> = {
-  group: { entry: 'reference/cli.ts', folders: RECORD },
-  history: { entry: 'reference/cli.ts', folders: RECORD },
-  // The rolls and the shapes are held to the build's lock.
-  sizes: { entry: 'reference/sizes/cli.ts', folders: [...RECORD, 'pipeline/sources.lock.json'] }
-};
-
-/** Runs one command and returns the exit code: 0 ran, 1 a fetch failed, 2 could not run. */
-export async function main(argv: string[], isOnMain = isAsOnMain): Promise<number> {
-  const [command, ...rest] = argv;
+export async function main(argv: string[], isRuntimeOnMain = isRuntimeAsOn): Promise<number> {
+  const [command] = argv;
+  let rest = argv.slice(1);
   const repoRoot = resolve(import.meta.dirname, '..');
   if (
     (command === 'group' || command === 'history' || command === 'sizes') &&
-    rest.length === 1 &&
-    rest[0] === '--check' &&
-    isOnMain(repoRoot, READS[command])
+    rest[0] === '--check'
   ) {
-    console.log(`${command}: nothing it reads differs from origin/main, whose signoff checked it`);
-    return 0;
+    if (rest.length === 1 && isRuntimeOnMain(repoRoot, ENTRIES[command]))
+      return currentCommand(command, { repoRoot, dataDir: dataDir(repoRoot), ...io });
+    if (rest[1] === '--full') rest = ['--check', ...rest.slice(2)];
   }
   if (command === 'fetch') {
     const refresh = rest.includes('--refresh');

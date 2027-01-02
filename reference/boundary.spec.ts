@@ -27,8 +27,8 @@ const ARCHIVE = { file: 'reference/archive.ts', may: 'pipeline/lib/r2.ts' };
 const KEPT_CODE = { file: 'reference/sizes/extract.ts', may: 'pipeline/lib/kept-code.ts' };
 
 /** The one file that may follow imports as the pipeline does, past reference/; no key covers it. */
-const UNCHANGED = { file: 'reference/unchanged.ts', may: 'pipeline/lib/import-closure.ts' };
-const EXCEPTIONS = [ARCHIVE, KEPT_CODE, UNCHANGED];
+const RUNTIME = { file: 'reference/runtime.ts', may: 'pipeline/lib/import-closure.ts' };
+const EXCEPTIONS = [ARCHIVE, KEPT_CODE, RUNTIME];
 
 const posix = (p: string): string => p.split(sep).join('/');
 
@@ -103,7 +103,7 @@ describe("the record's boundaries", () => {
       ...SIZES_ENTRIES
     ];
     expect(closure(repoRoot, keyed)).not.toContain(ARCHIVE.file);
-    expect(closure(repoRoot, keyed)).not.toContain(UNCHANGED.file);
+    expect(closure(repoRoot, keyed)).not.toContain(RUNTIME.file);
   });
 
   it('lets the extract of the sizes alone hash its code as the pipeline does', () => {

@@ -28,8 +28,8 @@ const ANYWHERE_FILES = [
   'reference/sizes/read.ts',
   'reference/sizes/form.ts',
   'reference/sizes/range.ts',
-  // Whether what a check reads is as on main.
-  'reference/unchanged.ts'
+  // The code a command runs, and whether Node and its packages are as on main.
+  'reference/runtime.ts'
 ];
 /** Today's engine, which only replay/today/ may import. */
 const ENGINE_DIRS = ['src', 'scripts'];
