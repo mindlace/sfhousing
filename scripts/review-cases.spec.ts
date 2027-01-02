@@ -745,7 +745,7 @@ describe('the blind test', () => {
     const key3: Key = { set: 3, cases: third.map((one) => ({ ...one, told: false, review: {} })) };
 
     it('has 12 outlines that are wrong, 12 that fit and 8 that have changed', () => {
-      const { outlineMisses, outlineMade, outlineFits, changed, made, gone } = readCases();
+      const { outlineMisses, outlineMade, outlineFits, changed, made } = readCases();
       expect(third.map((one) => one.case)).toEqual(
         Array.from({ length: 32 }, (_, k) => `case-${String(k + 1).padStart(2, '0')}`)
       );
@@ -764,9 +764,15 @@ describe('the blind test', () => {
       expect(new Set(third.map(({ bid }) => bid)).size).toBe(32);
       const files = readdirSync(TOWERS_DIR);
       const lost = third.filter(({ bid }) => !files.some((f) => f.endsWith(`_${bid}.json`)));
-      expect(lost.map(({ bid }) => bid).sort()).toEqual(
-        gone.filter((bid) => changed.includes(bid)).sort()
+      expect(lost).toEqual([]);
+      // the list of what is still to draw says of each outline that it fits or not
+      const toDraw = new Set(
+        readFileSync('pipeline/outlines/to-draw.tsv', 'utf8')
+          .split('\n')
+          .map((line) => line.split('\t')[1])
       );
+      expect(outlineMisses.filter((bid) => !toDraw.has(bid))).toEqual([]);
+      expect(outlineFits.filter((bid) => toDraw.has(bid))).toEqual([]);
 
       const made3 = kinds.get('outline made')!;
       const hows = Map.groupBy(made3, ({ outline }) => outline!.what);

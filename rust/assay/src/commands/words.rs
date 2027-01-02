@@ -18,7 +18,8 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  same height, too much or missing: look at the slices. Exit 1 on a fault
   look <id> slices|sides|roof|3d
                  one picture: slices [--z 5 40 90] [--half 1], roof [--above 100] (only what is
-                 higher), 3d [--today] (with the shape that is drawn now)
+                 higher), 3d [--plain] (with the plain shape, which a
+                 program made from the same points)
   ask <id> near|box|height|section ...
                  a question to the LiDAR points, answered in one line of JSON: ask --help. For more
                  than two, ask <id> - reads one a line from the standard input
@@ -36,11 +37,12 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
                  and takes a slot only to draw. Exit 1 when the City has none
   review <id>... [--as <name>]
                  a packet for who judges the model and did not make it: a folder of pictures, of
-                 what is drawn today too, review.txt with the places where the model and the points
-                 are 1.5 m or more apart, and review.json for programs. --as puts a name in place of
-                 the one building's id, lots and own name and leaves the sources out, or tells their
-                 kinds alone where the points show little of the model. It hides no street in a
-                 guess, no photo and nothing of review.json. --work holds a folder a building.
+                 the plain shape too, review.txt with the places where the model and the points are
+                 1.5 m or more apart and which of the two shapes the map draws, and review.json for
+                 programs. --as puts a name in place of the one building's id, lots and own name,
+                 does not say what the map draws, and leaves the sources out, or tells their kinds
+                 alone where the points show little of the model. It hides no street in a guess, no
+                 photo and nothing of review.json. --work holds a folder a building.
                  Exit 1 on a shape with a fault: try says why.
                  Run as jev with-key -- scripts/assay review <id>... it asks Jev, an image model,
                  what stands at each place where the points are the higher: a tree, a bridge or a
@@ -59,12 +61,12 @@ usage: scripts/assay <command> <lot or building id> [--work <dir>]
   list [--json]  the buildings still to model, the tallest first
   list <id>      the buildings on a lot, each with its shape file
   score <id>... | --all | --stale [--dry-run]
-                 today's shape and the file's held to the same points: the errors of both, how many
-                 points were left out as trees, by the places that a review in date excuses, and
-                 which of the two is drawn and why. It is written into the shape file: solids stops
-                 on a file whose comparison is out of date. --stale: only those files, each with
-                 what changed. --dry-run: writes nothing. Without a shape file it is today's shape
-                 alone. Exit 1 when one cannot be scored
+                 the plain shape and the file's held to the same points: the errors of both, how
+                 many points were left out as trees, by the places that a review in date excuses,
+                 and which of the two is drawn and why. It is written into the shape file: solids
+                 stops on a file whose comparison is out of date. --stale: only those files, each
+                 with what changed. --dry-run: writes nothing. Without a shape file it is the plain
+                 shape alone. Exit 1 when one cannot be scored
   status         a line for each server that runs: version, pid, memory with its workers, jobs that
                  run, wait and are done, the longest wait, the evidence kept in memory, calls that
                  wait for the City's photos, calls that are answered from memory and that wait for
@@ -323,7 +325,7 @@ pub fn parse(words: &[String]) -> Parsed<Words> {
             ("--z", Numbers),
             ("--half", Number),
             ("--above", Number),
-            ("--today", Nothing),
+            ("--plain", Nothing),
         ],
         "ask" => &[
             ("--within", Number),
@@ -593,7 +595,7 @@ fn look(building: String, given: &mut Given) -> Parsed<Command> {
         other => return Err(format!("{VIEWS}, not {other}")),
     };
     Ok(Command::Look {
-        with_today: view == View::Solid && given.has("--today"),
+        with_today: view == View::Solid && given.has("--plain"),
         building,
         view,
     })
@@ -945,7 +947,8 @@ mod tests {
                 "section wants 1 number (z), not 2 of them",
             ),
             ("look b1 roof --z 5", "look does not take --z"),
-            ("look b1 sides --today", "look does not take --today"),
+            ("look b1 sides --plain", "look does not take --plain"),
+            ("look b1 3d --today", "look does not take --today"),
             ("try b1 --work --json", "--work wants a folder"),
             ("score b1 --json", "score does not take --json"),
             (

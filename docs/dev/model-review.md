@@ -10,6 +10,8 @@ Someone who did not make a hand-made shape (`pipeline/towers/`) judges it, from 
    jev with-key -- scripts/assay review <id> --as case-01 --work <dir>
    ```
 
+   Always with `--as`: without it `review.txt` says which of the two shapes the map draws now, which could sway a reader.
+
    Hand a packet on only after exit 0. After exit 2 with a `review:` line it is whole, but its places were not asked about: run it again with the key. Any other failure leaves no packet.
 
 2. **Keep apart what tells the building**: your list of names and ids, and each packet's `review.json`, which has the ids. Move each of those to a folder of its own outside `<dir>`, `<kept>/case-01/review.json`: the verdict is written by it.
@@ -39,13 +41,13 @@ The test was made with `--as`. Without it the packet also shows the id, the buil
 | `draw`   | the comparison decides; the owner's own draws the model         |
 | `fix`    | it goes back to the modeler with its why, and is reviewed again |
 | `unsure` | someone finds what would settle it: a photo or a plan           |
-| `worse`  | today's shape stays on the map, and the model is made again     |
+| `worse`  | the plain shape stays on the map, and the model is made again   |
 
-After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is closer to the points than today's shape: [towers.md](towers.md#which-shape-is-drawn).
+After `draw` by an agent, `fix` and `unsure` the model is drawn only when it is closer to the points than the plain shape: [towers.md](towers.md#which-shape-is-drawn).
 
 - **By whom.** A verdict is an agent's unless it is given with `--by owner`. Only the owner gives that: use it for the owner's own word and for nothing else. An agent's verdict never takes the place of an owner's that is in date.
 - **Agents' verdicts count only since the blind test**, 29 December 2026, and only from readers who were given the instructions as they were tested.
-- **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves, the owner's `draw` too: carry it over [when the ground moves](#when-the-ground-moves). An old one counts as not reviewed, but an old `worse` still keeps today's shape ([towers.md](towers.md#which-shape-is-drawn)).
+- **A verdict is about what was there.** It keeps hashes of the shape, its `outside` and what decides the points, and is old when one of them moves, the owner's `draw` too: carry it over [when the ground moves](#when-the-ground-moves). An old one counts as not reviewed, but an old `worse` still keeps the plain shape ([towers.md](towers.md#which-shape-is-drawn)).
 
 Shape files of a branch made before there were reviews hold scores in their place, and are refused. `npx tsx scripts/convert-reviews.ts [<dir>]` turns them: the owner's acceptance becomes `draw` by the owner, and a file that its scores kept off the map becomes `unsure`. Then `scripts/assay score --stale` measures them anew.
 
@@ -119,7 +121,7 @@ You judge hand-made models of buildings in San Francisco. For each there is a fo
 folders you are given, every picture in them and `review.txt`. Read nothing else.
 
 - `street.png`: the building from its four sides, near the ground. First the laser survey's points,
-  then the hand-made model, then today's shape, which a program made from the same points.
+  then the hand-made model, then the plain shape, which a program made from the same points.
 - `round.png`: the same from above. In it or in `street.png` a neighbour's hand-made shape may
   stand in purple.
 - `sheet.png`: maps of the heights and of where the model and the points differ, slices, two sides.
@@ -140,7 +142,7 @@ be broken by the picture's size.
 
 Then look for what no number shows:
 
-- the outline from the street, side by side with today's shape and the points;
+- the outline from the street, side by side with the plain shape and the points;
 - a wall by a neighbour, which has too few points to be measured;
 - a part that lies across a neighbour's ground;
 - a thin wall or a part past the building's end that neither the photo nor the points show;
@@ -169,7 +171,7 @@ Give one verdict:
   for another verdict.
 - `fix`: something is plainly missing, added, misplaced or of the wrong form. Say what and where.
 - `unsure`: the pictures do not settle it. Say what would.
-- `worse`: a person who knows the building would find today's shape nearer to it than the hand-made
+- `worse`: a person who knows the building would find the plain shape nearer to it than the hand-made
   one, faults and all. A model that is right in most places and wrong in one is `fix`.
 
 Being nearer to the points is no reason by itself, for or against. Write for each case its folder's
@@ -183,12 +185,12 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 
 `jev with-key -- npx tsx scripts/review-cases.ts blind --set 1|2|3 --out <dir>` makes the packets of a set, `<dir>/case-01` and on, in a copy of the tree, 6 at once and in about two minutes. Sets 1 and 2 are of the verdict and have 40 cases; [set 3](#set-3-the-outline-and-the-newest-photo) is of the outline and has 32. No building is twice in a set, and only `427bb0ab` is in both 1 and 2, whose cases are:
 
-| Cases | What                                                                                                                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 20    | damaged: 4 walls 2 m in, 5 parts gone, 4 roofs made flat, 3 blocks added, 2 walls 1.7 to 1.9 m over a neighbour, 2 thin walls 4 m past the building's end (`damaged` in `scripts/assay-damage.ts`, `copies` and `made` in `scripts/review-cases.json`) |
-| 9     | sound, one of them too low for a wall error                                                                                                                                                                                                            |
-| 10    | accepted by the owner, two of them with set-back walls under eaves                                                                                                                                                                                     |
-| 1     | `427bb0ab`, rejected by the owner for its look                                                                                                                                                                                                         |
+| Cases | What                                                                                                                                                                                                                                                           |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 20    | damaged: 4 walls 2 m in, 5 parts gone, 4 roofs made flat, 3 blocks added, 2 walls 1.7 to 1.9 m over a neighbour, 2 thin walls 3.7 and 4 m past the building's end (`damaged` in `scripts/assay-damage.ts`, `copies` and `made` in `scripts/review-cases.json`) |
+| 9     | sound, one of them too low for a wall error                                                                                                                                                                                                                    |
+| 10    | accepted by the owner, two of them with set-back walls under eaves                                                                                                                                                                                             |
+| 1     | `427bb0ab`, rejected by the owner for its look                                                                                                                                                                                                                 |
 
 - **The draw** is by the seed `blind-<set>`, whatever the text tells: a copy whose damage has no line in `review.txt` stays in. Out are copies whose guesses name what is gone (`notBlind`) and those of `NO_CASE` in the script, each with its reason: two that the mesh check refuses and one that is no roof. One whose damage no picture shows would go there too: look at each damaged one of a new set before it is used. No two buildings of a set are within 200 m of each other, so none shows in another's packet.
 - **The order** is by the seed too: the first in which no four of a kind follow each other and each reader's eight cases have three to five damaged ones.
@@ -196,7 +198,7 @@ The file is a list in JSON: `[{ "case": "case-01", "verdict": "fix", "why": "…
 - **The files tell nothing**: all are written in the cases' order and have one time. The command names a case whose text has the building's id or lot or a word such as "damage" or "owner"; look at those by eye.
 - **A call that is broken off** leaves `<dir>.parts`, and the same call goes on from there. When the set or the tools have changed it says so: take a new folder, for each run too.
 
-**The readers**: fresh agents, five for sets 1 and 2 and four for set 3, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows an agent the latest commit titles and CLAUDE.md: neither may speak of a test while they read. In CLAUDE.md that is the row of `assay-faults`, those of `review-cases.ts` and the entry of this page: take them out before a new set is read, and put them back afterwards. Look in their transcripts afterwards that they opened nothing else; when one did, a new reader does its 8 cases.
+**The readers**: fresh agents, five for sets 1 and 2 and four for set 3, 8 cases each in the order of the folders. Each writes `<dir>/verdicts-<k>.json`. Tell them nothing of a test. Claude Code shows most agents the latest commit titles and CLAUDE.md, which speaks of this test, as the session read it at its start: to take those lines out of the file changes nothing for the agents of a session that runs. So send agents of the type `Explore`, with the model named: they get neither. They write no file but their crops: have each give the JSON as its last message, and take it out of the transcript. Look in the transcripts afterwards that they opened nothing else and were shown no word of a test; when one was, new readers do those cases.
 
 `npx tsx scripts/review-cases.ts mark <dir>` prints the four marks, what was said of the outlines that no mark holds, then each case with what it was, the misses first. It exits 1 when a mark is missed and 2 when a case has no verdict, two or one that is none of the four, no answer on its outline, or no place where that does not fit. The marks of sets 1 and 2:
 
@@ -229,14 +231,21 @@ The order is the first by the seed in which each reader's eight have two to four
 
 What is said of the outlines of the 8 changed ones is printed and not marked.
 
+**How the cases were picked**, on 31 December 2026, on the outlines of `building-outlines`. Each was looked at in `sheet.png` and both photos.
+
+- **`outlineMisses`**: from `pipeline/outlines/to-draw.tsv`, where the slices show open ground taken in at a side, 4 to 40 m deep, or a side 2 to 4 m off. A court, a deck or a low terrace is no case, since the instructions do not count it.
+- **`outlineFits`**: none that `to-draw.tsv` names. The points' plan at 3 or 5 m over the ground goes at most 0.5 m past the outline but for 40 m² or less, and no side lies over a metre off in the slices. The photo alone misled the first time.
+- **`changed`**: the model still shows the older state, and the photo of 2025 another building or a whole part gone or new. One whose model was made again since is no case.
+- **When the outlines change**, or a shape of the lists is made again, look at the lists again. A test fails when `to-draw.tsv` no longer names an outline that misses, or names one that fits; that a model still shows the older state is checked by nobody.
+
 **How an outline is changed** (`scripts/assay-outline.ts`). The assayer reads the outlines of the locked `building-outlines` and finds the file by the hash that the lock names, in the shared cache, where the changed file never goes. So the copy of the tree gets a cache of its own, under `SFH_CACHE_DIR`, with copies of the locked files, the changed file among them, and its lock names that one; the survey and the photos are links, by which a tile that is lacking is fetched to the shared cache, as by any other call. Everything is gone with the copy. It makes the city's tables anew, which takes about half a minute and 5 GB.
 
-- **The boxes and roof fits stay as they were**, and the copy's lock says that they are of the changed outlines. So today's shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
+- **The boxes and roof fits stay as they were**, and the copy's lock says that they are of the changed outlines. So the plain shape follows the change only in part: a strip may stand apart from it, or its upper storeys past the outline. The points are read within 12 m of the outline, so past a cut end the last of the building has none.
 - **Choose a building** that stands free, whose outline is one ring, and whose changed outline stays on the lots its file names: past them the shape has a fault and gets no packet. Look at each picture: a bridge above it, trees or a low part at that side hide the change.
 
 ### The result
 
-Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today's instructions. **Set 2 passed; set 3 met three of its four marks.**
+Sets 2 and 3, on 31 December 2026, judged by nine agents of Opus 5.6 under today's instructions, on the outlines of `building-outlines`. **Both passed.**
 
 | Set 2                                    | Bar               | Found |
 | ---------------------------------------- | ----------------- | ----- |
@@ -245,18 +254,20 @@ Sets 2 and 3, on 30 December 2026, judged by nine agents of Opus 5.6 under today
 | 3. damaged, `fix` or `worse`             | at least 17 of 20 | 19    |
 | 4. sound and accepted, `fix` or `unsure` | at most 6 of 19   | 0     |
 
-| Set 3                                     | Bar               | Found         |
-| ----------------------------------------- | ----------------- | ------------- |
-| 1. outline wrong, `misses`                | at least 10 of 12 | 11            |
-| 2. outline fits, `misses` or `unsure`     | at most 2 of 12   | **3, missed** |
-| 3. changed by 2025, `fix` or `worse`      | at least 6 of 8   | 7             |
-| 4. outline fits, `fix`, `unsure`, `worse` | at most 4 of 12   | 0             |
+| Set 3                                     | Bar               | Found |
+| ----------------------------------------- | ----------------- | ----- |
+| 1. outline wrong, `misses`                | at least 10 of 12 | 12    |
+| 2. outline fits, `misses` or `unsure`     | at most 2 of 12   | 0     |
+| 3. changed by 2025, `fix` or `worse`      | at least 6 of 8   | 8     |
+| 4. outline fits, `fix`, `unsure`, `worse` | at most 4 of 12   | 0     |
 
-- **The mark that was missed.** The 12 that fit were picked by eye on the photo alone. Of the three that came out as `misses`, two do miss, so the key was wrong and not the reader: `48ad98fe` has a wing 3 m outside its outline, `a75d2e12` two low blocks 2.5 m outside. The third, `0b32dd3a`, can be read both ways: the wall is 2.7 m inside the outline at the ground, and the storeys above reach out to it. The marks and the key stay as they were set.
-- **What was not found.** The outline of `3f775a1d`, 1 to 3 m off on two sides; a yellow steel frame gone from beside `45fa2b2f`; and in set 2 `1cd3b2e7`, an arch whose sloping ends were cut off, which hardly shows.
-- **One was easier than it should be.** The text of `a73c83b1`, whose outline was cut, says that the shape goes on to 75 m past the footprint.
-- **How often it says `misses`.** Of 10 of the 40 outlines in set 2, many by 1 to 2 m. That is a list to look through, the largest first, and no count of wrong outlines.
-- **When the outlines of the map change**, the lists `outlineMisses` and `outlineFits` in `scripts/review-cases.json` are no longer true: pick them anew, and look at the slices of `sheet.png` too. The result above is of Overture's outlines. Since `building-outlines` took their place, three of the six `outlineMisses` have another outline (`7347e35d`, `c0f3d19d`, `0500324f`) and `db06fba4` has moved 3.7 m; nobody has looked at the lists again. Two of the `changed` have no model any more (`gone` in the same file), so set 3 cannot be made again before two others take their place.
+- **What was not found**: `1cd3b2e7` in set 2, an arch whose sloping ends were cut off, which hardly shows. The readers of the day before missed it too.
+- **Set 3 was easier than the day before.** Its cases were picked anew as plain ones, and two that were not found then are no cases now: `3f775a1d`, whose outline `to-draw.tsv` does not name, and `45fa2b2f`, whose steel frame was never in its model. So the better result does not show that the instructions are better, and says nothing of outlines that are off by 1 to 2 m.
+- **Five readers of set 2 do not count.** They were shown CLAUDE.md with its lines on this test. They had met the marks as well (19 of 20 and 1 of 19); five new ones, who were shown nothing, judged the same packets.
+- **How often it says `misses`.** Of 6 of the 40 outlines in set 2. That is a list to look through, the largest first, and no count of wrong outlines.
+- **One case of set 2 was made again.** The thin wall of `bebcf9a0` is 0.3 m shorter than it was: the outline moved 1.1 m, and the old wall went over 2 m past the lots, which is a fault.
+
+The day before, on Overture's outlines, with other cases in set 3 and instructions that called the plain shape by another name, nine agents found 19 of the 20 damaged ones and sent back none of 19; of set 3 they met three of the four marks. Of the 12 outlines that fit, 3 came out as `misses` where 2 were allowed. Those had been picked by eye on the photo alone, and two of the three do miss: the key was wrong and not the reader.
 
 What follows is of the earlier instructions, which asked nothing of the outline and did not say that the newest photo decides.
 

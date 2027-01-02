@@ -783,11 +783,11 @@ fn the_client_asks_once_which_scores_are_old_and_then_for_each_of_those() {
 }
 
 #[test]
-fn a_building_with_no_file_is_scored_as_it_is_today() {
+fn of_a_building_with_no_file_the_plain_shape_is_scored() {
     let (place, server) = place();
     let (code, out, err) = server.done("score made");
     assert_eq!((code, err.as_str()), (0, ""), "{out}");
-    line_of(&out, "  today");
+    line_of(&out, "  plain");
     line_of(&out, "no shape file yet: run new");
     assert_eq!(
         fs::read_dir(place.at("tree/pipeline/towers"))
@@ -920,7 +920,7 @@ fn a_look_draws_what_is_asked_and_says_where() {
     for (words, name) in [
         ("slices --z 5 40.5 49 --half 0.5", "slices"),
         ("sides", "sides"),
-        ("3d --today", "3d"),
+        ("3d --plain", "3d"),
     ] {
         let (code, out, err) = server.done(&format!("look made {words}"));
         assert_eq!((code, err.as_str()), (0, ""), "{words}: {out}");
@@ -929,10 +929,10 @@ fn a_look_draws_what_is_asked_and_says_where() {
     let with = picture(&place.at(WORK).join("3d.png"));
     server.done("look made 3d");
     assert_ne!(picture(&place.at(WORK).join("3d.png")), with);
-    // what is drawn today is read once
-    server.done("look made 3d --today");
+    // the plain shape is read once
+    server.done("look made 3d --plain");
     let asks = lines(&place.at("asks"));
-    // of each look with a file its shape, and once what is there today
+    // of each look with a file its shape, and once the plain one
     assert_eq!(
         asks.iter().filter(|ask| *ask == "meshes").count(),
         6,
@@ -1360,6 +1360,7 @@ fn a_review_draws_the_model_its_places_and_both_photos_and_answers_what_was_foun
     assert_eq!(found["folder"], folder.to_str().unwrap());
     assert_eq!(found["bid"], "made");
     assert_eq!(found["held"]["guesses"][0]["what"], "a roof");
+    assert_eq!(found["drawn"], "The map draws the model: made");
     let patch = &found["patches"][0];
     assert_eq!(patch["kind"], "missing");
     assert_eq!(patch["asked"], true);
@@ -1393,11 +1394,14 @@ fn a_reviews_name_is_its_folder_and_stands_on_its_pictures() {
     place.write_shape(NAME, shape(&[BOX]));
     serve_photos(&place);
     let packets = place.at("tree/packets");
-    for words in [
-        "review made --work packets",
-        "review made --as case-1 --work packets",
+    for (words, is_drawn_told) in [
+        ("review made --work packets", true),
+        ("review made --as case-1 --work packets", false),
     ] {
-        assert_eq!(server.done(words).0, 0);
+        let (code, out, _) = server.done(words);
+        assert_eq!(code, 0);
+        let found: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(found["drawn"].is_string(), is_drawn_told, "{words}");
     }
     assert_eq!(in_folder(&packets), ["case-1", "made"]);
     for name in in_folder(&packets.join("made")) {

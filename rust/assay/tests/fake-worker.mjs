@@ -187,6 +187,7 @@ const kinds = {
     const hashes = { shape: 'aa', outside: 'bb', points: 'cc' };
     return [{ hashes, outside, guesses, sources }];
   },
+  'review-drawn': () => [{ line: 'The map draws the model: made' }],
   'review-beside'({ towersDir, name, text, names }) {
     const { frame } = parsed(name, text);
     const made = names.map((beside) => {

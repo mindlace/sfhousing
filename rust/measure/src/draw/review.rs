@@ -13,9 +13,9 @@ use crate::{CELL_M, Patch, Triangle, height_map};
 const STREET_TILT: f64 = 5.0;
 /// Where the eye is, and the camera's bearing from there.
 const FROM: [(&str, f64); 4] = [("-y", 0.0), ("+x", 90.0), ("+y", 180.0), ("-x", 270.0)];
-/// The two shapes in full light: the model warm, today's cold.
+/// The two shapes in full light: the model warm, the plain one cold.
 const MODEL_SURFACE: [f64; 3] = [236.0, 214.0, 178.0];
-const TODAY_SURFACE: [f64; 3] = [176.0, 206.0, 234.0];
+const PLAIN_SURFACE: [f64; 3] = [176.0, 206.0, 234.0];
 const GROUND: Colour = [150, 150, 150];
 /// Metres drawn past the building and its shapes.
 const MARGIN_M: f64 = 2.0;
@@ -36,7 +36,7 @@ const RED: Colour = [255, 0, 0];
 /// The colours end at this many times the highest top.
 const OVER_TOP: f64 = 1.05;
 
-/// The points, the model and what is drawn today, a row each, from the four sides near the ground.
+/// The points, the model and the plain shape, a row each, from the four sides near the ground.
 pub fn street(scene: &Scene) -> Picture {
     let ready = Ready::new(scene);
     let ([x0, y0, x1, y1], [low, high]) = bounds(&ready);
@@ -49,7 +49,7 @@ pub fn street(scene: &Scene) -> Picture {
         let mark = if full == MODEL_SURFACE {
             Mark::Cells(|_| MODEL_SURFACE.map(|part| part as u8))
         } else {
-            Mark::Cells(|_| TODAY_SURFACE.map(|part| part as u8))
+            Mark::Cells(|_| PLAIN_SURFACE.map(|part| part as u8))
         };
         (mark, text.to_owned())
     };
@@ -57,7 +57,7 @@ pub fn street(scene: &Scene) -> Picture {
         legend.push(surface(MODEL_SURFACE, "sand: the model"));
     }
     if rows > 2 {
-        legend.push(surface(TODAY_SURFACE, "blue: what is drawn today"));
+        legend.push(surface(PLAIN_SURFACE, "blue: the plain shape"));
     }
     let foot = Foot {
         lines: ready.told(),
@@ -83,7 +83,7 @@ pub fn street(scene: &Scene) -> Picture {
     let mut canvas = Canvas::new(width, below + 10 + foot.height(width));
 
     let shapes = model.map(|model| (model, MODEL_SURFACE)).into_iter();
-    let shapes = shapes.chain(others.map(|other| (other, TODAY_SURFACE)));
+    let shapes = shapes.chain(others.map(|other| (other, PLAIN_SURFACE)));
     let shapes: Vec<_> = shapes.collect();
     let middle = [(x0 + x1) / 2.0, (y0 + y1) / 2.0, (low + high) / 2.0];
     let mut left = 0;

@@ -223,7 +223,9 @@ fn measured(ept: &Ept, folder: &Path, building: &Building) -> (Vec<Pair>, Vec<St
     let made = started.elapsed().as_millis();
     let (text, ours) = score_report(&cloud, &points, &site, &today, Some(&model));
     let took = started.elapsed().as_millis() - made;
+    // the kept texts have the plain shape under its name of then
     let theirs = fs::read_to_string(folder.join("score.txt")).unwrap();
+    let theirs = theirs.replacen("\n  today ", "\n  plain ", 1);
     let [text, theirs] = [&text, &theirs].map(|text| without_walls(text));
     let pairs = pairs(&ours, building);
     let told: Vec<String> = pairs.iter().map(Pair::told).collect();
