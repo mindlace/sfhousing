@@ -285,7 +285,7 @@ fn the_street_shows_a_thin_wall() {
     let today = triangles([-10.0, -10.0, 0.0, 14.0, 10.0, 50.0]);
     let drawn = |model: &[Triangle], today: &[Triangle]| {
         street(&Scene {
-            shapes: vec![("today", today), ("model", model)],
+            shapes: vec![("plain shape", today), ("model", model)],
             ..scene(&site, &cloud, &right)
         })
     };
@@ -294,7 +294,7 @@ fn the_street_shows_a_thin_wall() {
     // the text under the rows counts the model's triangles
     changed.retain(|[_, y]| *y < picture.height - 120);
     assert!(changed.len() > 200, "{}", changed.len());
-    // the second of the three rows: today's shape is under it, and the points over it
+    // the second of the three rows: the plain shape is under it, and the points over it
     let mut lower = triangles([-10.0, -10.0, 0.0, 14.0, 10.0, 40.0]);
     lower.extend(triangles([0.0, 0.0, 40.0, 14.0, 10.0, 50.0]));
     let of_today = differing(&picture, &drawn(&right, &lower));

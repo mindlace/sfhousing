@@ -141,7 +141,7 @@ fn golden_buildings_are_drawn() {
             start.elapsed().as_secs_f64() * 1e3
         );
         let mut scene = scene(&site, frame.angle_deg, &cloud);
-        scene.shapes = vec![("today", &today), ("model", &model)];
+        scene.shapes = vec![("plain shape", &today), ("model", &model)];
         draw(&folder, &bid[..8], &scene);
         if bid == median {
             for (fault, model) in wrong(&model) {

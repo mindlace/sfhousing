@@ -5,6 +5,7 @@ pipeline/assayer/buildings.ts
 pipeline/assayer/check.ts
 pipeline/assayer/city.ts
 pipeline/assayer/corners.ts
+pipeline/assayer/drawn-told.ts
 pipeline/assayer/fold-file.ts
 pipeline/assayer/plans.ts
 pipeline/assayer/review-file.ts

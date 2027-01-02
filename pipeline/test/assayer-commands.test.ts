@@ -400,9 +400,9 @@ cp target/debug/assay "$7/release/assay"
     expect(read()).toBe(before);
   });
 
-  it('looks at a shape beside what is drawn today, and answers questions', async () => {
+  it('looks at a shape beside the plain one, and answers questions', async () => {
     write(fileOf([SOUND]));
-    const look = await assay(['look', 'b14', '3d', '--today', '--work', 'pictures']);
+    const look = await assay(['look', 'b14', '3d', '--plain', '--work', 'pictures']);
     expect(look).toMatchObject({ code: 0, out: `3d: ${join(tree, 'pictures/3d.png')}\n` });
     const words = ['ask', 'b14', 'near', '3', '-3', '3', '3', '--z', '2', '18'];
     const near = await assay(words);
@@ -700,7 +700,21 @@ cp target/debug/assay "$7/release/assay"
       ].map((line) => text.search(line));
       expect(order, text).not.toContain(-1);
       expect(order.slice(0, 5)).toEqual(order.slice(0, 5).toSorted((a, b) => a - b));
-      expect(text).not.toMatch(/error|scripts\/assay|today's shape is/i);
+      const open =
+        /^Which of the two the map draws is open, .*scripts\/assay score b14 settles it$/m;
+      expect(text).toMatch(open);
+      expect(text.replace(open, '')).not.toMatch(/error|scripts\/assay|plain shape is/i);
+    });
+
+    it('says which shape the map draws, and not under a name', async () => {
+      write(fileOf([SOUND]));
+      expect((await assay(['score', 'b14'])).out).toMatch(/; plain .*; draws the model: /);
+      expect((await review('b14')).code).toBe(0);
+      const told =
+        'The map draws the model: the model is closer to the points than the plain shape';
+      expect(textOf('b14').split('\n')).toContain(told);
+      expect((await review('b14', '--as', 'case-10')).code).toBe(0);
+      expect(textOf('case-10')).not.toMatch(/map draws/);
     });
 
     it('puts the name of --as on the packet and the id nowhere in review.txt', async () => {

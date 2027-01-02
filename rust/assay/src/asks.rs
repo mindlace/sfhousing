@@ -64,6 +64,12 @@ pub enum Ask {
         name: String,
         text: String,
     },
+    /// Which of the two shapes the map draws, and why.
+    ReviewDrawn {
+        towers_dir: PathBuf,
+        name: String,
+        text: String,
+    },
     /// The shapes in the files of those names, in the frame of this one.
     ReviewBeside {
         towers_dir: PathBuf,
@@ -112,6 +118,7 @@ impl Ask {
             Ask::ScoreWrite { .. } => "the writing of a score",
             Ask::Fold { .. } => "the folding of a shape file",
             Ask::ReviewHold { .. } => "the reading of what a review is held to",
+            Ask::ReviewDrawn { .. } => "the reading of which shape is drawn",
             Ask::ReviewBeside { .. } => "the making of the neighbours' meshes",
             Ask::VerdictWrite { .. } => "the writing of a verdict",
             Ask::New { .. } => "the making of a shape file",
@@ -127,7 +134,7 @@ pub struct LeftOut {
     pub points: usize,
 }
 
-/// A shape: what is drawn today, or the file's.
+/// A shape: the plain one, which a program makes, or the file's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Which {
@@ -244,6 +251,15 @@ mod tests {
         assert_eq!(
             to_value(hold).unwrap(),
             json!({ "kind": "review-hold", "towersDir": "/t", "name": "a.json", "text": "{}" })
+        );
+        let drawn = Ask::ReviewDrawn {
+            towers_dir: "/t".into(),
+            name: "a.json".into(),
+            text: "{}".into(),
+        };
+        assert_eq!(
+            to_value(drawn).unwrap(),
+            json!({ "kind": "review-drawn", "towersDir": "/t", "name": "a.json", "text": "{}" })
         );
         // what `review` writes, of which the worker gets no more than a verdict takes
         let packet = json!({

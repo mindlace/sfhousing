@@ -29,6 +29,12 @@ struct Beside {
     corners: Vec<usize>,
 }
 
+/// What `review-drawn` answers.
+#[derive(Deserialize)]
+struct Drawn {
+    line: String,
+}
+
 pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop> {
     // whatever stops the review from here on, no earlier packet is left that passes for its own
     let of_name = name.and_then(|name| folder_in_work(job, name));
@@ -66,6 +72,18 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
         name: file_name.clone(),
         text: text.clone(),
     })?;
+    // under a name it is not told: it could sway who judges the two shapes
+    let drawn = match name {
+        Some(_) => None,
+        None => {
+            let (Drawn { line }, _) = job.ask(&Ask::ReviewDrawn {
+                towers_dir: job.towers_dir(),
+                name: file_name.clone(),
+                text: text.clone(),
+            })?;
+            Some(line)
+        }
+    };
     let meshes = Meshes::of(&bytes, checked.triangles)?;
     let cut = within_reach(&placed.site, meshes.pieces).map_err(Stop::Failed)?;
     let whole = within_reach(&placed.site, meshes.joined).map_err(Stop::Failed)?;
@@ -85,7 +103,7 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
         shapes: vec![("model", &whole.triangles)],
     };
     let both = Scene {
-        shapes: vec![("today", &today), ("model", &whole.triangles)],
+        shapes: vec![("plain shape", &today), ("model", &whole.triangles)],
         ..of_model.clone()
     };
     let told = job.times.of(Stage::Measuring, || {
@@ -234,6 +252,7 @@ pub fn run(job: &Job, building: &str, name: Option<&str>) -> Result<Answer, Stop
             .collect(),
         unread: checked.unread,
         notes,
+        drawn,
         photos: years
             .filter(|(k, _)| has_photo(*k))
             .map(|(_, year)| year)

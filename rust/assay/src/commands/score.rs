@@ -1,4 +1,4 @@
-//! `score`: today's shape and the file's on the same points, without the trees that its review
+//! `score`: the plain shape and the file's on the same points, without the trees that its review
 //! excuses, written into the file by the worker.
 
 use std::sync::Arc;
@@ -186,7 +186,7 @@ fn zeros_told(report: &str, bid: &str) -> String {
     )
 }
 
-/// Of a building with no file, how what is drawn now stands against the points.
+/// Of a building with no file, how the plain shape stands against the points.
 fn of_today(job: &Job, building: &str) -> Result<Answer, Stop> {
     let (placed, _turn) = job.placed(building)?;
     let (cloud, all) = job.cloud(&placed, None)?;

@@ -578,7 +578,7 @@ fn an_error_no_point_measures_is_shown_as_unknown() {
     let cloud = Cloud::of(points.clone(), &site(&[]), &[]);
     let today = triangles(grown(BOX, 3.0));
     let (text, _) = score_report(&cloud, &points, &site(&[]), &today, None);
-    let row = text.lines().find(|line| line.starts_with("  today"));
+    let row = text.lines().find(|line| line.starts_with("  plain"));
     // the walls are 3 m out with nothing to say so; the roof is measured, and right
     let words: Vec<&str> = row.unwrap().split_whitespace().collect();
     assert_eq!(words[1..4], ["no", "points", "0.00"]);
