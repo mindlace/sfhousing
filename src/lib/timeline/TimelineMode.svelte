@@ -644,6 +644,7 @@
   function placeFor(e: ActivityEvent, shapes: NeighborhoodShapes | null, v: number): string | null {
     if (!shapes) return null;
     if (placeMemoKey[0] !== v || placeMemoKey[1] !== shapes) {
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
       placeMemo = new Map();
       placeMemoKey = [v, shapes];
     }

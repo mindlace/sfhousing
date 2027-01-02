@@ -45,7 +45,7 @@ The client project needs the Playwright chromium browser: run `npx chreode run -
 
 Cross-engine goldens (AC-11): `SFH_BROWSER=chromium|webkit|firefox` selects the client project's single browser (default `chromium`; anything else throws). Install the engines once with `npx chreode run -- npx playwright install webkit firefox`, then run for example `SFH_BROWSER=webkit npm run test:unit -- src/lib/timelapse/math.golden.svelte.spec.ts src/lib/timelapse/model.golden.svelte.spec.ts` (and `SFH_BROWSER=firefox` likewise). Vitest's own `--browser.name` only filters the configured instances, so it cannot switch engines here. The Node projects still run in the same invocation; the engine run is the `client (webkit)` / `client (firefox)` lines.
 
-In the client project, `$app/state` and `$app/navigation` are aliased to small stubs in `src/test-stubs/app/` (kept outside `$lib`) so route component specs (e.g. `src/routes/page.svelte.spec.ts`) can render pages: specs set `page.state` and read `replaceStateCalls`. Other `$app/*` modules and `$env/*` have no alias and still need `vi.mock(...)`. `src/lib/sharing/**` must not import `$app/*` at all; an ESLint `no-restricted-imports` rule enforces it so the stubs can't hide such an import.
+In the client project, `$app/state` and `$app/navigation` are aliased to small stubs in `src/test-stubs/app/` (kept outside `$lib`) so route component specs (e.g. `src/routes/page.svelte.spec.ts`) can render pages: specs set `page.state` and read `replaceStateCalls`. Other `$app/*` modules and `$env/*` have no alias and still need `vi.mock(...)`. `src/lib/sharing/**` must not import `$app/*` at all; a `no-restricted-imports` rule (`.oxlintrc.json`) enforces it so the stubs can't hide such an import.
 
 The timeline debug snapshot (`window.__sfhMap.timelineSnapshot()`, `TimelineSnapshot` in `src/lib/map/timelapse/types.ts`) reports the mark layer: `marks` (records) and `marksShown` (marks `evalHalo` shows on the clock's day at the map's zoom, behind the zoom-14 gate; below it, one per square), both 0 until a page calls `setHalos`; `flagged` (installed slots with a flag), `projects` (installed slots with parts) and the feed's `cityMarkers` and `cityFlagged` ([map-interfaces.md](map-interfaces.md), "The citywide feed"). It also reports the bars' `barMode` (`'street'` until `setBarMode`) and `barsShown` (bars `evalBar` shows on the clock's day at the zoom at each anchor, in the map's view; [map-interfaces.md](map-interfaces.md), "Bar modes"). The shown counts read the camera through `TimelineDeps.debugView`, so they follow a `jumpTo` once the map is idle. In server specs, `makeFakeTimelineDeps()` records every `HaloLayer` construction (a `clone` included) in `haloLayers`, so a test counts rebuilds structurally; set `deps.view` (a `DebugView` with `zoom`, `centre` and a `clip` function) to give the snapshot a camera, and `viewReads` counts its reads. `src/lib/map/timelapse/halo-layer.gpu.svelte.spec.ts` renders the layer in a standalone `Deck` and checks marks against `evalHalo`.
 
@@ -67,11 +67,18 @@ Each release runs it ([deploy.md](deploy.md)). When a suite has grown for a good
 
 ## The type check
 
-Two TypeScripts are installed. `npm run check` runs `svelte-check --tsgo` on TypeScript 7.1 (`@typescript/native`), which reads components through the content mapper named in `tsconfig.check.json`. The package `typescript` stays 6, because the linter, SvelteKit's sync and the pipeline's import walk use its JavaScript API, which 7 does not have. A bare `npx tsc` is 7.
+Two TypeScripts are installed. `npm run check` runs `svelte-check --tsgo` on TypeScript 7.1 (`@typescript/native`), which reads components through the content mapper named in `tsconfig.check.json`. The package `typescript` stays 6, because SvelteKit's sync and the pipeline's import walk use its JavaScript API, which 7 does not have. A bare `npx tsc` is 7.
 
 The check has SvelteKit's generated types in a folder of its own, `.wrangler/check/`. Every start of Vite or Vitest deletes and writes again `.svelte-kit/types/src/routes/$types.d.ts`, and signoff runs them beside the check.
 
 SvelteKit's typing of an unannotated `load`, action or handler is not seen by 7.1: annotate it from `./$types` (`export const load: PageServerLoad = …`), or its arguments are an implicit `any`, an error.
+
+## Lint
+
+`npm run lint` is Prettier, then `lint:code`, which takes about two seconds: [rsvelte](https://github.com/baseballyama/rsvelte) (`rsvelte lint`), which is oxlint with Svelte's rules built in, by `.oxlintrc.json`. There is no eslint. Comments that turn a rule off keep their `eslint-disable` form, which it reads. Its version is exact, since it calls itself experimental.
+
+- **`**` in the simulation** is refused by a rule of ours, `scripts/lint/determinism.js`: oxlint has no `no-restricted-syntax`.
+- **A prop that a component declares and never reads** is reported by nothing: rsvelte leaves `svelte/no-unused-props` out.
 
 ## Money engine tests
 

@@ -93,9 +93,9 @@ export default defineConfig({
       ],
       triggers: ['specs:tree', 'specs:app']
     },
-    // Prettier- and eslint-ignored: nothing checks these.
+    // Ignored by Prettier and the linter: nothing checks these.
     { match: ['docs/superpowers/**', '.superpowers/**'], triggers: [] },
-    // Markdown is prettier-managed; eslint ignores it.
+    // Markdown is prettier-managed; the linter ignores it.
     // docs-index.spec.ts (in test:tree) asserts every docs/dev/*.md is linked from CLAUDE.md.
     // pipeline/test/quality.test.ts (in test:pipeline) asserts pipeline.md's generated Data
     // quality section equals qualityDocSection(). Before the docs/dev/** rule: the first matching
@@ -734,9 +734,12 @@ export default defineConfig({
     { match: ['.claude/settings.json'], triggers: ['format', 'specs:tree'] },
     // Nothing in signoff reads these (the pre-commit hook runs on commit, not in signoff).
     { match: ['LICENSE', '.husky/**', '.gitattributes'], triggers: [] },
-    // Prettier and eslint config; eslint.config.js also loads .gitignore as an ignore file, and
-    // src/lib/sim/world/determinism.lint.spec.ts runs eslint.
-    { match: ['.gitignore', 'eslint.config.js'], triggers: ['lint', 'specs:tree', 'specs:app'] },
+    // Prettier's and the linter's configs; rsvelte leaves out what .gitignore names, and
+    // src/lib/sim/world/determinism.lint.spec.ts runs it.
+    {
+      match: ['.gitignore', '.oxlintrc.json'],
+      triggers: ['lint', 'specs:tree', 'specs:app']
+    },
     { match: ['.prettierignore', '.prettierrc'], triggers: ['lint', 'specs:tree'] },
     // The headed bench (`npm run bench:map`) and the drizzle-kit configs (db:generate, db:migrate)
     // are not signoff steps; lint and check still cover the files themselves.
@@ -753,8 +756,7 @@ export default defineConfig({
     { match: ['tsconfig.check.json'], triggers: ['format', 'check', 'specs:tree'] },
     // The assayer's tests run a copy of the tree with its tsconfig.json.
     { match: ['tsconfig.json'], triggers: [...CODE, ...ALL_SPECS, 'pipeline'] },
-    // The adapter and the CSP, which only e2e proves; eslint.config.js imports it. The pipeline
-    // runs outside SvelteKit.
+    // The adapter and the CSP, which only e2e proves. The pipeline runs outside SvelteKit.
     { match: ['svelte.config.js'], triggers: [...CODE, ...ALL_SPECS, 'e2e'] },
     // Builds the app and defines the vitest projects, pipeline and towers included. Not in the
     // dataset version, so no dataset step.
@@ -796,11 +798,11 @@ export default defineConfig({
     {
       label: 'format',
       run: 'npx prettier --check .',
-      when: ['format'],
-      supersededBy: ['lint'],
+      when: ['format', 'lint'],
       rerun: false
     },
-    { label: 'lint', run: 'npm run lint', when: ['lint'], rerun: false },
+    // With `format`, what `npm run lint` runs.
+    { label: 'lint', run: 'npm run lint:code', when: ['lint'], rerun: false },
     { label: 'check', run: 'npm run check', when: ['check'], rerun: false },
     // The committed groups are what `group` gives from the committed inputs (about half a minute).
     {
