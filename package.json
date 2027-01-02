@@ -36,6 +36,7 @@
     "data:transit": "tsx scripts/data-transit.ts",
     "data:history": "tsx scripts/history-page/cli.ts load-local",
     "signoff": "chreode signoff",
+    "suite-times": "tsx scripts/suite-times.ts",
     "branch-protection": "chreode protect",
     "branch-protection:dry": "chreode protect --dry-run",
     "types": "wrangler types --strict-vars=false"

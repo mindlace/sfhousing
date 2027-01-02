@@ -14,6 +14,8 @@ export const TREE_SPECS: readonly string[] = [
   'replay/boundary.spec.ts',
   'scripts/docs-index.spec.ts',
   'scripts/retired-keys.spec.ts',
+  // Scans nothing, but reads the steps of chreode.config.ts, whose changes run only this group.
+  'scripts/suite-times.spec.ts',
   'src/lib/sim/world/score/removed-names.spec.ts'
 ];
 
