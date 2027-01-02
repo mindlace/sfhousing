@@ -65,6 +65,14 @@ A coarse pointer in a client spec is a stubbed `window.matchMedia` (`vi.stubGlob
 
 Each release runs it ([deploy.md](deploy.md)). When a suite has grown for a good reason, or has been made shorter, write the new figures with `npm run suite-times -- --write` and commit the file, which also holds the day of the newest run behind them. After a change to what a step runs, its last ten runs are partly of the old step: `--runs 1` takes only the newest.
 
+## The type check
+
+Two TypeScripts are installed. `npm run check` runs `svelte-check --tsgo` on TypeScript 7.1 (`@typescript/native`), which reads components through the content mapper named in `tsconfig.check.json`. The package `typescript` stays 6, because the linter, SvelteKit's sync and the pipeline's import walk use its JavaScript API, which 7 does not have. A bare `npx tsc` is 7.
+
+The check has SvelteKit's generated types in a folder of its own, `.wrangler/check/`. Every start of Vite or Vitest deletes and writes again `.svelte-kit/types/src/routes/$types.d.ts`, and signoff runs them beside the check.
+
+SvelteKit's typing of an unannotated `load`, action or handler is not seen by 7.1: annotate it from `./$types` (`export const load: PageServerLoad = …`), or its arguments are an implicit `any`, an error.
+
 ## Money engine tests
 
 The money system ([finance-engine.md](finance-engine.md), [world-funding.md](world-funding.md)) has its fixtures and specs beside the code; the specs are listed in [world-funding.md](world-funding.md), "Tests". The world's golden is `src/lib/sim/world/world.golden.test.ts`.

@@ -750,6 +750,7 @@ export default defineConfig({
       match: ['vite.config.client-test.ts'],
       triggers: [...CODE, 'specs:tree', 'specs:client']
     },
+    { match: ['tsconfig.check.json'], triggers: ['format', 'check', 'specs:tree'] },
     // The assayer's tests run a copy of the tree with its tsconfig.json.
     { match: ['tsconfig.json'], triggers: [...CODE, ...ALL_SPECS, 'pipeline'] },
     // The adapter and the CSP, which only e2e proves; eslint.config.js imports it. The pipeline
