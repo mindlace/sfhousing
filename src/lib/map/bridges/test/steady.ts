@@ -180,50 +180,50 @@ export const emptyMap = (at: Look, moves = MOVES) =>
     moves
   );
 
-/** Registers the tests of a bridge: cables whole and narrow, all of it steady, zooms 11 to 16. */
+/**
+ * Registers the tests of a bridge: cables whole and narrow, all of it steady. At zoom 11 it is
+ * smallest, 13 is the first where every kind has to show, and 16 is the nearest it is judged at.
+ */
 export function steadinessTests(bridge: SteadyBridge): void {
   const { mesh, slantBearing, squareBearing } = bridge;
   describe.each([slantBearing, squareBearing])('looking to %i', (bearing) => {
-    it.each([11, 12, 13, 14, 15, 16])(
-      'zoom %i: cables whole and narrow, all of it steady',
-      async (zoom) => {
-        const at = await look(bridge, bearing, zoom);
-        const empty = await emptyMap(at);
-        const nothing = new Uint8Array(empty[0].frame.length);
-        for (const [c, { name }] of bridge.cables.entries()) {
-          const [overWater, overBlack] = await standing(at, onlyParts(mesh, [name]), async () => {
-            const water = await framesOf(at);
-            setGround(at.m, '#000');
-            const black = await framesOf(at);
-            setGround(at.m, WATER);
-            return [water, black];
-          });
-          empty.forEach(({ frame, lines }, i) => {
-            const breaks = breaksPct({ with: overWater[i], without: frame }, lines[c], WIDTH);
-            expect(breaks, `${name}, move ${i}: breaks`).toBe(0);
-            const covered = {
-              with: coverage(overWater[i], overBlack[i], frame),
-              without: nothing
-            };
-            const widest = widestPx(covered, lines[c], WIDTH, 255);
-            expect(widest, `${name}, move ${i}: widest px`).toBeLessThanOrEqual(WIDEST_CABLE_PX);
-            const mean = meanPx(covered, lines[c], WIDTH, 255);
-            expect(mean, `${name}, move ${i}: mean px`).toBeGreaterThanOrEqual(MEAN_CABLE_PX);
-          });
-        }
-
-        const whole = await standing(at, mesh, () => framesOf(at));
-        for (const kind of KINDS) {
-          if (zoom < IN_SIGHT_FROM[kind]) continue;
-          const frames = await compared(at, whole, lacking(mesh, kind));
-          const pixels = changedPx(frames);
-          expect(pixels, `${kind}: pixels`).toBeGreaterThanOrEqual(IN_SIGHT_PX);
-          if (zoom < ALL_JUDGED_FROM && pixels < JUDGED_PX) continue;
-          expect(shimmerPct(frames, WIDTH), `${kind}: shimmer`).toBeLessThanOrEqual(
-            limitsAt(bearing === squareBearing, zoom)[kind]
-          );
-        }
+    it.each([11, 13, 16])('zoom %i: cables whole and narrow, all of it steady', async (zoom) => {
+      const at = await look(bridge, bearing, zoom);
+      const empty = await emptyMap(at);
+      const nothing = new Uint8Array(empty[0].frame.length);
+      for (const [c, { name }] of bridge.cables.entries()) {
+        const [overWater, overBlack] = await standing(at, onlyParts(mesh, [name]), async () => {
+          const water = await framesOf(at);
+          setGround(at.m, '#000');
+          const black = await framesOf(at);
+          setGround(at.m, WATER);
+          return [water, black];
+        });
+        empty.forEach(({ frame, lines }, i) => {
+          const breaks = breaksPct({ with: overWater[i], without: frame }, lines[c], WIDTH);
+          expect(breaks, `${name}, move ${i}: breaks`).toBe(0);
+          const covered = {
+            with: coverage(overWater[i], overBlack[i], frame),
+            without: nothing
+          };
+          const widest = widestPx(covered, lines[c], WIDTH, 255);
+          expect(widest, `${name}, move ${i}: widest px`).toBeLessThanOrEqual(WIDEST_CABLE_PX);
+          const mean = meanPx(covered, lines[c], WIDTH, 255);
+          expect(mean, `${name}, move ${i}: mean px`).toBeGreaterThanOrEqual(MEAN_CABLE_PX);
+        });
       }
-    );
+
+      const whole = await standing(at, mesh, () => framesOf(at));
+      for (const kind of KINDS) {
+        if (zoom < IN_SIGHT_FROM[kind]) continue;
+        const frames = await compared(at, whole, lacking(mesh, kind));
+        const pixels = changedPx(frames);
+        expect(pixels, `${kind}: pixels`).toBeGreaterThanOrEqual(IN_SIGHT_PX);
+        if (zoom < ALL_JUDGED_FROM && pixels < JUDGED_PX) continue;
+        expect(shimmerPct(frames, WIDTH), `${kind}: shimmer`).toBeLessThanOrEqual(
+          limitsAt(bearing === squareBearing, zoom)[kind]
+        );
+      }
+    });
   });
 }

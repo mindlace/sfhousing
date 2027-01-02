@@ -44,6 +44,32 @@ export const browserSteps = (releasing: boolean) => {
   ];
 };
 
+/**
+ * The tower tests. A change of the code that makes or checks a shape (`towers-code`) checks every
+ * tower; any other file they read (`towers`) checks the changed towers and a sample of the rest.
+ * chreode skips a step that passed with the same command, so each command names what its pass is
+ * of. A tower edited after the full step passed triggers only the sample, which the full step
+ * supersedes: so that step runs at every commit, and its own record of a pass
+ * (pipeline/steps/tower-checks.ts) makes it a second when nothing it reads has changed.
+ * The ceiling allows for a small core allowance: fewer workers than the step can use.
+ */
+export const towerSteps = [
+  {
+    label: 'test:towers',
+    run: ({ head }: { base: string; head: string }) => `npm run pipeline -- towers # ${head}`,
+    when: ['towers-code'],
+    timeoutMs: 20 * 60_000
+  },
+  {
+    label: 'test:towers:sample',
+    run: ({ base }: { base: string; head: string }) =>
+      `SFH_TOWERS_SAMPLE_FROM=${base} npm run test:towers`,
+    when: ['towers'],
+    supersededBy: ['test:towers'],
+    timeoutMs: 20 * 60_000
+  }
+];
+
 /** One Vitest project, in chreode's queue under the step's name. */
 const vitest = (label: string, project: string): string =>
   `npx chreode run --label ${label} -- npx vitest --run --project ${project}`;
@@ -96,6 +122,7 @@ export default defineConfig({
         'pipeline-sim',
         'fronts',
         'towers',
+        'towers-code',
         'dataset'
       ]
     },
@@ -106,7 +133,17 @@ export default defineConfig({
         'src/lib/data/mesh-tile.ts',
         'src/lib/solids/**'
       ],
-      triggers: [...CODE, ...APP, 'e2e', 'pipeline', 'pipeline-sim', 'fronts', 'towers', 'dataset']
+      triggers: [
+        ...CODE,
+        ...APP,
+        'e2e',
+        'pipeline',
+        'pipeline-sim',
+        'fronts',
+        'towers',
+        'towers-code',
+        'dataset'
+      ]
     },
     {
       // What the house fronts' tests read beside the above.
@@ -217,7 +254,7 @@ export default defineConfig({
       triggers: [...CODE, 'specs:tree', trigger]
     })),
     // Read by the tower tests, under pipeline/test/.
-    { match: [...TOWER_TESTS], triggers: [...CODE, 'specs:tree', 'towers'] },
+    { match: [...TOWER_TESTS], triggers: [...CODE, 'specs:tree', 'towers', 'towers-code'] },
     {
       match: ['pipeline/test/helpers.ts', 'pipeline/test/setup-cache-root.ts'],
       triggers: [...CODE, 'specs:tree', ...PIPELINE, 'towers']
@@ -226,9 +263,10 @@ export default defineConfig({
       match: [
         'pipeline/test/tower-files.ts',
         'pipeline/test/tower-meshes.ts',
-        'pipeline/test/tower-outlines.ts'
+        'pipeline/test/tower-outlines.ts',
+        'pipeline/test/tower-sample.ts'
       ],
-      triggers: [...CODE, 'specs:tree', 'pipeline', 'towers']
+      triggers: [...CODE, 'specs:tree', 'pipeline', 'towers', 'towers-code']
     },
     { match: ['pipeline/test/**/*.test.ts'], triggers: [...CODE, 'specs:tree', 'pipeline'] },
     {
@@ -265,6 +303,7 @@ export default defineConfig({
         'pipeline/groups/list-problems.ts',
         'pipeline/steps/checks.ts',
         'pipeline/steps/compare.ts',
+        'pipeline/steps/tower-checks.ts',
         'pipeline/steps/upload.ts',
         'pipeline/steps/verify.ts'
       ],
@@ -369,6 +408,34 @@ export default defineConfig({
       ]
     },
     {
+      // The code that makes and checks a shape.
+      match: [
+        'pipeline/assayer/**',
+        'pipeline/lib/solids/**',
+        'pipeline/lib/towers/**',
+        'pipeline/solids-config.ts',
+        'pipeline/steps/solids.ts',
+        'pipeline/steps/towers-building.ts'
+      ],
+      triggers: [
+        ...CODE,
+        'specs:tree',
+        'specs:app',
+        'e2e',
+        'pipeline',
+        'pipeline-sim',
+        'fronts',
+        'towers',
+        'towers-code',
+        'dataset'
+      ]
+    },
+    {
+      // Which files the tower tests read. Outside the version, so no dataset step.
+      match: ['pipeline/steps/tower-check-files.ts'],
+      triggers: [...CODE, 'specs:tree', 'pipeline', 'pipeline-sim', 'towers']
+    },
+    {
       match: [
         'pipeline/boxes-config.ts',
         'pipeline/census-config.ts',
@@ -378,7 +445,6 @@ export default defineConfig({
         'pipeline/geom.ts',
         'pipeline/groups/declare.ts',
         'pipeline/groups/declare/**',
-        'pipeline/assayer/**',
         'pipeline/lib/derived-entry.ts',
         'pipeline/lib/freeway-land.ts',
         'pipeline/lib/front-kit/**',
@@ -392,6 +458,7 @@ export default defineConfig({
         'pipeline/lib/lidar/mosaic.ts',
         'pipeline/lib/lidar/raster.ts',
         'pipeline/lib/lidar/tile.ts',
+        'pipeline/lib/live-cache.ts',
         'pipeline/lib/manifest-sources.ts',
         'pipeline/lib/mesh-weld-check.ts',
         'pipeline/lib/near-index.ts',
@@ -400,18 +467,13 @@ export default defineConfig({
         'pipeline/lib/roofs/polygons.ts',
         'pipeline/lib/roofs/roof-error.ts',
         'pipeline/lib/roofs/roofer.ts',
-        'pipeline/lib/solids/**',
         'pipeline/lib/sql.ts',
-        'pipeline/lib/towers/**',
         'pipeline/lib/version.ts',
         'pipeline/roof-fits-config.ts',
-        'pipeline/solids-config.ts',
         'pipeline/sources/**',
         'pipeline/steps/doctor.ts',
         'pipeline/steps/mesh-tile-checks.ts',
-        'pipeline/steps/render-boxes.ts',
-        'pipeline/steps/solids.ts',
-        'pipeline/steps/towers-building.ts'
+        'pipeline/steps/render-boxes.ts'
       ],
       triggers: [
         ...CODE,
@@ -686,8 +748,12 @@ export default defineConfig({
     // Builds the app and defines the vitest projects, pipeline and towers included. Not in the
     // dataset version, so no dataset step.
     {
-      match: ['vite.config.ts', 'vite.config.spec-groups.ts', 'vite.config.tower-tests.ts'],
+      match: ['vite.config.ts', 'vite.config.spec-groups.ts'],
       triggers: [...CODE, ...ALL_SPECS, 'e2e', ...PIPELINE, 'towers']
+    },
+    {
+      match: ['vite.config.tower-tests.ts'],
+      triggers: [...CODE, ...ALL_SPECS, 'e2e', ...PIPELINE, 'towers', 'towers-code']
     },
     // Everything but rust and the workflows: a package can change any of it. A release bumps the
     // version in both, so it runs all of this too.
@@ -752,13 +818,7 @@ export default defineConfig({
       const label = `test:${name.replace('-', ':')}`;
       return { label, run: vitest(label, name), when: [trigger] };
     }),
-    // The ceiling allows for a small core allowance: fewer workers than the step can use.
-    {
-      label: 'test:towers',
-      run: 'npm run test:towers',
-      when: ['towers'],
-      timeoutMs: 20 * 60_000
-    },
+    ...towerSteps,
     // `npm run test:unit` runs these six together.
     ...GROUPS.map((group) => ({
       label: `test:${group}`,
@@ -882,6 +942,14 @@ export default defineConfig({
       pattern:
         /^\[WebServer\] ▲ \[WARNING\] ProxyWorker: (GET|HEAD) http:\/\/localhost:\d+\/\S+ recovered on attempt \d+ after a dropped connection to the UserWorker\s*$/,
       reason: "wrangler dev's proxy recovered a GET after a dropped local connection under load"
+    },
+    // Setting a password asks the breached-password service on the internet, in the browser tests
+    // too. When it is slow or down the app allows the password and says so
+    // (src/lib/server/auth/password-breach.ts), which its spec holds: no fault of the change.
+    {
+      pattern:
+        /^\[WebServer\] ▲ \[WARNING\] \[password-breach\] range API (unreachable|returned 5\d\d) — allowing \(fail open\)(: .*)?\s*$/,
+      reason: 'the breached-password service did not answer, and the app allows the password'
     },
     // e2e/cache-headers.spec.ts and e2e/pages-a11y.spec.ts request /no-such-page on purpose;
     // wrangler dev logs each 404 to stderr as this three-line block.

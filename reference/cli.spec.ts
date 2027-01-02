@@ -1,8 +1,23 @@
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { main } from './cli';
+import { main, READS } from './cli';
+import { readBy } from './unchanged';
 
-// `history` is routed, never run, here: it would read and write the repository's data.
+// The steps are routed, never run, here: they would read and write the repository's data.
+const made = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('./group/run', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./group/run')>()),
+  groupCommand: (o: { check?: boolean }) => {
+    made.calls.push(['group', o.check]);
+    return 0;
+  }
+}));
+vi.mock('./sizes/cli', () => ({
+  sizesCommand: async (args: string[]) => {
+    made.calls.push(['sizes', ...args]);
+    return 0;
+  }
+}));
 const routed = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
 const shown = vi.hoisted(() => ({ calls: [] as Record<string, unknown>[] }));
 vi.mock('./history/show', () => ({
@@ -37,12 +52,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const run = async (argv: string[]) => {
+/** Main is taken to differ, so that what is routed does not depend on the branch. */
+const run = async (argv: string[], isAsOnMain: Parameters<typeof main>[1] = () => false) => {
   const err: string[] = [];
   const out: string[] = [];
   vi.spyOn(console, 'error').mockImplementation((l: unknown) => void err.push(String(l)));
   vi.spyOn(console, 'log').mockImplementation((l: unknown) => void out.push(String(l)));
-  const code = await main(argv);
+  const code = await main(argv, isAsOnMain);
   return { code, err: err.join('\n'), out };
 };
 
@@ -232,6 +248,84 @@ describe('the command line', () => {
       expect(code).toBe(2);
       expect(err).toContain('usage:');
       expect(out).toEqual([]);
+    }
+  });
+});
+
+describe('a check of what main has checked', () => {
+  const repoRoot = resolve(import.meta.dirname, '..');
+  const steps = ['group', 'history', 'sizes'] as const;
+
+  it.each(steps)('%s --check stops when nothing it reads differs from main', async (step) => {
+    made.calls = [];
+    routed.calls = [];
+    const asked: unknown[] = [];
+    const got = await run([step, '--check'], (...of) => {
+      asked.push(of);
+      return true;
+    });
+    expect(got).toEqual({
+      code: 0,
+      out: [`${step}: nothing it reads differs from origin/main, whose signoff checked it`],
+      err: ''
+    });
+    expect(asked).toEqual([[repoRoot, READS[step]]]);
+    expect([...made.calls, ...routed.calls]).toEqual([]);
+  });
+
+  it('runs the step when something does', async () => {
+    made.calls = [];
+    routed.calls = [];
+    for (const step of steps) expect((await run([step, '--check'])).code).toBe(0);
+    expect(made.calls).toEqual([
+      ['group', true],
+      ['sizes', '--check']
+    ]);
+    expect(routed.calls).toHaveLength(1);
+  });
+
+  it('asks nothing of main for a step with no --check, or with more than that', async () => {
+    made.calls = [];
+    routed.calls = [];
+    const never = () => {
+      throw new Error('asked');
+    };
+    for (const argv of [
+      ['group'],
+      ['group', '--check', '--markdown'],
+      ['sizes'],
+      ['history'],
+      ['history', '--check', '--check'],
+      ['history', '--force', '--check']
+    ])
+      expect((await run(argv, never)).code).toBe(0);
+    expect(made.calls).toHaveLength(3);
+    expect(routed.calls).toHaveLength(3);
+  });
+
+  it('refuses an unknown flag beside --check, as on main as not', async () => {
+    for (const step of ['group', 'history'])
+      for (const argv of [
+        [step, '--check', '--bogus'],
+        [step, '--bogus', '--check']
+      ])
+        expect((await run(argv, () => true)).code).toBe(2);
+  });
+
+  it("compares every file that the steps' keys cover", async () => {
+    const keys = {
+      groups: 'group',
+      'history-things': 'history',
+      'history-projects': 'history',
+      sizes: 'sizes'
+    } as const;
+    for (const [key, step] of Object.entries(keys)) {
+      const { entry, folders } = READS[step];
+      const read = readBy(repoRoot, entry, folders);
+      const { out } = await run(['key', '--files', key]);
+      expect(out.length).toBeGreaterThan(10);
+      const isRead = (file: string) => read.some((r) => file === r || file.startsWith(`${r}/`));
+      expect(out.filter((file) => !isRead(file))).toEqual([]);
     }
   });
 });

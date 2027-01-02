@@ -35,11 +35,13 @@ import { CannotRun } from './lib/cannot-run';
 import { claimsCommand, coverageCommand, keyCommand } from './lib/coverage';
 import { fetchCommand } from './lib/fetch';
 import { nodeFetcher } from './lib/http';
+import { PLUMBING } from './lib/plumbing';
 import { READERS } from './lib/registry';
 import { dataDir } from './lib/store';
 import { lotsCommand, lotsKeyCommand } from './lots/run';
 import { sizesCommand } from './sizes/cli';
 import { sizesKeyCommand } from './sizes/key';
+import { isAsOnMain, type Reads } from './unchanged';
 
 const USAGE =
   'usage: npx tsx reference/cli.ts fetch [--refresh] [<id>...] | archive | restore' +
@@ -67,10 +69,32 @@ const USAGE =
 
 const io = { out: (l: string) => console.log(l), err: (l: string) => console.error(l) };
 
+/**
+ * What each step with a `--check` reads. The record's data, rules, hand files, findings and sources
+ * are all under reference/, which is compared whole: a new folder there counts without being named.
+ * The plumbing is named because the keys cover it even where only its types are used.
+ */
+const RECORD = ['reference', ...PLUMBING];
+export const READS: Record<'group' | 'history' | 'sizes', Reads> = {
+  group: { entry: 'reference/cli.ts', folders: RECORD },
+  history: { entry: 'reference/cli.ts', folders: RECORD },
+  // The rolls and the shapes are held to the build's lock.
+  sizes: { entry: 'reference/sizes/cli.ts', folders: [...RECORD, 'pipeline/sources.lock.json'] }
+};
+
 /** Runs one command and returns the exit code: 0 ran, 1 a fetch failed, 2 could not run. */
-export async function main(argv: string[]): Promise<number> {
+export async function main(argv: string[], isOnMain = isAsOnMain): Promise<number> {
   const [command, ...rest] = argv;
   const repoRoot = resolve(import.meta.dirname, '..');
+  if (
+    (command === 'group' || command === 'history' || command === 'sizes') &&
+    rest.length === 1 &&
+    rest[0] === '--check' &&
+    isOnMain(repoRoot, READS[command])
+  ) {
+    console.log(`${command}: nothing it reads differs from origin/main, whose signoff checked it`);
+    return 0;
+  }
   if (command === 'fetch') {
     const refresh = rest.includes('--refresh');
     return fetchCommand({

@@ -21,9 +21,10 @@ The tests under `pipeline/test/` are five projects with the same settings. **tow
 
 ### Which specs signoff runs
 
-Each project but the wall-clock budgets is a signoff step of its own (`test:app`, `test:pipeline:sim` and so on), run when a change reaches a file its specs read: the rules in `chreode.config.ts`, whose triggers are `specs:<project>`, `pipeline`, `pipeline-sim`, `fronts`, `python` and `towers`. `pipeline/test/version-paths.test.ts` walks the imports of every project's specs and fails, naming the file, when a file's rule does not run a project that reads it. Then add the trigger to that file's rule, or give the file a rule of its own when the rule's other files do not need it. A file with no rule runs every step.
+Each project but the wall-clock budgets is a signoff step of its own (`test:app`, `test:pipeline:sim` and so on), run when a change reaches a file its specs read: the rules in `chreode.config.ts`, whose triggers are `specs:<project>`, `pipeline`, `pipeline-sim`, `fronts`, `python`, `towers` and `towers-code`. `pipeline/test/version-paths.test.ts` walks the imports of every project's specs and fails, naming the file, when a file's rule does not run a project that reads it. Then add the trigger to that file's rule, or give the file a rule of its own when the rule's other files do not need it. A file with no rule runs every step.
 
-- **A file read without an import.** The walk follows `import`, `import('…')` and `new URL('…', import.meta.url)`. What a spec opens by its path, or a program it starts reads, goes in `READS` in that test (`RUNS` for a module it imports by a path it puts together), and in `TOWER_DATA` for the towers.
+- **A file read without an import.** The walk follows `import`, `import('…')` and `new URL('…', import.meta.url)`. What a spec opens by its path, or a program it starts reads, goes in `READS` in that test (`RUNS` for a module it imports by a path it puts together), and in `TOWER_DATA` (`pipeline/steps/tower-check-files.ts`) for the towers.
+- **All the towers, or a sample.** A change of the code that makes or checks a shape (trigger `towers-code`) runs the step `test:towers`, every tower. Any other file their tests read (`towers`: a shape file, the lock, a package) runs `test:towers:sample`: the towers changed since the commit signoff compares with, and 200 others ([towers.md](towers.md#the-tests)). `--full` runs every tower.
 - **A new spec** falls into its folder's project; the same test holds that every spec is in exactly one. One that scans folders it does not import goes in `TREE_SPECS`.
 
 The assayer's Rust has its own tests, `sh rust/check.sh`, which signoff runs when `rust/` or `scripts/assay` changes; its Node side and its commands are `pipeline/test/assayer-*.test.ts`, in the pipeline project ([assayer.md](assayer.md#testing-the-tools)).
@@ -142,7 +143,7 @@ The game's rules are in [game.md](game.md), saved games in [game-save.md](game-s
 
 ## The three upload checks
 
-`npm run pipeline -- checks <v>` runs the record check, the effect audit and the reach check together on a built dataset, and once for a simulation and the code that checks it ([pipeline.md](pipeline.md), "Finishing a branch that changes the dataset", step 3). `pipeline/test/checks.test.ts` tests the command with stand-ins for the three, and its key on this tree. `scripts/effect-audit.spec.ts` holds the worlds and the engine the checks use to the same runs on a folder without the map's files. Each check is described below.
+`npm run pipeline -- checks <v>` runs the record check, the effect audit and the reach check together on a built dataset, and once for a simulation and the code that checks it, with the tests of every tower beside them ([pipeline.md](pipeline.md), "Finishing a branch that changes the dataset", step 3). `pipeline/test/checks.test.ts` tests the command with stand-ins for the three and the towers, and its key on this tree; `tower-checks.test.ts` tests the towers' part. `scripts/effect-audit.spec.ts` holds the worlds and the engine the checks use to the same runs on a folder without the map's files. Each check is described below.
 
 ## The reach check
 
