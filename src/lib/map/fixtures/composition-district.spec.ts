@@ -13,3 +13,10 @@ for (const stories of [6, 20, 40])
       true
     );
   });
+
+it.each([5, 6, 8, 12, 20, 40])('puts homes on every parcel at %i floors', (stories) => {
+  const { parcels, buildings } = compositionDistrict(42, stories);
+  expect(parcels.length).toBeGreaterThan(40);
+  expect(buildings.map((b) => b.parcelId)).toEqual(parcels.map((p) => p.id));
+  expect(buildings.every((b) => b.units > 0)).toBe(true);
+});

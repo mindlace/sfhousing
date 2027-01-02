@@ -1,9 +1,10 @@
 // Dark chrome (sim-runs spec §8, sim-ux spec Goal 9, timeline-ui): the header, the simulation's
 // playhead and timeline, its editor, Details and About over the map, Paint's dock and its Details
-// face, and the notice pills take dark variants and stay WCAG AA. Both Playwright projects. The
-// simulation is the open game at `/` (no game seeded); Paint is a new visitor's opening.
+// face, and the notice pills take dark variants and stay WCAG AA. Both Playwright projects. One page
+// load scans each state it passes through. The project card's dark scan is in sim.spec.ts ("a
+// project card names the rule that allowed its lot"). The simulation is the open game at `/` (no
+// game seeded); Paint is a new visitor's opening.
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { MSG } from '../src/lib/brush/messages';
 import type { SfhFzpDebug } from '../src/lib/fzp/debug';
 import { E2E_GAME_KEY } from '../src/lib/game/e2e';
@@ -18,11 +19,9 @@ import {
   waitFilled
 } from './helpers/run';
 import {
-  FRAME,
   PLAN_KEY,
   gotoEditor,
   headerNet,
-  jumpAndIdle,
   openHeaderMenu,
   openResults,
   ops,
@@ -30,14 +29,15 @@ import {
   seedPlanRow,
   SIM_KEY,
   smallText,
-  waitForMap,
-  tapProject,
-  type LngLat
+  waitForMap
 } from './helpers/sharing';
 
 type FzpWin = Window & { __sfhFzp?: SfhFzpDebug };
 
 test.use({ colorScheme: 'dark' });
+
+// The bars, panels, dialogs and pop-overs on the shared surfaces (ui.ts): none is white in dark.
+const SURFACE_DARK = 'rgb(28, 29, 31)';
 
 /** The simulation at `/` (the open game: no game seeded), ready, the forecast filled. */
 async function gotoSim(page: Page): Promise<void> {
@@ -60,9 +60,9 @@ async function closeEditor(page: Page): Promise<void> {
   await expect(editor(page)).toHaveCount(0);
 }
 
-test('/ header has no axe violations in dark', async ({ page }) => {
+test('/ header is dark and has no axe violations in dark', async ({ page }) => {
   await gotoEditor(page);
-  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByRole('banner')).toHaveCSS('background-color', SURFACE_DARK);
   await expectNoA11yViolations(page, { include: ['header'] });
 });
 
@@ -102,29 +102,10 @@ test('at 375px the open Menu has no axe violations in dark', async ({ page }) =>
   ).toBe(true);
 });
 
-test('the header is dark in dark mode', async ({ page }) => {
-  await gotoEditor(page);
-  await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(28, 29, 31)');
-});
-
-test("/'s Details face follows the dark tokens: the goal row's fill is the dark accent", async ({
-  page
-}) => {
-  await gotoEditor(page);
-  // Pressing the header score shows Details (in the dock from md, in the sheet below).
-  const results = await openResults(page);
-  const fill = results.locator('[data-primary="true"] [data-testid="bar-fill"]');
-  await expect(fill).toBeAttached();
-  await expect(fill).toHaveCSS('background-color', 'rgb(224, 149, 90)');
-  await expect(results.getByTestId('goal-row-goal')).toHaveCSS('color', 'rgb(232, 228, 220)');
-});
-
 // ---- the simulation's editor, Details, the project card and the notice pills; Paint's dock ----
 
 for (const [kind, choice] of [
-  ['Zoning', 'Transit rule'],
   ['Zoning', 'Painted area'],
-  ['Permitting', "Permits at San Diego's pace"],
   ['Zoning', 'Protect historic buildings']
 ] as const) {
   test(`the editor on ${choice} has no axe violations in dark`, async ({ page }) => {
@@ -136,26 +117,23 @@ for (const [kind, choice] of [
   });
 }
 
-test("/'s Details face, a plan painted and both disclosures open, has no axe violations in dark", async ({
+test("/'s Details face, a plan painted and both disclosures open, follows the dark tokens and has no axe violations in dark", async ({
   page,
   isMobile
 }) => {
   await gotoEditor(page);
   await paintOnce(page, isMobile);
   await expect.poll(() => headerNet(page)).toBeGreaterThan(0);
+  // Pressing the header score shows Details (in the dock from md, in the sheet below).
   const results = await openResults(page);
+  // The goal row's fill is the dark accent.
+  const fill = results.locator('[data-primary="true"] [data-testid="bar-fill"]');
+  await expect(fill).toBeAttached();
+  await expect(fill).toHaveCSS('background-color', 'rgb(224, 149, 90)');
+  await expect(results.getByTestId('goal-row-goal')).toHaveCSS('color', 'rgb(232, 228, 220)');
   for (const d of await results.locator('details > summary').all()) await d.click();
   await expect(results.locator('details[open]')).toHaveCount(2);
   await expectNoA11yViolations(page, { include: ['header', '[data-testid=dock]'] });
-});
-
-test("/'s stroke chip has no axe violations in dark", async ({ page, isMobile }) => {
-  await gotoEditor(page);
-  await paintOnce(page, isMobile);
-  const chip = page.getByTestId('stroke-chip');
-  await expect(chip).toHaveText(/^6 stories on \d+ lots/);
-  await expect(chip).toHaveCSS('background-color', 'rgb(44, 46, 49)');
-  await expectNoA11yViolations(page, { include: ['[data-testid=brush-announcement]'] });
 });
 
 /** /'s dock body open: from md the panel is open already; below md the handle opens the sheet. */
@@ -167,12 +145,16 @@ async function openDock(page: Page): Promise<void> {
   }
 }
 
-test("/'s dock on its Paint tab, a plan painted, has no axe violations in dark", async ({
+test("/'s stroke chip, then the dock on its Paint tab, a plan painted, have no axe violations in dark", async ({
   page,
   isMobile
 }) => {
   await gotoEditor(page);
   await paintOnce(page, isMobile);
+  const chip = page.getByTestId('stroke-chip');
+  await expect(chip).toHaveText(/^6 stories on \d+ lots/);
+  await expect(chip).toHaveCSS('background-color', 'rgb(44, 46, 49)');
+  await expectNoA11yViolations(page, { include: ['[data-testid=brush-announcement]'] });
   await expect.poll(() => ops(page)).toBe(1);
   await openDock(page);
   const dock = page.getByTestId('dock');
@@ -199,7 +181,7 @@ test("/'s open map key, a height painted and pressed, has no axe violations in d
   await toggle.click();
   const panel = page.getByTestId('map-key-panel');
   await expect(panel).toBeVisible();
-  await expect(panel).toHaveCSS('background-color', 'rgb(28, 29, 31)');
+  await expect(panel).toHaveCSS('background-color', SURFACE_DARK);
   const row = panel.locator('button[data-height="6"]');
   await expect(row).toHaveText(/^\s*6 stories · [\d,]+ lots? · [\d,]+ rebuilt$/);
   await row.click();
@@ -212,25 +194,20 @@ test("/'s open map key, a height painted and pressed, has no axe violations in d
   await expectNoA11yViolations(page, { include: ['[data-testid=map-key-control]'] });
 });
 
-// Paint is a new visitor's opening and the simulation the open game: one page each, since a page
-// that is a new visitor stays one.
-for (const where of ['Paint', 'the simulation'] as const) {
-  test(`the open Layers panel in ${where} has no axe violations in dark`, async ({ page }) => {
-    if (where === 'Paint') await gotoEditor(page);
-    else await gotoSim(page);
-    const toggle = page.getByTestId('map-layers-toggle');
-    await toggle.click();
-    const panel = page.getByTestId('map-layers-panel');
-    await expect(panel).toBeVisible();
-    await expect(panel).toHaveCSS('background-color', 'rgb(28, 29, 31)');
-    await expect(panel.getByRole('checkbox', { name: 'Transit stops' })).toBeVisible();
-    if (where === 'the simulation')
-      await expect(panel.getByRole('checkbox', { name: 'Zoning height limits' })).toBeChecked();
-    await expectNoA11yViolations(page, { include: ['[data-testid=map-key-control]'] });
-  });
-}
+// Paint's panel is the same component; transit.spec.ts scans it in both schemes.
+test('the open Layers panel in the simulation has no axe violations in dark', async ({ page }) => {
+  await gotoSim(page);
+  const toggle = page.getByTestId('map-layers-toggle');
+  await toggle.click();
+  const panel = page.getByTestId('map-layers-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS('background-color', SURFACE_DARK);
+  await expect(panel.getByRole('checkbox', { name: 'Transit stops' })).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: 'Zoning height limits' })).toBeChecked();
+  await expectNoA11yViolations(page, { include: ['[data-testid=map-key-control]'] });
+});
 
-test("/p/:id's read-only Paint tab, its line and summary, has no axe violations in dark", async ({
+test("/p/:id's banner, then its read-only Paint tab, its line and summary, have no axe violations in dark", async ({
   page
 }) => {
   const res = await page.request.post('/api/plans', {
@@ -240,7 +217,13 @@ test("/p/:id's read-only Paint tab, its line and summary, has no axe violations 
   expect(res.ok()).toBe(true);
   const { id } = (await res.json()) as { id: string };
   await page.goto(`/p/${id}`);
+  const banner = page.getByRole('region', { name: 'Shared plan' });
+  await expect(banner).toBeVisible();
+  // Mounted, so the banner shows its Your game link.
   await waitForMap(page);
+  await expect(banner.getByRole('link', { name: 'Your game' })).toBeVisible();
+  await expect(banner).toHaveCSS('background-color', SURFACE_DARK);
+  await expectNoA11yViolations(page, { include: ['section[aria-label="Shared plan"]'] });
   await openDock(page);
   const tab = page.getByTestId('dock').getByRole('tabpanel');
   await expect(tab.getByText(MSG.readOnly, { exact: true })).toBeVisible();
@@ -293,9 +276,14 @@ test('at 375px the palette strip has no axe violations in dark, palette open and
   await expectNoA11yViolations(page, { include: ['[data-testid=palette-strip]'] });
 });
 
-test('a permitting policy with a stage open has no axe violations in dark', async ({ page }) => {
+test('a permitting policy, then a stage of it open, has no axe violations in dark', async ({
+  page
+}) => {
   await gotoSim(page);
   await addPolicy(page, 'Permitting', "Permits at San Diego's pace");
+  await expectNoA11yViolations(page, {
+    include: ['[data-testid=tl-inspector]', '[data-testid=tl-dock]']
+  });
   const stage = editor(page)
     .getByRole('group', { name: /timeline$/ })
     .first()
@@ -307,11 +295,16 @@ test('a permitting policy with a stage open has no axe violations in dark', asyn
   await expectNoA11yViolations(page, { include: ['[data-testid=tl-inspector]'] });
 });
 
-test("a transit rule's editor at a bound, then the plan's row, has no axe violations in dark", async ({
+test("a transit rule's editor as added and at a bound, then the plan's row, has no axe violations in dark", async ({
   page
 }) => {
   await gotoSim(page);
   await addPolicy(page, 'Zoning', 'Transit rule');
+  await expect(page.getByTestId('tl-inspector')).toHaveCSS('background-color', SURFACE_DARK);
+  await expect(page.getByTestId('tl-dock')).toHaveCSS('background-color', SURFACE_DARK);
+  await expectNoA11yViolations(page, {
+    include: ['[data-testid=tl-inspector]', '[data-testid=tl-dock]']
+  });
   const chips = editor(page).getByRole('group', { name: 'Stop types' });
   await expect(chips).toBeVisible();
   // A chip on, and a bound reached: More on the outer band is aria-disabled.
@@ -356,13 +349,6 @@ test('the chart with a policy in force, played to the end, has no axe violations
   await expectNoA11yViolations(page, { include: ['[data-testid=tl-dock]'] });
 });
 
-test('Details has no axe violations in dark', async ({ page }) => {
-  await gotoSim(page);
-  await page.getByTestId('score-bar').click();
-  await expect(page.getByTestId('tl-details')).toBeVisible();
-  await expectNoA11yViolations(page, { include: ['[data-testid=tl-inspector]'] });
-});
-
 /**
  * A shared policy with one transit rule (so the summary has a row), opened at /s/<id>: the rule is
  * added on the simulation, read back from the app's own autosave, seeded as a policy row and visited.
@@ -389,7 +375,9 @@ async function gotoSharedPolicy(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'Shared policy' })).toBeVisible();
 }
 
-test("the shared view's read-only editor has no axe violations in dark", async ({ page }) => {
+test("the shared view's read-only editor, then its Details, have no axe violations in dark", async ({
+  page
+}) => {
   await gotoSharedPolicy(page);
   await openKind(page, 'Zoning');
   await page
@@ -399,49 +387,9 @@ test("the shared view's read-only editor has no axe violations in dark", async (
   await expect(editor(page).getByRole('heading', { name: 'Transit rule' })).toBeVisible();
   await expect(editor(page).getByRole('button', { name: 'Remove policy' })).toHaveCount(0);
   await expectNoA11yViolations(page, { include: ['[data-testid=tl-inspector]'] });
-});
-
-test("the shared view's Details has no axe violations in dark", async ({ page }) => {
-  await gotoSharedPolicy(page);
   await page.getByTestId('score-bar').click();
   await expect(page.getByTestId('tl-details')).toBeVisible();
   await expectNoA11yViolations(page, { include: ['[data-testid=tl-inspector]'] });
-});
-
-test("the editor's and the timeline's computed background is surface-dark in dark", async ({
-  page
-}) => {
-  await gotoSim(page);
-  await addPolicy(page, 'Zoning', 'Transit rule');
-  await expect(page.getByTestId('tl-inspector')).toHaveCSS('background-color', 'rgb(28, 29, 31)');
-  await expect(page.getByTestId('tl-dock')).toHaveCSS('background-color', 'rgb(28, 29, 31)');
-});
-
-// The project card: fixture-0's real project, picked on the parcel only it holds.
-const DATA = new URL('./fixtures/data/fixture-0/', import.meta.url);
-const readJson = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, DATA), 'utf8')) as T;
-
-test('an open project card has no axe violations in dark', async ({ isMobile, page }) => {
-  const { projects } = readJson<{
-    projects: { id: string; label: string | null; parcelIds: string[] }[];
-  }>('scenarios/fzp/projects.json');
-  const chunk = readJson<{ id: string[]; label: number[] }>('parcels/50_25.json');
-  const real = projects.find((p) => p.id === 'PRJ:2019-000001PRJ')!;
-  const others = new Set(projects.filter((p) => p !== real).flatMap((p) => p.parcelIds));
-  const own = real.parcelIds.find((id) => !others.has(id) && chunk.id.includes(id))!;
-  const i = chunk.id.indexOf(own);
-  const at: LngLat = [chunk.label[2 * i] / 1e7, chunk.label[2 * i + 1] / 1e7];
-
-  // With Move a tap on a project opens its card (rule 19). The tap waits until the map would pick
-  // the project there: a miss selects the lot's plan, and on a phone its editor sheet moves the
-  // map away.
-  await gotoSim(page);
-  await jumpAndIdle(page, { ...FRAME, center: at });
-  const card = page.getByRole('region', { name: real.label ?? real.id, exact: true });
-  await tapProject(page, isMobile, real.id, at);
-  await expect(card).toBeVisible();
-  await expectNoA11yViolations(page, { include: ['section[aria-labelledby]'] });
-  await expect(card).toHaveCSS('background-color', 'rgb(28, 29, 31)');
 });
 
 test('the pill stack showing a notice has no axe violations in dark', async ({ page }) => {
@@ -460,9 +408,6 @@ test('the pill stack showing a notice has no axe violations in dark', async ({ p
   );
   await expectNoA11yViolations(page, { include: ['[data-testid=fzp-notices]'] });
 });
-
-// The dialogs and pop-overs on the shared surfaces (ui.ts): none is white in dark.
-const SURFACE_DARK = 'rgb(28, 29, 31)';
 
 test('the Publish dialog has no axe violations in dark and draws on surface-dark', async ({
   page,
@@ -502,13 +447,14 @@ test('the Autosave off popover has no axe violations in dark', async ({ page, is
 // `ink-dark-muted`, the dark partner of muted text.
 const INK_DARK_MUTED = 'rgb(180, 174, 163)';
 
-test('About on the simulation in dark:surface-dark, muted text in ink-dark-muted, no axe violations', async ({
+test('Details, then About on the simulation, have no axe violations in dark; About is surface-dark, its muted text ink-dark-muted', async ({
   page
 }) => {
   await gotoSim(page);
   await page.getByTestId('score-bar').click();
   const details = page.getByTestId('tl-details');
   await expect(details).toBeVisible();
+  await expectNoA11yViolations(page, { include: ['[data-testid=tl-inspector]'] });
   await details.getByRole('link', { name: 'How this is worked out' }).click();
   const dialog = page.getByRole('dialog', { name: 'About this model' });
   await expect(dialog).toBeVisible();
@@ -540,22 +486,4 @@ test('color-scheme follows the theme on the map pages, and a document page stays
   await page.goto('/about');
   await expect(page.locator('main')).toHaveCSS('color-scheme', 'normal');
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'normal');
-});
-
-test("the shared view's banner has no axe violations in dark", async ({ page, request }) => {
-  const res = await request.post('/api/plans', {
-    data: smallText,
-    headers: { 'content-type': 'application/json' }
-  });
-  expect(res.ok()).toBe(true);
-  const { id } = (await res.json()) as { id: string };
-
-  await page.goto(`/p/${id}`);
-  const banner = page.getByRole('region', { name: 'Shared plan' });
-  await expect(banner).toBeVisible();
-  // Mounted, so the banner shows its Your game link.
-  await waitForMap(page);
-  await expect(banner.getByRole('link', { name: 'Your game' })).toBeVisible();
-  await expect(banner).toHaveCSS('background-color', SURFACE_DARK);
-  await expectNoA11yViolations(page, { include: ['section[aria-label="Shared plan"]'] });
 });
