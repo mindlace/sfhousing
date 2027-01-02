@@ -20,9 +20,11 @@ import { lockSha256, verifyRaw, type Lock } from '../lib/lock';
 import type { R2Target } from '../lib/r2';
 import { checksKey, checksMadeWith, listHash, passFile, recordPass } from '../steps/checks';
 import { contentAddress } from '../steps/manifest';
+import { recordTowersPass, towerChecksKey, towersPassFile } from '../steps/tower-checks';
 import { datasetProblems, upload } from '../steps/upload';
 import { MADE_WITH, newCache, resaved } from './helpers/fake-groups';
 import { tempRepo } from './helpers/temp-repo';
+import { TOWER_TREE, writeTowerTree } from './helpers/tower-tree';
 
 /** The map's list a read of the kept group gives in place of its own. */
 const edits = vi.hoisted(() => ({ list: null as GroupList | null }));
@@ -189,10 +191,11 @@ async function keepGroups(dir: string): Promise<Record<GroupName, GroupList>> {
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const CHECKS_KEY = checksKey(REPO_ROOT, KEYS.simulation);
+const TOWERS_KEY = towerChecksKey(REPO_ROOT);
 
 /**
  * A publishable live dataset, as a live build writes it, its two groups kept in the cache and its
- * checks recorded as passed.
+ * checks and the towers' recorded as passed.
  */
 async function liveDir(
   report: Record<string, unknown> = {},
@@ -217,6 +220,7 @@ async function liveDir(
     simulation: KEYS.simulation,
     version: LIVE
   });
+  recordTowersPass(TOWERS_KEY);
   return d;
 }
 const opts = (target: R2Target, extra = {}) => ({
@@ -1073,6 +1077,19 @@ describe('upload', () => {
       expect(said).toMatch(/^refusing to upload: .*effect audit/);
       expect(said).toContain(`npm run pipeline -- checks ${LIVE}`);
     });
+    it('refuses a live version with no recorded pass of the towers, naming the command', async () => {
+      const r = await run();
+      rmSync(towersPassFile(TOWERS_KEY));
+      const said = await refused(r);
+      expect(said).toMatch(/^refusing to upload: .*every tower/);
+      expect(said).toContain(`npm run pipeline -- checks ${LIVE}`);
+    });
+    it('a pass of the towers does not stand for that of the three checks', async () => {
+      const r = await run();
+      rmSync(passFile(CHECKS_KEY));
+      recordTowersPass(CHECKS_KEY);
+      expect(await refused(r)).toMatch(/no pass of the record check/);
+    });
     it('refuses files the recorded pass is not for, naming the command', async () => {
       const r = await run();
       const { dir, list } = await kept('simulation');
@@ -1104,6 +1121,7 @@ describe('upload', () => {
       for (const name of ['record-check', 'effect-audit', 'reach-check'])
         writeFileSync(join(dir, `scripts/${name}.ts`), "import './accepted';\n");
       writeFileSync(join(dir, 'scripts/accepted.ts'), 'export {};\n');
+      writeTowerTree(dir);
       git('add', '.');
       git('commit', '-q', '-m', 'checks');
       writeFileSync(join(dir, 'scripts/accepted.ts'), 'export const more = 1;\n');
@@ -1113,9 +1131,26 @@ describe('upload', () => {
       r.logs.length = 0;
       expect(await refused(r)).toContain(`npm run pipeline -- checks ${LIVE}`);
     });
+    it('refuses while a file of the towers has an uncommitted change, or is gone', async () => {
+      const { dir, git } = tempRepo();
+      mkdirSync(join(dir, 'scripts'));
+      for (const name of ['record-check', 'effect-audit', 'reach-check'])
+        writeFileSync(join(dir, `scripts/${name}.ts`), 'export {};\n');
+      writeTowerTree(dir);
+      git('add', '.');
+      git('commit', '-q', '-m', 'towers');
+      const r = await run({ repoRoot: dir });
+      const shape = join(dir, TOWER_TREE.shape);
+      for (const edit of [() => writeFileSync(shape, '{"other":1}'), () => rmSync(shape)]) {
+        edit();
+        r.logs.length = 0;
+        expect(await refused(r)).toMatch(/uncommitted[^]*pipeline\/towers\/0001001_a\.json/);
+      }
+    });
     it('--local and a fixture version need no pass', async () => {
       const { o } = await run({ local: true });
       rmSync(passFile(CHECKS_KEY));
+      rmSync(towersPassFile(TOWERS_KEY));
       expect(await upload(o)).toBe(0);
       expect(await upload(opts(fakeTarget().t))).toBe(0);
     });

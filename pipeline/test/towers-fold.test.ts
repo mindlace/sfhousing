@@ -1,5 +1,5 @@
 // A version 2 file's solids folded into items with repeats: what is joined, what is left as it is,
-// and that every committed file gets its own solids back.
+// and that a committed file gets its own solids back.
 import { describe, expect, it } from 'vitest';
 import { canonicalJson } from '../lib/lock';
 import { foldSolids } from '../lib/towers/items/fold';
@@ -17,6 +17,7 @@ import {
   type ShapeFile,
   type ShapeSolid
 } from '../lib/towers/shape';
+import { towersToCheck } from './tower-sample';
 
 const files = readShapeFiles(TOWERS_DIR);
 
@@ -168,10 +169,12 @@ describe('foldSolids', () => {
     expect(folded(west).length).toBeLessThanOrEqual(25);
   });
 
-  it('gives every committed file its solids back', () => {
+  it('gives every file that is checked its solids back', () => {
     expect(files.size).toBeGreaterThan(2000);
+    const checked = towersToCheck().files;
+    expect(checked.size).toBeGreaterThanOrEqual(200);
     const lost: string[] = [];
-    for (const file of files.values()) {
+    for (const file of checked.values()) {
       const solids = asVersion2(file.shape.solids);
       const outside = file.outside?.map(({ part }) => part);
       const back = numbersOf(writtenOut(foldSolids(solids, outside), file));
