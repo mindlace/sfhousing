@@ -1,4 +1,18 @@
 {
-  "date": null,
-  "seconds": {}
+  "date": "2027-01-02",
+  "seconds": {
+    "test:app": 310.6,
+    "test:client": 414.7,
+    "test:e2e": 2287.1,
+    "test:e2e:signoff": 178.1,
+    "test:massing": 144.5,
+    "test:pipeline": 881.2,
+    "test:pipeline:fronts": 54.1,
+    "test:pipeline:python": 24.1,
+    "test:pipeline:sim": 5.2,
+    "test:reference": 127.8,
+    "test:replay": 105.9,
+    "test:towers": 1539.3,
+    "test:tree": 3.4
+  }
 }
