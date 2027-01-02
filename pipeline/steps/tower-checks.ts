@@ -2,53 +2,22 @@
 // that checks them and the lock. `upload` refuses a live version without the recorded pass.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, globSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { TOWER_TESTS } from '../../vite.config.tower-tests';
 import { productsDir } from '../groups/saved';
 import { writeFileAtomic } from '../lib/atomic';
 import type { run } from '../lib/exec';
 import { fileHashes } from '../lib/group-key';
-import { importClosure, treeReader, type ReadFile } from '../lib/import-closure';
+import { treeReader, type ReadFile } from '../lib/import-closure';
 import { installedPackages } from '../lib/installed-packages';
 import { liveCache } from '../lib/live-cache';
 import { canonicalJson } from '../lib/lock';
 import { dirtyLines } from '../lib/version';
+import { TOWER_DATA, towerCheckFiles } from './tower-check-files';
 import { CITY_CODE_PATHS } from './towers-building';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
-
-/** What vite.config.ts runs before each of the tests. */
-const SETUP = 'pipeline/test/setup-cache-root.ts';
-
-/** What the tower tests read without importing it, beside the code of the city's tables: globs. */
-export const TOWER_DATA = [
-  'pipeline/outlines/answers.tsv',
-  'pipeline/outlines/moves.tsv',
-  'pipeline/sources.lock.json',
-  'pipeline/towers/*.json'
-];
-
-/** The files `globs` name in the tree at `repoRoot`. */
-const filesOf = (repoRoot: string, globs: readonly string[]): string[] =>
-  globSync(globs, { cwd: repoRoot }).filter((f) => statSync(join(repoRoot, f)).isFile());
-
-/**
- * What the tower tests read, sorted: the tests and all they import, `CITY_CODE_PATHS` and the files
- * of `TOWER_DATA`. Throws for a tree with no tower tests. pipeline/test/version-paths.test.ts holds
- * chreode's rules to it.
- */
-export function towerCheckFiles(repoRoot: string, read: ReadFile = treeReader(repoRoot)): string[] {
-  const tests = filesOf(repoRoot, TOWER_TESTS);
-  if (tests.length === 0) throw new Error(`no tower tests under ${repoRoot}`);
-  const cityCode = CITY_CODE_PATHS.flatMap((path) => [path, `${path}/**`]);
-  return [
-    ...new Set([
-      ...importClosure(repoRoot, [...tests, SETUP], read),
-      ...filesOf(repoRoot, [...cityCode, ...TOWER_DATA])
-    ])
-  ].sort();
-}
 
 /**
  * What a pass of the towers is recorded under: 16 hex over the bytes of `towerCheckFiles`, the
@@ -115,8 +84,8 @@ export const runShown: typeof run = (cmd, args, opts = {}) =>
  * Runs the tests of every tower (`npm run test:towers`) and records the pass; with one recorded for
  * this tree it runs nothing. Without the raw files the tests leave out the checks on the lots, so
  * a pass is not recorded.
- * 0: passed, or a pass is recorded; 1: a tower did not pass; 2: the tests could not run, or what
- * they read changed meanwhile.
+ * 0: passed, or a pass is recorded; 1: a tower did not pass; 2: the tests could not run or would
+ * check a sample (tower-sample.ts), or what they read changed meanwhile.
  */
 export async function runTowerChecks(a: {
   run: typeof run;
@@ -130,6 +99,13 @@ export async function runTowerChecks(a: {
   const repoRoot = a.repoRoot ?? REPO_ROOT;
   const { raw } = liveCache();
   const hasRaw = a.hasRaw ?? existsSync(raw);
+  if (process.env.SFH_TOWERS_SAMPLE_FROM !== undefined) {
+    log(
+      'SFH_TOWERS_SAMPLE_FROM is set, so the tests would check a sample, which is no pass of every ' +
+        'tower: unset it, or run npm run test:towers, which records nothing'
+    );
+    return 2;
+  }
   try {
     const key = towerChecksKey(repoRoot);
     const file = towersPassFile(key);

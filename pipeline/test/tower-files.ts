@@ -11,19 +11,14 @@ import { solidFaults } from '../lib/towers/check';
 import { cleaningFaults, onLots, pieceFaults } from '../lib/towers/faults';
 import { fewestTriangles, joinSolids, shapeMesh } from '../lib/towers/join';
 import { modelFit, modelLngLat, snapModel } from '../lib/towers/pieces';
-import {
-  lotsOfReplaced,
-  readShapeFiles,
-  shapeFileName,
-  TOWERS_DIR,
-  type ShapeFile
-} from '../lib/towers/shape';
+import { lotsOfReplaced, shapeFileName, type ShapeFile } from '../lib/towers/shape';
 import { replacedBy, siteOf } from '../lib/towers/site';
 import { allMeshes, cutMeshes, solidMeshes, type LocalMesh } from '../lib/towers/solids';
 import { openEdges } from '../lib/towers/surface';
 import { TOWERS } from '../solids-config';
 import type { SolidsCommandOpts } from '../steps/solids';
 import { openCity } from '../steps/towers-building';
+import { towersToCheck } from './tower-sample';
 import { FAR, heightOf, rounded, SIDES, silhouetteShare } from './tower-outlines';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -67,10 +62,12 @@ const MOST_OVER_FEWEST = 1.25;
 /** The share of a tower's outline the z12 and z13 grids have to keep. Protects thin tops. */
 const LEAST_OUTLINE_SHARE = 0.9;
 
-/** The files of one part of `parts`, dealt largest first so that the parts take about as long. */
+/** The towers to check of one part of `parts`, dealt largest first so that the parts take about as long. */
 function filesOf(part: number, parts: number): ShapeFile[] {
   const size = (f: ShapeFile) => JSON.stringify(f.shape).length;
-  return [...readShapeFiles(TOWERS_DIR).values()]
+  const { files, said } = towersToCheck();
+  if (part === 1) console.log(said);
+  return [...files.values()]
     .map((file) => ({ file, size: size(file) }))
     .sort((a, b) => b.size - a.size)
     .filter((_, i) => {
@@ -80,7 +77,7 @@ function filesOf(part: number, parts: number): ShapeFile[] {
     .map(({ file }) => file);
 }
 
-/** The tests of one part of the committed files; `part` counts from 1. */
+/** The tests of one part of the towers to check; `part` counts from 1. */
 export function describeTowerFiles(part: number, parts: number): void {
   const files = filesOf(part, parts).map((f) => [shapeFileName(f), f] as const);
   const joined = files.filter(([, f]) => f.join !== false);

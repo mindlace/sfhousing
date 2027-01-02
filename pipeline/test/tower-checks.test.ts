@@ -1,16 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunResult } from '../lib/exec';
 import { treeReader, type ReadFile } from '../lib/import-closure';
 import {
   runShown,
   runTowerChecks,
-  towerCheckFiles,
   towerChecksKey,
   towersPassed,
   towersPassFile
 } from '../steps/tower-checks';
+import { towerCheckFiles } from '../steps/tower-check-files';
 import { newCache, tmp } from './helpers/fake-groups';
 import { TOWER_TREE, writeTowerTree } from './helpers/tower-tree';
 
@@ -26,6 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   process.env.SFH_CACHE_DIR = ownCache;
+  vi.unstubAllEnvs();
 });
 
 /** Runs the command on the small tree, its tests ending as `end` says. */
@@ -90,6 +91,14 @@ describe('runTowerChecks', () => {
     expect(did.code).toBe(2);
     expect(did.said).toMatch(/changed while they ran.*nothing is recorded/);
     expect([before, towerChecksKey(root)].map(towersPassed)).toEqual([false, false]);
+  });
+
+  it.each(['HEAD', ''])('refuses a sample, which is no full pass: %j', async (from) => {
+    vi.stubEnv('SFH_TOWERS_SAMPLE_FROM', from);
+    const did = await checked();
+    expect(did).toMatchObject({ code: 2, ran: [] });
+    expect(did.said).toContain('SFH_TOWERS_SAMPLE_FROM');
+    expect(towersPassed(towerChecksKey(root))).toBe(false);
   });
 
   it('cannot run on a tree with no tower tests', async () => {
