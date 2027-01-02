@@ -272,7 +272,7 @@ only its two latest bounds per (timeline, statics).
 
 ## Tests
 
-All colocated in `src/lib/sim/world/`. Server project (signoff) unless noted.
+All colocated in `src/lib/sim/world/`. Project `app` (signoff) unless noted.
 
 - **Properties**: `frames.property.spec.ts` (speed and zoning changes), `due.property.spec.ts`
   (carried vs rebuilt list, window extension, `structuredClone` copies, skip shortcut, no frame
