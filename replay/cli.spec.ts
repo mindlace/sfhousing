@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { main, type Io } from './cli';
 import { CHECKS, run as check } from './commands/check';
 
@@ -19,6 +19,8 @@ async function told(command: (io: Io) => Promise<number>) {
 const run = (...argv: string[]) => told((io) => main(argv, io));
 
 describe("the replay's commands", () => {
+  afterEach(() => void (selftest.failed = []));
+
   it('prints the list for an unknown command, and could not run', async () => {
     for (const argv of [['nonsense'], [], ['toString']]) {
       const got = await run(...argv);
@@ -43,9 +45,9 @@ describe("the replay's commands", () => {
   it('fails check on a self-test that does not pass', async () => {
     selftest.failed = ['FAIL   record: none'];
     // With no file to hold to its inputs, which the test before this one does.
-    const got = await told((io) => check([], io, { ...CHECKS, files: [], start: () => [] }));
+    const checks = { files: [], start: () => [], isStartAsOnMain: () => false };
+    const got = await told((io) => check([], io, checks));
     expect(got).toEqual({ code: 1, out: [], err: ['FAIL   record: none'] });
-    selftest.failed = [];
   });
 
   it('leaves out the start, and no other check, when nothing it reads differs from main', async () => {
