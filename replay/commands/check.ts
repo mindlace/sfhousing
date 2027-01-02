@@ -1,43 +1,33 @@
 import { resolve } from 'node:path';
-import { isAsOnMain, type Reads } from '../../reference/unchanged';
+import { isRuntimeAsOn } from '../../reference/runtime';
 import type { Io } from '../cli';
-import { OFFICE_LIST_PATH } from '../record/office';
-import { LOST_PATH } from '../start/office';
 import { lotsProblems } from './lots';
 import { marketProblems } from './market';
 import { salesProblems } from './sales';
 import { selftestProblems } from './selftest';
-import { startProblems } from './start';
+import { START_ENTRIES, startKeyProblems, startProblems } from './start';
 
 type Check = (repoRoot: string) => string[];
-
-/**
- * What the start is built from, and it: the history, the sizes and the lists they are read with,
- * the lots, and the readings by hand.
- */
-export const START_READS: Reads = {
-  entry: 'replay/commands/check.ts',
-  folders: ['replay/data', 'replay/hand', 'reference/data', OFFICE_LIST_PATH, LOST_PATH]
-};
 
 /** Each check gives the problems with one set of committed files. */
 export const CHECKS = {
   files: [lotsProblems, salesProblems, marketProblems] as Check[],
-  /** It is built again, which takes most of the time; left out when it is as main has it. */
-  start: ((repoRoot) => startProblems(repoRoot)) as Check,
-  isStartAsOnMain: (repoRoot: string): boolean => isAsOnMain(repoRoot, START_READS)
+  /** By its key, or built again, which takes most of a minute. */
+  startByKey: startKeyProblems as Check,
+  startBuilt: ((repoRoot) => startProblems(repoRoot)) as Check,
+  isRuntimeOnMain: (repoRoot: string): boolean => isRuntimeAsOn(repoRoot, START_ENTRIES)
 };
 
+/** The start is built again with `--full`, or where Node or a package is not as on main. */
 export async function run(args: string[], io: Io, checks = CHECKS): Promise<number> {
-  if (args.length > 0) {
-    io.err('check takes nothing');
+  const isFull = args.length === 1 && args[0] === '--full';
+  if (args.length > 0 && !isFull) {
+    io.err('check takes --full or nothing');
     return 2;
   }
   const repoRoot = resolve(import.meta.dirname, '../..');
-  const stale = checks.files.flatMap((check) => check(repoRoot));
-  if (checks.isStartAsOnMain(repoRoot))
-    io.out('start: nothing it reads differs from origin/main, whose signoff checked it');
-  else stale.push(...checks.start(repoRoot));
+  const start = isFull || !checks.isRuntimeOnMain(repoRoot) ? checks.startBuilt : checks.startByKey;
+  const stale = [...checks.files, start].flatMap((check) => check(repoRoot));
   // The self-test reads the committed files, so only current ones are worth it.
   const problems = stale.length > 0 ? stale : await selftestProblems(repoRoot);
   for (const problem of problems) io.err(problem);

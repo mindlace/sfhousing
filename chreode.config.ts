@@ -609,7 +609,7 @@ export default defineConfig({
 
     // reference/data/ is written by the record's commands (build) and holds no code;
     // reference/data.spec.ts holds it to the tree, so a change runs the specs, and
-    // `group --check` holds the committed groups to what the committed inputs give. Before the
+    // `group --check` holds the committed groups to their key. Before the
     // reference/** rule: the first matching rule wins.
     {
       match: ['reference/data/**'],
@@ -804,27 +804,27 @@ export default defineConfig({
     // With `format`, what `npm run lint` runs.
     { label: 'lint', run: 'npm run lint:code', when: ['lint'], rerun: false },
     { label: 'check', run: 'npm run check', when: ['check'], rerun: false },
-    // The committed groups are what `group` gives from the committed inputs (about half a minute).
+    // The committed groups, history and sizes are of today's inputs and code, by their keys: a second
+    // each. They are made again, a minute and 5 GB each, only where Node or a package their code
+    // imports is not as on main (reference/runtime.ts).
     {
       label: 'reference:group',
       run: 'npx tsx reference/cli.ts group --check',
       when: ['reference']
     },
-    // The committed history is what `history` gives from the committed inputs.
     {
       label: 'reference:history',
       run: 'npx tsx reference/cli.ts history --check',
       when: ['reference']
     },
-    // The committed sizes are what `sizes` gives from the committed inputs, and the rolls and
-    // shapes they rest on are those of the lock, whose changes trigger `dataset`.
+    // The rolls and shapes the sizes rest on are those of the lock, whose changes trigger `dataset`.
     {
       label: 'reference:sizes',
       run: 'npx tsx reference/cli.ts sizes --check',
       when: ['reference', 'dataset']
     },
-    // The replay's committed files are what its commands give from their inputs, and its score
-    // tells the engines made to pass and to fail apart (`selftest`; 44 to 54 seconds in all).
+    // The replay's committed files are of today's inputs, by their keys as above, and its score tells
+    // the engines made to pass and to fail apart (`selftest`).
     { label: 'replay:check', run: 'npx tsx replay/cli.ts check', when: ['replay'] },
     { label: 'rust', run: 'sh rust/check.sh', when: ['rust'], timeoutMs: 20 * 60_000 },
     // `npm run test:pipeline` runs these four together.
