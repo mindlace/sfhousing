@@ -3,6 +3,7 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import type { SfhMapDebug } from '../src/lib/map/debug';
 import { expectAboutReachable, expectNoFooter } from './helpers/chrome';
 import { historyFixtureKey } from './helpers/history-fixture';
+import { mapReady } from './helpers/play';
 
 /** No axe violations and no horizontal overflow. */
 async function expectCleanPage(page: Page, path: string): Promise<void> {
@@ -25,7 +26,7 @@ const MAP = new Set(['/', '/history']);
 async function ready(page: Page, path: string): Promise<void> {
   if (path !== '/history') return;
   historyFixtureKey();
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await page.waitForFunction(() => {
     const s = (window as Window & { __sfhMap?: SfhMapDebug }).__sfhMap?.timelineSnapshot();
     return !!s && s.looks > 0 && s.pending === 0;

@@ -11,6 +11,7 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import { addPolicy, slider, waitFilled } from './helpers/run';
 import { newVisitor } from './helpers/game';
 import { gotoHydrated } from './helpers/sharing';
+import { mapReady } from './helpers/play';
 
 type Win = Window & { __sfhFzp?: SfhFzpDebug; __sfhMap?: SfhMapDebug };
 
@@ -129,7 +130,7 @@ test('Paint draws no timeline: no bars', async ({ page }) => {
   await newVisitor(page);
   await gotoHydrated(page, '/');
   await page.waitForFunction(() => !!(window as Win & { __sfhBrush?: unknown }).__sfhBrush);
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await page.waitForFunction(() => !!(window as Win).__sfhMap?.map);
   expect(await snap(page)).toBeNull();
   const ids = await page.evaluate(() =>
