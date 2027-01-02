@@ -933,17 +933,17 @@ export default defineConfig({
       pattern: /^\[WebServer\]\s*$/,
       reason: 'empty spacer lines wrangler dev prints around each log block'
     },
-    // wrangler's esbuild warns about SvelteKit's generated .svelte-kit/output/server/chunks/client.js
+    // wrangler's esbuild warns about SvelteKit's generated kit/output/server/chunks/client.js
     // (`import "devalue";`) because devalue declares "sideEffects": false. Nothing in the repo can
     // change that output. Each line of the block is anchored to this exact warning.
     {
       pattern:
-        /^\[WebServer\] ▲ \[WARNING\] Ignoring this import because "node_modules\/devalue\/index\.js" was marked as having no side effects \[ignored-bare-import\]\s*$/,
+        /^\[WebServer\] ▲ \[WARNING\] Ignoring this import because "(?:\.\.\/)*node_modules\/devalue\/index\.js" was marked as having no side effects \[ignored-bare-import\]\s*$/,
       reason:
         'header of the esbuild ignored-bare-import warning for devalue in the SvelteKit server output'
     },
     {
-      pattern: /^\[WebServer\]\s+\.svelte-kit\/output\/server\/chunks\/client\.js:\d+:\d+:\s*$/,
+      pattern: /^\[WebServer\]\s+kit\/output\/server\/chunks\/client\.js:\d+:\d+:\s*$/,
       reason: 'location line of the devalue ignored-bare-import warning (SvelteKit server chunk)'
     },
     {
@@ -960,7 +960,7 @@ export default defineConfig({
       reason: 'explanation line of the devalue ignored-bare-import warning'
     },
     {
-      pattern: /^\[WebServer\]\s+node_modules\/devalue\/package\.json:\d+:\d+:\s*$/,
+      pattern: /^\[WebServer\]\s+(?:\.\.\/)*node_modules\/devalue\/package\.json:\d+:\d+:\s*$/,
       reason: 'location line of the devalue package.json sideEffects note'
     },
     {
