@@ -52,6 +52,53 @@ export const PHONE_SET: SignoffSet = {
   targets: 'all'
 };
 
+/**
+ * The files whose tests the full run also runs on the phone's screen: those that ask `isMobile`, run
+ * the accessibility scan (its target sizes and what shows change with the width) or check layout.
+ * The other files run on the desktop only. scripts/e2e-sets.spec.ts fails when a file with either
+ * mark is missing here.
+ */
+export const PHONE_FILES: readonly string[] = [
+  'about',
+  'account-a11y',
+  'account-deletion',
+  'auth-a11y',
+  'brush',
+  'chrome-dark',
+  'fzp',
+  'game-a11y',
+  'game-journey',
+  'game-shell',
+  'game-sim',
+  'gift-reveal',
+  'history',
+  'layout',
+  'map',
+  'map-key',
+  'mesh-tiles',
+  'outlook',
+  'pages-a11y',
+  'scoreboard',
+  'share-a11y',
+  'share-notices',
+  'share-roundtrip',
+  'share-states',
+  'sign-out',
+  'sim',
+  'sim-activity',
+  'sim-cars',
+  'sim-citywide',
+  'sim-details',
+  'sim-funding',
+  'sim-halos',
+  'sim-pools',
+  'sim-rounds',
+  'sim-share',
+  'sim-timeline',
+  'targets',
+  'transit'
+];
+
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**

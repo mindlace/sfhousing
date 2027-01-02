@@ -375,7 +375,7 @@ MapLibre 6.22 drops custom layers from the style on a context loss. The layer no
 
 **The ground.** MapLibre keeps the lost terrain until the restored style sets its own, and then hands its tiles' textures to the new painter, which draws the ground into them: black. `SimMap` hands them back as the context is lost (`dropDrapes`), while the old painter is still the map's.
 
-**Known gap:** deck.gl (the stage bars, halos, tape and dashes, the limits and the brush ring) draws nothing after a context restore: its device does not survive one. It predates the mesh layer, and is recorded as a `test.fail()` in `e2e/timelapse-render.spec.ts` ("context restored: stage bars draw again"). The buildings, simulated and generated, draw again ("context restored: sim buildings draw again").
+**Known gap:** deck.gl (the stage bars, halos, tape and dashes, the limits and the brush ring) draws nothing after a context restore: its device does not survive one. luma.gl's device is lost for good (its `webglcontextrestored` handler only logs), so putting the layer groups back in the style draws nothing; only a new overlay, with a new device, would. It predates the mesh layer, and no test covers it. The buildings, simulated and generated, draw again (`e2e/timelapse-render.spec.ts`, "context restored: sim buildings draw again").
 
 ## The debug hook
 

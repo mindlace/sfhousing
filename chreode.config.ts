@@ -849,6 +849,7 @@ export default defineConfig({
         // Not tests (helpers, fixtures, the headed bench), or not in the chromium project (perf).
         ignore: ['e2e/helpers/**', 'e2e/fixtures/**', 'e2e/bench/**', 'e2e/**/*.perf.spec.ts'],
         // On both screens: signoff runs few tests on the phone's, and a changed one must run there.
+        // A file that is not in PHONE_FILES (e2e/helpers/signoff-set.ts) runs on the desktop alone.
         command: (files, n) =>
           `npx playwright test --repeat-each=${n} --retries=0 ${files.join(' ')}`
       },
