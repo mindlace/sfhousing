@@ -11,6 +11,7 @@ import { build, buildChoices, printResults, type BuildChoices } from './steps/bu
 import { CALIBRATION_CHECK_IDS, PROJECT_CHECK_IDS, checkDataset } from './steps/check';
 import { boxesCommand } from './steps/boxes';
 import { runChecks } from './steps/checks';
+import { runShown, runTowerChecks } from './steps/tower-checks';
 import { boxesReusing } from './steps/boxes-reuse';
 import { cacheImport } from './steps/cache-import';
 import { cacheKept } from './steps/cache-kept';
@@ -358,13 +359,22 @@ const steps: Record<string, Command> = {
     }
   },
   checks: {
-    help: 'run the record check, the effect audit and the reach check together on out/<v>/ and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same files of the simulation and the same code; exit 1 when one does not pass, 2 when one could not run <v>',
+    help: 'run the record check, the effect audit and the reach check together on out/<v>/, and with them the tests of every tower (`towers`), and record that they passed, which upload asks for; does not run the three when their pass is recorded for the same files of the simulation and the same code, nor the towers when theirs is; exit 1 when one does not pass, 2 when one could not run <v>',
     refuse: ({ positional, flags }) => {
       if (positional.length === 1 && Object.keys(flags).length === 0) return null;
       console.error('usage: checks <datasetVersion>');
       return 2;
     },
     run: (args) => runChecks({ version: args.positional[0], run: runProgram })
+  },
+  towers: {
+    help: 'run the tests of every hand-made tower (npm run test:towers) and record that they passed, which upload asks for; runs nothing when a pass is recorded for the same towers, code and lock, and records none without the raw files; exit 1 when a tower does not pass, 2 when the tests could not run',
+    refuse: ({ positional, flags }) => {
+      if (positional.length === 0 && Object.keys(flags).length === 0) return null;
+      console.error('usage: towers (for chosen files: npm run test:towers -- <files>)');
+      return 2;
+    },
+    run: () => runTowerChecks({ run: runShown })
   },
   'roofer-install': {
     help: 'download the pinned roofer into the shared cache (checked by sha256; only for roofs) and print its folder and version',
@@ -447,7 +457,7 @@ const steps: Record<string, Command> = {
     }
   },
   upload: {
-    help: "publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; of a version that is published only the lock's files the archive lacks, which needs no build; refused for a live version whose checks are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]",
+    help: "publish out/<v>/ to R2, only the groups that are not published and of them only the files it does not hold, manifest last; of a version that is published only the lock's files the archive lacks, which needs no build; refused for a live version whose checks and towers are not recorded as passed, unless --local [--local] [--lock <path>: the scratch lock a build --lock used; refused unless --local]",
     run: async (args) => {
       const v = args.positional[0];
       if (!v) {

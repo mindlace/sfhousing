@@ -10,7 +10,6 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
-  statuses: write
 
 jobs:
   release-please:
@@ -29,46 +28,10 @@ jobs:
           client-id: ${{ vars.RELEASE_PLEASE_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
 
-      - id: rp
-        uses: googleapis/release-please-action@v5.0.0
+      # It posts no chreode/signoff: whoever releases signs off on the release branch, which runs
+      # the full browser tests (docs/dev/deploy.md, Release flow).
+      - uses: googleapis/release-please-action@v5.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-
-      # Release PRs only modify version files + CHANGELOG; the underlying code was
-      # already signed off on main. Auto-post chreode/signoff to the head SHA so
-      # branch protection lets the PR merge without a manual signoff.
-      #
-      # The head SHA is read with `git ls-remote` (git protocol), not the REST API:
-      # REST reads can hit a stale replica and return the pre-push SHA right after
-      # release-please updates the branch.
-      - name: Auto-signoff release PRs
-        if: steps.rp.outputs.prs
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          PRS: ${{ steps.rp.outputs.prs }}
-        run: |
-          set -euo pipefail
-          BRANCHES="$(jq -r '.[].headBranchName' <<<"$PRS")"
-          SIGNED=0
-          while IFS= read -r BRANCH; do
-            [ -n "$BRANCH" ] || continue
-            REFS="$(git ls-remote "https://github.com/${REPO}.git" "refs/heads/${BRANCH}")"
-            if [ -z "$REFS" ] || [ "$(wc -l <<<"$REFS")" -ne 1 ]; then
-              echo "expected exactly one ref for branch ${BRANCH}, got: ${REFS}"
-              exit 1
-            fi
-            SHA="$(cut -f1 <<<"$REFS")"
-            echo "auto-signoff ${BRANCH} @ ${SHA}"
-            gh api -X POST "repos/${REPO}/statuses/${SHA}" \
-              -f state=success \
-              -f context=chreode/signoff \
-              -f description="auto-signoff for release-please PR"
-            SIGNED=$((SIGNED + 1))
-          done <<<"$BRANCHES"
-          if [ "$SIGNED" -eq 0 ]; then
-            echo "prs output was non-empty but no branch was signed off"
-            exit 1
-          fi
