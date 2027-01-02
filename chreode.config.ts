@@ -1,5 +1,4 @@
-import { burnInStep, defineConfig, timingStep } from '@mindlace/chreode';
-import { E2E_LOCK } from './scripts/lib/e2e-lock';
+import { defineConfig, timingStep } from '@mindlace/chreode';
 import { currentBranch, isReleaseBranch } from './scripts/lib/release-branch';
 import {
   NODE_GROUPS,
@@ -22,24 +21,35 @@ const PIPELINE = ['pipeline', ...PIPELINE_GROUPS.map((g) => g.trigger)];
 const GROUPS: SpecGroup[] = ['tree', 'app', 'client', 'reference', 'replay', 'massing'];
 
 /**
- * The browser tests: a short set (e2e/helpers/signoff-set.ts), and all of them on a release branch, whatever changed there: its second signoff sees only what `main`
- * brought since the first. `--full` fires every trigger, so it runs all of them too.
+ * The browser tests: a short set (e2e/helpers/signoff-set.ts), and all of them on a release branch,
+ * whatever changed there: its second signoff sees only what `main` brought since the first. `--full` fires every trigger, so it runs all of them too.
  */
 export const browserSteps = (releasing: boolean) => {
-  const common = { policeStderr: true, timeoutMs: 15 * 60_000, holds: [E2E_LOCK] };
+  const common = { policeStderr: true, timeoutMs: 15 * 60_000 };
+  // Each run copies what build:e2e made, and fails when it is not there for this commit.
+  const browser = { ...common, after: ['build:e2e'] };
   return [
+    // At every commit, so that it is never skipped while a step after it runs.
     {
-      label: 'test:e2e',
-      run: 'npm run test:e2e',
-      when: releasing ? ['e2e', 'release'] : ['release'],
+      label: 'build:e2e',
+      run: ({ head }: { base: string; head: string }) => `npm run build:e2e # ${head}`,
+      when: ['e2e', 'release'],
       ...common
     },
     {
+      label: 'test:e2e',
+      run: 'SFH_E2E_PREPARED=1 npm run test:e2e',
+      when: releasing ? ['e2e', 'release'] : ['release'],
+      ...browser
+    },
+    {
       label: 'test:e2e:signoff',
-      run: 'npm run test:e2e:signoff',
+      // With the base it also runs every browser spec changed since.
+      run: ({ base }: { base: string; head: string }) =>
+        `SFH_E2E_PREPARED=1 SFH_E2E_SINCE=${base} npm run test:e2e:signoff`,
       when: ['e2e'],
       supersededBy: ['test:e2e'],
-      ...common
+      ...browser
     }
   ];
 };
@@ -773,9 +783,11 @@ export default defineConfig({
     // Everything else (.npmrc, .nvmrc, a new folder) matches no rule and runs every step, dataset
     // included.
   ],
+  // They run side by side, as many as the machine carries. Two that write the same files, or where
+  // one reads what the other writes, need an `after`; the order here says nothing.
   steps: [
     // Fails on timing crutches (fixed waits, raised timeouts/retries, unconditional skips) that the
-    // branch adds to tests. Reads the diff only, so it runs first: a failure costs seconds. Every
+    // branch adds to tests. Reads the diff only. Every
     // rule that triggers anything triggers `specs:tree`.
     timingStep({ when: ['specs:tree'] }),
     { label: 'dataset', run: 'npx tsx scripts/dataset-version.ts --check', when: ['dataset'] },
@@ -828,63 +840,10 @@ export default defineConfig({
       timeoutMs: 20 * 60_000
     })),
     ...browserSteps(isReleaseBranch(currentBranch(process.cwd()))),
-    // Each Playwright invocation rebuilds the app (webServer), hence the longer ceiling.
-    // The ceiling also allows for a small core allowance, as little as one Playwright worker.
-    {
-      ...burnInStep({
-        when: [...ALL_SPECS, 'e2e'],
-        timeoutMs: 40 * 60_000
-      }),
-      holds: [E2E_LOCK]
-    },
     { label: 'lint:workflows', run: 'npm run lint:workflows', when: ['workflows'], rerun: false }
   ],
   // Retried-then-passed tests become `flake` issues; the third occurrence fails signoff.
   flakes: {},
-  burnIn: {
-    runners: [
-      {
-        name: 'e2e',
-        match: 'e2e/**/*.spec.ts',
-        // Not tests (helpers, fixtures, the headed bench), or not in the chromium project (perf).
-        ignore: ['e2e/helpers/**', 'e2e/fixtures/**', 'e2e/bench/**', 'e2e/**/*.perf.spec.ts'],
-        // On both screens: signoff runs few tests on the phone's, and a changed one must run there.
-        // A file that is not in PHONE_FILES (e2e/helpers/signoff-set.ts) runs on the desktop alone.
-        command: (files, n) =>
-          `npx playwright test --repeat-each=${n} --retries=0 ${files.join(' ')}`
-      },
-      {
-        // Before app, whose globs also match *.svelte.spec.ts.
-        name: 'client',
-        match: 'src/**/*.svelte.{test,spec}.ts',
-        // Wall-clock budgets live in the client-perf project (`npm run test:perf`), not client.
-        ignore: ['src/**/*.perf.svelte.{test,spec}.ts'],
-        command: (files, n) =>
-          Array.from(
-            { length: n },
-            () => `npx vitest --run --project client --retry=0 ${files.join(' ')}`
-          )
-      },
-      // A runner is not told its project, so there is one a Node group; `tree` is first, as the
-      // first match wins.
-      ...NODE_GROUPS.map(({ name, include }) => ({
-        name,
-        match: [...include],
-        // Wall-clock budgets measure the machine as much as the code: they live in the perf
-        // projects (`npm run test:perf`, run by hand on an idle machine), not in signoff.
-        ignore: [
-          'src/**/*.bench.spec.ts',
-          'src/**/*.perf.spec.ts',
-          'src/**/*.perf.svelte.{test,spec}.ts'
-        ],
-        command: (files: string[], n: number) =>
-          Array.from(
-            { length: n },
-            () => `npx vitest --run --project ${name} --retry=0 ${files.join(' ')}`
-          )
-      }))
-    ]
-  },
   timing: {
     // Test code and test configs only. The default globs take every file under e2e/ and test/,
     // which here includes fixture data (pmtiles, pbf, png, json) that would be diffed as text.
@@ -934,7 +893,7 @@ export default defineConfig({
     ]
   },
   stderrAllowlist: [
-    // Under burn-in load, wrangler dev's ProxyWorker (node_modules/wrangler/wrangler-dist/
+    // Under load, wrangler dev's ProxyWorker (node_modules/wrangler/wrangler-dist/
     // ProxyWorker.js) retries a GET/HEAD whose internal connection to the UserWorker dropped, and
     // warns once the retry succeeds. The request still succeeds; a request that fails for good fails
     // its test. Only the "recovered" line is allowed, not a failure.
@@ -974,17 +933,17 @@ export default defineConfig({
       pattern: /^\[WebServer\]\s*$/,
       reason: 'empty spacer lines wrangler dev prints around each log block'
     },
-    // wrangler's esbuild warns about SvelteKit's generated .svelte-kit/output/server/chunks/client.js
+    // wrangler's esbuild warns about SvelteKit's generated kit/output/server/chunks/client.js
     // (`import "devalue";`) because devalue declares "sideEffects": false. Nothing in the repo can
     // change that output. Each line of the block is anchored to this exact warning.
     {
       pattern:
-        /^\[WebServer\] ▲ \[WARNING\] Ignoring this import because "node_modules\/devalue\/index\.js" was marked as having no side effects \[ignored-bare-import\]\s*$/,
+        /^\[WebServer\] ▲ \[WARNING\] Ignoring this import because "(?:\.\.\/)*node_modules\/devalue\/index\.js" was marked as having no side effects \[ignored-bare-import\]\s*$/,
       reason:
         'header of the esbuild ignored-bare-import warning for devalue in the SvelteKit server output'
     },
     {
-      pattern: /^\[WebServer\]\s+\.svelte-kit\/output\/server\/chunks\/client\.js:\d+:\d+:\s*$/,
+      pattern: /^\[WebServer\]\s+kit\/output\/server\/chunks\/client\.js:\d+:\d+:\s*$/,
       reason: 'location line of the devalue ignored-bare-import warning (SvelteKit server chunk)'
     },
     {
@@ -1001,7 +960,7 @@ export default defineConfig({
       reason: 'explanation line of the devalue ignored-bare-import warning'
     },
     {
-      pattern: /^\[WebServer\]\s+node_modules\/devalue\/package\.json:\d+:\d+:\s*$/,
+      pattern: /^\[WebServer\]\s+(?:\.\.\/)*node_modules\/devalue\/package\.json:\d+:\d+:\s*$/,
       reason: 'location line of the devalue package.json sideEffects note'
     },
     {

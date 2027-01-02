@@ -1,3 +1,8 @@
+import { execFileSync } from 'node:child_process';
+import { basename, resolve } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+
 /**
  * The browser tests signoff runs before a merge (`npm run test:e2e:signoff`): what would make a
  * staging build useless, and what only a real server, worker or map can show. A release runs all
@@ -98,6 +103,21 @@ export const PHONE_FILES: readonly string[] = [
   'targets',
   'transit'
 ];
+
+/** The specs of e2e/, by name, that are not as they were at `commit`; none without one. */
+export function changedSpecs(commit: string | undefined): string[] {
+  if (!commit) return [];
+  // --diff-filter=d: not the deleted ones. `:(glob)` keeps * from matching into the folders.
+  const args = ['diff', '--name-only', '--diff-filter=d', commit, '--', ':(glob)e2e/*.spec.ts'];
+  const files = execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).split('\n');
+  return files.filter((file) => file !== '').map((file) => basename(file, '.spec.ts'));
+}
+
+/** `set` with every test of `files`. */
+export const withChanged = (set: SignoffSet, files: readonly string[]): SignoffSet => ({
+  ...set,
+  ...Object.fromEntries(files.map((file) => [file, 'all' as const]))
+});
 
 const literal = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

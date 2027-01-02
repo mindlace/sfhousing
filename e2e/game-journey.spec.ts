@@ -31,7 +31,8 @@ import {
   takeGift,
   waitResult,
   waitSaved,
-  waitSim
+  waitSim,
+  mapReady
 } from './helpers/play';
 import { openKind, slider, waitFilled } from './helpers/run';
 import {
@@ -526,7 +527,7 @@ test('a saved version 2 game opens in round 2 with its plan and its own rule run
   await waitSim(page);
   // A loaded game opens on the simulation pitched, with buildings drawn (before the test frames
   // the map flat over the fixture's lots).
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await expect.poll(async () => (await camera(page)).pitch, FAST).toBeGreaterThan(0);
   await expect.poll(() => buildingsDrawn(page)).toBeGreaterThan(0);
   await frameMap(page);

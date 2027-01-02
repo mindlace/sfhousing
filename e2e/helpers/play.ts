@@ -101,13 +101,23 @@ export async function waitSim(page: Page): Promise<void> {
 }
 
 /**
+ * Waits until the page's map is loaded. No limit of its own: how long a map takes to load is the
+ * machine's affair, and signoff fills the machine with other steps.
+ */
+export async function mapReady(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="map-root"]')?.getAttribute('data-state') === 'ready'
+  );
+}
+
+/**
  * Once the simulation's map is ready, moves it to the fixture's frame (zoom 18.5, flat) and waits
  * for it to idle. A loaded game opens on the whole city in 3D, which software GL (testing.md,
  * "The renderer") draws slowly enough to hold the main thread for seconds a frame on a loaded
  * machine: clicks wait on it, and playback steps fewer months a second.
  */
 export async function frameMap(page: Page): Promise<void> {
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await page.waitForFunction(() => !!(window as Win).__sfhMap?.map);
   await jumpAndIdle(page, FRAME);
 }

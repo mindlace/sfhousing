@@ -2,7 +2,7 @@
 // fixture-0 has readable paths under the version, and fixture-1 is the same dataset stored by
 // content (`npm run data:fixture:content`), its files named only by its manifest.
 import { expect, test, type Page } from '@playwright/test';
-import { monthDay } from './helpers/play';
+import { monthDay, mapReady } from './helpers/play';
 import { slider, waitFilled } from './helpers/run';
 import {
   FRAME,
@@ -90,7 +90,7 @@ async function openBoth(page: Page, version: string): Promise<{ room: string; he
   });
   await page.goto(`/s/${policy}`);
   await waitFilled(page);
-  await expect(page.getByTestId('map-root')).toHaveAttribute('data-state', 'ready');
+  await mapReady(page);
   await jumpAndIdle(page, FRAME);
   // Today's count is 0: read the headline at the window's last month.
   await slider(page).press('End');

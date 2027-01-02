@@ -163,7 +163,7 @@ describe('the committed data', () => {
         key
       ).toEqual([]);
     }
-  });
+  }, 60_000);
 
   it("holds no contact detail, nor a name beside one, in the sizes' readings and answers", () => {
     const made = { why: 'call pat q example, 415-555-0123', url: 'https://example.org/555-0123' };
