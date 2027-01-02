@@ -1,5 +1,3 @@
-import { join } from 'node:path';
-import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 import { exp } from '../../../src/lib/timelapse/math';
 import { fitMnl } from '../../lib/cars/mnl';
@@ -118,16 +116,5 @@ describe('fitMnl', () => {
       c[i] = i % 4;
     }
     expect(() => fitMnl(z, 2, c, new Float64Array(n).fill(1), 4, {})).toThrow(/singular/);
-  });
-});
-
-describe('determinism', () => {
-  it('the fitting files take exp and log from math.ts: the lint passes on them', async () => {
-    const root = process.cwd();
-    const files = ['mnl.ts', 'fit.ts', 'report.ts', 'rates.ts'].map((f) =>
-      join(root, 'pipeline/lib/cars', f)
-    );
-    const results = await new ESLint({ cwd: root }).lintFiles(files);
-    for (const r of results) expect(r.messages, r.filePath).toEqual([]);
   });
 });

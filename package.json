@@ -15,7 +15,8 @@
     "prepare": "husky && wrangler types --strict-vars=false && svelte-kit sync",
     "check": "SFH_KIT_DIR=.wrangler/check npm run check:run",
     "check:run": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.check.json",
-    "lint": "prettier --check . && eslint .",
+    "lint": "prettier --check . && npm run lint:code",
+    "lint:code": "rsvelte lint",
     "lint:workflows": "actionlint -color .github/workflows/*.yml",
     "format": "prettier --write .",
     "test": "npm run test:unit && npm run test:e2e",
@@ -46,7 +47,7 @@
   "lint-staged": {
     "*.{ts,svelte,js}": [
       "prettier --write",
-      "eslint --fix"
+      "rsvelte lint --fix"
     ],
     "*.{md,json,css}": [
       "prettier --write"
@@ -84,11 +85,10 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@duckdb/node-api": "1.5.6-r.1",
-    "@eslint/compat": "^2.1.0",
-    "@eslint/js": "^10.0.1",
     "@mindlace/chreode": "^1.0.1",
     "@planafoot/drizzle-cf-migrations": "^1.2.1",
     "@playwright/test": "^1.66.1",
+    "@rsvelte/cli": "0.16.0",
     "@sveltejs/adapter-cloudflare": "^7.2.8",
     "@sveltejs/kit": "^2.70.1",
     "@sveltejs/ts-content-mapper": "^0.2.2",
@@ -102,13 +102,9 @@
     "better-sqlite3": "^13.2.0",
     "culori": "^4.0.2",
     "drizzle-kit": "^1.0.0-rc.5-ab785fc",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-playwright": "^2.12.3",
-    "eslint-plugin-svelte": "^3.24.1",
     "fast-check": "^4.9.0",
     "fflate": "^0.8.4",
-    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "manifold-3d": "4.0.0",
@@ -123,7 +119,6 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "vitest-browser-svelte": "^3.1.0",

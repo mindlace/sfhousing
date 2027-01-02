@@ -272,9 +272,10 @@ const READS: Record<Group, readonly string[]> = {
     'migrations/**',
     'package.json',
     'wrangler.jsonc',
-    // determinism.lint.spec.ts runs eslint with the repository's config.
+    // determinism.lint.spec.ts runs the linter with the repository's config.
     '.gitignore',
-    'eslint.config.js',
+    '.oxlintrc.json',
+    'scripts/lint/**',
     // dataset-version.spec.ts computes the tree's version.
     ...keyFiles(REPO_ROOT),
     'pipeline/enrichment/**',

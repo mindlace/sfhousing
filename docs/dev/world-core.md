@@ -279,7 +279,7 @@ All colocated in `src/lib/sim/world/`. Project `app` (signoff) unless noted.
   past `readyThrough`), `order.property.spec.ts` (event order, rule 2's lot-table permutation),
   `world.money.spec.ts` and `world.wait.spec.ts` (the hook with a money system, the wait at the
   permit, `release`), `affordable.spec.ts`, `pipeline.affordable.spec.ts`, `steps.spec.ts`,
-  `determinism.lint.spec.ts` (the ESLint rule covers the folder).
+  `determinism.lint.spec.ts` (the lint rule covers the folder).
 - **Node/browser golden**: `world.golden.test.ts` (server) and `world.golden.svelte.spec.ts`
   (client) both run `world.golden.shared.ts` against `fixtures/world-events-mini-seed1.json`.
   Regenerate deliberately, never from signoff:
