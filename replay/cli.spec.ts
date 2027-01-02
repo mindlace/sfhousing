@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { main, type Io } from './cli';
-import { run as check } from './commands/check';
+import { CHECKS, run as check } from './commands/check';
 
 const selftest = vi.hoisted(() => ({ failed: [] as string[] }));
 
@@ -19,6 +19,8 @@ async function told(command: (io: Io) => Promise<number>) {
 const run = (...argv: string[]) => told((io) => main(argv, io));
 
 describe("the replay's commands", () => {
+  afterEach(() => void (selftest.failed = []));
+
   it('prints the list for an unknown command, and could not run', async () => {
     for (const argv of [['nonsense'], [], ['toString']]) {
       const got = await run(...argv);
@@ -31,7 +33,9 @@ describe("the replay's commands", () => {
 
   // Builds the start again, from every size and figure of the record.
   it('says every committed file is current', async () => {
-    expect(await run('check')).toEqual({
+    // Main is taken to differ, so that the start is built whatever the branch holds.
+    const got = await told((io) => check([], io, { ...CHECKS, isStartAsOnMain: () => false }));
+    expect(got).toEqual({
       code: 0,
       out: ['replay: every committed file is current and the self-test passes'],
       err: []
@@ -41,9 +45,43 @@ describe("the replay's commands", () => {
   it('fails check on a self-test that does not pass', async () => {
     selftest.failed = ['FAIL   record: none'];
     // With no file to hold to its inputs, which the test before this one does.
-    const got = await told((io) => check([], io, []));
+    const checks = { files: [], start: () => [], isStartAsOnMain: () => false };
+    const got = await told((io) => check([], io, checks));
     expect(got).toEqual({ code: 1, out: [], err: ['FAIL   record: none'] });
+  });
+
+  it('leaves out the start, and no other check, when nothing it reads differs from main', async () => {
+    const ran: string[] = [];
+    const checks = (isAsOnMain: boolean, stale: string[] = []) => ({
+      files: [() => (ran.push('files'), stale)],
+      start: () => (ran.push('start'), ['replay/data/start: stale']),
+      isStartAsOnMain: () => isAsOnMain
+    });
+    const current = 'replay: every committed file is current and the self-test passes';
+    const leftOut = 'start: nothing it reads differs from origin/main, whose signoff checked it';
+    expect(await told((io) => check([], io, checks(true)))).toEqual({
+      code: 0,
+      out: [leftOut, current],
+      err: []
+    });
+    expect(ran).toEqual(['files']);
+
+    expect(await told((io) => check([], io, checks(true, ['lots: stale'])))).toEqual({
+      code: 1,
+      out: [leftOut],
+      err: ['lots: stale']
+    });
+    selftest.failed = ['FAIL   record: none'];
+    expect((await told((io) => check([], io, checks(true)))).code).toBe(1);
     selftest.failed = [];
+
+    ran.length = 0;
+    expect(await told((io) => check([], io, checks(false)))).toEqual({
+      code: 1,
+      out: [],
+      err: ['replay/data/start: stale']
+    });
+    expect(ran).toEqual(['files', 'start']);
   });
 
   it('takes no argument to record, measures, selftest or check', async () => {

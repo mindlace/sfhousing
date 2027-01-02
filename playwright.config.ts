@@ -1,7 +1,7 @@
 import { gate, workers } from '@mindlace/chreode/gate';
 import { defineConfig, devices } from '@playwright/test';
 import { HISTORY_FIXTURE_DIR, historyFixture } from './e2e/helpers/history-fixture';
-import { DESKTOP_SET, grepOf, PHONE_SET } from './e2e/helpers/signoff-set';
+import { DESKTOP_SET, grepOf, PHONE_FILES, PHONE_SET } from './e2e/helpers/signoff-set';
 import { E2E_LOCK } from './scripts/lib/e2e-lock';
 
 // Unset in the main process until the server is up, unless a fixed port was asked for. The workers,
@@ -71,7 +71,9 @@ export default defineConfig({
           name: 'mobile',
           testIgnore: ignored,
           use: mobile,
-          ...(signoffRun && { grep: grepOf(PHONE_SET) })
+          ...(signoffRun
+            ? { grep: grepOf(PHONE_SET) }
+            : { testMatch: PHONE_FILES.map((file) => `**/${file}.spec.ts`) })
         }
       ],
   webServer: {

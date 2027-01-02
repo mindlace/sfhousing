@@ -849,6 +849,7 @@ export default defineConfig({
         // Not tests (helpers, fixtures, the headed bench), or not in the chromium project (perf).
         ignore: ['e2e/helpers/**', 'e2e/fixtures/**', 'e2e/bench/**', 'e2e/**/*.perf.spec.ts'],
         // On both screens: signoff runs few tests on the phone's, and a changed one must run there.
+        // A file that is not in PHONE_FILES (e2e/helpers/signoff-set.ts) runs on the desktop alone.
         command: (files, n) =>
           `npx playwright test --repeat-each=${n} --retries=0 ${files.join(' ')}`
       },
@@ -941,6 +942,14 @@ export default defineConfig({
       pattern:
         /^\[WebServer\] ▲ \[WARNING\] ProxyWorker: (GET|HEAD) http:\/\/localhost:\d+\/\S+ recovered on attempt \d+ after a dropped connection to the UserWorker\s*$/,
       reason: "wrangler dev's proxy recovered a GET after a dropped local connection under load"
+    },
+    // Setting a password asks the breached-password service on the internet, in the browser tests
+    // too. When it is slow or down the app allows the password and says so
+    // (src/lib/server/auth/password-breach.ts), which its spec holds: no fault of the change.
+    {
+      pattern:
+        /^\[WebServer\] ▲ \[WARNING\] \[password-breach\] range API (unreachable|returned 5\d\d) — allowing \(fail open\)(: .*)?\s*$/,
+      reason: 'the breached-password service did not answer, and the app allows the password'
     },
     // e2e/cache-headers.spec.ts and e2e/pages-a11y.spec.ts request /no-such-page on purpose;
     // wrangler dev logs each 404 to stderr as this three-line block.

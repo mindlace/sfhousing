@@ -883,10 +883,16 @@ Everything else with no size is left out of the figure and allowed for in its hi
 | `replay/data/start/`                       | The state of 1 January 2005: `lots`, `under-way`, `jobs-under-way` and `state`, which holds the office balance                                                                                    | The history, the sizes, `replay/data/lots/`, the City's office lists, `standing-2005.json`, `office-approvals-2005.json` or their code changes, or the code that builds it gives another result | `start`                        |
 
 Renew what is stale in this order: `lots`, `sales`, `market`, `start`, and commit them together.
-`check` says which file is stale and what to run; signoff runs it (`replay:check`). The record as
-read, and the guesses, are kept in the shared cache under a key of what they are made from, and
-renew themselves. The raw files are in the shared raw cache only, not in the R2 archive. The
-assessor's roll is open data (PDDL).
+`check` says which file is stale and what to run; signoff runs it (`replay:check`). It builds the
+start again only when something the start is built from differs from the local `origin/main`, whose
+own signoff built it: `replay/data/`, `replay/hand/`, `reference/data/`, the City's two office lists,
+the code that `check` reaches by import, the installed packages and Node (`START_READS` in
+`replay/commands/check.ts`, compared by `reference/unchanged.ts`). **A start that comes to read
+another file names it there.** The other files and the self-test are checked every time.
+
+The record as read, and the guesses, are kept in the shared cache under a key of what they are made
+from, and renew themselves. The raw files are in the shared raw cache only, not in the R2 archive.
+The assessor's roll is open data (PDDL).
 
 ## Commands
 

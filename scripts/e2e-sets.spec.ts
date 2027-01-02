@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DESKTOP_SET, grepOf, PHONE_SET } from '../e2e/helpers/signoff-set';
+import { DESKTOP_SET, grepOf, PHONE_FILES, PHONE_SET } from '../e2e/helpers/signoff-set';
 
 const E2E = resolve(import.meta.dirname, '../e2e');
 
@@ -33,4 +33,24 @@ it('picks a test by its file and the start of its title', () => {
     'chromium sim-share.spec.ts a rule (1 km)'
   ])
     expect(grep.test(left), left).toBe(false);
+});
+
+describe('the files of the phone screen', () => {
+  const specs = readdirSync(E2E)
+    .filter((f) => f.endsWith('.spec.ts') && !f.endsWith('.perf.spec.ts'))
+    .map((f) => f.slice(0, -'.spec.ts'.length));
+
+  it.each([
+    ['names isMobile', /\bisMobile\b/],
+    ['runs the accessibility scan', /\bexpectNoA11yViolations\b/]
+  ])('hold every spec that %s', (_, mark) => {
+    const marked = specs.filter((f) => mark.test(readFileSync(`${E2E}/${f}.spec.ts`, 'utf8')));
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.filter((f) => !PHONE_FILES.includes(f))).toEqual([]);
+  });
+
+  it('are there, and hold the phone tests of signoff', () => {
+    expect(PHONE_FILES.filter((f) => !existsSync(`${E2E}/${f}.spec.ts`))).toEqual([]);
+    expect(Object.keys(PHONE_SET).filter((f) => !PHONE_FILES.includes(f))).toEqual([]);
+  });
 });
